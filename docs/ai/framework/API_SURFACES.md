@@ -577,6 +577,14 @@ See `packages/collaboration.md` and
 - `EngineNeutralRenderStrategy<TAppData>` receives
   `RenderElementData & TAppData`; the app strategy owns custom-field drawing
   semantics and Render adds no engine-specific type or fallback behavior
+- A strategy may declare `directPropertyBatch` with `keys` and `update`.
+  Render can supply one graphic and an ordered list of `key`, `before` and
+  `after` values from one element update. Declare only keys also supported by
+  `directPropertyKeys`. Render resolves batch membership at registration.
+  To change the declared keys, unregister the strategy and register its
+  replacement. Keep ordinary dispatch available for single fields,
+  repeated keys, mixed groups and strategies that do not opt in. Render
+  retains per-field diagnostics and schedules presentation.
 - `prepareEvenOddShape(shape)` prepares the shared engine-neutral segment
   representation used by even-odd raster and hit-test consumers
 - `isPointInsidePreparedEvenOddShape(point, preparedShape)` evaluates the same

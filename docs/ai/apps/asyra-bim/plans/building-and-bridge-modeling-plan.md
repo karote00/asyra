@@ -7836,3 +7836,505 @@ every moved member. The strengthened delivery test fails on both.
 Self-review: no Core, Render, Preset, 2D, schema, ACID or timing contract
 changes. Avoid per-member public world queries because visual ID resolution
 visits the entire tree. Never use a previous frame as an authored edit base.
+
+#### Task 36 - Measure ordered translation through transaction settlement
+
+The user authorizes the seven owner changes below. Retain all ordered authored
+and computed changes, local ACID, existing 2D behavior, System Context and
+nested transactions. No release, deployment, public format, raster or input
+policy changes. Use the current modeling flow (commands/drag-work and
+renderer/area-drag, multi-drag). Scope evidence to direct source, tests and
+existing drag diagnostics. Do not close the flow with stale or red criteria.
+
+1. Route canonical targets through the existing Scene Tree binding index.
+   Reuse active components only during admission. Reject stale bindings,
+   registration, identity or prior values at the existing write boundary.
+2. Project independent owner changes directly when the relationship graph
+   permits it. Preserve ordering, aliases, inheritance and sparse updates.
+3. Retain translation intent in the spatial engine up to the instance slot.
+   Test linear transform invalidation, visibility and bounds before timing.
+4. Share one spatial event adaptation across projections in the same owner
+   lifetime. Preserve subscriber order, independent teardown and filtering.
+5. Reuse bounds for rigid world translations only if proven by applied data.
+   Invalidate on membership, shape, transform, hierarchy or partial changes.
+6. Avoid repeated journal scans at settlement. Preserve all status counts,
+   sparse history, failures and replay ordering.
+7. Remove redundant inverse and delivery preparation for canonical changes,
+   keeping immediate delivery and exact reverse compensation on failure.
+
+Review every handoff against its formal regression before implementation.
+After each stage build changed owners and replay the full 9,125-member Taipei
+scene, 4,512 selected, with 120 distinct pointer movements, 541,440 updates,
+no geometry builds, one commit, Undo/Redo and cancellation. Measure 120
+presentations within 2,000.2 ms separately from instrumentation. Compare with
+the same unmodified baseline. Run direct 2D controls, admission, projection,
+rollback, and durable production checks. Revisit failing stages within this
+scope. Never replace a failed full-App gate with a synthetic benchmark.
+
+##### Follow-up within the same seven handoffs
+
+The full gate measured 34.12 and 33.96 updates/s before changes and 38.92
+after the first pass. Production took 2916.6 ms for 120 movements. The owner
+trace attributes 18.0 ms to commands including 9.7 ms to computed delivery.
+Frame work is 5.6 ms. These inclusive times must not be added together.
+
+- For commands/drag-work, preserve independent checks at admission, apply and
+  projection. Reuse the active component inside PropsManager admission and
+  combine the direct computed projection lookup with the independent-owner
+  check. Exercise stale ownership, records, aliases, ordered repeated writes
+  and partial changes through the property and Scene Tree regressions.
+- For renderer/area-drag and multi-drag, inspect the remaining pure translation
+  handoff inside the 3D Preset. Eliminate redundant traversal of the instance
+  hierarchy only where the batch owns a detached mesh. Preserve changes,
+  per-object native state, query results, mixed poses and sparse uploads.
+- Revisit Factory immediate grouping only where the admitted group already
+  proves a common delivery slice. Preserve all inverse, delivery and rollback
+  evidence and exercise the progressive and mixed-channel controls.
+
+Each follow-up requires a red owner regression before implementation, focused
+owner tests, build, and the same full-App timed gate. Recheck production,
+ordered work and 2D controls after integration. The acceptance criterion stays
+120 movements in 2000.2 ms with 120 presentations. Review confirmed these
+steps stay within the existing handoffs, with no edits to shared Render, input,
+System Context, UI Context, nested transactions, or the measurement window.
+
+##### December 13 measurement record
+
+The 60 Hz gate remains open. Measurements used the full Taipei scene with
+both panels, Apple Metal hardware, a 2400 x 1594 backing surface and the
+recorded perspective selection. The baseline includes the in-progress BIM
+gesture changes at task entry. Values below are cumulative and reflect
+individual runs unless a range is shown. Small differences can be noise.
+
+| Step | Updates per second | Presented FPS |
+| --- | ---: | ---: |
+| Baseline | 33.96–34.12 | 33.96–34.12 |
+| 1. Binding and admission | 34.12 | 34.41 |
+| 2. Independent projection | 34.62 | 34.33 |
+| 3. 3D translation | 36.55 | 36.85 |
+| 4. Spatial event adaptation | 35.65 | 35.65 |
+| 5. Selection bounds | 36.74 | 37.04 |
+| 6. Journal settlement | 38.92 | 39.24 |
+| 7. Inverse and shared delivery | 38.92 | 38.92 |
+| Owner admission and projection follow-up | 37.31 | 37.31 |
+| Detached instance follow-up | 37.90 | 38.21 |
+| Immediate slice follow-up | 38.71–38.92 | 38.71–39.24 |
+| Recheck after restoring the standard preflight entry | 37.70 | 37.70 |
+| Final development build | 37.90–38.10 | 37.58–38.41 |
+| Final production preview | 38.71–39.35 | 39.03–39.67 |
+
+Every uninstrumented development area gate recorded 541,440 Render updates,
+120 completions, zero geometry builds and zero captures during movement.
+One and 211 selected members both completed 120 presentations within budget.
+Three production runs verified the saved 4,512 changes and Undo/Redo, then
+failed the time budget at 3049.9–3099.8 ms. The separate ordered diagnostic
+verified all 582,048 published changes from 129 samples including warmup
+and release. It observed zero Undo depth growth before release, one commit,
+and one rollback from the separate cancel gesture.
+
+Single-movement browser coverage measured 4,512 position updates, 4,512
+single-element batch calls, 9,024 direct-property checks, 4,512 flush
+scheduling checks and 4,513 render requests. The engine requested one
+frame and Render flushed once. Counts alone do not establish scheduling
+cost. No cross-element Render contract was introduced. The latest code keeps
+the public PropsManager preflight entry, the apply-time identity and prior
+value checks, and independent projection admission. No nested transaction
+or System Context policy changed. The focused 2D controls passed. The
+Inspector flow remains open.
+
+##### Task 36 continuation - Scalar coordinate changes
+
+The user requested Design-style scalar movement. Keep one position owner with
+x, y and z as separate numeric keys. The task covers BIM member definitions,
+commands, computed consumers, UI Context triggers, selection bounds, the file
+boundary, the 3D Preset mesh adapter and native pose handling, direct tests,
+this plan, the modeling spec and the affected Inspector contract. Keep Core,
+shared Render, existing 2D paths, history policy and the stored format unchanged.
+The earlier tuple handoff is superseded. No cross-element Render API is authorized.
+
+For commands/position-handoff and drag-work, first prove independent axis
+validation and ordered delivery of only changed keys, including reversals and
+invalid final targets. Verify the unchanged shape and position owner identity
+through partial Inspector edits, resize, history, cancellation and file reload.
+For renderer/area-drag and multi-drag, verify native scalar pose updates,
+retained placement, bounds and selection. Count every changed axis and every
+affected member separately. Preserve 120 movements, 4,512 members per movement,
+the 2000.2 ms presentation budget and the 2D controls. No diagnostic substitutes
+for a full gate. Review confirmed geometry and persistence retain tuple inputs
+at their own boundaries while no translation detail carries a position tuple.
+
+Scalar coordinate results (2026-12-13, local working tree, gate open)
+
+- Design already uses one plural Core call with per-element values. BIM now
+  registers numeric x, y and z on one position owner. The movement session
+  omits unchanged axes. An X-Y-X front-view session delivers those three
+  writes in order and commits once. Editing X during computed presentation
+  leaves computed Y and Z intact, including through Undo. Reprojection
+  restores authored values. Stored position tuples and IDs round-trip.
+- The new tests first rejected tuple transport and missing scalar support.
+  The native ownership test also detected an array replacement on each axis.
+  The engine now retains its own coordinates across field updates without
+  mutating the supplied descriptor. No Core, shared Render, 2D or transaction
+  policy changes were made in this continuation.
+- Focused checks passed for 52 BIM unit cases, 48 spatial cases, 56 Preset
+  controls, 12 Design cases, both landmark instance edit/reopen cases,
+  14 gesture controls, type checking, lint and builds. The 39-case browser
+  selection had 36 passes on the first run. One projection probe interrupted
+  by a Vite reload passed in isolation. Two previously documented geometry
+  reference cases in property-intent-work remain red. The numeric input
+  fixture now waits for the wall editor before entering a height. The App
+  preserves the openings received from the read, but the read already returns
+  different references. The read-only PropsManager path remains out of scope.
+- One perspective movement caused one Core request, 4,512 computed mirror
+  applications, 13,536 scalar calls, 27,072 direct-property checks and 4,512
+  native placement writes. The 120-movement gate kept all 541,440 member
+  applications and 1,624,320 fields without geometry builds or save captures.
+  A separate ordered diagnostic including warmup and release verified all
+  1,746,144 fields over 129 samples, zero history growth during the drag,
+  one commit and correct Undo, Redo and cancellation.
+- Both 1 and 211 members passed at 60 Hz in front and perspective views.
+  Two complete 4,512-member development runs took 7,016.5 and 6,633.1 ms.
+  Three production runs took 6,433.1, 6,383.1 and 6,366.5 ms for 120 updates,
+  about 18.8 updates/s and 18.8-19.0 compositor FPS. All 4,512 saved positions
+  and history checks passed before the timing assertion failed. The previous
+  production rate was about 39.3 updates/s. Keep the 2,000.2 ms gate open.
+- Separate instrumented development runs show median command time rising
+  from 18.0 to 40.5 ms, including computed application from 7.9 to 20.4 ms
+  and transaction work from 2.5 to 8.5 ms. Render frame flush stayed at
+  5.6 ms. These timings overlap. They do not isolate any one lookup as the
+  cause or justify changing the shared Render entry point.
+
+Local evidence lives under
+`tmp/bim-drag-session/coordinate-fields-20261213/` in `production`, `final`,
+`finaldelivery`, `finalowners`, `allaxis`, `retest`, `instances`, `gestures`
+and `checkaxes`. The earlier comparison is under
+`tmp/bim-drag-session/acid-routing-20261212/` in `profile7` and `production7`.
+
+##### Task 36 continuation - Ordered coordinate batches
+
+Asa authorized necessary Framework work for these three steps. Preserve every
+ordered detail, rollback evidence, cancellation, one Undo entry, saved data and
+all existing 2D behavior. Computed-only writes must leave authored data intact.
+Keep the movement action's authored and immediate shared delivery contract.
+Use current Render, Props, Scene, Factory and Preset consumers and their direct
+tests as the discovery boundary. No new dependencies, remote operations,
+transaction policy changes, render scheduling bypasses or other product work.
+
+1. Prove computed isolation and reject scalar fan-out in a full perspective
+   movement before implementing optional direct field groups in Render. The
+   registered strategy must receive the same ordered detail, send one native
+   pose update per group and preserve bounds, query timing and diagnostics.
+   Nonparticipating strategies, structural fields and reversals retain their
+   existing path.
+2. Prove retained-field admission preserves before checks, order and atomic
+   rejection. Reuse already computed field evidence when the complete input
+   qualifies. Keep the general path for overlaps, raw shadows and reversals.
+3. Measure and reduce Factory journal and immediate-delivery work with formal
+   admission and replay tests. Preserve every ordered event and its inverse,
+   including sparse and repeated keys, handoff failures and rollback.
+
+Review each owner against existing public APIs, Handlers, session and active
+Inspector commands/position-handoff and renderer/area-drag criteria. Keep
+the full 9,125-member App, 4,512 selected members, 120 movements, 1,624,320
+fields, both panels, production presentation and 2,000.2 ms gate at each
+stage. Report timings separately from coverage. Focus on the affected render,
+preset, factory, app, 2D controls, type and naming checks. No completion if
+the frame gate fails. Review confirms the existing ordered field batch is
+available before Render dispatch and no change to canonical data is required.
+
+###### Task 36 iteration - Multi-field admission and projection
+
+The three ordered stages improved mean presented FPS from 18.9 to 25.4.
+The frame gate is still open. The current commands/position-handoff and
+renderer/area-drag contracts, ordered projection and mutation tests retain
+every before/after pair, field order, independent computed values, ownership
+revalidation and one durable gesture. The full App profile still shows
+repeated work inside field admission and projection. Reuse applies within a
+single property of a batch, never across preparation, application or samples.
+
+- First establish work-count and stale-field tests in property-value-changes
+  and computed-detail-projection. Keep all field-level checks before mutation.
+- In PropsManager value application, revalidate one binding for consecutive
+  fields of the same admitted component. In Scene Tree projectPropertyValues,
+  resolve the sole target once for a multi-field change. Preserve ordering
+  for repeated keys, shared owners and private fields. No new options or
+  changes to the transaction, notification, 2D or render scheduling contracts.
+- Verify these direct suites, the same App controls, ordered delivery and the
+  full production and instrumented 4,512-member drag. Reject a throughput
+  regression. No additional candidate class or delivery-policy changes.
+
+Review confirmed the next reuse boundary ends with the current property.
+The initial resolution and independent application check remain mandatory.
+The last field can invalidate the whole operation before the first write.
+The Inspector performance criterion stays open until the original gate passes.
+
+###### Task 36 measurements - Ordered coordinate batches (open)
+
+The same 1,728 by 882 viewport, 2,400 by 1,594 canvas, both panels,
+9,125 Taipei members, recorded 4,512-member selection and 120 movements
+were used throughout. Each production run recorded 120 native updates,
+4,512 changed saved positions and matching Undo/Redo documents. The
+production means include all repetitions, including the interleaved reruns.
+
+| Implementation | Production runs | Mean compositor FPS | Mean span (ms) |
+| --- | ---: | ---: | ---: |
+| Previous independent coordinate build | 3 | 18.92 | 6394.23 |
+| Ordered strategy and native coordinate groups | 2 | 19.89 | 6058.05 |
+| Retained computed field admission | 2 | 20.96 | 5749.80 |
+| Journal membership and policy reuse | 5 | 24.77 | 4873.08 |
+| Per-target binding and projection resolution | 5 | 24.33 | 4966.54 |
+
+The last comparison is inconclusive for FPS. The first three measurements
+averaged 25.36 and 24.37 respectively. Replaying the same builds in the
+order 3, 4, 4, 3 averaged 23.90 and 24.27. The final pass retains the
+measured reduction in redundant binding checks and target lookups. All
+large-selection timing gates still fail the unmodified 2,000.2 ms limit.
+
+- Each instrumented build applied 541,440 member updates and 1,624,320
+  changed fields in 120 completed frames, without geometry builds or
+  document captures during the measurement. Siblings and shapes stayed
+  stable. All four history probes passed commit, Undo, Redo and cancel.
+- The final ordered publication diagnostic verified 1,746,144 deliveries
+  across 129 immediate publications including warmup and the final sample.
+  History depth did not change during drag. Release added one entry and
+  cancellation rolled back. The one-member and 211-member controls both
+  passed at 60 FPS.
+- Local computed presentation changed the rendered X value three times
+  without changing the Property Component, history or shared publications.
+  A separate immediate authored write with Undo disabled changed both the
+  Property Component and presentation and published once.
+- Evidence is under the main checkout's
+  `tmp/bim-drag-session/axis-batches-20261213/`. Production runs use
+  `s1p` through `s4p` and `s3pair0p`, `s4pair1p`, `s4pair2p`, `s3pair3p`.
+  Functional traces use `s1d` through `s4d`, `sequence4`, `controls4`,
+  `finalapp`, `positionEnd` and `gestures`. The prior production evidence is
+  under `tmp/bim-drag-session/coordinate-fields-20261213/production/`.
+  The previous Inspector results remain stale. No performance acceptance,
+  release, commit or remote action is implied.
+
+The separate `owners4` diagnostic measured median command time of 30.0 ms.
+Its nested work includes transaction admission and delivery at 7.9 ms and
+computed projection at 14.9 ms, of which application and downstream
+observers used 11.8 ms. Frame flush was 5.5 ms and UI property computation
+0.2 ms. These intervals overlap. A direct computed-only control
+(`isolated4.log`) in the selected scene processed the same field count
+at 48.3 updates/s with no publication or history. It omits authored intent,
+pointer transport, shared delivery and rollback, so it cannot establish
+whole-App performance or replace the gesture. Further improvements need
+to reduce the per-field work on both sides of that boundary.
+
+###### Task 36 iteration - Pose delivery and journal admission
+
+The user approved the measured next steps in this order. The scope is the
+3D Preset pose, field and instance owners, Render's corresponding direct
+field and mesh handoff, Factory admission and immediate delivery, and their
+direct tests and contract notes. Use existing data-driven publication,
+registered strategy, retained mesh and native object commands. No alternative
+gesture, engine scheduler, 2D change, reduced field count, skipped validation,
+dependencies, remote operations or changes to authored/computed semantics.
+
+Current evidence from the full Taipei drag puts writes and event preparation
+near 0.7 ms, with about 11.4 ms spent in the synchronous Render subscriber.
+The scheduler already combines requests. Removing a check without measuring
+its cost is insufficient. Use the existing Task 36 commands/position-handoff,
+canonical-value-work, renderer/spatial-detail-work and area-drag criteria.
+The modeling specification still requires one native pose per distinct-key
+group, ordered reversals, retained sibling geometry, pre-flush queries, full
+replay, save/reopen and every immediate delivery.
+
+1. Prove coordinate admission reads each scalar once and rejects a bad final
+   field before changing a pose. Reuse the admitted native position and keep
+   screen state separate in the 3D Preset. Check partial groups, orientation,
+   material, transform changes, query-before-frame and retirement.
+2. Verify the Render handoff retains independent keys and correct reattachment.
+   Avoid repeat patch processing for an already admitted coordinate group.
+   Keep the ordinary Render entry, capability checks, graphics ownership,
+   scheduling and per-key diagnostics. Exercise opt-out and 2D regressions.
+3. Prove the journal avoids redundant per-field projection work while keeping
+   ordered immediate publications, every inverse, mixed policies, history and
+   cancellation. Test failure, replay and compensation before measuring.
+
+Self-review: ownership ends at the current synchronous change, graphic,
+native record or transaction as appropriate. No retained pointer sample,
+unvalidated external input or new App controller. Validate each stage with
+a failing formal regression before production changes, focused work counts,
+type checks, and the complete 9,125-member App with 4,512 selected and 120
+movements. Verify production presentation separately from diagnostics.
+The 2,000.2 ms budget and Inspector completion requirements remain unchanged.
+
+**Measured results - 2026-12-13**
+
+The formal regressions first exposed nine scalar reads for three axes,
+repeated strategy eligibility and mesh field enumeration, and a second
+collection of journal record references. The Preset now consumes each
+validated coordinate once per group. Render resolves strategy membership
+at registration and passes attached mesh fields through without building
+another entry list. Factory shares the ordered record collection for
+immediate delivery and publication. Repeated keys, reversals, inverse
+records and rollback remain observable.
+
+Production preview used the full Taipei App with both panels, 9,125
+members, 4,512 selected by area and 120 movements. Rechecks ran on the
+same builds in interleaved order. Values are arithmetic means per build.
+The small differences between adjacent stages include run-to-run noise.
+
+| Cumulative change | Runs | Mean span (ms) | Mean FPS |
+| --- | ---: | ---: | ---: |
+| Before this iteration | 2 | 5,049.8 | 23.92 |
+| Preset pose admission | 2 | 4,766.5 | 25.42 |
+| Render direct fields | 2 | 4,616.6 | 26.14 |
+| Factory journal | 3 | 4,405.4 | 27.39 |
+
+All nine production runs delivered 120 movements and updates. All missed
+the 2,000.2 ms limit. The final build ranged from 26.99 to 27.69 FPS.
+Each instrumented stage recorded 541,440 member updates, 1,624,320
+field changes and zero geometry builds or captures in the measured window.
+The first development run measured 13.51 FPS and is retained separately
+from the production series. The final ordered delivery diagnostic included
+129 input samples and verified all 1,746,144 fields in order. History depth
+stayed constant during movement and increased by one on release. Undo,
+Redo and cancellation passed. The 1- and 211-member controls met 60 FPS.
+
+The instrumented median command took 29.1 ms against a 16.67 ms frame
+budget. Transaction work measured 7.8 ms and computed projection including
+downstream consumers measured 14.9 ms. Nested timings overlap. The
+computed figure includes synchronous delivery to Render and cannot be
+attributed to computed arithmetic alone. Focused checks passed for 603
+unit cases and 33 browser cases, including existing 2D controls among the
+unit cases. The area drag performance criterion remains open. Inspector
+revision 713 is stale. No completion claim is made.
+
+Local evidence under the main checkout at
+`tmp/bim-drag-session/pose-delivery-20261213/` includes production
+`baselinep`, `step1p`, `step2p`, `step3p` and their `recheckp` runs,
+instrumented `step1d`, `step2d`, `step3d`, `ordered`, `small`, `owners`,
+and the browser logs `appfinal.log` and `gestures.log`.
+
+###### Task 36 iteration - Transaction allocation and native delivery
+
+The user approved four measured steps. Scope is Factory journal admission
+and delivery, the 3D Preset native adapter, retained computed fields in
+Render, Property preparation and resolution, directly affected tests and
+this plan. Keep shared 2D behavior, Core, schema, transaction boundaries,
+ordered changes, visibility, save, cancellation, replay and 60 Hz. Use
+Three.js public methods only for new object updates. No direct buffer or
+matrix element writes, reduced change count, alternate gesture, new
+dependency or remote operations.
+
+The previous profile attributed 10.26 ms to the synchronous Render observer
+and 2.87 ms to driver calls. Factory journal work dominated allocation.
+Use the current modeling contract for position-handoff, canonical-value-work,
+spatial-detail-work and area-drag. The goal remains 120 presented movements
+within 2,000.2 ms. Extend the production browser oracle with a separate
+heap sampling run on the same 120 moves after warmup. Sampled allocation
+includes reclaimed objects and is independent of the unprofiled timing run.
+
+1. Prove and remove unnecessary per-record construction in canonical
+   admission. Preserve inverse validation, evidence, shared ordering,
+   compensation, deferred publication and transaction-end history.
+2. Prove reuse of the existing Three.js instance object and API-based
+   placement without redundant pose work. Include pre-flush picking,
+   bounds, visibility, partial axes and mixed updates.
+3. Reduce repeated admission work on directly applied computed fields.
+   Preserve raw shadows, repeated keys, fallback, ordering and replay.
+4. Measure redundant Property preparation and target work. Reuse only
+   within a proven lifetime. Verify invalidation, inheritance and rejection.
+
+Self-review limits each optimization to its owning existing path. A
+successful call is insufficient without work counts. Run a failing
+regression before each change, focused controls, then full Taipei BIM
+with 9,125 members, both panels and 4,512 selected at each stage.
+Do not claim Inspector closure or meeting 60 Hz from a diagnostic.
+
+**Task 36 results - Transaction allocation and native delivery - 2026-12-13**
+
+The first formal checks reproduced expansion of 768 intermediate inverse
+records, five upload ranges for two contiguous runs, 256 mirror lookups
+for 128 elements, 256 input lookups for a two-key signature, and six
+independent evidence objects for two three-field owners.
+
+- Factory now keeps the admitted before and after values for staged
+  immediate built-in fields. Ordered publications retain all deliveries.
+  Full inverse evidence is materialized once on access or rollback.
+  Ordinary history, custom inverters, explicit record mappings and
+  structural changes retain eager admission. A rejected validator restores
+  both directions of an edit and its reversal and compensates both deliveries.
+- The 3D Preset uses Three.js Vector3.set, Matrix4.setPosition,
+  Box3.translate, InstancedMesh.setMatrixAt and BufferAttribute range
+  methods. Per-instance writes stay observable. Only contiguous GPU
+  transfer ranges share an API call. There are no new raw array writes.
+- Render resolves the mirror once and reuses the strategy's distinct key
+  check for the same dispatch. Repeated keys and changes to the effective
+  group still take their ordered paths. Re-registration is observable.
+- Scene Tree uses the same registration and ordered input keys within
+  one resolution call. PropsManager shares target evidence within each
+  operation. Live bindings, intervening values and every supplied field
+  remain checked, including unchanged history candidates.
+
+Each row uses the same production App, full Taipei selection, viewport,
+120 movements after eight warmups, and both panels. FPS is the mean of
+two unprofiled compositor runs. A separate production run measures the
+same moves with CDP heap sampling at a 32 KiB interval, including reclaimed
+objects. Allocation is summed sampled self size in MiB. It is neither
+resident memory nor peak heap. All runs retained 120 updates and 22,920
+matrix upload ranges. Preview checks verify 4,512 changed saved positions,
+Undo and Redo before asserting the frame budget.
+
+| Cumulative source | Run 1 FPS | Run 2 FPS | Mean FPS | Mean span (ms) | Allocation (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 25.93 | 26.57 | 26.25 | 4,591.6 | 4,191.5 |
+| Factory | 28.13 | 27.19 | 27.66 | 4,358.2 | 3,147.2 |
+| Three.js adapter | 26.79 | 28.11 | 27.45 | 4,374.9 | 3,095.7 |
+| Render mirror | 27.17 | 26.77 | 26.97 | 4,449.9 | 3,111.4 |
+| Property preparation | 26.77 | 27.40 | 27.08 | 4,449.8 | 3,088.5 |
+| Final recheck | 28.93 | 29.51 | 29.22 | 4,141.5 | 3,026.4 |
+
+The final recheck includes the settlement correction. Small differences
+between individual stages are within the observed variability. The
+60 Hz gate failed in every large selection timing run. Both the single
+and 211-member recorded perspective controls passed at 60 Hz.
+
+A second regression reproduced eager expansion at release when atomic
+delivery disabled publication batching. Collecting history delivery IDs
+now uses the ordered forward fields. Two instrumented commits before
+that correction took 918.3 and 880.4 ms. The recheck took 229.9 ms.
+That run also measured 1,807.5 ms for Undo, 1,417.8 ms for Redo and
+1,065.6 ms for cancellation. These are individual diagnostic observations.
+All 1,746,144 fields across 129 samples were verified in order, with 129
+publications before release, no increase in history during movement, one
+commit and successful cancellation. In the 120-movement interval, the
+App delivered 541,440 member updates and 1,624,320 field changes with no
+geometry builds or captures.
+
+CPU samples within the movement marks on the development build attributed
+28.34 ms per movement to the command, including 3.63 ms to Factory
+admission and 16.27 ms to computed projection with downstream consumers.
+The latter includes 10.72 ms in the Render subscriber. Frame flush was
+6.16 ms including 3.11 ms of CPU driver work. GC was about 2.09 ms.
+The profile precedes the settlement correction and excludes pointer release.
+Nested costs cannot be added. The synchronous command alone exceeds
+the 16.67 ms budget.
+
+Focused checks passed for 752 unit cases, including 2D Preset and Design
+controls, 42 browser interaction cases and the ordered delivery diagnostic.
+The settlement recheck also exercised the six relevant history and editing
+cases. Naming, scoped lint, formatting and affected TypeScript builds passed.
+Inspector modeling revision 713 remains stale and area-drag remains open.
+No CI, remote or release action was performed.
+
+Evidence under the main checkout at
+`tmp/bim-drag-session/transaction-three-20261213/` uses prefixes
+`s0` through `s4` and `finish` with suffix `t` for timing or `a`
+for allocation. `clean` is the pre-settlement recheck. Additional evidence
+is in `finalcpu`, `ordered`, `orderfinal`, `ordercommit`, `small`,
+`latestapp.log`, `latestgesture.log` and `historycommit.log`.
+
+**Task 36 review checkpoint - Ordered drag delivery**
+
+The requested PR covers the scalar coordinate updates and allocation
+improvements measured above. Retain the independent x, y and z fields.
+This stage stops at review after the focused functional, history, 2D
+preservation and static checks pass and the full App measurements are
+recorded. The 4,512-member 60 Hz target remains open for further
+optimization. This checkpoint leaves the timing budget unchanged and
+does not close Task 36 or certify Inspector evidence.

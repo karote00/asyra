@@ -4,38 +4,46 @@ import {
   MemberKeys,
   memberPropertyFields,
   memberPropertyAdmission,
-  assertPosition,
+  isMemberCoordinate,
   defaultMember,
   type MemberPropertyField
 } from '../domain/member.js'
-import { MemberPropertyOwners } from '../domain/member-properties.js'
+import {
+  MemberPropertyOwners,
+  coordinateKeys,
+  ownerValues
+} from '../domain/member-properties.js'
 
 export const memberPropertySchemas = Object.fromEntries(
   memberPropertyFields.map((key) => [
     key,
     {
       type: MemberPropertyOwners[key].type,
-      fields: [
-        {
-          key,
-          kind: MemberPropertyOwners[key].kind,
-          defaultValue: defaultMember[key],
+      fields:
+        key === 'position'
+          ? coordinateKeys.map((axis, i) => ({
+              key: axis,
+              kind: 'number',
+              defaultValue: defaultMember.position[i],
+              validate: isMemberCoordinate
+            }))
+          : [
+              {
+                key,
+                kind: MemberPropertyOwners[key].kind,
+                defaultValue: defaultMember[key],
 
-          validate(value: unknown) {
-            try {
-              if (key === 'position') {
-                assertPosition(value)
-              } else {
-                memberPropertyAdmission[key](value)
+                validate(value: unknown) {
+                  try {
+                    memberPropertyAdmission[key](value)
+
+                    return true
+                  } catch {
+                    return false
+                  }
+                }
               }
-
-              return true
-            } catch {
-              return false
-            }
-          }
-        }
-      ]
+            ]
     }
   ])
 ) as Record<MemberPropertyField, PropertySchema>
@@ -49,11 +57,13 @@ export function registerMemberSchema(core: Core): void {
     properties: []
   })
   for (const key of memberPropertyFields) {
+    const keys = memberPropertySchemas[key].fields.map((field) => field.key)
+
     core.definePropertyComponent({
       type: MemberPropertyOwners[key].type,
-      defaults: { [key]: defaultMember[key] },
-      persistKeys: [key],
-      valueKeys: [key]
+      defaults: ownerValues(key, defaultMember[key]),
+      persistKeys: keys,
+      valueKeys: keys
     })
   }
 
@@ -64,7 +74,7 @@ export function registerMemberSchema(core: Core): void {
     properties: memberPropertyFields.map((key) => ({
       name: MemberPropertyOwners[key].slot,
       type: MemberPropertyOwners[key].type,
-      alias: [key],
+      alias: memberPropertySchemas[key].fields.map((field) => field.key),
       schema: memberPropertySchemas[key]
     }))
   })

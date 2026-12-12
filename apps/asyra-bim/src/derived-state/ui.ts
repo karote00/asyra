@@ -1,3 +1,7 @@
+import {
+  coordinateKeys,
+  type MemberCoordinates
+} from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
 import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import { type Member } from '../domain/member.js'
@@ -40,14 +44,16 @@ const action = SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA
 
 /** Product definitions only. Preset/UI Context own dispatch and subscriptions. */
 export function registerModelUI(core: Core, model: MemberGeometry) {
+  type Presented = Omit<Member, 'position'> & MemberCoordinates
+
   const members = (context: ComputeContext) =>
-    context.elements as unknown as (Member & { id: string })[]
+    context.elements as unknown as (Presented & { id: string })[]
 
   const first = (context: ComputeContext) => members(context)[0]
 
   const aggregate = (
     context: ComputeContext,
-    read: (member: Member) => number | string
+    read: (member: Presented) => number | string
   ): number | string => {
     let value: number | string | undefined
 
@@ -66,8 +72,8 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
 
   const defineField = (
     name: string,
-    key: keyof Member,
-    read: (member: Member) => string | number
+    key: keyof Presented,
+    read: (member: Presented) => string | number
   ) =>
     core.defineUIProperty<string | number>(inspectorFieldKey(name), {
       defaultValue: '',
@@ -262,8 +268,8 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
   for (let axis = 0; axis < 3; axis++) {
     defineField(
       `position-${axis}`,
-      'position',
-      (member) => member.position[axis]
+      coordinateKeys[axis],
+      (member) => member[coordinateKeys[axis]]
     )
     defineField(
       `rotation-${axis}`,

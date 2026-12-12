@@ -98,3 +98,39 @@ it('retains only supplied enumerable own fields for subsequent engine attachment
   expect(Object.hasOwn(properties, 'hidden')).toBe(false)
   mesh.destroy()
 })
+
+it('forwards sparse fields on attached meshes without an own-key array or an empty command', () => {
+  const engine = new RecordingRenderEngine({ name: 'mesh-admission' })
+  const initialized = engine.initialize({ host: {}, width: 10, height: 10 })
+  const runtime = new RenderObjectRuntime(engine, initialized.root)
+  const mesh = new RenderMesh()
+
+  runtime.attachNode(mesh)
+  const patch = { 'model.a': 1, 'model.b': 2 }
+  const execute = engine.execute.bind(engine)
+  const seen: unknown[] = []
+
+  engine.execute = (command) => {
+    if (command.type === 'update-object') {
+      seen.push(command.properties)
+    }
+
+    return execute(command)
+  }
+
+  const keys = vi.spyOn(Object, 'keys')
+
+  try {
+    mesh.update(patch)
+    mesh.update({})
+    mesh.update(Object.create({ inherited: true }))
+    mesh.update({ [Symbol('only')]: 123 })
+    expect(keys.mock.calls.filter(([value]) => value === patch)).toHaveLength(0)
+    expect(seen).toEqual([patch])
+    expect(seen[0]).toBe(patch)
+  } finally {
+    keys.mockRestore()
+    mesh.destroy()
+    engine.destroy()
+  }
+})

@@ -270,3 +270,76 @@ test('moving a member does not snapshot or project unchanged geometry data', asy
 
   expect(result).toEqual({ snapshots: 0, projections: 0 })
 })
+
+test('a front-view drag changes X and Y independently and keeps both in one history entry', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await page.click('#taipei')
+  await expect(page.locator('#status')).toContainText(
+    'public-source reconstruction'
+  )
+  await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    await new Promise<void>((resolve) => {
+      const release = r.core.subscribeToFrameComplete(() => {
+        release()
+        resolve()
+      })
+
+      r.actions.view('front')
+    })
+  })
+  const point = await pickVisibleMember(page)
+  const result = await page.evaluate(async (point) => {
+    const { actions, model, core } = window.modelStudio
+
+    actions.selectMany([point.id])
+
+    const read = () => model.rows.get(point.id)?.member.position
+
+    const initial = read()
+    const depth = core.getUndoHistoryDepth()
+    const writes: string[][] = []
+    const update = core.updateElementProperties
+
+    core.updateElementProperties = function (updates, options) {
+      writes.push(...updates.map((item) => Object.keys(item.values)))
+
+      return update.call(core, updates, options)
+    }
+
+    try {
+      if (!(await actions.beginGesture(point, point.id))) {
+        throw new Error('Failed to start front-view drag')
+      }
+
+      await actions.updateGesture({ x: point.x + 12, y: point.y })
+      await actions.updateGesture({ x: point.x + 12, y: point.y + 9 })
+      await actions.updateGesture({ x: point.x + 20, y: point.y + 9 })
+      await actions.finishGesture(true)
+    } finally {
+      core.updateElementProperties = update
+    }
+
+    const moved = read()
+    const commits = core.getUndoHistoryDepth() - depth
+
+    await actions.undo()
+    const undone = read()
+
+    await actions.redo()
+
+    return { initial, writes, moved, commits, undone, redone: read() }
+  }, point)
+
+  expect(result.writes).toEqual([['x'], ['y'], ['x']])
+  expect(result.moved?.[0]).not.toBe(result.initial?.[0])
+  expect(result.moved?.[1]).not.toBe(result.initial?.[1])
+  expect(result.moved?.[2]).toBe(result.initial?.[2])
+  expect(result.commits).toBe(1)
+  expect(result.undone).toEqual(result.initial)
+  expect(result.redone).toEqual(result.moved)
+})

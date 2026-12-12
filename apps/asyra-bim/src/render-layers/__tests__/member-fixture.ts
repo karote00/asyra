@@ -1,4 +1,9 @@
 import { RenderGraphics, type Core } from '@asyra/core'
+import {
+  coordinateKeys,
+  positionFields,
+  type MemberCoordinates
+} from '../../domain/member-properties.js'
 import { vi } from 'vitest'
 import { defaultMember, MemberKeys, type Member } from '../../domain/member.js'
 import { MemberGeometry } from '../member-geometry.js'
@@ -7,7 +12,15 @@ import { createMemberRenderStrategy } from '../member-strategy.js'
 export function memberFixture() {
   const members = new Map<string, Member>()
   const graphics = new Map<string, RenderGraphics>()
-  const field = vi.fn((id: string, key: keyof Member) => members.get(id)?.[key])
+  const field = vi.fn((id: string, key: keyof Member | 'x' | 'y' | 'z') => {
+    const value = members.get(id)
+
+    if (key === 'x' || key === 'y' || key === 'z') {
+      return value?.position[coordinateKeys.indexOf(key)]
+    }
+
+    return value?.[key]
+  })
   const dependencies = {
     render: { getElementById: (id: string) => graphics.get(id) },
     sceneTree: {
@@ -45,8 +58,11 @@ export function memberFixture() {
       depth: 0,
       children: []
     })
+    const { position, ...other } = member
+
     strategy(graphic, {
-      ...member,
+      ...other,
+      ...positionFields(position),
       id,
       type: MemberKeys.component,
       visible: true
@@ -55,10 +71,12 @@ export function memberFixture() {
     return graphic
   }
 
-  const update = <K extends keyof Member>(
+  type Presented = Omit<Member, 'position'> & MemberCoordinates
+
+  const update = <K extends keyof Presented>(
     id: string,
     key: K,
-    after: Member[K]
+    after: Presented[K]
   ) => {
     const graphic = graphics.get(id)
     const member = members.get(id)
@@ -67,13 +85,15 @@ export function memberFixture() {
       throw new Error('Missing fixture member')
     }
 
-    members.set(id, { ...member, [key]: after })
-    strategy.updateProperty?.(
-      graphic,
-      key,
-      member[key] as never,
-      after as never
-    )
+    const { position, ...other } = member
+    const data: Presented = { ...other, ...positionFields(position) }
+    const before = data[key]
+
+    data[key] = after
+    const { x, y, z, ...fields } = data
+
+    members.set(id, { ...fields, position: [x, y, z] })
+    strategy.updateProperty?.(graphic, key, before as never, after as never)
   }
 
   const dispose = () => {

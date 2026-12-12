@@ -5,7 +5,11 @@ import type {
   SpatialQuaternion
 } from '@asyra/render-engine'
 import type { SpatialDescriptor } from './spatial-contract.js'
-import { SpatialFieldKeys } from './field-properties.js'
+import {
+  SpatialFieldKeys,
+  SpatialCoordinateKeys,
+  SpatialCoordinateUpdate
+} from './field-properties.js'
 import {
   assertSpatialPosition,
   assertSpatialRotation,
@@ -20,15 +24,121 @@ const poseFields = new Map([
 
 /** The native owner retains its pose; field input never rebuilds geometry/material state. */
 export function applyMeshPose(
-  spatial: SpatialDescriptor | undefined,
-  visual: THREE.Object3D,
+  record: {
+    spatial?: SpatialDescriptor
+    visual: THREE.Object3D
+    properties: Record<string, unknown>
+    coordinates?: [number, number, number]
+  },
   patch: RenderEngineObjectProperties
 ): 'changed' | 'translated' | 'unchanged' | undefined {
+  const { spatial, visual } = record
+
   if (spatial?.kind !== 'mesh') {
     return
   }
 
-  const keys = Object.keys(patch)
+  const keys =
+    patch instanceof SpatialCoordinateUpdate ? undefined : Object.keys(patch)
+
+  // Read each supplied coordinate once. No writes until the entire patch
+  // qualifies, including the last field of a partial or reordered group.
+  if (!keys || (keys.length && keys.length <= 3)) {
+    let x: number | undefined, y: number | undefined, z: number | undefined
+    let coordinates = true
+
+    if (!keys) {
+      const fields = patch as SpatialCoordinateUpdate
+
+      x = fields[SpatialCoordinateKeys.x]
+      y = fields[SpatialCoordinateKeys.y]
+      z = fields[SpatialCoordinateKeys.z]
+    } else {
+      for (const key of keys) {
+        if (
+          key !== SpatialCoordinateKeys.x &&
+          key !== SpatialCoordinateKeys.y &&
+          key !== SpatialCoordinateKeys.z
+        ) {
+          coordinates = false
+          break
+        }
+
+        const value = patch[key]
+
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          throw new Error('Invalid mesh coordinate')
+        }
+
+        if (key === SpatialCoordinateKeys.x) {
+          x = value
+        } else if (key === SpatialCoordinateKeys.y) {
+          y = value
+        } else {
+          z = value
+        }
+      }
+    }
+
+    if (coordinates) {
+      // Use the validated numbers for both retention and native placement.
+      if (x !== undefined) {
+        record.properties[SpatialCoordinateKeys.x] = x
+      }
+
+      if (y !== undefined) {
+        record.properties[SpatialCoordinateKeys.y] = y
+      }
+
+      if (z !== undefined) {
+        record.properties[SpatialCoordinateKeys.z] = z
+      }
+
+      const point = visual.position
+
+      if (
+        (x === undefined || x === point.x) &&
+        (y === undefined || y === point.y) &&
+        (z === undefined || z === point.z)
+      ) {
+        return 'unchanged'
+      }
+
+      let retained = record.coordinates
+
+      if (!retained || retained !== spatial.position) {
+        retained = [point.x, point.y, point.z]
+        record.coordinates = retained
+        spatial.position = retained
+      }
+
+      point.set(x ?? point.x, y ?? point.y, z ?? point.z)
+      point.toArray(retained)
+
+      return 'translated'
+    }
+  }
+
+  if (!keys) {
+    return
+  }
+
+  if (keys.length === 1 && keys[0] === SpatialFieldKeys.position) {
+    const position = patch[SpatialFieldKeys.position]
+
+    assertSpatialPosition(position)
+    record.properties[SpatialFieldKeys.position] = position
+    spatial.position = position
+    const { x, y, z } = visual.position
+
+    if (position[0] === x && position[1] === y && position[2] === z) {
+      return 'unchanged'
+    }
+
+    visual.position.fromArray(position)
+
+    return 'translated'
+  }
 
   if (!keys.length || keys.some((key) => !poseFields.has(key))) {
     return
@@ -60,6 +170,7 @@ export function applyMeshPose(
   }
 
   // All supplied values have passed the same rules as complete admission.
+  Object.assign(record.properties, patch)
   let translated = false,
     linearChanged = false
 

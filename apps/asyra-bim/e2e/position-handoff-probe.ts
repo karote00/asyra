@@ -110,9 +110,15 @@ export async function measurePositionHandoff(input: {
     const updates = args[0] as { values: Record<string, unknown> }[]
 
     updates.forEach(({ values }) => {
-      Object.keys(values).forEach((key) => requestedKeys.add(key))
+      for (const [key, value] of Object.entries(values)) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          throw new Error('Expected a scalar movement field')
+        }
+
+        requestedKeys.add(key)
+      }
     })
-    remember('command', updates[0].values.position)
+    remember('command', updates[0].values.x)
     remember('requestedFields', updates[0].values)
   })
   wrap(
@@ -122,25 +128,23 @@ export async function measurePositionHandoff(input: {
     undefined,
     (result) => {
       const targets = result as {
-        mutations: { values: { position: unknown } }[]
+        mutations: { values: { x: number } }[]
       }
 
-      remember('resolved', targets.mutations[0].values.position)
+      remember('resolved', targets.mutations[0].values.x)
       remember('resolvedFields', targets.mutations[0].values)
     }
   )
-  wrap(
-    sceneTree,
-    'resolveElementPropertyBindings',
-    'bindings',
-    undefined,
-    (result) => {
-      sharedRoots += (result as { shared: boolean }[]).filter(
-        (root) => root.shared
-      ).length
+  wrap(sceneTree, 'resolveElementPropertyBindings', 'bindings')
+  wrap(manager, 'prepareOwnerPropertyMutations', 'owner-intent', (args) => {
+    const updates = args[0] as { target: { sharedRoot: boolean } }[]
+
+    for (const { target } of updates) {
+      if (target.sharedRoot) {
+        sharedRoots++
+      }
     }
-  )
-  wrap(manager, 'prepareOwnerPropertyMutations', 'owner-intent')
+  })
   wrap(manager, 'preparePropertyMutationBatch', 'prepare')
   wrap(
     manager,
@@ -217,7 +221,7 @@ export async function measurePositionHandoff(input: {
     armed = false
     const current = required(r.model.rows.get(input.ids[0]))
 
-    remember('presented', current.member.position)
+    remember('presented', current.member.position[0])
 
     return {
       selected: input.ids.length,

@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
-import { SpatialFieldKeys } from '@asyra/preset/spatial'
+import { SpatialFieldKeys, SpatialCoordinateKeys } from '@asyra/preset/spatial'
 import { memberFixture } from '../../render-layers/__tests__/member-fixture.js'
 import { HierarchyProjection } from '../hierarchy.js'
 
-it('forwards every position by reference without reads or writes to a second presentation model', () => {
+it('forwards every coordinate in order without reads or writes to a second presentation model', () => {
   const { add, update, field, model, markBounds, dispose } = memberFixture()
   const a = add('a'),
     b = add('b')
@@ -12,30 +12,38 @@ it('forwards every position by reference without reads or writes to a second pre
   const sibling = vi.spyOn(b.children[0], 'update')
   const read = vi.spyOn(model.rows, 'get')
   const prepare = vi.spyOn(model, 'prepareGraphic')
-  const positions = [
-    [2, 3, 4],
-    [5, 6, 7],
-    [0, 0, 0]
+  const changes = [
+    ['x', 2],
+    ['y', 3],
+    ['z', 4],
+    ['x', 5],
+    ['x', 2],
+    ['x', 0],
+    ['y', 0],
+    ['z', 0]
   ] as const
 
   field.mockClear()
   markBounds.mockClear()
-  for (const position of positions) {
-    update('a', 'position', position)
+  for (const [key, value] of changes) {
+    update('a', key, value)
   }
 
   expect(field).not.toHaveBeenCalled()
   expect(prepare).not.toHaveBeenCalled()
   expect(read).not.toHaveBeenCalled()
   expect(sibling).not.toHaveBeenCalled()
-  expect(markBounds.mock.calls).toEqual([['a'], ['a'], ['a']])
-  expect(write).toHaveBeenCalledTimes(3)
-  positions.forEach((p, i) => {
-    const [detail] = write.mock.calls[i]
-
-    expect(Object.keys(detail)).toEqual([SpatialFieldKeys.position])
-    expect(detail[SpatialFieldKeys.position]).toBe(p)
-  })
+  expect(markBounds.mock.calls).toEqual(
+    changes.map(([key, value]) => [
+      'a',
+      expect.any(Object),
+      'xyz'.indexOf(key),
+      value
+    ])
+  )
+  expect(write.mock.calls).toEqual(
+    changes.map(([key, value]) => [{ [SpatialCoordinateKeys[key]]: value }])
+  )
   dispose()
 })
 
@@ -58,11 +66,15 @@ it('isolates mixed details and reads only current coordinates when resolving a t
   field.mockClear()
   const position = [2, 3, 4] as const
 
-  update('a', 'position', position)
+  update('a', 'x', position[0])
+  update('a', 'y', position[1])
+  update('a', 'z', position[2])
   update('b', 'fill', { color: '#abcdef', opacity: 1 })
-  expect(write).toHaveBeenCalledExactlyOnceWith({
-    [SpatialFieldKeys.position]: position
-  })
+  expect(write.mock.calls).toEqual([
+    [{ [SpatialCoordinateKeys.x]: 2 }],
+    [{ [SpatialCoordinateKeys.y]: 3 }],
+    [{ [SpatialCoordinateKeys.z]: 4 }]
+  ])
   expect(other.mock.calls).toEqual([
     [{ [SpatialFieldKeys.rotation]: rotation }],
     [{ [SpatialFieldKeys.color]: 0xabcdef }]
@@ -72,7 +84,11 @@ it('isolates mixed details and reads only current coordinates when resolving a t
     min: before.min.map((v, i) => v + position[i]),
     max: before.max.map((v, i) => v + position[i])
   })
-  expect(field.mock.calls).toEqual([['a', 'position']])
+  expect(field.mock.calls).toEqual([
+    ['a', 'x'],
+    ['a', 'y'],
+    ['a', 'z']
+  ])
   expect(prepare).not.toHaveBeenCalled()
   dispose()
 })
@@ -106,18 +122,17 @@ it('unions nested group bounds with selected leaves without reading geometry', (
     children: ['nested', 'a'],
     members: ['b', 'a']
   })
-  update('b', 'position', [-10, 0, 1])
-  update('c', 'position', [5, 0, 0])
+  update('b', 'x', -10)
+  update('b', 'z', 1)
+  update('c', 'x', 5)
   field.mockClear()
   expect(model.readBounds(['group', 'c'])).toEqual({
     min: [origin.min[0] - 10, origin.min[1], origin.min[2]],
     max: [origin.max[0] + 5, origin.max[1], origin.max[2] + 1]
   })
-  expect(field.mock.calls).toEqual([
-    ['b', 'position'],
-    ['a', 'position'],
-    ['c', 'position']
-  ])
+  expect(field.mock.calls).toEqual(
+    ['b', 'a', 'c'].flatMap((id) => ['x', 'y', 'z'].map((key) => [id, key]))
+  )
   dispose()
 })
 

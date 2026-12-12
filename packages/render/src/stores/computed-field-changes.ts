@@ -33,8 +33,9 @@ export function applyComputedFieldChanges(
   elementId: string,
   entry: RetainedFields,
   changes: readonly FieldChange[],
-  equal: (a: unknown, b: unknown) => boolean
-): { effectiveChanges: Omit<FieldChange, 'owner'>[] } | null {
+  equal: (a: unknown, b: unknown) => boolean,
+  distinctKeys = false
+): { effectiveChanges: readonly Omit<FieldChange, 'owner'>[] } | null {
   const raw = entry.rawDataSnapshot,
     computed = entry.computedDataSnapshot
 
@@ -92,6 +93,55 @@ export function applyComputedFieldChanges(
     }
 
     return { effectiveChanges }
+  }
+
+  // Small distinct computed groups already contain the effective values.
+  // Keep the general staging path for ordered repeats, shadows and no-ops.
+  // Bound the pairwise uniqueness check even for arbitrary producer input.
+  if (changes.length > 1 && changes.length <= 8) {
+    const id = own(computed, 'id') ? computed.id : raw.id
+    const type = own(computed, 'type') ? computed.type : raw.type
+    let direct =
+      id === elementId &&
+      typeof type === 'string' &&
+      type.length > 0 &&
+      type !== EntityTypes.WORKSPACE
+
+    for (let i = 0; direct && i < changes.length; i++) {
+      const { owner, key, before, after } = changes[i]
+
+      if (
+        owner !== 'computed' ||
+        key === 'id' ||
+        key === 'type' ||
+        !own(computed, key) ||
+        !Object.is(computed[key], before) ||
+        equal(before, after)
+      ) {
+        direct = false
+        break
+      }
+
+      if (distinctKeys) {
+        continue
+      }
+
+      for (let j = 0; j < i; j++) {
+        if (changes[j].key === key) {
+          direct = false
+          break
+        }
+      }
+    }
+
+    if (direct) {
+      for (const { key, after } of changes) {
+        computed[key] = after
+        assignRetained(entry.renderDataSnapshot, key, after)
+      }
+
+      return { effectiveChanges: changes }
+    }
   }
 
   const pendingRaw: Record<string, DataTypes> = Object.create(null)

@@ -32,24 +32,14 @@ const emptyPreparedIntent = {
 }
 
 const bindingRequests = () => ({
-  resolveElementPropertyBindings: vi.fn(
-    (
-      targets: readonly {
-        elementId: string
-        propertyName: string
-        expectedRootId?: string
-      }[]
-    ) =>
-      targets.map((target) => ({
-        relation: {
-          ownerElementId: target.elementId,
-          ownerElementType: 'test-element',
-          ownerPropertyName: target.propertyName,
-          componentId: target.expectedRootId ?? ''
-        },
-        shared: false
-      }))
-  ),
+  getElementPropertyRelations: vi.fn((componentId: string) => [
+    {
+      ownerElementId: componentId.replace('position-', 'element-'),
+      ownerElementType: 'test-element',
+      ownerPropertyName: 'position',
+      componentId
+    }
+  ]),
   prepareElementPropertyBindingMutation: vi.fn(),
   applyPreparedElementMutation: vi.fn(),
   preparePropertyMutationBatch: vi.fn()

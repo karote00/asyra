@@ -77,12 +77,25 @@ it('separates every runtime field owner while preserving the stored graph and id
         (key) => key !== 'id' && key !== 'type'
       )
 
-      expect(keys).toHaveLength(1)
+      if (
+        propertyId ===
+        loaded.sceneTree.elements[id].props?.[
+          MemberPropertyOwners.position.slot
+        ]
+      ) {
+        expect(keys.sort()).toEqual(['x', 'y', 'z'])
+      } else {
+        expect(keys).toHaveLength(1)
+      }
 
       return keys
     })
 
-    expect(fields.sort()).toEqual([...memberPropertyFields].sort())
+    expect(fields.sort()).toEqual(
+      memberPropertyFields
+        .flatMap((field) => (field === 'position' ? ['x', 'y', 'z'] : [field]))
+        .sort()
+    )
   }
 
   expect(JSON.parse(serializeDocument(loaded))).toEqual(JSON.parse(encoded))
@@ -107,12 +120,16 @@ it('allocates independent position owners without colliding with stored IDs or m
   expect(runtime.props['pa:position:1']).toEqual({
     id: firstId,
     type: MemberPropertyOwners.position.type,
-    position: defaultMember.position
+    x: 0,
+    y: 0,
+    z: 0
   })
   expect(runtime.props['pa:position:position']).toEqual({
     id: secondId,
     type: MemberPropertyOwners.position.type,
-    position: [1, 2, 3]
+    x: 1,
+    y: 2,
+    z: 3
   })
   expect(stored).toEqual(original)
   const loaded = structuredClone(runtime)

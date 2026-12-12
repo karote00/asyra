@@ -111,6 +111,10 @@ const clonePropsValue = <T>(data: T): T => {
 
 const beginPropertyBatchPhase = beginBrowserDragPhase
 
+// Request-local admission only. Never carry owner references in a mutation,
+// the journal or the public prepared contract.
+const admittedPropertyOwners = Symbol('admittedPropertyOwners')
+
 export const measurePropertyBatchPhase = measureBrowserDragPhase
 
 const cloneLoadData = (data: PropsComponentRawData): PropsComponentRawData =>
@@ -945,6 +949,28 @@ class PropsManager {
     propertyId: string
   ): PropertyComponentInstanceTypes | undefined {
     return this.resolvePropertyForComponent(propertyId)
+  }
+
+  hasProjectionOwners(propertyId: string): boolean {
+    return this.relationshipOwnerIdsByChildId.has(propertyId)
+  }
+
+  requireProjectionSource(propertyId: string): PropertyComponentInstanceTypes {
+    if (typeof propertyId !== 'string' || !propertyId) {
+      throw new Error(
+        '[PropsManager] Property ancestor resolution requires valid property ids'
+      )
+    }
+
+    const property = this._components.get(propertyId)
+
+    if (!property) {
+      throw new Error(
+        `[PropsManager] Property ancestor resolution requires active property "${propertyId}"`
+      )
+    }
+
+    return property
   }
 
   resolvePropertyAncestorIds(
@@ -3613,7 +3639,13 @@ class PropsManager {
       (propertyId, parentId) =>
         [...(this.relationshipOwnerIdsByChildId.get(propertyId) ?? [])].some(
           (ownerId) => ownerId !== parentId
-        )
+        ),
+      (operations, owners) =>
+        this.preparePropertyMutationBatch({
+          operations,
+          options,
+          [admittedPropertyOwners]: owners
+        })
     )
   }
 
@@ -3643,9 +3675,13 @@ class PropsManager {
       )
     }
 
+    const request = sourceRequest as unknown as PropertyMutationBatchRequest & {
+      [admittedPropertyOwners]?: readonly PropertyComponentInstanceTypes[]
+    }
     const valueChanges = preparePropertyValueChanges(
       this,
-      sourceRequest as unknown as PropertyMutationBatchRequest
+      request,
+      request[admittedPropertyOwners]
     )
 
     if (valueChanges) {

@@ -11,6 +11,7 @@ import {
   registerSpatialMesh,
   SPATIAL_MESH_COMPONENT,
   SpatialFieldKeys,
+  SpatialCoordinateKeys,
   SpatialMeshPropertyOwners
 } from '@asyra/preset/spatial'
 import { registerMemberSchema } from '../../src/init/schema.js'
@@ -62,6 +63,7 @@ export async function probeStandardSpatialRendering(
 
   const renderer = core.getPresetDependencies().render
   const originalUpdate = renderer.updateElement.bind(renderer)
+  const originalFields = renderer.updateElementFields.bind(renderer)
   const calls: {
     id: string
     key: string
@@ -127,7 +129,37 @@ export async function probeStandardSpatialRendering(
       )
     }
 
-    const initial = mesh.getEngineProperties()[SpatialFieldKeys.position]
+    const enginePosition = () => {
+      const values = mesh.getEngineProperties()
+
+      return kind === 'spatial'
+        ? values[SpatialFieldKeys.position]
+        : [
+            SpatialCoordinateKeys.x,
+            SpatialCoordinateKeys.y,
+            SpatialCoordinateKeys.z
+          ].map((key) => values[key])
+    }
+
+    const initial = enginePosition()
+
+    renderer.updateElementFields = (...args) => {
+      const accepted = originalFields(...args)
+
+      if (accepted) {
+        for (const { key, before, after } of args[1]) {
+          calls.push({
+            id: args[0],
+            key,
+            before,
+            after,
+            argumentCount: args.length
+          })
+        }
+      }
+
+      return accepted
+    }
 
     renderer.updateElement = (...args) => {
       calls.push({
@@ -154,7 +186,7 @@ export async function probeStandardSpatialRendering(
         [
           {
             elementId: id,
-            values: { position }
+            values: kind === 'spatial' ? { position } : { x: 2, y: 3, z: 4 }
           }
         ],
         { sharedDelivery: 'immediate' }
@@ -173,12 +205,12 @@ export async function probeStandardSpatialRendering(
       String(propertyId)
     )
     const propertyValue = property?.getValue()
-    const moved = mesh.getEngineProperties()[SpatialFieldKeys.position]
+    const moved = enginePosition()
     const moveCalls = [...calls]
 
     await undoWithRenderPolicy({ mode: 'atomic' })
     await frame()
-    const undone = mesh.getEngineProperties()[SpatialFieldKeys.position]
+    const undone = enginePosition()
 
     await redoWithRenderPolicy({ mode: 'atomic' })
     await frame()
@@ -189,17 +221,24 @@ export async function probeStandardSpatialRendering(
       expected: position,
       receipt,
       controlPosition,
-      canonical: canonical?.position,
-      property: propertyValue?.position,
+      canonical:
+        kind === 'spatial'
+          ? canonical?.position
+          : [canonical?.x, canonical?.y, canonical?.z],
+      property:
+        kind === 'spatial'
+          ? propertyValue?.position
+          : [propertyValue?.x, propertyValue?.y, propertyValue?.z],
       visibilityApplied,
       projected: core.hasProjectedElement(id),
       sameMesh: renderer.getElementById(id)?.children[0] === mesh,
       moveCalls,
       moved,
       undone,
-      redone: mesh.getEngineProperties()[SpatialFieldKeys.position]
+      redone: enginePosition()
     }
   } finally {
+    renderer.updateElementFields = originalFields
     renderer.updateElement = originalUpdate
     await core.resetRuntime()
     model.dispose()

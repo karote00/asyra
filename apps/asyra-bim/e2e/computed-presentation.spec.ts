@@ -1,5 +1,5 @@
 import { test, expect as baseExpect } from './render-test.js'
-import { SpatialFieldKeys } from '@asyra/preset/spatial'
+import { SpatialFieldKeys, SpatialCoordinateKeys } from '@asyra/preset/spatial'
 import { createColumn } from './member-input.js'
 
 const expect = baseExpect.configure({ timeout: 0 })
@@ -12,152 +12,159 @@ test('computed-only values and record patches update presentation without author
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   await createColumn(page)
-  const evidence = await page.evaluate(async (keys) => {
-    const r = window.modelStudio
-    const [id, initialRow] = [...r.model.rows][0]
-    // Keep the oracle's field references; the presentation row now updates in place.
-    const original = {
-      member: { ...initialRow.member },
-      shape: initialRow.shape
-    }
-    const originalBounds = r.model.readBounds(id)
-    const [siblingId] = r.actions.add([
-      { ...original.member, position: [30, 0, 0] }
-    ])
-
-    r.actions.selectMany([id])
-    await r.actions.save()
-    const sibling = r.model.rows.get(siblingId)
-    const authored = JSON.stringify(r.core.save())
-    const stored = localStorage.getItem('building-model.document.v1')
-    const history = r.core.getUndoHistoryDepth()
-    let publications = 0
-    const release = r.core.subscribeToSharedPublication(() => {
-      publications++
-    })
-    const renderUpdates = window.renderCounters.elementUpdates
-    const builds = r.model.preparation.builds
-    const notices = window.renderCounters.uiFlushes
-    const position = [2, 1, 0]
-    const rotation = [0, Math.sin(0.15), 0, Math.cos(0.15)]
-    const scale = [2, 1, 0.5]
-    const graphic = r.core.getPresetDependencies().render.getElementById(id)
-    const mesh = graphic?.children[0]
-
-    if (!mesh) {
-      throw new Error('Missing member graphic')
-    }
-
-    try {
-      r.core.updateLocalComputedData([
-        { elementId: id, values: { position, rotation, scale } }
-      ])
-      const transformed = r.model.rows.get(id)
-      const pose = {
-        position: transformed?.member.position,
-        rotation: transformed?.member.rotation,
-        scale: transformed?.member.scale,
-        boundsChanged:
-          JSON.stringify(r.model.readBounds(id)) !==
-          JSON.stringify(originalBounds),
-        sameShape: transformed?.shape === original.shape,
-        renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
-        builds: r.model.preparation.builds - builds,
-        notifications: window.renderCounters.uiFlushes - notices,
-        engineScale: mesh.getEngineProperties()[keys.scale],
-        enginePosition: mesh.getEngineProperties()[keys.position]
+  const evidence = await page.evaluate(
+    async (keys) => {
+      const r = window.modelStudio
+      const [id, initialRow] = [...r.model.rows][0]
+      // Keep the oracle's field references; the presentation row now updates in place.
+      const original = {
+        member: { ...initialRow.member },
+        shape: initialRow.shape
       }
-      const same = r.model.rows.get(id)
-
-      r.core.updateLocalComputedData([
-        { elementId: id, values: { position, rotation, scale } }
+      const originalBounds = r.model.readBounds(id)
+      const [siblingId] = r.actions.add([
+        { ...original.member, position: [30, 0, 0] }
       ])
-      const noOp =
-        same === r.model.rows.get(id) &&
-        window.renderCounters.uiFlushes - notices === pose.notifications
 
-      r.core.patchLocalComputedData([
-        {
-          elementId: id,
-          patch: {
-            values: { position: [3, 1, 0] },
-            records: { fill: { set: { color: '#ff3300' } } }
-          }
-        }
-      ])
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-      const colored = r.model.rows.get(id)
-      const properties = r.core.getElementData(id)?.props
-
-      if (!properties) {
-        throw new Error('Missing property identities')
-      }
-
-      const patched = {
-        position: colored?.member.position,
-        color: colored?.member.fill.color,
-        engineColor: graphic.children[0].getEngineProperties()[keys.color],
-        sameShape: colored?.shape === original.shape
-      }
-
-      r.core.patchLocalComputedData([
-        {
-          elementId: id,
-          patch: {
-            records: { geometry: { set: { height: 6 } } }
-          }
-        }
-      ])
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-      const shaped = r.model.rows.get(id)
-      const shape = shaped?.shape
-      const engineShape = graphic.children[0].getEngineProperties()[keys.shape]
-      const hits = r.core.raycastSpatial({
-        origin: [3, 4, 10],
-        direction: [0, 0, -1]
+      r.actions.selectMany([id])
+      await r.actions.save()
+      const sibling = r.model.rows.get(siblingId)
+      const authored = JSON.stringify(r.core.save())
+      const stored = localStorage.getItem('building-model.document.v1')
+      const history = r.core.getUndoHistoryDepth()
+      let publications = 0
+      const release = r.core.subscribeToSharedPublication(() => {
+        publications++
       })
+      const renderUpdates = window.renderCounters.elementUpdates
+      const builds = r.model.preparation.builds
+      const notices = window.renderCounters.uiFlushes
+      const rotation = [0, Math.sin(0.15), 0, Math.cos(0.15)]
+      const scale = [2, 1, 0.5]
+      const graphic = r.core.getPresetDependencies().render.getElementById(id)
+      const mesh = graphic?.children[0]
 
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-      const presented = {
-        height:
-          shaped && 'height' in shaped.member.geometry
-            ? shaped.member.geometry.height
-            : null,
-        maxY: shaped?.bounds.max[1],
-        shapeChanged: shape !== original.shape,
-        engineShapeMatches:
-          JSON.stringify(engineShape) === JSON.stringify(shape),
-        picked: hits.some((hit) => hit.elementId === id),
-        selected: r.getSelectionFeedback().selected,
-        inspector: document.querySelector<HTMLInputElement>(
-          'input[name="position-0"]'
-        )?.value,
-        siblingStable: sibling === r.model.rows.get(siblingId),
-        authoredStable: authored === JSON.stringify(r.core.save()),
-        storedStable:
-          stored === localStorage.getItem('building-model.document.v1'),
-        historyStable: history === r.core.getUndoHistoryDepth(),
-        publications
+      if (!mesh) {
+        throw new Error('Missing member graphic')
       }
 
-      r.core.projectLocalComputedDataFromPropertyIds(Object.values(properties))
-      const restored = r.model.rows.get(id)?.member
+      try {
+        r.core.updateLocalComputedData([
+          { elementId: id, values: { x: 2, y: 1, rotation, scale } }
+        ])
+        const transformed = r.model.rows.get(id)
+        const pose = {
+          position: transformed?.member.position,
+          rotation: transformed?.member.rotation,
+          scale: transformed?.member.scale,
+          boundsChanged:
+            JSON.stringify(r.model.readBounds(id)) !==
+            JSON.stringify(originalBounds),
+          sameShape: transformed?.shape === original.shape,
+          renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
+          builds: r.model.preparation.builds - builds,
+          notifications: window.renderCounters.uiFlushes - notices,
+          engineScale: mesh.getEngineProperties()[keys.scale],
+          enginePosition: [keys.x, keys.y, keys.z].map(
+            (key) => mesh.getEngineProperties()[key]
+          )
+        }
+        const same = r.model.rows.get(id)
 
-      return {
-        pose,
-        noOp,
-        patched,
-        presented,
-        restored,
-        original: original.member
+        r.core.updateLocalComputedData([
+          { elementId: id, values: { x: 2, y: 1, rotation, scale } }
+        ])
+        const noOp =
+          same === r.model.rows.get(id) &&
+          window.renderCounters.uiFlushes - notices === pose.notifications
+
+        r.core.patchLocalComputedData([
+          {
+            elementId: id,
+            patch: {
+              values: { x: 3 },
+              records: { fill: { set: { color: '#ff3300' } } }
+            }
+          }
+        ])
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        const colored = r.model.rows.get(id)
+        const properties = r.core.getElementData(id)?.props
+
+        if (!properties) {
+          throw new Error('Missing property identities')
+        }
+
+        const patched = {
+          position: colored?.member.position,
+          color: colored?.member.fill.color,
+          engineColor: graphic.children[0].getEngineProperties()[keys.color],
+          sameShape: colored?.shape === original.shape
+        }
+
+        r.core.patchLocalComputedData([
+          {
+            elementId: id,
+            patch: {
+              records: { geometry: { set: { height: 6 } } }
+            }
+          }
+        ])
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        const shaped = r.model.rows.get(id)
+        const shape = shaped?.shape
+        const engineShape =
+          graphic.children[0].getEngineProperties()[keys.shape]
+        const hits = r.core.raycastSpatial({
+          origin: [3, 4, 10],
+          direction: [0, 0, -1]
+        })
+
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        const presented = {
+          height:
+            shaped && 'height' in shaped.member.geometry
+              ? shaped.member.geometry.height
+              : null,
+          maxY: shaped?.bounds.max[1],
+          shapeChanged: shape !== original.shape,
+          engineShapeMatches:
+            JSON.stringify(engineShape) === JSON.stringify(shape),
+          picked: hits.some((hit) => hit.elementId === id),
+          selected: r.getSelectionFeedback().selected,
+          inspector: document.querySelector<HTMLInputElement>(
+            'input[name="position-0"]'
+          )?.value,
+          siblingStable: sibling === r.model.rows.get(siblingId),
+          authoredStable: authored === JSON.stringify(r.core.save()),
+          storedStable:
+            stored === localStorage.getItem('building-model.document.v1'),
+          historyStable: history === r.core.getUndoHistoryDepth(),
+          publications
+        }
+
+        r.core.projectLocalComputedDataFromPropertyIds(
+          Object.values(properties)
+        )
+        const restored = r.model.rows.get(id)?.member
+
+        return {
+          pose,
+          noOp,
+          patched,
+          presented,
+          restored,
+          original: original.member
+        }
+      } finally {
+        release()
       }
-    } finally {
-      release()
-    }
-  }, SpatialFieldKeys)
+    },
+    { ...SpatialFieldKeys, ...SpatialCoordinateKeys }
+  )
 
   expect(evidence.pose.position).toEqual([2, 1, 0])
   expect(evidence.pose.rotation).toEqual([0, Math.sin(0.15), 0, Math.cos(0.15)])
@@ -207,7 +214,7 @@ test('authored edits and duplication do not bake a computed frame and restore th
     const initial = { ...row.member }
 
     r.core.updateLocalComputedData([
-      { elementId: id, values: { position: [7, 8, 9], scale: [2, 3, 4] } }
+      { elementId: id, values: { x: 7, y: 8, z: 9, scale: [2, 3, 4] } }
     ])
     r.actions.selectMany([id])
     const [copy] = r.actions.duplicate()
@@ -216,7 +223,7 @@ test('authored edits and duplication do not bake a computed frame and restore th
     await r.actions.undo()
 
     r.core.updateLocalComputedData([
-      { elementId: id, values: { position: [7, 8, 9] } }
+      { elementId: id, values: { x: 7, y: 8, z: 9 } }
     ])
     const depth = r.core.getUndoHistoryDepth()
 
@@ -282,7 +289,7 @@ test('inspector component edits preserve untouched authored axes', async ({
 
     r.actions.selectMany([id])
     r.core.updateLocalComputedData([
-      { elementId: id, values: { position: [7, 8, 9] } }
+      { elementId: id, values: { x: 7, y: 8, z: 9 } }
     ])
   })
   const x = page.locator('input[name="position-0"]')
@@ -297,10 +304,23 @@ test('inspector component edits preserve untouched authored axes', async ({
 
     await r.actions.undo()
 
-    return { edited, undone: r.model.rows.get(id)?.member.position }
+    const undone = r.model.rows.get(id)?.member.position
+    const props = r.core.getElementData(id)?.props
+
+    if (!props) {
+      throw new Error('Missing source position')
+    }
+
+    r.core.projectLocalComputedDataFromPropertyIds(Object.values(props))
+
+    return { edited, undone, authored: r.model.rows.get(id)?.member.position }
   })
 
-  expect(evidence).toEqual({ edited: [11, 0, 0], undone: [0, 0, 0] })
+  expect(evidence).toEqual({
+    edited: [11, 8, 9],
+    undone: [0, 8, 9],
+    authored: [0, 0, 0]
+  })
 })
 
 test('drag sessions apply pointer deltas to authored positions during computed presentation', async ({
@@ -315,7 +335,7 @@ test('drag sessions apply pointer deltas to authored positions during computed p
 
     r.actions.selectMany([id])
     r.core.updateLocalComputedData([
-      { elementId: id, values: { position: [2, 3, 1] } }
+      { elementId: id, values: { x: 2, y: 3, z: 1 } }
     ])
     r.actions.fit()
     r.actions.view('front')
@@ -383,17 +403,112 @@ test('drag sessions apply pointer deltas to authored positions during computed p
 
     await r.actions.undo()
 
+    const undone = r.model.rows.get(id)?.member.position
+    const props = r.core.getElementData(id)?.props
+
+    if (!props) {
+      throw new Error('Missing source position')
+    }
+
+    r.core.projectLocalComputedDataFromPropertyIds(Object.values(props))
+
     return {
       position,
       delta,
       commits,
-      undone: r.model.rows.get(id)?.member.position
+      undone,
+      authored: r.model.rows.get(id)?.member.position
     }
   })
 
   expect(result.commits).toBe(1)
   result.delta.forEach((value, i) =>
-    expect(result.position?.[i]).toBeCloseTo(value, 8)
+    expect(result.position?.[i]).toBeCloseTo(i === 2 ? 1 : value, 8)
   )
-  expect(result.undone).toEqual([0, 0, 0])
+  expect(result.undone).toEqual([0, 0, 1])
+  expect(result.authored).toEqual([0, 0, 0])
+})
+
+test('a live computed-only position leaves the property component and history untouched', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await createColumn(page)
+  const evidence = await page.evaluate(() => {
+    const { core, model } = window.modelStudio
+    const [id] = model.rows.keys()
+    const targets = [
+      { elementId: id, propertyName: 'memberPosition', path: [] }
+    ]
+
+    const read = () => core.readElementPropertyTargets(targets)[0].effective.x
+
+    const initial = read()
+    const history = core.getUndoHistoryDepth()
+    let shared = 0
+    const release = core.subscribeToSharedPublication(() => shared++)
+
+    try {
+      for (const x of [12, 3, 5]) {
+        core.updateLocalComputedData([{ elementId: id, values: { x } }])
+      }
+
+      return {
+        initial,
+        author: read(),
+        presented: model.rows.get(id)?.member.position,
+        depth: core.getUndoHistoryDepth() - history,
+        shared
+      }
+    } finally {
+      release()
+    }
+  })
+
+  expect(evidence.initial).toBe(0)
+  expect(evidence.author).toEqual(evidence.initial)
+  expect(evidence.presented).toEqual([5, 0, 0])
+  expect(evidence.depth).toBe(0)
+  expect(evidence.shared).toBe(0)
+})
+
+test('immediate delivery with Undo disabled still changes authored position', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await createColumn(page)
+  const result = await page.evaluate(async (fixture) => {
+    const { writeWithoutHistory } = (await import(
+      /* @vite-ignore */ fixture
+    )) as typeof import('./fixtures/owner-changes.js')
+    const { core, model } = window.modelStudio
+    const [elementId] = model.rows.keys()
+    const depth = core.getUndoHistoryDepth()
+    let publications = 0
+    const release = core.subscribeToSharedPublication(() => publications++)
+
+    try {
+      writeWithoutHistory(elementId, 11)
+
+      return {
+        x: core.readElementPropertyTargets([
+          { elementId, propertyName: 'memberPosition', path: [] }
+        ])[0].effective.x,
+        presentation: model.rows.get(elementId)?.member.position,
+        publications,
+        undo: core.getUndoHistoryDepth() - depth
+      }
+    } finally {
+      release()
+    }
+  }, '/e2e/fixtures/owner-changes.ts')
+
+  expect(result).toEqual({
+    x: 11,
+    presentation: [11, 0, 0],
+    publications: 1,
+    undo: 0
+  })
 })

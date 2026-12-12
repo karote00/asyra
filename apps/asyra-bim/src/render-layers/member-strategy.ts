@@ -1,6 +1,13 @@
+import type { CoordinateChanges } from './selection-feedback.js'
+import { coordinateKeys, positionTuple } from '../domain/member-properties.js'
 import { renderScale } from '../geometry/scale.js'
 import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
-import { presentSpatialMesh, updateSpatialMesh } from '@asyra/preset/spatial'
+import {
+  presentSpatialMesh,
+  updateSpatialMesh,
+  updateSpatialCoordinate,
+  updateSpatialCoordinates
+} from '@asyra/preset/spatial'
 import {
   admitMember,
   memberPropertyFields,
@@ -11,14 +18,22 @@ import type { MemberGeometry } from './member-geometry.js'
 /** Canonical Render owns membership and scheduling; this strategy owns only domain translation. */
 export function createMemberRenderStrategy(
   model: MemberGeometry,
-  markBounds: (id: string) => void = () => undefined
+  markBounds: (
+    id: string,
+    linear?: ReturnType<MemberGeometry['linearBoundsFor']>,
+    axis?: number | CoordinateChanges,
+    coordinate?: number
+  ) => void = () => undefined
 ): EngineNeutralRenderStrategy {
   const strategy: EngineNeutralRenderStrategy = (graphic, data) => {
     const values = data as unknown as Record<string, unknown>
     const member = admitMember({
       name: data.name,
       ...Object.fromEntries(
-        memberPropertyFields.map((key) => [key, values[key]])
+        memberPropertyFields.map((key) => [
+          key,
+          key === 'position' ? positionTuple(values) : values[key]
+        ])
       )
     })
     const prepared = model.prepareGraphic(graphic, data.id)
@@ -26,6 +41,7 @@ export function createMemberRenderStrategy(
     markBounds(data.id)
     presentSpatialMesh(graphic, {
       id: data.id,
+      scalarCoordinates: true,
       descriptor: {
         kind: 'mesh',
         shape: prepared.shape,
@@ -42,7 +58,20 @@ export function createMemberRenderStrategy(
   }
 
   return Object.assign(strategy, {
-    directPropertyKeys: [...memberPropertyFields, 'name', 'lock'],
+    directPropertyBatch: {
+      keys: coordinateKeys,
+
+      update(graphic: RenderGraphics, changes: CoordinateChanges) {
+        updateSpatialCoordinates(graphic, changes)
+        markBounds(graphic.label, model.linearBoundsFor(graphic), changes)
+      }
+    },
+    directPropertyKeys: [
+      ...memberPropertyFields.filter((key) => key !== 'position'),
+      ...coordinateKeys,
+      'name',
+      'lock'
+    ],
 
     updateProperty(
       graphic: RenderGraphics,
@@ -50,9 +79,14 @@ export function createMemberRenderStrategy(
       before: unknown,
       after: unknown
     ) {
-      if (key === 'position') {
-        updateSpatialMesh(graphic, { position: after as Member['position'] })
-        markBounds(graphic.label)
+      if (key === 'x' || key === 'y' || key === 'z') {
+        updateSpatialCoordinate(graphic, key, after as number)
+        markBounds(
+          graphic.label,
+          model.linearBoundsFor(graphic),
+          coordinateKeys.indexOf(key),
+          after as number
+        )
       } else if (key === 'rotation') {
         model.prepareGraphic(graphic, graphic.label)
         updateSpatialMesh(graphic, { rotation: after as Member['rotation'] })

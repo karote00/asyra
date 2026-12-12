@@ -1,3 +1,14 @@
+import {
+  StagedFieldEntry,
+  createStagedFieldBatch,
+  expandFieldInverse,
+  stagedPublications,
+  type TransactionPayload,
+  type EffectiveMutationOptions,
+  type JournalSharedRecord,
+  type TransactionJournalEntry,
+  type JournalSharedRecordRef
+} from './transaction-journal.js'
 import * as localEvents from './transaction-events.js'
 import type {
   HistoryGroupHandle,
@@ -6,11 +17,7 @@ import type {
 } from './history-group.js'
 import type {
   EndTransactionOptions,
-  PropsChange,
-  ReplaceLatestHistoryOptions,
-  SceneTreeChange,
   SharedDeliveryMode,
-  ElementSelectionChange,
   MoveElementsChange,
   TransactionFailure,
   TransactionOrigin,
@@ -23,47 +30,6 @@ import {
   MutationRecoveryError
 } from '@asyra/utils'
 
-type TransactionPayload = PropsChange | SceneTreeChange | ElementSelectionChange
-interface EffectiveMutationOptions {
-  undoable: boolean
-  rollbackable: boolean
-  shared?: string
-  sharedDelivery: SharedDeliveryMode
-  history?: ReplaceLatestHistoryOptions
-}
-
-interface JournalSharedRecord {
-  occurrence: number
-  orderedIds: readonly string[]
-  change: TransactionPayload
-  delivered: boolean
-  publicationId?: string
-  compensationPublicationId?: string
-  acknowledgedPublicationId?: string
-  batch?: SharedDeliveryBatch
-  delivery?: SharedDelivery
-  inverseEvents?: readonly AllEvent[]
-  evidence?: FactoryMutationSharedRecordEvidence
-}
-
-interface JournalSharedChange {
-  name: string
-  change: TransactionPayload
-  orderedIds: readonly string[]
-  records: JournalSharedRecord[]
-  recordInversesPrepared: boolean
-  inverseEvents?: readonly AllEvent[]
-}
-
-interface TransactionJournalEntry {
-  index: number
-  event: AllEvent
-  orderedIds: readonly string[]
-  options: EffectiveMutationOptions
-  source: 'action' | 'replay'
-  inverseEvents?: readonly AllEvent[]
-  shared?: JournalSharedChange
-}
 interface PendingHistoryGroup {
   members: FactoryHistoryEntry[]
   status: HistoryGroupStatus
@@ -80,11 +46,7 @@ interface ReplaceLatestHistoryStage {
   readonly eventOrder: string[]
   readonly firstEventsByKey: Map<string, UpdateTransactionEvent>
   readonly latestEventsByKey: Map<string, UpdateTransactionEvent>
-  readonly journalIndexes: Set<number>
-}
-interface JournalSharedRecordRef {
-  entry: TransactionJournalEntry
-  record: JournalSharedRecord
+  entryCount: number
 }
 interface PreparedHistoryTransition {
   complete: () => void
@@ -432,11 +394,9 @@ class DataTransact {
 
   private emittingSharedPublications = false
 
-  private readonly pendingImmediatePublicationEntries: TransactionJournalEntry[] =
-    []
+  private pendingImmediateDeliveries: JournalSharedRecordRef[] = []
 
-  private readonly pendingImmediatePublicationRecords: JournalSharedRecordRef[] =
-    []
+  private pendingImmediatePublicationRecords: JournalSharedRecordRef[] = []
 
   private readonly pendingImmediatePublicationWorkItemKeys = new Set<string>()
 
@@ -774,7 +734,7 @@ class DataTransact {
     this.nextImmediateDeliveryJournalIndex = 0
     this.replaceLatestHistoryStages.clear()
     this.preparedActionHistoryEntries = null
-    this.pendingImmediatePublicationEntries.length = 0
+    this.pendingImmediateDeliveries.length = 0
     this.pendingImmediatePublicationRecords.length = 0
     this.pendingImmediatePublicationWorkItemKeys.clear()
     this.immediatePublicationToken += 1
@@ -985,14 +945,32 @@ class DataTransact {
       }
 
       const sharedOptions: SharedOptionProjections = new Map()
-      const recordedEntries = events.map((event) =>
-        this.recordJournalEntry(event, sharedOptions)
-      )
+      const recordedEntries: TransactionJournalEntry[] = []
+      let lastImmediateEntry: TransactionJournalEntry | undefined
+      let previousOptions: EffectiveMutationOptions | undefined
 
-      this.stageReplaceLatestHistory(
-        events,
-        recordedEntries.map(({ index }) => index)
-      )
+      const stagedKey =
+        events[0]?.historyCandidate && events[0].options?.history?.key
+
+      for (const event of events) {
+        const entry = this.createJournalEntry(
+          event,
+          this.journal.length,
+          this.applyingReplayEvent ? 'replay' : 'action',
+          sharedOptions,
+          previousOptions,
+          stagedKey
+        )
+
+        this.journal.push(entry)
+        recordedEntries.push(entry)
+        previousOptions = entry.options
+        if (entry.shared && entry.options.sharedDelivery === 'immediate') {
+          lastImmediateEntry = entry
+        }
+      }
+
+      this.stageReplaceLatestHistory(events, recordedEntries)
       batchAccepted = true
       if (
         this.nestedReplaySourceEvents &&
@@ -1001,14 +979,6 @@ class DataTransact {
         throw new Error(
           'Nested undo or redo cannot accept a new action mutation'
         )
-      }
-
-      let lastImmediateEntry: TransactionJournalEntry | undefined
-
-      for (const entry of recordedEntries) {
-        if (entry.shared && entry.options.sharedDelivery === 'immediate') {
-          lastImmediateEntry = entry
-        }
       }
 
       const immediateEntries: TransactionJournalEntry[] = []
@@ -1031,7 +1001,10 @@ class DataTransact {
           }
 
           if (entry.shared.records.some((record) => !record.delivered)) {
-            entry.options.sharedDelivery = 'immediate'
+            if (entry.options.sharedDelivery !== 'immediate') {
+              entry.options = { ...entry.options, sharedDelivery: 'immediate' }
+            }
+
             immediateEntries.push(entry)
           }
         }
@@ -1039,12 +1012,11 @@ class DataTransact {
         this.nextImmediateDeliveryJournalIndex = lastImmediateEntry.index + 1
       }
 
-      this.deliverSharedEntries(immediateEntries)
-      this.queueImmediatePublicationEntries(
-        immediateEntries.filter((entry) =>
-          entry.shared?.records.some((record) => record.delivered)
+      if (immediateEntries.length) {
+        this.queueImmediateDeliveries(
+          this.deliverSharedEntries(immediateEntries)
         )
-      )
+      }
 
       return recordedEntries.length > 0 ? deliveryHandle : null
     } catch (error) {
@@ -1060,7 +1032,7 @@ class DataTransact {
 
   private stageReplaceLatestHistory(
     events: readonly UpdateTransactionEvent[],
-    journalIndexes: readonly number[]
+    entries: readonly TransactionJournalEntry[]
   ): void {
     const firstEvent = events[0]
 
@@ -1086,12 +1058,21 @@ class DataTransact {
         eventOrder: [],
         firstEventsByKey: new Map(),
         latestEventsByKey: new Map(),
-        journalIndexes: new Set()
+        entryCount: 0
       }
       this.replaceLatestHistoryStages.set(history.key, stage)
     }
 
-    journalIndexes.forEach((index) => stage.journalIndexes.add(index))
+    // Membership follows the admitted entry. A long gesture needs no second
+    // index proportional to the number of samples.
+    for (const entry of entries) {
+      const policy = entry.options.history
+
+      if (policy?.mode === 'replace-latest' && policy.key === history.key) {
+        entry.historyStaged = true
+        stage.entryCount++
+      }
+    }
 
     const eventKeys =
       candidate.eventKeys ?? candidate.events.map((_event, index) => `${index}`)
@@ -1212,27 +1193,13 @@ class DataTransact {
     }
   }
 
-  private recordJournalEntry(
-    event: UpdateTransactionEvent,
-    sharedOptions: SharedOptionProjections
-  ): TransactionJournalEntry {
-    const journalEntry = this.createJournalEntry(
-      event,
-      this.journal.length,
-      this.applyingReplayEvent ? 'replay' : 'action',
-      sharedOptions
-    )
-
-    this.journal.push(journalEntry)
-
-    return journalEntry
-  }
-
   private createJournalEntry(
     event: UpdateTransactionEvent,
     entryIndex: number,
     source: TransactionJournalEntry['source'],
-    projections?: SharedOptionProjections
+    projections?: SharedOptionProjections,
+    previous?: EffectiveMutationOptions,
+    stagedKey?: string
   ): TransactionJournalEntry {
     const deliveryEvidence = event.canonicalEvidence
     const newPayload = event.payload as TransactionPayload
@@ -1254,17 +1221,26 @@ class DataTransact {
 
     const origin = this.transactionOrigin()
     const isReplayOrigin = origin === 'undo' || origin === 'redo'
-    const options: EffectiveMutationOptions = {
-      undoable:
-        origin === 'remote' || isReplayOrigin
-          ? false
-          : event.options?.undoable !== false,
-      rollbackable:
-        origin === 'remote' ? true : event.options?.rollbackable !== false,
-      shared: event.options?.shared,
-      sharedDelivery: event.options?.sharedDelivery ?? 'transaction-end',
-      history: event.options?.history
-    }
+    const undoable =
+      origin !== 'remote' &&
+      !isReplayOrigin &&
+      event.options?.undoable !== false
+    const rollbackable =
+      origin === 'remote' || event.options?.rollbackable !== false
+    const shared = event.options?.shared
+    const sharedDelivery = event.options?.sharedDelivery ?? 'transaction-end'
+    const history = event.options?.history
+    // Share the resolved policy only within this admission. Frontier promotion
+    // and replay suppression replace the policy on the individual entry.
+    const options: EffectiveMutationOptions =
+      previous &&
+      previous.undoable === undoable &&
+      previous.rollbackable === rollbackable &&
+      previous.shared === shared &&
+      previous.sharedDelivery === sharedDelivery &&
+      previous.history === history
+        ? previous
+        : { undoable, rollbackable, shared, sharedDelivery, history }
 
     if (
       (options.rollbackable || options.undoable) &&
@@ -1275,13 +1251,48 @@ class DataTransact {
       )
     }
 
-    const journalEntry: TransactionJournalEntry = {
-      index: entryIndex,
-      event: newEvent,
-      orderedIds: deliveryEvidence?.orderedIds ?? ([] as readonly string[]),
-      options,
-      source
-    }
+    // A staged field already contains both directions. A committed gesture
+    // receives fresh history entries. Never defer validation of an inverter,
+    // structural operation, explicit record mapping or ordinary history.
+    const journalEntry: TransactionJournalEntry =
+      stagedKey &&
+      options.history?.mode === 'replace-latest' &&
+      options.history.key === stagedKey &&
+      source === 'action' &&
+      origin !== 'remote' &&
+      shared &&
+      sharedDelivery === 'immediate' &&
+      !deliveryEvidence?.sharedRecords &&
+      newType === EventTypes.UPDATE_PROPERTY &&
+      !this.inverters.has(newType) &&
+      options.rollbackable &&
+      options.undoable &&
+      'before' in newPayload &&
+      'after' in newPayload &&
+      !(
+        'changes' in newPayload ||
+        'undoType' in newPayload ||
+        'undoAction' in newPayload
+      )
+        ? new StagedFieldEntry(
+            entryIndex,
+            newEvent,
+            deliveryEvidence?.orderedIds ?? [],
+            options,
+            source,
+            this.currentTransactionId
+          )
+        : {
+            index: entryIndex,
+            event: newEvent,
+            orderedIds:
+              deliveryEvidence?.orderedIds ?? ([] as readonly string[]),
+            options,
+            source,
+            historyStaged: false,
+            inverseEvents: undefined,
+            shared: undefined
+          }
 
     const sharedChannelName = event.options?.shared
 
@@ -1294,32 +1305,47 @@ class DataTransact {
         'factory:shared-payload-normalize',
         () => toSharedChannelPayload(newPayload, sharedOptions, projections)
       )
-      const recordInputs = deliveryEvidence?.sharedRecords ?? [
-        {
-          orderedIds: deliveryEvidence?.orderedIds ?? [],
-          payload: newPayload
-        }
-      ]
+      const recordInputs = deliveryEvidence?.sharedRecords
+      const orderedIds = journalEntry.orderedIds
 
       journalEntry.shared = {
         name: sharedChannelName,
         change: sharedChange,
-        orderedIds: deliveryEvidence?.orderedIds ?? [],
+        orderedIds,
         recordInversesPrepared: false,
-        records: recordInputs.map((record, occurrence) => ({
-          occurrence,
-          orderedIds: record.orderedIds,
-          change:
-            record.payload === newPayload
-              ? sharedChange
-              : toSharedChannelPayload(
-                  record.payload as TransactionPayload,
-                  sharedOptions,
-                  projections
-                ),
-          delivered: false
-        }))
+        inverseEvents: undefined,
+        records: recordInputs
+          ? recordInputs.map((record, occurrence) => ({
+              occurrence,
+              orderedIds: record.orderedIds,
+              change:
+                record.payload === newPayload
+                  ? sharedChange
+                  : toSharedChannelPayload(
+                      record.payload as TransactionPayload,
+                      sharedOptions,
+                      projections
+                    ),
+              delivered: false
+            }))
+          : [
+              {
+                occurrence: 0,
+                orderedIds,
+                change: sharedChange,
+                delivered: false,
+                inverseEvents: undefined,
+                evidence: undefined,
+                batch: undefined,
+                delivery: undefined,
+                publicationId: undefined
+              }
+            ]
       }
+    }
+
+    if (journalEntry instanceof StagedFieldEntry) {
+      return journalEntry
     }
 
     this.prepareEntryInverses(journalEntry)
@@ -1409,13 +1435,14 @@ class DataTransact {
     }
 
     const currentBatchCount = this.currentSharedDeliveryBatches.length
-    const batches = this.prepareSharedDeliveryBatches(sharedEntries)
+    const records = this.sharedRecordRefs(sharedEntries)
+    const batches = this.prepareSharedDeliveryBatches(records)
 
     this.currentSharedDeliveryBatches.splice(currentBatchCount)
     batches.forEach((batch) =>
       this.preparedSharedBatchRecords.delete(batch.batchId)
     )
-    this.sharedRecordRefs(sharedEntries).forEach(({ record }) => {
+    records.forEach(({ record }) => {
       record.delivered = true
     })
   }
@@ -1426,6 +1453,22 @@ class DataTransact {
     }
 
     const entries: TransactionJournalEntry[] = []
+
+    if (this.replaceLatestHistoryStages.size === 1) {
+      const stage = this.replaceLatestHistoryStages.values().next().value
+
+      if (stage && stage.entryCount === this.journal.length) {
+        const history = this.materializeReplaceLatestHistoryStage(
+          stage,
+          this.journal.length
+        )
+
+        this.prepareReplaceLatestHistorySourceBatches(history)
+
+        return history
+      }
+    }
+
     const emittedKeys = new Set<string>()
     const syntheticEntries: TransactionJournalEntry[] = []
     let nextSyntheticIndex = this.journal.length
@@ -1441,7 +1484,7 @@ class DataTransact {
 
       const stage = this.replaceLatestHistoryStages.get(history.key)
 
-      if (!stage || !stage.journalIndexes.has(entry.index)) {
+      if (!stage || !entry.historyStaged) {
         entries.push(entry)
 
         return
@@ -1467,6 +1510,12 @@ class DataTransact {
   }
 
   private prepareEntryInverses(entry: TransactionJournalEntry): void {
+    if (entry instanceof StagedFieldEntry) {
+      expandFieldInverse(entry)
+
+      return
+    }
+
     if (!entry.inverseEvents) {
       entry.inverseEvents =
         entry.options.rollbackable || entry.options.undoable
@@ -1476,6 +1525,18 @@ class DataTransact {
               'factory-owned-journal'
             )
           : []
+    }
+
+    if (
+      entry.shared &&
+      !entry.shared.inverseEvents &&
+      !this.inverters.has(entry.event.type) &&
+      entry.shared.change ===
+        (entry.event as AllEvent & { payload: TransactionPayload }).payload
+    ) {
+      // No option projection was required. Built-in inversion preserves those
+      // options, so delivery and canonical rollback share the admitted inverse.
+      entry.shared.inverseEvents = entry.inverseEvents
     }
 
     if (entry.shared && !entry.shared.inverseEvents) {
@@ -1854,9 +1915,19 @@ class DataTransact {
   private sharedRecordRefs(
     entries: readonly TransactionJournalEntry[]
   ): JournalSharedRecordRef[] {
-    return entries.flatMap((entry) =>
-      (entry.shared?.records ?? []).map((record) => ({ entry, record }))
-    )
+    const refs: JournalSharedRecordRef[] = []
+
+    for (const entry of entries) {
+      if (!entry.shared) {
+        continue
+      }
+
+      for (const record of entry.shared.records) {
+        refs.push({ entry, record })
+      }
+    }
+
+    return refs
   }
 
   private validateActiveDeliverySequenceCoverage(
@@ -1979,26 +2050,27 @@ class DataTransact {
   }
 
   private prepareSharedDeliveryBatches(
-    entries: readonly TransactionJournalEntry[],
-    orderedRecords?: readonly JournalSharedRecordRef[]
+    records: JournalSharedRecordRef[]
   ): SharedDeliveryBatch[] {
-    const records = orderedRecords ?? this.sharedRecordRefs(entries)
     const preparedBatches: SharedDeliveryBatch[] = []
     const seenBatchIds = new Set<string>()
-    const deliverySliceIds = new Map<JournalSharedRecord, string>()
+    // One immediate publication token per preparation. Only progressive
+    // delivery needs record-specific assignment and coverage validation.
+    let immediateSlice: string | undefined
+    const deliverySliceIds: (string | undefined)[] = []
 
-    records.forEach((recordRef) => {
+    for (const ref of records) {
+      const immediate = ref.entry.options.sharedDelivery === 'immediate'
       const sliceId =
-        recordRef.record.batch?.sliceId ??
-        this.deliverySliceIdForRecord(recordRef)
-
-      if (!sliceId) {
-        return
-      }
+        ref.record.batch?.sliceId ??
+        (immediate
+          ? (immediateSlice ??= this.deliverySliceIdForRecord(ref))
+          : this.deliverySliceIdForRecord(ref))
 
       if (
+        sliceId &&
         this.activeDeliverySequence &&
-        recordRef.entry.options.sharedDelivery !== 'immediate' &&
+        !immediate &&
         !this.activeDeliverySliceOrder.has(sliceId)
       ) {
         throw new Error(
@@ -2006,8 +2078,9 @@ class DataTransact {
         )
       }
 
-      deliverySliceIds.set(recordRef.record, sliceId)
-    })
+      deliverySliceIds.push(sliceId || undefined)
+    }
+
     let cursor = 0
 
     while (cursor < records.length) {
@@ -2029,8 +2102,8 @@ class DataTransact {
         continue
       }
 
-      const group: JournalSharedRecordRef[] = [first]
-      const deliverySliceId = deliverySliceIds.get(first.record)
+      const start = cursor
+      const deliverySliceId = deliverySliceIds[cursor]
 
       cursor += 1
       while (cursor < records.length) {
@@ -2044,24 +2117,68 @@ class DataTransact {
           candidateShared.name !== shared.name ||
           candidate.entry.options.sharedDelivery !==
             first.entry.options.sharedDelivery ||
-          deliverySliceIds.get(candidate.record) !== deliverySliceId
+          deliverySliceIds[cursor] !== deliverySliceId
         ) {
           break
         }
 
-        group.push(candidate)
         cursor += 1
       }
 
-      new Set(group.map(({ entry }) => entry)).forEach((entry) =>
-        this.prepareEntryInverses(entry)
-      )
+      const group =
+        start === 0 && cursor === records.length
+          ? records
+          : records.slice(start, cursor)
+
       const batchId = this.nextDeliveryBatchId()
-      const deliveries = group.flatMap((recordRef) => {
+
+      if (
+        first.entry instanceof StagedFieldEntry &&
+        first.entry.historyStaged &&
+        group.every(
+          ({ entry }) =>
+            entry instanceof StagedFieldEntry && entry.historyStaged
+        )
+      ) {
+        const batch = createStagedFieldBatch(group, {
+          batchId,
+          sliceId: deliverySliceId ?? batchId,
+          artifactId: this.currentArtifactId,
+          transactionId: this.currentTransactionId,
+          origin: this.transactionOrigin(),
+          kind: 'forward',
+          channel: shared.name,
+          sharedDelivery: 'immediate',
+          compensationBatchId: batchId + ':compensation'
+        })
+
+        this.preparedSharedBatchRecords.set(batchId, group)
+        this.currentSharedDeliveryBatches.push(batch)
+        preparedBatches.push(batch)
+        seenBatchIds.add(batchId)
+        continue
+      }
+
+      const deliveries: SharedDelivery[] = []
+      const evidence: FactoryMutationSharedRecordEvidence[] = []
+      const changes: SharedDelivery['payload'][] = []
+
+      for (const recordRef of group) {
+        if (!recordRef.entry.inverseEvents) {
+          this.prepareEntryInverses(recordRef.entry)
+        }
+
         const delivery = this.createForwardSharedDelivery(recordRef, batchId)
 
-        return delivery ? [delivery] : []
-      })
+        if (!delivery) {
+          throw new Error('Missing admitted shared delivery evidence')
+        }
+
+        deliveries.push(delivery)
+        evidence.push(delivery.record)
+        changes.push(delivery.payload)
+      }
+
       const batch: SharedDeliveryBatch = {
         batchId,
         sliceId: deliverySliceId ?? batchId,
@@ -2072,8 +2189,8 @@ class DataTransact {
         channel: shared.name,
         sharedDelivery: first.entry.options.sharedDelivery,
         deliveries,
-        records: deliveries.map((delivery) => delivery.record),
-        changes: deliveries.map((delivery) => delivery.payload),
+        records: evidence,
+        changes,
         compensationBatchId: `${batchId}:compensation`
       }
 
@@ -2129,11 +2246,9 @@ class DataTransact {
       }
     }
 
-    const records = (
-      this.preparedSharedBatchRecords.get(batch.batchId) ?? []
-    ).filter(({ record }) => !record.delivered)
+    const records = this.preparedSharedBatchRecords.get(batch.batchId)
 
-    if (records.length === 0) {
+    if (!records?.some(({ record }) => !record.delivered)) {
       return true
     }
 
@@ -2164,13 +2279,19 @@ class DataTransact {
 
   private deliverSharedEntries(
     entries: readonly TransactionJournalEntry[]
-  ): void {
-    this.prepareSharedDeliveryBatches(entries).forEach((batch) =>
+  ): JournalSharedRecordRef[] {
+    const records = this.sharedRecordRefs(entries)
+
+    this.prepareSharedDeliveryBatches(records).forEach((batch) =>
       this.deliverPreparedSharedBatch(batch)
     )
+
+    return records
   }
 
-  private prepareTransactionEndDeliveryIndex(): readonly SharedDeliveryBatch[] {
+  private prepareTransactionEndDeliveryIndex(
+    pending?: TransactionJournalEntry[]
+  ): readonly SharedDeliveryBatch[] {
     if (this.transactionEndDeliveryBatches) {
       return this.transactionEndDeliveryBatches
     }
@@ -2233,9 +2354,11 @@ class DataTransact {
           return this.transactionEndDeliveryBatches
         }
 
-        const canonicalTransactionEndEntries = this.journal.filter(
-          (entry) => entry.options.sharedDelivery === 'transaction-end'
-        )
+        const canonicalTransactionEndEntries =
+          pending ??
+          this.journal.filter(
+            (entry) => entry.options.sharedDelivery === 'transaction-end'
+          )
         const transactionEndEntries = canonicalTransactionEndEntries.filter(
           (entry) => entry.shared !== undefined
         )
@@ -2245,10 +2368,7 @@ class DataTransact {
           canonicalTransactionEndEntries
         )
         const orderedRecords = this.orderSharedRecordsByActiveSlice(records)
-        const batches = this.prepareSharedDeliveryBatches(
-          transactionEndEntries,
-          orderedRecords
-        )
+        const batches = this.prepareSharedDeliveryBatches(orderedRecords)
         const batchesBySlice = new Map<string, SharedDeliveryBatch[]>()
         const recordsBySlice = new Map<string, JournalSharedRecordRef[]>()
 
@@ -2289,20 +2409,18 @@ class DataTransact {
     )
   }
 
-  private sharedRecordPublicationWorkItemKeys(
+  private *sharedRecordPublicationWorkItemKeys(
     records: readonly JournalSharedRecordRef[]
-  ): readonly string[] {
-    return records.flatMap(({ entry, record }) =>
-      record.orderedIds.length > 0
-        ? record.orderedIds.map((orderedId) => `ordered:${orderedId}`)
-        : [
-            `delivery:${
-              record.delivery?.deliveryId ??
-              record.evidence?.deliveryId ??
-              `${entry.index}:${record.occurrence}`
-            }`
-          ]
-    )
+  ): IterableIterator<string> {
+    for (const { entry, record } of records) {
+      if (record.orderedIds.length) {
+        for (const id of record.orderedIds) {
+          yield `ordered:${id}`
+        }
+      } else {
+        yield `delivery:${record.delivery?.deliveryId ?? record.evidence?.deliveryId ?? `${entry.index}:${record.occurrence}`}`
+      }
+    }
   }
 
   private sharedBatchPublicationWorkItemKeys(
@@ -2319,7 +2437,7 @@ class DataTransact {
 
   private publicationWindowWouldExceedTarget(
     pendingWorkItemKeys: ReadonlySet<string>,
-    currentWorkItemKeys: readonly string[],
+    currentWorkItemKeys: Iterable<string>,
     maxItemsPerPublication = DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS
   ): boolean {
     if (pendingWorkItemKeys.size === 0) {
@@ -2331,6 +2449,9 @@ class DataTransact {
     for (const workItemKey of currentWorkItemKeys) {
       if (!pendingWorkItemKeys.has(workItemKey)) {
         distinctCount += 1
+        if (distinctCount > maxItemsPerPublication) {
+          return true
+        }
       }
     }
 
@@ -2374,7 +2495,7 @@ class DataTransact {
     const workItemKeys =
       sliceOrderedIds.length > 0
         ? sliceOrderedIds.map((orderedId) => `ordered:${orderedId}`)
-        : this.sharedRecordPublicationWorkItemKeys(publishableRecords)
+        : [...this.sharedRecordPublicationWorkItemKeys(publishableRecords)]
 
     if (
       publishableRecords.length > 0 &&
@@ -2505,9 +2626,11 @@ class DataTransact {
         return
       }
 
+      const compensationId = `${publication.publicationId}:compensation`
+
       publishableRecords.forEach(({ record }) => {
         record.publicationId = publication.publicationId
-        record.compensationPublicationId = `${publication.publicationId}:compensation`
+        record.compensationPublicationId = compensationId
       })
       this.publicationAcknowledgements.set(publication, () => {
         publishableRecords.forEach(({ record }) => {
@@ -2553,6 +2676,7 @@ class DataTransact {
 
     batches.forEach((batch) => {
       const deliveries: readonly SharedPublicationDelivery[] =
+        stagedPublications.get(batch) ??
         batch.deliveries.map((delivery) => ({
           deliveryId: delivery.deliveryId,
           eventName: delivery.eventName,
@@ -2761,9 +2885,10 @@ class DataTransact {
         )
         seenSliceOrderedIds.set(batch.sliceId, seenOrderedIds)
       } else {
-        orderedIds.push(
-          ...batch.deliveries.map((delivery) => delivery.deliveryId)
-        )
+        for (const delivery of stagedPublications.get(batch) ??
+          batch.deliveries) {
+          orderedIds.push(delivery.deliveryId)
+        }
       }
 
       slices.set(batch.sliceId, orderedIds)
@@ -2797,9 +2922,13 @@ class DataTransact {
     this.currentSharedDeliveryBatches.forEach((batch) => {
       const deliveryIds = deliveryIdsBySlice.get(batch.sliceId) ?? []
 
-      deliveryIds.push(
-        ...batch.deliveries.map((delivery) => delivery.deliveryId)
-      )
+      // Commit only needs the IDs. Accessing full delivery evidence here
+      // would eagerly expand the inverse of every intermediate gesture field.
+      for (const delivery of stagedPublications.get(batch) ??
+        batch.deliveries) {
+        deliveryIds.push(delivery.deliveryId)
+      }
+
       deliveryIdsBySlice.set(batch.sliceId, deliveryIds)
     })
     if (deliveryIdsBySlice.size === 0) {
@@ -2816,14 +2945,21 @@ class DataTransact {
     }
   }
 
-  private queueImmediatePublicationEntries(
-    entries: readonly TransactionJournalEntry[]
+  private queueImmediateDeliveries(
+    records: readonly JournalSharedRecordRef[]
   ): void {
-    if (entries.length === 0) {
+    // Retain the same ordered references that crossed the channel. A failed
+    // delivery has no publication and cannot participate in compensation.
+    for (const ref of records) {
+      if (ref.record.delivered && ref.record.publicationId === undefined) {
+        this.pendingImmediateDeliveries.push(ref)
+      }
+    }
+
+    if (!this.pendingImmediateDeliveries.length) {
       return
     }
 
-    this.pendingImmediatePublicationEntries.push(...entries)
     const token = this.immediatePublicationToken
 
     if (this.scheduledImmediatePublicationToken === token) {
@@ -2848,51 +2984,60 @@ class DataTransact {
   private queuePendingImmediatePublication(): void {
     this.scheduledImmediatePublicationToken = null
     this.immediatePublicationToken += 1
-    const entries = this.pendingImmediatePublicationEntries.splice(0)
+    const records = this.pendingImmediateDeliveries
 
-    if (entries.length === 0) {
+    if (!records.length) {
       return
     }
 
-    const records = this.sharedRecordRefs(entries).filter(
-      ({ record }) => record.delivered && record.publicationId === undefined
-    )
+    this.pendingImmediateDeliveries = []
 
-    if (this.activeDeliverySequence?.batchPublications === false) {
-      this.pendingImmediatePublicationRecords.push(...records)
-      this.flushPendingImmediatePublication()
-
-      return
-    }
-
-    const workItemKeys = this.sharedRecordPublicationWorkItemKeys(records)
+    const keys = this.pendingImmediatePublicationWorkItemKeys
+    const atomic = this.activeDeliverySequence?.mode === 'atomic'
+    const separate = this.activeDeliverySequence?.batchPublications === false
 
     if (
-      records.length > 0 &&
-      this.activeDeliverySequence?.mode !== 'atomic' &&
+      !separate &&
+      !atomic &&
+      keys.size > 0 &&
       this.publicationWindowWouldExceedTarget(
-        this.pendingImmediatePublicationWorkItemKeys,
-        workItemKeys
+        keys,
+        this.sharedRecordPublicationWorkItemKeys(records)
       )
     ) {
       this.flushPendingImmediatePublication()
     }
 
-    this.pendingImmediatePublicationRecords.push(...records)
-    workItemKeys.forEach((workItemKey) =>
-      this.pendingImmediatePublicationWorkItemKeys.add(workItemKey)
-    )
-    if (
-      this.activeDeliverySequence?.mode !== 'atomic' &&
-      this.pendingImmediatePublicationWorkItemKeys.size >=
-        DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS
-    ) {
+    if (!this.pendingImmediatePublicationRecords.length) {
+      this.pendingImmediatePublicationRecords = records
+    } else {
+      for (const ref of records) {
+        this.pendingImmediatePublicationRecords.push(ref)
+      }
+    }
+
+    if (separate) {
       this.flushPendingImmediatePublication()
+
+      return
+    }
+
+    // Count only until the boundary is known. Publish the entire owner
+    // handoff, including the remaining fields, as one ordered unit.
+    for (const key of this.sharedRecordPublicationWorkItemKeys(records)) {
+      keys.add(key)
+      if (!atomic && keys.size >= DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS) {
+        this.flushPendingImmediatePublication()
+
+        return
+      }
     }
   }
 
   private flushPendingImmediatePublication(): void {
-    const records = this.pendingImmediatePublicationRecords.splice(0)
+    const records = this.pendingImmediatePublicationRecords
+
+    this.pendingImmediatePublicationRecords = []
 
     this.pendingImmediatePublicationWorkItemKeys.clear()
     if (records.length === 0) {
@@ -2908,7 +3053,7 @@ class DataTransact {
   private discardPendingImmediatePublication(): void {
     this.scheduledImmediatePublicationToken = null
     this.immediatePublicationToken += 1
-    this.pendingImmediatePublicationEntries.length = 0
+    this.pendingImmediateDeliveries.length = 0
     this.pendingImmediatePublicationRecords.length = 0
     this.pendingImmediatePublicationWorkItemKeys.clear()
   }
@@ -3853,13 +3998,16 @@ class DataTransact {
   private createStatusPayload(
     status: TransactionStatus,
     failure?: TransactionFailure,
-    error?: unknown
+    error?: unknown,
+    counts?: TransactionValidationContext
   ): TransactionStatusPayload {
     return {
       transactionId: this.currentTransactionId,
       origin: this.transactionOrigin(),
       status,
-      ...this.validationContext(),
+      ...(counts && counts.changeCount === this.journal.length
+        ? counts
+        : this.validationContext()),
       ...(failure ? { failure } : {}),
       ...(error !== undefined ? { error } : {}),
       timestamp: Date.now()
@@ -4026,12 +4174,26 @@ class DataTransact {
 
   private validationContext(): TransactionValidationContext {
     const undoableEntries = this.preparedActionHistoryEntries ?? this.journal
-    const undoableChangeCount = undoableEntries.filter(
-      ({ options }) => options.undoable
-    ).length
-    const rollbackableChangeCount = this.journal.filter(
-      ({ options }) => options.rollbackable
-    ).length
+    let undoableChangeCount = 0
+    let rollbackableChangeCount = 0
+
+    for (const { options } of this.journal) {
+      if (options.rollbackable) {
+        rollbackableChangeCount++
+      }
+
+      if (undoableEntries === this.journal && options.undoable) {
+        undoableChangeCount++
+      }
+    }
+
+    if (undoableEntries !== this.journal) {
+      for (const { options } of undoableEntries) {
+        if (options.undoable) {
+          undoableChangeCount++
+        }
+      }
+    }
 
     return {
       changeCount: this.journal.length,
@@ -4042,6 +4204,10 @@ class DataTransact {
   }
 
   private validateRequestedCommit() {
+    if (this.validators.size === 0) {
+      return
+    }
+
     const context = this.validationContext()
 
     for (const [name, validator] of this.validators) {
@@ -4079,7 +4245,8 @@ class DataTransact {
   }
 
   private prepareHistoryTransition(
-    history?: FactoryHistoryEntry
+    history?: FactoryHistoryEntry,
+    counts?: TransactionValidationContext
   ): PreparedHistoryTransition | null {
     if (this.nestedReplaySourceHistory && this.nestedReplaySourceEvents) {
       const sourceHistory = this.nestedReplaySourceHistory
@@ -4124,9 +4291,10 @@ class DataTransact {
       )
     }
 
-    const committedChanges = this.historyChanges(history)
+    const committedCount =
+      counts?.undoableChangeCount ?? this.historyChanges(history).length
 
-    if (committedChanges.length === 0) {
+    if (committedCount === 0) {
       return null
     }
 
@@ -4139,7 +4307,7 @@ class DataTransact {
       return {
         complete: () => {
           group.members.push(history)
-          const changeCount = group.status.changeCount + committedChanges.length
+          const changeCount = group.status.changeCount + committedCount
 
           group.status = {
             state: 'open',
@@ -4165,7 +4333,7 @@ class DataTransact {
         this.actionId += 1
         this.onUserActionCompleted?.({
           actionId: this.actionId,
-          changeCount: committedChanges.length,
+          changeCount: committedCount,
           timestamp: Date.now()
         })
       },
@@ -4231,6 +4399,7 @@ class DataTransact {
             }
           } else {
             let historyTransition: PreparedHistoryTransition | null = null
+            let counts: TransactionValidationContext | undefined
             const sharedPublications: SharedPublication[] = []
 
             try {
@@ -4238,11 +4407,11 @@ class DataTransact {
               this.queuePendingImmediatePublication()
               this.flushPendingImmediatePublication()
               this.flushSharedPublications()
-              const transactionEndBatches =
-                this.prepareTransactionEndDeliveryIndex()
               const transactionEndEntries = this.journal.filter(
                 (entry) => entry.options.sharedDelivery === 'transaction-end'
               )
+              const transactionEndBatches =
+                this.prepareTransactionEndDeliveryIndex(transactionEndEntries)
               const historyDeliverySequence =
                 this.resolveCommittedHistoryDeliverySequence()
               const history: FactoryHistoryEntry = {
@@ -4254,7 +4423,15 @@ class DataTransact {
                   : {})
               }
 
-              historyTransition = this.prepareHistoryTransition(history)
+              if (
+                !this.nestedReplaySourceEvents &&
+                !this.isInUndo() &&
+                !this.isInRedo()
+              ) {
+                counts = this.validationContext()
+              }
+
+              historyTransition = this.prepareHistoryTransition(history, counts)
               measureBrowserDragPhase('factory:flush-shared-channels', () => {
                 if (this.activeDeliverySequence?.mode === 'progressive') {
                   const { slices } = this.activeDeliverySequence
@@ -4320,7 +4497,12 @@ class DataTransact {
               !this.nestedReplaySourceEvents &&
               !this.isInUndo() &&
               !this.isInRedo()
-                ? this.createStatusPayload('committed')
+                ? this.createStatusPayload(
+                    'committed',
+                    undefined,
+                    undefined,
+                    counts
+                  )
                 : undefined
 
             if (committedStatus) {
@@ -4909,7 +5091,7 @@ class DataTransact {
     entries: readonly TransactionJournalEntry[]
   ): void {
     entries.forEach((entry) => {
-      entry.options.shared = undefined
+      entry.options = { ...entry.options, shared: undefined }
       entry.shared = undefined
     })
   }

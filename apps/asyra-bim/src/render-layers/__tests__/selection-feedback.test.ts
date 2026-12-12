@@ -143,3 +143,62 @@ it('follows selected group descendants once per draw and ignores unrelated movem
   expect(readBounds).toHaveBeenCalledExactlyOnceWith(ids)
   feedback.dispose()
 })
+
+it('uses complete applied positions for bounds and invalidates partial, repeated and mixed edits', () => {
+  const ids = new Set(['a', 'b'])
+  const readBounds = vi.fn(() => ({ min: [0, 0, 0], max: [1, 1, 1] }))
+  const projectSpatialPoint = vi.fn(([x, y]: number[]) => ({
+    point: { x, y },
+    depth: 0
+  }))
+  const feedback = createSelectionFeedback(
+    { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
+    { hierarchy: { rows: new Map() }, readBounds } as unknown as MemberGeometry,
+    () => ({ ids, hover: null })
+  )
+
+  const flush = () => feedback.registration.update?.()
+
+  flush()
+  projectSpatialPoint.mockClear()
+  readBounds.mockClear()
+  const linear = { min: [-1, -2, -3], max: [1, 2, 3] } as const
+
+  const move = (id: string, x: number) => feedback.markBounds(id, linear, 0, x)
+
+  move('a', 3)
+  move('b', 10)
+  for (const id of ids) {
+    feedback.markBounds(id, linear, 1, 1)
+    feedback.markBounds(id, linear, 2, 2)
+  }
+
+  flush()
+  expect(readBounds).not.toHaveBeenCalled()
+  expect(projectSpatialPoint.mock.calls.map(([point]) => point)).toEqual(
+    boundsCorners({ min: [2, -1, -1], max: [11, 3, 5] })
+  )
+  projectSpatialPoint.mockClear()
+  move('a', 4)
+  move('b', 11)
+  flush()
+  expect(readBounds).not.toHaveBeenCalled()
+  expect(projectSpatialPoint.mock.calls.map(([point]) => point)).toEqual(
+    boundsCorners({ min: [3, -1, -1], max: [12, 3, 5] })
+  )
+  move('a', 4)
+  flush()
+  move('a', 5)
+  move('a', 6)
+  move('b', 9)
+  flush()
+  move('a', 7)
+  feedback.markBounds('b')
+  flush()
+  move('a', 8)
+  move('b', 12)
+  feedback.refresh()
+  flush()
+  expect(readBounds).toHaveBeenCalledTimes(4)
+  feedback.dispose()
+})

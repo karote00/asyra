@@ -52,6 +52,20 @@ test('every semantic edit touches only its property owner and dependent projecti
     const update = render.updateElement.bind(render)
     let rendered: { key: string; argumentCount: number }[] = []
 
+    const batch = render.updateElementFields.bind(render)
+
+    render.updateElementFields = (...args) => {
+      const accepted = batch(...args)
+
+      if (accepted && args[0] === id) {
+        for (const { key } of args[1]) {
+          rendered.push({ key, argumentCount: args.length })
+        }
+      }
+
+      return accepted
+    }
+
     render.updateElement = (...args) => {
       if (args[0] === id) {
         rendered.push({ key: args[1], argumentCount: args.length })
@@ -164,16 +178,19 @@ test('every semantic edit touches only its property owner and dependent projecti
       r.actions.endEdit()
       owners.dispose()
       releases.forEach((release) => release())
+      render.updateElementFields = batch
       render.updateElement = update
     }
   }, '/e2e/fixtures/owner-changes.ts')
 
   for (const result of results) {
+    const fields = result.key === 'position' ? ['x', 'y', 'z'] : [result.key]
+
     for (const owner of result.owners) {
       expect.soft(owner, result.key).toMatchObject({
         snapshots: 0,
         projections: 0,
-        writes: owner.keys.includes(result.key) ? 1 : 0
+        writes: fields.filter((key) => owner.keys.includes(key)).length
       })
     }
 
@@ -183,7 +200,7 @@ test('every semantic edit touches only its property owner and dependent projecti
           .filter((owner) => owner.writes)
           .flatMap((owner) => owner.keys)
       )
-      .toEqual([result.key])
+      .toEqual(fields)
     expect.soft(result.owners, result.key).toHaveLength(6)
     expect
       .soft(result.uiReads)
@@ -192,9 +209,12 @@ test('every semantic edit touches only its property owner and dependent projecti
           results.map(({ key }) => [key, key === result.key ? 1 : 0])
         )
       )
-    expect
-      .soft(result.rendered)
-      .toEqual([{ key: result.key, argumentCount: 4 }])
+    expect.soft(result.rendered).toEqual(
+      fields.map((key) => ({
+        key,
+        argumentCount: result.key === 'position' ? 3 : 4
+      }))
+    )
     expect.soft(result.renderUpdates).toBe(1)
     expect.soft(result.stableSibling).toBe(true)
     expect.soft(result.repeated).toEqual({
@@ -308,11 +328,15 @@ test('resize and mixed edits isolate affected owners while metadata and navigati
   }, '/e2e/fixtures/owner-changes.ts')
 
   for (const result of results) {
+    const fields = result.keys.flatMap((key) =>
+      key === 'position' ? ['x', 'y', 'z'] : [key]
+    )
+
     for (const owner of result.counts) {
       expect(owner).toMatchObject({
         snapshots: 0,
         projections: 0,
-        writes: result.keys.some((key) => key === owner.keys[0]) ? 1 : 0
+        writes: fields.filter((key) => owner.keys.includes(key)).length
       })
     }
 
@@ -322,7 +346,7 @@ test('resize and mixed edits isolate affected owners while metadata and navigati
         .flatMap(({ keys }) => keys)
         .sort(),
       result.name
-    ).toEqual(result.keys.sort())
+    ).toEqual(fields.sort())
     expect(result.undone).toEqual(result.initial)
     for (const key of result.keys) {
       expect(result.changed?.[key as MemberPropertyField]).not.toEqual(
