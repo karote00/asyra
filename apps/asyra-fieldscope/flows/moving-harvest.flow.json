@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "moving-harvest",
-  "revision": 9,
+  "revision": 10,
   "definition": {
     "title": "Harvest by zone and place from a fresh scan",
     "purpose": "Harvest at rest, select observation work by crop, monitor escapes at all fill levels and assess pickup from the stopped stance before an empty exchange.",
@@ -172,7 +172,7 @@
           "src/engine/harvest-inventory.ts",
           "src/engine/harvester-body.ts",
           "src/engine/harvester-clearance.ts",
-          "src/domain/crop-layout.ts",
+          "../../sdk/fieldscope/src/domain/crop-layout.ts",
           "src/runtime/continuous-harvest.ts"
         ],
         "actions": []
@@ -304,13 +304,13 @@
         "criterionId": "clearance",
         "kind": "automated",
         "status": "passed",
-        "binding": "3bf1ca4aee989c6977af75668de0946f688aa6bcaf42b037b47e73ebb4584566",
+        "binding": "5effd2e2f238eb6e324ee625667b0dc433e4a4e4474344d37a74254b865d0e31",
         "actor": "vitest",
-        "executionId": "556cdc5e-0a87-4d8e-adc1-4e430c379960",
+        "executionId": "e7407c5d-5ae8-4d34-97d7-5445057d0c15",
         "caseId": "4490f2ef88618e2e6657cc8d14e5c8ae3a694b972307d6b65c6b0339c531d2f5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T13:20:52.999Z"
+        "at": "2026-12-12T17:35:55.220Z"
       }
     ],
     "notes": [],

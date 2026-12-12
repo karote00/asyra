@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import { validateSceneDemandConfiguration } from '../scene-demand-configuration'
 import { createSyntheticWalkingRobotDefinition } from '../walking-robot-definition'
 import { WalkingRobotSourceOwner } from '../walking-robot-source'
@@ -10,8 +10,8 @@ import {
   WALKING_MOTION_REQUEST_FORMAT,
   readWalkingMotionRequest
 } from '../walking-motion-contract'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { buildSiteMeshes } from '../../render-app/site-projection'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 import { prepareSceneDemand } from '../../simulation/scene-demand'
 
 const syntheticEvidence = (id: string) => ({

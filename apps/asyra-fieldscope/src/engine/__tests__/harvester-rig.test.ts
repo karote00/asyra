@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { expect, it } from 'vitest'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { createLayout } from '../../domain/greenhouse'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
 import {
   advance,
   initialSession,
@@ -11,12 +11,12 @@ import {
   toolPoint,
   walkingFootprint
 } from '../../domain/harvester-session'
-import { SiteGeometry } from '../../render-app/site-geometry'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
 import {
   INITIAL_VIEW,
   buildSiteMeshes,
   cameraPreset
-} from '../../render-app/site-projection'
+} from '@asyra/fieldscope/site-projection'
 import { selectHarvestStation } from '../harvester-field'
 import { assembleHarvester, batchParkedHarvester } from '../harvester-rig'
 import { release } from '../arm-bench-view'

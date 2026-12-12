@@ -17,7 +17,7 @@ import {
   type WalkingRuntimeMonitorProfile,
   type WalkingRuntimeMonitorSample
 } from '../simulation/walking-runtime-monitor'
-import { interval, add, multiply } from '../domain/scalar-arithmetic'
+import { interval, add, multiply } from '@asyra/fieldscope/scalar-arithmetic'
 import type { WalkingOperatingReport } from './walking-operating-workspace'
 import type {
   WalkingSelectedObservationAction,

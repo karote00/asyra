@@ -14,7 +14,7 @@ import {
   ConfigurationError,
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 
 afterEach(() => {
   vi.restoreAllMocks()

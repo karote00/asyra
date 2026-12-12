@@ -7,7 +7,7 @@ import type {
   WalkingTerrainPlacementSeed
 } from './walking-terrain-placement-contract'
 import { readWalkingTerrainPlacementRequest } from './walking-terrain-placement-contract'
-import type { Point3 } from './greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import type {
   WalkingEvidence,
   WalkingRobotJointState,
@@ -24,7 +24,7 @@ import {
   type SourceRegion,
   type SourcePatch,
   type SourceTriangleRange
-} from './source-occupancy'
+} from '@asyra/fieldscope/source-occupancy'
 import type {
   SceneDemand,
   SceneDemandTarget,

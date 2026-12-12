@@ -1,21 +1,24 @@
 import * as T from 'three'
 import type { PedicelBend } from '../domain/harvester-pedicel'
-import { createLayout } from '../domain/greenhouse'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
 import {
   configurationSite,
   type FarmConfiguration
-} from '../domain/farm-configuration'
-import { CROP_LAYOUT } from '../domain/crop-layout'
-import { createPlantingRows, SUPPORT_LAYOUT } from '../domain/planting-supports'
+} from '@asyra/fieldscope/farm-configuration'
+import { CROP_LAYOUT } from '@asyra/fieldscope/crop-layout'
+import {
+  createPlantingRows,
+  SUPPORT_LAYOUT
+} from '@asyra/fieldscope/planting-supports'
 import {
   aim,
   fruitSupportHeight,
   initialSession,
   walkingFootprint
 } from '../domain/harvester-session'
-import type { SpatialShape } from './spatial-contract'
-import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
-import type { ViewState } from '../render-app/site-projection'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
+import type { PreparedScene, SceneFruit } from '@asyra/fieldscope/site-geometry'
+import type { ViewState } from '@asyra/fieldscope/site-projection'
 import type { HarvestTarget, Point } from '../domain/harvester-session'
 
 /** The two plant-side segments immediately precede the selected cut ring in its source tube. */

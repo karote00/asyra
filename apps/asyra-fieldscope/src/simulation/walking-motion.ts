@@ -1,4 +1,9 @@
-import { add, interval, subtract, dyadic } from '../domain/scalar-arithmetic'
+import {
+  add,
+  interval,
+  subtract,
+  dyadic
+} from '@asyra/fieldscope/scalar-arithmetic'
 import type {
   WalkingMotionRequest,
   WalkingTerrainRegion
@@ -22,7 +27,7 @@ import {
 } from './walking-terrain-placement'
 import { evaluateWalkingRobotPose } from '../domain/walking-robot-kinematics'
 import type { WalkingRobotSource } from '../domain/walking-robot-source'
-import type { Point3 } from '../domain/greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import type { SceneDemand, SceneDemandBounds } from './scene-demand'
 import {
   prepareWalkingMotionIntervals,

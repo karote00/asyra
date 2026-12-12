@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roundFraction } from '../scalar-arithmetic'
+import { roundFraction } from '@asyra/fieldscope/scalar-arithmetic'
 import {
   WalkingConstrainedKinematicsOwner,
   WalkingConstrainedCycleOwner

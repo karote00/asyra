@@ -11,8 +11,8 @@ import { readFile } from 'node:fs/promises'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { createLayout } from '../../domain/greenhouse'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
 import {
   advance,
   aimPoses,
@@ -24,8 +24,11 @@ import {
   gripX,
   toolPoint
 } from '../../domain/harvester-session'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import {
+  INITIAL_VIEW,
+  buildSiteMeshes
+} from '@asyra/fieldscope/site-projection'
 import { assembleHarvester } from '../harvester-rig'
 import {
   harvestCandidates,

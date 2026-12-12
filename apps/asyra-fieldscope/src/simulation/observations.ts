@@ -1,7 +1,7 @@
 import type { WalkingOperatingReport } from '../runtime/walking-operating-workspace'
 import type { WalkingRigidTransform as RigidTransform } from '../domain/walking-robot-definition'
 import type { WalkingRobotSource } from '../domain/walking-robot-source'
-import type { CropSourceAnatomyPatch } from '../domain/crop-models'
+import type { CropSourceAnatomyPatch } from '@asyra/fieldscope/crop-models'
 import { isSceneObservationSpace } from './scene-demand'
 import type { SceneDemand, SceneObservationSpace } from './scene-demand'
 import {
@@ -14,8 +14,8 @@ import {
   type SyntheticActorSource,
   type SyntheticSourceBounds
 } from './synthetic-dynamic-scene'
-import type { SourceRegion } from '../domain/source-occupancy'
-import type { Point3 } from '../domain/greenhouse'
+import type { SourceRegion } from '@asyra/fieldscope/source-occupancy'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import {
   QueryGeometry,
   type QueryGeometrySource,

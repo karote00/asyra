@@ -11,7 +11,7 @@ import {
   interval,
   multiply,
   roundFraction
-} from '../../domain/scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import { prepareWalkingSelectedActionSweep } from '../walking-local-action-workspace'
 
 it('walking local action sweeps actual selected vertices with one whole interval owner bound', () => {

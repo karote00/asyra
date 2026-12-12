@@ -5,7 +5,7 @@ import {
   interval,
   multiply,
   subtract
-} from '../scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import {
   createSyntheticWalkingRobotDefinition,
   readWalkingRobotDefinition

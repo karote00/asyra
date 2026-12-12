@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest'
-import { createCropModels, type CropSourceAnatomyRole } from '../crop-models'
+import {
+  createCropModels,
+  type CropSourceAnatomyRole
+} from '@asyra/fieldscope/crop-models'
 
 it('builds 20 distinct botanical models for each cultivar with finite reusable geometry', () => {
   const models = createCropModels({ netTop: 3, netBottom: 0.45 })

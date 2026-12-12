@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { add, interval, multiply } from '../../domain/scalar-arithmetic'
+import { add, interval, multiply } from '@asyra/fieldscope/scalar-arithmetic'
 import { readWalkingNonlinearMotionRequest } from '../../domain/walking-motion-contract'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
-import { SiteGeometry } from '../../render-app/site-geometry'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
 import { prepareSceneDemand } from '../scene-demand'
 import { prepareWalkingNonlinearSourceRelations } from '../walking-source-relation'
 import {

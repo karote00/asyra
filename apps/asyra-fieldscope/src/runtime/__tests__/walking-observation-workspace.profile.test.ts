@@ -7,7 +7,7 @@ import {
   over,
   plus
 } from '../../domain/__tests__/walking-constrained-kinematics-test-fixtures'
-import { roundFraction } from '../../domain/scalar-arithmetic'
+import { roundFraction } from '@asyra/fieldscope/scalar-arithmetic'
 import { createSyntheticWalkingRobotDefinition } from '../../domain/walking-robot-definition'
 import { createWalkingRuntimeSelection } from '../../domain/walking-runtime-selection'
 

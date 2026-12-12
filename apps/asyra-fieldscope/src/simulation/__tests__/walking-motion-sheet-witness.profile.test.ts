@@ -5,7 +5,7 @@ import {
   prepareQueryExactForwardFrame,
   prepareQueryExactInstanceFrame
 } from '../ray-query'
-import { dyadic } from '../../domain/scalar-arithmetic'
+import { dyadic } from '@asyra/fieldscope/scalar-arithmetic'
 import { WalkingSourceRelationEvaluator } from '../walking-source-relation'
 import {
   nonlinearExact,

@@ -1,4 +1,4 @@
-import type { Point3 } from './greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import type {
   Quaternion4,
   WalkingArmJointState,

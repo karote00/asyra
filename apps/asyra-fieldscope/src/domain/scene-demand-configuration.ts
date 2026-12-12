@@ -1,5 +1,5 @@
-import type { Point3 } from './greenhouse'
-import type { FarmConfiguration } from './farm-configuration'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import type { FarmConfiguration } from '@asyra/fieldscope/farm-configuration'
 
 export type SceneDemandRoute =
   | { readonly kind: 'unknown' }

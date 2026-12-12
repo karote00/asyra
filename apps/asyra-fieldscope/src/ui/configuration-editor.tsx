@@ -13,7 +13,7 @@ import {
   createConfigurationStrip,
   configurationSite,
   type FarmConfiguration
-} from '../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 
 export const ConfigurationRuntime = createContext<FarmRuntime | null>(null)
 

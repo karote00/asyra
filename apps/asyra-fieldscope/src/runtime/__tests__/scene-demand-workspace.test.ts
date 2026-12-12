@@ -4,7 +4,7 @@ import { createSceneDemandWorkspace } from '../scene-demand-workspace'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 
 it('keeps lazy observation source work zero for the unknown route lifetime', () => {
   const farm = validateConfiguration(DEFAULT_CONFIGURATION)

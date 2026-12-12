@@ -5,7 +5,7 @@ import {
   INITIAL_VIEW,
   cameraPreset,
   fitCamera
-} from '../../render-app/site-projection'
+} from '@asyra/fieldscope/site-projection'
 
 it('preserves exact recessed surfaces, exterior barriers and shared geometry across views', () => {
   const meshes = buildSiteMeshes()

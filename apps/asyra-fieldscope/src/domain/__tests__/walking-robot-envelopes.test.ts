@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { readWalkingRobotDefinition } from '../walking-robot-definition'
-import { dyadic, type Dyadic } from '../scalar-arithmetic'
+import { dyadic, type Dyadic } from '@asyra/fieldscope/scalar-arithmetic'
 import type { WalkingRigidTransform } from '../walking-robot-definition'
 
 const identity = () => ({

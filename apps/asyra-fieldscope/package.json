@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@asyra/core": "workspace:*",
+    "@asyra/fieldscope": "workspace:*",
     "@asyra/preset": "workspace:*",
     "@asyra/render": "workspace:*",
     "@asyra/render-engine": "workspace:*",

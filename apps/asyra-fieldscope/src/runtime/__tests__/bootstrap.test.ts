@@ -1,18 +1,21 @@
-import * as greenhouse from '../../domain/greenhouse'
+import * as greenhouse from '@asyra/fieldscope/greenhouse'
 import { RenderMesh } from '@asyra/render'
 import {
   SPATIAL_PROPERTY,
   type SpatialDescriptor
-} from '../../engine/spatial-contract'
+} from '@asyra/fieldscope/spatial-contract'
 import { Group, InstancedMesh, type BufferGeometry } from 'three'
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
-import * as crops from '../../domain/crop-models'
-import * as projection from '../../render-app/site-projection'
-import { ThreeEngine, type GraphicsDriver } from '../../engine/three-engine'
+import * as crops from '@asyra/fieldscope/crop-models'
+import * as projection from '@asyra/fieldscope/site-projection'
+import {
+  ThreeEngine,
+  type GraphicsDriver
+} from '@asyra/fieldscope/three-engine'
 import { bootstrap } from '../bootstrap'
-import { SpatialLayer } from '../../render-app/spatial-layer'
-import * as navigation from '../../render-app/camera-navigation'
+import { SpatialLayer } from '@asyra/fieldscope/spatial-layer'
+import * as navigation from '@asyra/fieldscope/camera-navigation'
 it.each(['navigation', 'history', 'redo-branch', 'soil-edit'] as const)(
   'preserves runtime ownership and disposal for %s',
   async (mode) => {

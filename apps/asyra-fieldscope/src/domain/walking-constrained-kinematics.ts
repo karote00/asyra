@@ -14,7 +14,7 @@ import {
   multiply,
   divide,
   type Interval
-} from './scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import type {
   WalkingRobotJointState,
   WalkingRigidTransform
@@ -26,7 +26,7 @@ import type {
   WalkingRobotJoint,
   WalkingPatchReference
 } from './walking-robot-source'
-import type { SourcePatch } from './source-occupancy'
+import type { SourcePatch } from '@asyra/fieldscope/source-occupancy'
 
 export interface WalkingConstrainedCycleRecipe {
   readonly format: 'walking-constrained-cycle/1'

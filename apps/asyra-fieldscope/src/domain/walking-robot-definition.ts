@@ -1,5 +1,5 @@
-import type { Point3 } from './greenhouse'
-import { dyadic, roundFraction } from './scalar-arithmetic'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import { dyadic, roundFraction } from '@asyra/fieldscope/scalar-arithmetic'
 
 export const WALKING_ROBOT_FORMAT = 'walking-robot-definition/2' as const
 export const WALKING_ROBOT_TOPOLOGY = 'four-arm-six-leg' as const

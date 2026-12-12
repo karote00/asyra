@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createSyntheticWalkingRobotDefinition } from '../../domain/walking-robot-definition'
 import { evaluateWalkingRobotPose } from '../../domain/walking-robot-kinematics'
 import { WalkingRobotSourceOwner } from '../../domain/walking-robot-source'
-import { TriangleBuilder } from '../../domain/mesh'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
 import {
   evaluateWalkingMotionInterval,
   prepareWalkingMotionIntervals,

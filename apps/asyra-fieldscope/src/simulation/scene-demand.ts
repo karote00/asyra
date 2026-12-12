@@ -1,19 +1,22 @@
-import * as farmGeometry from '../domain/farm-configuration'
-import * as greenhouse from '../domain/greenhouse'
-import type { Point3 } from '../domain/greenhouse'
-import type { SourceRegion } from '../domain/source-occupancy'
+import * as farmGeometry from '@asyra/fieldscope/farm-configuration'
+import * as greenhouse from '@asyra/fieldscope/greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import type { SourceRegion } from '@asyra/fieldscope/source-occupancy'
 import type {
   GrowthVolume,
   SceneDemandConfiguration,
   SceneDemandEvidence
 } from '../domain/scene-demand-configuration'
-import type { SpatialInstance, SpatialShape } from '../engine/spatial-contract'
+import type {
+  SpatialInstance,
+  SpatialShape
+} from '@asyra/fieldscope/spatial-contract'
 import type {
   CropGeometry,
   PreparedScene,
   SceneFruit
-} from '../render-app/site-geometry'
-import type { SiteMesh } from '../render-app/site-projection'
+} from '@asyra/fieldscope/site-geometry'
+import type { SiteMesh } from '@asyra/fieldscope/site-projection'
 import { add, divide, interval, subtract } from './query-arithmetic'
 import {
   prepareQueryForwardFrame,

@@ -1,5 +1,5 @@
 import { boundPolynomialTrig } from '../domain/kinematic-trigonometry'
-import type { Point3 } from '../domain/greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import {
   add,
   divide,
@@ -7,7 +7,7 @@ import {
   multiply,
   subtract,
   type Interval
-} from '../domain/scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import type {
   WalkingCarriedAttachment,
   WalkingLoadCase,
@@ -24,7 +24,7 @@ import type {
   WalkingRobotPart,
   WalkingRobotSource
 } from '../domain/walking-robot-source'
-import type { SourceRegion } from '../domain/source-occupancy'
+import type { SourceRegion } from '@asyra/fieldscope/source-occupancy'
 
 export interface WalkingIntervalBounds {
   readonly min: Point3

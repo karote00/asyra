@@ -1,4 +1,4 @@
-import type { Point3 } from '../domain/greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 
 export interface SyntheticSourceBounds {
   readonly min: Point3

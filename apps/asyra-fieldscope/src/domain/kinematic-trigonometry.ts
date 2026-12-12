@@ -1,5 +1,9 @@
-import { bigIntBitLength } from './bigint-bit-length'
-import { dyadic, roundFraction, type Interval } from './scalar-arithmetic'
+import { bigIntBitLength } from '@asyra/fieldscope/bigint-bit-length'
+import {
+  dyadic,
+  roundFraction,
+  type Interval
+} from '@asyra/fieldscope/scalar-arithmetic'
 
 type Kind = 'sin' | 'cos'
 const factor = 2432902008176640000n // 20!, a fixed polynomial coefficient scale.

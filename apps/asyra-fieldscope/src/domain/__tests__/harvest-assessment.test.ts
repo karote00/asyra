@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_CONFIGURATION } from '../farm-configuration'
-import * as greenhouse from '../greenhouse'
-import * as supports from '../planting-supports'
-import * as crops from '../crop-layout'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import * as greenhouse from '@asyra/fieldscope/greenhouse'
+import * as supports from '@asyra/fieldscope/planting-supports'
+import * as crops from '@asyra/fieldscope/crop-layout'
 import { assessHarvestLane, type LaneRequest } from '../harvest-assessment'
 
 function request(): LaneRequest {

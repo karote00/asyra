@@ -10,7 +10,7 @@ import {
   type Interval,
   type Dyadic
 } from './query-arithmetic'
-import type { SourceRegion } from '../domain/source-occupancy'
+import type { SourceRegion } from '@asyra/fieldscope/source-occupancy'
 import {
   QueryGeometry,
   type QueryGeometrySource,
@@ -18,8 +18,8 @@ import {
   type GeometryMesh
 } from './geometry'
 import type { WalkingRigidTransform as RigidTransform } from '../domain/walking-robot-definition'
-import type { Point3 } from '../domain/greenhouse'
-import type { SpatialShape } from '../engine/spatial-contract'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
 
 export interface RayInput {
   origin: [number, number, number]

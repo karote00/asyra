@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { Vector3 } from 'three'
-import { cameraPreset } from '../site-projection'
-import { cameraDistance } from '../camera-navigation'
-import { lookCamera, moveCamera } from '../camera-flight'
+import { cameraPreset } from '@asyra/fieldscope/site-projection'
+import { cameraDistance } from '@asyra/fieldscope/camera-navigation'
+import { lookCamera, moveCamera } from '@asyra/fieldscope/camera-flight'
 
 it.each(['overview', 'front', 'inside', 'joint', 'top'] as const)(
   'moves along camera-local axes and preserves view at %s',
@@ -61,7 +61,7 @@ it('looks around in place and then moves forward in the new direction', () => {
 })
 
 it('starts at eye level inside the greenhouse', async () => {
-  const { INITIAL_VIEW } = await import('../site-projection')
+  const { INITIAL_VIEW } = await import('@asyra/fieldscope/site-projection')
 
   expect(INITIAL_VIEW.camera).toBe('inside')
   expect(cameraPreset(INITIAL_VIEW.camera).position[1]).toBe(1.65)

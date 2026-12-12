@@ -2,14 +2,14 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import { createSyntheticWalkingRobotDefinition } from '../../domain/walking-robot-definition'
 import { evaluateWalkingRobotPose } from '../../domain/walking-robot-kinematics'
 import { WalkingRobotSourceOwner } from '../../domain/walking-robot-source'
 import { readWalkingMotionRequest } from '../../domain/walking-motion-contract'
 import { validateSceneDemandConfiguration } from '../../domain/scene-demand-configuration'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { buildSiteMeshes } from '../../render-app/site-projection'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 import { prepareSceneDemand } from '../scene-demand'
 import {
   prepareWalkingMotionIntervals,

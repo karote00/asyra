@@ -132,7 +132,7 @@ it('encloses exact rational predicate ratios without losing large integer signif
 })
 
 it('shares exactly one scalar implementation through the supported query facade', async () => {
-  const common = await import('../../domain/scalar-arithmetic')
+  const common = await import('@asyra/fieldscope/scalar-arithmetic')
   const facade = await import('../query-arithmetic')
   const exports = [
     'interval',

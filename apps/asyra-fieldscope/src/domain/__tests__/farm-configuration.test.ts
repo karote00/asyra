@@ -4,16 +4,16 @@ import {
   createConfigurationStrip,
   configurationSite,
   validateConfiguration
-} from '../farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import {
   createLayout,
   createStructure,
   memberStations,
   roofPoint
-} from '../greenhouse'
-import { createSupportAssembly } from '../planting-supports'
-import { createPlantingNet } from '../planting-net'
-import { buildSiteMeshes } from '../../render-app/site-projection'
+} from '@asyra/fieldscope/greenhouse'
+import { createSupportAssembly } from '@asyra/fieldscope/planting-supports'
+import { createPlantingNet } from '@asyra/fieldscope/planting-net'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 
 const config = {
   ...DEFAULT_CONFIGURATION,

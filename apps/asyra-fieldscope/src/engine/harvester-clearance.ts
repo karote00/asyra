@@ -33,8 +33,8 @@ import {
   type Session
 } from '../domain/harvester-session'
 import type { BasketItem } from '../domain/harvest-basket'
-import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
-import type { SpatialShape } from './spatial-contract'
+import type { PreparedScene, SceneFruit } from '@asyra/fieldscope/site-geometry'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
 import {
   removedTriangles,
   sourcePedicel,

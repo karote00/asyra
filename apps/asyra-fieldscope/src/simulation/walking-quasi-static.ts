@@ -1,5 +1,5 @@
-import { interval } from '../domain/scalar-arithmetic'
-import type { Interval } from '../domain/scalar-arithmetic'
+import { interval } from '@asyra/fieldscope/scalar-arithmetic'
+import type { Interval } from '@asyra/fieldscope/scalar-arithmetic'
 import {
   readWalkingQuasiStaticRequest,
   type WalkingQuasiStaticRequest
