@@ -127,6 +127,54 @@ export function createSurfaces(): Partial<Record<SurfaceKind, SpatialSurface>> {
   return result
 }
 
+function drawText(label: Label) {
+  const canvas = document.createElement('canvas')
+
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')
+
+  if (!ctx) {
+    throw new Error('Text surface context unavailable')
+  }
+
+  const lettering = label.kind === 'lettering'
+
+  if (!lettering) {
+    ctx.fillStyle = label.background
+    ctx.fillRect(0, 0, 256, 256)
+  }
+
+  ctx.fillStyle = label.color
+  ctx.textAlign = lettering ? 'left' : 'center'
+  ctx.textBaseline = 'middle'
+  const lines = label.text.split('\n')
+
+  ctx.font = `500 ${Math.min(46, (190 / Math.max(...lines.map((x) => x.length))) * 1.7)}px ${lettering ? '"Chalkboard SE", cursive' : 'Georgia, serif'}`
+
+  lines.forEach((line, j) =>
+    ctx.fillText(
+      line,
+      lettering ? 10 : 128,
+      128 + (j - (lines.length - 1) / 2) * Math.min(43, 205 / lines.length),
+      235
+    )
+  )
+
+  return Array.from(ctx.getImageData(0, 0, 256, 256).data)
+}
+
+function flatNormals() {
+  const normals = new Array<number>(256 * 256 * 4).fill(255)
+
+  for (let i = 0; i < normals.length; i += 4) {
+    normals[i] = 128
+    normals[i + 1] = 128
+  }
+
+  return normals
+}
+
 /** Artwork is a surface on a real scene object, not an image of the environment. */
 export function labelMeshes(
   labels: readonly Label[],
@@ -143,46 +191,9 @@ export function labelMeshes(
       label.artwork && source
         ? sampleArtwork(source, label.artwork.corners, label.artwork.resolution)
         : undefined
-    const canvas = document.createElement('canvas')
-
-    canvas.width = 256
-    canvas.height = 256
-    const ctx = canvas.getContext('2d')
-
-    if (!ctx) {
-      throw new Error('Text surface context unavailable')
-    }
-
     const lettering = label.kind === 'lettering'
-
-    if (!lettering && !printed) {
-      ctx.fillStyle = label.background
-      ctx.fillRect(0, 0, 256, 256)
-    }
-
-    ctx.fillStyle = label.color
-    ctx.textAlign = lettering ? 'left' : 'center'
-    ctx.textBaseline = 'middle'
-    const lines = label.text.split('\n')
-
-    ctx.font = `500 ${Math.min(46, (190 / Math.max(...lines.map((x) => x.length))) * 1.7)}px ${lettering ? '"Chalkboard SE", cursive' : 'Georgia, serif'}`
-    if (!printed) {
-      lines.forEach((line, j) =>
-        ctx.fillText(
-          line,
-          lettering ? 10 : 128,
-          128 + (j - (lines.length - 1) / 2) * Math.min(43, 205 / lines.length),
-          235
-        )
-      )
-    }
-
-    const albedo =
-        printed?.albedo ?? Array.from(ctx.getImageData(0, 0, 256, 256).data),
-      normals =
-        printed?.normals ??
-        Array.from({ length: 256 * 256 }, () => [128, 128, 255, 255]).flat(),
-      w = label.width / 2,
+    const albedo = printed?.albedo ?? drawText(label)
+    const w = label.width / 2,
       h = label.height / 2
     const yaw = (label.rotation * Math.PI) / 360,
       pitch = ((label.tilt ?? 0) * Math.PI) / 360
@@ -218,7 +229,7 @@ export function labelMeshes(
               width: printed?.width ?? 256,
               height: printed?.height ?? 256,
               albedo,
-              normals
+              normals: printed?.normals ?? flatNormals()
             })
           })
     })

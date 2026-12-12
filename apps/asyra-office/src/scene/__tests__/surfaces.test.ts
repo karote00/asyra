@@ -55,6 +55,7 @@ it('preserves an authored high-resolution print through the live label surface p
     expect(result.descriptor.surface?.height).toBe(512)
     expect(result.descriptor.surface?.albedo).toHaveLength(512 * 512 * 4)
     expect(context.fillText).not.toHaveBeenCalled()
+    expect(spy).not.toHaveBeenCalled()
   } finally {
     spy.mockRestore()
   }

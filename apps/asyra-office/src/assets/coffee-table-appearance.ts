@@ -2,7 +2,7 @@ import type { SpatialSurface } from '@asyra/preset/spatial-contract'
 import type { AssetPart } from './catalog'
 import { regionAppearance, type AssetAppearance } from './asset-appearance'
 import { append, emptyMesh, type Mesh } from './geometry'
-import { materialAtlas, woodAlbedo } from './material-atlas'
+import { materialAtlas, createWoodSampler } from './material-atlas'
 
 // Four immutable atlases cover the fixed catalogue instances and bounded custom use.
 const atlases = new Map<string, SpatialSurface>()
@@ -104,7 +104,7 @@ export function coffeeTableAppearance(
     if (!surface) {
       surface = materialAtlas(
         part.mesh,
-        (p, n) => woodAlbedo(p, n, color, options.grainColor),
+        createWoodSampler(color, options.grainColor),
         color,
         scale
       )

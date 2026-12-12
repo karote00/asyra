@@ -43,34 +43,43 @@ export function OfficeScene({ attention }: { attention: ReactNode }) {
   const drag = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
-    if (!host.current) {
+    const container = host.current
+
+    if (!container) {
       return
     }
 
     let retired = false
-    const pending = startReferenceScene(host.current)
+    let scene: SceneRuntime | undefined
 
-    pending
-      .then((value) => {
+    async function start(element: HTMLDivElement) {
+      try {
+        const value = await startReferenceScene(element)
+
         if (retired) {
           void value.dispose()
-        } else {
-          setRuntime(value)
+
+          return
         }
-      })
-      .catch((e) => {
+
+        scene = value
+        setRuntime(value)
+      } catch (e) {
         if (!retired) {
           setError(e instanceof Error ? e.message : String(e))
         }
-      })
+      }
+    }
+
+    // Present the shell and the independent queue before synchronous mesh construction.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => void start(container))
+    })
 
     return () => {
       retired = true
-      void pending
-        .then((r) => r.dispose())
-        .catch(() => {
-          /* Live startup error is reported above. */
-        })
+      cancelAnimationFrame(frame)
+      void scene?.dispose()
     }
   }, [])
 

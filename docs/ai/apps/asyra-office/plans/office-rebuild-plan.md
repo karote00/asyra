@@ -752,6 +752,15 @@ and workload before accepting budgets. Keep deterministic work-count regressions
 separate from hardware-dependent profiling; do not fail ordinary unit tests on
 one machine's elapsed-time number.
 
+Cold navigation is measured separately from steady-state navigation. The
+hardware-only startup case uses a fresh Chrome context at 1440 by 960, DPR 1.
+On the local M3 Max fixture with the work queue enabled, ready time went from
+11.462 s to a median of 4.430 s over three new runs (4.412 to 4.468 s). The
+first content paint was 0.244 s. Track first content below 1.5 s and scene
+readiness below 5 s as local regression targets. The camera must also respond.
+These measurements do not establish a device-independent budget or final visual
+acceptance.
+
 ## Delivery sequence and acceptance
 
 The following order replaces the previous asset-first stages. Each row is a

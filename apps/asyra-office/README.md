@@ -201,3 +201,17 @@ Use bounded spec groups within the existing 150-second suite guard; the flag
 does not increase timeouts, workers or retries. The maintained
 `e2e/render-workload.spec.ts` records the actual GPU identity and rejects a
 software backend for hardware performance evidence.
+
+Measure cold navigation separately with the same local hardware profile.
+
+```sh
+OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e e2e/startup.spec.ts --repeat-each=3
+```
+
+Each run opens a fresh Chrome context at 1440 by 960 with DPR 1. The test records
+first content paint, the first indexed draw, the actual WebGL renderer and
+elapsed time through the ready signal plus two animation frames in
+`startup.json`. Use `startup.cpuprofile` to locate CPU cost. The local targets
+are first content within 1.5 seconds and readiness within 5 seconds. The test
+also checks navigation to the tea point. Ordinary CI checks deterministic
+construction work and equivalent output without a hardware timing threshold.

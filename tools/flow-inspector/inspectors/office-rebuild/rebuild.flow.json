@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 85,
+  "revision": 86,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -251,6 +251,12 @@
         "nodeId": "scene",
         "actor": "Codex local validation",
         "text": "2026-10-26: Owner-approved building structure applied through normal app composition. Forty focused structure tests, two exterior/crown cases, typecheck/build, lint, 15 naming checks and one hardware-browser case pass. Overview and enlarged 964x902 captures inspected; current IAB reloaded and inspected. Evidence: assets/asyra-office/models/architecture/review/live-approved-structure-overview.png, live-approved-structure-close.png and live-approved-structure-record.json. Frozen approved snapshot SHA d86f7e7b55db77a90a75bf4ff7449581d8cd53c0aa58753722a89c93b239cd5d. Earlier green-depth/parapet report describes the superseded source revision. Full scene criterion is not cleared by this bounded structural milestone; furnishings, lighting banding and full product validation remain deferred. No commit or push."
+      },
+      {
+        "id": "cold-office-startup",
+        "nodeId": "scene",
+        "actor": "Codex local validation",
+        "text": "Cold Office startup on Chrome with M3 Max hardware, 1440 by 960 at DPR 1. e2e/startup.spec.ts recorded ready times of 4412, 4430 and 4468 ms after an 11462 ms baseline. Camera navigation, both queue launchers, desktop and mobile scene checks passed. Focused asset tests preserve the liquid cut geometry and full default wood and weave pixel buffers. This evidence covers startup only. Whole-scene review remains separate."
       }
     ],
     "progress": [],

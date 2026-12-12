@@ -807,6 +807,21 @@ reuse mesh artifacts; UI filters cannot rebuild geometry. Source/destination uni
 are explicit; local asset Z-up converts once to renderer Y-up. The existing official
 3D provider owns actual rendering, soft directional shadows, textures and disposal.
 
+Cold navigation keeps the work queue independent of scene construction. The
+first frame gives the shell a paint opportunity. The next starts one scene
+session. Removing the host cancels scheduled work or disposes the pending
+session on resolution. The ready signal still requires successful runtime
+startup. `e2e/startup.spec.ts` measures navigation through ready and two frames
+on local hardware and exercises a camera change.
+
+The solid builder indexes snapped points once per subtraction and queries
+each split edge with the original distance tolerance. Position and normal
+transforms share one rotation per append. Wood and weave prepare color values
+once per recipe and retain all 16 subpixel samples per texel. Printed labels
+sample their artwork directly. Only labels using text draw to a text canvas.
+Focused startup tests cover work counts, session retirement, liquid cut topology
+and the full default tabletop and pillow pixel buffers.
+
 Product cases: default view includes work/pantry/lounge/shared-table zones, complete
 door set, furniture, people, planted sidewalks, street, park seating,
 canal and neighboring shops. Both tab pairs work; task filtering and search work;

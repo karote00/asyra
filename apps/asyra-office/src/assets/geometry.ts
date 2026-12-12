@@ -1,4 +1,4 @@
-import { meshNormals, transformNormal, latheNormals } from './geometry-normals'
+import { meshNormals, prepareRotation, latheNormals } from './geometry-normals'
 import {
   readSpatialShape,
   type SpatialShape,
@@ -45,33 +45,33 @@ export function append(
 ) {
   const offset = target.positions.length / 3
 
+  const rotate = prepareRotation(rotation)
+
   if (target.normals || source.normals) {
     target.normals ??= meshNormals(target)
     const normals = meshNormals(source)
 
     for (let i = 0; i < normals.length; i += 3) {
-      target.normals.push(
-        ...transformNormal(normals.slice(i, i + 3), rotation, scale)
+      const [x, y, z] = rotate(
+        normals[i] / scale[0],
+        normals[i + 1] / scale[1],
+        normals[i + 2] / scale[2]
       )
+      const length = Math.hypot(x, y, z)
+
+      target.normals.push(x / length, y / length, z / length)
     }
   }
 
-  for (let i = 0; i < source.positions.length; i += 3) {
-    let [x, y, z] = source.positions.slice(i, i + 3).map((n, a) => n * scale[a])
-    const [a, b, c] = rotation.map((n) => (n * Math.PI) / 180)
+  const { positions } = source
 
-    ;[y, z] = [
-      y * Math.cos(a) - z * Math.sin(a),
-      y * Math.sin(a) + z * Math.cos(a)
-    ]
-    ;[x, z] = [
-      x * Math.cos(b) + z * Math.sin(b),
-      -x * Math.sin(b) + z * Math.cos(b)
-    ]
-    ;[x, y] = [
-      x * Math.cos(c) - y * Math.sin(c),
-      x * Math.sin(c) + y * Math.cos(c)
-    ]
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y, z] = rotate(
+      positions[i] * scale[0],
+      positions[i + 1] * scale[1],
+      positions[i + 2] * scale[2]
+    )
+
     target.positions.push(x + position[0], y + position[1], z + position[2])
   }
 

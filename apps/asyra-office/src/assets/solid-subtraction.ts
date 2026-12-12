@@ -1,3 +1,4 @@
+import { indexCutPoints } from './solid-edge-index'
 import { emptyMesh, type Mesh, type Vec } from './geometry'
 interface Point {
   p: Vec
@@ -44,6 +45,16 @@ function face(vertices: Point[], region: number): Face | null {
   return { vertices, normal, w: dot(normal, vertices[0].p), region }
 }
 
+function sideOf(plane: Face, vertex: Point) {
+  const d = dot(plane.normal, vertex.p) - plane.w
+
+  if (d > epsilon) {
+    return 1
+  }
+
+  return d < -epsilon ? 2 : 0
+}
+
 function split(
   plane: Face,
   p: Face,
@@ -52,20 +63,15 @@ function split(
   front: Face[],
   back: Face[]
 ) {
-  const types = p.vertices.map((v) => {
-      const d = dot(plane.normal, v.p) - plane.w
+  let kind = 0
 
-      if (d > epsilon) {
-        return 1
-      }
-
-      if (d < -epsilon) {
-        return 2
-      }
-
-      return 0
-    }),
-    kind = types.reduce<number>((a, b) => a | b, 0)
+  // Most polygons stay intact. Only spanning faces need per-vertex sides.
+  for (const vertex of p.vertices) {
+    kind |= sideOf(plane, vertex)
+    if (kind === 3) {
+      break
+    }
+  }
 
   if (kind === 0) {
     ;(dot(plane.normal, p.normal) > 0 ? coplanarFront : coplanarBack).push(p)
@@ -85,6 +91,7 @@ function split(
     return
   }
 
+  const types = p.vertices.map((v) => sideOf(plane, v))
   const f: Point[] = [],
     b: Point[] = []
 
@@ -173,12 +180,15 @@ class SolidTree {
     }
   }
 
-  all(): Face[] {
-    return [
-      ...this.faces,
-      ...(this.front?.all() ?? []),
-      ...(this.back?.all() ?? [])
-    ]
+  all(result: Face[] = []): Face[] {
+    for (const face of this.faces) {
+      result.push(face)
+    }
+
+    this.front?.all(result)
+    this.back?.all(result)
+
+    return result
   }
 
   invert() {
@@ -202,25 +212,31 @@ class SolidTree {
     ;[this.front, this.back] = [this.back, this.front]
   }
 
-  clip(polygons: Face[]): Face[] {
-    if (!this.plane) {
-      return [...polygons]
+  clip(polygons: Face[], result: Face[] = []): Face[] {
+    if (!polygons.length) {
+      return result
     }
 
-    let front: Face[] = [],
-      back: Face[] = []
+    if (!this.plane) {
+      for (const p of polygons) {
+        result.push(p)
+      }
+
+      return result
+    }
+
+    // Retain front-to-back order without copying every surviving face at each level.
+    const front: Face[] = this.front ? [] : result
+    const back: Face[] = []
 
     for (const p of polygons) {
       split(this.plane, p, front, back, front, back)
     }
 
-    if (this.front) {
-      front = this.front.clip(front)
-    }
+    this.front?.clip(front, result)
+    this.back?.clip(back, result)
 
-    back = this.back ? this.back.clip(back) : []
-
-    return [...front, ...back]
+    return result
   }
 
   clipTo(other: SolidTree) {
@@ -311,61 +327,10 @@ function triangulateSolid(faces: Face[], authored: boolean): SolidMesh {
     }
   }
 
-  const positions = [...points.values()]
-  const extent = Math.max(
-    ...[0, 1, 2].map(
-      (k) =>
-        Math.max(...positions.map((p) => p[k])) -
-        Math.min(...positions.map((p) => p[k]))
-    )
-  )
-  const cell = extent / 24,
-    grid = new Map<string, Vec[]>()
-
-  const bucket = (p: Vec) => p.map((v) => Math.floor(v / cell))
-
-  for (const p of positions) {
-    const k = bucket(p).join(',')
-
-    grid.set(k, [...(grid.get(k) ?? []), p])
-  }
+  const cuts = indexCutPoints(points.values())
 
   const splitEdge = (a: Point, b: Point): Point[] => {
-    const d = sub(b.p, a.p),
-      length = dot(d, d),
-      steps = Math.max(1, Math.ceil(Math.max(...d.map(Math.abs)) / cell) * 2),
-      candidates = new Set<Vec>()
-
-    for (let i = 0; i <= steps; i++) {
-      const [x, y, z] = bucket(a.p.map((v, k) => v + (d[k] * i) / steps) as Vec)
-
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dz = -1; dz <= 1; dz++) {
-            for (const p of grid.get(`${x + dx},${y + dy},${z + dz}`) ?? []) {
-              candidates.add(p)
-            }
-          }
-        }
-      }
-    }
-
-    const inner: [number, Vec][] = []
-
-    for (const p of candidates) {
-      const v = sub(p, a.p),
-        t = dot(v, d) / length
-
-      if (t <= 1e-8 || t >= 1 - 1e-8) {
-        continue
-      }
-
-      if (Math.hypot(...v.map((x, k) => x - t * d[k])) < 2e-9) {
-        inner.push([t, p])
-      }
-    }
-
-    inner.sort((u, v) => u[0] - v[0])
+    const inner = cuts(a.p, b.p)
 
     return [
       a,
@@ -436,6 +401,7 @@ function triangulateSolid(faces: Face[], authored: boolean): SolidMesh {
     }
 
     const ci = index(centre, f.region)
+    const ring = new Array<number>(boundary.length)
 
     for (let i = 0; i < boundary.length; i++) {
       const a = boundary[i],
@@ -445,7 +411,11 @@ function triangulateSolid(faces: Face[], authored: boolean): SolidMesh {
         continue
       }
 
-      mesh.indices.push(ci, index(a, f.region), index(b, f.region))
+      const j = (i + 1) % boundary.length
+
+      ring[i] ??= index(a, f.region)
+      ring[j] ??= index(b, f.region)
+      mesh.indices.push(ci, ring[i], ring[j])
       mesh.triangleRegions.push(f.region)
     }
   }
