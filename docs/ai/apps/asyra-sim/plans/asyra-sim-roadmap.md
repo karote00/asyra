@@ -2,6 +2,30 @@
 
 ## 1. Status and Task Contract
 
+### Product direction - 2026-12-13
+
+Three principles guide the long-term development of Asyra Sim.
+
+1. **Keep Sim free and open source.** Publish all official Sim software
+   features under the MIT license at no charge. This includes the standalone
+   App, its models and analysis tools, and the planned create-app CLI and SDK.
+2. **Offer one feature set to everyone.** Users can design, run and compare
+   experiments locally with the same capabilities. Keep Sim free of Community,
+   Pro and Enterprise feature tiers.
+3. **Support commercial reuse.** Anyone can build and sell products based on
+   Sim under the MIT license and keep their own process knowledge private.
+
+Revenue from other Asyra products may help sustain the project while Sim
+remains free. Consider pricing a new specialized feature only when its
+development depends on [real-world data](#optional-contributions) that a
+contributor has voluntarily shared and authorized for that use. Charging for
+that feature requires a separate product decision. Existing free features
+stay free.
+
+[Section 10](#10-m7-and-beyond-one-proven-need-at-a-time) describes how to
+verify standalone use and commercial reuse. The existing M6, R0 and
+[process case](process-cases/plan.md) acceptance criteria remain unchanged.
+
 ### Current milestone closeout - 2026-09-12
 
 M0 feasibility and M1-M4, including M3.5, are complete within their bounded
@@ -445,7 +469,78 @@ clearly; do not invent completion.
 
 ## 10. M7 and Beyond: One Proven Need at a Time
 
-Prioritize needs identified through feedback from the first users:
+### The standalone experiment
+
+Use the [lithography and etch cases](process-cases/plan.md) to verify the
+standalone workflow. A user defines equipment and a material stack, edits the
+process sequence, exposes and develops the resist, then passes the resulting
+openings to oxide etching. Changing the exposure must update the openings and
+the downstream etch wherever the developed pattern changes. Save, reopen and
+replay the experiment with the same inputs, units and method versions.
+
+Provide self-authored, general-purpose physical and chemical models with
+documented limits. A user should be able to sweep parameters, compare results
+and optimize for a stated target such as opening width. Show which runs met
+the target and which fell outside the model's range. The entire workflow
+must work offline with synthetic inputs and no factory data or service.
+
+### What a factory can supply
+
+Plan public Sim interfaces for equipment, materials, replaceable solvers,
+measurement import, calibration and validation. A factory can keep its
+recipes, measured data, equipment behavior, proprietary solvers and production
+integrations in its own environment. When a prediction needs site-specific
+evidence, report the missing input or unknown result and leave the interface
+available for a local implementation.
+
+Prove the boundary in an external project using synthetic fixtures. A developer
+must be able to complete these steps through documented public interfaces
+without changing Asyra Core, Presets, Sim internals or SDK source.
+
+1. Register a custom etch tool, material, solver and measurement adapter.
+   Declare their identities, versions, units and supported conditions.
+2. Run the built-in and custom solvers on the same developed mask under
+   conditions both support. Hold the recipe fixed and compare each result
+   against independently calculated expectations.
+3. Calibrate with one set of measurements and evaluate the fit on a separate
+   set. Record the source, error and applicable range with the result. Keep
+   synthetic verification and real-world validation distinguishable.
+4. Reopen without the custom solver. Preserve recorded results and identify the
+   missing version. Block dependent runs until the required solver is available.
+
+### Delivering the same workspace
+
+The [local geometry method SDK](../specs/extensions-sdk-v0.md) supports trusted
+geometry methods. The [Simulation SDK](../../../../../sdk/simulation/README.md)
+provides playback primitives. The following Sim product delivery paths are
+planned separately under the [App delivery guide](../../../sdk/README.md#delivering-an-app).
+
+- The **create-app CLI** should generate editable App sources that a developer can
+  install, customize and build outside the monorepo with versioned packages.
+- The **Sim SDK** should let an independent host mount the same App workspace,
+  run experiments through public commands, query results and subscribe to
+  changes. Verify that disposing one instance leaves another running. The
+  host has no runtime dependency on the CLI.
+
+For each path, repeat the standalone experiment with the same inputs and
+check the developed mask and etch measurements against the same tolerances.
+Keep editing, transactions, history and persistence with their existing
+Asyra owners. Each delivery path requires its own release decision.
+
+### Optional contributions
+
+Keep data local by default. A factory may choose to share a limited example,
+measurement or method. Before including it in Sim or domain-knowledge, record
+provenance, explicit permission, redistribution rights, attribution and
+applicable conditions. Include only material compatible with the MIT project.
+Use reproducible checks before revising a versioned model. Without a
+contribution, keep the public interface and its synthetic tests useful on
+their own.
+
+### Selecting later increments
+
+Choose one need at a time from reproducible local experiments or user feedback.
+Other candidates include the following.
 
 - More usable equipment templates and format imports.
 - Validated additional import formats, mechanisms, and coordinated motion.
