@@ -49,6 +49,7 @@
         "@asyra/core#build:core",
         "@asyra/design-system#build:design-system",
         "@asyra/preset#build:preset",
+        "@asyra/reactive-events#build:reactive-events",
         "@asyra/utils#build:utils"
       ]
     },

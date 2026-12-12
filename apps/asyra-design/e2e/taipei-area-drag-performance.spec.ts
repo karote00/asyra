@@ -6,7 +6,10 @@ import { expect, test } from '@playwright/test'
 import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
 
 test.beforeEach(async ({ page }, info) => {
-  if (process.env.DESIGN_AREA_DRAG !== '1') return
+  if (process.env.DESIGN_AREA_DRAG !== '1') {
+    return
+  }
+
   const errors: string[] = []
 
   page.on('pageerror', (error) => {
@@ -26,7 +29,10 @@ test.beforeEach(async ({ page }, info) => {
 })
 
 test.afterEach(async ({ page }, info) => {
-  if (process.env.DESIGN_AREA_DRAG !== '1') return
+  if (process.env.DESIGN_AREA_DRAG !== '1') {
+    return
+  }
+
   await writeFile(
     info.outputPath('runtime.json'),
     JSON.stringify(
@@ -221,11 +227,11 @@ test('records full Taipei area selection and real movement without substituting 
         : () => undefined
       const update = core.updateElementProperties.bind(core)
       const writes: number[] = []
-    const host = document.querySelector('canvas')
+      const host = document.querySelector('canvas')
 
-    if (!host) {
-      throw new Error('Missing canvas input surface')
-    }
+      if (!host) {
+        throw new Error('Missing canvas input surface')
+      }
 
       core.updateElementProperties = (...args) => {
         writes.push(args[0].length)
@@ -234,12 +240,12 @@ test('records full Taipei area selection and real movement without substituting 
       }
 
       const move = (i: number) => {
-      host.dispatchEvent(
+        host.dispatchEvent(
           new MouseEvent('mousemove', {
             bubbles: true,
             buttons: 1,
-          clientX: selected.point.x + 6 + i * 2,
-          clientY: selected.point.y + 3 + i
+            clientX: selected.point.x + 6 + i * 2,
+            clientY: selected.point.y + 3 + i
           })
         )
       }

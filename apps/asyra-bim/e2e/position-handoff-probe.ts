@@ -1,5 +1,3 @@
-import type { PropsManager } from '@asyra/props-manager'
-
 /** Counts canonical handoff work, not frame time. All instrumentation is restored. */
 export async function measurePositionHandoff(input: {
   point: { x: number; y: number }
@@ -9,8 +7,7 @@ export async function measurePositionHandoff(input: {
   const r = window.modelStudio
   const { sceneTree } = r.core.getPresetDependencies()
   // Read the existing owner only for diagnostics; all writes use the App session.
-  const manager = (sceneTree as unknown as { propsManagerOwner: PropsManager })
-    .propsManagerOwner
+  const manager = r.core.deps.props
   const counts: Record<string, Record<string, number>> = {}
   const stacks: Record<string, number> = {}
   const references: Record<string, number> = {}

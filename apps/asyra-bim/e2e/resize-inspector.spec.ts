@@ -24,17 +24,33 @@ test('effective extents edit the same canonical resized solid and survive histor
 
     return row.bounds.max[0] - row.bounds.min[0]
   })
+
   await expect(input).toHaveValue(String(Number(measured.toPrecision(12))))
   await page.mouse.up()
   const before = Number(await input.inputValue())
   const evidencePath = info.outputPath('resize-ui-context.json')
-  await writeFile(evidencePath, JSON.stringify(await page.evaluate(() => {
-      const r = window.modelStudio
-      const [id, row] = [...r.model.rows][0]
-      return { values: r.core.getUIProperty('model.inspector-extents'), layout: r.core.getUIProperty('model.inspector-layout'), computed: r.core.getElementComputedData(id, ['scale', 'position']), modelScale: row.member.scale, extent: r.model.readObjectExtents(id, row.member) }
-    })))
-  await info.attach('resize-ui-context', { path: evidencePath, contentType: 'application/json' })
 
+  await writeFile(
+    evidencePath,
+    JSON.stringify(
+      await page.evaluate(() => {
+        const r = window.modelStudio
+        const [id, row] = [...r.model.rows][0]
+
+        return {
+          values: r.core.getUIProperty('model.inspector-extents'),
+          layout: r.core.getUIProperty('model.inspector-layout'),
+          computed: r.core.getElementComputedData(id, ['scale', 'position']),
+          modelScale: row.member.scale,
+          extent: r.model.readObjectExtents(id, row.member)
+        }
+      })
+    )
+  )
+  await info.attach('resize-ui-context', {
+    path: evidencePath,
+    contentType: 'application/json'
+  })
 
   expect(before).toBeCloseTo(
     await page.evaluate(() => {

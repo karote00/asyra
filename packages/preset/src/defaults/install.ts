@@ -1,5 +1,9 @@
 import { acquireRenderSceneProjection } from './installation.js'
-import { PRESET_APPLY_ERROR_CODES, PresetDefaults, PresetProfiles } from '../constants.js'
+import {
+  PRESET_APPLY_ERROR_CODES,
+  PresetDefaults,
+  PresetProfiles
+} from '../constants.js'
 import { PresetApplyError } from '../composition/error.js'
 import type {
   PresetCoreAPIs,
@@ -92,7 +96,10 @@ export const installPresetDefaults = ({
     }
   })
 
-  if (profile === PresetProfiles['3D'] && requested.has(PresetDefaults.UI_CONTEXT)) {
+  if (
+    profile === PresetProfiles['3D'] &&
+    requested.has(PresetDefaults.UI_CONTEXT)
+  ) {
     acquireRenderSceneProjection(context)
   }
 

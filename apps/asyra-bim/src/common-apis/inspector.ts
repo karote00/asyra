@@ -7,11 +7,17 @@ import { ViewKeys } from '../init/view-keys.js'
 /** Narrow existing UI Context values before notifying an individual control. */
 export function createInspectorAPIs(core: Core) {
   const keyFor = (name: string, field: MemberField) => {
-    if (field.property === 'geometry') return ViewKeys.inspectorGeometry
-    if (field.property === 'scale') return ViewKeys.inspectorExtents
+    if (field.property === 'geometry') {
+      return ViewKeys.inspectorGeometry
+    }
+
+    if (field.property === 'scale') {
+      return ViewKeys.inspectorExtents
+    }
 
     return inspectorFieldKey(name)
   }
+
   const select = (field: MemberField, value: unknown): unknown => {
     if (field.property === 'geometry') {
       for (const part of field.path) {

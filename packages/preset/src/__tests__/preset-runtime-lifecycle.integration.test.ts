@@ -297,7 +297,9 @@ it('projects a spatial edit once through the canonical applied changes owner', a
     type: 'spatial-test-item',
     idPrefix: 'spatial-test-item',
     namePrefix: 'Spatial test item',
-    properties: [{ name: 'placement', type: 'spatial-test-position', alias: ['position'] }]
+    properties: [
+      { name: 'placement', type: 'spatial-test-position', alias: ['position'] }
+    ]
   })
   first.registerRenderStrategy('spatial-test-item', () => undefined)
   applyPreset(first, {
@@ -306,15 +308,25 @@ it('projects a spatial edit once through the canonical applied changes owner', a
   })
   first.load(empty)
   await first.start(document.createElement('div'), { width: 100, height: 100 })
-  const id = runTransaction(() => first.createElement({ type: 'spatial-test-item' }))
+  const id = runTransaction(() =>
+    first.createElement({ type: 'spatial-test-item' })
+  )
   const { sceneTree } = first.getPresetDependencies()
   const detail = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
-  const resolveAgain = vi.spyOn(sceneTree, 'projectLocalComputedDataFromPropertyIds')
+  const resolveAgain = vi.spyOn(
+    sceneTree,
+    'projectLocalComputedDataFromPropertyIds'
+  )
 
-  runTransaction(() => first.updateElementProperties([
-    { elementId: id, values: { position: [1, 2, 3] } }
-  ], { sharedDelivery: 'immediate' }))
-  expect(first.getElementComputedData(id, ['position'])).toEqual({ position: [1, 2, 3] })
+  runTransaction(() =>
+    first.updateElementProperties(
+      [{ elementId: id, values: { position: [1, 2, 3] } }],
+      { sharedDelivery: 'immediate' }
+    )
+  )
+  expect(first.getElementComputedData(id, ['position'])).toEqual({
+    position: [1, 2, 3]
+  })
   expect(detail).toHaveBeenCalledTimes(1)
   expect(resolveAgain).not.toHaveBeenCalled()
 })
