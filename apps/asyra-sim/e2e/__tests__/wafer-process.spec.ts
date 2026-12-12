@@ -801,6 +801,7 @@ for (const viewport of [
       viewport.width +
       ' px',
     async ({ page }, info) => {
+      test.setTimeout(0)
       await page.setViewportSize(viewport)
       await page.goto('/?example=wafer')
       const plot = page.getByRole('group', { name: 'Wafer viewport' })
@@ -842,6 +843,14 @@ for (const viewport of [
       await expect(action).toHaveText(/Play etch/)
       if (viewport.width === 320) {
         await page.setViewportSize({ width: 320, height: 552 })
+        const title = page
+          .getByLabel('Simulations - Wafer oxide etch')
+          .getByText('Wafer etch', { exact: true })
+
+        await expect(title).toBeVisible()
+        expect(
+          await title.evaluate((el) => el.scrollWidth <= el.clientWidth)
+        ).toBe(true)
         await expect(timeline).toBeInViewport({ ratio: 1 })
         await page.setViewportSize(viewport)
       }

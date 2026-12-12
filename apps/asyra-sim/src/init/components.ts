@@ -12,6 +12,8 @@ import {
   DefaultPositionData
 } from '@asyra/utils'
 const componentNames = {
+  PATTERN: 'Process design',
+  PATTERN_RESULT: 'Process study',
   OPTICAL: 'Optical experiment',
   OPTICAL_HEAD: 'Projection head',
   OPTICAL_RESULT: 'Developed resist',
@@ -32,6 +34,8 @@ export function installModelComponents(core: Core): void {
     defaults: { ...DefaultPositionData, scaleX: 1, scaleY: 1 }
   })
   for (const key of [
+    'PATTERN',
+    'PATTERN_RESULT',
     'OPTICAL',
     'OPTICAL_HEAD',
     'OPTICAL_RESULT',
@@ -49,6 +53,7 @@ export function installModelComponents(core: Core): void {
       idPrefix: ComponentTypes[key],
       namePrefix: componentNames[key],
       isContainer:
+        key === 'PATTERN' ||
         key === 'OPTICAL' ||
         key === 'WAFER' ||
         key === 'ETCHING' ||

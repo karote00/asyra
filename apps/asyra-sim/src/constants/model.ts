@@ -1,8 +1,11 @@
+export const patternId = 'pattern:study'
 export const opticalId = 'optics:interference'
 export const headIds = ['optics:head-a', 'optics:head-b'] as const
 export const waferId = 'wafer:oxide-process'
 export const sectionId = 'etching:section'
 export const ComponentTypes = {
+  PATTERN: 'pattern-study',
+  PATTERN_RESULT: 'pattern-report',
   OPTICAL: 'optical-experiment',
   OPTICAL_HEAD: 'optical-head',
   OPTICAL_RESULT: 'optical-result',
@@ -17,6 +20,8 @@ export const ComponentTypes = {
   RUN_REFERENCE: 'sim-run-reference'
 } as const
 export const PropertyTypes = {
+  PATTERN: 'pattern-study-properties',
+  PATTERN_RESULT: 'pattern-report-properties',
   OPTICAL: 'illumination-properties',
   OPTICAL_HEAD: 'emitter-properties',
   OPTICAL_RESULT: 'exposure-properties',
@@ -31,6 +36,8 @@ export const PropertyTypes = {
   RUN_REFERENCE: 'sim-run-reference-properties'
 } as const
 export const PropertyNames = {
+  PATTERN: 'pattern-input',
+  PATTERN_RESULT: 'pattern-evidence',
   OPTICAL: 'illumination',
   OPTICAL_HEAD: 'emitter',
   OPTICAL_RESULT: 'exposure',
@@ -45,6 +52,8 @@ export const PropertyNames = {
   RUN_REFERENCE: 'runReference'
 } as const
 export const PropertyFields = {
+  PATTERN: 'patternInput',
+  PATTERN_RESULT: 'patternEvidence',
   OPTICAL: 'illuminationSettings',
   OPTICAL_HEAD: 'emitterSettings',
   OPTICAL_RESULT: 'exposureEvidence',

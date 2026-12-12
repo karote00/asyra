@@ -112,12 +112,20 @@ export const CI_E2E_GROUPS = [
     ]
   },
   {
+    name: 'pattern-studio',
+    files: [
+      'e2e/__tests__/pattern-studio.spec.ts',
+      'e2e/__tests__/pattern-calibration.spec.ts'
+    ]
+  },
+  {
     name: 'lithography-process',
     files: [
       'e2e/__tests__/optical-placement.spec.ts',
       'e2e/__tests__/lithography-workbench.spec.ts',
       'e2e/__tests__/process-transfer.spec.ts',
-      'src/analysis/__tests__/lithography-feasibility.browser.spec.ts'
+      'src/analysis/__tests__/lithography-feasibility.browser.spec.ts',
+      'src/analysis/__tests__/pattern-worker.browser.spec.ts'
     ]
   },
   {

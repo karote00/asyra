@@ -113,6 +113,33 @@ function sameOpening(a: MaskOpening, b: MaskOpening) {
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 }
 
+export type WaferSubstrate = Omit<
+  WaferRecipe,
+  'method' | 'mask' | 'seconds' | 'opticalTransfer'
+>
+
+export function validSubstrate(r: unknown): r is WaferSubstrate {
+  return (
+    isPlainRecord(r) &&
+    typeof r.diameterMm === 'number' &&
+    [100, 150, 200, 300].includes(r.diameterMm) &&
+    within(r.pitchMm, 5, 20) &&
+    within(r.oxideNm, 20, 3000) &&
+    within(r.centerRate, 1, 1000) &&
+    within(r.edgeRate, 1, 1000) &&
+    typeof r.rateSource === 'string' &&
+    r.rateSource.trim().length > 0 &&
+    r.rateSource.length <= 180 &&
+    (!Object.hasOwn(r, 'measurementMap') ||
+      validMeasurementField(
+        r.measurementMap,
+        r.diameterMm,
+        r.centerRate,
+        r.edgeRate
+      ))
+  )
+}
+
 export function validRecipe(r: unknown): r is WaferRecipe {
   const mapped = isPlainRecord(r) && Object.hasOwn(r, 'measurementMap')
 
@@ -125,16 +152,7 @@ export function validRecipe(r: unknown): r is WaferRecipe {
       ...(linked ? ['opticalTransfer'] : [])
     ]) &&
     r.method === defaultWafer.method &&
-    typeof r.diameterMm === 'number' &&
-    [100, 150, 200, 300].includes(r.diameterMm) &&
-    within(r.pitchMm, 5, 20) &&
-    within(r.oxideNm, 20, 3000) &&
-    within(r.centerRate, 1, 1000) &&
-    within(r.edgeRate, 1, 1000) &&
     within(r.seconds, waferExposureSeconds.min, waferExposureSeconds.max) &&
-    typeof r.rateSource === 'string' &&
-    r.rateSource.trim().length > 0 &&
-    r.rateSource.length <= 180 &&
     Array.isArray(r.mask) &&
     r.mask.length >= 1 &&
     r.mask.length <= 32 &&
@@ -143,17 +161,11 @@ export function validRecipe(r: unknown): r is WaferRecipe {
       (validTransfer(r.opticalTransfer) &&
         r.mask.length === 1 &&
         sameOpening(r.mask[0], lineMask(r.opticalTransfer)))) &&
-    (!mapped ||
-      validMeasurementField(
-        r.measurementMap,
-        r.diameterMm,
-        r.centerRate,
-        r.edgeRate
-      ))
+    validSubstrate(r)
   )
 }
 
-export function waferSites(r: WaferRecipe): DieSite[] {
+export function waferSites(r: WaferSubstrate): DieSite[] {
   const radius = r.diameterMm / 2 - 2,
     half = r.pitchMm / 2,
     extent = Math.floor(radius / r.pitchMm)
@@ -173,17 +185,23 @@ export function waferSites(r: WaferRecipe): DieSite[] {
   return sites
 }
 
-function recipeField(r: WaferRecipe): RateField {
+function recipeField(r: WaferSubstrate): RateField {
   return r.measurementMap
     ? resolveMeasurementMap(r.measurementMap, r.diameterMm).field
     : { centerRate: r.centerRate, edgeRate: r.edgeRate, xSlope: 0, ySlope: 0 }
 }
 
-function travel(r: WaferRecipe, s: DieSite, field: RateField) {
+function travel(
+  r: WaferSubstrate & { seconds: number },
+  s: DieSite,
+  field: RateField
+) {
   return (siteRate(field, s.x, s.y, r.diameterMm / 2 - 2) * r.seconds) / 60
 }
 
-export function waferTravelField(recipe: WaferRecipe): EtchedDie[] {
+export function waferTravelField(
+  recipe: WaferSubstrate & { seconds: number }
+): EtchedDie[] {
   const field = recipeField(recipe)
 
   return waferSites(recipe).map((site) => ({

@@ -28,6 +28,15 @@ function runtime() {
   const resume = vi.fn()
   const value: SimRuntime = {
     getProcessExample: vi.fn(() => 'robot' as const),
+    patternView: {
+      ray: vi.fn(),
+      subscribeSelection: vi.fn(),
+      selected: vi.fn(),
+      select: vi.fn(),
+      getSnapshot: vi.fn(),
+      refresh: vi.fn(),
+      subscribe: vi.fn()
+    },
     opticalView: {
       getSnapshot: vi.fn(),
       refresh: vi.fn(),
@@ -74,6 +83,9 @@ function runtime() {
         sample: vi.fn()
       },
       edit: {
+        createPattern: vi.fn(),
+        editPattern: vi.fn(),
+        retainPattern: vi.fn(),
         createOptical: vi.fn(),
         editOptical: vi.fn(),
         retainOptical: vi.fn(),

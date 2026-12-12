@@ -1,7 +1,8 @@
 import { installOpticalPlacement } from '../features/optical-placement'
 import { installOpticalView } from './optical-view'
 import { opticalRecipe } from '../common-apis/lithography'
-import { opticalId } from '../constants'
+import { installPatternView } from './pattern-view'
+import { patternId, opticalId } from '../constants'
 import { waferRecipe, waferRunReader } from '../common-apis/wafer'
 import { inspectEtchingDocument } from '../storage/etching-evidence'
 import { sectionId, waferId } from '../constants'
@@ -91,7 +92,7 @@ export async function bootstrap(
   provider?: RenderEngineProvider,
   snapshot?: ProjectSnapshot,
   prepared?: VisualAssetArchive,
-  example: 'robot' | 'etching' | 'wafer' | 'lithography' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' | 'lithography' | 'pattern' = 'robot'
 ) {
   const experimentInputs = new ExperimentInputReader()
   const core = currentCore
@@ -448,12 +449,14 @@ export async function bootstrap(
       )
     }
 
+    const patternView = installPatternView(core)
     const opticalView = installOpticalView(core)
     const views = installRegisteredViews(
       core,
       () => captureRuns(core.getCanonicalOwnerSnapshot()),
       loadIssues,
-      opticalView.refresh
+      opticalView.refresh,
+      patternView.refresh
     )
 
     subscriptions.add(views.dispose)
@@ -466,6 +469,10 @@ export async function bootstrap(
       height,
       backgroundColor: 0x101f2a
     })
+    if (!snapshot && example === 'pattern') {
+      await features.edit.createPattern()
+    }
+
     if (!snapshot && example === 'lithography') {
       await features.edit.createOptical()
     }
@@ -555,7 +562,12 @@ export async function bootstrap(
     views.selectCandidate(views.getSnapshot().candidates[0]?.id ?? null)
 
     return {
-      getProcessExample: (): 'robot' | 'etching' | 'wafer' | 'lithography' => {
+      getProcessExample: ():
+        'robot' | 'etching' | 'wafer' | 'lithography' | 'pattern' => {
+        if (core.getElementData(patternId)) {
+          return 'pattern'
+        }
+
         if (
           core.getElementData(opticalId) &&
           (example !== 'wafer' || !core.getElementData(waferId))
@@ -570,6 +582,7 @@ export async function bootstrap(
         return core.getElementData(sectionId) ? 'etching' : 'robot'
       },
 
+      patternView,
       opticalView,
 
       getWaferRecipe: () =>

@@ -583,6 +583,10 @@ function WaferViewer({
               onChange={(e) => playback.seek('etch', Number(e.target.value))}
             />
           </div>
+          <p className="text-xs text-sim-secondary">
+            Play etch starts in the bath. The full process includes wafer
+            preparation and immersion.
+          </p>
           <label className="flex-row items-center gap-2 border-t border-sim-divider pt-2">
             Playback source
             {sourceControl}
@@ -1002,7 +1006,7 @@ export function WaferWorkbench() {
 
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
-      <WorkspaceHeader title="Wafer oxide etch">
+      <WorkspaceHeader title="Wafer oxide etch" compactTitle="Wafer etch">
         <nav
           aria-label="Examples"
           className="flex items-center gap-5 max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-0 max-[520px]:text-xs"

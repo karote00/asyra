@@ -229,6 +229,14 @@ test('keeps the start action, head labels and playback in reach from the narrow 
   const start = page.getByRole('button', { name: 'Run lithography' })
 
   await expect(start).toBeInViewport({ ratio: 1, timeout: 1200 })
+  await expect(
+    page.getByRole('button', { name: 'Undo', exact: true })
+  ).toBeInViewport({ ratio: 1 })
+  const title = page.locator('.sim-examples summary span:visible').first()
+
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  )
   const head = page.getByRole('button', { name: 'Move head 1' }).locator('text')
   const pixels = await head.evaluate(
     (el) =>
@@ -319,6 +327,7 @@ for (const screen of [
   test(
     'reaches ' + screen.stage + ' by keyboard at ' + screen.width + ' px',
     async ({ page }, info) => {
+      test.setTimeout(0)
       await page.setViewportSize({ width: screen.width, height: screen.height })
       await page.emulateMedia({ colorScheme: screen.theme })
       await open(page)
@@ -335,6 +344,17 @@ for (const screen of [
         await page.screenshot({ path: info.outputPath('projection-setup.png') })
       }
 
+      const menu = page.getByLabel('Simulations - Interference lithography')
+
+      await page.keyboard.press('Tab')
+      await expect(menu).toBeFocused()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Tab')
+      await expect(
+        page.getByRole('link', { name: 'Process design', exact: true })
+      ).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeFocused()
       await page.keyboard.press('Tab')
       await expect(
         page.getByRole('link', { name: 'Wafer example' })

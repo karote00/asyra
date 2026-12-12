@@ -1,3 +1,4 @@
+import { remainingOpacity } from '../../presentation/remaining-opacity'
 import { useCallback, useDeferredValue, useEffect, useState } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 
@@ -50,12 +51,6 @@ function sample(time: number) {
 }
 
 // Layer removal is a presentation of rinse and strip at the frozen oxide endpoint.
-function remainingOpacity(time: number, start: number, end: number) {
-  const t = Math.max(0, Math.min(1, (time - start) / (end - start)))
-
-  return 1 - t * t * (3 - 2 * t)
-}
-
 function timeAt(stage: ProcessStage, fraction: number) {
   if (stage === 'mask') {
     return 0

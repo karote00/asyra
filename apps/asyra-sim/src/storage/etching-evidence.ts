@@ -1,3 +1,4 @@
+import { inspectPatternEvidence } from './pattern-evidence'
 import { inspectOpticalEvidence } from './optical-evidence'
 import { validRecipe, validWaferRun } from '../analysis/wafer/process'
 import { isPlainRecord } from '../domain/records'
@@ -24,6 +25,12 @@ export function inspectEtchingDocument(document: unknown) {
   }
 
   const elements = document.sceneTree.elements
+  const count = inspectPatternEvidence(elements, document.props)
+
+  if (count !== null) {
+    return { hasSection: true, count }
+  }
+
   const wafer = Object.hasOwn(elements, waferId)
 
   if (wafer && Object.hasOwn(elements, sectionId)) {

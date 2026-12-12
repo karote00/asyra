@@ -4,6 +4,8 @@ import {
   validSettings,
   validEmitter
 } from '../analysis/lithography/model'
+import { defaultStudy, validStudy } from '../analysis/pattern/study'
+import { validStudyRun } from '../analysis/pattern/search'
 import { validOpticalRun } from '../analysis/lithography/process'
 import {
   defaultWafer,
@@ -143,6 +145,19 @@ export function validCandidateParameters(
 
 export function installModelProperties(core: Core): void {
   const definitions = [
+    {
+      type: PropertyTypes.PATTERN,
+      key: PropertyFields.PATTERN,
+      defaultValue: defaultStudy,
+      validate: validStudy
+    },
+    {
+      type: PropertyTypes.PATTERN_RESULT,
+      key: PropertyFields.PATTERN_RESULT,
+      defaultValue: null,
+
+      validate: (v: unknown) => v === null || validStudyRun(v)
+    },
     {
       type: PropertyTypes.OPTICAL,
       key: PropertyFields.OPTICAL,

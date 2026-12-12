@@ -6,6 +6,13 @@ import {
 } from '../common-apis/lithography'
 import type { OpticalRecipe } from '../analysis/lithography/model'
 import type { OpticalRun } from '../analysis/lithography/process'
+import {
+  createPattern,
+  editPattern,
+  retainPattern
+} from '../common-apis/pattern'
+import type { PatternStudy } from '../analysis/pattern/study'
+import type { StudyRun } from '../analysis/pattern/search'
 import { createWafer, editWafer, retainWafer } from '../common-apis/wafer'
 import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import {
@@ -69,6 +76,20 @@ export function installEditingFeatures(
     )
 
   const api = {
+    createPattern: () => execute(() => createPattern(core)),
+
+    editPattern: (input: PatternStudy) => {
+      const value = structuredClone(input)
+
+      return execute(() => editPattern(core, value))
+    },
+
+    retainPattern: (input: StudyRun) => {
+      const value = structuredClone(input)
+
+      return execute(() => retainPattern(core, value))
+    },
+
     createOptical: () => execute(() => createOptical(core)),
 
     editOptical: (source: OpticalRecipe) => {

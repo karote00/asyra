@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { PatternWorkbench } from './ui/pattern/workbench'
 import { Workbench } from './ui/shell/workbench'
 import './ui/styles/index.css'
 
@@ -16,6 +17,7 @@ if (!root) {
 }
 
 const workbenches: Record<string, typeof WaferWorkbench> = {
+  pattern: PatternWorkbench,
   lithography: LithographyWorkbench,
   etching: EtchingWorkbench,
   robot: Workbench,

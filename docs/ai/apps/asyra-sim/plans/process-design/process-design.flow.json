@@ -1,0 +1,1098 @@
+{
+  "schemaVersion": 1,
+  "projectId": "asyra",
+  "flowId": "sim-process-design",
+  "revision": 50,
+  "definition": {
+    "title": "Patterned process design",
+    "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
+    "nodes": [
+      {
+        "id": "image",
+        "title": "Image and resist",
+        "objective": "Validate physical dimensions and two static sources. Rasterize the aperture union, form the intensity and integrate the fixed absorption column. Reject invalid polygons, heads and unsupported resolution before solving.",
+        "owner": "Sim pattern optics",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "geometry",
+            "title": "samples separated, circular, notched and overlapping apertures with strict admission",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"samples separated, circular, notched and overlapping apertures with strict admission\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "optics",
+            "title": "checks the separable image against a direct convolution and two-beam limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"checks the separable image against a direct convolution and two-beam limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "convergence",
+            "title": "refines the mask contour, depth integration and time partition independently",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"refines the mask contour, depth integration and time partition independently\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "contour",
+            "title": "converges to a developed edge from independent continuous illumination and depth integration",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"converges to a developed edge from independent continuous illumination and depth integration\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/mask.ts",
+          "apps/asyra-sim/src/analysis/pattern/image.ts",
+          "apps/asyra-sim/src/analysis/lithography/optics.ts",
+          "apps/asyra-sim/src/analysis/lithography/model.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Image and resist",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "geometry",
+              "optics",
+              "convergence",
+              "contour"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/mask.ts",
+              "apps/asyra-sim/src/analysis/pattern/image.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "transfer",
+        "title": "Develop and etch",
+        "objective": "Transfer only developer-cleared columns. Preserve every opening. Compute sample distances and apply the measured wafer field and oxide law. Derive die extrema and probe widths without displaying unbounded widths.",
+        "owner": "Sim patterned material",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "image"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "distance",
+            "title": "matches exposed square distances through corners, separated fronts and complete blockage",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-transfer.test.ts\",\"title\":\"matches exposed square distances through corners, separated fronts and complete blockage\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "material",
+            "title": "checks residual film, isotropic merging, clipping and held-out wafer measurements",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-transfer.test.ts\",\"title\":\"checks residual film, isotropic merging, clipping and held-out wafer measurements\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/material.ts",
+          "apps/asyra-sim/src/analysis/wafer/process.ts",
+          "apps/asyra-sim/src/analysis/wafer/measurement-map.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Develop and etch",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "distance",
+              "material"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/material.ts",
+              "apps/asyra-sim/src/analysis/wafer/process.ts",
+              "apps/asyra-sim/src/analysis/wafer/measurement-map.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "search",
+        "title": "Bounded search",
+        "objective": "Validate the search domain and enumerate a bounded Cartesian product. Retain only summaries. Compare both rate bounds, separate infeasibility from incomplete search and resolve ties by input order. Reuse the developed field for selected inspections and sample wet stripping without changing the trial or oxide.",
+        "owner": "Sim study execution",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "transfer"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "exhaustive",
+            "title": "matches independent exhaustive widths and rankings with rate uncertainty",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"matches independent exhaustive widths and rankings with rate uncertainty\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "reuse",
+            "title": "owns each intermediate once and retains completed trials on cancellation",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"owns each intermediate once and retains completed trials on cancellation\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "bounds",
+            "title": "rejects unsupported domains and distinguishes no solution from a deadline",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"rejects unsupported domains and distinguishes no solution from a deadline\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "linked",
+            "title": "preserves the mask, development front and oxide at every stage boundary",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"preserves the mask, development front and oxide at every stage boundary\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "sensitivity",
+            "kind": "automated",
+            "title": "identifies a unique feasible trial in 1000 combinations and its sampled sensitivity",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-window.test.ts\",\"title\":\"identifies a unique feasible trial in 1000 combinations and its sampled sensitivity\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "solvent",
+            "title": "removes wet resist from the top, hole walls and undercut while preserving every oxide cell",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"removes wet resist from the top, hole walls and undercut while preserving every oxide cell\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "reuseFilm",
+            "title": "reuses the developed film for replay and invalidates it with exposure or development",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"reuses the developed film for replay and invalidates it with exposure or development\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/study.ts",
+          "apps/asyra-sim/src/analysis/pattern/search.ts",
+          "apps/asyra-sim/src/analysis/pattern/sample.ts",
+          "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+          "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+          "apps/asyra-sim/src/analysis/pattern/resist.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Bounded search",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "exhaustive",
+              "reuse",
+              "bounds",
+              "linked",
+              "sensitivity",
+              "solvent",
+              "reuseFilm"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/study.ts",
+              "apps/asyra-sim/src/analysis/pattern/search.ts",
+              "apps/asyra-sim/src/analysis/pattern/sample.ts",
+              "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+              "apps/asyra-sim/src/analysis/pattern/resist.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "worker",
+        "title": "Browser execution",
+        "objective": "Run a fixed 1000-trial study, measure buffers and result bytes. Cancel cooperatively and retire on failure. Refuse conflicting executions and late replies.",
+        "owner": "Sim study Worker",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "search"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "budget",
+            "title": "measures the full study in a browser and verifies cancellation and restart",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-worker.browser.spec.ts\",\"title\":\"measures the full study in a browser and verifies cancellation and restart\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/runner.ts",
+          "apps/asyra-sim/src/analysis/pattern/study.worker.ts",
+          "apps/asyra-sim/src/analysis/process-worker.ts",
+          "apps/asyra-sim/src/analysis/pattern/resist.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Browser execution",
+            "instructions": "Use the registered Playwright cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "budget"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/runner.ts",
+              "apps/asyra-sim/src/analysis/pattern/study.worker.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts",
+              "apps/asyra-sim/src/analysis/pattern/study.ts",
+              "apps/asyra-sim/src/analysis/pattern/search.ts",
+              "apps/asyra-sim/src/analysis/pattern/sample.ts",
+              "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+              "apps/asyra-sim/src/analysis/pattern/resist.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "studio",
+        "title": "Author and inspect",
+        "owner": "Sim workbench",
+        "objective": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history. Project both surfaces of the remaining resist and show the distinct stripping liquid.",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "worker"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history. Project both surfaces of the remaining resist and show the distinct stripping liquid.",
+            "kind": "manual"
+          },
+          {
+            "id": "frame",
+            "kind": "automated",
+            "title": "replays contact geometry and validates study ownership through history and project admission",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"replays contact geometry and validates study ownership through history and project admission\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "journey",
+            "kind": "automated",
+            "title": "draws a mask, changes equipment, searches and reopens retained comparisons",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"draws a mask, changes equipment, searches and reopens retained comparisons\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "illumination",
+            "kind": "automated",
+            "title": "ends both illumination envelopes at the visible mask boundary for every section",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"ends both illumination envelopes at the visible mask boundary for every section\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "strip",
+            "kind": "automated",
+            "title": "opens the wet resist geometry in process and section before the final frame without changing oxide",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"opens the wet resist geometry in process and section before the final frame without changing oxide\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/ui/pattern",
+          "apps/asyra-sim/src/render-app/pattern-frame.ts",
+          "apps/asyra-sim/src/common-apis/pattern.ts",
+          "apps/asyra-sim/src/init/pattern-view.ts",
+          "apps/asyra-sim/src/init/bootstrap.ts",
+          "apps/asyra-sim/src/storage/pattern-evidence.ts",
+          "apps/asyra-sim/src/features/edit-workcell.ts",
+          "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+          "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+          "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+          "apps/asyra-sim/src/render-app/film-geometry.ts"
+        ],
+        "actions": [
+          {
+            "id": "frame",
+            "kind": "external",
+            "label": "Verify frame",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "frame",
+              "illumination",
+              "strip"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/render-app/pattern-frame.ts",
+              "apps/asyra-sim/src/common-apis/pattern.ts",
+              "apps/asyra-sim/src/init/pattern-view.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/storage/pattern-evidence.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+              "apps/asyra-sim/src/render-app/film-geometry.ts"
+            ]
+          },
+          {
+            "id": "journey",
+            "kind": "external",
+            "label": "Verify journey",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "journey"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/render-app/pattern-frame.ts",
+              "apps/asyra-sim/src/common-apis/pattern.ts",
+              "apps/asyra-sim/src/init/pattern-view.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/storage/pattern-evidence.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+              "apps/asyra-sim/src/render-app/film-geometry.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "usability",
+        "title": "Review the process journey",
+        "owner": "Sim workbench",
+        "objective": "Check desktop and compact first use, stage meaning, stable controls and readouts, keyboard access, themes, no-solution guidance and return from comparison. Preserve all original routes.",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "studio"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Check desktop and compact first use, stage meaning, stable controls and readouts, keyboard access, themes, no-solution guidance and return from comparison. Preserve all original routes.",
+            "kind": "manual"
+          },
+          {
+            "id": "layout",
+            "kind": "automated",
+            "title": "keeps stage, playback and next actions stable on compact and wide screens",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"keeps stage, playback and next actions stable on compact and wide screens\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "guidance",
+            "kind": "automated",
+            "title": "explains unresolved, interrupted and infeasible searches without losing the design",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"explains unresolved, interrupted and infeasible searches without losing the design\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "direction",
+            "kind": "automated",
+            "title": "maps positive wafer Y upward without flipping the die pattern",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-calibration.spec.ts\",\"title\":\"maps positive wafer Y upward without flipping the die pattern\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "calibration",
+            "kind": "automated",
+            "title": "keeps held-out evidence with the applied field through edits and recovery",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-calibration.spec.ts\",\"title\":\"keeps held-out evidence with the applied field through edits and recovery\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-473",
+            "kind": "automated",
+            "title": "reaches Projection by keyboard at 473 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Projection by keyboard at 473 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-768",
+            "kind": "automated",
+            "title": "reaches Absorption by keyboard at 768 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Absorption by keyboard at 768 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-1366",
+            "kind": "automated",
+            "title": "reaches Exposure by keyboard at 1366 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Exposure by keyboard at 1366 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-1728",
+            "kind": "automated",
+            "title": "reaches Development by keyboard at 1728 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Development by keyboard at 1728 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-320",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 320 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 320 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-390",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 390 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 390 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-1366",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 1366 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 1366 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/ui/pattern",
+          "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+          "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+          "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+          "apps/asyra-sim/src/main.tsx",
+          "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+          "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+        ],
+        "actions": [
+          {
+            "id": "layout",
+            "kind": "external",
+            "label": "Verify layout",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "layout"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "guidance",
+            "kind": "external",
+            "label": "Verify guidance",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "guidance"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "direction",
+            "kind": "external",
+            "label": "Verify wafer orientation",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "direction"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "calibration",
+            "kind": "external",
+            "label": "Verify held-out calibration",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "calibration"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "keyboard",
+            "kind": "external",
+            "label": "Verify keyboard",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "keyboard-473",
+              "keyboard-768",
+              "keyboard-1366",
+              "keyboard-1728"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "transport",
+            "kind": "external",
+            "label": "Verify transport",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "transport-320",
+              "transport-390",
+              "transport-1366"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          }
+        ]
+      }
+    ],
+    "criteria": [
+      {
+        "id": "product",
+        "kind": "manual",
+        "title": "User accepts the integrated design, search and project recovery journey after linked evidence and CI review."
+      }
+    ]
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "image",
+        "criterionId": "geometry",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
+        "caseId": "b13918e73d762b068b6dfc3fc6c46114ca9492a74dd71beeeaadadee03d3823d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:17.863Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "optics",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
+        "caseId": "0c261cf36756ea283e5ab6f777dbaa70f54568d7a1989aafa6d0825fa9f040fb",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:17.864Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "convergence",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
+        "caseId": "abda6f9da0c9588b2666c8fdbc11fbd9dd1a3c7f5598b4c6e7cb262792b78450",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:17.864Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "contour",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
+        "caseId": "ec9b10383e1613c49cdbed737135942e48740877df0b88a0ed8578166b09e118",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:17.864Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "distance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b21f5bbfdde6157e145b4b9d1ba4c777b8e2b4d537584e9a6c904c9b518d9f28",
+        "actor": "vitest",
+        "executionId": "03362478-27c0-4898-b325-c463bd9889a1",
+        "caseId": "5a6ac7d28bf5fc6a6ba0457cf46734a6429e5ac76543830e272458da0dea4b63",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:19.240Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "material",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b21f5bbfdde6157e145b4b9d1ba4c777b8e2b4d537584e9a6c904c9b518d9f28",
+        "actor": "vitest",
+        "executionId": "03362478-27c0-4898-b325-c463bd9889a1",
+        "caseId": "44c2a41ee20b33bf9a3234957b837f0c8af37a7a39fc8f99011d8f85701dc0cf",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:58:19.241Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "exhaustive",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.613Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "reuse",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "bounds",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "cf8df3210e3b03463377d225a1782352878e7e135ba3f165b85193a063a05505",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "linked",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "worker",
+        "criterionId": "budget",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "30abdbb017c8623be84e0ab65dc22144ecd7dbb2721971236c7c0ea0fcee9209",
+        "actor": "playwright",
+        "executionId": "3927eb0b-cc39-47ca-a305-ab836c8cedc6",
+        "caseId": "ae87fa47c2b943fa2208b0879cb7ad0214f3fb06ecc5e9b2a590308929b23a35",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:55:22.138Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "sensitivity",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "c34a190e4a206c768705633a0e0de08b67da0aac49b67e63ab57530984d9773a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "frame",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
+        "actor": "vitest",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
+        "caseId": "e039b0fb42948d22874ee0d8500a5d1a092acba7a45f8da612b7a0e725bac827",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:01:34.416Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
+        "actor": "playwright",
+        "executionId": "38c33f4a-1cfc-43b1-b84a-93bcd2a961ff",
+        "caseId": "905ba42d3c33b5d9f20dd8277d897ed33117aefa29aa5321786e6d7345a3c038",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:01:57.517Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "da0c8e6e35a6ea9e20239fdc239f57429fd41b1c73f913ec86eebbd1542d44ec",
+        "actor": "Codex self-review",
+        "summary": "Compared independent field values, exposed lower faces and triangle footprints through replay and a die change. Both views remove resist before the final fade with the same frozen oxide mesh. Verified the common liquid mesh has no bottom over silicon. Inspected close crops with liquid on and off to confirm the coplanar stripes are gone. Replayed edits, retained recipes and reload in Chrome.",
+        "at": "2026-12-12T14:01:57.672Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "layout",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "guidance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "210b986e5166f6ef663866f16b35eb9a499b50f2c2d0c4fb5a1e5ed54d163eda",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "94607962927a8efbdab30b65a673c6da5fb21807fde2ade7db85928b8a30fc0b",
+        "actor": "Codex self-review",
+        "summary": "Inspected desktop and compact playback, including the solvent legend, hidden liquids, section, probe values and fixed playback controls. Verified both captured 0.5x passes from the final etch through rinse, solvent action and clearance. The overhang thins and retreats before it disappears, without drawing a second face on the silicon. Keyboard, wafer controls, comparison recovery and calibration passed. The user still owns final acceptance.",
+        "at": "2026-12-12T14:02:51.681Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "direction",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "30f98b7f605abdb52e831f7e93727b7526e1730edf4b2c3dbbecfd37609df66d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "calibration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "a73cedd3956607026fe053ac5e34794ad188c2a7a8b3b1bc1d0bb3674d9fe013",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "illumination",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
+        "actor": "vitest",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
+        "caseId": "60f7cbabc78fa9a1b2e696cf4078bebcffdb19025c503df22dd6ca9c82634a5a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:01:34.416Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "strip",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
+        "actor": "vitest",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
+        "caseId": "c37da74825c86c10644ddf83584525938f0a53d5ea8b8a790d69ef8c7b22550c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:01:34.416Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-473",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "2b50bc18e823100be712c35f57933062ecefbece99ab913f09995662b0fde332",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-768",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "7b1e1b3474a471d057280b3097f6cb78a149b47d9c882742a05ca94d90619b47",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-1366",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "73beb54c71b956c6442fe1c09f5225d2f6368204bb29b9c52aa5d0c8205de5dc",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-1728",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "39d44d2b9c7ddcf45e81a1844f4592628db4935ff619f9a590fcd7836af93573",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-320",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "7d40fd3c3eb85ce0221765b65354f2a807c60c4ce0b4fda2725f3004e3634abe",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-390",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "53d1e2ce0d2f2baa021510d5ecaa430962282b7805a06f5f6bd20d48b4a3c520",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-1366",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
+        "actor": "playwright",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
+        "caseId": "fa7bae774f52431461f9e6f5b9d8b670c9a2ad9737163eded5e9597061f443a4",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "solvent",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "20ef0243cb956f3fb6e8326cb4a067a407b03b956c36ecad01c645c9678e4592",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "reuseFilm",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "315ff6bd8614611e2101b74dd5d799d98186ec5f7ec8b097cd7b53b9bea4f48c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}
