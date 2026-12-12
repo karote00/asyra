@@ -2,8 +2,8 @@ import {
   readSourceRegions,
   type SourceRegion,
   type SourcePatch
-} from './source-occupancy'
-import { readSpatialShape } from '../engine/spatial-contract'
+} from '@asyra/fieldscope/source-occupancy'
+import { readSpatialShape } from '@asyra/fieldscope/spatial-contract'
 import type {
   WalkingRobotSource,
   WalkingRobotPart

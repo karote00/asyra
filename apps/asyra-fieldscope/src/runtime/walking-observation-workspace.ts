@@ -1,4 +1,4 @@
-import type { PreparedScene } from '../render-app/site-geometry'
+import type { PreparedScene } from '@asyra/fieldscope/site-geometry'
 import type {
   SceneDemand,
   SceneObservationSpace,
@@ -22,13 +22,13 @@ import {
 import type { WalkingTransitScreen } from '../simulation/walking-transit-screen'
 import type { WalkingOperatingReport } from './walking-operating-workspace'
 import type { WalkingRigidTransform } from '../domain/walking-robot-definition'
-import { transformPoint } from '../domain/greenhouse'
+import { transformPoint } from '@asyra/fieldscope/greenhouse'
 import type {
   WalkingConstrainedCycleOwner,
   WalkingConstrainedCycle,
   WalkingSelectedChainMotion
 } from '../domain/walking-constrained-kinematics'
-import { dyadic, roundFraction } from '../domain/scalar-arithmetic'
+import { dyadic, roundFraction } from '@asyra/fieldscope/scalar-arithmetic'
 
 export interface WalkingSelectedObservationBinding {
   readonly owner: WalkingConstrainedCycleOwner

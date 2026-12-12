@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { Triangle, Vector3 } from 'three'
-import { createCropModels } from '../crop-models'
+import { createCropModels } from '@asyra/fieldscope/crop-models'
 
 const models = createCropModels({ netTop: 3, netBottom: 0.45 })
 

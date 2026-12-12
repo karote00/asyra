@@ -7,8 +7,8 @@ import {
   interval,
   dyadic,
   type Interval
-} from '../domain/scalar-arithmetic'
-import type { Point3 } from '../domain/greenhouse'
+} from '@asyra/fieldscope/scalar-arithmetic'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import type { WalkingRigidTransform } from '../domain/walking-robot-definition'
 
 export type MechanicsVector = readonly [Interval, Interval, Interval]

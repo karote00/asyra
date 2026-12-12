@@ -12,7 +12,7 @@ import {
   divide,
   squareRoot,
   type Interval
-} from '../domain/scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 
 export interface WalkingRuntimeMonitorProfile {
   readonly format: 'walking-runtime-monitor-profile/1'

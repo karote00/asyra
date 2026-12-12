@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
 import { Group } from 'three'
-import { ThreeEngine, type GraphicsDriver } from '../../engine/three-engine'
-import * as projection from '../../render-app/site-projection'
+import {
+  ThreeEngine,
+  type GraphicsDriver
+} from '@asyra/fieldscope/three-engine'
+import * as projection from '@asyra/fieldscope/site-projection'
 import * as sceneDemand from '../../simulation/scene-demand'
 import type { SceneDemandConfiguration } from '../../domain/scene-demand-configuration'
 import { bootstrap } from '../bootstrap'

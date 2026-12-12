@@ -2,8 +2,8 @@ import * as T from 'three'
 import { SurfaceTextureStore } from '@asyra/preset/spatial-engine'
 import type { HarvestStation } from './harvester-field'
 import type { HarvestContact } from './harvester-contact'
-import type { PreparedScene } from '../render-app/site-geometry'
-import type { SpatialShape } from './spatial-contract'
+import type { PreparedScene } from '@asyra/fieldscope/site-geometry'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
 
 /** Synthetic tip displacement in metres. The authored petiole remains fixed. */
 export const leafTravelLimit = 0.03

@@ -1,12 +1,12 @@
-import { transformPoint } from '../domain/greenhouse'
+import { transformPoint } from '@asyra/fieldscope/greenhouse'
 import type { WalkingRobotSource } from '../domain/walking-robot-source'
 import type { SceneDemand } from './scene-demand'
-import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
-import type { SiteMesh } from '../render-app/site-projection'
-import type { SpatialMesh } from '../render-app/spatial-layer'
-import type { SpatialShape } from '../engine/spatial-contract'
-import type { Point3 } from '../domain/greenhouse'
-import type { SourceRegion } from '../domain/source-occupancy'
+import type { PreparedScene, SceneFruit } from '@asyra/fieldscope/site-geometry'
+import type { SiteMesh } from '@asyra/fieldscope/site-projection'
+import type { SpatialMesh } from '@asyra/fieldscope/spatial-layer'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import type { SourceRegion } from '@asyra/fieldscope/source-occupancy'
 
 export interface GeometryBounds {
   readonly min: Point3

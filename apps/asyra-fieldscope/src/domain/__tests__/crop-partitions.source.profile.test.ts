@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
-import * as fruitSource from '../crop-fruit'
-import * as hairSource from '../crop-hairs'
+import * as fruitSource from '@asyra/fieldscope/crop-fruit'
+import * as hairSource from '@asyra/fieldscope/crop-hairs'
 import {
   createCropModels,
   DEFAULT_CROP_SOURCE_ASSUMPTIONS
-} from '../crop-models'
+} from '@asyra/fieldscope/crop-models'
 import {
   digest,
   exactSourceStructure,

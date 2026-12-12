@@ -1,6 +1,6 @@
-import type { Point3 } from '../domain/greenhouse'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 import type { WalkingMountedCrate } from '../domain/walking-mounted-crate'
-import type { SourceMeshPart } from '../domain/source-occupancy'
+import type { SourceMeshPart } from '@asyra/fieldscope/source-occupancy'
 import type {
   WalkingCurrentCycle,
   WalkingCurrentMountedCrate
@@ -16,7 +16,7 @@ import type {
   SourceRegion,
   SourceTriangleRange,
   SourcePatch
-} from '../domain/source-occupancy'
+} from '@asyra/fieldscope/source-occupancy'
 import {
   dyadic,
   interval,
@@ -26,8 +26,8 @@ import {
   add as addInterval,
   subtract as subtractInterval,
   multiply as multiplyInterval
-} from '../domain/scalar-arithmetic'
-import type { SpatialShape } from '../engine/spatial-contract'
+} from '@asyra/fieldscope/scalar-arithmetic'
+import type { SpatialShape } from '@asyra/fieldscope/spatial-contract'
 import {
   prepareQueryExactForwardFrame,
   prepareQueryExactInstanceFrame,

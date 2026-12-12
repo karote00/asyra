@@ -14,7 +14,7 @@ import type {
   WalkingTerrainRegion,
   WalkingContactAssessment
 } from '../domain/walking-motion-contract'
-import { dyadic, type Dyadic } from '../domain/scalar-arithmetic'
+import { dyadic, type Dyadic } from '@asyra/fieldscope/scalar-arithmetic'
 import { prepareQueryExactForwardFrame } from './ray-query'
 import type { SceneDemand } from './scene-demand'
 

@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { expect, it } from 'vitest'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { buildSiteMeshes, INITIAL_VIEW } from '../../render-app/site-projection'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import {
+  buildSiteMeshes,
+  INITIAL_VIEW
+} from '@asyra/fieldscope/site-projection'
 import { selectHarvestStation, separateHarvestFruit } from '../harvester-field'
 import { release } from '../arm-bench-view'
 

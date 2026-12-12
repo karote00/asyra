@@ -1,5 +1,5 @@
-import type { Point3 } from './greenhouse'
-import { TriangleBuilder } from './mesh'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
 import { boundPolynomialTrig } from './kinematic-trigonometry'
 import {
   interval as sourceInterval,
@@ -7,12 +7,12 @@ import {
   divide as divideInterval,
   subtract as subtractInterval,
   add as addInterval
-} from './scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import {
   readSourcePatches,
   type SourcePatch,
   type SourceRegion
-} from './source-occupancy'
+} from '@asyra/fieldscope/source-occupancy'
 import {
   isAdmittedWalkingRobotDefinition,
   type Quaternion4,

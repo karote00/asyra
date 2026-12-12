@@ -1,11 +1,11 @@
-import { CROP_LAYOUT } from './crop-layout'
+import { CROP_LAYOUT } from '@asyra/fieldscope/crop-layout'
 import {
   configurationSite,
   validateConfiguration,
   type FarmConfiguration
-} from './farm-configuration'
-import { createLayout } from './greenhouse'
-import { createPlantingRows } from './planting-supports'
+} from '@asyra/fieldscope/farm-configuration'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
+import { createPlantingRows } from '@asyra/fieldscope/planting-supports'
 
 export interface VehicleEnvelope {
   width: number

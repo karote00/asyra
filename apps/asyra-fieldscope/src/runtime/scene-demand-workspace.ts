@@ -4,14 +4,14 @@ import core, {
   runTransaction,
   unregisterPropertyComponent
 } from '@asyra/core'
-import type { FarmConfiguration } from '../domain/farm-configuration'
+import type { FarmConfiguration } from '@asyra/fieldscope/farm-configuration'
 import {
   DEFAULT_SCENE_DEMAND_CONFIGURATION,
   assertCurrentSceneDemandRoute,
   validateSceneDemandConfiguration,
   type SceneDemandConfiguration
 } from '../domain/scene-demand-configuration'
-import type { PreparedScene } from '../render-app/site-geometry'
+import type { PreparedScene } from '@asyra/fieldscope/site-geometry'
 import * as sceneDemand from '../simulation/scene-demand'
 
 const SceneDemandIds = {

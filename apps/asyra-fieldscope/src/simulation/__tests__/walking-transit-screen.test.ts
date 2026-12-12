@@ -7,10 +7,10 @@ import {
   prepareSceneObservationSpace,
   SceneDemandSourceBoundsOwner
 } from '../scene-demand'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
-import { readSourceRegions } from '../../domain/source-occupancy'
-import type { SiteMesh } from '../../render-app/site-projection'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
+import { readSourceRegions } from '@asyra/fieldscope/source-occupancy'
+import type { SiteMesh } from '@asyra/fieldscope/site-projection'
 
 const box = (min: [number, number, number], max: [number, number, number]) => ({
   min,

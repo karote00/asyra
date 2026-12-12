@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import {
   readSpatialDescriptor,
   type SpatialDescriptor
-} from '../spatial-contract'
+} from '@asyra/fieldscope/spatial-contract'
 
 const input = (): SpatialDescriptor => ({
   kind: 'mesh',
@@ -163,7 +163,8 @@ it('admits flat triangle buffers without general object-graph cloning', () => {
 })
 
 it('keeps domain yaw while reusing the neutral projection receipt across consumers', async () => {
-  const { toSpatialProjection } = await import('../spatial-contract')
+  const { toSpatialProjection } =
+    await import('@asyra/fieldscope/spatial-contract')
   const source = [{ position: [1, 0, 2], yaw: Math.PI / 2 }]
   const domain = readSpatialDescriptor({ ...input(), instances: source })
   const neutral = toSpatialProjection(domain)

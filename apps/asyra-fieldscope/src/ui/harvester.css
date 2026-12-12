@@ -240,6 +240,9 @@
     padding: 10px 16px;
     gap: 8px;
   }
+  .operating-field .machine-guide-content {
+    gap: 6px;
+  }
   .robot-workspace > main {
     padding-block-start: 12px;
   }

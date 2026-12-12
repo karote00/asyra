@@ -2,8 +2,8 @@ import type {
   WalkingEnvelopeBounds,
   WalkingStowedEnvelope
 } from '../domain/walking-robot-envelopes'
-import type { Point3 } from '../domain/greenhouse'
-import { add, interval, subtract } from '../domain/scalar-arithmetic'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import { add, interval, subtract } from '@asyra/fieldscope/scalar-arithmetic'
 import { isSceneObservationSpace } from './scene-demand'
 import type {
   SceneObservationSpace,

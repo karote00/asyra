@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { createSupportAssembly } from '../planting-supports'
-import { createPlantingNet } from '../planting-net'
+import { createSupportAssembly } from '@asyra/fieldscope/planting-supports'
+import { createPlantingNet } from '@asyra/fieldscope/planting-net'
 
 it('spans 24 longitudinal rows from 45cm to transverse beam height with a tie at every pole', () => {
   const assembly = createSupportAssembly()

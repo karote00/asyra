@@ -5,8 +5,8 @@ import {
   exact,
   fraction
 } from '../../domain/__tests__/walking-constrained-kinematics-test-fixtures'
-import { TriangleBuilder } from '../../domain/mesh'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
 import { prepareQueryExactForwardFrame } from '../ray-query'
 import {
   WalkingSourceRelationEvaluator,

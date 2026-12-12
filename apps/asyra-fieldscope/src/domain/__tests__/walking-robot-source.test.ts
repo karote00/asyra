@@ -7,7 +7,7 @@ import {
   subtract as subtractInterval,
   multiply as multiplyInterval,
   interval as literalInterval
-} from '../scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 type Mutable<T> = T extends readonly (infer Item)[]
   ? Mutable<Item>[]
   : T extends object

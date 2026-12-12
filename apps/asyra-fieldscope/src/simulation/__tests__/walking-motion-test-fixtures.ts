@@ -10,15 +10,15 @@ import {
   subtract,
   multiply,
   interval
-} from '../../domain/scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'
 import { WalkingRobotSourceOwner } from '../../domain/walking-robot-source'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import { validateSceneDemandConfiguration } from '../../domain/scene-demand-configuration'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { buildSiteMeshes } from '../../render-app/site-projection'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 import { prepareSceneDemand } from '../scene-demand'
 import { WalkingMotionOwner } from '../walking-motion'
 

@@ -1,15 +1,15 @@
 import { vi } from 'vitest'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
-import { readSourceRegions } from '../../domain/source-occupancy'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
+import { readSourceRegions } from '@asyra/fieldscope/source-occupancy'
 import {
   SiteGeometry,
   type PreparedScene
-} from '../../render-app/site-geometry'
+} from '@asyra/fieldscope/site-geometry'
 import {
   buildSiteMeshes,
   type SiteMesh
-} from '../../render-app/site-projection'
+} from '@asyra/fieldscope/site-projection'
 import {
   prepareSceneDemand,
   prepareSceneObservationSpace,

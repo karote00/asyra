@@ -1,6 +1,6 @@
-import type { SourceMeshPart } from './source-occupancy'
-import type { Dyadic } from './scalar-arithmetic'
-import { type SourcePatch } from './source-occupancy'
+import type { SourceMeshPart } from '@asyra/fieldscope/source-occupancy'
+import type { Dyadic } from '@asyra/fieldscope/scalar-arithmetic'
+import { type SourcePatch } from '@asyra/fieldscope/source-occupancy'
 import {
   type WalkingRobotSource,
   type WalkingRobotPart,

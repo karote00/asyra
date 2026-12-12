@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import {
+  INITIAL_VIEW,
+  buildSiteMeshes
+} from '@asyra/fieldscope/site-projection'
 import { assembleHarvester } from '../harvester-rig'
 import { selectHarvestStation, harvestCandidates } from '../harvester-field'
 import type { Point } from '../../domain/harvester-session'

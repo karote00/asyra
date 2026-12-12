@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dyadic } from '../../domain/scalar-arithmetic'
+import { dyadic } from '@asyra/fieldscope/scalar-arithmetic'
 import { WalkingSourceRelationEvaluator } from '../walking-source-relation'
 import {
   nonlinearAdd,

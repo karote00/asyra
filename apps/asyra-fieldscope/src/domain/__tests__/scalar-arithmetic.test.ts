@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { roundFraction } from '../scalar-arithmetic'
+import { roundFraction } from '@asyra/fieldscope/scalar-arithmetic'
 
 function adjacent(value: number, up: boolean) {
   if (value === 0) {

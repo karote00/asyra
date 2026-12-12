@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {
   createStudioEnvironment,
   usesSoftwareGraphics
-} from './studio-environment'
+} from '@asyra/fieldscope/studio-environment'
 const armUrl = new URL('../../design/arm-study/arm.glb', import.meta.url).href
 
 export function loadArmAsset() {

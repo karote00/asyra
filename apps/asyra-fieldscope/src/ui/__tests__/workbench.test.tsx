@@ -6,8 +6,8 @@ import { CrossSection } from '../workbench'
 import {
   DEFAULT_CONFIGURATION,
   configurationSite
-} from '../../domain/farm-configuration'
-import { createLayout } from '../../domain/greenhouse'
+} from '@asyra/fieldscope/farm-configuration'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
 
 it('centers section labels on their strip widths independently of drain depth', async () => {
   const host = document.createElement('div')

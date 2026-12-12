@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
-import { transformPoint } from '../../domain/greenhouse'
+} from '@asyra/fieldscope/farm-configuration'
+import { transformPoint } from '@asyra/fieldscope/greenhouse'
 import {
   validateSceneDemandConfiguration,
   type SceneDemandConfiguration
@@ -12,13 +12,13 @@ import {
 import {
   SiteGeometry,
   type PreparedScene
-} from '../../render-app/site-geometry'
+} from '@asyra/fieldscope/site-geometry'
 import {
   buildSiteMeshes,
   type SiteMesh
-} from '../../render-app/site-projection'
+} from '@asyra/fieldscope/site-projection'
 import { prepareSceneDemand } from '../scene-demand'
-import * as cropSource from '../../domain/crop-models'
+import * as cropSource from '@asyra/fieldscope/crop-models'
 
 afterEach(() => vi.restoreAllMocks())
 

@@ -166,6 +166,7 @@ __metadata:
   resolution: "@asyra/asyra-fieldscope@workspace:apps/asyra-fieldscope"
   dependencies:
     "@asyra/core": "workspace:*"
+    "@asyra/fieldscope": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/render": "workspace:*"
     "@asyra/render-engine": "workspace:*"
@@ -412,6 +413,19 @@ __metadata:
     "@asyra/reactive-events": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@vitest/coverage-v8": "npm:^3.2.6"
+    typescript: "npm:^5.7.2"
+    vitest: "npm:^3.2.6"
+  languageName: unknown
+  linkType: soft
+
+"@asyra/fieldscope@workspace:*, @asyra/fieldscope@workspace:sdk/fieldscope":
+  version: 0.0.0-use.local
+  resolution: "@asyra/fieldscope@workspace:sdk/fieldscope"
+  dependencies:
+    "@asyra/preset": "workspace:*"
+    "@asyra/render-engine": "workspace:*"
+    "@types/three": "npm:0.185.4"
+    three: "npm:0.185.1"
     typescript: "npm:^5.7.2"
     vitest: "npm:^3.2.6"
   languageName: unknown

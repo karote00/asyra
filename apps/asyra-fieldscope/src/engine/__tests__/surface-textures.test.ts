@@ -1,10 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import { MeshStandardMaterial } from 'three'
-import { readSpatialSurface, SurfaceTextureStore } from '../surface-textures'
+import {
+  readSpatialSurface,
+  SurfaceTextureStore
+} from '@asyra/fieldscope/surface-textures'
 import {
   CUCUMBER_LEAF_SURFACE,
   TOMATO_LEAF_SURFACE
-} from '../../domain/leaf-surface'
+} from '@asyra/fieldscope/leaf-surface'
 
 it('detaches and validates surface pixels and shares accepted immutable values', () => {
   const source = {

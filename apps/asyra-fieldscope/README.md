@@ -4,6 +4,8 @@ A field modeling, offline simulation and live monitoring workspace for
 harvesting robots. The first release models a four-bay Asyra + Three.js
 greenhouse with steel framing, film, soil beds, drains and perimeter walkways.
 
+The [FieldScope scene SDK](../../sdk/fieldscope/README.md) owns the shared greenhouse, crop layout, plant models and versioned farm documents. The app owns live state and controls.
+
 Run `yarn workspace @asyra/asyra-fieldscope dev` from the repository root.
 Before the first launch, copy this directory's `.env.example` to `.env`;
 the development server and E2E tests share `APP_URL`.

@@ -13,7 +13,10 @@ import {
   type WalkingRigidTransform
 } from './walking-robot-definition'
 import type { WalkingRobotPose } from './walking-robot-kinematics'
-import { readSourceRegions, type SourceRegion } from './source-occupancy'
+import {
+  readSourceRegions,
+  type SourceRegion
+} from '@asyra/fieldscope/source-occupancy'
 import {
   interval,
   add,
@@ -22,8 +25,8 @@ import {
   fractionInterval,
   type Interval,
   type Dyadic
-} from './scalar-arithmetic'
-import type { Point3 } from './greenhouse'
+} from '@asyra/fieldscope/scalar-arithmetic'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
 
 export interface WalkingEnvelopeBounds {
   readonly min: Point3

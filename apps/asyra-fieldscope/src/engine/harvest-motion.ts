@@ -4,7 +4,7 @@ import { mountedStation } from './harvest-station'
 import { prepareCycle, type proposeCycle } from './harvest-cycle'
 import { corridors } from './harvest-corridors'
 import type { HarvestInventory, Candidate } from './harvest-inventory'
-import type { PreparedScene } from '../render-app/site-geometry'
+import type { PreparedScene } from '@asyra/fieldscope/site-geometry'
 import type { Point, Session } from '../domain/harvester-session'
 import type { Attempt, Refusal } from './harvest-selection'
 

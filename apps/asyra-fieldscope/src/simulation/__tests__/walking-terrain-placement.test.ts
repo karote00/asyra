@@ -4,7 +4,7 @@ import { readWalkingTerrainPlacementRequest } from '../../domain/walking-terrain
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import { validateSceneDemandConfiguration } from '../../domain/scene-demand-configuration'
 import {
   createSyntheticWalkingRobotDefinition,
@@ -20,9 +20,9 @@ import {
   subtract,
   multiply,
   interval
-} from '../../domain/scalar-arithmetic'
-import { SiteGeometry } from '../../render-app/site-geometry'
-import { buildSiteMeshes } from '../../render-app/site-projection'
+} from '@asyra/fieldscope/scalar-arithmetic'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 import { prepareSceneDemand, type SceneDemand } from '../scene-demand'
 import type { ConstrainedFraction as F } from '../../domain/walking-constrained-kinematics'
 import type {

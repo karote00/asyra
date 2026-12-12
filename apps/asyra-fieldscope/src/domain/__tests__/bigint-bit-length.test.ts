@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { bigIntBitLength } from '../bigint-bit-length'
+import { bigIntBitLength } from '@asyra/fieldscope/bigint-bit-length'
 
 it('measures exact signed BigInt widths at digit and resource boundaries', () => {
   const values = [

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { interval, multiply, subtract } from '../../domain/scalar-arithmetic'
+import {
+  interval,
+  multiply,
+  subtract
+} from '@asyra/fieldscope/scalar-arithmetic'
 import {
   mechanicsVector,
   mechanicsCentreOfMass,

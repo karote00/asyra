@@ -9,4 +9,4 @@ export {
   fractionInterval,
   type Interval,
   type Dyadic
-} from '../domain/scalar-arithmetic'
+} from '@asyra/fieldscope/scalar-arithmetic'

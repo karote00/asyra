@@ -1,6 +1,6 @@
 import { initialLayer, type BasketLoad } from '../domain/harvest-basket'
 import type { Session } from '../domain/harvester-session'
-import type { PreparedScene } from '../render-app/site-geometry'
+import type { PreparedScene } from '@asyra/fieldscope/site-geometry'
 import {
   harvestSegmentMs,
   sampleHarvestPath

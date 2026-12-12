@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   readSpatialDescriptor,
   readSpatialShape
-} from '../../engine/spatial-contract'
+} from '@asyra/fieldscope/spatial-contract'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration,
   type FarmConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import { Vector3, Quaternion } from 'three'
-import { readSourceRegions } from '../../domain/source-occupancy'
+import { readSourceRegions } from '@asyra/fieldscope/source-occupancy'
 import {
   validateSceneDemandConfiguration,
   type SceneDemandConfiguration
@@ -17,8 +17,8 @@ import {
 import {
   type CropGeometry,
   type PreparedScene
-} from '../../render-app/site-geometry'
-import { type SiteMesh } from '../../render-app/site-projection'
+} from '@asyra/fieldscope/site-geometry'
+import { type SiteMesh } from '@asyra/fieldscope/site-projection'
 import {
   prepareSceneDemand,
   joinSceneDemandBounds,

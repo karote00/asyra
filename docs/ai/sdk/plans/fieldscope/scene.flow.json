@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope-sdk",
+  "flowId": "scene",
+  "revision": 2,
+  "definition": {
+    "title": "FieldScope scene handoff",
+    "purpose": "Reproduce the greenhouse from a portable configuration and retain the application behavior.",
+    "nodes": [
+      {
+        "id": "scene",
+        "title": "Shared greenhouse geometry",
+        "objective": "Validate configuration, positions, geometry ownership, stable fruit identities, revision reuse and invalidation.",
+        "owner": "Scene SDK",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "replay",
+            "title": "Validate configuration, positions, geometry ownership, stable fruit identities, revision reuse and invalidation.",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "scene-replay"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/fieldscope/plan.md"
+        ],
+        "implementationRefs": [
+          "sdk/fieldscope/src"
+        ],
+        "actions": []
+      },
+      {
+        "id": "consumer",
+        "title": "Application composition",
+        "objective": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+        "owner": "FieldScope",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "scene",
+            "nodeId": "scene"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "integration",
+            "title": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "scene-integration"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/fieldscope/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-fieldscope/src"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "scene",
+        "criterionId": "replay",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6ce04156dce1975795f4863b0a81813ae7dddce948face033ab232cdc2e90096",
+        "actor": "sdk-verification",
+        "executionId": "b59ecd0f-aee4-4f98-9d3a-8b69eb24fece",
+        "caseId": "scene-replay",
+        "summary": "SDK typecheck and 3 replay checks passed. 89 existing scene, crop, geometry, camera and engine tests passed.",
+        "at": "2026-12-12T17:42:06.404Z"
+      },
+      {
+        "nodeId": "consumer",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "2082364c148da3be81d21ff2bc2728f1dd89635e434ab1d8d0aa79467f71ba8e",
+        "actor": "sdk-verification",
+        "executionId": "66fbb994-6fd8-4d1c-a88f-38284074348f",
+        "caseId": "scene-integration",
+        "summary": "Built the application and an isolated consumer of the packed SDK. Both 50 m and 30 m projections matched the source including positions and view. Verified the existing console and bench in Chrome.",
+        "at": "2026-12-12T17:42:06.411Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

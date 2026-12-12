@@ -1,0 +1,57 @@
+{
+  "name": "@asyra/fieldscope",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Typed greenhouse scene construction for Vite applications",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./bigint-bit-length": "./src/domain/bigint-bit-length.ts",
+    "./crop-fruit": "./src/domain/crop-fruit.ts",
+    "./crop-hairs": "./src/domain/crop-hairs.ts",
+    "./crop-layout": "./src/domain/crop-layout.ts",
+    "./crop-models": "./src/domain/crop-models.ts",
+    "./drain-profile": "./src/domain/drain-profile.ts",
+    "./farm-configuration": "./src/domain/farm-configuration.ts",
+    "./greenhouse": "./src/domain/greenhouse.ts",
+    "./leaf-surface": "./src/domain/leaf-surface.ts",
+    "./mesh": "./src/domain/mesh.ts",
+    "./planting-net": "./src/domain/planting-net.ts",
+    "./planting-supports": "./src/domain/planting-supports.ts",
+    "./scalar-arithmetic": "./src/domain/scalar-arithmetic.ts",
+    "./source-occupancy": "./src/domain/source-occupancy.ts",
+    "./graphics": "./src/engine/graphics.ts",
+    "./spatial-contract": "./src/engine/spatial-contract.ts",
+    "./studio-environment": "./src/engine/studio-environment.ts",
+    "./surface-textures": "./src/engine/surface-textures.ts",
+    "./three-engine": "./src/engine/three-engine.ts",
+    "./camera-flight": "./src/render-app/camera-flight.ts",
+    "./camera-navigation": "./src/render-app/camera-navigation.ts",
+    "./cultivation-projection": "./src/render-app/cultivation-projection.ts",
+    "./site-geometry": "./src/render-app/site-geometry.ts",
+    "./site-projection": "./src/render-app/site-projection.ts",
+    "./spatial-layer": "./src/render-app/spatial-layer.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test:local": "vitest run",
+    "test:ci": "vitest run"
+  },
+  "dependencies": {
+    "@asyra/preset": "workspace:*",
+    "@asyra/render-engine": "workspace:*",
+    "three": "0.185.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.185.4",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.6"
+  }
+}
