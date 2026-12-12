@@ -1,12 +1,12 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { SiteGeometry } from '../render-app/site-geometry'
-import { moveCamera, lookCamera } from '../render-app/camera-flight'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { moveCamera, lookCamera } from '@asyra/fieldscope/camera-flight'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration,
   type FarmConfiguration
-} from '../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import core, {
   getSessionManager,
   runTransaction,
@@ -17,12 +17,12 @@ import core, {
 } from '@asyra/core'
 import { applyPreset, PresetProfiles } from '@asyra/preset'
 import type { RenderEngineProvider } from '@asyra/render-engine'
-import { ThreeEngine } from '../engine/three-engine'
+import { ThreeEngine } from '@asyra/fieldscope/three-engine'
 import {
   SpatialLayer,
   SPATIAL_LAYER_NAME,
   type SpatialCamera
-} from '../render-app/spatial-layer'
+} from '@asyra/fieldscope/spatial-layer'
 import {
   buildSiteMeshes,
   projectView,
@@ -33,7 +33,7 @@ import {
   type ViewState,
   type CameraMode,
   type LayerId
-} from '../render-app/site-projection'
+} from '@asyra/fieldscope/site-projection'
 
 import {
   cameraDistance,
@@ -41,7 +41,7 @@ import {
   fitScene,
   panCamera,
   setCameraDistance
-} from '../render-app/camera-navigation'
+} from '@asyra/fieldscope/camera-navigation'
 
 const RuntimeKeys = { VIEW: 'farm.view', FRAME: 'farm.frame' } as const
 const FeatureNames = {
@@ -540,7 +540,7 @@ export async function bootstrap(
       },
 
       isCurrentScene: (
-        scene: import('../render-app/site-geometry').PreparedScene
+        scene: import('@asyra/fieldscope/site-geometry').PreparedScene
       ) => !closed && geometry.isCurrentScene(scene),
 
       getConfiguration: () => config,

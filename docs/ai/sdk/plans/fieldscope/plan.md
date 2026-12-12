@@ -1,28 +1,22 @@
-# FieldScope scene delivery
+# Shared FieldScope scene
 
 ## Share the authored greenhouse
 
-Give the existing FieldScope app and a separately installed consumer the same
-greenhouse, plant and fruit identities, surfaces and view controls. Preserve
-every current app route. Exclude releases, deploys, changes to existing product
-decisions, and changes to unrelated SDKs or framework contracts.
+The accepted public application on main owns greenhouse editing, navigation
+and planting. Supersede the earlier extraction proposal where it describes
+retired workspaces. Use only current public inputs.
 
-### Design review
+1. Move the existing botanical model, projections, scene cache and camera to
+   the unpublished MIT workspace. Retain Preset rendering, Core history and
+   the existing Vite consumer. Limit the package to neutral scene data.
+2. Check versioned settings, digests, rejection of invalid settings, geometry
+   reuse and invalidation. Compare the original 50 m and 30 m plant and fruit
+   signatures. Check the actual packed content and versioned consumer.
+3. Validate the public entry points, editing, language, history and crop
+   controls. Check app and SDK types, builds, affected tests, CI routing and
+   the local browser run before delivery. Preserve the current main CI policy.
+4. Review source and notices. Record outcomes after implementation review.
+   No package release, deployment, merge or change to previous revisions.
 
-FarmConfiguration owns dimensions and validation. The deterministic crop
-generator consumes strip layout and insets. SiteGeometry owns model, primitive
-and projection reuse, immutable PreparedScene and replacement identity.
-The existing Preset spatial adapter owns rendering and disposal. No framework
-change is needed. Move these owners together under a typed Scene SDK.
-Use public package entries for application imports and keep test oracles with
-their current app consumers. Leave all operator-specific controllers and assets
-with the app. Existing synthetic boundary data is required by those consumers.
-
-| Step | Owner and input | Result and failure check |
-| --- | --- | --- |
-| Scene | SDK reads a versioned configuration in metres using the established generator. | Reconstruct an identical ordered planting and original mesh source. Reject invalid versions, changed data, and stale revisions. Check reuse across camera changes and invalidation on edits. |
-| Consumer | App imports package exports and mounts its current view and workflow. | Verify app typecheck, package content, focused greenhouse and camera tests, linked operator regressions and external installation. Reject missing modules or accidental app imports. |
-
-[Flow contract](scene.flow.json). Run scoped unit tests and browser checks.
-Inspect the packed package in a separate consumer before accepting the handoff.
-Only source integration is in scope. No package publication or version release.
+Scope is limited to this SDK, the FieldScope app, direct tests and references,
+workspace registration, validation routing and owner documentation.

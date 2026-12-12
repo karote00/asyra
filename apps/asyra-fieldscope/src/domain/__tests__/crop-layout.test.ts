@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest'
-import { CROP_LAYOUT, createCropPositions } from '../crop-layout'
-import { createCropModels } from '../crop-models'
-import { createSupportPositions } from '../planting-supports'
+import { CROP_LAYOUT, createCropPositions } from '@asyra/fieldscope/crop-layout'
+import { createCropModels } from '@asyra/fieldscope/crop-models'
+import { createSupportPositions } from '@asyra/fieldscope/planting-supports'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
-} from '../farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 
 it('plants both cultivars at 20 cm spacing and 5 cm farther into soil than each pole row', () => {
   const plants = createCropPositions(DEFAULT_CONFIGURATION)

@@ -4,7 +4,7 @@ import {
   createLayout,
   createStructure,
   roofPoint
-} from '../greenhouse'
+} from '@asyra/fieldscope/greenhouse'
 
 describe('four connected greenhouses in source metres', () => {
   it('closes each exact 7m span with 6.3m cultivation and two 0.35m margins', () => {

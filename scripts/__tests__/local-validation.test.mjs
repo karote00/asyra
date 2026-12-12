@@ -769,7 +769,7 @@ test('unselected security audit does not query the registry for documentation ed
 })
 
 for (const paths of [
-  ['apps/asyra-fieldscope/src/domain/crop-layout.ts'],
+  ['sdk/fieldscope/src/domain/crop-layout.ts'],
   ['packages/render-engine-pixi/src/mesh-material-shader.ts'],
   [
     'packages/render-engine/src/index.ts',

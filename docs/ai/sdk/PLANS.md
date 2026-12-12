@@ -1,5 +1,7 @@
 # SDK Plans
 
+- [Shared greenhouse](plans/fieldscope/plan.md) - public scene handoff and consumer checks.
+
 - [App delivery](plans/app-delivery/README.md) - shared CLI, SDK and React delivery merged in PR #414.
 
 - [Whiteboard SDK](plans/completed/whiteboard-sdk-plan.md) - completed 2026-12-01;

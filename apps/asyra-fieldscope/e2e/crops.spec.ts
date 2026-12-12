@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { Vector3 } from 'three'
-import { cameraPreset, fitCamera } from '../src/render-app/site-projection'
-import { cameraDistance } from '../src/render-app/camera-navigation'
+import { cameraPreset, fitCamera } from '@asyra/fieldscope/site-projection'
+import { cameraDistance } from '@asyra/fieldscope/camera-navigation'
 import { usesCpuSoftwareRenderer } from './renderer-environment'
 
 test.skip(

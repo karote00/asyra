@@ -5,8 +5,14 @@ import type {
   RenderEngineCommand,
   RenderEngineObjectHandle
 } from '@asyra/render-engine'
-import { ThreeEngine, type GraphicsDriver } from '../three-engine'
-import { SPATIAL_PROPERTY, type SpatialDescriptor } from '../spatial-contract'
+import {
+  ThreeEngine,
+  type GraphicsDriver
+} from '@asyra/fieldscope/three-engine'
+import {
+  SPATIAL_PROPERTY,
+  type SpatialDescriptor
+} from '@asyra/fieldscope/spatial-contract'
 
 const camera: SpatialDescriptor = {
   kind: 'camera',

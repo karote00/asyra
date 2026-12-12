@@ -1,20 +1,20 @@
-import * as planting from '../../domain/crop-layout'
-import { buildSiteMeshes } from '../site-projection'
+import * as planting from '@asyra/fieldscope/crop-layout'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 import { expect, it, vi } from 'vitest'
-import * as crops from '../../domain/crop-models'
+import * as crops from '@asyra/fieldscope/crop-models'
 import {
   DEFAULT_CONFIGURATION,
   type FarmConfiguration
-} from '../../domain/farm-configuration'
-import { SiteGeometry } from '../site-geometry'
-import { buildCultivationMeshes } from '../cultivation-projection'
+} from '@asyra/fieldscope/farm-configuration'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildCultivationMeshes } from '@asyra/fieldscope/cultivation-projection'
 import {
   createSupportAssembly,
   springClipWire
-} from '../../domain/planting-supports'
-import { createPlantingNet } from '../../domain/planting-net'
-import { TriangleBuilder } from '../../domain/mesh'
-import { sameSpatialShape } from '../../engine/spatial-contract'
+} from '@asyra/fieldscope/planting-supports'
+import { createPlantingNet } from '@asyra/fieldscope/planting-net'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
+import { sameSpatialShape } from '@asyra/fieldscope/spatial-contract'
 
 it('carries complete source material regions with every original near scene mesh', () => {
   const owner = new SiteGeometry()

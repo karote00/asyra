@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest'
-import { TriangleBuilder } from '../mesh'
-import type { Point3 } from '../greenhouse'
-import { createSupportAssembly, springClipWire } from '../planting-supports'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
+import type { Point3 } from '@asyra/fieldscope/greenhouse'
+import {
+  createSupportAssembly,
+  springClipWire
+} from '@asyra/fieldscope/planting-supports'
 
 function checkRings(
   points: Point3[],

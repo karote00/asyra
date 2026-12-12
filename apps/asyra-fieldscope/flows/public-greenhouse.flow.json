@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "public-greenhouse",
-  "revision": 8,
+  "revision": 9,
   "definition": {
     "title": "FieldScope - public greenhouse",
     "purpose": "Keep greenhouse editing, planted crops and navigation independent of retired equipment.",
@@ -30,10 +30,10 @@
           "README.md"
         ],
         "implementationRefs": [
-          "src/domain",
-          "src/render-app/cultivation-projection.ts",
-          "src/render-app/site-geometry.ts",
-          "src/render-app/site-projection.ts"
+          "../../sdk/fieldscope/src/domain",
+          "../../sdk/fieldscope/src/render-app/cultivation-projection.ts",
+          "../../sdk/fieldscope/src/render-app/site-geometry.ts",
+          "../../sdk/fieldscope/src/render-app/site-projection.ts"
         ],
         "actions": []
       },
@@ -68,10 +68,10 @@
           "src/main.tsx",
           "src/ui",
           "src/runtime",
-          "src/engine",
-          "src/render-app/camera-navigation.ts",
-          "src/render-app/camera-flight.ts",
-          "src/render-app/spatial-layer.ts",
+          "../../sdk/fieldscope/src/engine",
+          "../../sdk/fieldscope/src/render-app/camera-navigation.ts",
+          "../../sdk/fieldscope/src/render-app/camera-flight.ts",
+          "../../sdk/fieldscope/src/render-app/spatial-layer.ts",
           "scripts/e2e-ci-groups.mjs"
         ],
         "actions": []

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope-sdk",
   "flowId": "scene",
-  "revision": 0,
+  "revision": 3,
   "definition": {
     "title": "FieldScope scene handoff",
     "purpose": "Reproduce the greenhouse from a portable configuration and retain the application behavior.",
@@ -37,7 +37,7 @@
       {
         "id": "consumer",
         "title": "Application composition",
-        "objective": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+        "objective": "Verify the 50 m and 30 m layouts, camera, editor and greenhouse entry points through the package exports.",
         "owner": "FieldScope",
         "required": true,
         "applicable": true,
@@ -50,7 +50,7 @@
         "criteria": [
           {
             "id": "integration",
-            "title": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+            "title": "Verify the 50 m and 30 m layouts, camera, editor and greenhouse entry points through the package exports.",
             "kind": "automated",
             "selector": {
               "producer": "custom",

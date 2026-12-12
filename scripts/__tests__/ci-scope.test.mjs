@@ -1946,7 +1946,7 @@ test('selected build regression files retain the serial resource boundary', () =
 
 test('Asyra FieldScope profiles follow its selected test owner without activating for unrelated CI or plans', () => {
   for (const [file, expected] of [
-    ['apps/asyra-fieldscope/src/domain/crop-layout.ts', false],
+    ['sdk/fieldscope/src/domain/crop-layout.ts', false],
     [
       'apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.source.profile.test.ts',
       true
@@ -2148,7 +2148,7 @@ test('Asyra FieldScope uses exact supervised selections for ordinary tests and p
   assert.deepEqual(owner.profileSelection.files, [])
   assert.equal(result.relationshipMap.fieldscopeProfilesRequired, false)
   const crop = classifyChanges(
-    ['apps/asyra-fieldscope/src/domain/crop-models.ts'],
+    ['sdk/fieldscope/src/domain/crop-models.ts'],
     manifests
   )
   const profiles = crop.relationshipMap.workspaceMatrix.find(

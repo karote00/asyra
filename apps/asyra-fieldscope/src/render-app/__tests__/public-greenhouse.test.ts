@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { SiteGeometry } from '../site-geometry'
-import { buildSiteMeshes } from '../site-projection'
+import { DEFAULT_CONFIGURATION } from '@asyra/fieldscope/farm-configuration'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
 
 it('preserves both planted scenes and exposes botanical fruit without tool instructions', () => {
   const geometry = new SiteGeometry()
