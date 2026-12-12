@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "preset-3d-foundation",
-  "revision": 298,
+  "revision": 299,
   "definition": {
     "title": "Preset 3D foundation and App migration",
     "purpose": "Task 1 design followed by source-bound foundation, App preservation, profile activation and generic extension verification.",
@@ -198,8 +198,9 @@
         ],
         "implementationRefs": [
           "packages/core/src/__tests__/**",
-          "apps/asyra-office/src/runtime/layout-controller.ts",
-          "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
+          "apps/asyra-sim/src/features/storage-visuals.ts",
+          "apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts",
+          "apps/asyra-sim/e2e/__tests__/visual-references.spec.ts",
           "apps/asyra-sim/src/common-apis/**",
           "apps/asyra-fieldscope/src/runtime/bootstrap.ts"
         ],
@@ -245,12 +246,18 @@
         "implementationRefs": [
           "apps/asyra-sim/src/render-app/workcell-frame.ts",
           "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-          "apps/asyra-fieldscope/src/render-app/robot-projection.ts",
-          "apps/asyra-fieldscope/src/render-app/walking-robot-projection.ts",
-          "apps/asyra-office/src/scene/office-scene.ts",
+          "apps/asyra-fieldscope/src/domain/harvester-session.ts",
+          "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
+          "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
+          "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
+          "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
+          "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
+          "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+          "apps/asyra-office/src/scene/office-layout.ts",
+          "apps/asyra-office/src/scene/reference-scene.ts",
           "apps/asyra-sim/src/render-app/__tests__/**",
           "apps/asyra-fieldscope/src/render-app/__tests__/**",
-          "apps/asyra-office/src/runtime/__tests__/**"
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts"
         ],
         "actions": [
           {
@@ -314,7 +321,8 @@
           "apps/asyra-fieldscope/src/engine/spatial-contract.ts",
           "apps/asyra-sim/src/engine/__tests__/spatial-admission.test.ts",
           "apps/asyra-fieldscope/src/engine/__tests__/spatial-admission.test.ts",
-          "apps/asyra-office/src/scene/office-scene.ts",
+          "apps/asyra-office/src/assets/geometry.ts",
+          "apps/asyra-office/src/scene/reference-scene.ts",
           "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
           "apps/asyra-fieldscope/src/render-app/camera-navigation.ts"
         ],
@@ -375,8 +383,10 @@
           "apps/asyra-sim/src/render-app/spatial-layer.ts",
           "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
           "packages/preset/package.json",
-          "apps/asyra-office/src/scene/office-scene.ts",
-          "apps/asyra-office/src/scene/__tests__/office-scene.test.ts",
+          "apps/asyra-office/src/scene/reference-scene.ts",
+          "apps/asyra-office/src/scene/runtime.ts",
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+          "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
           "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
           "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
           "apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts",
@@ -432,11 +442,14 @@
           "apps/asyra-sim/src/ui/viewport/use-viewport-navigation.ts",
           "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
           "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
-          "apps/asyra-office/src/scene/office-scene.ts",
+          "apps/asyra-office/src/scene/controller.ts",
+          "apps/asyra-office/src/ui/camera-keyboard.ts",
           "packages/preset/src/spatial.ts",
           "apps/asyra-fieldscope/src/render-app/site-projection.ts",
           "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-          "apps/asyra-office/src/scene/__tests__/office-scene.test.ts",
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+          "apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts",
+          "apps/asyra-office/e2e/camera.spec.ts",
           "apps/asyra-sim/src/ui/viewport/__tests__/viewport-camera.test.ts",
           "apps/asyra-fieldscope/src/render-app/__tests__/camera-flight.test.ts",
           "apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts"
@@ -576,13 +589,14 @@
           "apps/asyra-fieldscope/src/engine/three-engine.ts",
           "apps/asyra-fieldscope/src/engine/graphics.ts",
           "apps/asyra-fieldscope/src/engine/surface-textures.ts",
-          "apps/asyra-office/src/runtime/office-runtime.ts",
-          "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
-          "apps/asyra-office/src/ui/__tests__/OfficeApp.test.tsx",
+          "apps/asyra-office/src/scene/runtime.ts",
+          "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
+          "apps/asyra-office/src/ui/OfficeScene.tsx",
+          "apps/asyra-office/e2e/scene.spec.ts",
           "apps/asyra-sim/src/engine/__tests__/three-engine.test.ts",
           "apps/asyra-fieldscope/src/engine/__tests__/three-engine.test.ts",
           "packages/preset/src/__tests__/spatial-query.test.ts",
-          "apps/asyra-office/src/scene/office-scene.ts",
+          "apps/asyra-office/src/scene/reference-scene.ts",
           "packages/preset/src/spatial/lighting.ts"
         ],
         "actions": [
@@ -702,9 +716,14 @@
           "apps/asyra-sim/src/ui/viewport/use-viewport-navigation.ts",
           "apps/asyra-sim/src/init/bootstrap.ts",
           "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-          "apps/asyra-office/src/runtime/office-runtime.ts",
-          "packages/preset/src/spatial/input.ts",
-          "packages/preset/src/__tests__/spatial-input.test.ts",
+          "apps/asyra-office/src/ui/OfficeScene.tsx",
+          "apps/asyra-office/src/scene/controller.ts",
+          "apps/asyra-office/src/ui/camera-keyboard.ts",
+          "apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts",
+          "packages/input-system/src/input-system.ts",
+          "packages/feature-system/src/core/session-manager.ts",
+          "packages/input-system/src/__tests__/input-system.test.ts",
+          "packages/feature-system/__tests__/transaction-lifecycle.test.ts",
           "apps/asyra-sim/src/ui/viewport/__tests__/viewport-controls.test.ts",
           "apps/asyra-sim/src/init/__tests__/custom-renderer.test.ts"
         ],
@@ -753,22 +772,17 @@
         ],
         "implementationRefs": [
           "packages/preset/src/spatial/editing.ts",
-          "packages/preset/src/spatial/overlays.ts",
           "packages/preset/src/__tests__/spatial-editing.integration.test.ts",
-          "apps/asyra-office/src/runtime/layout-controller.ts",
-          "apps/asyra-office/src/runtime/office-runtime.ts",
-          "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
           "packages/preset/src/spatial.ts",
           "packages/preset/src/spatial/pose.ts",
-          "apps/asyra-office/src/ui/OfficeApp.tsx",
-          "apps/asyra-office/e2e/**",
           "apps/asyra-sim/src/ui/imports/use-part-import.ts",
+          "apps/asyra-sim/src/ui/imports/glb-preview.tsx",
+          "apps/asyra-sim/src/common-apis/visual-reference.ts",
           "apps/asyra-sim/src/ui/objects/visual-placement-fields.tsx",
           "apps/asyra-sim/src/ui/imports/__tests__/glb-preview.test.ts",
           "apps/asyra-sim/src/features/storage-visuals.ts",
           "apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts",
           "apps/asyra-sim/e2e/__tests__/visual-references.spec.ts",
-          "docs/ai/apps/asyra-office/implementation.md",
           "docs/ai/apps/asyra-sim/specs/custom-engine-v0.md",
           "docs/ai/apps/asyra-sim/specs/visual-import-v0.md",
           "docs/ai/framework/packages/preset.md",
@@ -852,12 +866,12 @@
           "apps/asyra-sim/src/engine/glb/__tests__/decode.test.ts",
           "apps/asyra-sim/src/engine/glb/__tests__/preview-worker.test.ts",
           "apps/asyra-sim/src/engine/glb/__tests__/runtime.browser.spec.ts",
-          "apps/asyra-sim/src/engine/glb/binary.ts",
-          "apps/asyra-sim/src/engine/glb/decode.ts",
+          "packages/preset/src/spatial/assets/binary.ts",
+          "packages/preset/src/spatial/assets/decode.ts",
           "apps/asyra-sim/src/engine/glb/preview-worker.ts",
           "apps/asyra-sim/src/engine/glb/preview.worker.ts",
-          "apps/asyra-sim/src/engine/glb/scene.ts",
-          "apps/asyra-sim/src/engine/glb/schema.ts",
+          "packages/preset/src/spatial/assets/scene.ts",
+          "packages/preset/src/spatial/assets/schema.ts",
           "apps/asyra-sim/src/init/__tests__/bootstrap-lifecycle.test.ts",
           "apps/asyra-sim/src/init/__tests__/bootstrap.test.ts",
           "apps/asyra-sim/src/init/__tests__/runtime-controller.test.ts",
@@ -1097,7 +1111,7 @@
             "id": "verify",
             "label": "Verify activity scheduler",
             "kind": "external",
-            "instructions": "Run the permanent ActivityProjection receiver regression and Office integration regression, followed by Office WebGL preservation.",
+            "instructions": "Run the permanent ActivityProjection receiver, acknowledgement, retry and notification coalescing cases in packages/preset/src/__tests__/agent-activity.test.ts.",
             "criterionIds": [
               "runtime"
             ]
@@ -1107,7 +1121,7 @@
       {
         "id": "office",
         "title": "Preserve Office through migration",
-        "objective": "Use shared scene/control mechanisms without changing task, movement, layout or persistence semantics.",
+        "objective": "Preserve the authored reference scene, camera navigation and runtime lifetime through the shared 3D profile.",
         "owner": "App Office",
         "required": true,
         "applicable": true,
@@ -1119,16 +1133,12 @@
           {
             "flowId": "preset-3d-foundation",
             "nodeId": "domain"
-          },
-          {
-            "flowId": "preset-3d-foundation",
-            "nodeId": "activity"
           }
         ],
         "criteria": [
           {
             "id": "runtime",
-            "title": "C06 C08-C09 C11-C12 Office - actual behavior and preservation evidence",
+            "title": "C06 C08 C11 C12 Office - scene submission, camera isolation, navigation and runtime disposal",
             "kind": "automated",
             "selector": {
               "producer": "custom",
@@ -1140,10 +1150,14 @@
           "docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates"
         ],
         "implementationRefs": [
-          "apps/asyra-office/src/scene/office-scene.ts",
-          "apps/asyra-office/src/runtime/office-runtime.ts",
-          "apps/asyra-office/src/runtime/layout-controller.ts",
-          "apps/asyra-office/src/runtime/__tests__/**",
+          "apps/asyra-office/src/scene/reference-scene.ts",
+          "apps/asyra-office/src/scene/runtime.ts",
+          "apps/asyra-office/src/ui/OfficeScene.tsx",
+          "apps/asyra-office/src/scene/office-layout.ts",
+          "apps/asyra-office/src/scene/controller.ts",
+          "apps/asyra-office/src/ui/camera-keyboard.ts",
+          "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts",
           "apps/asyra-office/src/ui/__tests__/**",
           "apps/asyra-office/e2e/**",
           "docs/ai/apps/asyra-office/implementation.md",
@@ -1199,6 +1213,10 @@
           {
             "flowId": "preset-3d-foundation",
             "nodeId": "office"
+          },
+          {
+            "flowId": "preset-3d-foundation",
+            "nodeId": "activity"
           }
         ],
         "criteria": [
@@ -1549,8 +1567,9 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "packages/core/src/__tests__/**",
-            "apps/asyra-office/src/runtime/layout-controller.ts",
-            "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
+            "apps/asyra-sim/src/features/storage-visuals.ts",
+            "apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts",
+            "apps/asyra-sim/e2e/__tests__/visual-references.spec.ts",
             "apps/asyra-sim/src/common-apis/**",
             "apps/asyra-fieldscope/src/runtime/bootstrap.ts"
           ],
@@ -1590,12 +1609,18 @@
           "implementationBoundary": [
             "apps/asyra-sim/src/render-app/workcell-frame.ts",
             "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-            "apps/asyra-fieldscope/src/render-app/robot-projection.ts",
-            "apps/asyra-fieldscope/src/render-app/walking-robot-projection.ts",
-            "apps/asyra-office/src/scene/office-scene.ts",
+            "apps/asyra-fieldscope/src/domain/harvester-session.ts",
+            "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
+            "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
+            "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
+            "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
+            "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
+            "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+            "apps/asyra-office/src/scene/office-layout.ts",
+            "apps/asyra-office/src/scene/reference-scene.ts",
             "apps/asyra-sim/src/render-app/__tests__/**",
             "apps/asyra-fieldscope/src/render-app/__tests__/**",
-            "apps/asyra-office/src/runtime/__tests__/**"
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts"
           ],
           "specRefs": [
             "docs/ai/framework/specs/preset-3d-foundation.md#spatial-data-and-admission"
@@ -1644,7 +1669,8 @@
             "apps/asyra-fieldscope/src/engine/spatial-contract.ts",
             "apps/asyra-sim/src/engine/__tests__/spatial-admission.test.ts",
             "apps/asyra-fieldscope/src/engine/__tests__/spatial-admission.test.ts",
-            "apps/asyra-office/src/scene/office-scene.ts",
+            "apps/asyra-office/src/assets/geometry.ts",
+            "apps/asyra-office/src/scene/reference-scene.ts",
             "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
             "apps/asyra-fieldscope/src/render-app/camera-navigation.ts"
           ],
@@ -1699,8 +1725,10 @@
             "apps/asyra-sim/src/render-app/spatial-layer.ts",
             "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
             "packages/preset/package.json",
-            "apps/asyra-office/src/scene/office-scene.ts",
-            "apps/asyra-office/src/scene/__tests__/office-scene.test.ts",
+            "apps/asyra-office/src/scene/reference-scene.ts",
+            "apps/asyra-office/src/scene/runtime.ts",
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+            "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
             "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
             "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
             "apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts",
@@ -1759,11 +1787,14 @@
             "apps/asyra-sim/src/ui/viewport/use-viewport-navigation.ts",
             "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
             "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
-            "apps/asyra-office/src/scene/office-scene.ts",
+            "apps/asyra-office/src/scene/controller.ts",
+            "apps/asyra-office/src/ui/camera-keyboard.ts",
             "packages/preset/src/spatial.ts",
             "apps/asyra-fieldscope/src/render-app/site-projection.ts",
             "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-            "apps/asyra-office/src/scene/__tests__/office-scene.test.ts",
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+            "apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts",
+            "apps/asyra-office/e2e/camera.spec.ts",
             "apps/asyra-sim/src/ui/viewport/__tests__/viewport-camera.test.ts",
             "apps/asyra-fieldscope/src/render-app/__tests__/camera-flight.test.ts",
             "apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts"
@@ -1872,13 +1903,14 @@
             "apps/asyra-fieldscope/src/engine/three-engine.ts",
             "apps/asyra-fieldscope/src/engine/graphics.ts",
             "apps/asyra-fieldscope/src/engine/surface-textures.ts",
-            "apps/asyra-office/src/runtime/office-runtime.ts",
-            "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
-            "apps/asyra-office/src/ui/__tests__/OfficeApp.test.tsx",
+            "apps/asyra-office/src/scene/runtime.ts",
+            "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
+            "apps/asyra-office/src/ui/OfficeScene.tsx",
+            "apps/asyra-office/e2e/scene.spec.ts",
             "apps/asyra-sim/src/engine/__tests__/three-engine.test.ts",
             "apps/asyra-fieldscope/src/engine/__tests__/three-engine.test.ts",
             "packages/preset/src/__tests__/spatial-query.test.ts",
-            "apps/asyra-office/src/scene/office-scene.ts",
+            "apps/asyra-office/src/scene/reference-scene.ts",
             "packages/preset/src/spatial/lighting.ts"
           ],
           "specRefs": [
@@ -1979,9 +2011,14 @@
             "apps/asyra-sim/src/ui/viewport/use-viewport-navigation.ts",
             "apps/asyra-sim/src/init/bootstrap.ts",
             "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-            "apps/asyra-office/src/runtime/office-runtime.ts",
-            "packages/preset/src/spatial/input.ts",
-            "packages/preset/src/__tests__/spatial-input.test.ts",
+            "apps/asyra-office/src/ui/OfficeScene.tsx",
+            "apps/asyra-office/src/scene/controller.ts",
+            "apps/asyra-office/src/ui/camera-keyboard.ts",
+            "apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts",
+            "packages/input-system/src/input-system.ts",
+            "packages/feature-system/src/core/session-manager.ts",
+            "packages/input-system/src/__tests__/input-system.test.ts",
+            "packages/feature-system/__tests__/transaction-lifecycle.test.ts",
             "apps/asyra-sim/src/ui/viewport/__tests__/viewport-controls.test.ts",
             "apps/asyra-sim/src/init/__tests__/custom-renderer.test.ts"
           ],
@@ -2021,22 +2058,17 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "packages/preset/src/spatial/editing.ts",
-            "packages/preset/src/spatial/overlays.ts",
             "packages/preset/src/__tests__/spatial-editing.integration.test.ts",
-            "apps/asyra-office/src/runtime/layout-controller.ts",
-            "apps/asyra-office/src/runtime/office-runtime.ts",
-            "apps/asyra-office/src/runtime/__tests__/office-runtime.test.ts",
             "packages/preset/src/spatial.ts",
             "packages/preset/src/spatial/pose.ts",
-            "apps/asyra-office/src/ui/OfficeApp.tsx",
-            "apps/asyra-office/e2e/**",
             "apps/asyra-sim/src/ui/imports/use-part-import.ts",
+            "apps/asyra-sim/src/ui/imports/glb-preview.tsx",
+            "apps/asyra-sim/src/common-apis/visual-reference.ts",
             "apps/asyra-sim/src/ui/objects/visual-placement-fields.tsx",
             "apps/asyra-sim/src/ui/imports/__tests__/glb-preview.test.ts",
             "apps/asyra-sim/src/features/storage-visuals.ts",
             "apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts",
             "apps/asyra-sim/e2e/__tests__/visual-references.spec.ts",
-            "docs/ai/apps/asyra-office/implementation.md",
             "docs/ai/apps/asyra-sim/specs/custom-engine-v0.md",
             "docs/ai/apps/asyra-sim/specs/visual-import-v0.md",
             "docs/ai/framework/packages/preset.md",
@@ -2114,12 +2146,12 @@
             "apps/asyra-sim/src/engine/glb/__tests__/decode.test.ts",
             "apps/asyra-sim/src/engine/glb/__tests__/preview-worker.test.ts",
             "apps/asyra-sim/src/engine/glb/__tests__/runtime.browser.spec.ts",
-            "apps/asyra-sim/src/engine/glb/binary.ts",
-            "apps/asyra-sim/src/engine/glb/decode.ts",
+            "packages/preset/src/spatial/assets/binary.ts",
+            "packages/preset/src/spatial/assets/decode.ts",
             "apps/asyra-sim/src/engine/glb/preview-worker.ts",
             "apps/asyra-sim/src/engine/glb/preview.worker.ts",
-            "apps/asyra-sim/src/engine/glb/scene.ts",
-            "apps/asyra-sim/src/engine/glb/schema.ts",
+            "packages/preset/src/spatial/assets/scene.ts",
+            "packages/preset/src/spatial/assets/schema.ts",
             "apps/asyra-sim/src/init/__tests__/bootstrap-lifecycle.test.ts",
             "apps/asyra-sim/src/init/__tests__/bootstrap.test.ts",
             "apps/asyra-sim/src/init/__tests__/runtime-controller.test.ts",
@@ -2273,38 +2305,41 @@
           "laneId": "app",
           "title": "Preserve Office through migration",
           "ownerPackage": "App Office",
-          "purpose": "Use shared scene/control mechanisms without changing task, movement, layout or persistence semantics.",
+          "purpose": "Preserve the authored reference scene, camera navigation and runtime lifetime through the shared 3D profile.",
           "failureOwnerStepId": "office",
           "order": 18,
           "inputs": [
-            "Integrated shared foundation and existing layout/activity projection",
+            "Authored Office geometry, demo actors and App-owned camera settings",
             "artifact:reviewed-design",
-            "App-configured local origin shared by server and browser verification",
-            "artifact:activity-notification"
+            "App-configured local origin shared by server and browser verification"
           ],
           "outputs": [
             "artifact:office-preserved"
           ],
           "conditions": [
-            "App still chooses camera mode/angle and movement destinations; canonical edits separated from transient pose.",
+            "Camera movement and follow update the view without rebuilding meshes. Disposal retires input, resize callbacks and the spatial layer.",
             "Browser evidence uses the same configured App origin; build does not require a local server origin.",
-            "Ordinary Office startup uses the official 3D profile with unchanged App-owned light values; explicitly injected custom providers retain CUSTOM."
+            "Office starts the official 3D profile with its own lighting. Navigation panels show demo data."
           ],
           "bypasses": [
-            "No bypass: layout/Undo/save/stale-proposal and real-WebGL cases required."
+            "Require real WebGL scene startup, responsive navigation, held input cancellation and restart coverage."
           ],
           "allowedContributors": [
-            "Existing App schema, layout validator, semantic activity projection"
+            "Reference scene assembly, scene controller, keyboard binding and Office UI"
           ],
           "forbiddenContributors": [
             "Task decisions in Preset, new rewards/floor-building product scope"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-office/src/scene/office-scene.ts",
-            "apps/asyra-office/src/runtime/office-runtime.ts",
-            "apps/asyra-office/src/runtime/layout-controller.ts",
-            "apps/asyra-office/src/runtime/__tests__/**",
+            "apps/asyra-office/src/scene/reference-scene.ts",
+            "apps/asyra-office/src/scene/runtime.ts",
+            "apps/asyra-office/src/ui/OfficeScene.tsx",
+            "apps/asyra-office/src/scene/office-layout.ts",
+            "apps/asyra-office/src/scene/controller.ts",
+            "apps/asyra-office/src/ui/camera-keyboard.ts",
+            "apps/asyra-office/src/scene/__tests__/runtime.test.ts",
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts",
             "apps/asyra-office/src/ui/__tests__/**",
             "apps/asyra-office/e2e/**",
             "docs/ai/apps/asyra-office/implementation.md",
@@ -2330,7 +2365,8 @@
             "artifact:reviewed-design",
             "artifact:fieldscope-preserved",
             "artifact:sim-preserved",
-            "artifact:office-preserved"
+            "artifact:office-preserved",
+            "artifact:activity-notification"
           ],
           "outputs": [
             "artifact:official-profile"
@@ -2973,11 +3009,11 @@
           ]
         },
         {
-          "id": "activity-office-notification",
+          "id": "activity-activate-notification",
           "from": "activity",
-          "to": "office",
+          "to": "activate",
           "kind": "handoff",
-          "predicate": "An admitted, acknowledged batch changes the existing read-only activity projection.",
+          "predicate": "Verify the shared activity notification contract independently of the Office demo before profile activation.",
           "producedArtifacts": [
             "artifact:activity-notification"
           ]
@@ -3217,7 +3253,7 @@
             "closeout"
           ],
           "title": "office preserved",
-          "description": "Actual same-source layout/history/camera/WebGL evidence.",
+          "description": "Same-source reference scene, camera navigation, WebGL and disposal evidence.",
           "terminal": false
         },
         {
@@ -3290,7 +3326,7 @@
           "ownerStepId": "activity",
           "channel": "read-only notification",
           "consumerStepIds": [
-            "office"
+            "activate"
           ],
           "title": "acknowledged activity notification",
           "description": "Existing per-agent/list/log notification after archive acknowledgement; no canonical or renderer state.",

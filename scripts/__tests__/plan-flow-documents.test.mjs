@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -6,6 +7,9 @@ import { fileURLToPath, URL } from 'node:url'
 import test from 'node:test'
 
 const require = createRequire(import.meta.url)
+const {
+  assessCurrentFlows
+} = require('../../tools/flow-inspector/control-plane/current-flows.cjs')
 const {
   admitProject
 } = require('../../tools/flow-inspector/flow-files/api.cjs')
@@ -35,6 +39,149 @@ for (const [directory, files] of [...projects].sort()) {
     assert.doesNotThrow(() => admitProject(documents))
   })
 }
+
+const repository = path.resolve(root, '../..')
+const spatialAndSdkFlows = [
+  'docs/ai/framework/plans/preset-3d-foundation/preset-3d-foundation.flow.json',
+  'docs/ai/sdk/plans/canvas/canvas.flow.json',
+  'docs/ai/sdk/plans/whiteboard/whiteboard.flow.json'
+]
+
+const readContract = (file) =>
+  JSON.parse(fs.readFileSync(path.join(repository, file), 'utf8')).definition
+
+test('spatial and SDK Flow inputs resolve in the checkout and match their architecture boundaries', () => {
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8'
+  }).trim()
+  const result = assessCurrentFlows(
+    repository,
+    {
+      identity: { integration },
+      relationshipMap: {
+        executionPlan: {
+          cadence: 'change',
+          mode: 'incremental',
+          changedPaths: spatialAndSdkFlows
+        }
+      }
+    },
+    integration
+  )
+
+  for (const file of spatialAndSdkFlows) {
+    assert.ok(
+      result.checked.some((flow) => flow.file === file),
+      file
+    )
+    const { architecture, nodes } = readContract(file)
+
+    for (const step of architecture?.steps ?? []) {
+      const node = nodes.find((n) => n.id === step.id)
+
+      assert.deepEqual(
+        step.implementationBoundary,
+        node.implementationRefs,
+        step.id
+      )
+    }
+  }
+
+  assert.deepEqual(
+    result.blockers.filter((issue) => issue.includes(' - missing input ')),
+    []
+  )
+})
+
+test('current spatial owners separate Office presentation from editable Sim state and shared input', () => {
+  const { nodes } = readContract(spatialAndSdkFlows[0])
+
+  const refs = (id) => nodes.find((n) => n.id === id).implementationRefs
+
+  for (const id of ['canonical', 'edit']) {
+    assert.ok(!refs(id).some((ref) => ref.startsWith('apps/asyra-office/')), id)
+    assert.ok(
+      refs(id).includes(
+        'apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts'
+      ),
+      id
+    )
+  }
+
+  assert.ok(refs('office').includes('apps/asyra-office/src/scene/runtime.ts'))
+  assert.ok(
+    refs('camera').includes('apps/asyra-office/src/scene/controller.ts')
+  )
+  assert.ok(
+    refs('domain').includes('apps/asyra-fieldscope/src/engine/harvester-rig.ts')
+  )
+  assert.ok(
+    refs('domain').includes(
+      'apps/asyra-fieldscope/src/domain/walking-robot-source.ts'
+    )
+  )
+  assert.ok(
+    refs('interaction').includes(
+      'packages/feature-system/src/core/session-manager.ts'
+    )
+  )
+  assert.ok(
+    refs('interaction').includes('packages/input-system/src/input-system.ts')
+  )
+  for (const file of ['binary', 'decode', 'scene', 'schema']) {
+    assert.ok(
+      refs('assets').includes(`packages/preset/src/spatial/assets/${file}.ts`)
+    )
+  }
+})
+
+test('Office scene verification leaves the shared activity scheduler required without claiming a live feed', () => {
+  const { nodes, architecture } = readContract(spatialAndSdkFlows[0])
+
+  const dependsOnActivity = (id) =>
+    nodes
+      .find((n) => n.id === id)
+      .dependsOn.some((ref) => ref.nodeId === 'activity')
+
+  assert.ok(!dependsOnActivity('office'))
+  assert.ok(dependsOnActivity('activate'))
+  assert.ok(nodes.find((n) => n.id === 'activity').required)
+  requireHandoff(
+    architecture,
+    'artifact:activity-notification',
+    'activity',
+    'activate'
+  )
+})
+
+test('current SDK plans follow both workspace build commands and the shared editor packager', () => {
+  for (const [file, id, product] of [
+    [spatialAndSdkFlows[1], 'embed', 'design'],
+    [spatialAndSdkFlows[2], 'package', 'whiteboard']
+  ]) {
+    const { scripts } = JSON.parse(
+      fs.readFileSync(
+        path.join(repository, 'sdk', product, 'package.json'),
+        'utf8'
+      )
+    )
+    const { implementationRefs } = readContract(file).nodes.find(
+      (n) => n.id === id
+    )
+    const entry = scripts['build:' + product].match(/^node (\S+)$/)
+
+    assert.ok(entry, product)
+    assert.ok(
+      implementationRefs.includes(`sdk/${product}/${entry[1]}`),
+      product
+    )
+    assert.ok(
+      implementationRefs.includes('scripts/sdk-editor-package.mjs'),
+      product
+    )
+  }
+})
 
 const ownershipFlow = () =>
   JSON.parse(
