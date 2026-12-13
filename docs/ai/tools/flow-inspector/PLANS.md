@@ -2,6 +2,9 @@
 
 ## Active and proposed work
 
+[CI validation parity](plans/ci-validation/plan.md) tracks change selection,
+assigned evidence, aggregate decisions and historical case replay.
+
 The [Flow Inspector repair plan by owner](plans/flow-inspector-owner-repair-plan.md)
 lists deferred checks for each project. Select the relevant task when that
 project next changes. The current Flow documents own verification results.

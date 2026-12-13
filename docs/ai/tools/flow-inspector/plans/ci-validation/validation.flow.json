@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "projectId": "ci-validation",
+  "flowId": "ci-validation",
+  "revision": 0,
+  "definition": {
+    "title": "CI and Flow Inspector validation parity",
+    "purpose": "Preserve acceptance while distinguishing inherited gaps, scope drift and repeated execution failures.",
+    "nodes": [
+      {
+        "id": "selection",
+        "title": "Select the integrated change",
+        "objective": "Compare the checked out tree with the event base and use its exact paths in both parser and plan selection.",
+        "owner": "CI scope",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "trees",
+            "title": "Equivalent PR and post-merge trees select identical operations including dependent workspaces.",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/tools/flow-inspector/plans/ci-validation/plan.md"
+        ],
+        "implementationRefs": [
+          "scripts/ci-scope.mjs",
+          "scripts/ci-cadence.mjs",
+          ".github/workflows/main.yml",
+          "scripts/ci-relationships.json"
+        ],
+        "actions": []
+      },
+      {
+        "id": "inheritance",
+        "title": "Check assigned evidence",
+        "objective": "Resolve current and base acceptance with one evaluator. Separate a documented inherited gap from a changed owner or regression.",
+        "owner": "Flow Inspector",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "ci-validation",
+            "nodeId": "selection"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "gaps",
+            "title": "Assigned inherited gaps remain visible. Lost acceptance, failed checks, new obligations and strict runs block.",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/tools/flow-inspector/plans/ci-validation/plan.md"
+        ],
+        "implementationRefs": [
+          "tools/flow-inspector/control-plane/current-flows.cjs",
+          "tools/flow-inspector/control-plane/flow-handoff.cjs",
+          "tools/flow-inspector/control-plane/__tests__/current-flows.test.cjs"
+        ],
+        "actions": []
+      },
+      {
+        "id": "gate",
+        "title": "Verify the decision and compare runs",
+        "objective": "Bind the review to scope and runtime identity. Keep all required producers authoritative and compare the prior PR on main.",
+        "owner": "CI validation",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "ci-validation",
+            "nodeId": "selection"
+          },
+          {
+            "flowId": "ci-validation",
+            "nodeId": "inheritance"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "evidence",
+            "title": "Reject mismatches, missing proof and producer failures independently. Compare selection, source and environment.",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/tools/flow-inspector/plans/ci-validation/plan.md"
+        ],
+        "implementationRefs": [
+          "tools/flow-inspector/control-plane/workflow-results.cjs",
+          "tools/flow-inspector/control-plane/__tests__/workflow-results.test.cjs",
+          ".github/workflows/main.yml"
+        ],
+        "actions": []
+      },
+      {
+        "id": "history",
+        "title": "Replay historical checks",
+        "objective": "Distinguish omitted checks, different results for the same check and broader scheduled coverage without inferring a root cause.",
+        "owner": "CI validation",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "ci-validation",
+            "nodeId": "gate"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "replay",
+            "title": "Replay PR 419, 365 and 432 with original identities and hostile controls.",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/tools/flow-inspector/plans/ci-validation/plan.md"
+        ],
+        "implementationRefs": [
+          "tools/flow-inspector/control-plane/__tests__/workflow-results.test.cjs"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "integrated",
+        "title": "The real collector, producer admission and historical diagnostics preserve strict failure boundaries.",
+        "kind": "automated"
+      }
+    ]
+  },
+  "current": {
+    "observations": [],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}
