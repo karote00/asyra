@@ -446,7 +446,7 @@ test('workflow wires non-workspace owners to their concrete readiness producers'
   assert.match(main, /^ {2}validate:/m)
   assert.match(
     main,
-    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
+    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-browser,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
   )
   assert.match(
     main,
