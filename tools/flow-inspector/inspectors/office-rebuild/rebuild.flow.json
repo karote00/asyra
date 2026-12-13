@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 101,
+  "revision": 115,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -32,7 +32,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-office/implementation.md#stage-1---wall-asset-harness"
+          "docs/ai/apps/asyra-office/implementation.md#stage-1---wall-asset-harness",
+          "docs/ai/apps/asyra-office/flow-inspector.md"
         ],
         "implementationRefs": [
           "apps/asyra-office/src/assets/",
@@ -75,7 +76,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-office/implementation.md#complete-scene---current-execution-contract"
+          "docs/ai/apps/asyra-office/implementation.md#complete-scene---current-execution-contract",
+          "docs/ai/apps/asyra-office/flow-inspector.md"
         ],
         "implementationRefs": [
           "apps/asyra-office/src/assets/",
@@ -124,7 +126,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery"
+          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery",
+          "docs/ai/apps/asyra-office/flow-inspector.md"
         ],
         "implementationRefs": [
           "apps/asyra-office/server/connection.ts",
@@ -162,7 +165,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery"
+          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery",
+          "docs/ai/apps/asyra-office/flow-inspector.md"
         ],
         "implementationRefs": [
           "apps/asyra-office/server/projection.ts",
@@ -198,7 +202,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery"
+          "docs/ai/apps/asyra-office/implementation.md#local-codex-delivery",
+          "docs/ai/apps/asyra-office/flow-inspector.md"
         ],
         "implementationRefs": [
           "apps/asyra-office/src/ui/",
@@ -217,7 +222,7 @@
     "criteria": [
       {
         "id": "product",
-        "title": "Complete office requirements and later asset stages accepted",
+        "title": "Owner accepts the delivered furnished preview and local work queue",
         "kind": "manual"
       }
     ]
@@ -229,60 +234,90 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "e1ca769eb8333818c87ae8cb23462450084908af94d0f52344fcbf57267fdad0",
+        "binding": "8cae154f3ea9b9eebed0ce0fbe4ce16ff52e158fef11370f0f9766c66a08b560",
         "actor": "Office focused validation",
-        "executionId": "sha256:b85bb7ee76e2daf487bd5d14558ba457c78957ca39b23549d435b4549485cfb3",
+        "executionId": "sha256:3c46ddc94bbf0e53e1d528ad4d2690fa47c98b4c333108c61cadd9bd5cbb3583",
         "caseId": "wall-harness-gates",
-        "summary": "18 wall construction, preview controller and runtime cases and 2 Chrome cases passed. Inspected the wall and enlarged cap. The Office build, lint, naming and Inspector contracts passed. Visual approval remains with the owner.",
-        "at": "2026-12-13T17:18:06.882Z"
+        "summary": "The 18 wall and preview cases and two Chrome journeys passed. Geometry, appearance, LoD, disposal and narrow controls were exercised. The owner reviewed this wall on the same app source.",
+        "at": "2026-12-13T17:31:50.559Z"
       },
       {
         "nodeId": "scene",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "6a6ddebda1876650d09cd26f8da4a79b511a66d82e76271f07f98a322e0fc670",
+        "binding": "5db923cdafa9f0e52128980850e43b255878dc2cfff5d12a8ef3589842f11afa",
         "actor": "Office focused validation",
-        "executionId": "sha256:03f2cfadc08b183b92d1a9f15a97ca6c3f75d828f1a7f3dac2ffb14b5776a868",
+        "executionId": "sha256:7ba788f91b9bc60eb31749c4f7a2865761fce6a87bf99bbc85cc834a7f3b4a9b",
         "caseId": "office-scene-gates",
-        "summary": "134 focused tests and 17 hardware Chrome cases passed. Near and distant geometry preserves the opening between the coplanar west dividers, open lounge frontage and door clearance. Verified construction, scene reuse, teardown, keyboard input, desktop and mobile navigation, room views, and one startup at 1856 ms ready on an Apple M3 Max. Inspected overview, overhead and enlarged wall captures. Build, lint, naming and static contracts passed. Owner visual review is open.",
-        "at": "2026-12-13T17:19:12.700Z"
+        "summary": "134 focused Vitest and 17 hardware Chrome cases passed, including both detail levels of the west opening, entry clearance, startup, scene lifetime, asset reuse, camera and room views, and desktop and mobile navigation on Apple M3 Max.",
+        "at": "2026-12-13T17:34:15.092Z"
       },
       {
         "nodeId": "source-control",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "b68907358cb6e826af8417daac1930af53515d0b5072f345fc9faa3eda1cb5b7",
+        "binding": "ad44b02741bb4e666093c49d1bd2a8dd76ddef629ea1c2cde49bacdaff2eb348",
         "actor": "Office focused validation",
-        "executionId": "sha256:ef155ba2876b5fec86117d6a4241f899b05426caaffe09038f974be87b9819be",
+        "executionId": "sha256:919846c81be07818742f353c78f6d4a8fd9432cf1537d9fabeb59eeec22049c2",
         "caseId": "office-source-control",
-        "summary": "The isolated local Codex protocol check refused a mismatched turn, interrupted the selected turn, verified it on a fresh connection and confirmed the sibling kept running.",
-        "at": "2026-12-13T17:17:01.165Z"
+        "summary": "The isolated source refused a mismatched turn, stopped the selected attempt, verified the result after reconnecting and kept the other job running.",
+        "at": "2026-12-13T17:31:24.922Z"
       },
       {
         "nodeId": "work-review",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "c578d745452e2ec76f344ccb72c8c9d8f996f7c5fcd41818c2cb6c000f10d82b",
+        "binding": "a6c82461de1701295a61719fbe0062fb7a7ec35acb5735c0964c2d021526b50c",
         "actor": "Office focused validation",
-        "executionId": "sha256:d2c45e7668f027d7409b86369ea9512e39e2543d2b06b57344f7e4f91b798097",
+        "executionId": "sha256:4c8079b2d5f55413e3ed2e14c3d845d98f9d9bbfc40763c3d6679d7fe4a708cf",
         "caseId": "office-work-review",
-        "summary": "All 16 focused host, session and feed cases passed. Coverage includes authorization, stale targets, duplicate dispatch prevention, recovery, continuity gaps, session replacement and keyed subscriptions.",
-        "at": "2026-12-13T17:17:20.760Z"
+        "summary": "16 host, lab and shared feed tests verified stale request refusal, one dispatch, independent readback, reconnection, journal recovery, lab replacement, failure continuity and keyed notifications.",
+        "at": "2026-12-13T17:31:33.424Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "a779881af23f42bfa7285c1475c4d65ee0eb2a8afc474df485b9e9cd06f7dfdd",
+        "binding": "d475421068f832dd76985fab20dedf6f331d91b9c7c394ccacad44ae62d53637",
         "actor": "Office focused validation",
-        "executionId": "sha256:3a47aa2db05f013b97060afe8b2e6ee6f3b6c1933410f74de76afec1f2dedaca",
+        "executionId": "sha256:6e5c90b03f4811a8012c5b6da247aa8b4459af43613fb94139131653a972c91c",
         "caseId": "office-operator",
-        "summary": "All 6 Chrome operations tests passed, including read-only operation, upper-right counts, dismissal, isolated interruption and readback, reload and reset. Both launchers shared the queue and preserved the scene. The scene browser run also passed desktop and mobile navigation.",
-        "at": "2026-12-13T17:19:19.265Z"
+        "summary": "All six Chrome cases passed for read-only operation, accessible counts, drawer dismissal, exact interruption with independent readback, reload and reset in an isolated lab. Both launchers shared one queue while preserving the camera and filters.",
+        "at": "2026-12-13T17:34:36.435Z"
+      },
+      {
+        "nodeId": "wall",
+        "criterionId": "visual",
+        "status": "accepted",
+        "kind": "manual",
+        "actor": "Asyra Office owner via explicit review",
+        "summary": "The owner explicitly accepted the reviewed wall on 2026-12-14. The review covers the wall harness and cap shown on the current Office source.",
+        "binding": "ba15b98e61453282ac42c5e02001c8bef27ef68480438f0d9d0db09008bf1075",
+        "at": "2026-12-13T17:32:02.771Z"
+      },
+      {
+        "nodeId": "scene",
+        "criterionId": "visual",
+        "status": "accepted",
+        "kind": "manual",
+        "actor": "Asyra Office owner via explicit review",
+        "summary": "On 2026-12-14 the owner reviewed the overview and overhead views and explicitly accepted the implemented scene on the current Office source.",
+        "binding": "f5afa84ff88a7161407c3297b886b99911c2173aa6941947948666f4e5d83101",
+        "at": "2026-12-13T17:34:15.420Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "product",
+        "status": "accepted",
+        "kind": "manual",
+        "actor": "Asyra Office owner via explicit review",
+        "summary": "The owner explicitly accepted the delivered furnished preview and local work queue on 2026-12-14. Future furniture, characters and other capabilities remain in the Office plan.",
+        "binding": "1f23511074b3d412c6ee8530bd83954da4626b82412de5488d12163368a98ee2",
+        "at": "2026-12-13T17:34:36.717Z"
       }
     ],
     "notes": [
@@ -303,23 +338,23 @@
     "sources": [
       {
         "nodeId": "wall",
-        "revision": "sha256:e5f2a5d243cea81dbb72413b53af0e46a11e7bc3fd1ef456501444347727cfba"
+        "revision": "sha256:778e656f7dd03e17502601aaa93b4182f9be00af69202f25ddaf4931fdcdfded"
       },
       {
         "nodeId": "scene",
-        "revision": "sha256:f7f1f4220562e23979a497a64e09d55d590c4da9cd4853e44836ba2d2268ee8e"
+        "revision": "sha256:db41a0706001d1e98e4b12e4e581c295d2d3a8b95e2a41977aa212d66c5d9187"
       },
       {
         "nodeId": "source-control",
-        "revision": "sha256:cbd3f2bfb42b65a5177ec4073c42108f4cbc976d5ff95b32e7a61fec41959903"
+        "revision": "sha256:8aa6da4eaf37aa98a8dc8108c83d3268e6a9c4dd8d715108ad3ad509b2d9c991"
       },
       {
         "nodeId": "work-review",
-        "revision": "sha256:203d86ec280f760bf27cda43cbafd5e158760bfa4e83933c848d34e174d5a5a3"
+        "revision": "sha256:723669580fd362dc55b5b7ac59a73daf4074e70338c12e7382387f99ce55f81b"
       },
       {
         "nodeId": "operator",
-        "revision": "sha256:6a16f7b34470baa99104cc34d5be14d5387394b9b4f2a39df4f17defd7a305f1"
+        "revision": "sha256:b396d4085b52effb8b14195c5f596b553cc1a46ead1cf49cee56ee5aac77816c"
       }
     ],
     "warnings": []

@@ -19,8 +19,8 @@ PR #361 consolidated the building, discussion room, work room and pantry.
 PR #404 added the lounge, including the production seating. The smooth white
 chair study remains separate from the live model. Retain the furnished scene
 and its camera controls. Pause new furniture, model refinement, exterior
-expansion and character production. Preserve the visual acceptance work for a
-later owner decision. Scene completion and an available desk are no longer
+expansion and character production. The owner accepted the current wall and
+furnished scene on 2026-12-14. Scene completion and an available desk are no longer
 prerequisites for connecting or controlling work.
 
 ### Local delivery checkpoint
@@ -31,8 +31,9 @@ proof demonstrated rejection of a mismatched turn and independent readback
 of one interruption while the sibling remained active. The keyboard test
 reproduced three failures and an active retry, verified one dispatch and
 reloaded the receipt. See the [manual test](../../../../../apps/asyra-office/README.md#local-work-queue)
-and [limits](../implementation.md#local-codex-delivery). Owner acceptance
-is pending. The wider plan remains open.
+and [limits](../implementation.md#local-codex-delivery). On 2026-12-14 the owner
+accepted the delivered scene and local work queue under the
+[Office Inspector scope](../flow-inspector.md#accepted-scope). The wider plan remains open.
 
 The first source exposes matching inputs and typed errors, observable output
 changes, approval and input flags, and only the usage reported to this

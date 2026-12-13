@@ -155,6 +155,10 @@ test('Office technical evidence follows the actual app and verification inputs',
     ['wall/visual', 'scene/visual']
   )
   assert.deepEqual(manual(flow.definition), ['product'])
+  const product = flow.definition.criteria.find((item) => item.id === 'product')
+
+  assert.match(product.title, /furnished preview/i)
+  assert.match(product.title, /local work queue/i)
 })
 
 test('Office invalidates only the affected branch and downstream checks', () => {
