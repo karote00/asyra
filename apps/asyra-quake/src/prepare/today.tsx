@@ -18,8 +18,8 @@ function Entrance() {
   )
   let action = s('Start the drill', '開始集合演練')
   let note = s(
-    'Compare your answers and pick a backup together.',
-    '先選入口，再和家人約好備用地點。'
+    'Try a sample on your own or compare answers with someone.',
+    '一個人可用範例試填，兩個人可以分開答再比對。'
   )
 
   if (m.place) {

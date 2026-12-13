@@ -101,6 +101,14 @@ export function AgreementPanel() {
           )}
         </dl>
       )}
+      {!m.checked && (
+        <p className={quiet}>
+          {s(
+            'Find both entrances in person before marking the visit. You can take a card first.',
+            '可以先帶著家庭卡去找兩處入口，走完再按「已走訪兩個地點」。'
+          )}
+        </p>
+      )}
       {obsolete(m) && (
         <p
           role="status"
@@ -150,6 +158,11 @@ export function AgreementPanel() {
         <Field
           label={s('What blocked the visit?', '遇到什麼障礙？')}
           name="barrier"
+          placeholder={s('The entrance was closed', '例：入口施工，無法通行')}
+          hint={s(
+            'Describe what stopped you. Recording it reopens both visits and recall.',
+            '寫下哪裡走不通。記錄後，需重新確認兩處並複演。'
+          )}
           required
         />
         <Action type="submit" light>

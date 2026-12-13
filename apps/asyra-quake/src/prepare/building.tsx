@@ -3,11 +3,9 @@ import { say as s, official, today } from './language'
 import {
   brief,
   sourceLabel,
-  writeDecision,
   examples,
   papers,
   stages,
-  milestones,
   requestText,
   type Dossier
 } from './dossier'
@@ -27,8 +25,10 @@ import {
   segments,
   actions,
   surface,
-  formValues
+  Guide
 } from './pieces'
+
+import { Decisions } from './decisions'
 
 function edit(fields: Partial<Dossier>) {
   change('dossier', (v) => ({ ...v, ...fields }))
@@ -42,12 +42,31 @@ function Files() {
       <SectionName icon="building">
         {s('My records', '手邊有哪些資料？')}
       </SectionName>
-      <p className={quiet}>
-        {s(
-          'Tenants can start with a question. Only record a fictional reference here.',
-          '缺少資料時，可用下方範本詢問房東或管委會。'
+      <div id="file-progress" className="space-y-2 text-sm leading-relaxed">
+        {d.files.every((stage) => !stage) ? (
+          <>
+            <p className={quiet}>
+              {s(
+                'Leave unknown items as they are. Ask the landlord or committee first.',
+                '不清楚就保留「未知」。可以先這樣問房東或管委會。'
+              )}
+            </p>
+            <blockquote className="rounded-xl bg-paper px-4 py-3 font-medium">
+              {s(
+                '“Has our building had a seismic assessment? Who can show residents the latest report?”',
+                '「請問這棟樓做過耐震評估嗎？想看最新的報告，該找誰借呢？」'
+              )}
+            </blockquote>
+          </>
+        ) : (
+          <p className={quiet}>
+            {s(
+              'Change only the file you asked about. Once you have it, note the cover and a page you want to ask about.',
+              '只更新問過的那一份。拿到文件後，先看封面，再挑一頁看不懂的內容記在私人筆記。'
+            )}
+          </p>
         )}
-      </p>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         {papers.map((label, i) => (
           <label
@@ -56,6 +75,7 @@ function Files() {
           >
             {label}
             <select
+              aria-describedby="file-progress"
               value={d.files[i]}
               onChange={(e) =>
                 edit({ files: replace(d.files, i, Number(e.target.value)) })
@@ -70,7 +90,24 @@ function Files() {
           </label>
         ))}
       </div>
-      <details className="rounded-lg bg-sea px-3 py-1">
+      <Guide
+        title={s('How do I recognize the documents?', '這四種文件怎麼分？')}
+        steps={[
+          s(
+            'Look at the cover first. Drawings show layouts. Repair records describe previous work.',
+            '先看封面。找格局或構造看「建築圖說」，想知道修過什麼看「修繕紀錄」。'
+          ),
+          s(
+            'Look for preliminary or detailed assessment in the report title. If unsure, ask the person who holds the file.',
+            '找報告全名裡的「初步評估」或「詳細評估」。分不出來就問保管人，先不用猜。'
+          ),
+          s(
+            'On the Taipei page, look for forms marked for applicants. Ask the office which applies to your building, who can apply and what to bring.',
+            '看臺北市建管處頁面時，先找標示「申請人使用」的表單。可問承辦人「我們這棟適用哪一項？誰能申請？要帶哪些文件？」'
+          )
+        ]}
+      />
+      <details className="rounded-lg bg-paper px-3 py-1">
         <summary className="font-semibold text-tide">
           {s('Request template', '索取資料範本')}
         </summary>
@@ -88,6 +125,8 @@ function Files() {
 
 function Notes() {
   const d = usePart('dossier')
+  const sample = examples[d.sample]
+  const blank = !d.reference && !d.privateExcerpt && !d.question
 
   return (
     <section className={surface + ' space-y-4'}>
@@ -100,18 +139,50 @@ function Notes() {
           '筆記不列入會議副本。共用裝置時，請留意誰能看到畫面。'
         )}
       </p>
+      {blank && (
+        <Action
+          light
+          onClick={() =>
+            edit({
+              reference: sourceLabel(d.sample),
+              privateExcerpt: sample.quote,
+              question: sample.question
+            })
+          }
+        >
+          {s(
+            'Try notes from the ' + sample.scope.toLowerCase() + ' sample',
+            '用' + sample.scope + '範例試填筆記'
+          )}
+        </Action>
+      )}
       <Field
         label={s('Document, revision and page', '文件、版本與頁次')}
+        hint={s(
+          'Find the title and version on the cover. Add the page number.',
+          '從封面找名稱和版本，再加上看到這句話的頁碼。'
+        )}
+        placeholder={s('Report v2, page 8', '例：評估報告第 2 版第 8 頁')}
         value={d.reference}
         onChange={(e) => edit({ reference: e.target.value })}
       />
       <Field
         label={s('Original wording', '原文摘記')}
+        hint={s(
+          'Copy one sentence from a practice report. Leave blank if missing.',
+          '從範例抄一句想弄懂的原文，手邊沒有就留白。'
+        )}
+        placeholder={sample.quote}
         value={d.privateExcerpt}
         onChange={(e) => edit({ privateExcerpt: e.target.value })}
       />
       <Field
         label={s('Question for the reviewer', '想請教專業人員的問題')}
+        hint={s(
+          'Ask what needs checking or who could explain it. A question alone is fine.',
+          '想知道哪裡還要確認？沒有報告也可以只填這一欄。'
+        )}
+        placeholder={sample.question}
         value={d.question}
         onChange={(e) => edit({ question: e.target.value })}
       />
@@ -177,91 +248,6 @@ function Example() {
   )
 }
 
-function Decisions() {
-  const d = usePart('dossier')
-  const index = d.decisions.findIndex((item) => !item.date)
-
-  return (
-    <section className={surface + ' space-y-4'}>
-      <SectionName icon="calendar">
-        {s('Improvement history', '改善歷程')}
-      </SectionName>
-      <p className={quiet}>
-        {s(
-          'Sample decisions only. Keep a reference for each step. Entries stay in the exercise until it is cleared.',
-          '逐項記下決議與依據，清除練習前會保留紀錄。'
-        )}
-      </p>
-      {d.decisions.map(
-        (v, i) =>
-          v.date && (
-            <details key={milestones[i]} className="rounded-xl bg-sea p-3">
-              <summary>
-                {milestones[i]} - {v.date}
-              </summary>
-              <p>
-                {v.action} - {v.owner} - {v.when}
-              </p>
-              <p>{v.evidence}</p>
-            </details>
-          )
-      )}
-      {index >= 0 && (
-        <form
-          className="space-y-3"
-          key={index}
-          onSubmit={(event) => {
-            const get = formValues(event)
-            const entry = {
-              action: get('action'),
-              owner: get('owner'),
-              when: get('when'),
-              evidence: get('evidence'),
-              date: today()
-            }
-
-            change('dossier', (v) => ({
-              ...writeDecision(v, index, entry),
-              permit: false
-            }))
-          }}
-        >
-          <h3 className="flex items-center gap-3 font-bold text-tide">
-            <span className="rounded-lg bg-sea px-2 py-1 text-sm tabular-nums">
-              {index + 1} / {milestones.length}
-            </span>
-            {milestones[index]}
-          </h3>
-          <Field
-            name="action"
-            label={s('Decision or follow-up', '決議或追蹤事項')}
-            required
-          />
-          <Field
-            name="evidence"
-            label={s('Evidence reference', '依據文件')}
-            required
-          />
-          <div className={grid}>
-            <Field
-              name="owner"
-              label={s('Responsible role', '負責角色')}
-              required
-            />
-            <Field
-              name="when"
-              label={s('Next review', '下次確認')}
-              type="date"
-              required
-            />
-          </div>
-          <Action type="submit">{s('Record milestone', '新增階段紀錄')}</Action>
-        </form>
-      )}
-    </section>
-  )
-}
-
 function Sharing() {
   const d = usePart('dossier')
   const [preview, show] = useState(false)
@@ -276,13 +262,17 @@ function Sharing() {
         <p className={quiet}>
           {s(
             'Preview for residents only. Includes sample findings and milestone dates. No private notes. Downloaded files cannot be recalled.',
-            '僅預覽範例報告與進度日期。下載後無法收回。'
+            '只含範例報告與進度日期，沒有私人筆記。預覽不會寄出，下載後無法收回。'
           )}
         </p>
         <Field
           label={s('Preview until', '預覽有效至')}
           type="date"
           min={today()}
+          hint={s(
+            'Choose the last day to preview on this device. Leave blank to skip.',
+            '選這台裝置上最後可預覽的日期。不需副本就留白。'
+          )}
           value={d.expiry}
           onChange={(e) => {
             edit({ expiry: e.target.value, permit: false })
@@ -342,11 +332,11 @@ export function Building() {
         </div>
         <div className="space-y-5 print:hidden">
           <Notes />
+        </div>
+        <div className="print:hidden">
           <Decisions />
         </div>
-        <div className="space-y-5">
-          <Sharing />
-        </div>
+        <Sharing />
       </div>
     </>
   )

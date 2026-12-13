@@ -4,7 +4,7 @@ import { sourceLabel } from './dossier'
 import { axes, createLibrary, floors, limit, type Mode } from './samples'
 import { type Probe, probe, useProbe, useSetting } from './probe'
 import { Structure } from './structure'
-import { Action, link, segments, segment, SectionName } from './pieces'
+import { Action, Guide, link, segments, segment, SectionName } from './pieces'
 import { Icon } from './icons'
 const library = createLibrary()
 const modes: [Mode, string, string][] = [
@@ -318,6 +318,27 @@ export function Assessment() {
         <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4">
           <Models />
           <Timeline />
+          <Guide
+            title={s('How do I read the two models?', '兩個模型怎麼看？')}
+            steps={[
+              s(
+                'Start with Static steps and Compare. Keep both at the same step. Drag Position slowly or play at half speed.',
+                '先選「靜力步驟」，勾選「方案比較」，先不要分開調整進度。慢慢拖曳分析進度，或用半速播放。'
+              ),
+              s(
+                'Tap a floor or move Floor. Compare the yellow floor to its dashed starting position on both models. Magnify only changes the drawing.',
+                '點一下樓板或拖曳「選取樓層」。看兩邊同一層的黃色樓板離原本的虛線多遠。倍率只放大畫面上的變形。'
+              ),
+              s(
+                'Change the axis to change the push. Rotate to look from another side. Cut hides floors above the selection.',
+                '切換受力方向，看看晃動怎麼變。旋轉可以換個角度看，剖切可以隱藏上面的樓層。'
+              ),
+              s(
+                'Use Modes to see sway or twist, Time history to follow a sample over time, or Text only to pause and read the values.',
+                '「振態」看擺動或扭轉的形狀，「歷時反應」看隨時間的變化。想停下來讀數字就勾「純文字」。'
+              )
+            ]}
+          />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

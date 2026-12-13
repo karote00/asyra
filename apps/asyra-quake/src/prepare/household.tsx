@@ -4,6 +4,7 @@ import { say as s, today } from './language'
 import { change, usePart } from './runtime'
 import { Action, Field, formValues, row, heading } from './pieces'
 import { Icon } from './icons'
+import { AnswerFields, AgreedEntrance, BackupField } from './meeting-fields'
 import { AgreementPanel } from './meeting-panel'
 
 export function Household() {
@@ -11,80 +12,6 @@ export function Household() {
     <div className="mx-auto max-w-4xl">
       <Compare />
     </div>
-  )
-}
-
-function AgreedEntrance({
-  first,
-  alternative
-}: {
-  first: Answer
-  alternative?: Answer
-}) {
-  const [choice, select] = useState(first)
-
-  return (
-    <>
-      {alternative && (
-        <fieldset>
-          <legend className="mb-2 text-sm text-faint">
-            {s(
-              'Pick an answer or edit the fields below.',
-              '選一個答案，或直接修改下方欄位。'
-            )}
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {[first, alternative].map((answer, i) => {
-              const selected =
-                choice.place === answer.place &&
-                choice.entrance === answer.entrance
-
-              return (
-                <button
-                  type="button"
-                  key={i}
-                  aria-pressed={selected}
-                  onClick={() => select(answer)}
-                  className="flex min-h-14 items-center gap-2 rounded-xl border border-edge p-3 text-left text-sm hover:border-tide aria-pressed:border-tide aria-pressed:bg-sea"
-                >
-                  <span
-                    className={
-                      'grid size-7 shrink-0 place-items-center rounded-full font-bold ' +
-                      (i ? 'bg-sun text-ink' : 'bg-tide text-white')
-                    }
-                  >
-                    {i ? 'B' : 'A'}
-                  </span>
-                  <span className="flex-1">
-                    {answer.place}
-                    <strong className="block text-base">
-                      {answer.entrance}
-                    </strong>
-                  </span>
-                  {selected && <Icon name="check" />}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-      )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field
-          label={s('Agreed place', '約定地點')}
-          name="place"
-          value={choice.place}
-          onChange={(e) => select({ ...choice, place: e.target.value })}
-          required
-        />
-        <Field
-          label={s('Agreed entrance', '約定入口')}
-          name="entrance"
-          value={choice.entrance}
-          onChange={(e) => select({ ...choice, entrance: e.target.value })}
-          required
-        />
-      </div>
-    </>
   )
 }
 
@@ -158,14 +85,26 @@ function Compare() {
                   </strong>
                   <span className="block text-sm text-faint">
                     {s(
-                      'Pick a specific entrance and a backup place.',
-                      '選一個明確的入口和備用地點。'
+                      'Try an editable example or choose your own place.',
+                      '可以用範例試填，確認前都能改。'
                     )}
                   </span>
                 </span>
                 <Icon name="right" />
               </button>
             </div>
+            {!m.place && (
+              <a
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-tide hover:underline"
+                href="#card"
+              >
+                <Icon name="card" size={18} />
+                {s(
+                  'Undecided? Take a blank card',
+                  '還沒想好？先拿一張空白家庭卡'
+                )}
+              </a>
+            )}
             {m.place && (
               <Action
                 light
@@ -235,18 +174,7 @@ function Compare() {
             ? s('Second answer', '第二位的答案')
             : s('Where would you meet?', '你會在哪裡碰面？')}
         </h1>
-        <Field
-          name="place"
-          label={s('Place', '集合地點')}
-          placeholder={s('Example park', '例：晴川公園')}
-          required
-        />
-        <Field
-          name="entrance"
-          label={s('Entrance or landmark', '入口或地標')}
-          placeholder={s('By the library', '例：圖書館旁的門')}
-          required
-        />
+        <AnswerFields solo={phase === 'solo'} />
         {issue && (
           <p role="alert" className="text-sm text-red-800">
             {issue}
@@ -312,27 +240,32 @@ function Compare() {
         first={a}
         alternative={result === 'same' ? undefined : b}
       />
-      <Field
-        label={s('Backup place', '備用地點')}
-        name="backup"
-        defaultValue={m.backup}
-        required
-      />
+      <BackupField initial={m.backup} suggest={result === 'solo' && !m.place} />
       <Field
         label={s('Contact method (optional)', '備用聯絡方式（選填）')}
         name="contact"
+        placeholder={s(
+          'Ask a relative to relay a message',
+          '請外縣市親友代為轉告'
+        )}
+        hint={s(
+          'Agree on a method. Leave out phone numbers.',
+          '只寫聯絡方法，不填電話。還沒約好可留白。'
+        )}
         defaultValue={m.contact}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 min-[390px]:grid-cols-2">
         <Field
           label={s('Who checks', '負責確認')}
           name="owner"
+          hint={s('Who will check both places?', '誰負責去看這兩個地方？')}
           defaultValue={m.owner || s('Me', '自己')}
           required
         />
         <Field
           label={s('Review date', '複查日期')}
           name="due"
+          hint={s('Choose a day to visit both.', '選一天走訪兩處入口。')}
           type="date"
           defaultValue={m.due || today()}
           required

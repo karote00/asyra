@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { say as s, today, official } from './language'
+import { Icon } from './icons'
 import { replace } from './checks'
 import { usePart, change } from './runtime'
 import {
   vote,
   group,
+  threshold,
   report,
   topics,
   invitation,
@@ -27,6 +29,13 @@ function edit(patch: Partial<Program>) {
   change('program', (v) => ({ ...v, ...patch }))
 }
 
+const ideas = [
+  s('Can everyone name the same entrance?', '大家說的是同一個入口嗎？'),
+  s('Which entrance can we reach without stairs?', '哪個入口不用走樓梯？'),
+  s('Which item would we like to learn about?', '哪一項設備最想找人教？'),
+  s('What would we ask a reviewer?', '最想請專業人員解釋報告裡的哪一段？')
+]
+
 function Topic({
   id,
   select
@@ -34,17 +43,31 @@ function Topic({
   id: number
   select: (value: number) => void
 }) {
+  const hint = useId()
+
   return (
-    <label className="block text-sm font-semibold">
-      {s('Topic', '主題')}
-      <select value={id} onChange={(e) => select(Number(e.target.value))}>
-        {topics.map((title, i) => (
-          <option value={i} key={title}>
-            {title}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="min-w-0">
+      <label className="block text-sm font-semibold">
+        {s('Topic', '主題')}
+        <select
+          aria-describedby={hint}
+          value={id}
+          onChange={(e) => select(Number(e.target.value))}
+        >
+          {topics.map((title, i) => (
+            <option value={i} key={title}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p
+        className="mt-1.5 text-[0.8125rem] leading-relaxed text-faint"
+        id={hint}
+      >
+        {ideas[id]}
+      </p>
+    </div>
   )
 }
 
@@ -60,15 +83,17 @@ function Register() {
       <SectionName icon="file">
         {s('Training request', '新增課程需求')}
       </SectionName>
-      <p className={quiet}>
+      <p id="slip-help" className={quiet}>
         {s(
-          'Use one sample slip per household. The facilitator can view slips locally. Withdrawal removes the selected response immediately.',
-          '每戶一張模擬票，勿填個資。主持人可在本機檢視，撤回後立即移除。'
+          'Use one unused slip per household. Choose a topic, then decide whether to count it. The host can see individual slips here. Select a counted slip to withdraw.',
+          '每戶選一張未使用的票，選好想學的主題再決定是否同意統計。主持人可在本機看單票，選「已登記」的票可撤回。'
         )}
       </p>
       <label className="block text-sm font-semibold">
         {s('Sample slip', '模擬票號')}
         <select
+          id="request-slip"
+          aria-describedby="slip-help"
           value={slot}
           onChange={(e) => {
             choose(Number(e.target.value))
@@ -136,8 +161,12 @@ function Summary() {
       <SectionName icon="people">{s('Course needs', '需求統計')}</SectionName>
       <p className={quiet}>
         {s(
-          'Five or more responses per topic. No household details, totals or breakdowns in exports.',
-          '每個主題滿 5 票才會顯示與匯出，不含家庭資料。'
+          'After ' +
+            threshold +
+            ' votes on a topic, its count appears and the host can respond. Only topic counts are exported.',
+          '同一主題滿 ' +
+            threshold +
+            ' 票才顯示票數，主持人就能填回覆。匯出只含達標的主題和票數。'
         )}
       </p>
       {topics.map((topic, i) => {
@@ -185,12 +214,24 @@ function Summary() {
                 )}
                 <Field
                   label={s('Facilitator response', '主持人回覆')}
+                  hint={s(
+                    'Write the next action without names.',
+                    '寫下一步要做的事，不填姓名。'
+                  )}
+                  placeholder={s(
+                    'Ask about an evening class',
+                    '例：本週詢問夜間班名額'
+                  )}
                   name="what"
                   defaultValue={response.what}
                   required
                 />
                 <Field
                   type="date"
+                  hint={s(
+                    'When can you give an update?',
+                    '哪一天再向住戶回報進度？'
+                  )}
                   name="when"
                   label={s('Follow up on', '追蹤日期')}
                   defaultValue={response.when}
@@ -229,11 +270,37 @@ export function Community() {
             <SectionName icon="calendar">
               {s('Host a practice session', '辦一場練習')}
             </SectionName>
-            <div className="grid items-end gap-3 sm:grid-cols-2">
+            <p className={quiet}>
+              {s(
+                'Hosting? Choose one question and download a draft. You send it yourself.',
+                '主辦人先選一個想和大家解決的問題。下載草稿後自行邀請，不會自動寄出。'
+              )}
+            </p>
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-1 text-sm font-semibold text-tide hover:underline"
+              onClick={() => {
+                const slip = document.getElementById('request-slip')
+
+                slip?.focus({ preventScroll: true })
+                slip?.scrollIntoView({ block: 'center' })
+              }}
+            >
+              {s(
+                'Just want a class? Go to the request slip',
+                '我是住戶，直接選想學的課'
+              )}
+              <Icon name="right" size={16} />
+            </button>
+            <div className="grid items-start gap-3 sm:grid-cols-2">
               <Topic id={p.topic} select={(topic) => edit({ topic })} />
               <Field
                 label={s('Proposed date', '預定日期')}
                 type="date"
+                hint={s(
+                  'This date goes on the invitation. Leave blank if undecided.',
+                  '會印在邀請草稿上，還沒決定可留白。'
+                )}
                 value={p.session}
                 onChange={(e) => edit({ session: e.target.value })}
               />

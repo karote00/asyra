@@ -62,8 +62,8 @@ export function Card() {
           <>
             <p>
               {s(
-                'Fill this in together on paper, or start the drill to complete it here.',
-                '印出來和家人一起手寫，或先完成集合演練，自動帶入約定。'
+                'On paper, agree on one gate first. Then choose a different place as a backup. The drill can fill this card for you.',
+                '印出來，先一起寫下同一個入口，再約好另一處備用地點。也可以用集合演練帶入答案。'
               )}
             </p>
             <a
@@ -83,18 +83,27 @@ export function Card() {
             {s('Replace previous copies', '紀錄已更新，請更換舊卡。')}
           </p>
         )}
+        {m.place && (
+          <p className={quiet}>
+            {s(
+              'Check the gate and backup. Keep a printed or downloaded copy before marking it as kept.',
+              '先核對入口和備用地點。下載或列印留存後再按「已留存此版本」。'
+            )}
+          </p>
+        )}
         <label className="flex items-center gap-2 border-t border-edge pt-4">
           <input
             type="checkbox"
+            aria-describedby="contact-help"
             checked={details}
             onChange={(e) => include(e.target.checked)}
           />
           {s('Include contact method', '附上備用聯絡方式')}
         </label>
-        <p className={quiet}>
+        <p id="contact-help" className={quiet}>
           {s(
-            'Use the copy offline. Downloads cannot be recalled.',
-            '離線時也能查看。下載後無法遠端收回，請妥善保管。'
+            'Tick to include a contact row in the preview, download and print. Copies cannot be recalled.',
+            '勾選後，預覽、下載和列印都會多一欄聯絡方式。副本無法收回。'
           )}
         </p>
         <div className="grid gap-2">

@@ -5,6 +5,7 @@ import { commands, usePart, change } from './runtime'
 import {
   Action,
   Field,
+  Guide,
   SectionName,
   Ref,
   row,
@@ -15,14 +16,8 @@ import {
 } from './pieces'
 import { Icon } from './icons'
 import { Streets } from './streets'
-const sites = [
-  s('Meeting park', '集合公園'),
-  s('Backup', '備用地點'),
-  s('Shelter', '收容處所'),
-  s('AED', 'AED'),
-  s('Clinic', '診所'),
-  s('Water', '供水站')
-]
+import { sites } from './visit-places'
+
 const positions = [
   [25, 18],
   [78, 66],
@@ -53,13 +48,13 @@ function Places() {
         </SectionName>
         <p className={quiet + ' mt-1'}>
           {s(
-            'Schematic only. Positions are fictional.',
-            '示意圖上的位置與方向皆為虛構。'
+            'Tap one place to start. This map is fictional.',
+            '先點一個地點記錄。圖上位置和方向都是虛構的。'
           )}
         </p>
         <div className="relative mt-4 h-64 overflow-hidden rounded-xl bg-[#e8eadf] sm:h-auto sm:aspect-[1.65]">
           <Streets />
-          {sites.map((site, i) => (
+          {sites.map(({ label: site }, i) => (
             <button
               key={site}
               ref={(node) => {
@@ -89,17 +84,41 @@ function Places() {
           </h2>
           <p>
             {s(
-              'Check district notices. This workbook has no live feed.',
-              '集合點不等於收容處所。是否開設請查政府公告。'
+              'A listing does not confirm opening. Check the latest local notice.',
+              '列在名冊上不代表已開設，請查當地政府最新公告。'
             )}
           </p>
           <div className={row}>
             <Ref href={official.list}>
               {s('Taipei directory', '臺北市名冊')}
             </Ref>
-            <Ref href={official.status}>{s('Activation data', '開設資料')}</Ref>
+            <Ref href={official.status}>
+              {s('Opening data (XML)', '開設資料（XML）')}
+            </Ref>
           </div>
         </aside>
+        <div className="mt-3">
+          <Guide
+            title={s(
+              'How can I find a nearby shelter?',
+              '去哪裡查附近的收容處所？'
+            )}
+            steps={[
+              s(
+                'Start with your local directory. In Taipei, open the directory link above and look for the ODS spreadsheet near the bottom.',
+                '先找所在縣市的名冊。以臺北市為例，點上方「臺北市名冊」，在頁面下方找到 ODS 試算表。'
+              ),
+              s(
+                'Search the sheet for your district or a familiar school. If the file will not open, ask your district office for the nearest listed sites.',
+                '在表格搜尋行政區或熟悉的校名。檔案打不開，可以問區公所「我們這一帶有哪些列冊的收容處所？」'
+              ),
+              s(
+                'Tap Shelter here. Use a practice name and note which entrance to check. Leave the date blank until you visit.',
+                '回來點圖上的「收容處所」。先用化名記一處，寫下想確認的入口，走訪後再補日期。'
+              )
+            ]}
+          />
+        </div>
       </section>
       <VisitNotes
         index={index}
@@ -128,6 +147,7 @@ function VisitNotes({
   const { places } = usePart('checks')
   const m = usePart('meeting')
   const place = places[index]
+  const site = sites[index]
   const fallback = [m.place, m.backup][index] || ''
   const [drafts, setDrafts] = useState<Partial<Record<number, Draft>>>({})
   const current = drafts[index]
@@ -152,7 +172,7 @@ function VisitNotes({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
         <div id="visit-label" aria-live="polite">
           <SectionName icon="pin">
-            {sites[index]} - {s('Visit notes', '走訪紀錄')}
+            {site.label} - {s('Visit notes', '走訪紀錄')}
           </SectionName>
         </div>
         <button
@@ -188,7 +208,8 @@ function VisitNotes({
       >
         <Field
           name="name"
-          placeholder={s('Use a fictional name', '填寫虛構地名')}
+          placeholder={site.sample}
+          hint={site.hint}
           label={s('Place name', '地點名稱')}
           value={draft?.name ?? (place.name || fallback)}
           onChange={(e) => edit('name', e.target.value)}
@@ -196,14 +217,22 @@ function VisitNotes({
         />
         <Field
           name="entry"
-          placeholder={s('Landmark or ramp', '地標或斜坡位置')}
+          placeholder={site.entry}
+          hint={s(
+            'Which door? What do you see beside it? Note any steps.',
+            '寫下哪個門、旁邊有什麼、有沒有階梯。'
+          )}
           label={s('Entrance / access', '入口與通行條件')}
           value={draft?.entry ?? place.entry}
           onChange={(e) => edit('entry', e.target.value)}
         />
         <Field
           name="conditions"
-          placeholder={s('Conditions to check', '還需查證的事項')}
+          placeholder={site.question}
+          hint={s(
+            'If unsure, write a question for your next visit.',
+            '不確定就寫成問題，下次走訪再確認。'
+          )}
           label={s('Hours, slopes, restrictions', '時段、坡度或限制')}
           value={draft?.conditions ?? place.conditions}
           onChange={(e) => edit('conditions', e.target.value)}
@@ -211,6 +240,10 @@ function VisitNotes({
         <Field
           type="date"
           name="visited"
+          hint={s(
+            'Use the day you went in person. Leave blank until then.',
+            '還沒親自走過就留白，只存地名也可以。'
+          )}
           label={s('Last visit', '上次走訪')}
           max={today()}
           value={visited ?? place.visited}
@@ -238,7 +271,7 @@ function VisitNotes({
       <details className="mt-4">
         <summary>{s('All places', '所有地點清單')}</summary>
         <ul>
-          {sites.map((name, i) => (
+          {sites.map(({ label: name }, i) => (
             <li key={name}>
               <button
                 className="py-2 text-left underline"
@@ -272,7 +305,7 @@ export function Neighborhood() {
           <p className={quiet}>
             {s(
               'Enter crossings separated by commas. Compare them during a walk.',
-              '用逗號分隔橋名或路口，看看兩條路線在哪裡重疊。'
+              '一條路寫一列，用逗號分開。相同路口要用同一個名字。'
             )}
           </p>
           {['a', 'b'].map((id, i) => (
@@ -282,6 +315,22 @@ export function Neighborhood() {
                 i
                   ? s('Backup crossings', '備用路線經過')
                   : s('Primary crossings', '主要路線經過')
+              }
+              placeholder={
+                i
+                  ? s('Market, River Bridge', '市場、晴川橋')
+                  : s('Park crossing, River Bridge', '公園路口、晴川橋')
+              }
+              hint={
+                i
+                  ? s(
+                      'Try another route. Does it still cross that bridge?',
+                      '換一條路走，還會經過同一座橋嗎？'
+                    )
+                  : s(
+                      'List the bridges and junctions on your usual walk.',
+                      '照平常走的順序寫出橋名和路口。'
+                    )
               }
               value={c.paths[i]}
               onChange={(e) => {
@@ -313,6 +362,7 @@ export function Neighborhood() {
           <label className="flex items-center gap-3">
             <input
               type="checkbox"
+              aria-describedby="access-effect"
               checked={m.stepFree}
               onChange={(event) => {
                 const value = event.target.checked
@@ -322,16 +372,22 @@ export function Neighborhood() {
             />
             {s('Step-free access needed', '需要無階梯通行')}
           </label>
-          {m.stepFree && !c.assistance && (
-            <p>
-              {s(
-                'Review entrances and assistance with the person involved.',
-                '與當事人確認入口及協助安排。'
-              )}
-            </p>
-          )}
+          <p id="access-effect" className={quiet}>
+            {s(
+              'Ask the person first. Changing this clears visit dates and assistance for another check.',
+              '先問當事人是否需要。變更勾選會清除走訪日期和協助安排，方便重新確認。'
+            )}
+          </p>
           <Field
             label={s('Assistance arrangement', '協助安排')}
+            placeholder={s(
+              'A relative will check the side entrance',
+              '例：家人陪同確認側門斜坡'
+            )}
+            hint={s(
+              'Who will help and how? Leave out names and diagnoses.',
+              '寫誰能幫忙、要做什麼。不填姓名或病名。'
+            )}
             value={c.assistance}
             onChange={(e) => {
               const assistance = e.target.value

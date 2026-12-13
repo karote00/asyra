@@ -187,27 +187,20 @@ function App() {
         tabIndex={-1}
         className={
           width +
-          ' pb-10 focus:outline-none print:p-0' +
+          ' pt-4 pb-10 sm:pt-6 focus:outline-none print:p-0' +
           (id === 'card' || id === 'building' ? '' : ' print:hidden')
         }
       >
-        <div className="flex items-center justify-between gap-2 py-2.5 text-xs leading-snug text-faint sm:py-3 sm:text-[0.8125rem] print:hidden">
-          <span className="flex items-center gap-2">
-            <Icon name="alert" size={16} />
-            {s(
-              'Fictional data only. No live alerts or navigation.',
-              '請用虛構資料，無即時警報或導航。'
-            )}
-          </span>
+        <Page key={id + generation} />
+        <div className="mt-5 flex justify-end text-sm print:hidden">
           <a
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold text-tide hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold text-tide hover:underline"
             href={simulator}
           >
             <Icon name="map" size={16} />
             {s('District exercise', '街區模擬')}
           </a>
         </div>
-        <Page key={id + generation} />
       </main>
     </>
   )

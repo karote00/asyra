@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { ReactNode, FormEvent, ComponentProps } from 'react'
 import { Icon, type Glyph } from './icons'
 import { say as s } from './language'
@@ -35,13 +36,50 @@ export function Action({
 
 export function Field({
   label,
+  hint,
   ...props
-}: ComponentProps<'input'> & { label: string }) {
+}: ComponentProps<'input'> & { label: string; hint: string }) {
+  const id = useId()
+  const help = id + '-help'
+
   return (
-    <label className="block min-w-0 text-sm font-semibold">
-      {label}
-      <input maxLength={90} autoComplete="off" {...props} />
-    </label>
+    <div className="min-w-0">
+      <label htmlFor={id} className="block text-sm font-semibold">
+        {label}
+      </label>
+      <input
+        maxLength={90}
+        autoComplete="off"
+        {...props}
+        id={id}
+        aria-describedby={help}
+      />
+      <p
+        id={help}
+        className="mt-1.5 text-[0.8125rem] leading-relaxed text-faint print:hidden"
+      >
+        {hint}
+      </p>
+    </div>
+  )
+}
+
+export function Guide({ title, steps }: { title: string; steps: string[] }) {
+  return (
+    <details className="group rounded-xl bg-sea px-3.5 print:hidden">
+      <summary className="flex min-h-11 list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
+        <Icon name="book" size={17} />
+        <span className="flex-1">{title}</span>
+        <span className="group-open:rotate-90">
+          <Icon name="right" size={16} />
+        </span>
+      </summary>
+      <ol className="list-decimal space-y-2 pb-3.5 pl-6 text-sm leading-relaxed marker:font-semibold marker:text-tide">
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </details>
   )
 }
 

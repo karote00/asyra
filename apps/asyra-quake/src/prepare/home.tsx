@@ -29,6 +29,41 @@ const marks = [
   ['practice', s('Supervised practice', '已參加實作課')]
 ] as const
 
+function nextPractice(item: Checks['kit'][number], name: string) {
+  if (!item.found) {
+    return s(
+      'Find the ' + name + ' first. Tick only what you have done.',
+      '先找出 ' + name + ' 的位置。做過哪一項，再勾哪一項。'
+    )
+  }
+
+  if (!item.access) {
+    return s(
+      'Check whether you can reach it when you need it.',
+      '確認需要的時候能不能拿到，例如晚上大門會不會鎖。'
+    )
+  }
+
+  if (!item.lesson) {
+    return s(
+      'Find a lesson for this item. Mark it after reading.',
+      '找一份這項設備的教材，讀完再勾選。'
+    )
+  }
+
+  if (!item.practice) {
+    return s(
+      'Check the class content. Mark only after attending.',
+      '先詢問課程內容，參加過實作課再勾選。'
+    )
+  }
+
+  return s(
+    'Use your certificate for the next two fields.',
+    '有課程證明，再照著證明填下面兩欄。'
+  )
+}
+
 function Training() {
   const [index, pick] = useState(0)
   const item = usePart('checks').kit[index]
@@ -56,6 +91,12 @@ function Training() {
           </button>
         ))}
       </div>
+      <p
+        role="status"
+        className="rounded-xl bg-sea px-3.5 py-3 text-sm leading-relaxed text-tide"
+      >
+        {nextPractice(item, items[index])}
+      </p>
       <div className="divide-y divide-edge">
         {marks.map(([key, text]) => (
           <label
@@ -72,15 +113,21 @@ function Training() {
           </label>
         ))}
       </div>
-      <div className="grid items-end gap-3 sm:grid-cols-2">
+      <div className="grid items-start gap-3 sm:grid-cols-2">
         <Field
           label={s('Training provider (optional)', '訓練單位（選填）')}
+          hint={s(
+            'Use the organizer on your certificate.',
+            '看證明上的主辦單位。'
+          )}
+          placeholder={s('Community center', '例：社區活動中心')}
           value={item.issuer}
           onChange={(e) => edit({ issuer: e.target.value })}
         />
         <Field
           label={s('Credential expiry (optional)', '證明有效期限（選填）')}
           type="date"
+          hint={s('No expiry listed? Leave blank.', '沒寫到期日就留白。')}
           value={item.expiry}
           onChange={(e) => edit({ expiry: e.target.value })}
         />
@@ -92,7 +139,7 @@ function Training() {
       </p>
       <div className={row}>
         <Ref href={official.family}>
-          {s('Official resources', '消防署教材')}
+          {s('NFA disaster resources', '消防署全民防災 e 點通')}
         </Ref>
         <Ref href={official.class}>{s('Book an exercise', '預約防災體驗')}</Ref>
       </div>
@@ -128,6 +175,10 @@ export function Home() {
                 s('Example: a rack by the doorway', '例如門口有置物架')
               ][part]
             }
+            hint={s(
+              'Start with one item. Where is it in relation to the door or bed?',
+              '先找一件家具，寫下它和門或床的相對位置。'
+            )}
             value={room.layout}
             onChange={(e) =>
               update({
@@ -138,7 +189,7 @@ export function Home() {
           <p className={quiet}>
             {s(
               'Check fastening and clearance in person. The list cannot establish how furniture will move.',
-              '實地確認固定狀況與通道。改動擺設後請再檢查。'
+              '對照消防局的居家預防說明，看家具是否固定、通道是否通暢。改動後再檢查。'
             )}
           </p>
           <div className={row + ' justify-between'}>
@@ -166,22 +217,33 @@ export function Home() {
           </SectionName>
           <Field
             label={s('Pickup plan', '平時由誰接送？')}
+            hint={s(
+              'Use a role and a meeting spot. Skip if this does not apply.',
+              '寫稱呼和碰面地點。沒有接送需求可跳過。'
+            )}
+            placeholder={s('A parent at the school gate', '例：爸爸在校門口接')}
             value={c.pickup}
             onChange={(e) => update({ pickup: e.target.value })}
           />
           <Field
             label={s('Authorized backup', '備用接送人')}
+            hint={s(
+              'Name another adult cleared for pickup. Leave blank until confirmed.',
+              '填另一位已獲同意的接送人，尚未確認先留白。'
+            )}
+            placeholder={s('An aunt', '例：阿姨')}
             value={c.backupPerson}
             onChange={(e) => update({ backupPerson: e.target.value })}
           />
-          {(!c.backupPerson || c.backupPerson.trim() === c.pickup.trim()) && (
-            <p>
-              {s(
-                'Check current procedures with the school and confirm a different backup.',
-                '請向學校確認現行程序及不同的備用接送人。'
-              )}
-            </p>
-          )}
+          {c.pickup.trim() &&
+            (!c.backupPerson || c.backupPerson.trim() === c.pickup.trim()) && (
+              <p>
+                {s(
+                  'Ask the school how to authorize a different person for pickup.',
+                  '可以問學校「臨時換人接送，要先登記什麼？」'
+                )}
+              </p>
+            )}
         </section>
 
         <section className={surface + ' space-y-4'}>
@@ -202,11 +264,23 @@ export function Home() {
               '在「今天」提醒我（選填）'
             )}
             type="date"
+            hint={s(
+              'Pick a day for one activity. Look on Today for the reminder.',
+              '選一天做其中一項。當天打開「今天」就會看到提醒。'
+            )}
             value={c.next}
             onChange={(e) => update({ next: e.target.value })}
           />
           <Field
             label={s('Barrier or help needed', '延後原因或需要的協助')}
+            hint={s(
+              'What would help you try again? Leave blank if none.',
+              '有什麼協助就能繼續？不需要可留白。'
+            )}
+            placeholder={s(
+              'Need someone to join the walk',
+              '例：等家人有空一起走訪'
+            )}
             value={c.defer}
             onChange={(e) => update({ defer: e.target.value })}
           />
