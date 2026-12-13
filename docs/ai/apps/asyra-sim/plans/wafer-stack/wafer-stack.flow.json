@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 1,
+  "projectId": "asyra",
+  "flowId": "sim-wafer-stack",
+  "revision": 15,
+  "definition": {
+    "title": "Two-mask process window",
+    "purpose": "Locate stable settings for aligned openings through a synthetic multilayer wafer.",
+    "nodes": [
+      {
+        "id": "layers",
+        "title": "Stack transfer",
+        "objective": "Validate two masks and films, then conserve height and etch time across alignment, oxide removal and selective clearing.",
+        "owner": "Sim Stack transfer",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "case-1",
+            "title": "transfers a patterned oxide into two selective films without losing the first relief",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/stack-layers.test.ts\",\"title\":\"transfers a patterned oxide into two selective films without losing the first relief\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-2",
+            "title": "rejects invalid stack geometry and restores the substrate after alignment edits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/stack-layers.test.ts\",\"title\":\"rejects invalid stack geometry and restores the substrate after alignment edits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/wafer-stack.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/stack/material.ts",
+          "apps/asyra-sim/src/analysis/stack/design.ts",
+          "apps/asyra-sim/src/analysis/pattern/study.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Stack transfer",
+            "instructions": "Run the selected cases in the Sim workspace and publish current results.",
+            "criterionIds": [
+              "case-1",
+              "case-2"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/stack/material.ts",
+              "apps/asyra-sim/src/analysis/stack/design.ts",
+              "apps/asyra-sim/src/analysis/pattern/study.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "window",
+        "title": "Wafer process window",
+        "objective": "Consume retained distances once per optical condition. Score every complete die and probe under discrete uncertainty and round-trip worker trials.",
+        "owner": "Sim Wafer process window",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-wafer-stack",
+            "nodeId": "layers"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "case-1",
+            "title": "matches independent site and corner counts and ranks complete windows only",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/stack-window.test.ts\",\"title\":\"matches independent site and corner counts and ranks complete windows only\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-2",
+            "title": "shares optical fields across etch choices and rejects malformed retained evidence",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/stack-window.test.ts\",\"title\":\"shares optical fields across etch choices and rejects malformed retained evidence\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-3",
+            "title": "matches independent exhaustive widths and rankings with rate uncertainty",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"matches independent exhaustive widths and rankings with rate uncertainty\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-4",
+            "title": "owns each intermediate once and retains completed trials on cancellation",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"owns each intermediate once and retains completed trials on cancellation\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/wafer-stack.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/stack/window.ts",
+          "apps/asyra-sim/src/analysis/pattern/search.ts",
+          "apps/asyra-sim/src/analysis/pattern/material.ts",
+          "apps/asyra-sim/src/analysis/pattern/validation.ts",
+          "apps/asyra-sim/src/analysis/pattern/reuse.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Wafer process window",
+            "instructions": "Run the selected cases in the Sim workspace and publish current results.",
+            "criterionIds": [
+              "case-1",
+              "case-2",
+              "case-3",
+              "case-4"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/stack/window.ts",
+              "apps/asyra-sim/src/analysis/pattern/search.ts",
+              "apps/asyra-sim/src/analysis/pattern/material.ts",
+              "apps/asyra-sim/src/analysis/pattern/validation.ts",
+              "apps/asyra-sim/src/analysis/pattern/reuse.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "projection",
+        "title": "Spatial projection",
+        "objective": "Sample retained states on one clock into Preset meshes, including both resist strips, the section and the original silicon floor.",
+        "owner": "Sim Spatial projection",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-wafer-stack",
+            "nodeId": "window"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "case-1",
+            "title": "keeps material boundaries continuous through both masks and the final strip",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/stack-projection.test.ts\",\"title\":\"keeps material boundaries continuous through both masks and the final strip\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-2",
+            "title": "preserves the mask, development front and oxide at every stage boundary",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"preserves the mask, development front and oxide at every stage boundary\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-3",
+            "title": "ends both illumination envelopes at the visible mask boundary for every section",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"ends both illumination envelopes at the visible mask boundary for every section\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-4",
+            "title": "replays contact geometry and validates study ownership through history and project admission",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"replays contact geometry and validates study ownership through history and project admission\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/wafer-stack.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/render-app/pattern-frame.ts",
+          "apps/asyra-sim/src/analysis/stack/sample.ts",
+          "apps/asyra-sim/src/render-app/stack-frame.ts",
+          "apps/asyra-sim/src/render-app/pattern-geometry.ts",
+          "apps/asyra-sim/src/analysis/pattern/sample.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Spatial projection",
+            "instructions": "Run the selected cases in the Sim workspace and publish current results.",
+            "criterionIds": [
+              "case-1",
+              "case-2",
+              "case-3",
+              "case-4"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/render-app/pattern-frame.ts",
+              "apps/asyra-sim/src/analysis/stack/sample.ts",
+              "apps/asyra-sim/src/render-app/stack-frame.ts",
+              "apps/asyra-sim/src/render-app/pattern-geometry.ts",
+              "apps/asyra-sim/src/analysis/pattern/sample.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "journey",
+        "title": "Workstation journey",
+        "objective": "Use Core history, the mask editor, the Worker and spatial navigation to compare conditions, inspect sites and reopen the same study on desktop and mobile.",
+        "owner": "Sim Workstation journey",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-wafer-stack",
+            "nodeId": "projection"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "case-1",
+            "title": "runs and recovers the two-mask window and compares die sections",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-stack.spec.ts\",\"title\":\"runs and recovers the two-mask window and compares die sections\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-2",
+            "title": "edits both masks and keeps playback controls reachable on a phone",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-stack.spec.ts\",\"title\":\"edits both masks and keeps playback controls reachable on a phone\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-3",
+            "title": "draws a mask, changes equipment, searches and reopens retained comparisons",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"draws a mask, changes equipment, searches and reopens retained comparisons\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-4",
+            "title": "edits and replays a split process, optimizes and restores the same flow",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-editor.spec.ts\",\"title\":\"edits and replays a split process, optimizes and restores the same flow\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-5",
+            "title": "uses a retained single-mask recipe after switching to two masks",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-stack.spec.ts\",\"title\":\"uses a retained single-mask recipe after switching to two masks\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-6",
+            "title": "keeps stage, playback and next actions stable on compact and wide screens",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"keeps stage, playback and next actions stable on compact and wide screens\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-7",
+            "title": "plays the entire contact sequence on one spatial surface",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-stack.spec.ts\",\"title\":\"plays the entire contact sequence on one spatial surface\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-8",
+            "title": "maps positive wafer Y upward without flipping the die pattern",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-calibration.spec.ts\",\"title\":\"maps positive wafer Y upward without flipping the die pattern\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "case-9",
+            "title": "keeps held-out evidence with the applied field through edits and recovery",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-calibration.spec.ts\",\"title\":\"keeps held-out evidence with the applied field through edits and recovery\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/wafer-stack.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/ui/pattern",
+          "apps/asyra-sim/src/common-apis/pattern.ts",
+          "apps/asyra-sim/src/init/pattern-view.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Workstation journey",
+            "instructions": "Run the selected cases in the Sim workspace and publish current results.",
+            "criterionIds": [
+              "case-1",
+              "case-2",
+              "case-3",
+              "case-4",
+              "case-5",
+              "case-6",
+              "case-7",
+              "case-8",
+              "case-9"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/common-apis/pattern.ts",
+              "apps/asyra-sim/src/init/pattern-view.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "layers",
+        "criterionId": "case-1",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c14b801bfcc38a267a8065cb148a33bab3c38d881655a764ee7c97d6d1c83b0f",
+        "actor": "vitest",
+        "executionId": "65375a94-3dbc-4d62-8b6b-a8ea14eb5ab7",
+        "caseId": "ee22ed9745c53105be19bceab34e13b482a69307a4a2b296b98b945328e9193e",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:50.363Z"
+      },
+      {
+        "nodeId": "layers",
+        "criterionId": "case-2",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c14b801bfcc38a267a8065cb148a33bab3c38d881655a764ee7c97d6d1c83b0f",
+        "actor": "vitest",
+        "executionId": "65375a94-3dbc-4d62-8b6b-a8ea14eb5ab7",
+        "caseId": "23877f011f5dcc2715582791f245c14131e81ef9976ab7207c506869fde2fcb3",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:50.364Z"
+      },
+      {
+        "nodeId": "window",
+        "criterionId": "case-1",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7e9848bd99a21098aa7718150ed61172fce2310970b67962702940a66e780df1",
+        "actor": "vitest",
+        "executionId": "938a42a4-d849-48cc-b235-a5a9eaa02291",
+        "caseId": "c7bc27b2807e89699e302353ce24818304612cfb2df7c2df2f6bd81628bd9bd3",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:51.721Z"
+      },
+      {
+        "nodeId": "window",
+        "criterionId": "case-2",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7e9848bd99a21098aa7718150ed61172fce2310970b67962702940a66e780df1",
+        "actor": "vitest",
+        "executionId": "938a42a4-d849-48cc-b235-a5a9eaa02291",
+        "caseId": "c678ff2cc89894a69c7ee95e45b38ca9619f88106591a2bcbd81f24492d5977a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:51.721Z"
+      },
+      {
+        "nodeId": "window",
+        "criterionId": "case-3",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7e9848bd99a21098aa7718150ed61172fce2310970b67962702940a66e780df1",
+        "actor": "vitest",
+        "executionId": "938a42a4-d849-48cc-b235-a5a9eaa02291",
+        "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:51.721Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "case-1",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02da50bb51c24e02a709b19439a11f2bae9770f415553203d7d4569e97a87648",
+        "actor": "vitest",
+        "executionId": "cdc7523a-f2df-4ec2-be2b-bc84afcacec6",
+        "caseId": "8b1236ffafd1042059ee83c886d389434a3ce2069f7f0a2cbebd1bcf4b18b056",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:54.478Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "case-2",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02da50bb51c24e02a709b19439a11f2bae9770f415553203d7d4569e97a87648",
+        "actor": "vitest",
+        "executionId": "cdc7523a-f2df-4ec2-be2b-bc84afcacec6",
+        "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:54.479Z"
+      },
+      {
+        "nodeId": "window",
+        "criterionId": "case-4",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7e9848bd99a21098aa7718150ed61172fce2310970b67962702940a66e780df1",
+        "actor": "vitest",
+        "executionId": "938a42a4-d849-48cc-b235-a5a9eaa02291",
+        "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:51.721Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "case-3",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02da50bb51c24e02a709b19439a11f2bae9770f415553203d7d4569e97a87648",
+        "actor": "vitest",
+        "executionId": "cdc7523a-f2df-4ec2-be2b-bc84afcacec6",
+        "caseId": "60f7cbabc78fa9a1b2e696cf4078bebcffdb19025c503df22dd6ca9c82634a5a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:54.479Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "case-4",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02da50bb51c24e02a709b19439a11f2bae9770f415553203d7d4569e97a87648",
+        "actor": "vitest",
+        "executionId": "cdc7523a-f2df-4ec2-be2b-bc84afcacec6",
+        "caseId": "e039b0fb42948d22874ee0d8500a5d1a092acba7a45f8da612b7a0e725bac827",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:52:54.479Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-1",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "212f8ec3d7f32045ffbf80075f93eb1bacf1ce67f65925d8927cb6d4024f5e25",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.004Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-2",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "53b6e2dbeefbd6701f043e604ba36c733e7dcf7dd2342ad6f8e6d010e7c417f1",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-3",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "905ba42d3c33b5d9f20dd8277d897ed33117aefa29aa5321786e6d7345a3c038",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-4",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "6852318f6920ebe2bc7bf61ce291c369bab49579936d6986783debcc670461cb",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-5",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "7b5d8c7912367e58810e12337e1c87910a542d93b7937a3051937758954b83d3",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-6",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-7",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "3ccd99d6602e46114254bf3e8d3e05581df7c92f7e6384b8b4b62a724f4a0aed",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-8",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "30f98b7f605abdb52e831f7e93727b7526e1730edf4b2c3dbbecfd37609df66d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      },
+      {
+        "nodeId": "journey",
+        "criterionId": "case-9",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a91bc8f88a2dc84415ec7170ffeede0dd462b0e653cec9f1f658250bb9e45f36",
+        "actor": "playwright",
+        "executionId": "ff9839a7-7b16-4953-a75b-3ac5ca2bdde8",
+        "caseId": "a73cedd3956607026fe053ac5e34794ad188c2a7a8b3b1bc1d0bb3674d9fe013",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T18:54:06.005Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

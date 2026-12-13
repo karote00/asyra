@@ -36,11 +36,12 @@ function defaultFraction(
 
 // Pose, die and playback time select a view of the same retained solution.
 export function sampleStage(
-  detail: Inspection,
+  detail: Omit<Inspection, 'contact'>,
   stage: Stage,
   fraction: number,
   siteIndex: number,
-  progress?: Progress
+  progress?: Progress,
+  directional = false
 ) {
   const { recipe, sites, source, history, distance, intensity } = detail
   const site = sites[siteIndex]
@@ -70,7 +71,7 @@ export function sampleStage(
   // The solvent can reach the lower face only where etching separated
   // the resist from the oxide. A section cut never exposes new material.
   function lift(oxideUm: number) {
-    return oxideUm < oxide / 1000 ? stripDepthUm : 0
+    return !directional && oxideUm < oxide / 1000 ? stripDepthUm : 0
   }
 
   function resistBaseUm(i: number) {

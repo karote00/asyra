@@ -45,7 +45,8 @@ export function installPatternView(core: Core) {
 
     if (
       recipe &&
-      (core.getUIProperty<number>(selection) ?? 0) >= recipe.apertures.length
+      (core.getUIProperty<number>(selection) ?? 0) >=
+        Math.max(recipe.apertures.length, recipe.stack?.first.length ?? 0)
     ) {
       core.setUIProperty(selection, 0)
     }

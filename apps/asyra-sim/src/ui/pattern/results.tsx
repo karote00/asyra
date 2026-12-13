@@ -8,6 +8,8 @@ import { formatMeasurement as fmt } from '../../presentation/format-measurement'
 import { formatSeconds } from '../../presentation/format-seconds'
 import type { Studio } from './use-study'
 
+import { WindowReport } from './window-report'
+
 function metrics(run: StudyRun, index: number) {
   const trial = run.trials[index],
     s = trialAt(run.source, index)
@@ -148,7 +150,7 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
                 }}
               >
                 {t.runs.map((r, i) => (
-                  <option key={r.id} value={r.id}>
+                  <option key={r.id} value={r.id} disabled={!!r.source.stack}>
                     Study {i + 1}
                   </option>
                 ))}
@@ -233,7 +235,7 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
           )}
           <button
             onClick={() => {
-              t.edit({
+              t.loadTemplate({
                 ...source,
                 program: source.program ?? baseProgram,
                 sources: [recipe.source],
@@ -241,7 +243,6 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
                 developmentSeconds: [recipe.development],
                 etchSeconds: [recipe.etch]
               })
-              t.setPanel('Recipe')
             }}
           >
             Use this recipe
@@ -287,12 +288,18 @@ export function Results({ studio: t }: { studio: Studio }) {
               <option value="">Current design</option>
               {t.runs.map((r, i) => (
                 <option key={r.id} value={r.id}>
-                  Study {i + 1} - {r.trials.length} tested
+                  Study {i + 1} - {r.source.stack ? 'Two masks - ' : ''}
+                  {r.trials.length} tested
                 </option>
               ))}
             </select>
           </label>
-          {t.active && <Report studio={t} run={t.active} key={t.active.id} />}
+          {t.active &&
+            (t.active.source.stack ? (
+              <WindowReport studio={t} run={t.active} key={t.active.id} />
+            ) : (
+              <Report studio={t} run={t.active} key={t.active.id} />
+            ))}
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { probeIndex, siliconWidth } from '../../analysis/pattern/material'
 import { oxideRemaining } from '../../analysis/wafer/process'
 import { formatMeasurement as fmt } from '../../presentation/format-measurement'
@@ -16,9 +16,31 @@ export function Wafer({
   const { detail, site, select } = t
   const { sites, source, layout, distance } = detail
   const { diameterMm, pitchMm, oxideNm } = source.substrate
+  const map = detail.contact?.map
+  const [metric, setMetric] = useState('Pass fraction')
   const mask = useId()
   const r = diameterMm / 2
   const values = useMemo(() => {
+    if (map) {
+      return map.map((v, i) => {
+        let loss: number | null = v.passing * 100
+
+        if (metric === 'Etch rate') {
+          loss = sites[i].travelNm
+        }
+
+        if (metric === 'Material left') {
+          loss = v.remaining[t.probe]
+        }
+
+        if (metric === 'Opening width') {
+          loss = v.widths[t.probe]
+        }
+
+        return { loss, width: v.widths[t.probe] }
+      })
+    }
+
     const index = probeIndex(layout, source.probe)
 
     return sites.map((s) => {
@@ -29,10 +51,64 @@ export function Wafer({
         width: siliconWidth(layout, distance, index, oxideNm, travel)
       }
     })
-  }, [distance, layout, oxideNm, seconds, sites, source])
-  const losses = values.map((v) => v.loss)
+  }, [distance, layout, oxideNm, seconds, sites, source, map, t.probe, metric])
+
+  function color(i: number) {
+    if (!map) {
+      return values[i].loss === oxideNm ? '#90dbb7' : '#54b7d0'
+    }
+
+    if (metric !== 'Pass fraction') {
+      return values[i].loss === null ? '#8891a0' : '#62dcd4'
+    }
+
+    if (map[i].passing === 1) {
+      return '#77d6a4'
+    }
+
+    return map[i].passing > 0 ? '#e8ac58' : '#e57677'
+  }
+
+  const losses = values.flatMap((v) => (v.loss === null ? [] : [v.loss]))
   const min = Math.min(...losses),
     max = Math.max(...losses)
+
+  function opacity(i: number) {
+    const v = values[i].loss
+
+    if (v === null) {
+      return 1
+    }
+
+    if (!map) {
+      return 0.26 + (0.74 * v) / oxideNm
+    }
+
+    if (metric === 'Pass fraction') {
+      return 0.62 + (0.38 * v) / 100
+    }
+
+    return max === min ? 1 : 0.28 + (0.72 * (v - min)) / (max - min)
+  }
+
+  const unit = (
+    {
+      'Etch rate': 'nm/min',
+      'Material left': 'nm',
+      'Opening width': 'µm',
+      'Pass fraction': '%'
+    } as Record<string, string>
+  )[metric]
+
+  const measure = (n: number | null) =>
+    n === null
+      ? 'clipped'
+      : fmt(n, metric === 'Opening width' ? 3 : 2) + ' ' + unit
+
+  const legend =
+    metric === 'Pass fraction'
+      ? 'Final pass fraction. Green passes all, gold some, red none.'
+      : 'Final range, dark to bright'
   const size = pitchMm * 0.91
   const widths = values.flatMap((v) => (v.width === null ? [] : [v.width]))
 
@@ -67,14 +143,17 @@ export function Wafer({
               y={-s.y - size / 2}
               width={size}
               height={size}
-              fill={values[i].loss === oxideNm ? '#90dbb7' : '#54b7d0'}
-              fillOpacity={0.26 + (0.74 * values[i].loss) / oxideNm}
+              fill={color(i)}
+              fillOpacity={opacity(i)}
               stroke={i === site ? '#ffc467' : 'none'}
               strokeWidth={pitchMm / 10}
               onClick={() => select(i)}
             >
               <title>
-                Die ({s.x}, {s.y}) - {fmt(values[i].loss)} nm removed
+                Die ({s.x}, {s.y}) -{' '}
+                {map
+                  ? metric + ' ' + measure(values[i].loss)
+                  : fmt(losses[i]) + ' nm removed'}
               </title>
             </rect>
             <use href={'#' + mask} x={s.x} y={-s.y} pointerEvents="none" />
@@ -85,10 +164,37 @@ export function Wafer({
         <strong>
           {sites.length} dies on Ø {diameterMm} mm
         </strong>
-        <p>
-          Wafer +Y points up. Mask enlarged per die. At the probe, blue retains
-          oxide and green exposes silicon.
-        </p>
+        {map ? (
+          <>
+            <label>
+              Wafer metric
+              <select
+                value={metric}
+                onChange={(e) => setMetric(e.target.value)}
+              >
+                {[
+                  'Pass fraction',
+                  'Etch rate',
+                  'Opening width',
+                  'Material left'
+                ].map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <p>
+              {legend}
+              {metric !== 'Pass fraction' &&
+                losses.length > 0 &&
+                ' ' + measure(min) + ' – ' + measure(max)}
+            </p>
+          </>
+        ) : (
+          <p>
+            Wafer +Y points up. Mask enlarged per die. At the probe, blue
+            retains oxide and green exposes silicon.
+          </p>
+        )}
         <label>
           Inspect die
           <select value={site} onChange={(e) => select(Number(e.target.value))}>
@@ -99,18 +205,30 @@ export function Wafer({
             ))}
           </select>
         </label>
-        <p>Rate {fmt(sites[site].travelNm)} nm/min</p>
+        {map && metric !== 'Pass fraction' ? (
+          <p>
+            {metric} {measure(values[site].loss)}
+          </p>
+        ) : (
+          <p>Rate {fmt(sites[site].travelNm)} nm/min</p>
+        )}
+        {map ? (
+          <p>Die pass {fmt(map[site].passing * 100)}%</p>
+        ) : (
+          <>
+            <p>
+              Depth range {fmt(min)}–{fmt(max)} nm
+            </p>
+            <p>Spread {fmt(max - min)} nm</p>
+          </>
+        )}
         <p>
-          Depth range {fmt(min)}–{fmt(max)} nm
-        </p>
-        <p>Spread {fmt(max - min)} nm</p>
-        <p>
-          Local width{' '}
+          {map ? 'P' + (t.probe + 1) + ' width' : 'Local width'}{' '}
           {values[site].width === null
             ? 'outside field'
             : fmt(values[site].width, 3) + ' µm'}
         </p>
-        <p>
+        <p className={map ? 'max-[831px]:hidden' : undefined}>
           Width spread{' '}
           {widths.length === sites.length
             ? fmt(Math.max(...widths) - Math.min(...widths), 3) + ' µm'

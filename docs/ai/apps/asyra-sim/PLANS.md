@@ -56,6 +56,10 @@
      adds ordered passes, trusted methods, targeted search and checks on
      reserved measurements. User product acceptance remains open.
 
+4. [Two-mask wafer workbench](plans/wafer-stack/plan.md)
+   - Spatial process windows, configurable films and a contact opening through
+     two masks. User testing and independent numerical review remain open.
+
 ## Completed Work
 
 - [M5 controlled-pilot candidate delivery](plans/completed/m5-controlled-pilot.md)
