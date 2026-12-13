@@ -247,7 +247,9 @@ test.describe('Undo/Redo Actions', () => {
     await expect
       .poll(async () => (await getSelectedElementRect(page))?.x)
       .toBeGreaterThan(before.x + 10)
-    const moved = await getCoreDocumentDigest(page)
+    const preview = await getSelectedElementRect(page)
+
+    expect(await getCoreDocumentDigest(page)).toEqual(original)
 
     // Keep the pointer down: using the toolbar here would end the session first.
     await page.keyboard.press('ControlOrMeta+z')
@@ -260,7 +262,10 @@ test.describe('Undo/Redo Actions', () => {
     expect(await getCoreDocumentDigest(page)).toEqual(original)
     await durable(original)
     await redo(page)
-    await expect.poll(() => getCoreDocumentDigest(page)).toEqual(moved)
+    await expect.poll(() => getSelectedElementRect(page)).toEqual(preview)
+    const moved = await getCoreDocumentDigest(page)
+
+    expect(moved).not.toEqual(original)
     await expect
       .poll(historyDepth)
       .toEqual({ undo: initialDepth.undo + 1, redo: 0 })
@@ -300,6 +305,8 @@ test.describe('Undo/Redo Actions', () => {
       return
     }
 
+    const original = await getCoreDocumentDigest(page)
+
     await page.evaluate(async () => {
       const { startSharedPublicationCapture } =
         await import('../src/testing/runtime-access')
@@ -318,53 +325,17 @@ test.describe('Undo/Redo Actions', () => {
           : false
       })
       .toBe(true)
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const { readTestCapture } =
-            await import('../src/testing/runtime-access')
 
-          return readTestCapture('move-preview-publications').length
-        })
-      )
-      .toBeGreaterThan(0)
-    const previewPublications = await page.evaluate(async () => {
-      const { readTestCapture } = await import('../src/testing/runtime-access')
+    const publications = () =>
+      page.evaluate(async () => {
+        const { readTestCapture } =
+          await import('../src/testing/runtime-access')
 
-      return readTestCapture('move-preview-publications')
-    })
-
-    expect(previewPublications).toContainEqual(
-      expect.objectContaining({
-        slices: expect.arrayContaining([
-          expect.objectContaining({
-            batches: expect.arrayContaining([
-              expect.objectContaining({
-                channel: 'props',
-                deliveries: expect.arrayContaining(
-                  ['x', 'y'].map((key) =>
-                    expect.objectContaining({
-                      eventName: 'updateProperty',
-                      payload: expect.objectContaining({
-                        action: 'updateProperty',
-                        key,
-                        options: expect.objectContaining({
-                          sharedDelivery: 'immediate'
-                        })
-                      })
-                    })
-                  )
-                )
-              })
-            ])
-          })
-        ])
+        return readTestCapture('move-preview-publications')
       })
-    )
-    expect(JSON.stringify(previewPublications)).not.toContain('replace-latest')
-    expect(JSON.stringify(previewPublications)).not.toContain(
-      'move-elements:positions'
-    )
+
+    expect(await publications()).toHaveLength(0)
+    expect(await getCoreDocumentDigest(page)).toEqual(original)
     const interrupted = await getSelectedElementRect(page)
 
     expect(interrupted).not.toBeNull()
@@ -372,19 +343,50 @@ test.describe('Undo/Redo Actions', () => {
       return
     }
 
+    for (const axis of ['x', 'y'] as const) {
+      await expect
+        .poll(async () =>
+          Number(await page.getByTestId('prop-' + axis).inputValue())
+        )
+        .toBeCloseTo(interrupted[axis], 0)
+    }
+
     const getPositionById = () =>
       page.evaluate(async (elementId) => {
-        const core = (await import('../src/testing/runtime-access')).core
-        const element = core?.deps?.sceneTree?.getElementById?.(elementId)
-        const computed = element?.getAllComputedData?.()
+        const { elementApis } = await import('../src/testing/runtime-access')
 
-        return computed
-          ? { x: Number(computed.x), y: Number(computed.y) }
-          : null
+        return elementApis.getElementPosition(elementId)
       }, before.id)
 
     await page.keyboard.press('Escape')
     await page.mouse.up()
+    // Escape also clears selection as a distinct non-undoable command.
+    await expect.poll(publications).toEqual([
+      expect.objectContaining({
+        slices: [
+          expect.objectContaining({
+            batches: [
+              expect.objectContaining({
+                channel: 'props',
+                deliveries: ['x', 'y'].map((key) =>
+                  expect.objectContaining({
+                    payload: expect.objectContaining({ key })
+                  })
+                )
+              })
+            ]
+          })
+        ]
+      }),
+      expect.objectContaining({
+        slices: [
+          expect.objectContaining({
+            batches: [expect.objectContaining({ channel: 'selection' })]
+          })
+        ]
+      })
+    ])
+    expect(await getCoreDocumentDigest(page)).not.toEqual(original)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 

@@ -27,7 +27,12 @@ import {
   type Marquee
 } from '../render-layers/selection-feedback.js'
 import initialCore from '@asyra/core'
-import { applyPreset, PresetProfiles, PresetDefaults } from '@asyra/preset'
+import {
+  applyPreset,
+  normalizeGroupSelection,
+  PresetProfiles,
+  PresetDefaults
+} from '@asyra/preset'
 import {
   SpatialLayer,
   readSpatialCamera,
@@ -226,10 +231,22 @@ export async function startModel(
     model.hierarchy.listeners.add(projectFlags)
     releases.push(() => model.hierarchy.listeners.delete(projectFlags))
 
-    const selectMany = (ids: readonly string[]) => {
-      const accepted = [...new Set(ids)].filter(
-        (id) =>
-          model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
+    const selectMany = (ids: readonly string[], preferredGroup?: string) => {
+      const workspace = core.getCurrentWorkspaceId()
+      const accepted = normalizeGroupSelection(
+        ids.filter((id) => id !== workspace && model.hierarchy.rows.has(id)),
+        (id) => {
+          const row = model.hierarchy.rows.get(id)
+
+          if (!row || id === workspace) {
+            return
+          }
+
+          return row.group
+            ? { parentId: row.parentId, groupSize: row.children.length }
+            : row
+        },
+        preferredGroup
       )
       const previous = rawSelectionIds()
 
@@ -252,7 +269,10 @@ export async function startModel(
     )
 
     const select = (id: string | null, intent: SelectionIntent = {}) => {
-      selectMany(nextSelection(selectionIds(), id, intent, anchor))
+      selectMany(
+        nextSelection(selectionIds(), id, intent, anchor),
+        intent.toggle && id ? id : undefined
+      )
       anchor = id && model.hierarchy.rows.has(id) ? id : null
     }
 
@@ -375,7 +395,7 @@ export async function startModel(
         tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
         target: camera.target,
         cameraPosition: camera.position,
-        ids: core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+        ids: core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? []
       }),
       selectMany,
       (point) => cameraRay(camera, host.getBoundingClientRect(), point),
@@ -398,7 +418,7 @@ export async function startModel(
 
     const picking = createMemberPicking(
       core,
-      () => core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? [],
+      () => core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? [],
       (point) => {
         const rect = host.getBoundingClientRect()
 

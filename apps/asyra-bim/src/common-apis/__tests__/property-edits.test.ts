@@ -94,7 +94,7 @@ it('submits only the edited coordinate without reading the other two', () => {
   const editMany = vi.fn()
   const apis = createPropertyCommands(
     { readElementPropertyTargets } as unknown as Core,
-    {} as MemberGeometry,
+    { hierarchy: { rows: new Map() } } as unknown as MemberGeometry,
     { editMany }
   )
 

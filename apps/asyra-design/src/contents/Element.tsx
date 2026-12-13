@@ -17,7 +17,10 @@ import { ElementIcon } from './ElementIcon'
 import { ElementRowActions } from './ElementRowActions'
 import { GroupDisclosure } from './GroupDisclosure'
 
+import type { SelectionRelation } from '@asyra/preset'
+
 interface ElementData {
+  relation?: SelectionRelation
   elementId: string
   isSelected: boolean
   isHovered: boolean
@@ -39,6 +42,7 @@ type ContentRowStyle = CSSProperties & {
 
 const Element = ({
   elementId,
+  relation,
   isSelected,
   isHovered,
   depth,
@@ -90,7 +94,7 @@ const Element = ({
     [id]
   )
 
-  let background: string | undefined
+  let background = relation ? 'rgba(13,153,255,0.065)' : undefined
 
   if (isHovered) {
     background = 'rgba(255,255,255,0.04)'
@@ -101,6 +105,14 @@ const Element = ({
   }
 
   let boxShadow: string | undefined
+
+  if (relation === 'ancestor') {
+    boxShadow = 'inset 3px 0 #4db3ff'
+  }
+
+  if (relation === 'descendant') {
+    boxShadow = 'inset 2px 0 rgba(77,179,255,0.45)'
+  }
 
   if (dropState === 'before') {
     boxShadow = 'inset 0 2px 0 #4db3ff'
@@ -140,6 +152,7 @@ const Element = ({
       data-layer-drag-eligible={!lock}
       data-layer-drop-state={dropState ?? undefined}
       data-selected={isSelected}
+      data-selection-relation={relation}
       data-layer-depth={depth}
     >
       <UIItems

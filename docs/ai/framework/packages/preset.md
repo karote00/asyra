@@ -90,8 +90,14 @@ the canonical scene-to-render projection in the same prerequisite lifetime.
 Its UI installer binds existing computed references and hierarchy IDs to UI
 Context's incremental projection. Preset forwards applied detail; UI Context owns
 selected input lifetime and field dependencies. Neither the App nor Preset
-rebuilds a selected-record array during movement. 2D delivery and group layout
-behavior are unchanged. Scene Tree already projects applied properties in this
+rebuilds a selected-record array during movement. A 2D editor can opt into
+applied computed fields with `applyPreset(core, { liveComputedUI: true })`.
+This requires the UI Context default. It retains ordinary selection inputs,
+resolves selected groups using their content bounds and keeps structural
+changes on the commit boundary. Other 2D installations keep deferred delivery.
+The shared `normalizeGroupSelection` helper consumes direct parent IDs and
+group sizes before selection. `groupSelectionRelations` derives ancestor and
+descendant hints for visible rows without writing selection. Scene Tree already projects applied properties in this
 flow, so 3D does not install a duplicate canonical PROPS observer.
 The 3D applied-event adapter retains canonical detail envelopes and their order;
 only public event shapes missing the scene-change envelope require adaptation.

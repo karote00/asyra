@@ -206,16 +206,33 @@ it('spatial position UI consumes changed values without reading complete selecte
   }
 })
 
-it.each(['3D', '2D'] as const)(
-  'uses the delivery boundary selected by profile %s',
-  (profile) => {
+it.each([
+  ['3D', false, true],
+  ['2D', false, false],
+  ['2D', true, true]
+] as const)(
+  'uses the delivery boundary for %s with live computed UI %s',
+  (profile, liveComputedUI, applied) => {
     const uiContext = new UIContext()
     const selection = new BaseSelection({
       selectionType: SelectionChannels.ELEMENT,
       selectAction: SelectionActions.SELECT_ELEMENTS,
       eventName: SelectionEventNames.SELECT_ELEMENTS
     })
+
+    uiContext.registerProperty('elementSelection', {
+      defaultValue: new Set<string>()
+    })
+    uiContext.registerProperty('elementDataMap', { defaultValue: {} })
     const value = { position: [0, 0, 0] }
+    const resolve = vi.fn(() => ({
+      get: () => 'spatial-member',
+
+      computed: { data: value },
+      getAllComputedData: vi.fn(() => {
+        throw new Error('Unexpected full read')
+      })
+    }))
     const core = {
       getSelection: () => selection,
 
@@ -226,13 +243,7 @@ it.each(['3D', '2D'] as const)(
     const dependencies = {
       uiContext,
       sceneTree: {
-        getElementById: () => ({
-          get: () => 'spatial-member',
-
-          computed: { data: value },
-
-          getAllComputedData: () => value
-        })
+        getElementById: resolve
       }
     } as unknown as PresetDependencies
 
@@ -253,9 +264,10 @@ it.each(['3D', '2D'] as const)(
       core,
       dependencies,
       undefined,
-      { uiContext: true, profile: profile }
+      { uiContext: true, profile, liveComputedUI }
     )
 
+    resolve.mockClear()
     try {
       for (const x of [3, 7, 0]) {
         const before = value.position
@@ -273,9 +285,10 @@ it.each(['3D', '2D'] as const)(
             }
           }
         ])
-        expect(uiContext.get('x')).toBe(profile === '3D' ? x : 0)
+        expect(uiContext.get('x')).toBe(applied ? x : 0)
       }
 
+      expect(resolve).not.toHaveBeenCalled()
       dispose()
       value.position = [9, 0, 0]
       publishAppliedEventBatch([

@@ -922,3 +922,72 @@ test.describe('Asyra Design Group interaction MVP', () => {
     expect(await getWorldPositions(page, initialIds)).toEqual(worldBefore)
   })
 })
+
+test('only selected roots are active and related layers keep distinct highlights', async ({
+  page
+}) => {
+  await page.goto(createTestDocumentURL())
+  await waitForAppReady(page)
+  await createRectangle(page, 0.31, 0.4)
+  await createRectangle(page, 0.61, 0.4)
+  const [a, b] = await getLayerIds(page)
+  const group = await groupLayerIds(page, [a, b])
+
+  const row = (id: string) => layerRow(page, id)
+
+  const x = page.getByTestId('prop-x')
+  const initial = Number(await x.inputValue())
+  const start = await getCanvasPosition(page, 0.46, 0.4)
+  const original = await getCoreDocumentDigest(page)
+
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 53, start.y + 21, { steps: 5 })
+  await expect
+    .poll(async () => Number(await x.inputValue()))
+    .toBeCloseTo(initial + 53, 0)
+  await expect.poll(() => getSelectedIds(page)).toEqual([group])
+  expect(await getCoreDocumentDigest(page)).toEqual(original)
+  await page.mouse.up()
+  await expect
+    .poll(async () => Number(await x.inputValue()))
+    .toBeCloseTo(initial + 53, 0)
+  await undo(page)
+  await expect
+    .poll(async () => Number(await x.inputValue()))
+    .toBeCloseTo(initial, 0)
+  await expect(row(a)).toHaveAttribute('data-selection-relation', 'descendant')
+  await expect(row(a)).toHaveAttribute('data-selected', 'false')
+  await row(a).click({ modifiers: ['Meta'] })
+  await expect.poll(() => getSelectedIds(page)).toEqual([a])
+  await expect(row(group)).toHaveAttribute(
+    'data-selection-relation',
+    'ancestor'
+  )
+  await expect(row(group)).toHaveAttribute('data-selected', 'false')
+
+  const appearance = (id: string) =>
+    row(id).evaluate((el) => {
+      const style = getComputedStyle(el)
+
+      return [style.backgroundColor, style.boxShadow].join(' ')
+    })
+
+  await page.mouse.move(4, 4)
+  expect(
+    new Set(
+      await Promise.all([appearance(group), appearance(a), appearance(b)])
+    ).size
+  ).toBe(3)
+  await expect(row(b)).not.toHaveAttribute('data-selection-relation')
+  await row(b).click({ modifiers: ['Meta'] })
+  await expect.poll(() => getSelectedIds(page)).toEqual([group])
+  await expect(row(b)).toHaveAttribute('data-selection-relation', 'descendant')
+  await row(a).click()
+  await row(b).click({ modifiers: ['Shift'] })
+  await expect.poll(() => getSelectedIds(page)).toEqual([group])
+  await expect(row(group)).not.toHaveAttribute('data-selection-relation')
+  await row(a).click()
+  await row(group).click({ modifiers: ['Meta'] })
+  await expect.poll(() => getSelectedIds(page)).toEqual([group])
+})

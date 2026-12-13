@@ -3,7 +3,7 @@ import initialCore, { type Core } from '@asyra/core'
 import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import { registerModelUI, inspectorFieldKey } from '../ui.js'
 import type { MemberGeometry } from '../../render-layers/member-geometry.js'
-import { defaultMember, type Member } from '../../domain/member.js'
+import { MemberKeys, defaultMember, type Member } from '../../domain/member.js'
 import { ViewKeys } from '../../init/view-keys.js'
 
 const { uiContext } = initialCore.getPresetDependencies()
@@ -22,6 +22,7 @@ const setup = (
   const model = {
     rows,
     hierarchy,
+    readBounds: vi.fn(() => ({ min: [-1, -2, -3], max: [5, 6, 9] })),
     readObjectExtents: vi.fn(() => [2, 3, 4])
   } as unknown as MemberGeometry
   const core = {
@@ -29,6 +30,9 @@ const setup = (
     getUIProperty: uiContext.get.bind(uiContext)
   } as unknown as Core
 
+  uiContext.registerProperty(ViewKeys.tree, {
+    defaultValue: { group: { type: MemberKeys.group } }
+  })
   registerModelUI(core, model)
   const context = {
     selectedIds: new Set(ids),
@@ -67,7 +71,7 @@ it('declares parameter-specific UI computations and consumes the supplied comput
   })
   expect(registration?.triggers).toEqual({
     action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
-    key: 'x',
+    keys: ['x', 'geometry', 'scale', 'rotation'],
     onSelectionChange: true
   })
   expect(uiContext.get(key)).toBe(7)
@@ -127,7 +131,7 @@ it('keeps unmodified field subscribers silent and releases the retired consumer'
   expect(x).toHaveBeenCalledTimes(1)
 })
 
-it('consumes the group input expanded by UI Context without reading an App model mirror', () => {
+it('uses the selected group center while retaining its members only for movement', () => {
   const { model, ids } = setup([
     defaultMember,
     { ...defaultMember, x: 4, y: 0, z: 0 }
@@ -145,8 +149,14 @@ it('consumes the group input expanded by UI Context without reading an App model
     })) as never[]
   })
   expect(uiContext.get(ViewKeys.selectedIds)).toEqual(['group'])
-  expect(uiContext.get(ViewKeys.selectedMembers)).toEqual(ids)
-  expect(uiContext.get(inspectorFieldKey('position-0'))).toBe(MIXED_STRING)
+  expect(uiContext.get(ViewKeys.movementTargets)).toEqual(ids)
+  expect(uiContext.get(ViewKeys.inspectorLayout)).toMatchObject({
+    ids: ['group'],
+    group: true
+  })
+  expect(uiContext.get(inspectorFieldKey('position-0'))).toBe(2)
+  expect(uiContext.get(inspectorFieldKey('position-2'))).toBe(3)
+  expect(uiContext.get(ViewKeys.inspectorFill)).toBeNull()
 })
 
 it('registers UI definitions without subscribing to the App model or constructing a tree mirror', () => {
@@ -163,7 +173,7 @@ it('registers UI definitions without subscribing to the App model or constructin
   ).toBe('fill')
 })
 
-it('measures each selected member once when a group and its child overlap', () => {
+it('excludes covered children from independent dimension controls', () => {
   const { model, ids } = setup([
     { ...defaultMember, scale: [2, 2, 2] },
     { ...defaultMember, scale: [2, 2, 2] }
@@ -181,10 +191,8 @@ it('measures each selected member once when a group and its child overlap', () =
       id
     })) as never[]
   })
-  expect(uiContext.get(ViewKeys.selectedMembers)).toEqual(ids)
-  expect(
-    vi.mocked(model.readObjectExtents).mock.calls.map(([id]) => id)
-  ).toEqual(ids)
+  expect(uiContext.get(ViewKeys.movementTargets)).toEqual(ids)
+  expect(model.readObjectExtents).not.toHaveBeenCalled()
 })
 
 it('declares geometry and scale dependencies and never rebuilds UI selection from the App projection', () => {

@@ -52,6 +52,7 @@ export const PRESET_DEFAULT_MODULES: readonly PresetDefaultModule[] =
 
 export interface InstallPresetDefaultsInput {
   readonly profile: PresetProfile
+  readonly liveComputedUI?: boolean
   readonly core: PresetCoreAPIs
   readonly dependencies: PresetDependencies
   readonly appliedDefaults: readonly PresetDefaultId[]
@@ -60,6 +61,7 @@ export interface InstallPresetDefaultsInput {
 
 export const installPresetDefaults = ({
   profile,
+  liveComputedUI,
   core,
   dependencies,
   appliedDefaults,
@@ -69,6 +71,7 @@ export const installPresetDefaults = ({
   const privatePrerequisites = createPrivatePrerequisiteManager(registerCleanup)
   const context: PresetDefaultInstallContext = {
     profile,
+    liveComputedUI,
     core,
     dependencies,
     privatePrerequisites

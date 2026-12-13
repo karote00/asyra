@@ -113,6 +113,7 @@ export interface CollaborationDebugHandle {
     readonly actorId: string
   }>
   getStatus(): ProviderStatus
+  hasRemoteEditors(): boolean
   onStatusChange(subscriber: (status: ProviderStatus) => void): () => void
   getSessionState(): CollaborationSessionState
   onSessionStateChange(
@@ -280,6 +281,10 @@ class CollaborationSessionController {
   private current: CollaborationSessionComposition | undefined
 
   private preparedSocket: PreparedSocketComposition | undefined
+
+  private unsubscribePresence: (() => void) | undefined
+
+  private hasRemoteEditors = false
 
   private unsubscribeProviderStatus: (() => void) | undefined
 
@@ -727,6 +732,8 @@ class CollaborationSessionController {
 
       getStatus: () => this.getStatus(),
 
+      hasRemoteEditors: () => this.hasRemoteEditors,
+
       onStatusChange: (subscriber) => this.onStatusChange(subscriber),
 
       getSessionState: () => this.getSessionState(),
@@ -807,6 +814,30 @@ class CollaborationSessionController {
   private bindCurrent(composition: CollaborationSessionComposition): void {
     this.unbindCurrentObservers()
     this.current = composition
+    // A new actor cannot see earlier join messages. Ask existing actors for
+    // one reply. Awareness owns the roster and removes disconnected actors.
+    const { collaboration } = composition
+
+    const announce = (requestPresence: boolean) => {
+      void collaboration.updateAwareness({ requestPresence }).catch(() => {
+        // Keep immediate delivery when presence discovery is unavailable.
+        if (this.current === composition) {
+          this.hasRemoteEditors = true
+        }
+      })
+    }
+
+    this.hasRemoteEditors = collaboration.awareness.remoteActors().length > 0
+    this.unsubscribePresence = collaboration.awareness.observe((event) => {
+      this.hasRemoteEditors = collaboration.awareness.remoteActors().length > 0
+      if (
+        event.type === 'updated' &&
+        event.snapshot.state.requestPresence === true
+      ) {
+        announce(false)
+      }
+    })
+    announce(true)
     this.unsubscribeProviderStatus = composition.provider.onStatusChange(
       (status) => {
         if (status === 'disconnected' || status === 'failed') {
@@ -828,6 +859,9 @@ class CollaborationSessionController {
   }
 
   private unbindCurrentObservers(): void {
+    this.unsubscribePresence?.()
+    this.unsubscribePresence = undefined
+    this.hasRemoteEditors = false
     this.unsubscribeProviderStatus?.()
     this.unsubscribeOutcomes?.()
     this.unsubscribeProviderStatus = undefined

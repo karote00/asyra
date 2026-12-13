@@ -4,7 +4,8 @@ import {
 } from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
 import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
-import { type Member } from '../domain/member.js'
+import { MemberKeys, type Member } from '../domain/member.js'
+import { groupCenter } from '../render-layers/member-geometry.js'
 import { rotationDegrees } from '../domain/rotation.js'
 import { isIdentityScale } from '../geometry/scale.js'
 import { ViewKeys } from '../init/view-keys.js'
@@ -21,6 +22,7 @@ export interface GeometryField {
 }
 export interface InspectorLayout extends Record<string, unknown> {
   ids: string[]
+  group?: boolean
   dimensions: 'geometry' | 'extent' | 'none'
   geometryFields: GeometryField[]
 }
@@ -49,7 +51,11 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
   const members = (context: ComputeContext) =>
     context.elements as unknown as (Presented & { id: string })[]
 
-  const first = (context: ComputeContext) => members(context)[0]
+  const groupLayout = () =>
+    core.getUIProperty<InspectorLayout>(ViewKeys.inspectorLayout)?.group
+
+  const first = (context: ComputeContext) =>
+    groupLayout() ? undefined : members(context)[0]
 
   const aggregate = (
     context: ComputeContext,
@@ -80,7 +86,7 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
       aggregate: true,
       triggers: { action, key, onSelectionChange: true },
 
-      compute: (context) => aggregate(context, read)
+      compute: (context) => (groupLayout() ? '' : aggregate(context, read))
     })
 
   core.defineUIProperty(ViewKeys.selectedIds, {
@@ -104,7 +110,7 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     compute: ({ selectedIds }) =>
       selectedIds.size === 1 ? [...selectedIds][0] : null
   })
-  core.defineUIProperty(ViewKeys.selectedMembers, {
+  core.defineUIProperty(ViewKeys.movementTargets, {
     defaultValue: [] as string[],
     aggregate: true,
     triggers: {
@@ -124,8 +130,14 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     },
 
     compute: (context) => {
-      const ids = core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-      const member = first(context)
+      const ids = [...context.selectedIds]
+      const tree = core.getUIProperty<ElementViewMap>(ViewKeys.tree)
+
+      if (ids.some((id) => tree?.[id]?.type === MemberKeys.group)) {
+        return { ids, group: true, dimensions: 'none', geometryFields: [] }
+      }
+
+      const member = members(context)[0]
       const geometryFields: GeometryField[] = []
       let dimensions: InspectorLayout['dimensions'] = 'none'
 
@@ -266,10 +278,47 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     }
   )
   for (let axis = 0; axis < 3; axis++) {
-    defineField(
-      `position-${axis}`,
-      coordinateKeys[axis],
-      (member) => member[coordinateKeys[axis]]
+    const key = coordinateKeys[axis]
+
+    core.defineUIProperty<string | number>(
+      inspectorFieldKey(`position-${axis}`),
+      {
+        defaultValue: '',
+        aggregate: true,
+        triggers: {
+          action,
+          keys: [key, 'geometry', 'scale', 'rotation'],
+          onSelectionChange: true
+        },
+
+        compute: (context) => {
+          if (!groupLayout()) {
+            return aggregate(context, (member) => member[key])
+          }
+
+          // Groups own hierarchy, not a second stored transform. Their pivot is
+          // the center of their current world bounds. Compare selected roots only.
+          let value: number | undefined
+
+          for (const id of context.selectedIds) {
+            const next = model.hierarchy.rows.get(id)?.group
+              ? groupCenter(model, id, axis)
+              : model.rows.get(id)?.member.position[axis]
+
+            if (next === undefined) {
+              return ''
+            }
+
+            if (value !== undefined && value !== next) {
+              return MIXED_STRING
+            }
+
+            value = next
+          }
+
+          return value ?? ''
+        }
+      }
     )
     defineField(
       `rotation-${axis}`,

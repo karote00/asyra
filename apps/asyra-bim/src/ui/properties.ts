@@ -20,7 +20,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   >()
   const subscriptions: (() => void)[] = []
   const releases: (() => void)[] = []
-  let memberIds: string[] = []
+  let targetIds: string[] = []
   let committing = false
   let picker: ReturnType<typeof bindFillPicker> | undefined
 
@@ -57,13 +57,13 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const commit = (input: HTMLInputElement, value = input.value): boolean => {
     const control = controls.get(input.name)
 
-    if (!control || !memberIds.length) {
+    if (!control || !targetIds.length) {
       return true
     }
 
     try {
       committing = true
-      runtime.actions.editField(memberIds, control.field, value)
+      runtime.actions.editField(targetIds, control.field, value)
       input.removeAttribute('aria-invalid')
       const latest = runtime.apis.readInspectorField(input.name, control.field)
 
@@ -151,8 +151,8 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     )
 
     clear()
-    memberIds = layout?.ids ?? []
-    if (!layout || !memberIds.length) {
+    targetIds = layout?.ids ?? []
+    if (!layout || !targetIds.length) {
       return
     }
 
@@ -160,6 +160,10 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field({ property: 'position', axis: i }, axis, `position-${i}`, true)
     )
+    if (layout.group) {
+      return
+    }
+
     if (layout.dimensions !== 'none') {
       section('Dimensions')
     }
@@ -189,7 +193,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const pickerHost = document.createElement('div')
 
     row.append(pickerHost)
-    picker = bindFillPicker(pickerHost, runtime, memberIds[0], () => memberIds)
+    picker = bindFillPicker(pickerHost, runtime, targetIds[0], () => targetIds)
     const colorParent = document.createElement('div')
     const opacityParent = document.createElement('div')
 

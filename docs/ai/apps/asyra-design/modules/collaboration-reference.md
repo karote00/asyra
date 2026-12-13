@@ -276,8 +276,14 @@ timeout-capable state storage. An app can call
 `collaboration.awareness.observe(...)`, query detached snapshots, explicitly
 leave, and expire stale actors without creating a wire protocol.
 
-The App currently does not define a presence schema or UI. A future app
-developer still owns user display identity, document-space cursor coordinates,
+The Design document session announces `requestPresence: true` once on
+connection. Active peers reply with `requestPresence: false` so a new editor
+can discover earlier arrivals. The movement Feature uses the presence of a
+remote actor to retain immediate canonical delivery. The handshake carries
+no model values. Disconnect clears the roster and a new session announces
+itself again. No presence UI is installed.
+
+A future app developer still owns user display identity, document-space cursor coordinates,
 selected element IDs, pointer throttling/coalescing, heartbeat and expiry
 scheduling, privacy/authorization, and cursor/selection/online-user rendering.
 These values remain ephemeral and must never become canonical authority.

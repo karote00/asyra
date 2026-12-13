@@ -9,7 +9,10 @@ import {
   resizeValues
 } from '../domain/resize.js'
 import type { Point } from '../geometry/solids.js'
-import type { MemberGeometry } from '../render-layers/member-geometry.js'
+import {
+  groupCenter,
+  type MemberGeometry
+} from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import { readMemberSource } from './member-source.js'
 
@@ -105,9 +108,42 @@ export function createPropertyCommands(
       if (field.property === 'position') {
         const axis = coordinateKeys[field.axis]
 
-        return commands.editMany(
-          ids.map((id) => ({ id, values: { [axis]: value } }))
-        )
+        const updates = ids.flatMap((id) => {
+          const row = model.hierarchy.rows.get(id)
+
+          if (!row?.group) {
+            return [{ id, values: { [axis]: value } }]
+          }
+
+          const center = groupCenter(model, id, field.axis)
+
+          if (center === undefined) {
+            throw new Error('An empty group has no position')
+          }
+
+          const offset = value - center
+
+          if (!offset) {
+            return []
+          }
+
+          const positions = readMemberSource(core, row.members, ['position'])
+
+          return row.members.map((child) => {
+            const member = positions.get(child)
+
+            if (!member) {
+              throw new Error('Missing group member position')
+            }
+
+            return {
+              id: child,
+              values: { [axis]: member.position[field.axis] + offset }
+            }
+          })
+        })
+
+        return commands.editMany(updates)
       }
 
       let fields: readonly MemberPropertyField[] =

@@ -5,7 +5,7 @@ export const ViewKeys = Object.freeze({
   camera: 'model.camera',
   selected: 'model.selected',
   selectedIds: 'model.selected-ids',
-  selectedMembers: 'model.selected-members',
+  movementTargets: 'model.movement-targets',
   hovered: 'model.hovered',
   status: 'model.status',
   dirty: 'model.dirty',

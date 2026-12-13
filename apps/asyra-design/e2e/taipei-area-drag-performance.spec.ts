@@ -226,11 +226,19 @@ test('records full Taipei area selection and real movement without substituting 
           })
         : () => undefined
       const update = core.updateElementProperties.bind(core)
+      const preview = core.updateLocalComputedData.bind(core)
+      const previews: number[] = []
       const writes: number[] = []
       const host = document.querySelector('canvas')
 
       if (!host) {
         throw new Error('Missing canvas input surface')
+      }
+
+      core.updateLocalComputedData = (updates) => {
+        previews.push(updates.length)
+
+        return preview(updates)
       }
 
       core.updateElementProperties = (...args) => {
@@ -301,6 +309,7 @@ test('records full Taipei area selection and real movement without substituting 
           completed,
           firstMovementFrame,
           phases,
+          previews,
           writes,
           moved: selected.ids.filter(
             (id, i) =>
@@ -310,6 +319,7 @@ test('records full Taipei area selection and real movement without substituting 
           selected: core.getSelectedElementIds().length
         }
       } finally {
+        core.updateLocalComputedData = preview
         core.updateElementProperties = update
         release()
         releaseProfile()
@@ -363,11 +373,28 @@ test('records full Taipei area selection and real movement without substituting 
       2
     )
   )
+  await page.evaluate(async () => {
+    const { startSharedPublicationCapture } =
+      await import('../src/testing/runtime-access')
+
+    startSharedPublicationCapture('release')
+  })
   await page.mouse.move(selected.point.x + 260, selected.point.y + 130)
   await page.mouse.up()
   await page.screenshot({ path: info.outputPath('moved.png') })
   expect(result.selected).toBe(selected.ids.length)
   expect(result.moved).toBe(selected.ids.length)
-  expect(result.writes).toHaveLength(128)
-  expect(new Set(result.writes)).toEqual(new Set([selected.ids.length]))
+  expect(result.writes).toHaveLength(0)
+  expect(result.previews).toHaveLength(128)
+  expect(new Set(result.previews)).toEqual(new Set([selected.ids.length]))
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { readTestCapture } =
+          await import('../src/testing/runtime-access')
+
+        return readTestCapture('release').length
+      })
+    )
+    .toBe(1)
 })

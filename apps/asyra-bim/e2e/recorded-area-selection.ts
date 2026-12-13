@@ -59,7 +59,7 @@ export async function selectRecordedArea(page: Page, count?: number) {
       await new Promise(requestAnimationFrame)
       await new Promise(requestAnimationFrame)
       const r = window.modelStudio
-      const ids = r.core.getUIProperty<string[]>('model.selected-members') ?? []
+      const ids = r.core.getUIProperty<string[]>('model.movement-targets') ?? []
       const selected = new Set(ids)
 
       const mark = (name: string) =>

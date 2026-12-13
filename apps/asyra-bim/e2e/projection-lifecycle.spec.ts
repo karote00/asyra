@@ -180,7 +180,7 @@ test('unrelated hierarchy edits do not republish selected member inputs', async 
     const write = r.core.setUIProperty.bind(r.core)
 
     r.core.setUIProperty = (key, value) => {
-      if (key === 'model.selected-members') {
+      if (key === 'model.movement-targets') {
         derivations++
       }
 
@@ -196,7 +196,7 @@ test('unrelated hierarchy edits do not republish selected member inputs', async 
       return {
         afterRemove,
         afterRestore: derivations,
-        selected: r.core.getUIProperty('model.selected-members'),
+        selected: r.core.getUIProperty('model.movement-targets'),
         expected: [selected]
       }
     } finally {

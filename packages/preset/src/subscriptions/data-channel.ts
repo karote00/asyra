@@ -18,6 +18,7 @@ import {
   type AddRemoveElementEntry,
   type AddRemoveElementsChange,
   type ComputedAttrs,
+  type Setter,
   type GroupRawData,
   type MoveElementsChange,
   type PropsChange,
@@ -489,7 +490,8 @@ interface LayoutComputedReader {
 const readElementLayoutBounds = (
   deps: PresetDependencies,
   elementId: string,
-  visitedIds: Set<string>
+  visitedIds: Set<string>,
+  tree?: Record<string, Partial<GroupRawData>>
 ): GroupBounds | null => {
   if (visitedIds.has(elementId)) {
     return null
@@ -531,7 +533,9 @@ const readElementLayoutBounds = (
     return { x, y, width, height }
   }
 
-  const children = (element.save() as GroupRawData).children
+  const children = tree
+    ? tree[elementId]?.children
+    : (element.save() as GroupRawData).children
 
   if (
     !Array.isArray(children) ||
@@ -550,7 +554,7 @@ const readElementLayoutBounds = (
   const childBounds: GroupBounds[] = []
 
   for (const childId of children) {
-    const bounds = readElementLayoutBounds(deps, childId, nextVisitedIds)
+    const bounds = readElementLayoutBounds(deps, childId, nextVisitedIds, tree)
 
     if (!bounds) {
       return null
@@ -572,7 +576,8 @@ const readElementLayoutBounds = (
 // Build ui-context aggregate compute input from current selection + scene-tree data.
 const buildSelectionContext = (
   deps: PresetDependencies,
-  selectedIds: Set<string>
+  selectedIds: Set<string>,
+  live = false
 ) => {
   const elements = [...selectedIds].reduce((acc, elementId) => {
     const element = deps.sceneTree.getElementById(elementId)
@@ -581,7 +586,9 @@ const buildSelectionContext = (
       return acc
     }
 
-    const elementData = element.getAllComputedData() as ComputedAttrs
+    const elementData = live
+      ? (element.computed as Setter<ComputedAttrs>).data
+      : (element.getAllComputedData() as ComputedAttrs)
 
     if (element.get('type') !== EntityTypes.GROUP) {
       acc.push(elementData)
@@ -592,7 +599,12 @@ const buildSelectionContext = (
     const currentBounds = readElementLayoutBounds(
       deps,
       elementId,
-      new Set<string>()
+      new Set<string>(),
+      live
+        ? deps.uiContext.get<Record<string, Partial<GroupRawData>>>(
+            'elementDataMap'
+          )
+        : undefined
     )
 
     if (currentBounds) {
@@ -620,11 +632,35 @@ const syncElementSelectionAndDerived = (
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
   deps.uiContext.set('elementSelection', selectedIds)
+  if (lifetime.liveComputedUI) {
+    // Ordinary shapes retain their computed references. Planar groups use
+    // the existing layout projection because their content origin can differ
+    // from their own local translation.
+    const rows =
+      deps.uiContext.get<Record<string, { type?: string }>>('elementDataMap')
+    const hasGroup = Array.from(selectedIds).some(
+      (id) => rows?.[id]?.type === EntityTypes.GROUP
+    )
+
+    if (hasGroup) {
+      lifetime.computedProjection?.dispose()
+      lifetime.computedProjection = undefined
+    } else {
+      lifetime.computedProjection ??= deps.uiContext.createComputedProjection({
+        resolve: (id) =>
+          (
+            deps.sceneTree.getElementById(id)?.computed as
+              Setter<ComputedAttrs> | undefined
+          )?.data
+      })
+    }
+  }
+
   if (lifetime.computedProjection) {
     lifetime.computedProjection.select(selectedIds)
   } else {
     deps.uiContext.recomputeSelectionProperties(
-      buildSelectionContext(deps, selectedIds)
+      buildSelectionContext(deps, selectedIds, lifetime.liveComputedUI)
     )
   }
 }
@@ -1167,23 +1203,22 @@ const planProjectedTailAdditions = (
 }
 
 // List metadata has a different dependency set from selected computed fields.
-const updatesElementList = (change: SceneTreeChange): boolean => {
-  const owns = (key: string) =>
-    isProjectedHierarchyKey(key) ||
-    shouldUpdateElementDataMapForComputedKey(key)
+const isElementListKey = (key: string) =>
+  isProjectedHierarchyKey(key) || shouldUpdateElementDataMapForComputedKey(key)
 
+const updatesElementList = (change: SceneTreeChange): boolean => {
   switch (change.action) {
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA:
-      return owns((change as UpdateElementChange).key)
+      return isElementListKey((change as UpdateElementChange).key)
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA:
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH:
       return (change as UpdateElementBatchChange).changes.some(({ key }) =>
-        owns(key)
+        isElementListKey(key)
       )
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH:
       return Object.keys(
         (change as UpdateElementPatchChange).patch.values ?? {}
-      ).some(owns)
+      ).some(isElementListKey)
     default:
       return true
   }
@@ -2034,6 +2069,7 @@ const createPendingUIContextSync = (): PendingUIContextSync => ({
 
 interface UIContextSyncLifetime {
   profile: PresetProfile
+  liveComputedUI?: boolean
   computedProjection?: ReturnType<
     PresetDependencies['uiContext']['createComputedProjection']
   >
@@ -2111,7 +2147,7 @@ const flushPendingUIContextSync = (
 
       deps.uiContext.recomputeProperties(
         [...pending.dirtyPropertyKeys],
-        buildSelectionContext(deps, selectedIds)
+        buildSelectionContext(deps, selectedIds, lifetime.liveComputedUI)
       )
     }
   })
@@ -2249,6 +2285,7 @@ export interface PresetDataChannelObserverOptions {
   readonly selection?: boolean
   readonly vectorEditing?: boolean
   readonly uiContext?: boolean
+  readonly liveComputedUI?: boolean
   readonly profile?: PresetProfile
 }
 
@@ -2276,6 +2313,8 @@ export const registerDefaultDataChannelObservers = (
   const profile = options.profile ?? PresetProfiles['2D']
   const uiContextSyncLifetime = createUIContextSyncLifetime(profile)
 
+  uiContextSyncLifetime.liveComputedUI =
+    profile === PresetProfiles['2D'] && options.liveComputedUI === true
   if (uiContextEnabled && profile === PresetProfiles['3D']) {
     uiContextSyncLifetime.computedProjection = createSpatialUIProjection(deps)
   }
@@ -2482,27 +2521,91 @@ export const registerDefaultDataChannelObservers = (
           ? subscribeToAppliedEventBatches
           : subscribeToEventBatches
 
+      const live = uiContextSyncLifetime.liveComputedUI
+
+      const apply = (changes: readonly SceneTreeChange[]) => {
+        if (disposed || !changes.length) {
+          return
+        }
+
+        for (const change of changes) {
+          handleUIContextSceneTreeChange(
+            change,
+            core,
+            deps,
+            uiContextSyncLifetime
+          )
+        }
+
+        flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
+      }
+
+      if (live) {
+        // Consume derived field updates on application. Canonical structure,
+        // list metadata and selection keep their normal delivery boundary.
+        eventSubscriptions.push(
+          subscribeToAppliedEventBatches((events) => {
+            const fields: SceneTreeChange[] = []
+
+            for (const event of events) {
+              const computed = toLocalComputedProjectionEvent(event)
+
+              if (!computed) {
+                continue
+              }
+
+              const change = toLocalComputedSceneTreeChange(computed)
+
+              if (change) {
+                fields.push(change)
+              }
+            }
+
+            if (uiContextSyncLifetime.computedProjection) {
+              uiContextSyncLifetime.computedProjection.apply(fields)
+            } else {
+              apply(fields)
+            }
+          })
+        )
+      }
+
       eventSubscriptions.push(
         subscribe((events) => {
           if (disposed) {
             return
           }
 
-          const changes = localSceneChangesFromEvents(events)
+          if (!live) {
+            apply(localSceneChangesFromEvents(events))
 
-          if (changes.length === 0) {
             return
           }
 
-          changes.forEach((change) =>
-            handleUIContextSceneTreeChange(
-              change,
-              core,
-              deps,
-              uiContextSyncLifetime
-            )
-          )
-          flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
+          // Keep committed list changes without replaying the gesture's fields.
+          const remaining = events.filter((event) => {
+            const computed = toLocalComputedProjectionEvent(event)
+
+            if (!computed) {
+              return true
+            }
+
+            const { payload } = computed
+
+            if ('changes' in payload) {
+              return payload.changes.some(({ key }) => isElementListKey(key))
+            }
+
+            if ('patch' in payload) {
+              return Object.keys(payload.patch.values ?? {}).some(
+                isElementListKey
+              )
+            }
+
+            return isElementListKey(payload.key)
+          })
+
+          apply(localSceneChangesFromEvents(remaining))
         })
       )
       cleanupReporter.report()
@@ -2672,7 +2775,10 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled) {
       registerObserver(uiContextSelectionDataChannelObserver)
-      if (uiContextSyncLifetime.computedProjection) {
+      if (
+        uiContextSyncLifetime.computedProjection ||
+        uiContextSyncLifetime.liveComputedUI
+      ) {
         syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
       }
     }

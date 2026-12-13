@@ -337,3 +337,14 @@ export class MemberGeometry {
     this.preparation.dispose()
   }
 }
+
+/** Logical containers have no authored transform. Empty groups have no pivot. */
+export function groupCenter(
+  model: MemberGeometry,
+  id: string,
+  axis: number
+): number | undefined {
+  const bounds = model.readBounds(id)
+
+  return bounds ? (bounds.min[axis] + bounds.max[axis]) / 2 : undefined
+}

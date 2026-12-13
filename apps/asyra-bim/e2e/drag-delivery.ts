@@ -15,7 +15,7 @@ export async function observeDragDelivery(page: Page) {
     const update = core.updateElementProperties
     const initialDepth = core.getUndoHistoryDepth()
     const selected = new Set(
-      core.getUIProperty<string[]>('model.selected-members')
+      core.getUIProperty<string[]>('model.movement-targets')
     )
     const axes = ['x', 'y', 'z'] as const
     let samples = 0,

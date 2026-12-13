@@ -269,3 +269,26 @@ describe('Preset request resolution', () => {
     )
   })
 })
+
+it('admits live computed delivery only for a 2D UI Context installation', () => {
+  const { core } = createCoreState()
+
+  expect(
+    resolvePresetRequest(core, { liveComputedUI: true }).liveComputedUI
+  ).toBe(true)
+  expect(resolvePresetRequest(core, {}).liveComputedUI).toBeUndefined()
+  for (const options of [
+    { defaults: [], liveComputedUI: true },
+    {
+      profile: PresetProfiles['3D'],
+      defaults: [PresetDefaults.UI_CONTEXT],
+      liveComputedUI: true
+    },
+    { liveComputedUI: 'yes' }
+  ]) {
+    expectApplyError(
+      () => resolvePresetRequest(core, options as ApplyPresetOptions),
+      PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS
+    )
+  }
+})

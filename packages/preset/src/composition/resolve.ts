@@ -24,13 +24,15 @@ export interface ResolvedPresetRequest {
   readonly profile: PresetProfile
   readonly selectedDefaults: readonly PresetDefaultId[]
   readonly appliedDefaults: readonly PresetDefaultId[]
+  readonly liveComputedUI?: boolean
   readonly spatial?: SpatialPresentationOptions
 }
 
 const allowedOptionKeys = new Set<keyof ApplyPresetOptions>([
   'profile',
   'defaults',
-  'spatial'
+  'spatial',
+  'liveComputedUI'
 ])
 
 const fail = (code: PresetApplyError['code'], message: string): never => {
@@ -169,6 +171,20 @@ export const resolvePresetRequest = (
   const profile = resolveProfile(options.profile)
   const selectedDefaults = resolveSelectedDefaults(options.defaults)
   const appliedDefaults = expandDefaults(selectedDefaults)
+
+  if (
+    options.liveComputedUI !== undefined &&
+    (typeof options.liveComputedUI !== 'boolean' ||
+      (options.liveComputedUI &&
+        (profile !== PresetProfiles['2D'] ||
+          !appliedDefaults.includes(PresetDefaults.UI_CONTEXT))))
+  ) {
+    return fail(
+      PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS,
+      'Live computed UI requires a boolean and the 2D UI Context default'
+    )
+  }
+
   let spatial: SpatialPresentationOptions | undefined
 
   if (options.spatial !== undefined) {
@@ -232,6 +248,7 @@ export const resolvePresetRequest = (
 
   return Object.freeze({
     profile,
+    ...(options.liveComputedUI ? { liveComputedUI: true } : {}),
     ...(spatial ? { spatial } : {}),
     selectedDefaults: Object.freeze([...selectedDefaults]),
     appliedDefaults: Object.freeze([...appliedDefaults])

@@ -71,6 +71,7 @@ export {
 export * from './events/index.js'
 export * from './selection/channels.js'
 export * from './selection/ids.js'
+export * from './selection/groups.js'
 export * from './vector/synthetic-handle.js'
 export {
   TEXT_COMPONENT_TYPE,
