@@ -21,6 +21,10 @@ Current apps:
   local persistence and editable landmark reconstructions; later roadmap stages
   remain open.
 
+- [Asyra Quake](asyra-quake/PRODUCT.md) - household and community preparedness
+  proposal, from family exercises to building assessments. The current
+  [local exercise](../../../apps/asyra-quake/README.md) uses fictional data.
+
 Each app folder documents:
 
 - app-specific architecture and workflows
