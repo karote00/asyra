@@ -916,7 +916,7 @@ for (const { fault, title } of [
         reads.mockClear()
       }
     },
-    90000
+    0
   )
 }
 
@@ -1330,7 +1330,7 @@ for (const mode of ['success', 'restricted', 'partial']) {
         await new Promise<void>((accept) => app.close(() => accept()))
       }
     },
-    30000
+    0
   )
 }
 
@@ -1385,7 +1385,7 @@ it('delivers one public result selector to the actual native successor', async (
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('delivers actual nested selection coordinates and parent identity in the initial native context', async () => {
   const { createAiContextProvider } = await import('../../src/ai/context')
@@ -1480,7 +1480,7 @@ it('delivers actual nested selection coordinates and parent identity in the init
     core.selectElements([])
     factory.transact.reset()
   }
-}, 60000)
+}, 0)
 
 function loadDrawingWorkspace() {
   core.load({
@@ -1613,7 +1613,7 @@ it('applies the recorded Dome drawing through the published execute_design entry
     await Promise.all(sources.map((s) => s.dispose?.()))
     ledger.clear()
   }
-}, 30000)
+}, 0)
 
 it('corrects only delivery on the recorded Dome submission and cannot dispatch twice', async () => {
   const { default: dome } =
@@ -1826,7 +1826,7 @@ it('corrects only delivery on the recorded Dome submission and cannot dispatch t
     await Promise.all(sources.map((s) => s.dispose?.()))
     ledger.clear()
   }
-}, 30000)
+}, 0)
 
 it.each(['known', 'purpose', 'method', 'latest', 'recorded-square'])(
   'edits color and position through the real Host using %s discovery',

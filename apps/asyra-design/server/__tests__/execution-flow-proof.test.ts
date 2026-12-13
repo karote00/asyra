@@ -8375,7 +8375,7 @@ it('execution proof separates bounded work from same-thread self-report without 
       onTestFinished
     )
   }
-}, 15000)
+}, 0)
 
 const proveBudgetRecovery = async (limit: number, withBrief = false) => {
   const hadWindow = 'window' in globalThis

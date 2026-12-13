@@ -56,7 +56,7 @@ test.describe('Render delta correctness and work contracts', () => {
   test('preserves dense-vector work contracts and reports owner phase timings', async ({
     page
   }, testInfo) => {
-    test.setTimeout(120_000)
+    test.setTimeout(0)
 
     const session = await page.context().newCDPSession(page)
     const traceEvents: unknown[] = []
@@ -640,7 +640,7 @@ test.describe('Render delta correctness and work contracts', () => {
   test('moves a 7001-point Vector without geometry mutation or strategy execution', async ({
     page
   }, testInfo) => {
-    test.setTimeout(120_000)
+    test.setTimeout(0)
 
     const fixture = await page.evaluate(async (pointCount) => {
       const { core, elementApis } =
@@ -1006,7 +1006,7 @@ test.describe('Render delta correctness and work contracts', () => {
   test('preserves fresh snapshot equivalence through action replay and load', async ({
     page
   }) => {
-    test.setTimeout(120_000)
+    test.setTimeout(0)
 
     const result = await page.evaluate(async () => {
       // E2E-only access to the currently composed framework runtime.

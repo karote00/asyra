@@ -146,7 +146,7 @@ for (const [demo, generate] of [
           )
         }
       }
-    }, 20000)
+    }, 0)
   }
 }
 

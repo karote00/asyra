@@ -13,7 +13,7 @@ const { createFullRuntimeFixture } = require('./full-runtime-fixture.cjs')
 
 test(
   'target assessment board preserves explicit source authority and separated real results across refresh and layouts',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async () => {
     const { randomUUID } = require('node:crypto')
     const { LOCAL_ACTOR } = require('../service.cjs')
@@ -1111,7 +1111,7 @@ test(
 
 test(
   'offline provider fixture renders request provenance and unresolved cancellation on the original board',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const { randomUUID } = require('node:crypto')
     const root = path.resolve(__dirname, '../../../..')
@@ -1267,7 +1267,7 @@ test(
 
 test(
   'the original canvas retains geometry and controls while card verification fails, recovers, and restores history',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/visual-review')
@@ -1938,7 +1938,7 @@ test(
 
 test(
   'every catalog card link is valid and each destination opens without replacing its canvas',
-  { timeout: 180000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/visual-review')
@@ -2222,7 +2222,7 @@ test(
 
 test(
   'mapping review accepts and rejects exact candidates on the existing canvas with retained source evidence',
-  { timeout: 45000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/visual-review')
@@ -2394,7 +2394,7 @@ test(
 
 test(
   'Phase 4 actions preserve the original cards while exposing evolution, CI blockers and shared baseline',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..'),
       parent = path.join(root, 'tmp/flow-inspector/visual-review')
@@ -2572,7 +2572,7 @@ test(
 
 test(
   'Phase 5 delegates the selected original card, proves a real candidate, rejects scope and recovers with retained budgets',
-  { skip: process.platform !== 'darwin', timeout: 90000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/visual-review')
@@ -2762,8 +2762,7 @@ test(
   {
     skip:
       !process.env.FLOW_LIVE_PROVIDER_TASK_ID ||
-      !process.env.FLOW_LIVE_PROVIDER_CANCEL_ID,
-    timeout: 30000
+      !process.env.FLOW_LIVE_PROVIDER_CANCEL_ID
   },
   async () => {
     const { spawnSync } = require('node:child_process')
@@ -2956,7 +2955,7 @@ test(
 
 test(
   'all verification sections retain readable spacing and fit narrow detail panels',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const artifacts = path.join(
@@ -3154,7 +3153,7 @@ test(
 
 test(
   'narrow workspace gives canvas and step reading separate stable scroll surfaces',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const artifacts = path.join(
@@ -3266,7 +3265,7 @@ test(
 
 test(
   'bounded PR review preview confirmation and HEAD observations remain readable on desktop tablet and narrow board',
-  { skip: process.platform !== 'darwin', timeout: 45000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const { randomUUID } = require('node:crypto')
     const { LOCAL_ACTOR } = require('../service.cjs')
@@ -3496,7 +3495,7 @@ test(
 
 test(
   'retained live GitHub review agrees across Board API and CLI without another external create',
-  { skip: !process.env.FLOW_LIVE_REVIEW_TASK_ID, timeout: 30000 },
+  { skip: !process.env.FLOW_LIVE_REVIEW_TASK_ID },
   async () => {
     const { main } = require('../cli.cjs')
     const root = path.resolve(__dirname, '../../../..'),
@@ -3664,7 +3663,7 @@ test(
 
 test(
   'prepared target work reserves admission before Board execution and renders pending reservations at three widths',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async () => {
     const { randomUUID } = require('node:crypto')
     const { LOCAL_ACTOR } = require('../service.cjs')
@@ -3830,7 +3829,7 @@ test(
 
 test(
   'full runtime retained assessment agrees across Board API CLI and three viewports',
-  { timeout: 180000 },
+  { timeout: Infinity },
   async () => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/visual-review')

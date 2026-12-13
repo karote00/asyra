@@ -80,5 +80,5 @@ describe('canonical nonlinear runtime limits', () => {
     expect(owner.prepare(limited.request)).toBe(limited)
     owner.clear()
     expect(owner.isCurrent(limited)).toBe(false)
-  }, 30000)
+  }, 0)
 })

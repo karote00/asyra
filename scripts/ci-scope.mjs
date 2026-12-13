@@ -1619,7 +1619,7 @@ function classifyChanges(
   }
 }
 
-function loadChangedPaths(base, head) {
+function loadChangedPaths(base, head, root = process.cwd()) {
   if (/^0{40}$/.test(base ?? '')) {
     return []
   }
@@ -1633,8 +1633,8 @@ function loadChangedPaths(base, head) {
 
   return execFileSync(
     'git',
-    ['diff', '--no-renames', '--name-only', '-z', `${base}...${head}`],
-    { encoding: 'utf8' }
+    ['diff', '--no-renames', '--name-only', '-z', base, head, '--'],
+    { cwd: root, encoding: 'utf8' }
   )
     .split('\0')
     .filter(Boolean)
@@ -1668,19 +1668,27 @@ function main() {
   const base = process.env.CI_SCOPE_BASE
   const head = process.env.CI_SCOPE_HEAD
   const diffBase = process.env.CI_SCOPE_DIFF_BASE ?? base
-  const changedPaths = loadChangedPaths(diffBase, head)
+  // The candidate SHA identifies the author. Both parser and planner see the
+  // exact integrated tree that the jobs build, including merge resolutions.
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8'
+  }).trim()
+  const changedPaths = loadChangedPaths(diffBase, integration)
 
   if (process.argv.includes('--needs-parser')) {
     process.stdout.write(
       String(
-        process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
-          requiresTestParser(
-            changedPaths,
-            Object.keys(relationshipPolicy.supervisedTestOwners),
-            [...readWorkspaceManifests(root).values()].map(
-              (owner) => owner.directory
-            )
-          )
+        changedPaths.some((file) =>
+          /\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file)
+        ) ||
+          (process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
+            requiresTestParser(
+              changedPaths,
+              Object.keys(relationshipPolicy.supervisedTestOwners),
+              [...readWorkspaceManifests(root).values()].map(
+                (owner) => owner.directory
+              )
+            ))
       )
     )
 
@@ -1708,9 +1716,7 @@ function main() {
       repository: process.env.GITHUB_REPOSITORY ?? 'local',
       base,
       head,
-      integration: execFileSync('git', ['rev-parse', 'HEAD'], {
-        encoding: 'utf8'
-      }).trim(),
+      integration,
       run: process.env.GITHUB_RUN_ID ?? 'local',
       attempt: process.env.GITHUB_RUN_ATTEMPT ?? 'local'
     },
@@ -1817,6 +1823,7 @@ function main() {
 }
 
 export {
+  loadChangedPaths,
   workflowScheduling,
   selectUpstreamBrowserProofs,
   classifyChanges,

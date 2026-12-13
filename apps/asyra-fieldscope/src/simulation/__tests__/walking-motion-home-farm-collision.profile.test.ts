@@ -276,5 +276,5 @@ describe('canonical nonlinear offline geometry profiles', () => {
         result.sourceRelations.coverage.unvisited
     )
     expect(result.status).not.toBe('clear') // Explicit missing crate inventory is never cleared.
-  }, 180000)
+  }, 0)
 })

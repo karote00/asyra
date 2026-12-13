@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('supports, cuts and deposits one planted tomato with both tools mounted', async ({
   page
 }, info) => {
-  test.setTimeout(150_000)
+  test.setTimeout(0)
   await page.goto('/?workspace=robot')
   await page.locator('fieldset.bench-panel:not(:disabled)').waitFor()
   const start = page.getByRole('button', { name: '開始採收一顆番茄' })

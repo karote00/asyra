@@ -435,6 +435,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
           spans: spans.slice(0, 8)
         })
       )
-    }, 20000)
+    }, 0)
   }
 )

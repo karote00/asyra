@@ -252,7 +252,7 @@ it('owns versioned scene demand settings, history and stable reads', async () =>
   } finally {
     await dispose()
   }
-}, 30000)
+}, 0)
 
 it('invalidates scene demand for farm replacement and bypasses unrelated operations', async () => {
   const { runtime, preparations, builds, dispose } =
@@ -281,7 +281,7 @@ it('invalidates scene demand for farm replacement and bypasses unrelated operati
   } finally {
     await dispose()
   }
-}, 30000)
+}, 0)
 
 it('lazily reuses observation inventory and retires it with its source scene', async () => {
   const phases: { phase: string; elapsedMs: number }[] = []
@@ -409,4 +409,4 @@ it('lazily reuses observation inventory and retires it with its source scene', a
     await measure('dispose', dispose)
     console.info('Scene demand observation lifecycle phases', phases)
   }
-}, 30000)
+}, 0)

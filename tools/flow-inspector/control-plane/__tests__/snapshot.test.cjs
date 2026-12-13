@@ -2345,7 +2345,7 @@ test('ordinary composition cannot downgrade derived runtime or verification inpu
 
 test(
   'derived composition executes two retained ordinary verifier bundles on one admitted candidate runtime',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const source = require('../snapshot.cjs')
     const { repository, capture } = copiedSource(t)

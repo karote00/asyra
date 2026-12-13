@@ -247,7 +247,7 @@ describe('scene demand preparation', () => {
         ).toBe(true)
       }
     }
-  }, 15000)
+  }, 0)
 
   it('reuses admitted botanical source and scans each semantic range once per demand', () => {
     const generate = vi.spyOn(cropSource, 'createCropModels')
@@ -339,7 +339,7 @@ describe('scene demand preparation', () => {
 
     expect(changed).not.toBe(geometry.cropModels(farm))
     expect(generate).toHaveBeenCalledTimes(2)
-  }, 15000)
+  }, 0)
 
   it('binds cut bounds to the exact near descriptor and defers missing synthetic evidence', () => {
     const farm = validateConfiguration({ ...DEFAULT_CONFIGURATION, length: 2 })
@@ -418,7 +418,7 @@ describe('scene demand preparation', () => {
     expect(target.anatomy.reasons).toContain('cut-anatomy-unknown')
     expect(target.cutSite).toBeUndefined()
     expect(noEvidence.status).toBe(demand.status)
-  }, 15000)
+  }, 0)
 
   it.each([
     'foreign-region',

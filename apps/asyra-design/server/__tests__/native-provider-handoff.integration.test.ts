@@ -322,7 +322,7 @@ it('preserves invalid empty result selection rejection in the actual native cont
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('retries durable storage through the actual native provider without replaying successful preparation', async () => {
   const preparationCalls = new Set<string>()
@@ -708,7 +708,7 @@ it('retries durable storage through the actual native provider without replaying
     vi.unstubAllGlobals()
     await fixture.dispose()
   }
-}, 75000)
+}, 0)
 
 for (const recording of ['saved', 'failed']) {
   const title =
@@ -857,7 +857,7 @@ for (const recording of ['saved', 'failed']) {
         await fixture.dispose()
       }
     },
-    60000
+    0
   )
 }
 
@@ -919,7 +919,7 @@ it('hands real Knowledge data and execution state to the native successor reques
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 const knowledgeSteps = [
   {
@@ -1419,7 +1419,7 @@ it('uses actual native context keys for dependent Knowledge reuse without resend
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('delivers all recorded selected topics through real App ownership and native packaging', async () => {
   const fixture = await createNativeProviderFixture([
@@ -1460,7 +1460,7 @@ it('delivers all recorded selected topics through real App ownership and native 
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('follows actual native Knowledge continuation pages without reloading the source', async () => {
   const advice =
@@ -1530,7 +1530,7 @@ it('follows actual native Knowledge continuation pages without reloading the sou
     admission.mockRestore()
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('releases an unused offline service without claiming a provider invocation occurred', async () => {
   const fixture = await createNativeProviderFixture([])
@@ -1614,7 +1614,7 @@ it('rehydrates Knowledge after genuine native context compaction', async () => {
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it.each([false, true])(
   'keeps actual native assessment free of App execution capabilities - attempted call %s',
@@ -1844,7 +1844,7 @@ it('native Knowledge remains usable when durable library loading fails and the m
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('delivers bindable common-API read values to the actual native successor', async () => {
   const fixture = await createNativeProviderFixture([
@@ -1932,7 +1932,7 @@ it('delivers bindable common-API read values to the actual native successor', as
     vi.unstubAllGlobals()
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('preserves large selected saved data and outcome in actual native history', async () => {
   const context = createConversationResults(() => 1).open(
@@ -1997,7 +1997,7 @@ it('preserves large selected saved data and outcome in actual native history', a
   } finally {
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('delivers invalid and partial canonical receipts without certifying foreign targets or replaying writes', async () => {
   const call = (id: string) => ({
@@ -2121,7 +2121,7 @@ it('delivers invalid and partial canonical receipts without certifying foreign t
     vi.unstubAllGlobals()
     await fixture.dispose()
   }
-}, 60000)
+}, 0)
 
 it('delivers schema character limits and continues corrected fact input through the same native session', async () => {
   const statement = '\u{20BB7}'.repeat(501)

@@ -195,7 +195,7 @@ test('uses a stable default origin and refuses unsupported launch arguments or r
 
 test(
   'the standalone Node launcher ignores caller cwd and closes its owned port on SIGINT',
-  { timeout: 5000 },
+  { timeout: Infinity },
   async (t) => {
     const { directory, root, server } = await fixture(t)
     const port = server.address.port

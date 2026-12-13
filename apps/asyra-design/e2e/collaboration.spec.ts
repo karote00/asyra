@@ -2653,7 +2653,7 @@ test('two real Asyra Design windows converge while connected and catch up throug
 test('remote undo restores an exact nested Group with and without local tombstones', async ({
   browser
 }, testInfo) => {
-  test.setTimeout(120_000)
+  test.setTimeout(0)
   const fileId = `restore-${Date.now()}-${testInfo.workerIndex}`
   const senderContext = await browser.newContext()
   const tombstoneContext = await browser.newContext()

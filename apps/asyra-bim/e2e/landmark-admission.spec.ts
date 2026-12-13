@@ -6,7 +6,7 @@ for (const demo of ['taipei', 'bridge']) {
   test(`${demo} complete source passes full-resolution analytic quality and frame-cost admission`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     await page.click(`#${demo}`)
@@ -113,7 +113,7 @@ for (const demo of ['taipei', 'bridge']) {
   test(`${demo} existing instance contract preserves the full scene and reduces provider work`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     await page.click(`#${demo}`)

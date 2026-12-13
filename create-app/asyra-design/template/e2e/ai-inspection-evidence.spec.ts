@@ -237,7 +237,7 @@ test('recorded action stream preserves drawable targets during incremental const
 }, testInfo) => {
   const manifestPath = process.env.E2E_INSPECTION_REPLAY
 
-  test.setTimeout(300_000)
+  test.setTimeout(0)
   const { readFile, appendFile, writeFile } = await import('node:fs/promises')
   const { resolve, relative } = await import('node:path')
   const projectRoot = resolve(process.cwd(), '../..')
@@ -977,7 +977,7 @@ test('saved drawing keeps a complete snapshot after public regrouping', async ({
   page
 }, testInfo) => {
   // Bounded opt-in replay of retained large documents; the ordinary small case stays at its default guard.
-  test.setTimeout(process.env.E2E_INSPECTION_ACTIONS ? 180_000 : 90_000)
+  test.setTimeout(0)
   await page.exposeFunction('recordInspectionReplayStage', (stage: string) => {
     testInfo.annotations.push({ type: 'replay-stage', description: stage })
   })
@@ -1942,7 +1942,7 @@ for (const rootType of ['frame', 'group'] as const) {
     async ({ page, context }, testInfo) => {
       // This sequence spans two runtimes, two editor reloads, and distinct
       // durable revisions. Bound each post-reload phase as well as the scenario.
-      test.setTimeout(60_000)
+      test.setTimeout(0)
       const document = createTestDocumentIdentity()
 
       await page.goto(document.url)

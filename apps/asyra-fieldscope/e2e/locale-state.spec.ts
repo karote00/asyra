@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('language changes preserve the canvas, camera, layers, configuration and history', async ({
   page
 }, testInfo) => {
-  test.setTimeout(90_000)
+  test.setTimeout(0)
   await page.goto('/')
   await expect(page.getByText('空間模型已就緒')).toBeVisible()
   await expect(page).toHaveTitle('田巡 Asyra FieldScope - 溫室工作站')

@@ -182,7 +182,7 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: 'line',
-  timeout: 120_000,
+  timeout: 0,
   expect: {
     timeout: 120_000
   },

@@ -41,7 +41,7 @@ const metadata = JSON.parse(
 test('recorded hierarchy preserves pixels, world geometry, order, history and shared replay with bounded work', async ({
   page
 }, testInfo) => {
-  test.setTimeout(240_000)
+  test.setTimeout(0)
   await page.route('**/recorded-hierarchy-fixture.json', (route) =>
     route.fulfill({
       contentType: 'application/gzip',

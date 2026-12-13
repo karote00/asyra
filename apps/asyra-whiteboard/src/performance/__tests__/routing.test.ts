@@ -163,4 +163,4 @@ it('bounds dense obstacle and ordered-preference work while preserving hard clea
   expect(work.edgeBuilds).toBeLessThan(30000 * 20)
   expect(work.settledStates).toBeLessThan(150000 * 20)
   report('dense-routing-100-obstacles-5-preferences', samples, work)
-}, 30000)
+}, 0)

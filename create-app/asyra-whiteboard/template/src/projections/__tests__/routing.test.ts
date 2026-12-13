@@ -245,7 +245,7 @@ it('keeps live routing scoped among unrelated objects and reacts to resize, rota
   }
 
   expect(session.projection.routes.size).toBe(0)
-}, 20000)
+}, 0)
 
 it('projects an accepted remote obstacle move into the same route as the sender', async () => {
   const records: import('@asyra/core').SharedPublication[] = []

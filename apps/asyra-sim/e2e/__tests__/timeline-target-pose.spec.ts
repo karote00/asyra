@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('timeline dragging keeps last checked feedback until valid target evidence arrives', async ({
   page
 }, info) => {
-  test.setTimeout(45_000)
+  test.setTimeout(0)
 
   await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')

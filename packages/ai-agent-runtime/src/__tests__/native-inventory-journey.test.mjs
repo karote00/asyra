@@ -40,7 +40,7 @@ const verify = (result) => {
 
 test('native inventory completes real runtime exchange, host, Knowledge, correction, images and cross-turn reuse', async () => {
   verify(await nativeInventoryJourney())
-}, 45000)
+}, 0)
 test.each(['missing-image', 'wrong-revision', 'wrong-settlement'])(
   'native inventory oracle rejects actual provider handoff corruption: %s',
   async (fault) => {

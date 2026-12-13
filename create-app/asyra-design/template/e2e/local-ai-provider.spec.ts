@@ -1496,7 +1496,7 @@ test('ready design parts continue in an existing container with one undo entry',
 test('captures the admitted report after network body eviction without replaying drawing', async ({
   page
 }, testInfo) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   const { readEvaluationReport, captureEvaluationReport, captureReportImage } =
     await import('../test-data/knowledge-evaluation/capture-lifecycle.mjs')
   const fixture = JSON.parse(

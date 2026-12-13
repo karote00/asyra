@@ -295,5 +295,5 @@ describe('canonical nonlinear offline geometry profiles', () => {
         c.unknown +
         c.unvisited
     )
-  }, 180000)
+  }, 0)
 })

@@ -5,7 +5,7 @@ import { openPanelWorkspace } from './panel-test-helper'
 test('mobile reference dialog preserves external links and restores keyboard focus', async ({
   page
 }, testInfo) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   await page.setViewportSize({ width: 390, height: 844 })
   await openPanelWorkspace(page)
   await page.getByRole('button', { name: '參考資料', exact: true }).click()

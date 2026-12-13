@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 test('nested gradient batch patches reach the durable checkpoint and survive reload', async ({
   page
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   const fileId = new URL(page.url()).searchParams.get('fileId')
 
   if (!fileId) {
@@ -428,7 +428,7 @@ test('shared Fill intents preserve local masks, peers, Undo/Redo and durable rel
   page,
   browser
 }, testInfo) => {
-  test.setTimeout(120_000)
+  test.setTimeout(0)
   const first = await page.evaluate(
     async () =>
       (

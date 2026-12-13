@@ -598,6 +598,29 @@ unchanged file fingerprints and reads changed base inputs from Git.
 After introduction, changing the plan or collector cannot repeat the handoff.
 Daily, full, weekly and release checks always require current acceptance.
 
+### Integrated change validation
+
+Both PRs and pushes compare their actual integration tree with the event's
+diff base. A shared directory can select another owner's Flow. In ordinary
+incremental checks, an existing assignment in the unchanged owner repair
+plan can retain its unresolved criteria when the document is identical and
+the change is outside the owner and its direct inputs. A separate rule covers
+existing tests with only functional clock changes and additive registration
+of checks. It uses the existing Flow owner and compares the original source
+with the exact allowed transformation. Previously passing criteria must
+still pass. A changed automated binding requires fresh evidence. Changed
+assertions, lost passes and new gaps still block delivery. Neither rule
+changes Flow acceptance. Full and scheduled runs stay strict.
+
+The scope job publishes the raw verdicts, affected files, owners and blockers
+with the diff base, tree and run identity. The aggregate checks the receipt
+digest and the required producers independently. On main, compare the
+associated successful PR with the current selection. For scheduled runs
+compare the push on the same commit when available. Read only result data.
+A different selection on the same tree, base and cadence blocks delivery.
+Changed source, broader coverage, changed execution results and unavailable
+history are reported separately. Prior success cannot satisfy current work.
+
 The fixed path-owner map recognizes `.changeset/` release metadata and the
 tracked root documents (`README.md`, `SUPPORT.md`, `SECURITY.md`, `LICENSE`,
 `CHANGELOG.md`, `RELEASE_NOTES.md`, and `AGENTS.md`). These paths use shared

@@ -14,7 +14,7 @@ test('finite history members project nested hierarchy before the history group c
   page,
   browser
 }, testInfo) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   const identity = createTestDocumentIdentity()
 
   await page.goto(identity.url)

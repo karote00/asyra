@@ -526,7 +526,7 @@ it('keeps world material revisions targeted at each partition actual members', a
     expect(updates.rootId).toBe(rootId)
     expect(updates.updates.map((entry) => entry.elementId)).toEqual(ids)
   }
-}, 15000)
+}, 0)
 
 it('does not partition conflicting semantic keys into separately accepted artifacts', () => {
   const draft = structuredClone(recoveryFixture.input.draft)

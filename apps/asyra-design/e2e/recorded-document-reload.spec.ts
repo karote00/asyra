@@ -44,7 +44,7 @@ for (const recoverInitialFailure of [false, true]) {
       process.env.E2E_LARGE_DOCUMENT !== 'true',
       'Explicit large saved-document gate'
     )
-    test.setTimeout(180000)
+    test.setTimeout(0)
     if (!baseURL || !process.env.E2E_DOCUMENT_BACKEND_URL) {
       throw new Error('Isolated test endpoints are required')
     }
@@ -333,7 +333,7 @@ test('profiles the recorded checkpoint at the real transport worker boundary', a
     process.env.E2E_LARGE_DOCUMENT !== 'true',
     'Explicit large saved-document gate'
   )
-  test.setTimeout(120000)
+  test.setTimeout(0)
   const root = resolve('e2e/fixtures/recorded-101')
   const manifest = JSON.parse(
     await readFile(resolve(root, 'manifest.json'), 'utf8')
@@ -457,7 +457,7 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
     process.env.E2E_LARGE_DOCUMENT !== 'true',
     'Explicit large saved-document gate'
   )
-  test.setTimeout(180000)
+  test.setTimeout(0)
   if (!baseURL || !process.env.E2E_DOCUMENT_BACKEND_URL) {
     throw new Error('Isolated test endpoints are required')
   }

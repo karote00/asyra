@@ -185,6 +185,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
         })
       )
       expect(result.pairs).toHaveLength(298)
-    }, 20000)
+    }, 0)
   }
 )

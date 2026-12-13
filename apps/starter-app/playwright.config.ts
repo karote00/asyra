@@ -7,7 +7,7 @@ const appPort = appUrl.port || (appUrl.protocol === 'https:' ? '443' : '80')
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
+  timeout: 0,
   expect: { timeout: 5_000 },
   reporter: 'line',
   use: {

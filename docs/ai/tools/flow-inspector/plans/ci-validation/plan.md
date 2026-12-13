@@ -32,7 +32,11 @@ unchanged fingerprints within one assessment. Allow a separate delivery
 decision only for incremental changes with a pre-existing, unchanged owner
 assignment, unchanged Flow document, complete inputs and identical unresolved
 missing or stale evidence. Directly edited specifications, implementations,
-checks, changed acceptance, new gaps, current failures and unknowns block.
+assertions, changed acceptance, new gaps, current failures and unknowns block.
+For changes confined to existing functional test clocks or additive test
+registration, use the established Flow owner. Require an exact source
+transformation and the same unsatisfied criteria. Re-run previously accepted
+automated checks when their bindings change. Keep all required producers.
 A broad directory match still schedules validation. Preserve raw blockers,
 task and criterion identities. Strict inspection, daily, weekly, full and
 release runs never grant acceptance for deferred work.
@@ -71,3 +75,32 @@ Raw status strings alone cannot authorize delivery. Bind the scope receipt
 to the producing job. Job names alone cannot identify an identical test.
 Compare selected operations and retain uncertainty on missing evidence.
 Unknown input, producer failure or a lost pass must not become a skip.
+
+### PR test isolation
+
+Keep Git fixtures, deadline checks, assigned-owner tests and run comparison
+independently selectable. The PR control-plane job includes the deadline
+case from 419. A controlled timer reproduced a 29 ms debit for an expired
+30 ms reservation. Account for the full reservation on expiry and retain
+early cancellation semantics. Preserve the real timeout and test its exact
+boundary without waiting on the machine clock. Leave scheduled-only suites
+and unrelated product tests to their owners.
+
+### Repository coverage and functional clocks
+
+Review all repository workflows, every active Inspector project, all registered
+workspaces and framework consumers, shared verification scripts, App browser
+configurations, package test defaults and mirrored templates. Inventory manual
+deployment routes without starting them. Exercise ordinary change selection,
+transitive inputs, daily, weekly, release and manual full coverage. Scheduled
+and release failures remain blocking on those runs. Include untouched product
+flows in the coverage inventory without collecting substitute product approvals.
+
+Disable individual test and hook budgets, including defaults and overrides.
+Keep explicit production deadlines, controlled workload budgets, independent
+process cleanup and CI job guards. Protect test discovery, exact titles,
+assertion bodies and declared integration boundaries. Isolate heavy PR families
+by responsibility. Scheduled-only suites can retain their current file layout.
+Treat a changed assertion, setup, source or test selection as a product input.
+Retain raw pending criteria on owner assignments. Review the actual diff,
+registered tests, source inventory and CI receipts before opening review.

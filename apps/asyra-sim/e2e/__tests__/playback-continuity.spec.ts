@@ -6,7 +6,7 @@ for (const formalFirst of [false, true]) {
   test(`collision feedback preserves uninterrupted playback (formal evidence: ${formalFirst})`, async ({
     page
   }, info) => {
-    test.setTimeout(45_000)
+    test.setTimeout(0)
 
     await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')

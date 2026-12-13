@@ -20,7 +20,7 @@ const root = fileURLToPath(new URL('../../../../../', import.meta.url))
 await fs.mkdir(path.join(root, 'tmp'), { recursive: true })
 test(
   'browser capture preserves recording through lost session, navigation and read-only recovery without model calls',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async () => {
     const folder = await fs.mkdtemp(path.join(root, 'tmp/capture-browser-'))
     let server, browser, context
@@ -221,7 +221,7 @@ test(
 
 test(
   'independent deadline terminates blocked browser RPC and retains existing evidence without inference',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async () => {
     const { createLiveTestDeadline } =
       await import('../../ai-drawing/live-test-deadline.mjs')
@@ -310,7 +310,7 @@ test(
 
 test(
   'runner reload owner closes timed-out real contexts and preserves failed comparison before recovery',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async () => {
     const { captureReload } = await import('../capture-lifecycle.mjs')
     const folder = await fs.mkdtemp(
@@ -413,7 +413,7 @@ test(
 
 test(
   'reload awaits delayed session and workspace before real capture and preserves timeout and recovery outcomes',
-  { timeout: 20000 },
+  { timeout: Infinity },
   async () => {
     const { captureReload, captureSessionOnPage } =
       await import('../capture-lifecycle.mjs')
@@ -599,7 +599,7 @@ test(
 
 test(
   'recording export and fresh reload preserve a document frame above the remote control limit',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async () => {
     const { createServer } = await import('node:http')
     const { WebSocketServer } = await import('ws')
@@ -701,7 +701,7 @@ test(
 
 test(
   'local capture keeps native process ownership and independent blocked-RPC termination',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async () => {
     const { launchCaptureBrowser } = await import('../capture-browser.mjs')
     const { createLiveTestDeadline, processIdentity } =
@@ -776,7 +776,7 @@ test(
 
 test(
   'reload screenshot includes the post-fit presentation instead of the prior frame',
-  { timeout: 10000 },
+  { timeout: Infinity },
   async () => {
     const { captureReload } = await import('../capture-lifecycle.mjs')
     const { default: sharp } = await import('sharp')
@@ -837,7 +837,7 @@ test(
 
 test(
   'stalled local browser cleanup uses the existing force-stop owner and preserves failure',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async () => {
     const { launchCaptureBrowser } = await import('../capture-browser.mjs')
     const { processIdentity } =

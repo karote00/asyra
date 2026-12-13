@@ -335,6 +335,17 @@
   ],
   "flowInspectorValidationWorkspaceDirectory": "tools/flow-inspector",
   "repositoryScriptGroups": {
+    "functionalTiming": {
+      "ownsInputs": true,
+      "patterns": [
+        "fixtures/adoption-priority-consumer/vitest.config.ts",
+        "**/vitest.config.ts",
+        "**/playwright.config.ts",
+        "tools/flow-inspector/control-plane/__tests__/validation-timing.test.cjs"
+      ],
+      "tests": ["tools/flow-inspector/control-plane/__tests__/validation-timing.test.cjs"],
+      "requiresFrameworkDeclarations": false
+    },
     "appUpdateFixtures": {
       "ownsInputs": true,
       "patterns": [
@@ -749,6 +760,7 @@
   "registeredScriptTests": [
     "docs/ai/framework/plans/__tests__/ai-agent-runtime-readiness.contract.test.cjs",
     "tools/flow-inspector/control-plane/__tests__/current-flows.test.cjs",
+    "tools/flow-inspector/control-plane/__tests__/validation-timing.test.cjs",
     "scripts/__tests__/eslint-readability.test.mjs",
     "scripts/__tests__/app-update-fixtures.test.mjs",
     "apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs",

@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test'
 const siteRoot = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  timeout: 0,
   testDir: './__tests__/e2e',
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),

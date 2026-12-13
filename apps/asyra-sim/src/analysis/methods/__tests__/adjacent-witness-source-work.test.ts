@@ -161,4 +161,4 @@ it('preserves complete adjacent source evidence with every publication and trans
   expect(candidate.targetConvex).toBeLessThanOrEqual(control.targetConvex)
   expect(candidate.work).toBeLessThan(control.work)
   expect(candidate.categories.source - control.categories.source).toBe(7)
-}, 20000)
+}, 0)

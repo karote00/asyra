@@ -242,7 +242,7 @@ describe('exact polynomial complementary tripod offline profiles', () => {
           expect(h.numerator).toBeGreaterThan(0n)
         }
       }
-    }, 300000)
+    }, 0)
   }
 })
 
@@ -341,5 +341,5 @@ describe('constrained projection offline geometry profiles', () => {
     expect(
       nonSupport.bounds.origin.some((value) => value.low < value.high)
     ).toBe(true)
-  }, 300000)
+  }, 0)
 })

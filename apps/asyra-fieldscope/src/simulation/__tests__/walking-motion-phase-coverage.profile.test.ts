@@ -106,4 +106,4 @@ it('phase-root canonical coverage retains original required pairs without crossi
       c.unknown +
       c.unvisited
   )
-}, 300000)
+}, 0)

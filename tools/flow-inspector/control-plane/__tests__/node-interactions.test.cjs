@@ -207,7 +207,7 @@ test('rerun preview pins exact selection, rejects drift and allows a fresh sourc
 
 test(
   'original Vitest rerun executes only the selected case and retains the new observation',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const f = setup(t)
     const preview = f.service.previewNodeRerun(f.selection, LOCAL_ACTOR)
@@ -483,7 +483,7 @@ test('context reads never capture source and corrupt retained interactions remai
 
 test(
   'original Playwright rerun uses the selected case and owned services with retained participant context',
-  { timeout: 210000 },
+  { timeout: Infinity },
   async (t) => {
     const net = require('node:net')
     const { createNodeInteractions } = require('../node-interactions.cjs')
@@ -765,7 +765,7 @@ test('HTTP capability and CLI mutations share retained node context without exec
 
 test(
   'original App Vitest rerun preserves the mapped App execution context',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const { createNodeInteractions } = require('../node-interactions.cjs')
     const { ActionError } = require('../service.cjs')

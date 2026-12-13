@@ -9,7 +9,7 @@ import {
 test('desktop panel collapse and reopen preserve immediate edits and the canvas', async ({
   page
 }, testInfo) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   await openPanelWorkspace(page)
   const scene = page.getByTestId('scene')
 

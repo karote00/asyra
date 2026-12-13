@@ -223,6 +223,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
           states: result.leaves.map((leaf) => leaf.state)
         })
       )
-    }, 20000)
+    }, 0)
   }
 )

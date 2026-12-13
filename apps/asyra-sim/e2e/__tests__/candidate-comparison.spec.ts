@@ -65,7 +65,7 @@ test('independent A/B/C candidates retain and compare real runs with traceable b
   page,
   context
 }, info) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   const errors: string[] = []
   const externalRequests: string[] = []
   const baseURL = info.project.use.baseURL

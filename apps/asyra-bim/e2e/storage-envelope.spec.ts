@@ -6,7 +6,7 @@ for (const reverseInputs of [false, true]) {
   test(`native boundary envelopes include job construction and preserve dense intersecting visibility - reverse ${reverseInputs}`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     const path =

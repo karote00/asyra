@@ -2,7 +2,9 @@
 const path = require('node:path')
 const { isDeepStrictEqual: same } = require('node:util')
 const { admitProject, evaluateProject } = require('../flow-files/api.cjs')
-const { checkoutInputs } = require('../flow-files/source-inputs.cjs')
+const { timingOnly, additionalChecks } = require('./timing-impact.cjs')
+const { reusedEvidence } = require('../flow-files/policy.cjs')
+const { checkoutInputs, matches } = require('../flow-files/source-inputs.cjs')
 
 const plan =
   'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md'
@@ -90,8 +92,37 @@ function initialHandoff(root, scope, git, base, cache, onWork) {
     }
   }
 
+  return comparisonFor(root, git, base, cache, onWork, paths, 'HEAD')
+}
+
+// Use only ownership that was already present on the target branch. A PR
+// cannot assign its own gaps or turn a scheduled review into a deferral.
+function assignedHandoff(root, scope, git, base, cache, onWork) {
+  if (
+    scope.mode !== 'incremental' ||
+    scope.cadence !== 'change' ||
+    !scope.changedPaths.length ||
+    scope.changedPaths.includes(plan) ||
+    scope.unknownRelations?.length ||
+    !git('ls-tree', '--name-only', base, '--', plan)
+  ) {
+    return null
+  }
+
+  const paths = git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD')
+    .split('\0')
+    .filter(Boolean)
+
+  if (!same(paths.sort(), [...scope.changedPaths].sort())) {
+    return null
+  }
+
+  return comparisonFor(root, git, base, cache, onWork, paths, base)
+}
+
+function comparisonFor(root, git, base, cache, onWork, paths, revision) {
   const assignments = new Map()
-  const text = git('cat-file', 'blob', 'HEAD:' + plan)
+  const text = git('cat-file', 'blob', revision + ':' + plan)
 
   for (const section of text.split(/^## /m)) {
     const task = section.match(/^Task \d+ - .+/)?.[0]
@@ -100,29 +131,65 @@ function initialHandoff(root, scope, git, base, cache, onWork) {
       for (const [, id, link] of section.matchAll(
         /\[([\w-]+)\]\(([^)]+\.flow\.json)\)/g
       )) {
-        assignments.set(path.posix.join(path.posix.dirname(plan), link), {
-          id,
-          task
-        })
+        const file = path.posix.join(path.posix.dirname(plan), link)
+
+        assignments.set(file, assignments.has(file) ? null : { id, task })
       }
     }
+  }
+
+  const blobs = new Map()
+
+  function read(file) {
+    if (!blobs.has(file)) {
+      blobs.set(file, git('cat-file', 'blob', base + ':' + file))
+    }
+
+    return blobs.get(file)
   }
 
   const comparison = {
     base,
     changed: new Set(paths),
 
-    read: (file) => git('cat-file', 'blob', base + ':' + file)
+    read
   }
   const inventory = checkoutInputs(root, { cache, onWork, comparison })
 
-  return { assignments, inventory }
+  const neutral = new Map()
+
+  function runnerInput(file) {
+    if (!neutral.has(file)) {
+      let timing = false
+
+      if (
+        (/\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file) ||
+          file === 'package.json' ||
+          file === 'scripts/ci-relationships.json') &&
+        git('ls-tree', '--name-only', base, '--', file) &&
+        git('ls-tree', '--name-only', 'HEAD', '--', file)
+      ) {
+        const source = read(file)
+        const candidate = git('cat-file', 'blob', 'HEAD:' + file)
+
+        timing = file.endsWith('.json')
+          ? additionalChecks(file, source, candidate)
+          : timingOnly(file, source, candidate)
+      }
+
+      neutral.set(file, timing)
+    }
+
+    return neutral.get(file)
+  }
+
+  return { assignments, inventory, initial: revision === 'HEAD', runnerInput }
 }
 
 // Compare the same criterion and its exact observation on both revisions.
 // A binding change is never an acceptance decision. Only gaps that were
 // already present under the current evaluator can be assigned to an owner.
-function inheritedGaps(flow, priorFlow, current, prior) {
+function inheritedGaps(flow, priorFlow, current, prior, allowRefresh = false) {
   if (
     !priorFlow ||
     flow.status !== 'stale' ||
@@ -156,7 +223,18 @@ function inheritedGaps(flow, priorFlow, current, prior) {
           (!original &&
             (item.kind !== 'automated' ||
               executions.has(item.observation.executionId))) ||
-          (original && !same(item.observation, original.observation))
+          (original &&
+            !same(item.observation, original.observation) &&
+            !(
+              allowRefresh &&
+              original.satisfied &&
+              item.kind === 'automated' &&
+              !reusedEvidence(
+                original.observation,
+                item.observation,
+                item.binding
+              )
+            ))
         ) {
           return false
         }
@@ -204,4 +282,111 @@ function compareProject(handoff, directory, documents) {
   return new Map(evaluation.flows.map((flow) => [flow.id, flow]))
 }
 
-module.exports = { handoffScope, initialHandoff, compareProject, inheritedGaps }
+// A directory shared with another project selects the Flow but does not
+// confer ownership of that directory. A concrete change still needs proof.
+function assignedDecision({
+  snapshot,
+  doc,
+  project,
+  file,
+  changes,
+  handoff,
+  prior,
+  flow,
+  previous
+}) {
+  const assignment = handoff.assignments.get(file)
+
+  if (handoff.initial) {
+    return assignment?.id === doc.flowId &&
+      inheritedGaps(flow, previous, doc.current, prior.current)
+      ? assignment
+      : null
+  }
+
+  if (
+    !same(doc.definition, prior.definition) ||
+    !same(doc.current.notes, prior.current.notes) ||
+    !inheritedGaps(flow, previous, doc.current, prior.current, true)
+  ) {
+    return null
+  }
+
+  const owner = project.prefix || path.posix.dirname(file)
+  let clocksOnly = true
+  const matched = new Set()
+
+  for (const node of [...doc.definition.nodes, { id: 'integration' }]) {
+    for (const ref of snapshot.inputs[doc.flowId + '/' + node.id].refs) {
+      for (const name of changes) {
+        if (!matches(name, ref)) {
+          continue
+        }
+
+        matched.add(name)
+        if (handoff.runnerInput(name)) {
+          continue
+        }
+
+        clocksOnly = false
+        if (matches(name, owner) || !name.startsWith(ref + '/')) {
+          return null
+        }
+      }
+    }
+  }
+
+  if (!matched.size) {
+    return null
+  }
+
+  if (clocksOnly) {
+    if (
+      changes.some(
+        (name) =>
+          matches(name, owner) &&
+          !matched.has(name) &&
+          name !== file &&
+          !handoff.runnerInput(name)
+      )
+    ) {
+      return null
+    }
+
+    const owners = [
+      ...new Set(prior.definition.nodes.map((n) => n.owner))
+    ].sort()
+
+    if (!owners.length || !owners.every(Boolean)) {
+      return null
+    }
+
+    return {
+      id: doc.flowId,
+      task: assignment?.task ?? owners.join(', '),
+      basis: 'runner-only',
+      inputs: [...matched].sort()
+    }
+  }
+
+  if (
+    changes.some((name) => matches(name, owner)) ||
+    !same(doc, prior) ||
+    doc.current.observations.some(
+      (o) => !['passed', 'accepted'].includes(o.status)
+    )
+  ) {
+    return null
+  }
+
+  return assignment?.id === doc.flowId ? assignment : null
+}
+
+module.exports = {
+  handoffScope,
+  initialHandoff,
+  assignedHandoff,
+  assignedDecision,
+  compareProject,
+  inheritedGaps
+}

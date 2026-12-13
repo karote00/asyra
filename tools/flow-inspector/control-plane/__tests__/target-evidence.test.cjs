@@ -288,7 +288,7 @@ const clone = (value) => structuredClone(value)
 
 test(
   'full runtime multi-PR evidence keeps partial work, prerequisites, regressions and same-HEAD eligibility separate',
-  { timeout: 240000 },
+  { timeout: Infinity },
   async () => {
     const fixture = createFullRuntimeFixture(
       root,

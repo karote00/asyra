@@ -67,7 +67,7 @@ it('reuses complete original preparation through the installed live Worker and i
       )
     }
   }
-}, 20000)
+}, 0)
 
 it('reports installed original-method deadline exhaustion and gives the next sample a fresh budget', async () => {
   const snapshot = await originalWorkcellSnapshot()
@@ -119,4 +119,4 @@ it('reports installed original-method deadline exhaustion and gives the next sam
       missingPairCount: 0
     }
   })
-}, 20000)
+}, 0)

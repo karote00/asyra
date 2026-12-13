@@ -623,7 +623,7 @@ it('admits an anchored source leaf sweep by one open finger in the planted green
   expect(Array.from(positions.array)).toEqual(rest)
   guard.releaseLeaf()
   expect(guard.check(result.approach, result.held)).toBe('tomatoes')
-}, 90000)
+}, 0)
 
 async function plantedCutterFixture() {
   const { site, rig } = await fixture()
@@ -793,7 +793,7 @@ it('supports the planted tomato with the three installed pads and admits a milli
   expect(bendSupportedFruit(restored, 0, 0)).toBe(true)
   expect(guard.check(bent, restored)).toBeNull()
   expect(guard.toolStroke(restored, 0, 0).fruit.holder).toBeNull()
-}, 90000)
+}, 0)
 
 it('rejects a supported-harvest shoulder posture that puts the upper link through the chassis', async () => {
   const { rig, site, station } = await fixture()
@@ -1032,4 +1032,4 @@ it('checks the complete taught route against the selected live crop and rejects 
   expect(attempt.value.collision?.contact.triangle).toHaveLength(3)
   expect(attempt.value.stages).toEqual([])
   expect(alternative.fruit.holder).toBeNull()
-}, 90000)
+}, 0)

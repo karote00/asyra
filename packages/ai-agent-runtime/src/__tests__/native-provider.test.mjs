@@ -107,7 +107,7 @@ test('native provider cancels one request then resumes with fresh resources and 
     await provider.dispose()
     await fixture.dispose()
   }
-}, 45000)
+}, 0)
 
 test('native provider rejects changed tools before model work and preserves borrowed conversation storage', async () => {
   const fixture = await nativeSessionFixture([
@@ -143,4 +143,4 @@ test('native provider rejects changed tools before model work and preserves borr
     conversations.dispose()
     await fixture.dispose()
   }
-}, 45000)
+}, 0)

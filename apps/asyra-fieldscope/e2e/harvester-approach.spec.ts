@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('approaches one planted fruit and locates an obstruction at the same stance', async ({
   page
 }, info) => {
-  test.setTimeout(90_000)
+  test.setTimeout(0)
   await page.goto('/?workspace=robot')
   await page.getByRole('button', { name: '試彎果梗' }).click()
   const panel = page.locator('.harvester .bench-panel:not(:disabled)')

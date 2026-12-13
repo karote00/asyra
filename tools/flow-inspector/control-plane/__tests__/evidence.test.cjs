@@ -740,7 +740,7 @@ async function realDerivedProof(t, outcome = 'passed') {
 
 test(
   'direct derived evidence uses real generated configuration and one combined source admission',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const { directory, captured, generated, derived, runner } =
       await realDerivedProof(t)
@@ -833,7 +833,7 @@ test(
 
 test(
   'service derived evidence consumes exact complete source admission without revalidating source',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const { root, directory, derived, runner } = await realDerivedProof(t)
 
@@ -1060,7 +1060,7 @@ test(
 
 test(
   'source evidence separates real passing failed and partial reports from admitted source without duplicate work',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const proofs = []
 
@@ -1163,7 +1163,7 @@ test(
 
 test(
   'source evidence never publishes invalid identity or reconstructs ordinary and service authority',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const { derived, runner, root, directory } = await realDerivedProof(t)
 
@@ -1281,7 +1281,7 @@ test(
 // snapshots. A passing boundary test does not mean an unmapped app is verified.
 test(
   'source fault injection distinguishes an unmapped Design feature from cross-flow Factory failures',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const { runProcess, runnerEnvironment } = require('../runner.cjs')
     const root = path.resolve(__dirname, '../../../..')

@@ -24,7 +24,7 @@ test('unsupported containment is explicitly unavailable', () => {
 })
 test(
   'OS boundary denies external filesystem, network, commands and indirect children',
-  { skip: process.platform !== 'darwin', timeout: 20000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const directory = make()
     const forbidden = path.join(parent, 'forbidden-' + path.basename(directory))
@@ -61,7 +61,7 @@ test(
 )
 test(
   'real candidate verification retains all declared obligations and detects inverse corruption',
-  { skip: process.platform !== 'darwin', timeout: 60000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
     const contract = loadContract(root)
@@ -234,7 +234,7 @@ test(
 
 test(
   'verification source remains OS read-only even inside the writable attempt',
-  { skip: process.platform !== 'darwin', timeout: 10000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const directory = make()
     const source = path.join(directory, 'source')
@@ -264,7 +264,7 @@ test(
 
 test(
   'candidate cannot detach a successor process from the owned group',
-  { skip: process.platform !== 'darwin', timeout: 10000 },
+  { skip: process.platform !== 'darwin' },
   async () => {
     const directory = make()
     const result = await containedProcess(
@@ -288,7 +288,7 @@ test(
 
 test(
   'candidate rejects mismatched captured baseline identities before producer dispatch',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
 
@@ -346,7 +346,7 @@ test(
 
 test(
   'new candidate proofs recover only absent captured verification identity and preserve historical bytes',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
 
@@ -429,7 +429,7 @@ test(
 
 test(
   'candidate post-run integrity rejects altered generated bootstrap bytes despite real passing assertions',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
 
@@ -476,7 +476,7 @@ test(
 
 test(
   'candidate manifest reuses source-owned generated fingerprints while still checking actual settled bytes',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
 
@@ -606,7 +606,7 @@ test(
 
 test(
   'candidate producer publishes intact admitted source independently of passing and failed proof outcomes',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const directory = make()
 

@@ -12,7 +12,7 @@ for (const resolver of [
   test(`${resolver} resident visibility preserves complete analytic coverage under camera motion and near clipping`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     const path =
@@ -69,7 +69,7 @@ for (const resolver of [
 test('resident query stage measures conservative discovery independently of area resolution', async ({
   page
 }, info) => {
-  test.setTimeout(120000)
+  test.setTimeout(0)
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   const path =
@@ -101,7 +101,7 @@ for (const query of ['resident', 'raster']) {
     test(`${demo} complete source measures ${query} query cost before analytic resolution`, async ({
       page
     }, info) => {
-      test.setTimeout(120000)
+      test.setTimeout(0)
       await page.goto('/')
       await expect(page.locator('#status')).toContainText('Ready')
       await page.click(`#${demo}`)

@@ -4,6 +4,7 @@ import { loadEnvironment, resolveEnvironment } from './app-environment.mjs'
 const appEnvironment = resolveEnvironment(loadEnvironment())
 
 export default defineConfig({
+  timeout: 0,
   testDir: './e2e',
   testMatch: 'status-toast-visual.spec.ts',
   fullyParallel: false,

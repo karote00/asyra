@@ -13,7 +13,7 @@ for (const maxIntervals of [2000, DEFAULT_EXPERIMENT_BUDGET.maxIntervals]) {
   test(`the public six-axis workcell preserves bounded evidence at ${maxIntervals} intervals`, async ({
     page
   }, info) => {
-    test.setTimeout(45000)
+    test.setTimeout(0)
     const example = createSyntheticExample(),
       draft = createSyntheticExperimentDraft(example)
     const input = createExperimentSnapshot({

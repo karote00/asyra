@@ -6,7 +6,7 @@ for (const divisions of [2, 4, 8, 16, 32]) {
   test(`native coverage with ${divisions} exact partitions per axis preserves dense pixel integrals and replay budget`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     const path =

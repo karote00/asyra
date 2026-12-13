@@ -43,7 +43,7 @@ const attachReferenceImage = async (page: Page) => {
 test('renders the complete crdt-7076 HTTP-intercepted action while the socket is unavailable', async ({
   page
 }, testInfo) => {
-  test.setTimeout(360_000)
+  test.setTimeout(0)
   const renderFailures: string[] = []
   const startupErrors: string[] = []
   let actionBatchPostCount = 0

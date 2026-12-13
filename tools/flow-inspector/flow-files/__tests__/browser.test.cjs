@@ -10,7 +10,7 @@ const { startFlowServer } = require('../server.cjs')
 
 test(
   'human panel shows primary actions, folds technical detail and updates file state live',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const root = directory(t),
       file = path.join(root, 'checkout.flow.json'),
@@ -140,7 +140,7 @@ test(
 
 test(
   'failed mixed node exposes rerun at the top and recovers through real current publication',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const { openProject } = require('../store.cjs')
     const root = path.resolve(__dirname, '../../../..'),

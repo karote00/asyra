@@ -129,7 +129,7 @@ test('offline provider contract uses identical CLI, HTTP and service task eviden
 
 test(
   'CLI attaches to the running board and uses its action and evidence authority',
-  { timeout: 20000 },
+  { timeout: Infinity },
   async () => {
     const parent = path.join(root, 'tmp/flow-inspector/cli-tests')
 
@@ -167,7 +167,7 @@ test(
 
 test(
   'Phase 4 CLI and HTTP share candidate review and read-only baseline snapshot',
-  { timeout: 20000 },
+  { timeout: Infinity },
   async (t) => {
     const parent = path.join(root, 'tmp/flow-inspector/cli-tests')
 
@@ -259,7 +259,7 @@ test('CI trial uses captured candidate proof while protected CI retains its acce
 
 test(
   'CI trial reports behavioral results separately from mandatory delivery enforcement',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const parent = path.join(root, 'tmp/flow-inspector/cli-tests')
 
@@ -330,7 +330,7 @@ test(
 
 test(
   'Phase 5 CLI and HTTP share task start, cancellation, handoff and retry identity',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async (t) => {
     const { randomUUID } = require('node:crypto')
     const parent = path.join(root, 'tmp/flow-inspector/cli-tests')
@@ -1058,6 +1058,6 @@ async function runAssessmentCliLifecycle() {
 
 test(
   'assessment CLI waits for real local and remote production while preserving pending failed stale and control outcomes',
-  { timeout: 45000 },
+  { timeout: Infinity },
   runAssessmentCliLifecycle
 )

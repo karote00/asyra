@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('node:fs')
+const {
+  deliveryOutcome,
+  createReview,
+  digestReview
+} = require('./flow-review.cjs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { openProject, gateSummary } = require('../flow-files/api.cjs')
@@ -8,8 +13,9 @@ const { checkoutInputs, matches } = require('../flow-files/source-inputs.cjs')
 const { safePath } = require('./snapshot.cjs')
 const {
   initialHandoff,
-  compareProject,
-  inheritedGaps
+  assignedHandoff,
+  assignedDecision,
+  compareProject
 } = require('./flow-handoff.cjs')
 
 // Old results can disqualify a replay. They can never supply acceptance.
@@ -159,18 +165,25 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
       }
     }
 
-    const assignment = handoff?.assignments.get(file)
     const referencesPresent = result.blockers.length === start
 
     checkEvidence(flow, prior, result.blockers)
-    if (
-      assignment?.id === id &&
-      prior &&
-      referencesPresent &&
-      status === 'stale' &&
-      inheritedGaps(flow, before.get(id), doc.current, prior.current)
-    ) {
-      result.deferred.push({ file, ...assignment })
+    if (handoff && prior && referencesPresent && status === 'stale') {
+      const assignment = assignedDecision({
+        snapshot,
+        doc,
+        project,
+        file,
+        changes: inputs.changed,
+        handoff,
+        prior,
+        flow,
+        previous: before.get(id)
+      })
+
+      if (assignment) {
+        result.deferred.push({ file, ...assignment })
+      }
     }
 
     result.checked.push({
@@ -211,7 +224,9 @@ function assessCurrentFlows(root, scope, base, onWork) {
 
   const cache = new Map()
   const checkout = checkoutInputs(root, { trackedOnly: true, onWork, cache })
-  const handoff = initialHandoff(root, executionPlan, git, base, cache, onWork)
+  const handoff =
+    initialHandoff(root, executionPlan, git, base, cache, onWork) ??
+    assignedHandoff(root, executionPlan, git, base, cache, onWork)
   const priorDocuments = new Map()
 
   const previous = (file) => {
@@ -278,11 +293,27 @@ if (require.main === module) {
   console.log(JSON.stringify(result, null, 2))
   if (process.argv[2] === '--collect') {
     // Keep the test producers runnable. The required aggregate enforces this outcome.
-    const pending = result.checked.filter((flow) => flow.status !== 'done')
-    let outcome = result.blockers.length ? 'failure' : 'success'
+    const outcome = deliveryOutcome(result, scope.relationshipMap.executionPlan)
 
-    if (pending.length && pending.length === result.deferred.length) {
-      outcome = 'deferred'
+    if (scope.version === 2) {
+      const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {
+        encoding: 'utf8'
+      }).trim()
+      const review = createReview(
+        scope,
+        process.env.CI_SCOPE_DIFF_BASE,
+        tree,
+        result
+      )
+
+      fs.writeFileSync(
+        'ci-scope-evidence.json',
+        JSON.stringify({ ...scope, flowReview: review }) + '\n'
+      )
+      fs.appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        'review_digest=' + digestReview(review) + '\n'
+      )
     }
 
     fs.appendFileSync(process.env.GITHUB_OUTPUT, 'result=' + outcome + '\n')

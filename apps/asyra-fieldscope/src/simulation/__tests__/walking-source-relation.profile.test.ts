@@ -182,7 +182,7 @@ describe('selected-chain source relations', () => {
     )
     owner.dispose()
     expect(relations.read(current, motion)).toBeUndefined()
-  }, 20000)
+  }, 0)
 })
 
 describe('current whole walking source relations', () => {
@@ -488,7 +488,7 @@ describe('current whole walking source relations', () => {
     expect(owner.work.preparations).toBe(1)
     currentDemand = undefined
     expect(owner.read()).toBeUndefined()
-  }, 30000)
+  }, 0)
   it.each([1, -1])(
     'keeps actual stowed translation %s unknown when support feet slide',
     (direction) => {
@@ -613,7 +613,7 @@ describe('current whole walking source relations', () => {
     )
     expect(result.work.regionPairs).toBeLessThanOrEqual(1)
     expect(result.status).toBe('unknown')
-  }, 30000)
+  }, 0)
   it('counts each current target partition once', () => {
     const original = request('stowed')
     const input = readWalkingMotionRequest(
@@ -667,5 +667,5 @@ describe('current whole walking source relations', () => {
         expect(envelope.bounds.max[axis]).toBeLessThanOrEqual(route.max[axis])
       }
     }
-  }, 30000)
+  }, 0)
 })

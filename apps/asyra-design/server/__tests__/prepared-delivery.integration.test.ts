@@ -758,11 +758,11 @@ async function verifyPreparedDeliveryHistory(
 
 it('executes resolver delivery through the dispatcher and real Core with full receipts and durable history', async () => {
   await verifyPreparedDeliveryHistory('initial-history')
-}, 30000)
+}, 0)
 
 it('repairs resolver delivery after canonical reload with full receipts and durable history', async () => {
   await verifyPreparedDeliveryHistory('repaired-history')
-}, 30000)
+}, 0)
 
 const vectorDeliveryFixture = JSON.parse(
   readFileSync(

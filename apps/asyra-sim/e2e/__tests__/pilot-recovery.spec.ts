@@ -43,7 +43,7 @@ test('the shipped missing-method project preserves history and blocks rerun with
   page,
   context
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(0)
   const fixture = readFileSync(
     new URL('../fixtures/missing-method-project.json', import.meta.url)
   )

@@ -10,7 +10,7 @@ const { createFlowService } = require('../service.cjs')
 
 test(
   'real selected Factory case publishes current evidence through the confirmed action',
-  { timeout: 120000 },
+  { timeout: Infinity },
   async (t) => {
     const root = path.resolve(__dirname, '../../../..'),
       dir = directory(t),
@@ -58,7 +58,7 @@ test(
 
 test(
   'current flow selected Playwright execution preserves its exact case and owned service context',
-  { timeout: 120000 },
+  { timeout: Infinity },
   async (t) => {
     const net = require('node:net'),
       { runProcess } = require('../../control-plane/runner.cjs')

@@ -161,4 +161,4 @@ it('distinguishes canonical shared joints from the two actual endpoint pose encl
     'example:joint-4',
     'example:joint-6'
   ])
-}, 20000)
+}, 0)

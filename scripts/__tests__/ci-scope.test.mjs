@@ -287,7 +287,8 @@ test('App update consumers select retained-artifact validation without unrelated
   assert.equal(result.relationshipMap.fieldscopeProfilesRequired, false)
   assert.equal(result.executionPlan.checks.repositoryScripts.mode, 'files')
   assert.deepEqual(result.executionPlan.checks.repositoryScripts.tests, [
-    'scripts/__tests__/app-update-fixtures.test.mjs'
+    'scripts/__tests__/app-update-fixtures.test.mjs',
+    'tools/flow-inspector/control-plane/__tests__/validation-timing.test.cjs'
   ])
   assert.deepEqual(
     classifyChanges(['fixtures/unregistered-update/runtime.ts'], manifests)

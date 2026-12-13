@@ -766,7 +766,7 @@ test('current Flow evidence is required independently of the Inspector tool test
   }
 })
 
-test('only the initial owner handoff can defer evidence independently of required producers', () => {
+test('only a bound owner receipt can defer gaps independently of required producers', () => {
   const changedPaths = [
     'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md',
     'tools/flow-inspector/control-plane/current-flows.cjs'
@@ -775,7 +775,30 @@ test('only the initial owner handoff can defer evidence independently of require
     workspaceEntry('@asyra/flow-inspector', 'tools/flow-inspector')
   ]
   const scope = makeScope({ changedPaths, workspaceMatrix, e2eSuites: [] })
-  const jobs = { currentFlows: 'deferred' }
+  const { createReview, digestReview } = require('../flow-review.cjs')
+  const file = 'plans/owner.flow.json'
+  const review = createReview(scope, identity.base, 'e'.repeat(40), {
+    checked: [{ id: 'owner', file, status: 'stale' }],
+    planned: [],
+    deferred: [{ id: 'owner', file, task: 'Task 1 - Owner' }],
+    blockers: [file + ' - stale']
+  })
+  const jobs = {
+    currentFlows: 'deferred',
+    diffBase: identity.base,
+    reviewDigest: digestReview(review)
+  }
+
+  assert.equal(assess([], jobs, scope).status, 'unverified')
+  scope.flowReview = review
+  assert.equal(
+    assess([], { ...jobs, diffBase: identity.head }, scope).status,
+    'unverified'
+  )
+  assert.equal(
+    assess([], { ...jobs, reviewDigest: 'bad' }, scope).status,
+    'unverified'
+  )
   const result = assess([], jobs, scope)
 
   assert.equal(result.status, 'passed', JSON.stringify(result.blockers))
@@ -785,6 +808,20 @@ test('only the initial owner handoff can defer evidence independently of require
     assess([], { ...jobs, flowInspectorValidation: 'failure' }, scope).status,
     'failed'
   )
+  const { deliveryOutcome } = require('../flow-review.cjs')
+
+  review.result.deferred[0].basis = 'runner-only'
+  assert.equal(
+    deliveryOutcome(review.result, scope.relationshipMap.executionPlan),
+    'failure'
+  )
+  review.result.deferred[0].inputs = [changedPaths[1]]
+  assert.equal(
+    deliveryOutcome(review.result, scope.relationshipMap.executionPlan),
+    'deferred'
+  )
+  delete review.result.deferred[0].basis
+  delete review.result.deferred[0].inputs
   const mixed = makeScope({
     changedPaths: [...changedPaths, 'packages/cart/src/index.ts'],
     workspaceMatrix,

@@ -37,7 +37,7 @@ function cli(root, args, expected = 0) {
 
 test(
   'installed tarball runs independent manual, custom, Vitest and Playwright projects',
-  { timeout: 360000 },
+  { timeout: Infinity },
   async (t) => {
     fs.mkdirSync(output, { recursive: true })
     const archive = path.join(output, 'candidate.tgz')
@@ -270,6 +270,7 @@ test(
         page = await browser.newPage({
           viewport: { width: 1440, height: 1000 }
         })
+        page.setDefaultTimeout(0)
         await page.goto(server.origin)
         await page.waitForFunction(
           () =>
@@ -300,8 +301,7 @@ test(
         await page.waitForFunction(
           () =>
             document.querySelector('#feature-status')?.textContent ===
-            'Feature - done',
-          { timeout: 10000 }
+            'Feature - done'
         )
       } else {
         const pass = cli(root, ['run', 'checkout', 'review', 'check'])

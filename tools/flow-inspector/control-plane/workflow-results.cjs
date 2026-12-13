@@ -4,7 +4,9 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { createHash } = require('node:crypto')
 const { validRepositoryScriptSelection } = require('./ci-script-selection.cjs')
-const { handoffScope } = require('./flow-handoff.cjs')
+const { validateReview } = require('./flow-review.cjs')
+const { addComparison, comparisonSummary } = require('./validation-parity.cjs')
+const { previousRecord } = require('./validation-history.cjs')
 const inventory = Object.freeze(
   [
     {
@@ -833,13 +835,16 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     )
   }
 
-  const deferred =
-    jobs.currentFlows === 'deferred' &&
-    admitted &&
-    relationshipMap.flowInspectorValidationRequired &&
-    handoffScope(executionPlan)
+  const reviewed = admitted && validateReview(evidence, jobs)
 
-  if (jobs.currentFlows !== 'success' && !deferred) {
+  if ((jobs.reviewDigest !== undefined || evidence?.flowReview) && !reviewed) {
+    blockers.push('current-flows: mismatched validation receipt')
+  }
+
+  if (
+    jobs.currentFlows !== 'success' &&
+    !(jobs.currentFlows === 'deferred' && reviewed)
+  ) {
     blockers.push(
       'current-flows: missing or unsuccessful Flow Inspector evidence'
     )
@@ -1038,12 +1043,13 @@ function summary(result) {
     ...(result.producerResults?.currentFlows === 'deferred'
       ? [
           '',
-          '**Flow acceptance is incomplete.** The initial owner repair plan records outstanding evidence.'
+          '**Flow acceptance is incomplete.** The owner repair plan retains the following gaps.'
         ]
       : []),
     '',
     'Observational results; no accepted baseline or protected delivery authorization.',
     '',
+    ...comparisonSummary(result),
     '### Selected validation producers',
     '',
     '| Producer | Result |',
@@ -1125,6 +1131,8 @@ if (require.main === module) {
     const jobs = {
       validate: process.env.FLOW_VALIDATE_RESULT,
       currentFlows: process.env.FLOW_CURRENT_FLOWS_RESULT,
+      reviewDigest: process.env.FLOW_REVIEW_DIGEST,
+      diffBase: process.env.FLOW_DIFF_BASE,
       e2e: process.env.FLOW_E2E_RESULT,
       designSelected: process.env.FLOW_DESIGN_SELECTED,
       workspaceValidation: process.env.FLOW_WORKSPACE_VALIDATION_RESULT,
@@ -1219,6 +1227,11 @@ if (require.main === module) {
     }
 
     const { safePath } = require('./snapshot.cjs')
+
+    if (validateReview(scope, jobs)) {
+      addComparison(result, scope, previousRecord())
+    }
+
     const resultPath = safePath(
       process.cwd(),
       process.env.FLOW_AGGREGATE_RESULT_FILE ??

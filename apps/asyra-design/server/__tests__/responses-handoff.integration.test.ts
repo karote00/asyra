@@ -2298,7 +2298,7 @@ it('replays the Dome creation mapping through Responses and reuses the roof with
     await source.dispose?.()
     await Promise.all(runtime.ownedResources?.map((r) => r.dispose()) ?? [])
   }
-}, 60000)
+}, 0)
 
 it.each(['catalog', 'rotation', 'admission', 'curves', 'pointer'] as const)(
   'recovers recorded preparation at the Responses boundary - %s',

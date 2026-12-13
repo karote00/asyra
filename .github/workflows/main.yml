@@ -50,6 +50,7 @@ jobs:
       design_e2e_required: ${{ steps.scope.outputs.design_e2e_required }}
       flow_inspector_validation_required: ${{ steps.scope.outputs.flow_inspector_validation_required }}
       current_flows_result: ${{ steps.current_flows.outputs.result }}
+      review_digest: ${{ steps.current_flows.outputs.review_digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -565,6 +566,10 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -618,6 +623,21 @@ jobs:
           pattern: flow-observations-*
           path: tmp/flow-ci/bundles
           merge-multiple: false
+      - name: Locate the previous successful validation for this commit
+        id: prior
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/flow-inspector/control-plane/validation-history.cjs
+      - name: Read prior selection for comparison only
+        if: always() && steps.prior.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: workflow-result-${{ steps.prior.outputs.run }}-${{ steps.prior.outputs.attempt }}
+          run-id: ${{ steps.prior.outputs.run }}
+          github-token: ${{ github.token }}
+          path: tmp/flow-ci/prior
       - name: Aggregate selected CI scope and completed flow results
         env:
           FLOW_RESULT_REPOSITORY: ${{ github.repository }}
@@ -631,6 +651,11 @@ jobs:
           FLOW_WORKSPACE_VALIDATION_RESULT: ${{ needs.workspace-validation.result }}
           FLOW_WORKSPACE_RESULTS_DIR: .ci-workspace-results
           FLOW_FLOW_INSPECTOR_VALIDATION_RESULT: ${{ needs.flow-inspector-validation.result }}
+          PRIOR_RUN: ${{ steps.prior.outputs.run }}
+          PRIOR_HEAD: ${{ steps.prior.outputs.head }}
+          PRIOR_ATTEMPT: ${{ steps.prior.outputs.attempt }}
+          FLOW_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          FLOW_REVIEW_DIGEST: ${{ needs.scope.outputs.review_digest }}
           FLOW_CURRENT_FLOWS_RESULT: ${{ needs.scope.outputs.current_flows_result }}
           FLOW_PRODUCTION_ARTIFACT_RESULT: ${{ needs.production-artifacts.result }}
           FLOW_FRAMEWORK_DECLARATION_RESULT: ${{ needs.shared-validation.outputs.framework_declaration_result }}

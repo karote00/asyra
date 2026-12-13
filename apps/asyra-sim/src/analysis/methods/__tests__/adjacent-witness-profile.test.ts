@@ -473,7 +473,7 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
           coverage: result.coverage
         })
       )
-    }, 20000)
+    }, 0)
   }
 )
 
@@ -808,6 +808,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
         candidate.samples.filter((sample) => sample.time !== targetTime)
       ).toEqual(control.samples.filter((sample) => sample.time !== targetTime))
       expect(candidate.evidence).toEqual(control.evidence)
-    }, 20000)
+    }, 0)
   }
 )

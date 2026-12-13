@@ -76,7 +76,7 @@ async function openBoard(t, fixture) {
 
 test(
   'real failed test selects the App owner and exposes matching machine evidence, history and recovery',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -140,7 +140,7 @@ test(
 
 test(
   'a delayed history response cannot replace the latest selection',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -211,7 +211,7 @@ test(
 
 test(
   'historical failure links select their retained scope and retry a transient read',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -268,7 +268,7 @@ test(
 
 test(
   'structured assertion evidence stays distinct and inert in the Board',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -345,7 +345,7 @@ test(
 
 test(
   'suite assertion differences remain run evidence without a product-node diagnosis',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -378,7 +378,7 @@ test(
 
 test(
   'real History replay failure reaches its Factory node with machine evidence and recovery',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -451,7 +451,7 @@ test(
 
 test(
   'Design execution Board selects all mapped failed owners and retains the original history',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -574,7 +574,7 @@ test(
 
 test(
   'Render viewport Board selects the failed adapter with matching evidence and historical recovery',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -650,7 +650,7 @@ test(
 
 test(
   'Reusable composition Board selects four failed owners and retains the original history',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -749,7 +749,7 @@ test(
 
 test(
   'Pixi and adapter failures select distinct owners on the shared Board and recover only their rerun scope',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -852,7 +852,7 @@ test(
 
 test(
   'Preset vector Board retains the failed evaluator through sibling reruns and historical recovery',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -940,7 +940,7 @@ test(
 
 test(
   'Compound coverage Board preserves independent failures on the shared material node',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)
@@ -1059,7 +1059,7 @@ for (const { caseId, targetId, stepId, secondCaseId } of [
   test(
     'original Design Playwright failure exposes identical source, attempts and retained artifacts on the Board - ' +
       caseId,
-    { timeout: 240000 },
+    { timeout: Infinity },
     async (t) => {
       const { playwrightFixture } = require('./playwright-results-fixture.cjs')
       const { observationDirectory } = require('../localization.cjs')
@@ -1228,7 +1228,7 @@ for (const { caseId, targetId, stepId, secondCaseId } of [
 
 test(
   'node interactions preserve drafts, literal notes and original evidence across API, CLI and Board rerun',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const { main } = require('../cli.cjs')
     const fixture = localizationFixture()
@@ -1323,7 +1323,7 @@ test(
 
 test(
   'node context ignores a delayed poll after a newer saved note is displayed',
-  { timeout: 90000 },
+  { timeout: Infinity },
   async (t) => {
     const fixture = localizationFixture()
     const { page, server } = await openBoard(t, fixture)

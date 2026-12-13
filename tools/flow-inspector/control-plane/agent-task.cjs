@@ -669,10 +669,15 @@ function createTaskOwner(
       ...value,
       usage: {
         ...value.usage,
-        elapsedMs: Math.min(
-          value.task.budgets.elapsedMs,
-          baseElapsed + Math.max(0, Date.now() - started)
-        )
+        // An expired reservation is exhausted even if the wall clock lags
+        // the timer by one tick. Other stops only consume measured time.
+        elapsedMs:
+          reason === 'timed-out'
+            ? value.task.budgets.elapsedMs
+            : Math.min(
+                value.task.budgets.elapsedMs,
+                baseElapsed + Math.max(0, Date.now() - started)
+              )
       }
     })
 

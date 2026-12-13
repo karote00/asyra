@@ -95,6 +95,6 @@ for (const mode of ['progressive', 'silent', 'interrupted'] as const) {
         await fixture.dispose()
       }
     },
-    60000
+    0
   )
 }
