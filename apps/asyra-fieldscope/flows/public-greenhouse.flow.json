@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "public-greenhouse",
-  "revision": 6,
+  "revision": 8,
   "definition": {
     "title": "FieldScope - public greenhouse",
     "purpose": "Keep greenhouse editing, planted crops and navigation independent of retired equipment.",
@@ -86,26 +86,26 @@
         "criterionId": "preservation",
         "kind": "automated",
         "status": "passed",
-        "binding": "094b3917e746d9dd0923d331c70460e72709dddf0692927c1598ed152a32362e",
+        "binding": "f48005a9a758b25dbe2ecfe5bae6cda08dc0c560b91ae67063d382fa62869ab2",
         "actor": "vitest",
-        "executionId": "57ed4642-bbfd-4f24-82b7-1063bf9828f2",
+        "executionId": "81e8f034-5902-4ae3-892f-2bd2f8079d03",
         "caseId": "beb366fcd511b9c5d5aefdfc17849d14ba9fbb99b2f12baa2ad5f8d470add333",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T16:25:58.896Z"
+        "at": "2026-12-13T16:49:43.351Z"
       },
       {
         "nodeId": "workbench",
         "criterionId": "preservation",
         "kind": "automated",
         "status": "passed",
-        "binding": "bc9e7f20af7b472929943c6879d33b02dafa5f8e91db2de396b69ceaf730ff5a",
+        "binding": "610918cbc6b84b8ece38e19219f1013465689ca16989edf4f46c590d989b2784",
         "actor": "playwright",
-        "executionId": "7916bee8-da25-438b-b93b-28be9ba98906",
+        "executionId": "fead311e-9d5d-4e7e-a176-70c4a05ab5e3",
         "caseId": "e2d1637f68dc6cde0711feba084962247d1c9113394a30ac8e27097203fae2d4",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T16:26:15.900Z"
+        "at": "2026-12-13T16:50:32.896Z"
       }
     ],
     "notes": [],
