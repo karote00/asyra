@@ -4,7 +4,8 @@ import { sourceLabel } from './dossier'
 import { axes, createLibrary, floors, limit, type Mode } from './samples'
 import { type Probe, probe, useProbe, useSetting } from './probe'
 import { Structure } from './structure'
-import { Action, Title, row, grid, quiet, link, surface } from './pieces'
+import { Action, link, segments, segment, SectionName } from './pieces'
+import { Icon } from './icons'
 const library = createLibrary()
 const modes: [Mode, string, string][] = [
   [
@@ -12,7 +13,7 @@ const modes: [Mode, string, string][] = [
     s('Modes', '振態'),
     s(
       'Normalized sway or illustrative twist. Phase controls the shape, not elapsed time.',
-      '正規化側移或扭轉示意。相位代表形狀變化，無法換算為地震發生時間。'
+      '相位表示振動的形狀變化，沒有時間單位。'
     )
   ],
   [
@@ -20,7 +21,7 @@ const modes: [Mode, string, string][] = [
     s('Static steps', '靜力步驟'),
     s(
       'Both examples use the same illustrative load sequence. Steps have no duration.',
-      '依相同示範載重序列逐步比較，步驟不代表秒數。'
+      '兩案採相同載重步驟，步驟不代表時間。'
     )
   ],
   [
@@ -28,7 +29,7 @@ const modes: [Mode, string, string][] = [
     s('Time history', '歷時反應'),
     s(
       'Synthetic input at 100 Hz. Playback interpolates between samples.',
-      '以 100 Hz 取樣同一組虛構脈衝，播放時於樣本間插值。'
+      '同一組虛構脈衝，以每秒 100 筆取樣並插值播放。'
     )
   ]
 ]
@@ -84,7 +85,7 @@ function Range({
   update: (n: number) => void
 }) {
   return (
-    <label className="flex min-w-0 flex-1 flex-col font-medium">
+    <label className="flex min-w-0 flex-1 flex-col text-sm font-semibold tabular-nums">
       {name}
       <input
         className="h-7 w-full"
@@ -103,14 +104,16 @@ function Timeline() {
   const select = probe.select
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-edge pt-3">
+    <div className="flex items-center gap-2 rounded-xl bg-white px-2 py-2 ring-1 ring-edge sm:gap-5 sm:px-4">
       <Action
+        className="max-sm:px-3"
         disabled={p.staticView}
         onClick={() => select({ playing: !p.playing })}
       >
+        <Icon name={p.playing ? 'pause' : 'play'} size={16} />
         {p.playing ? s('Pause', '暫停') : s('Play', '播放')}
       </Action>
-      <div className="min-w-38 flex-1">
+      <div className="min-w-0 flex-1">
         <Range
           name={s('Position', '分析進度')}
           max={limit[p.mode]}
@@ -126,9 +129,10 @@ function Timeline() {
           />
         )}
       </div>
-      <label>
-        {s('Speed', '速度')}
+      <label className="text-sm font-semibold">
+        <span className="sr-only">{s('Speed', '速度')}</span>
         <select
+          className="!mt-0 !px-1.5 !text-sm"
           value={p.speed}
           onChange={(e) => select({ speed: Number(e.target.value) })}
         >
@@ -152,7 +156,7 @@ function ViewControls() {
   const select = probe.select
 
   return (
-    <div className="grid gap-x-5 sm:grid-cols-3 lg:grid-cols-1">
+    <div className="grid gap-x-5 gap-y-2 sm:grid-cols-3 lg:grid-cols-1">
       <Range
         name={s('Floor', '選取樓層') + ' ' + p.floor + 'F'}
         min={1}
@@ -177,10 +181,52 @@ function ViewControls() {
   )
 }
 
+function Method() {
+  const mode = useSetting('mode')
+  const axis = useSetting('axis')
+
+  return (
+    <div className="space-y-2 lg:space-y-3">
+      <div
+        className={segments + ' max-lg:bg-white max-lg:ring-1 max-lg:ring-edge'}
+      >
+        {modes.map(([id, title]) => (
+          <button
+            key={id}
+            aria-pressed={mode === id}
+            className="min-h-10 flex-1 rounded-lg px-1 text-sm font-semibold text-faint hover:text-tide aria-pressed:bg-tide aria-pressed:text-white"
+            onClick={() => probe.select({ mode: id })}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span className="text-sm font-semibold">{s('Axis', '方向')}</span>
+        {axes.map((direction) => (
+          <button
+            key={direction}
+            aria-pressed={direction === axis}
+            onClick={() => probe.select({ axis: direction })}
+            className={
+              segment +
+              ' bg-white ring-1 ring-edge aria-pressed:!bg-ink aria-pressed:!text-white'
+            }
+          >
+            {direction}
+          </button>
+        ))}
+      </div>
+      <p className="text-[0.8125rem] leading-snug text-faint">
+        {modes.find(([id]) => id === mode)?.[2]}
+      </p>
+    </div>
+  )
+}
+
 function Controls() {
   const p = {
     mode: useSetting('mode'),
-    axis: useSetting('axis'),
     paired: useSetting('paired'),
     twist: useSetting('twist'),
     independent: useSetting('independent'),
@@ -190,46 +236,20 @@ function Controls() {
   const select = probe.select
 
   return (
-    <section className={surface + ' mb-5 space-y-3 !p-4'}>
-      <div
-        className={row + ' lg:gap-1 lg:[&>button]:px-2 lg:[&>button]:text-sm'}
-      >
-        {modes.map(([id, title]) => (
-          <Action
-            key={id}
-            aria-pressed={p.mode === id}
-            light={p.mode !== id}
-            onClick={() => select({ mode: id })}
-          >
-            {title}
-          </Action>
-        ))}
+    <section className="space-y-3">
+      <SectionName icon="model">{s('View controls', '調整視圖')}</SectionName>
+      <ViewControls />
+      <div className="grid grid-cols-2 gap-x-2 border-t border-edge pt-2 text-sm lg:grid-cols-1">
         {p.mode === 'shape' && (
-          <label>
+          <label className="flex min-h-10 items-center gap-2">
             <input
               type="checkbox"
               checked={p.twist}
               onChange={(e) => select({ twist: e.target.checked })}
-            />{' '}
+            />
             {s('Twist', '扭轉示意')}
           </label>
         )}
-        <div className="flex flex-wrap gap-1 sm:ml-auto lg:mx-auto">
-          {axes.map((axis) => (
-            <button
-              key={axis}
-              className="min-h-11 min-w-12 rounded-lg bg-paper font-bold aria-pressed:bg-ink aria-pressed:text-white"
-              onClick={() => select({ axis })}
-              aria-pressed={p.axis === axis}
-            >
-              {axis}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className={quiet}>{modes.find((m) => m[0] === p.mode)?.[2]}</p>
-      <ViewControls />
-      <div className={row}>
         {(
           [
             ['cut', s('Cut above floor', '剖切選定樓層以上')],
@@ -238,7 +258,7 @@ function Controls() {
             ['staticView', s('Text only', '純文字')]
           ] as const
         ).map(([k, title]) => (
-          <label key={k}>
+          <label key={k} className="flex min-h-10 items-center gap-2">
             <input
               type="checkbox"
               disabled={k === 'independent' && !p.paired}
@@ -249,7 +269,6 @@ function Controls() {
           </label>
         ))}
       </div>
-      <Timeline />
     </section>
   )
 }
@@ -261,7 +280,13 @@ function Models() {
   const { a, b } = library(p.mode, p.axis)
 
   return (
-    <div className={p.paired ? grid + ' !gap-3 sm:grid-cols-2' : ''}>
+    <div
+      className={
+        p.paired
+          ? 'grid grid-cols-2 items-start gap-2 sm:gap-4'
+          : 'mx-auto w-full max-w-xl'
+      }
+    >
       <Structure p={p} sample={a} index={p.index} />
       {p.paired && (
         <Structure p={p} sample={b} index={p.independent ? p.other : p.index} />
@@ -273,23 +298,36 @@ function Models() {
 export function Assessment() {
   return (
     <>
-      <Title title={s('Explore movement', '構架變形教室')}>
-        {sourceLabel(1)} -{' '}
-        {s(
-          'Synthetic examples only. No structural judgment or safe spots. Dashed lines show the reference.',
-          '虛構案例，不能判斷結構安全或室內避難位置。虛線是原始構架。'
-        )}
-      </Title>
-      <div className="grid items-start gap-4 lg:grid-cols-[306px_minmax(0,1fr)]">
-        <Controls />
-        <Models />
+      <h1 className="sr-only">{s('Explore movement', '構架變形教室')}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-[0.8125rem] leading-snug text-faint">
+        <strong className="text-ink">{sourceLabel(1)}</strong>
+        <span>
+          {s(
+            'Synthetic model only. No safety or shelter assessment. Dashed lines mark the reference.',
+            '模擬教學，不能判斷結構安全或避難位置。虛線為原構架。'
+          )}
+        </span>
       </div>
-      <div className={row + ' mt-3'}>
+      <div className="grid items-start gap-y-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-5 lg:gap-y-0 lg:grid-rows-[auto_1fr]">
+        <section className="lg:rounded-t-2xl lg:border lg:border-b-0 lg:border-edge lg:bg-white lg:p-4">
+          <Method />
+        </section>
+        <div className="order-last rounded-2xl border border-edge bg-white p-4 lg:order-none lg:col-start-1 lg:rounded-t-none lg:border-t-0">
+          <Controls />
+        </div>
+        <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4">
+          <Models />
+          <Timeline />
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <a className={link} href="#building">
+          <Icon name="file" />
           {s('Review file', '回建物履歷')}
         </a>
         <a className={link} href="#home">
-          {s('Check actual furnishings separately', '另外檢視家中擺設')}
+          <Icon name="house" />
+          {s('Check actual furnishings separately', '檢查家中擺設')}
         </a>
       </div>
     </>

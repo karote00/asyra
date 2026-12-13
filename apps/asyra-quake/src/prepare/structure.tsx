@@ -3,7 +3,7 @@ import { camera, project } from './projection'
 import { coordinate, floorValue, limit, seconds, type Sample } from './samples'
 import { say as s } from './language'
 import { type Probe, probe } from './probe'
-import { quiet, row, heading, surface } from './pieces'
+import { quiet } from './pieces'
 
 export function valueLabel(
   sample: Sample,
@@ -63,9 +63,10 @@ function Plot({
   return (
     <svg
       viewBox="0 0 300 90"
+      preserveAspectRatio="none"
       role="img"
       aria-label={s('Selected floor response', '選取樓層反應')}
-      className="w-full cursor-crosshair rounded-lg bg-paper"
+      className="w-full max-h-[84px] cursor-crosshair rounded-lg bg-paper"
       onClick={(event) => {
         const rect = event.currentTarget.getBoundingClientRect()
         const v = Math.round(
@@ -124,19 +125,23 @@ export function Structure({
   const color = option ? '#2759a0' : '#006b61'
 
   return (
-    <article className={surface + ' space-y-2 !p-4'}>
-      <div className={row + ' justify-between'}>
-        <h2 className={heading}>
+    <article className="min-w-0 space-y-1 rounded-xl bg-white p-2 ring-1 ring-edge sm:space-y-2 sm:rounded-2xl sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 px-0.5 text-sm sm:text-base">
+        <h2 className="flex items-center gap-1.5 font-bold sm:text-lg">
+          <span
+            className="size-2.5 rounded-full"
+            style={{ backgroundColor: color }}
+          />
           {option ? s('Design option', '補強示意') : s('Original', '原始構架')}
         </h2>
-        <span className="font-bold tabular-nums">
+        <span className="font-bold tabular-nums" style={{ color }}>
           {p.floor}F - {valueLabel(sample, index, p.floor, p.twist)}
         </span>
       </div>
       {!p.staticView && (
         <svg
           viewBox="0 0 310 350"
-          className="h-[min(38vh,350px)] min-h-65 w-full rounded-xl bg-[#eef5f5]"
+          className="h-[clamp(9rem,43vw,19rem)] w-full rounded-lg bg-[#f0f6f6] sm:h-[clamp(15rem,38vh,22rem)]"
           role="img"
           aria-label={s(
             'Frame with a dashed reference',
@@ -186,7 +191,7 @@ export function Structure({
           </text>
         </svg>
       )}
-      <div className={row + ' justify-between text-sm tabular-nums'}>
+      <div className="flex flex-wrap items-center justify-between gap-x-1 text-[0.75rem] leading-snug tabular-nums sm:text-sm">
         <span>{coordinateLabel(sample, index)}</span>
         {sample.mode === 'shape' && !p.twist && (
           <span>
@@ -208,7 +213,9 @@ export function Structure({
         />
       )}
       <details className={quiet} open={p.staticView || undefined}>
-        <summary>{s('All floor values', '各樓層數值')}</summary>
+        <summary className="!py-1">
+          {s('All floor values', '各樓層數值')}
+        </summary>
         <table className="mt-2 w-full">
           <tbody>
             {Array.from({ length: sample.levels }, (_, i) => (

@@ -12,12 +12,11 @@ import {
 } from './program'
 import {
   Action,
-  Title,
   Ref,
   Field,
   surface,
   grid,
-  heading,
+  SectionName,
   quiet,
   row,
   formValues,
@@ -36,7 +35,7 @@ function Topic({
   select: (value: number) => void
 }) {
   return (
-    <label>
+    <label className="block text-sm font-semibold">
       {s('Topic', '主題')}
       <select value={id} onChange={(e) => select(Number(e.target.value))}>
         {topics.map((title, i) => (
@@ -58,14 +57,16 @@ function Register() {
 
   return (
     <section className={surface + ' space-y-4'}>
-      <h2 className={heading}>{s('Training request', '新增課程需求')}</h2>
-      <p>
+      <SectionName icon="file">
+        {s('Training request', '新增課程需求')}
+      </SectionName>
+      <p className={quiet}>
         {s(
           'Use one sample slip per household. The facilitator can view slips locally. Withdrawal removes the selected response immediately.',
-          '每戶一張模擬票。主持人可在本機檢視單張票，撤回後立即移除這張票的回答。'
+          '每戶一張模擬票，勿填個資。主持人可在本機檢視，撤回後立即移除。'
         )}
       </p>
-      <label className="block">
+      <label className="block text-sm font-semibold">
         {s('Sample slip', '模擬票號')}
         <select
           value={slot}
@@ -78,6 +79,7 @@ function Register() {
           {p.seats.map((_, i) => (
             <option key={i} value={i}>
               #{i + 1}
+              {p.seats[i].consent ? s(' - Counted', ' - 已登記') : ''}
             </option>
           ))}
         </select>
@@ -131,11 +133,11 @@ function Summary() {
 
   return (
     <section className={surface + ' space-y-4'}>
-      <h2 className={heading}>{s('Course needs', '課程需求')}</h2>
+      <SectionName icon="people">{s('Course needs', '需求統計')}</SectionName>
       <p className={quiet}>
         {s(
           'Five or more responses per topic. No household details, totals or breakdowns in exports.',
-          '各項達五份才顯示，匯出不含家庭內容、總數或交叉統計。'
+          '每個主題滿 5 票才會顯示與匯出，不含家庭資料。'
         )}
       </p>
       {topics.map((topic, i) => {
@@ -146,7 +148,11 @@ function Summary() {
           <div key={topic} className="border-t border-edge pt-4">
             <p className="flex justify-between gap-2 font-semibold">
               <span>{topic}</span>
-              <span>
+              <span
+                className={
+                  result ? 'text-tide' : 'text-sm font-medium text-faint'
+                }
+              >
                 {result
                   ? s('Requests - ', '需求數 - ') + result.count
                   : s('Hidden', '不公開')}
@@ -216,25 +222,22 @@ export function Community() {
 
   return (
     <>
-      <Title title={s('Community practice', '社區共練')}>
-        {s(
-          'Local facilitator exercise with fictional slips. Do not enter real participant information.',
-          '本機主持人演練，請使用模擬票，勿輸入真實個資。'
-        )}
-      </Title>
+      <h1 className="sr-only">{s('Community practice', '社區共練')}</h1>
       <div className={grid}>
         <div className="space-y-5">
           <section className={surface + ' space-y-3'}>
-            <h2 className={heading}>
+            <SectionName icon="calendar">
               {s('Host a practice session', '辦一場練習')}
-            </h2>
-            <Topic id={p.topic} select={(topic) => edit({ topic })} />
-            <Field
-              label={s('Proposed date', '預定日期')}
-              type="date"
-              value={p.session}
-              onChange={(e) => edit({ session: e.target.value })}
-            />
+            </SectionName>
+            <div className="grid items-end gap-3 sm:grid-cols-2">
+              <Topic id={p.topic} select={(topic) => edit({ topic })} />
+              <Field
+                label={s('Proposed date', '預定日期')}
+                type="date"
+                value={p.session}
+                onChange={(e) => edit({ session: e.target.value })}
+              />
+            </div>
             <div className={row}>
               <Action
                 light

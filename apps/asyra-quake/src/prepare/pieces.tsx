@@ -1,15 +1,17 @@
 import type { ReactNode, FormEvent, ComponentProps } from 'react'
+import { Icon, type Glyph } from './icons'
 import { say as s } from './language'
 
-export const surface = 'rounded-2xl border border-edge bg-white p-5 sm:p-7'
+export const surface =
+  'min-w-0 rounded-2xl bg-white ring-1 ring-edge p-4 sm:p-6'
 export const row = 'flex flex-wrap items-center gap-3'
-export const grid = 'grid items-start gap-5 lg:grid-cols-2'
-export const heading = 'mb-2 text-xl font-bold tracking-tight'
-export const quiet = 'text-sm text-faint'
+export const grid = 'grid items-start gap-5 lg:grid-cols-2 lg:gap-6'
+export const heading = 'text-lg font-bold leading-snug sm:text-xl'
+export const quiet = 'text-sm leading-relaxed text-faint'
 export const link =
-  'inline-flex min-h-11 items-center font-semibold text-tide underline decoration-teal-300 underline-offset-4'
+  'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-tide hover:underline underline-offset-4'
 export const actions =
-  'inline-flex items-center justify-center min-h-11 rounded-xl px-5 py-2.5 font-semibold'
+  'inline-flex items-center justify-center gap-2 min-h-11 rounded-[10px] px-4 py-2.5 text-[0.9375rem] leading-snug font-semibold transition-colors motion-reduce:transition-none'
 
 export function Action({
   light = false,
@@ -23,8 +25,8 @@ export function Action({
       className={[
         actions,
         light
-          ? 'bg-sea text-tide hover:bg-teal-100'
-          : 'bg-tide text-white hover:bg-teal-900',
+          ? 'bg-sea text-tide enabled:hover:bg-teal-100'
+          : 'bg-tide text-white enabled:hover:bg-teal-900',
         className
       ].join(' ')}
     />
@@ -36,7 +38,7 @@ export function Field({
   ...props
 }: ComponentProps<'input'> & { label: string }) {
   return (
-    <label className="block min-w-0 font-medium">
+    <label className="block min-w-0 text-sm font-semibold">
       {label}
       <input maxLength={90} autoComplete="off" {...props} />
     </label>
@@ -46,23 +48,30 @@ export function Field({
 export function Ref({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} className={link} target="_blank" rel="noopener noreferrer">
-      {children} ↗
+      {children} <Icon name="out" size={15} />
     </a>
   )
 }
 
-export function Title({
-  title,
+export const segments =
+  'flex flex-wrap items-stretch rounded-xl bg-paper p-1 gap-1'
+export const segment =
+  'min-h-10 flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold leading-snug text-faint hover:text-tide aria-pressed:bg-white aria-pressed:text-tide aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-edge'
+
+export function SectionName({
+  icon,
   children
 }: {
-  title: string
-  children?: ReactNode
+  icon: Glyph
+  children: ReactNode
 }) {
   return (
-    <header className="mb-6">
-      <h1 className="mb-1 text-3xl font-bold tracking-tight">{title}</h1>
-      <div className="max-w-5xl text-faint">{children}</div>
-    </header>
+    <h2 className={heading + ' flex items-center gap-2.5'}>
+      <span className="text-tide">
+        <Icon name={icon} size={22} />
+      </span>
+      {children}
+    </h2>
   )
 }
 
@@ -87,15 +96,17 @@ export function download(text: string, filename: string) {
 
 export function Paper({ value, file }: { value: string; file: string }) {
   return (
-    <section className={surface + ' print:border-0 print:p-0'}>
+    <section className={surface + ' print:ring-0 print:p-0'}>
       <pre className="whitespace-pre-wrap font-sans text-lg leading-relaxed print:text-xl">
         {value}
       </pre>
       <div className={row + ' mt-6 print:hidden'}>
         <Action onClick={() => download(value, file)}>
+          <Icon name="download" />
           {s('Download offline copy', '下載離線文字檔')}
         </Action>
         <Action light onClick={() => window.print()}>
+          <Icon name="print" />
           {s('Print large type', '列印大字版')}
         </Action>
       </div>

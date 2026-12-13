@@ -1,184 +1,20 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { english, locale } from '../i18n/text'
-import { say as s, official } from './language'
-import { commands, usePart, useStatus } from './runtime'
-import {
-  Action,
-  Ref,
-  actions,
-  link,
-  quiet,
-  row,
-  surface,
-  heading
-} from './pieces'
+import { say as s } from './language'
+import { commands, useStatus } from './runtime'
+import { Action, row, actions } from './pieces'
+import { Icon, Emblem } from './icons'
+import { Today } from './today'
 import { Household } from './household'
-import { Park } from './park'
 import { Neighborhood } from './neighborhood'
-import { Home, Reminders } from './home'
+import { Home } from './home'
 import { Building } from './building'
 import { Assessment } from './assessment'
 import { Community } from './community'
 import { Card } from './card'
 import './paper.css'
 
-function Today() {
-  const m = usePart('meeting')
-  let question = s(
-    'Same park. Same entrance?',
-    '約在同一座公園，會在哪個門碰面？'
-  )
-  let action = s('Start the drill', '開始集合演練')
-  let note = s(
-    'Answer separately. Compare the landmarks and choose a backup together.',
-    '分開寫下你心裡的入口，對照彼此的答案，一起選好備用地點。'
-  )
-
-  if (m.place) {
-    question = m.place + ' / ' + m.entrance
-    note = m.checked
-      ? s(
-          'Can you recall both places without looking?',
-          '不看答案，還記得兩個地點嗎？'
-        )
-      : s(
-          'Check the entrance and backup on your next walk.',
-          '下次走訪，記得一起確認入口和備用地點。'
-        )
-    action = s('Review agreement', '檢視集合約定')
-  }
-
-  if (m.practiced) {
-    note = s('Rehearsed without hints', '無提示複演完成') + ' - ' + m.practiced
-  }
-
-  return (
-    <>
-      <Reminders />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-semibold">
-          {s('Today’s practice', '今天練什麼')}
-        </h1>
-        <span className={quiet}>
-          {s('Meeting arrangements practiced', '集合安排演練進度')}{' '}
-          {Number(!!m.place) + Number(!!m.checked) + Number(!!m.practiced)} / 3
-        </span>
-      </div>
-      <section className="grid overflow-hidden rounded-3xl bg-[#d9eff2] lg:grid-cols-[1fr_1.06fr]">
-        <div className="self-center p-7 sm:px-10 sm:py-10">
-          <div className="mb-5 flex items-center gap-2 font-semibold text-tide">
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 20 20"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <circle cx="10" cy="10" r="9" />
-              <path d="M10 4v6l4 3" />
-            </svg>
-            {s('5 min - Solo or together', '5 分鐘 - 一人或兩人')}
-          </div>
-          <h2 className="max-w-[14em] text-balance text-3xl font-bold leading-snug sm:text-4xl">
-            {question}
-          </h2>
-          <p className="my-5 max-w-sm text-lg">{note}</p>
-          <a
-            href="#household"
-            className={actions + ' bg-tide text-white hover:bg-teal-900'}
-          >
-            {action}
-          </a>
-        </div>
-        <Park />
-      </section>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <section className={surface}>
-          <h2 className={heading}>
-            {s('One step at a time', '接下來可以做的事')}
-          </h2>
-          {tasks.map(([hash, title, detail]) => (
-            <a
-              className="flex items-center justify-between gap-3 border-t border-edge py-4 hover:text-tide"
-              key={hash}
-              href={'#' + hash}
-            >
-              <div>
-                <h3 className="font-semibold">{title}</h3>
-                <p className={quiet}>{detail}</p>
-              </div>
-              <span aria-hidden="true" className="text-2xl text-tide">
-                ›
-              </span>
-            </a>
-          ))}
-        </section>
-        <aside className="space-y-3 px-3 py-5">
-          <h2 className={heading}>
-            {s('Bring it along', '出門前，帶一份約定')}
-          </h2>
-          <p>
-            {s(
-              'Download a pocket card before a walk. A meeting point does not establish shelter availability.',
-              '走訪前，先把家庭卡下載到手機。集合地點和政府開設的收容處所要分開確認。'
-            )}
-          </p>
-          <a className={link} href="#card">
-            {s('Open family card', '開啟家庭卡')}
-          </a>
-          <div className="border-t border-edge pt-3">
-            <Ref href={official.family}>
-              {s('National Fire Agency resources', '消防署全民防災 e 點通')}
-            </Ref>
-          </div>
-        </aside>
-      </div>
-    </>
-  )
-}
-
-const tasks = [
-  [
-    'building',
-    s('Find assessment records', '找出評估紀錄'),
-    s(
-      'Start with a request to the committee.',
-      '向管委會詢問，整理想請教的問題。'
-    )
-  ],
-  [
-    'home',
-    s('Check a room', '檢視居家環境'),
-    s(
-      'Check clearance, equipment and training.',
-      '確認通道空間與設備，安排實作課程。'
-    )
-  ],
-  [
-    'neighborhood',
-    s('Walk the neighborhood', '走一趟生活圈'),
-    s(
-      'Compare crossings, access and backup plans.',
-      '實際走訪，確認兩條路線是否共用同一座橋。'
-    )
-  ],
-  [
-    'household',
-    s('Check a landmark', '確認集合地標'),
-    s(
-      'Visit both choices and note any barrier.',
-      '走訪兩個地點，記下沿途障礙。'
-    )
-  ],
-  [
-    'card',
-    s('Practice offline', '練習斷網聯繫'),
-    s('Keep a copy you can read offline.', '試著在沒有網路的情況下開啟卡片。')
-  ]
-]
 const pages = [
   ['today', s('Today', '今天'), Today],
   ['household', s('Meet', '集合演練'), Household],
@@ -192,7 +28,7 @@ const pages = [
 
 function Device() {
   const mode = useStatus('mode')
-  const [confirming, confirm] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
   const labels = {
     device: s('Saved on device', '已存本機'),
     session: s('Session only', '暫不儲存'),
@@ -210,42 +46,119 @@ function Device() {
     )
   }
 
+  let statusStyle = 'max-w-52 rounded-lg bg-amber-100 px-2 py-1 text-xs'
+
+  if (mode === 'session') {
+    statusStyle = 'sr-only'
+  }
+
+  if (mode === 'device') {
+    statusStyle =
+      'inline-flex items-center gap-1 text-xs font-semibold text-tide'
+  }
+
+  const canSave = mode === 'session' || mode === 'failed'
+
   return (
-    <div className={row + ' print:hidden'}>
-      <span role="status" className={quiet}>
+    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+      <span role="status" className={statusStyle}>
+        {mode === 'device' && <Icon name="check" size={16} />}
         {labels[mode]}
       </span>
-      {mode !== 'device' && mode !== 'protected' && mode !== 'eraseFailed' && (
-        <button className={link} onClick={() => commands.keep()}>
+      {canSave && (
+        <button
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-tide hover:bg-sea sm:px-3"
+          onClick={() => commands.keep()}
+        >
+          <Icon name="save" size={17} />
           {s('Save on device', '存到本機')}
         </button>
       )}
-      {!confirming ? (
-        <button
-          className="min-h-11 text-sm underline"
-          onClick={() => confirm(true)}
-        >
-          {s('Clear', '清除')}
-        </button>
-      ) : (
-        <>
-          <Action
+      <button
+        className="grid size-10 place-items-center rounded-lg text-faint hover:bg-rose-50 hover:text-red-800"
+        title={s('Clear', '清除')}
+        aria-label={s('Clear', '清除')}
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Icon name="trash" size={17} />
+      </button>
+      <dialog
+        ref={dialog}
+        className="m-auto w-[min(25rem,92vw)] rounded-2xl p-6 text-ink shadow-xl backdrop:bg-slate-950/35"
+        aria-labelledby="erase-heading"
+      >
+        <h2 className="text-xl font-bold" id="erase-heading">
+          {s('Clear this workbook?', '清除練習簿？')}
+        </h2>
+        <p className="mt-2 mb-5 text-sm text-faint">
+          {s(
+            'This removes exercises saved in this browser, including other tabs. Downloaded copies remain.',
+            '這會刪除這個瀏覽器中所有練習紀錄，也會同步清除其他分頁。已下載的檔案會保留。'
+          )}
+        </p>
+        <div className={row + ' justify-end'}>
+          <Action light onClick={() => dialog.current?.close()}>
+            {s('Cancel', '取消')}
+          </Action>
+          <button
+            className={actions + ' bg-rose-800 text-white hover:bg-rose-900'}
             onClick={() => {
               if (commands.erase()) {
                 location.hash = 'today'
               }
 
-              confirm(false)
+              dialog.current?.close()
             }}
           >
             {s('Erase all exercise data', '確認清除所有練習')}
-          </Action>
-          <Action light onClick={() => confirm(false)}>
-            {s('Cancel', '取消')}
-          </Action>
-        </>
-      )}
+          </button>
+        </div>
+      </dialog>
     </div>
+  )
+}
+
+const width = 'mx-auto max-w-[1200px] px-3 sm:px-6 lg:px-9'
+
+function Header({ id }: { id: string }) {
+  return (
+    <header className="border-b border-edge bg-white print:hidden">
+      <div
+        className={
+          width +
+          ' flex flex-wrap items-center justify-between gap-x-1 py-1.5 min-[1120px]:min-h-[72px] min-[1120px]:flex-nowrap'
+        }
+      >
+        <a
+          href="#today"
+          className="inline-flex items-center gap-2 text-base leading-snug font-bold tracking-tight min-[400px]:text-lg sm:text-xl"
+        >
+          <Emblem />
+          <span>
+            {s('Family workbook', '安家練習簿')}
+            <span className="hidden text-xs font-medium tracking-normal text-faint sm:block">
+              Asyra Quake
+            </span>
+          </span>
+        </a>
+        <nav
+          aria-label={s('Workbook', '練習簿')}
+          className="order-last mt-1 grid w-full grid-cols-4 text-center text-[0.875rem] font-semibold sm:grid-cols-8 min-[1120px]:order-none min-[1120px]:mt-0 min-[1120px]:flex min-[1120px]:w-auto min-[1120px]:text-[0.9375rem]"
+        >
+          {pages.map(([key, title]) => (
+            <a
+              key={key}
+              aria-current={id === key ? 'page' : undefined}
+              href={'#' + key}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg px-1 leading-tight text-faint hover:bg-paper hover:text-tide aria-[current=page]:bg-sea aria-[current=page]:text-tide min-[1120px]:px-3"
+            >
+              {title}
+            </a>
+          ))}
+        </nav>
+        <Device />
+      </div>
+    </header>
   )
 }
 
@@ -258,7 +171,7 @@ function App() {
     const navigate = () => {
       open(location.hash)
       window.scrollTo(0, 0)
-      document.querySelector('main')?.focus()
+      document.querySelector('main')?.focus({ preventScroll: true })
     }
 
     window.addEventListener('hashchange', navigate)
@@ -269,70 +182,28 @@ function App() {
 
   return (
     <>
-      <header className="border-b border-edge bg-white print:hidden">
-        <div className="mx-auto max-w-6xl px-4 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 py-3">
-            <a href="#today" className={row + ' text-xl font-bold'}>
-              <svg
-                width="38"
-                height="38"
-                aria-hidden="true"
-                viewBox="0 0 40 40"
-              >
-                <rect width="40" height="40" rx="12" fill="#006b61" />
-                <path
-                  d="m7 19 13-11 13 11M12 18v12h16V18"
-                  stroke="white"
-                  strokeWidth="3"
-                  fill="none"
-                />
-                <path
-                  d="m16 22 3 3 6-7"
-                  stroke="#ffca63"
-                  strokeWidth="3"
-                  fill="none"
-                />
-              </svg>
-              {s('Family workbook', '安家練習簿')}
-              <span className="hidden text-sm font-medium text-faint sm:inline">
-                Asyra Quake
-              </span>
-            </a>
-            <Device />
-          </div>
-          <nav
-            aria-label={s('Workbook', '練習簿')}
-            className="grid grid-cols-4 items-stretch gap-x-1 text-center text-sm sm:flex sm:flex-wrap sm:gap-x-5 sm:text-base"
-          >
-            {pages.map(([key, title]) => (
-              <a
-                key={key}
-                href={'#' + key}
-                aria-current={key === id ? 'page' : undefined}
-                className="border-b-3 border-transparent py-2.5 sm:py-3 font-semibold text-faint hover:text-tide aria-[current=page]:border-tide aria-[current=page]:text-tide"
-              >
-                {title}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <Header id={id} />
       <main
         tabIndex={-1}
         className={
-          'mx-auto max-w-6xl px-4 py-5 focus:outline-none sm:px-8 sm:py-7 print:p-0' +
+          width +
+          ' pb-10 focus:outline-none print:p-0' +
           (id === 'card' || id === 'building' ? '' : ' print:hidden')
         }
       >
-        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm print:hidden">
-          <strong className="rounded-md bg-amber-100 px-2 py-1 text-amber-950">
-            {s('Practice only', '防災練習')}
-          </strong>
-          {s(
-            'Use fictional details. Local only. No live alerts or directions.',
-            '請用虛構資料，僅供本機練習。無即時警報或避難導航。'
-          )}
-          <a className="ml-auto underline" href={simulator}>
+        <div className="flex items-center justify-between gap-2 py-2.5 text-xs leading-snug text-faint sm:py-3 sm:text-[0.8125rem] print:hidden">
+          <span className="flex items-center gap-2">
+            <Icon name="alert" size={16} />
+            {s(
+              'Fictional data only. No live alerts or navigation.',
+              '請用虛構資料，無即時警報或導航。'
+            )}
+          </span>
+          <a
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold text-tide hover:underline"
+            href={simulator}
+          >
+            <Icon name="map" size={16} />
             {s('District exercise', '街區模擬')}
           </a>
         </div>

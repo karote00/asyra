@@ -124,39 +124,71 @@ export function practice(m: Meeting, date: string) {
 
 export const obsolete = (m: Meeting) => m.issued > 0 && m.issued !== m.revision
 
-export function cardText(m: Meeting, date: string, includeContact = false) {
-  const lines = [
-    s('Asyra Quake - Practice card', 'Asyra Quake - 家庭演練卡'),
-    s('Fictional exercise - No live information', '模擬演練 - 不含即時資訊'),
-    s('Issue date', '製卡日期') +
+export function cardContent(m: Meeting, date: string, includeContact = false) {
+  const meeting = [
+    [s('Place', '集合點'), m.place],
+    [s('Entrance', '入口地標'), m.entrance],
+    [s('Backup', '備用地點'), m.backup]
+  ]
+
+  if (includeContact) {
+    meeting.push([s('Contact plan', '備用聯絡方式'), m.contact])
+  }
+
+  return {
+    title: s('Asyra Quake - Practice card', 'Asyra Quake - 家庭演練卡'),
+    warning: s(
+      'Fictional exercise - No live information',
+      '模擬演練 - 不含即時資訊'
+    ),
+    edition:
+      s('Issue date', '製卡日期') +
       ' ' +
       date +
       '   ' +
       s('Revision', '版本') +
       ' ' +
       m.revision,
-    '',
-    s('Our agreement', '家庭約定'),
-    s('Place', '集合點') + '  ' + m.place,
-    s('Entrance', '入口地標') + '  ' + m.entrance,
-    s('Backup', '備用地點') + '  ' + m.backup,
-    includeContact ? s('Contact plan', '備用聯絡方式') + '  ' + m.contact : '',
-    '',
-    s('What we checked', '確認紀錄'),
-    s('Walked together', '實地確認') +
-      '  ' +
-      (m.checked || s('Pending', '待走訪')),
-    s('Rehearsed without hints', '無提示複演') +
-      '  ' +
-      (m.practiced || s('Pending', '待複演')),
-    s('Review date', '複查日期') + '  ' + m.due,
-    '',
-    s(
-      'Shelter opening unknown. Check local official notices.',
-      '收容處所開設狀態未知，請查詢當地政府公告。'
-    ),
-    s('Replace older copies after a change.', '約定變更後請更換舊卡。')
-  ]
+    groups: [
+      { name: s('Our agreement', '家庭約定'), rows: meeting },
+      {
+        name: s('What we checked', '確認紀錄'),
+        rows: [
+          [
+            s('Walked together', '實地確認'),
+            m.checked || s('Pending', '待走訪')
+          ],
+          [
+            s('Rehearsed without hints', '無提示複演'),
+            m.practiced || s('Pending', '待複演')
+          ],
+          [s('Review date', '複查日期'), m.due]
+        ]
+      }
+    ],
+    notes: [
+      s(
+        'Shelter opening unknown. Check local official notices.',
+        '收容處所開設狀態未知，請查詢當地政府公告。'
+      ),
+      s('Replace older copies after a change.', '約定變更後請更換舊卡。')
+    ]
+  }
+}
 
-  return lines.join('\n')
+export function cardText(m: Meeting, date: string, includeContact = false) {
+  const card = cardContent(m, date, includeContact)
+
+  return [
+    card.title,
+    card.warning,
+    card.edition,
+    ...card.groups.flatMap(({ name, rows }) => [
+      '',
+      name,
+      ...rows.map((pair) => pair.join('  '))
+    ]),
+    '',
+    ...card.notes
+  ].join('\n')
 }

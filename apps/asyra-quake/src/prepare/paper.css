@@ -4,10 +4,10 @@
   --font-sans: 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
   --color-ink: #16384a;
   --color-tide: #006b61;
-  --color-paper: #f5f8f6;
-  --color-sea: #dcf1ed;
-  --color-faint: #526c78;
-  --color-edge: #d5e3e2;
+  --color-paper: #f2f6f5;
+  --color-sea: #e2f3ed;
+  --color-faint: #506973;
+  --color-edge: #d9e5e3;
   --color-sun: #ffca63;
 }
 @layer base {
@@ -15,7 +15,8 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     background: var(--color-paper);
-    line-height: 1.62;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
     overflow-wrap: anywhere;
   }
   button,
@@ -26,9 +27,20 @@
   input[type='range'] {
     cursor: pointer;
   }
+  input[type='checkbox'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  summary {
+    padding-block: 0.5rem;
+    font-weight: 600;
+    color: var(--color-tide);
+  }
   button:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.65;
   }
   input:not([type='checkbox'], [type='range']),
   select,
@@ -37,13 +49,19 @@
     width: 100%;
     min-width: 0;
     background: white;
-    border: 1px solid #98b3b7;
+    border: 1px solid #aec5c5;
     border-radius: 10px;
     margin-top: 0.35rem;
     color: var(--color-ink);
-    padding: 0.6rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    min-height: 2.75rem;
+    line-height: 1.4;
     font-size: 1rem;
     font-weight: 400;
+  }
+  input:is([type='date'], [type='text']),
+  select {
+    max-width: 100%;
   }
   :focus-visible {
     outline: 3px solid #1175b2;

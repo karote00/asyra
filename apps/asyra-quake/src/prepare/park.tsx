@@ -1,140 +1,282 @@
 import { say as s } from './language'
 
-export function Park() {
+function Landmarks() {
   return (
-    <svg
-      viewBox="0 0 560 346"
-      role="img"
-      aria-label={s(
-        'Example park with two meeting entrances',
-        '同一座公園的兩個集合入口示意'
-      )}
-      className="w-full max-w-2xl self-end"
-    >
-      <defs>
-        <linearGradient id="sky" x2="0" y2="1">
-          <stop stopColor="#c2e8ed" />
-          <stop offset="1" stopColor="#faffed" />
-        </linearGradient>
-        <g id="tree">
-          <ellipse cy="1" rx="20" ry="6" fill="#286e56" opacity=".2" />
-          <path d="M-3 0v-39h6V0" fill="#826e53" />
-          <path
-            d="M-18-27Q-23-53 0-69Q18-65 20-32C21-7-15-6-18-27"
-            fill="currentColor"
-          />
-          <path
-            d="M-15-24Q-20-48 0-69Q-7-43 5-14Q-9-12-15-24"
-            fill="#fff"
-            opacity=".19"
-          />
-        </g>
-        <g id="gate">
-          <path
-            d="M-40 0v-46h79V0H29v-35h-58V0"
-            fill="#fff4cd"
-            stroke="#725438"
-            strokeWidth="2"
-          />
-          <path d="M-50-39h100l-10-13h-80Z" fill="#b75538" />
-          <path d="M-48-39h96" stroke="#733e32" strokeWidth="4" />
-        </g>
-        <g id="marker">
-          <path
-            d="M0 0Q-30-24-30-44a30 30 0 0 1 60 0Q30-24 0 0"
-            stroke="white"
-            strokeWidth="5"
-            fill="currentColor"
-          />
-        </g>
-      </defs>
-      <path fill="#d9eff2" d="M0 0h560v346H0z" />
-      <circle cx="448" cy="71" r="39" fill="#fff8ce" />
-      <path
-        d="M0 132 65 79 121 105 226 44 291 85 351 67 426 119 512 75 560 98V225H0"
-        fill="#99cbb9"
-      />
-      <path d="M0 140Q62 85 171 139T359 111T560 136V232H0" fill="#81b69c" />
-      {[0, 55, 160, 269, 321, 391, 510].map((x, i) => (
-        <g
-          key={x}
-          transform={'translate(' + x + ' ' + (87 + (i % 3) * 20) + ')'}
-        >
-          <path d="M0 0h50v96H0" fill={i % 2 ? '#fff6de' : '#e5f4ef'} />
-          <path d="M50 0h17v96H50" fill="#76aaa9" />
-          {Array.from({ length: 4 }, (_, j) => (
-            <path
-              key={j}
-              d={'M8 ' + (12 + j * 17) + 'h33'}
-              stroke="#82aeb3"
-              strokeWidth="8"
-              strokeDasharray="8 5"
-            />
-          ))}
-        </g>
-      ))}
-      <path d="M0 198Q330 160 560 176V346H0" fill="#a7d79c" />
-      <path d="M0 255Q94 228 204 237T449 264T567 226V346H0" fill="#83c386" />
-      <path
-        d="M-24 355Q190 305 305 347M106 327Q160 235 278 230T484 313L577 350"
-        stroke="#f8e7bc"
-        strokeWidth="43"
-        fill="none"
-      />
-      <g transform="translate(286 175)">
-        <path fill="#f9f5dd" d="M-58 0H58V42H-58z" />
+    <>
+      <g transform="translate(207 216)">
+        <ellipse cy="7" rx="70" ry="6" fill="#57765a" opacity=".25" />
+        <path d="M-52 0V-43H52V0H39V-32H-39V0Z" fill="#99533c" />
+        <path d="M-52 0V-43H47V0H39V-32H-44V0Z" fill="#da8053" />
+        <path d="M-55-43h110v6H-55Z" fill="#f9ca85" />
+        <path d="M-65-43q16-4 20-14h90q4 10 20 14Z" fill="#244e52" />
+        <path d="M-49-55h98" stroke="#568985" strokeWidth="4" />
+        <path d="M-60-41H60" stroke="#71392f" strokeWidth="3" />
+        <path d="M-35-37v10m70-10v10" stroke="#9a4831" strokeWidth="2" />
         <path
-          stroke="#246478"
-          strokeWidth="22"
-          strokeDasharray="14 7"
-          d="M-47 24h94"
+          d="M-35-34v9m70-9v9"
+          stroke="#f46843"
+          strokeLinecap="round"
+          strokeWidth="8"
         />
-        <path d="M-71 5h142L0-36Z" fill="#23636c" />
-        <path d="M-53 0H53L0-30Z" fill="#39898c" />
+        <path d="M-56 0h20m72 0h20" stroke="#f7e3b9" strokeWidth="7" />
+      </g>
+      <g transform="translate(534 218)">
+        <ellipse cy="3" rx="46" ry="6" fill="#57765a" opacity=".22" />
+        <path d="M-8-50h16L12 0h-24Z" fill="#467976" />
+        <path d="M-9-43h9V0h-12Z" fill="#faf1d8" />
+        <path d="M-16 0h32" stroke="#345852" strokeWidth="5" />
+        <circle
+          cy="-48"
+          r="20"
+          stroke="#0d6461"
+          fill="#fffbed"
+          strokeWidth="5"
+        />
+        <path
+          d="M-12-48h2m10-12v2m12 10h-2M0-36v-2M0-56v8l6 4"
+          fill="none"
+          stroke="#203f50"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
       </g>
       {[
-        [8, 235],
-        [36, 218],
-        [74, 228],
-        [194, 211],
-        [218, 232],
-        [366, 217],
-        [395, 216],
-        [528, 221],
-        [552, 231],
-        [44, 307],
-        [8, 324],
-        [229, 320],
-        [277, 304],
-        [318, 325],
-        [522, 334]
-      ].map(([x, y], i) => (
-        <use
-          key={i}
-          href="#tree"
-          x={x}
-          y={y}
-          color={['#287b64', '#419268', '#116657'][i % 3]}
-        />
-      ))}
-      {[
-        [139, 270],
-        [452, 272]
+        [207, 154],
+        [534, 143]
       ].map(([x, y], i) => (
         <g key={x} transform={'translate(' + x + ' ' + y + ')'}>
-          <use href="#gate" />
-          <use href="#marker" y="-65" color={i ? '#ffca63' : '#006b61'} />
+          <path
+            d="M0 0C-7-8-28-25-28-41a28 28 0 0 1 56 0C28-25 7-8 0 0"
+            stroke="white"
+            strokeWidth="4"
+            fill={i ? '#ffbf4e' : '#006b61'}
+          />
           <text
-            y="-100"
-            fontWeight={800}
-            fontSize={26}
+            y="-32"
             textAnchor="middle"
+            fontSize="24"
+            fontWeight="800"
             fill={i ? '#16384a' : 'white'}
           >
             {i ? 'B' : 'A'}
           </text>
         </g>
       ))}
+    </>
+  )
+}
+
+function Skyline() {
+  return (
+    <>
+      <circle cx="585" cy="63" r="39" fill="#ffe49a" />
+      <g fill="white" opacity=".91">
+        <path d="M96 61q0-9 17-10 18-36 46-5 17-8 28 9 14-1 18 6Z" />
+        <path d="M423 46q2-12 21-9 17-27 36 1 13-1 18 8Z" />
+      </g>
+      <path
+        d="M306 45q6-3 10 3 3-8 11-7m-35 15q4-1 7 3 2-5 7-4"
+        fill="none"
+        stroke="#557b86"
+        strokeLinecap="round"
+        strokeWidth="2"
+      />
+      <path
+        d="M0 165 103 95l42 7 98-41 46 17 26-4 70 33 83-51 64 30 37 6 54-31 67 20v106H0"
+        fill="#badfd5"
+      />
+      <path
+        d="M0 151Q115 64 202 120L333 81l69 24 40-3 63 25 101-43 84 22v82H0"
+        fill="#93c7ba"
+      />
+      <g opacity=".89">
+        {[
+          [83, 127, 33],
+          [108, 104, 39],
+          [149, 116, 49],
+          [251, 125, 44],
+          [278, 104, 36],
+          [314, 124, 38],
+          [392, 111, 42],
+          [432, 89, 32],
+          [462, 119, 40],
+          [557, 98, 35],
+          [600, 112, 33],
+          [641, 82, 45]
+        ].map(([x, y, w], i) => (
+          <g key={x} transform={'translate(' + x + ' ' + y + ')'}>
+            <rect x="7" y="-6" width="16" height="8" fill="#649c9c" />
+            <rect width={w} height="60" fill={i % 3 ? '#fff9e3' : '#c9eae4'} />
+            <rect x={w - 9} width="12" height="60" fill="#76a8ab" />
+            <path
+              d={
+                'M5 7h' +
+                (w - 17) +
+                'M5 17h' +
+                (w - 17) +
+                'M5 27h' +
+                (w - 17) +
+                'M5 37h' +
+                (w - 17)
+              }
+              stroke="#83adb0"
+              strokeWidth="5"
+              strokeDasharray="5 4"
+            />
+          </g>
+        ))}
+      </g>
+      <path d="M-5 137H700v15H-5" fill="#669390" />
+      <path d="M-5 137H700" stroke="#fff6da" strokeWidth="6" />
+      <path
+        d="M100 151h600"
+        stroke="#b4cbb9"
+        strokeWidth="6"
+        strokeDasharray="11 34"
+      />
+      <g transform="translate(238 116)">
+        <path d="M0 18V0h159q16 0 27 16v2Z" fill="#fffcf2" />
+        <path d="M0 14h183" stroke="#e88545" strokeWidth="4" />
+        <path
+          d="M5 6h158"
+          stroke="#315965"
+          strokeWidth="6"
+          strokeDasharray="11 4"
+        />
+        <path d="M57 1v16m60-16v16" stroke="#728e94" strokeWidth="3" />
+      </g>
+    </>
+  )
+}
+
+function Grove() {
+  return (
+    <defs>
+      <g id="canopy">
+        <ellipse cy="1" rx="23" ry="5" fill="#285348" opacity=".23" />
+        <path d="M0 1v-41" stroke="#765b3c" strokeWidth="5" />
+        <path
+          d="M-4-16Q-36-16-26-44q-6-13 8-20 14-27 33-7 19 6 13 27Q37-12-4-16"
+          fill="currentColor"
+        />
+        <path
+          d="M-4-16Q-36-16-26-44q-6-13 8-20 14-27 33-7-23 4-18 30l-7 3Z"
+          fill="#e4f49f"
+          opacity=".35"
+        />
+        <path
+          d="M0-12v-28m-8 7 8 10 11-13"
+          stroke="#174d49"
+          strokeWidth="2"
+          fill="none"
+        />
+      </g>
+      <g id="walker">
+        <path
+          d="M0-12-3 0m4-12 6 11"
+          fill="none"
+          stroke="#233f4a"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+        />
+        <path d="m-2-24-4 10m10-9 5 6" stroke="#a5673f" strokeWidth="3" />
+        <path
+          d="M0-25v11"
+          stroke="currentColor"
+          strokeWidth="10"
+          strokeLinecap="round"
+        />
+        <circle cy="-31" r="5" fill="#d7854c" />
+        <path d="M-5-30q-2-10 9-6l2 5Z" fill="#16384a" />
+      </g>
+    </defs>
+  )
+}
+
+export function Park() {
+  return (
+    <svg
+      viewBox="0 0 690 312"
+      role="img"
+      aria-label={s(
+        'Two entrances to the same park, A at the gate and B at the clock',
+        '同一座公園有兩個入口，A 是牌樓，B 是時鐘'
+      )}
+      className="block w-full"
+    >
+      <Grove />
+      <Skyline />
+      <path d="M0 162Q273 132 435 155T690 145V312H0" fill="#b9dc90" />
+      <path d="M0 175q163-26 215 19t282 0L690 155v157H0Z" fill="#8ac284" />
+      <path
+        d="M329 171Q354 151 429 172T571 168Q513 194 420 183T329 171"
+        fill="#77c8d0"
+      />
+      <path d="M380 173h32m38 5h29" stroke="#e3f5f3" strokeWidth="2" />
+      <path
+        d="M72 317Q127 244 185 207T340 174Q218 197 229 213Q77 262 367 278Q517 285 533 221L479 193Q599 224 572 250Q560 269 481 317Z"
+        fill="#fce3af"
+      />
+      <path d="M0 294Q120 253 261 268T510 296L700 246v66H0" fill="#6caa74" />
+      <path
+        d="M138 312Q313 268 377 268T551 233Q469 302 349 312Z"
+        fill="#f8d397"
+      />
+      {[
+        [38, 210, 1.4],
+        [94, 198, 0.96],
+        [134, 207, 0.66],
+        [269, 174, 0.7],
+        [292, 181, 0.47],
+        [468, 160, 0.47],
+        [582, 187, 0.7],
+        [627, 195, 1.23],
+        [687, 192, 1.5]
+      ].map(([x, y, k], i) => (
+        <use
+          key={x}
+          href="#canopy"
+          transform={'translate(' + x + ' ' + y + ') scale(' + k + ')'}
+          color={['#327f64', '#5a9c57', '#20695a'][i % 3]}
+        />
+      ))}
+      <Landmarks />
+      <g
+        transform="translate(339 220)"
+        fill="none"
+        stroke="#65472f"
+        strokeWidth="4"
+      >
+        <path d="M0-14V5m54-19V5" />
+        <path d="M-6-13h66M-6-5h66" stroke="#cd703b" strokeWidth="6" />
+      </g>
+      <use href="#walker" x="206" y="257" color="#e66036" />
+      <use
+        href="#walker"
+        transform="translate(222 256) scale(.7)"
+        color="#ffbc2a"
+      />
+      <use href="#walker" x="516" y="255" color="#17687a" />
+      <path
+        d="M0 254Q85 191 124 261Q169 255 181 286Q247 270 313 312H0M426 312Q456 279 535 293Q536 257 589 268Q603 205 690 225V312"
+        fill="#28795f"
+      />
+      <use
+        href="#canopy"
+        transform="translate(671 297) scale(1.56)"
+        color="#116151"
+      />
+      <path
+        d="M0 308Q142 243 215 314M546 315Q620 251 691 287V312"
+        fill="#154e4a"
+      />
+      <path
+        d="M95 261q28-12 45 5m426 18q21-13 36-7m-321-47 41-3m65 17 39-4"
+        stroke="#ffe395"
+        strokeWidth="5"
+        strokeDasharray="4 9"
+        fill="none"
+      />
     </svg>
   )
 }

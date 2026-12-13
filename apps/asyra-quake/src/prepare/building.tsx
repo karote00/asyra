@@ -16,14 +16,16 @@ import { replace } from './checks'
 import {
   Action,
   Field,
-  Title,
   Paper,
   Ref,
   download,
   row,
   grid,
   quiet,
-  heading,
+  SectionName,
+  segment,
+  segments,
+  actions,
   surface,
   formValues
 } from './pieces'
@@ -37,16 +39,21 @@ function Files() {
 
   return (
     <section className={surface + ' space-y-4'}>
-      <h2 className={heading}>{s('My records', '我的資料清單')}</h2>
+      <SectionName icon="building">
+        {s('My records', '手邊有哪些資料？')}
+      </SectionName>
       <p className={quiet}>
         {s(
           'Tenants can start with a question. Only record a fictional reference here.',
-          '租屋也可以先詢問。此處僅填寫虛構資料，不上傳文件。'
+          '缺少資料時，可用下方範本詢問房東或管委會。'
         )}
       </p>
-      <div className={grid}>
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         {papers.map((label, i) => (
-          <label key={label}>
+          <label
+            key={label}
+            className="grid grid-cols-2 items-center text-sm font-semibold sm:block"
+          >
             {label}
             <select
               value={d.files[i]}
@@ -63,7 +70,7 @@ function Files() {
           </label>
         ))}
       </div>
-      <details>
+      <details className="rounded-lg bg-sea px-3 py-1">
         <summary className="font-semibold text-tide">
           {s('Request template', '索取資料範本')}
         </summary>
@@ -75,10 +82,24 @@ function Files() {
       <Ref href={official.records}>
         {s('Taipei procedures and forms', '臺北市建管處申請與補助')}
       </Ref>
-      <hr className="border-edge" />
-      <h3 className="font-semibold">
-        {s('Private questions', '私人待確認事項')}
-      </h3>
+    </section>
+  )
+}
+
+function Notes() {
+  const d = usePart('dossier')
+
+  return (
+    <section className={surface + ' space-y-4'}>
+      <SectionName icon="lock">
+        {s('Private questions', '私人筆記')}
+      </SectionName>
+      <p className={quiet}>
+        {s(
+          'Notes are excluded from the committee copy. Mind who can see this device.',
+          '筆記不列入會議副本。共用裝置時，請留意誰能看到畫面。'
+        )}
+      </p>
       <Field
         label={s('Document, revision and page', '文件、版本與頁次')}
         value={d.reference}
@@ -112,23 +133,25 @@ function Example() {
 
   return (
     <section className={surface + ' space-y-4'}>
-      <h2 className={heading}>{s('Read a sample report', '讀一份示範報告')}</h2>
-      <p>
+      <SectionName icon="book">
+        {s('Read a sample report', '讀懂耐震報告')}
+      </SectionName>
+      <p className={quiet}>
         {s(
           'Independent fictional example. No professional endorsement.',
-          '獨立的虛構教學案例，未經真實專業簽認。'
+          '虛構教學案例，未經專業簽認。'
         )}
       </p>
-      <div className={row}>
+      <div className={segments}>
         {examples.map((v, i) => (
-          <Action
+          <button
             key={v.id}
-            light={d.sample !== i}
+            className={segment}
             aria-pressed={d.sample === i}
             onClick={() => edit({ sample: i, permit: false })}
           >
             {v.scope}
-          </Action>
+          </button>
         ))}
       </div>
       <div className="space-y-3 rounded-xl bg-paper p-5">
@@ -141,7 +164,10 @@ function Example() {
         </blockquote>
         <p>{e.summary}</p>
         {d.sample === 1 && (
-          <a className="text-tide underline" href="#assessment">
+          <a
+            className={actions + ' bg-tide text-white hover:bg-teal-900'}
+            href="#assessment"
+          >
             {s('Compare frames', '比較構架變形')}
           </a>
         )}
@@ -157,11 +183,13 @@ function Decisions() {
 
   return (
     <section className={surface + ' space-y-4'}>
-      <h2 className={heading}>{s('Improvement history', '改善歷程')}</h2>
+      <SectionName icon="calendar">
+        {s('Improvement history', '改善歷程')}
+      </SectionName>
       <p className={quiet}>
         {s(
           'Sample decisions only. Keep a reference for each step. Entries stay in the exercise until it is cleared.',
-          '僅供模擬決議，每個步驟需記錄依據，紀錄會保留至清除練習。'
+          '逐項記下決議與依據，清除練習前會保留紀錄。'
         )}
       </p>
       {d.decisions.map(
@@ -198,7 +226,12 @@ function Decisions() {
             }))
           }}
         >
-          <h3 className="font-bold text-tide">{milestones[index]}</h3>
+          <h3 className="flex items-center gap-3 font-bold text-tide">
+            <span className="rounded-lg bg-sea px-2 py-1 text-sm tabular-nums">
+              {index + 1} / {milestones.length}
+            </span>
+            {milestones[index]}
+          </h3>
           <Field
             name="action"
             label={s('Decision or follow-up', '決議或追蹤事項')}
@@ -237,11 +270,13 @@ function Sharing() {
   return (
     <>
       <section className={surface + ' space-y-4 print:hidden'}>
-        <h2 className={heading}>{s('Committee copy', '會議專用副本')}</h2>
-        <p>
+        <SectionName icon="people">
+          {s('Committee copy', '會議專用副本')}
+        </SectionName>
+        <p className={quiet}>
           {s(
             'Preview for residents only. Includes sample findings and milestone dates. No private notes. Downloaded files cannot be recalled.',
-            '模擬提供住戶查閱，僅列出示範報告與階段日期，不含私人筆記。已下載的副本無法收回。'
+            '僅預覽範例報告與進度日期。下載後無法收回。'
           )}
         </p>
         <Field
@@ -276,10 +311,16 @@ function Sharing() {
             </Action>
           )}
         </div>
-        <p className={quiet}>
-          {s('Last preview', '最近預覽')} {d.lastAccess || '—'} /{' '}
-          {s('Revoked', '撤回日期')} {d.retracted || '—'}
-        </p>
+        {d.lastAccess && (
+          <p className={quiet}>
+            {s('Last preview', '最近預覽')} {d.lastAccess}
+          </p>
+        )}
+        {d.retracted && (
+          <p className={quiet}>
+            {s('Revoked', '撤回日期')} {d.retracted}
+          </p>
+        )}
       </section>
       {preview && value && <Paper value={value} file="committee" />}
     </>
@@ -289,23 +330,21 @@ function Sharing() {
 export function Building() {
   return (
     <>
-      <div className="print:hidden">
-        <Title title={s('Building history', '建物防災履歷')}>
-          {s(
-            'Keep records, questions and proposed improvements separate.',
-            '分開記錄現有文件、尚待釐清的問題和改善進度。'
-          )}
-        </Title>
-      </div>
+      <h1 className="sr-only print:hidden">
+        {s('Building history', '建物防災履歷')}
+      </h1>
       <div className={grid + ' print:block'}>
-        <div className="space-y-5 print:hidden">
+        <div className="print:hidden">
           <Files />
+        </div>
+        <div className="print:hidden">
+          <Example />
+        </div>
+        <div className="space-y-5 print:hidden">
+          <Notes />
           <Decisions />
         </div>
         <div className="space-y-5">
-          <div className="print:hidden">
-            <Example />
-          </div>
           <Sharing />
         </div>
       </div>

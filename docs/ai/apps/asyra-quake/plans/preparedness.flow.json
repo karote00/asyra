@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-quake",
   "flowId": "preparedness",
-  "revision": 11,
+  "revision": 17,
   "definition": {
     "title": "Household and community preparedness",
     "purpose": "Practice, revise and keep an offline plan while preserving scope and evidence boundaries.",
@@ -191,67 +191,67 @@
         "binding": "1360445a00e3afd940a23ffb18570c0ff966ac62ef91e8c5fb1bc59dc83273eb",
         "actor": "Playwright",
         "caseId": "household-journey",
-        "executionId": "28068e8527d171f34b7f-685d7183f6284f690aeb-1797164651762",
-        "at": "2026-12-13T12:24:11.762Z",
-        "summary": "preparedness.spec.ts - household-journey passed in Chrome in 972 ms"
+        "executionId": "28068e8527d171f34b7f-685d7183f6284f690aeb-1797170887065",
+        "at": "2026-12-13T14:08:07.065Z",
+        "summary": "preparedness.spec.ts - household-journey passed in Chrome in 1439 ms"
       },
       {
         "nodeId": "neighborhood",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "96d2e8f720ab7ad1ec9fa4a8812af0b8d9abe2ddceeca6e0fd41fbd9040c4d01",
+        "binding": "01aa25645959211632434d7a89179fa2f171b7c59c17d773f5caf5caf21ce583",
         "actor": "Playwright",
         "caseId": "neighborhood-journey",
-        "executionId": "28068e8527d171f34b7f-f2cb66c64dc47a0c8cf2-1797164653077",
-        "at": "2026-12-13T12:24:13.077Z",
-        "summary": "preparedness.spec.ts - neighborhood-journey passed in Chrome in 773 ms"
+        "executionId": "28068e8527d171f34b7f-f2cb66c64dc47a0c8cf2-1797170889005",
+        "at": "2026-12-13T14:08:09.005Z",
+        "summary": "preparedness.spec.ts - neighborhood-journey passed in Chrome in 870 ms"
       },
       {
         "nodeId": "building",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "5605a950cebecffaa798cad86cb9156d7e5442f3fc4f829b06e347a278aab416",
+        "binding": "e8ce87afca04c3607b196f0ae4f98652159df96d83c0774c9da82cc0f3afe7fc",
         "actor": "Playwright",
         "caseId": "building-journey",
-        "executionId": "28068e8527d171f34b7f-e3e2a395f37fbaa83d29-1797164653854",
-        "at": "2026-12-13T12:24:13.854Z",
-        "summary": "preparedness.spec.ts - building-journey passed in Chrome in 555 ms"
+        "executionId": "28068e8527d171f34b7f-e3e2a395f37fbaa83d29-1797170889880",
+        "at": "2026-12-13T14:08:09.880Z",
+        "summary": "preparedness.spec.ts - building-journey passed in Chrome in 581 ms"
       },
       {
         "nodeId": "assessment",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "7f778f96198924a4e1ce6aefc8cc5e26267d47309dad26fd2bb532f61bc3df81",
+        "binding": "6df8b6169f93e1da818b206d9bf16e87a0a816638a1d51ea88f630293151ae43",
         "actor": "Playwright",
         "caseId": "assessment-journey",
-        "executionId": "28068e8527d171f34b7f-21169099df348e18e430-1797164654413",
-        "at": "2026-12-13T12:24:14.413Z",
-        "summary": "preparedness.spec.ts - assessment-journey passed in Chrome in 440 ms"
+        "executionId": "28068e8527d171f34b7f-21169099df348e18e430-1797170890465",
+        "at": "2026-12-13T14:08:10.465Z",
+        "summary": "preparedness.spec.ts - assessment-journey passed in Chrome in 537 ms"
       },
       {
         "nodeId": "community",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "c216ea241110d297994f4d5c8022d0460126c2c81a01bdb84d72843d81f92a80",
+        "binding": "1a8b95c6ab2bafc1835d7805fbdce1946913e52edbfc14ca1807917750d15e6b",
         "actor": "Playwright",
         "caseId": "community-journey",
-        "executionId": "28068e8527d171f34b7f-58e0af5dce11b0f82506-1797164654858",
-        "at": "2026-12-13T12:24:14.858Z",
-        "summary": "preparedness.spec.ts - community-journey passed in Chrome in 618 ms"
+        "executionId": "28068e8527d171f34b7f-58e0af5dce11b0f82506-1797170891006",
+        "at": "2026-12-13T14:08:11.006Z",
+        "summary": "preparedness.spec.ts - community-journey passed in Chrome in 708 ms"
       },
       {
         "nodeId": "integration",
         "criterionId": "integrated",
         "kind": "manual",
         "status": "accepted",
-        "binding": "6f303be69ee4e7d2e88778ffa3cf283148b1c9a539f880ac093cd545af9a4eaf",
+        "binding": "ec7b51f8ef6ac106385cfffea8f8c984a08fbe2c7f134382aba0b0968db1f058",
         "actor": "Codex local review",
-        "at": "2026-12-13T12:24:55.014Z",
-        "summary": "Reviewed the desktop paired frames, mobile workbook and print preview. Verified 16 scoped unit and 22 Chrome cases including linked revisions, offline exports, storage failure, tab clearing, keyboard focus, privacy, 340 px layout and existing exercises. Fictional local exercise only. No field or professional approval."
+        "at": "2026-12-13T14:11:02.630Z",
+        "summary": "Reviewed desktop, phone and print output on the local exercise. Verified the entrance decision, private answers, selectable proposals, recall without hints, draft isolation, card revision and print privacy, dual-frame playback and the existing exercise handoffs. Passed 16 scoped unit cases, 22 Chrome journeys and 8 layout and interaction cases. Chrome 158 paired playback recorded 1200 presentations over 20 seconds, 119 to 121 per two-second window, with a longest interval of 22.1 ms. Uncapped presentation and geometry gates passed. Device qualification and field review remain open."
       }
     ],
     "notes": [],

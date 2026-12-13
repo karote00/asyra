@@ -1,27 +1,92 @@
 import { useState } from 'react'
-import {
-  agree,
-  check,
-  match,
-  obsolete,
-  practice,
-  revisit,
-  type Answer
-} from './agreement'
+import { agree, match, type Answer } from './agreement'
 import { say as s, today } from './language'
 import { change, usePart } from './runtime'
-import {
-  Action,
-  Field,
-  Title,
-  formValues,
-  grid,
-  row,
-  heading,
-  quiet,
-  surface
-} from './pieces'
-import { Park } from './park'
+import { Action, Field, formValues, row, heading } from './pieces'
+import { Icon } from './icons'
+import { AgreementPanel } from './meeting-panel'
+
+export function Household() {
+  return (
+    <div className="mx-auto max-w-4xl">
+      <Compare />
+    </div>
+  )
+}
+
+function AgreedEntrance({
+  first,
+  alternative
+}: {
+  first: Answer
+  alternative?: Answer
+}) {
+  const [choice, select] = useState(first)
+
+  return (
+    <>
+      {alternative && (
+        <fieldset>
+          <legend className="mb-2 text-sm text-faint">
+            {s(
+              'Pick an answer or edit the fields below.',
+              '選一個答案，或直接修改下方欄位。'
+            )}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[first, alternative].map((answer, i) => {
+              const selected =
+                choice.place === answer.place &&
+                choice.entrance === answer.entrance
+
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  aria-pressed={selected}
+                  onClick={() => select(answer)}
+                  className="flex min-h-14 items-center gap-2 rounded-xl border border-edge p-3 text-left text-sm hover:border-tide aria-pressed:border-tide aria-pressed:bg-sea"
+                >
+                  <span
+                    className={
+                      'grid size-7 shrink-0 place-items-center rounded-full font-bold ' +
+                      (i ? 'bg-sun text-ink' : 'bg-tide text-white')
+                    }
+                  >
+                    {i ? 'B' : 'A'}
+                  </span>
+                  <span className="flex-1">
+                    {answer.place}
+                    <strong className="block text-base">
+                      {answer.entrance}
+                    </strong>
+                  </span>
+                  {selected && <Icon name="check" />}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          label={s('Agreed place', '約定地點')}
+          name="place"
+          value={choice.place}
+          onChange={(e) => select({ ...choice, place: e.target.value })}
+          required
+        />
+        <Field
+          label={s('Agreed entrance', '約定入口')}
+          name="entrance"
+          value={choice.entrance}
+          onChange={(e) => select({ ...choice, entrance: e.target.value })}
+          required
+        />
+      </div>
+    </>
+  )
+}
 
 function Compare() {
   const m = usePart('meeting')
@@ -39,49 +104,99 @@ function Compare() {
 
   if (phase === 'start') {
     return (
-      <div className="space-y-4">
-        <h2 className={heading}>
-          {s('Compare your answers', '分開回答，再對一對')}
-        </h2>
-        <p>
-          {s(
-            'Take turns on one device. The second person will not see the first answer. You can also practice alone.',
-            '輪流使用這台裝置。第二位作答時看不到第一位的答案，也可以自己練習。'
-          )}
-        </p>
-        <div className={row}>
-          <Action onClick={() => set('first')}>
-            {s('Two people', '兩人輪流')}
-          </Action>
-          <Action light onClick={() => set('solo')}>
-            {s('Practice alone', '自己練習')}
-          </Action>
-        </div>
-        {m.place && (
-          <Action
-            light
-            onClick={() => {
-              first(m)
-              set('review')
-            }}
-          >
-            {s('Revise agreement', '修改約定')}
-          </Action>
-        )}
+      <div
+        className={
+          'grid items-start gap-5 ' +
+          (m.place ? 'md:grid-cols-[1.35fr_1fr]' : 'mx-auto max-w-xl')
+        }
+      >
+        {m.place && <AgreementPanel />}
+        <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-edge">
+          <div className="space-y-4 p-5 sm:p-7">
+            {m.place ? (
+              <h2 className={heading}>{s('Update your plan', '調整約定')}</h2>
+            ) : (
+              <h1 className="text-2xl font-bold">
+                {s('Who is practicing?', '這次幾個人練習？')}
+              </h1>
+            )}
+            <div className="grid gap-3">
+              <button
+                type="button"
+                aria-label={s('Two people', '兩人輪流')}
+                onClick={() => set('first')}
+                className="flex items-center gap-3 rounded-xl border border-tide bg-sea p-4 text-left hover:bg-teal-100"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tide text-white">
+                  <Icon name="people" size={22} />
+                </span>
+                <span className="flex-1">
+                  <strong className="block">
+                    {s('Two people', '兩人輪流')}
+                  </strong>
+                  <span className="block text-sm text-faint">
+                    {s(
+                      'Share this device. Compare only after both finish.',
+                      '同一台裝置輪流回答，答完再比對。'
+                    )}
+                  </span>
+                </span>
+                <Icon name="right" />
+              </button>
+              <button
+                type="button"
+                aria-label={s('Practice alone', '自己練習')}
+                onClick={() => set('solo')}
+                className="flex items-center gap-3 rounded-xl border border-edge p-4 text-left hover:border-tide"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fff0d1] text-amber-900">
+                  <Icon name="pin" size={22} />
+                </span>
+                <span className="flex-1">
+                  <strong className="block">
+                    {s('Practice alone', '自己練習')}
+                  </strong>
+                  <span className="block text-sm text-faint">
+                    {s(
+                      'Pick a specific entrance and a backup place.',
+                      '選一個明確的入口和備用地點。'
+                    )}
+                  </span>
+                </span>
+                <Icon name="right" />
+              </button>
+            </div>
+            {m.place && (
+              <Action
+                light
+                onClick={() => {
+                  first(m)
+                  set('review')
+                }}
+              >
+                {s('Revise agreement', '修改約定')}
+              </Action>
+            )}
+          </div>
+        </section>
       </div>
     )
   }
 
   if (phase === 'handoff') {
     return (
-      <div className="space-y-4">
-        <h2 className={heading}>
+      <div className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5 ring-1 ring-edge sm:p-7">
+        <h1 className={heading}>
           {s('Pass the device', '請把裝置交給下一位')}
-        </h2>
+        </h1>
+        <p className="flex items-center gap-2 text-sm text-tide">
+          <Icon name="lock" />
+          {s('The first answer is hidden.', '第一位的答案已隱藏。')}
+        </p>
         <Action onClick={() => set('second')}>
           {s('I am ready', '換我回答')}
         </Action>
-        <Action light onClick={restart}>
+        <Action light className="ms-2" onClick={restart}>
           {s('Cancel', '取消')}
         </Action>
       </div>
@@ -92,7 +207,7 @@ function Compare() {
     return (
       <form
         key={phase}
-        className="space-y-4"
+        className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5 ring-1 ring-edge sm:p-7"
         onSubmit={(event) => {
           const get = formValues(event)
           const answer = { place: get('place'), entrance: get('entrance') }
@@ -115,11 +230,11 @@ function Compare() {
           set(phase === 'solo' ? 'review' : 'handoff')
         }}
       >
-        <h2 className={heading}>
+        <h1 className={heading}>
           {phase === 'second'
             ? s('Second answer', '第二位的答案')
             : s('Where would you meet?', '你會在哪裡碰面？')}
-        </h2>
+        </h1>
         <Field
           name="place"
           label={s('Place', '集合地點')}
@@ -132,7 +247,11 @@ function Compare() {
           placeholder={s('By the library', '例：圖書館旁的門')}
           required
         />
-        <p role="alert">{issue}</p>
+        {issue && (
+          <p role="alert" className="text-sm text-red-800">
+            {issue}
+          </p>
+        )}
         <div className={row}>
           <Action type="submit">{s('Continue', '下一步')}</Action>
           <Action light onClick={restart}>
@@ -155,7 +274,7 @@ function Compare() {
   return (
     <form
       key="review"
-      className="space-y-4"
+      className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5 ring-1 ring-edge sm:p-7"
       onSubmit={(event) => {
         const get = formValues(event)
         const input = {
@@ -188,24 +307,10 @@ function Compare() {
         restart()
       }}
     >
-      <h2 className={heading}>{labels[result]}</h2>
-      {b && (
-        <p className="rounded-lg bg-amber-50 p-3">
-          A {a.place} / {a.entrance}
-          <br />B {b.place} / {b.entrance}
-        </p>
-      )}
-      <Field
-        label={s('Agreed place', '約定地點')}
-        name="place"
-        defaultValue={a.place}
-        required
-      />
-      <Field
-        label={s('Agreed entrance', '約定入口')}
-        name="entrance"
-        defaultValue={a.entrance}
-        required
+      <h1 className={heading}>{labels[result]}</h1>
+      <AgreedEntrance
+        first={a}
+        alternative={result === 'same' ? undefined : b}
       />
       <Field
         label={s('Backup place', '備用地點')}
@@ -233,7 +338,11 @@ function Compare() {
           required
         />
       </div>
-      <p role="alert">{issue}</p>
+      {issue && (
+        <p role="alert" className="text-sm text-red-800">
+          {issue}
+        </p>
+      )}
       <div className={row}>
         <Action type="submit">{s('Confirm agreement', '確認約定')}</Action>
         <Action light onClick={restart}>
@@ -241,112 +350,5 @@ function Compare() {
         </Action>
       </div>
     </form>
-  )
-}
-
-export function Household() {
-  const m = usePart('meeting')
-
-  return (
-    <>
-      <Title title={s('Meeting point drill', '集合點演練')}>
-        {s(
-          'Use fictional details. You can stop at any time.',
-          '請使用虛構資料，可隨時停止練習。'
-        )}
-      </Title>
-      <div className={grid}>
-        <section className={surface}>
-          <Compare />
-        </section>
-        <section className="overflow-hidden rounded-2xl bg-white">
-          {!m.place && <Park />}
-          <div className="space-y-4 p-6">
-            <h2 className={heading}>{s('Our agreement', '我們的約定')}</h2>
-            {!m.place ? (
-              <p>
-                {s(
-                  'Choose a specific entrance together. A park name alone can mean two different places.',
-                  '公園名稱一樣，碰面的入口可能不同。一起選出明確的地標。'
-                )}
-              </p>
-            ) : (
-              <>
-                <p className="text-xl font-bold text-tide">
-                  {m.place} / {m.entrance}
-                </p>
-                <p>
-                  {s('Backup', '備用地點')} {m.backup}
-                  <br />
-                  {m.owner} - {m.due}
-                </p>
-                {m.barrier && (
-                  <p>
-                    {s('Earlier barrier', '先前障礙')} {m.barrier}
-                  </p>
-                )}
-                <p className={quiet}>
-                  {m.checked || s('Visit pending', '等待走訪')} /{' '}
-                  {m.practiced || s('Repeat pending', '等待複演')}
-                </p>
-                {obsolete(m) && (
-                  <p role="status" className="bg-amber-100 p-3">
-                    {s('Replace the old card', '約定或紀錄有更新，請重印舊卡')}
-                  </p>
-                )}
-                <div className={row}>
-                  {!m.checked && (
-                    <Action
-                      onClick={() =>
-                        change('meeting', (v) => check(v, today()))
-                      }
-                    >
-                      {s('I checked both places', '已走訪兩個地點')}
-                    </Action>
-                  )}
-                  {m.checked && !m.practiced && (
-                    <Action
-                      onClick={() =>
-                        change('meeting', (v) => practice(v, today()))
-                      }
-                    >
-                      {s('Recalled without hints', '無提示複演成功')}
-                    </Action>
-                  )}
-                  <a href="#card" className="font-bold text-tide underline">
-                    {s('Preview card', '預覽家庭卡')}
-                  </a>
-                </div>
-                <form
-                  className="space-y-3 border-t border-edge pt-4"
-                  onSubmit={(event) => {
-                    const barrier = formValues(event)('barrier')
-
-                    if (!barrier) {
-                      return
-                    }
-
-                    change('meeting', (v) => ({
-                      ...revisit(v, 'barrier', today()),
-                      barrier
-                    }))
-                    event.currentTarget.reset()
-                  }}
-                >
-                  <Field
-                    label={s('What blocked the visit?', '遇到什麼障礙？')}
-                    name="barrier"
-                    required
-                  />
-                  <Action type="submit" light>
-                    {s('Record and reopen', '記錄並重新確認')}
-                  </Action>
-                </form>
-              </>
-            )}
-          </div>
-        </section>
-      </div>
-    </>
   )
 }
