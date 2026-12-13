@@ -6,7 +6,7 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
       if (location.protocol === 'http:') {
-        const url = '/e2e/fixtures/render-counters.ts'
+        const url = '/e2e/fixtures/render-counters.js'
 
         void import(url)
       }

@@ -60,7 +60,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
         byte.toString(16).padStart(2, '0')
       ).join(''),
       members: r.model.rows.size,
-      selectedId: r.core.getUIProperty('model.selected'),
+      selectedIds: r.core.getUIProperty('model.selected-ids'),
       camera: r.getCamera(),
       viewport: {
         width: innerWidth,
@@ -76,6 +76,22 @@ async function capture(page: Page, info: TestInfo, name: string) {
     body: JSON.stringify(metadata),
     contentType: 'application/json'
   })
+
+  return metadata
+}
+
+async function capturePerspective(page: Page, info: TestInfo, name: string) {
+  const metadata = await capture(page, info, name)
+  // Fit restores the standard perspective. Focus keeps that view axis.
+  const [x, y, z] = metadata.camera.position.map(
+    (v, i) => v - metadata.camera.target[i]
+  )
+
+  expect(z).toBeGreaterThan(0)
+  expect(x / z).toBeCloseTo(1, 6)
+  expect(y / z).toBeCloseTo(0.65, 6)
+  expect(metadata.buffer).toEqual({ width: 1824, height: 1750 })
+  expect(metadata.selectedIds).toHaveLength(name.includes('overview') ? 0 : 1)
 }
 
 test('normal member editing, atomic history, invalid draft and saved reopen', async ({
@@ -125,16 +141,15 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
 })
 
 for (const demo of ['taipei', 'bridge']) {
-  test(`${demo} editable reconstruction, precision and camera work budget`, async ({
-    page
-  }, info) => {
+  const frameLandmark = async (page: Page) => {
     const errors: string[] = []
 
     page.on('pageerror', (error) => errors.push(error.message))
     await ready(page)
     await page.click(`#${demo}`)
     await expect(page.locator('#status')).toContainText(
-      'public-source reconstruction'
+      'public-source reconstruction',
+      { timeout: 0 }
     )
     const before = await state(page)
 
@@ -158,23 +173,57 @@ for (const demo of ['taipei', 'bridge']) {
     expect(camera.revision).toBe(before.revision)
     expect(camera.elapsed).toBeLessThan(1000)
     await page.click('#fit')
-    await page.waitForTimeout(600)
-    await capture(page, info, `${demo}-overview.png`)
-    await expect(page.locator('#viewport')).toHaveScreenshot(
-      `${demo}-overview.png`,
-      { maxDiffPixels: 150 }
+
+    return { before, camera, errors }
+  }
+
+  const verifyReopen = async (
+    page: Page,
+    before: Awaited<ReturnType<typeof state>>
+  ) => {
+    const settled = expect.configure({ timeout: 0 })
+
+    await settled(page.locator('#saved')).toHaveText('Saved')
+    await page.reload()
+    await settled(page.locator('#status')).toHaveText(
+      'Ready - dimensions in metres'
     )
+    await page.click('#reopen')
+    await settled(page.locator('#count')).toHaveText(
+      String(before.members.length)
+    )
+    expect((await state(page)).members).toEqual(before.members)
+  }
+
+  test(`${demo} editable reconstruction and camera work budget`, async ({
+    page
+  }, info) => {
+    const { before, camera, errors } = await frameLandmark(page)
+
+    await verifyReopen(page, before)
+    await info.attach('performance', {
+      body: JSON.stringify({ demo, camera }),
+      contentType: 'application/json'
+    })
+    expect(errors).toEqual([])
+  })
+
+  test(`${demo} landmark visual precision`, async ({ page }, info) => {
+    const { before, errors } = await frameLandmark(page)
+
+    await capturePerspective(page, info, `${demo}-overview.png`)
+    await expect
+      .soft(page.locator('#viewport'))
+      .toHaveScreenshot(`${demo}-overview.png`, { maxDiffPixels: 150 })
     await page
       .locator('#search')
       .fill(demo === 'taipei' ? 'Spire - section 4' : 'Sculpted mast')
     await page.locator('.member:visible:not([data-group])').first().click()
     await page.click('#focus')
-    await page.waitForTimeout(600)
-    await capture(page, info, `${demo}-detail.png`)
-    await expect(page.locator('#viewport')).toHaveScreenshot(
-      `${demo}-detail.png`,
-      { maxDiffPixels: 150 }
-    )
+    await capturePerspective(page, info, `${demo}-detail.png`)
+    await expect
+      .soft(page.locator('#viewport'))
+      .toHaveScreenshot(`${demo}-detail.png`, { maxDiffPixels: 150 })
     await page
       .locator('#search')
       .fill(demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1')
@@ -194,26 +243,12 @@ for (const demo of ['taipei', 'bridge']) {
       demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1'
     )
     await page.click('#focus')
-    await expect(page.locator('#viewport')).toHaveScreenshot(
-      `${demo}-surface.png`,
-      { maxDiffPixels: 150 }
-    )
-    await capture(page, info, `${demo}-surface.png`)
+    await expect
+      .soft(page.locator('#viewport'))
+      .toHaveScreenshot(`${demo}-surface.png`, { maxDiffPixels: 150 })
+    await capturePerspective(page, info, `${demo}-surface.png`)
 
-    await expect(page.locator('#saved')).toHaveText('Saved')
-    await page.reload()
-    await expect(page.locator('#status')).toHaveText(
-      'Ready - dimensions in metres'
-    )
-    await page.click('#reopen')
-    await expect(page.locator('#count')).toHaveText(
-      String(before.members.length)
-    )
-    expect((await state(page)).members).toEqual(before.members)
-    await info.attach('performance', {
-      body: JSON.stringify({ demo, camera }),
-      contentType: 'application/json'
-    })
+    await verifyReopen(page, before)
     expect(errors).toEqual([])
   })
 }

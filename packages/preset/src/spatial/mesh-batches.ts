@@ -8,6 +8,7 @@ type MeshData = Extract<SpatialDescriptor, { kind: 'mesh' }>
 export interface SpatialBatchHost {
   object: THREE.Group
   invalidate(): void
+  direction?(slot: number, box?: THREE.Box3, matrix?: THREE.Matrix4): void
 }
 
 interface Batch {
@@ -223,7 +224,7 @@ export class MeshBatches {
       throw new Error('Missing batch geometry bounds')
     }
 
-    if (
+    const linearChanged =
       !placement.linearBounds ||
       (!translated &&
         (elements[0] !== previous[0] ||
@@ -235,12 +236,21 @@ export class MeshBatches {
           elements[8] !== previous[8] ||
           elements[9] !== previous[9] ||
           elements[10] !== previous[10]))
-    ) {
+
+    if (!placement.linearBounds || linearChanged) {
       this.linear.copy(matrix).setPosition(0, 0, 0)
       placement.linearBounds ??= new THREE.Box3()
       placement.linearBounds
         .copy(batch.mesh.geometry.boundingBox)
         .applyMatrix4(this.linear)
+    }
+
+    if (linearChanged || placement.shown !== shown) {
+      if (shown) {
+        batch.host?.direction?.(slot, batch.mesh.geometry.boundingBox, matrix)
+      } else {
+        batch.host?.direction?.(slot)
+      }
     }
 
     if (translated) {
@@ -351,6 +361,7 @@ export class MeshBatches {
 
     const { batch, slot } = placement
 
+    batch.host?.direction?.(slot)
     this.placements.delete(handle)
     batch.slots.delete(handle)
     batch.handles.delete(slot)

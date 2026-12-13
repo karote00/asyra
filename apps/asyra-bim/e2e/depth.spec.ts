@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './raster-test.js'
 
 test('separated surfaces retain front occlusion during distant orbit', async ({
   page
@@ -31,45 +31,32 @@ test('separated surfaces retain front occlusion during distant orbit', async ({
       panel('Front', 0.02, '#0000ff'),
       panel('Rear', 0, '#ff0000')
     ])
-    r.actions.view('front')
     r.actions.fit()
+    r.actions.view('front')
     r.actions.zoom(4)
     const samples: number[][] = []
 
     for (let i = 0; i < 12; i++) {
-      await new Promise<void>((resolve) => {
-        const release = r.core.subscribeToFrameComplete(() => {
-          release()
-          const canvas =
-            document.querySelector<HTMLCanvasElement>('#viewport canvas')
-
-          if (!canvas) {
-            throw new Error('Missing viewport canvas')
-          }
-
-          const gl = canvas.getContext('webgl2')
+      await new Promise<void>((resolve, reject) => {
+        window.inspectFrame(({ canvas, read }) => {
           const p = r.core.projectSpatialPoint([0, 50, 0.025]).point
 
-          if (!gl || !p) {
+          if (!p) {
             throw new Error('Missing projected surface')
           }
 
-          const pixel = new Uint8Array(4)
-
-          gl.readPixels(
+          const pixel = read(
             Math.round((p.x * canvas.width) / canvas.clientWidth),
             Math.round(
               canvas.height - (p.y * canvas.height) / canvas.clientHeight
             ),
             1,
-            1,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            pixel
+            1
           )
+
           samples.push([...pixel])
           resolve()
-        })
+        }, reject)
 
         r.actions.orbit(0.015, 0.007)
       })
@@ -110,8 +97,8 @@ test('millimetre members can be focused and approached without near-plane clippi
         fill: { kind: 'solid', color: '#0000ff', opacity: 1 }
       }
     ])
-    r.actions.view('front')
     r.actions.fit()
+    r.actions.view('front')
     const before = r.getCamera()
 
     r.actions.zoom(0.8)
@@ -160,7 +147,6 @@ test.describe('recorded underside inspection', () => {
     const frames = await page.evaluate(async () => {
       const r = window.modelStudio
 
-      r.actions.view('bottom')
       const base = [...r.model.rows.values()].find(
         (row) => row.member.name === 'Podium - horizontal course 0'
       )
@@ -170,21 +156,13 @@ test.describe('recorded underside inspection', () => {
       }
 
       r.actions.fit(base.id)
+      r.actions.view('bottom')
       r.actions.zoom(0.5)
       const samples: number[][][] = []
 
       for (let frame = 0; frame < 16; frame++) {
-        await new Promise<void>((resolve) => {
-          const release = r.core.subscribeToFrameComplete(() => {
-            release()
-            const canvas =
-              document.querySelector<HTMLCanvasElement>('#viewport canvas')
-            const gl = canvas?.getContext('webgl2')
-
-            if (!canvas || !gl) {
-              throw new Error('Missing rendered model')
-            }
-
+        await new Promise<void>((resolve, reject) => {
+          window.inspectFrame(({ canvas, read }) => {
             const colors: number[][] = []
 
             for (let x = -45; x <= 45; x += 5) {
@@ -208,26 +186,22 @@ test.describe('recorded underside inspection', () => {
                   continue
                 }
 
-                const pixel = new Uint8Array(4)
-
-                gl.readPixels(
+                const pixel = read(
                   Math.round((p.x * canvas.width) / canvas.clientWidth),
                   Math.round(
                     canvas.height - (p.y * canvas.height) / canvas.clientHeight
                   ),
                   1,
-                  1,
-                  gl.RGBA,
-                  gl.UNSIGNED_BYTE,
-                  pixel
+                  1
                 )
+
                 colors.push([...pixel])
               }
             }
 
             samples.push(colors)
             resolve()
-          })
+          }, reject)
 
           r.actions.orbit(0.03, 0.025)
         })
@@ -345,18 +319,7 @@ test('the initial camera preserves surface occlusion before any navigation actio
     r.actions.add([panel(0.02, '#0000ff'), panel(0, '#ff0000')])
 
     return new Promise<number[][]>((resolve, reject) => {
-      const release = r.core.subscribeToFrameComplete(() => {
-        release()
-        const canvas =
-          document.querySelector<HTMLCanvasElement>('#viewport canvas')
-        const gl = canvas?.getContext('webgl2')
-
-        if (!canvas || !gl) {
-          reject(new Error('Missing surface projection'))
-
-          return
-        }
-
+      window.inspectFrame(({ canvas, read }) => {
         const values: number[][] = []
 
         for (const x of [-1, 0, 1]) {
@@ -367,25 +330,21 @@ test('the initial camera preserves surface occlusion before any navigation actio
               throw new Error('Missing surface projection')
             }
 
-            const value = new Uint8Array(4)
-
-            gl.readPixels(
+            const value = read(
               Math.round((point.x * canvas.width) / canvas.clientWidth),
               Math.round(
                 canvas.height - (point.y * canvas.height) / canvas.clientHeight
               ),
               1,
-              1,
-              gl.RGBA,
-              gl.UNSIGNED_BYTE,
-              value
+              1
             )
+
             values.push([...value])
           }
         }
 
         resolve(values)
-      })
+      }, reject)
 
       r.core.getPresetDependencies().render.requestRender()
     })
