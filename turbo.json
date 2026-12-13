@@ -112,8 +112,6 @@
         "@asyra/ai-agent-runtime#build:ai-agent-runtime",
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
-        "@asyra/render#build:render",
-        "@asyra/render-engine#build:render-engine",
         "@asyra/utils#build:utils"
       ]
     },
