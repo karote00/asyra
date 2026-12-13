@@ -45,7 +45,11 @@ const observedCreation = async (result: Record<string, unknown>) => {
     children: []
   })
 
-  const execute = vi.fn(async () => result)
+  const execute = vi.fn(async () =>
+    Array.isArray(result.appliedElementIds)
+      ? { ...result, modelResult: result }
+      : result
+  )
   const action = observeAiAction({ ...definition, execute })
 
   try {

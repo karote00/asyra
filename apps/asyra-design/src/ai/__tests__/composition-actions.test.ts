@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import core from '../../contexts'
 import { projectToolDelivery } from '@asyra/ai-agent-runtime/schema'
 import { designActionOutcome } from '../tool-contract'

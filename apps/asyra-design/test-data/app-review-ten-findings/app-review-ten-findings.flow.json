@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-design",
   "flowId": "app-review-ten-findings",
-  "revision": 14,
+  "revision": 25,
   "definition": {
     "title": "App Review Ten Findings",
     "purpose": "Close exactly R1-R10 with focused evidence; no whole-App acceptance claim.",
@@ -164,65 +164,86 @@
         "criterionId": "reviewed",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c18482e18e237dfd7bc47de7270659e9e3cf52ed875a1d26bdacc284206c3ce1",
-        "actor": "Codex",
-        "summary": "Red selector/inclusion/global and compiler evidence; 15 node tests, both strict compilers, identity receipt and 20 real browser property cases passed. Direct assertion review preserved render/undo behavior. See tmp/ten-step1-*. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.778Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.534Z",
+        "summary": "Reviewed the current selector guards, property probes, and shortcut handoff. Missing inputs and failed selectors remain observable. The property and text cases, including the legacy color document with its designated backend, passed.",
+        "binding": "eb3a12d495971e8bca5bcf5b38889a08618464c9f453f3a9e50d4c1498cd73fa"
       },
       {
         "nodeId": "pen-evidence",
         "criterionId": "reviewed",
         "kind": "manual",
         "status": "accepted",
-        "binding": "d9665393fae67082d9b203d77bf499116abf5714b5346a798e51493157ccd625",
-        "actor": "Codex",
-        "summary": "Independent coordinate-corruption red proof; real clock barrier asserts zero frames and stale display across canonical successor clicks, then catch-up. 26 Pen browser and 12 owner cases, strict compiler and document guards passed. See tmp/ten-step2-*. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.781Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.540Z",
+        "summary": "Checked the pen declaration gate, source type check and 26 browser cases. Intent delivery and frame observation remain independent, with geometry checked against the authored path.",
+        "binding": "e62f26de24e4fc347db980ac9624cea117b72801875febfb10dc3a56e48eb4ed"
       },
       {
         "nodeId": "hover",
         "criterionId": "reviewed",
         "kind": "manual",
         "status": "accepted",
-        "binding": "22cffeb5308fcb18e6ea7e8658c62cfce695c53e02629116e5e8e3d7421e9d70",
-        "actor": "Codex",
-        "summary": "Five owner red cases and locked-target real browser red. Shared policy passes nine owner cases, 14 browser deletion/history/reload cases, 14 doc/entry cases, types and naming. See tmp/ten-step3-*. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.783Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.546Z",
+        "summary": "Checked deletion, hover eligibility and hierarchy targeting, including locked and nested targets and suppression after a failed deletion. The 14 deletion browser cases passed.",
+        "binding": "79895bc061229c12208d92f00ec466e9f3b1dcb9131efc0904291f7a885c4ed2"
       },
       {
         "nodeId": "marquee",
         "criterionId": "reviewed",
         "kind": "manual",
         "status": "accepted",
-        "binding": "1cc3d55cfafc038425b8ca0ef01e3746b41352380d5db9dba04a3f4f6119e6d6",
-        "actor": "Codex",
-        "summary": "Real overlay registration rejects old scale/pan reuse; actual draw calls now match projected endpoints and empty/repeated states. Six focused cases and 20 selection/viewport browser cases passed. See tmp/ten-step4-*. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.784Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.549Z",
+        "summary": "Checked three render-layer cases and both browser area-selection cases. Screen-space endpoints drive reuse, so projection changes invalidate unchanged workspace endpoints.",
+        "binding": "69f154cafd39fe94376e034a12b0b7dee1c040fb6038467ac6aebc547dcbdcb7"
       },
       {
         "nodeId": "hierarchy",
         "criterionId": "reviewed",
         "kind": "manual",
         "status": "accepted",
-        "binding": "65318d6b33f7c66890c39e41150bfacfd0e1604c94a9fc00143f9a403f207e37",
-        "actor": "Codex",
-        "summary": "Reviewed authoritative replacement/lifetime contract, malformed inputs, order/workspace invalidation and live selection/modifiers. 54 consumer cases, final 30 owner cases, 7 hierarchy browser cases and strict compilers passed. Combined browser acceptance remains separate and open; see plan. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.785Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.553Z",
+        "summary": "Reviewed hierarchy admission and pointer ownership. Malformed data and stale projections are rejected. Retained hierarchy, collaboration and publication tests and three projection browser cases passed.",
+        "binding": "2bb6a89780a27a47ce677fc68f1deb5bacd090a52faadffb012a969f66f28893"
       },
       {
         "nodeId": "integration",
         "criterionId": "integrated",
         "kind": "manual",
         "status": "accepted",
-        "binding": "2c99dc6c8ef5d07cea0c29a2e104ecf3b1e737622ce0da8ac6c6cc98b7b7da54",
-        "actor": "Codex",
-        "summary": "Prior bounded R1-R10 and rectangle acceptance is retained. Additional O/P/V/T proof: 8 new real browser cases plus 8 related R/Pen/text cases pass (16/16), exact discovery 3 checks and compiler inclusion/declaration 7 checks pass; focused types, lint and naming pass. Initial fixture observation errors are preserved and corrected without product edits or weaker assertions. No full local run or 101. See plan O P V T focused acceptance and tmp/tool-handoff-final.log; historical untraced failure limits remain unchanged. Closeout revalidation: only the canonical plan reference moved; owner definitions and implementation are unchanged.",
-        "at": "2026-11-15T15:17:26.787Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T14:29:05.555Z",
+        "summary": "Reviewed the five owner handoffs together across R1 through R10. The focused checks included 23 script cases, strict pen and source type checks, 142 unit and integration cases, and 92 browser cases with the data-backed legacy case and shortcut cases run separately.",
+        "binding": "bcb6d64c1248fcf86160c2d23f13ade5166f1100037e15b6b9d3db5a781c8c22"
       }
     ],
     "notes": [],
     "progress": [],
-    "sources": [],
+    "sources": [
+      {
+        "nodeId": "verification",
+        "revision": "551564732dc4551eb3a4626ee6234974012e0c4d0b9b7d083db79d375f37eb24"
+      },
+      {
+        "nodeId": "pen-evidence",
+        "revision": "0aafcbcd190fb2d378630217fdaeec5f3a1342dab693ed78964aff3df27aaab9"
+      },
+      {
+        "nodeId": "hover",
+        "revision": "94d24ab8b926b8175432a69fe27bf6f6a53dd607395351d189114caeaea89a86"
+      },
+      {
+        "nodeId": "marquee",
+        "revision": "9d776fa3f358dea2ad20f767b59a1cd96d270b5e78b88eb0b6a12cec20dd9a9d"
+      },
+      {
+        "nodeId": "hierarchy",
+        "revision": "bd150c7e9700fae00a53e09d350f03aa4ca024f439acc62fbc74f3a36aea8de3"
+      }
+    ],
     "warnings": []
   }
 }
