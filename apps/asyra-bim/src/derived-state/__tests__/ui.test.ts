@@ -157,6 +157,14 @@ it('uses the selected group center while retaining its members only for movement
   expect(uiContext.get(inspectorFieldKey('position-0'))).toBe(2)
   expect(uiContext.get(inspectorFieldKey('position-2'))).toBe(3)
   expect(uiContext.get(ViewKeys.inspectorFill)).toBeNull()
+  expect(uiContext.get(ViewKeys.inspectorGeometry)).toBeNull()
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set([ids[0]]),
+    elements: [{ ...defaultMember, id: ids[0] }] as never[]
+  })
+  expect(uiContext.get(ViewKeys.inspectorGeometry)).toEqual(
+    defaultMember.geometry
+  )
 })
 
 it('registers UI definitions without subscribing to the App model or constructing a tree mirror', () => {

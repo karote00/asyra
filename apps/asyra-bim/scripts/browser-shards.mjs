@@ -69,8 +69,14 @@ export function browserParts(manifest, total, shard) {
   const reserved = Math.min(models, total - (ordinary ? 1 : 0))
   const parts = []
 
-  for (let index = shard; index <= models; index += Math.max(1, reserved)) {
-    parts.push({ fullModel: true, index, total: models })
+  // A single worker may own both kinds. Otherwise the ordinary workers
+  // must never enter a second pass over the model indices.
+  const modelWorkers = Math.max(1, reserved)
+
+  if (shard <= modelWorkers) {
+    for (let index = shard; index <= models; index += modelWorkers) {
+      parts.push({ fullModel: true, index, total: models })
+    }
   }
 
   if (ordinary && shard > reserved) {

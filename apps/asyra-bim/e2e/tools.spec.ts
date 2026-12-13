@@ -347,6 +347,7 @@ test('view cube keyboard focus owns Home and Space without viewport framing', as
     'Ready - dimensions in metres'
   )
   await page.click('#taipei')
+  await expect(page.locator('#count')).toHaveText('9125')
   await page.evaluate(() => window.modelStudio.actions.zoom(1.5))
 
   const distance = () =>

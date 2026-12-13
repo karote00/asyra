@@ -2,6 +2,7 @@ import { refineRasterEdges } from '../spatial/raster-edges.js'
 import {
   Box3,
   BoxGeometry,
+  CylinderGeometry,
   Group,
   Matrix4,
   Mesh,
@@ -179,5 +180,30 @@ it('shortens correlated raster edges without changing the authored surface, boun
     ordinary.dispose()
     result.dispose()
     source.dispose()
+  }
+})
+
+it('bounds additional raster triangles per mesh even on dense curved surfaces', () => {
+  for (const sides of [32, 64, 512]) {
+    const source = new CylinderGeometry(0.1, 0.1, 500, sides)
+    const sourceCount =
+      (source.index?.count ?? source.attributes.position.count) / 3
+    const result = refineRasterEdges(source)
+
+    try {
+      const triangles =
+        (result.index?.count ?? result.attributes.position.count) / 3
+
+      expect(triangles).toBeGreaterThanOrEqual(sourceCount)
+      expect(triangles - sourceCount).toBeLessThanOrEqual(1536)
+      result.computeBoundingBox()
+      expect(result.boundingBox).toEqual(source.boundingBox)
+    } finally {
+      if (result !== source) {
+        result.dispose()
+      }
+
+      source.dispose()
+    }
   }
 })

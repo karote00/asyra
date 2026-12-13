@@ -107,6 +107,10 @@ export async function createWebGPUPlatform(
   }
   const software = device.adapterInfo.isFallbackAdapter
 
+  const boundDepth = software
+    ? (await import('./webgpu-depth.js')).boundTriangleDepth
+    : undefined
+
   // Preserve WebGL's material-owned mapping; never remap an existing framebuffer.
   renderer.toneMapping = THREE.NoToneMapping
   // The installed runtime exposes this conversion; its published type omits it.
@@ -119,6 +123,8 @@ export async function createWebGPUPlatform(
     const material = convert(source)
 
     if (material && !('isNodeMaterial' in source && source.isNodeMaterial)) {
+      boundDepth?.(material)
+
       const output = material.setupOutput
 
       material.setupOutput = (builder, color) => {

@@ -120,6 +120,26 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
 
     compute: ({ elements }) => elements.map(({ id }) => id)
   })
+  core.defineUIProperty<Record<string, unknown> | null>(
+    ViewKeys.inspectorGeometry,
+    {
+      defaultValue: null,
+      aggregate: true,
+      triggers: { action, key: 'geometry', onSelectionChange: true },
+
+      // A nested control needs its current field on the first layout render.
+      // Covered descendants contribute to movement, never to group dimensions.
+      compute: (context) => {
+        const owner = members(context)[0]
+
+        return owner &&
+          context.selectedIds.size === 1 &&
+          context.selectedIds.has(owner.id)
+          ? (owner.geometry as unknown as Record<string, unknown>)
+          : null
+      }
+    }
+  )
   core.defineUIProperty<InspectorLayout>(ViewKeys.inspectorLayout, {
     defaultValue: { ids: [], dimensions: 'none', geometryFields: [] },
     aggregate: true,
@@ -222,17 +242,6 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
       triggers: { action, key: 'fill', onSelectionChange: true },
 
       compute: (context) => first(context)?.fill ?? null
-    }
-  )
-  core.defineUIProperty<Record<string, unknown> | null>(
-    ViewKeys.inspectorGeometry,
-    {
-      defaultValue: null,
-      aggregate: true,
-      triggers: { action, key: 'geometry', onSelectionChange: true },
-
-      compute: (context) =>
-        (first(context)?.geometry as unknown as Record<string, unknown>) ?? null
     }
   )
   core.defineUIProperty<Record<string, number | string>>(

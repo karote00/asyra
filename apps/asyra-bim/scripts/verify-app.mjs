@@ -72,6 +72,8 @@ const fingerprint = () => {
     'packages/preset/src/spatial/webgpu-platform.ts',
     'packages/preset/src/spatial/spatial-sampling.ts',
     'packages/preset/src/spatial/raster-edges.ts',
+    'packages/preset/src/spatial/triangle-depth.ts',
+    'packages/preset/src/spatial/webgpu-depth.ts',
     'packages/preset/src/spatial/sampling-directions.ts',
     'packages/preset/src/spatial/transmission-capture.ts',
 

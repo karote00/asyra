@@ -654,3 +654,40 @@ test('BIM parallel batches give full-model work its own process without losing o
   ])
   assert.equal(browserParts(cases, 1, 1).length, 8)
 })
+
+test('BIM parallel subsets schedule every model exactly once when cases outnumber workers', async () => {
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+
+  for (let models = 0; models <= 6; models++) {
+    const cases = Array.from({ length: 6 }, (_, i) => ({
+      fullModel: i < models
+    }))
+
+    for (let total = 1; total <= cases.length; total++) {
+      const workers = Array.from({ length: total }, (_, i) =>
+        browserParts(cases, total, i + 1)
+      )
+
+      assert.ok(workers.every((worker) => worker.length > 0))
+      for (const fullModel of [true, false]) {
+        const parts = workers.flat().filter((p) => p.fullModel === fullModel)
+        const count = fullModel ? models : cases.length - models
+
+        if (fullModel) {
+          assert.equal(parts.length, count)
+        } else {
+          assert.ok(
+            parts.length >= Math.ceil(count / 3) && parts.length <= count
+          )
+        }
+
+        assert.ok(parts.every((part) => part.total === parts.length))
+        assert.deepEqual(
+          parts.map((part) => part.index).sort((a, b) => a - b),
+          Array.from({ length: parts.length }, (_, i) => i + 1)
+        )
+      }
+    }
+  }
+})

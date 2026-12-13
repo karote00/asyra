@@ -197,7 +197,7 @@ for (const demo of ['taipei', 'bridge']) {
 
   test(
     `${demo} editable reconstruction and camera work budget`,
-    { tag: demo === 'bridge' ? '@full-model' : [] },
+    { tag: '@full-model' },
     async ({ page }, info) => {
       const { before, camera, errors } = await frameLandmark(page)
 
@@ -212,7 +212,7 @@ for (const demo of ['taipei', 'bridge']) {
 
   test(
     `${demo} landmark visual precision`,
-    { tag: demo === 'bridge' ? '@full-model' : [] },
+    { tag: '@full-model' },
     async ({ page }, info) => {
       const { before, errors } = await frameLandmark(page)
 
@@ -557,7 +557,7 @@ test('viewport picking selects the canonical member and close-up geometry remain
 for (const demo of ['taipei', 'bridge'] as const) {
   test(
     `${demo} engineering reconstruction detail review`,
-    { tag: demo === 'bridge' ? '@full-model' : [] },
+    { tag: '@full-model' },
     async ({ page }, info) => {
       await ready(page)
       await page.click(`#${demo}`)

@@ -40,7 +40,11 @@ export default defineConfig(base, {
               '--enable-features=Vulkan',
               '--use-vulkan=swiftshader',
               '--disable-vulkan-surface',
-              '--use-angle=swiftshader',
+              // Linux composites the WebGPU swap chain through Vulkan too.
+              // An OpenGL ANGLE surface can capture a transparent canvas.
+              ...(process.platform === 'linux'
+                ? ['--use-angle=vulkan', '--use-webgpu-adapter=swiftshader']
+                : ['--use-angle=swiftshader']),
               '--enable-unsafe-swiftshader'
             ]
           : []

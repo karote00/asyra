@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "design-knowledge-evaluation",
   "flowId": "design-knowledge-evaluation",
-  "revision": 326,
+  "revision": 332,
   "definition": {
     "title": "Design knowledge behavior evaluation",
     "purpose": "Evaluate canonical Design behavior and evidence-bound offline attribution. Model execution requires explicit authorization; no automatic Knowledge updates.",
@@ -2463,9 +2463,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T18:04:44.236Z",
-        "summary": "Rechecked the original admission for all fourteen handoffs before accepting the affected evidence. The property, scene, transaction and publication contracts remain in effect. The additional BIM work changes native rendering and browser workload assignment only.",
-        "binding": "ffb6e8bb30ce50ed9a0548bcb93139eee7bb639bd4b972c04e644ed124993800"
+        "at": "2026-12-13T19:10:07.445Z",
+        "summary": "The fourteen steps still agree on selection, computed rendering, submission, history and publication. Reviewed the current application and shared preset boundaries.",
+        "binding": "7400c4a6bc7dab2069d306c629c48a9f6686a86093ceaeea2c7af39e88a3bb8e"
       },
       {
         "nodeId": "prepare-and-apply-property-batch",
@@ -2513,9 +2513,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T18:04:43.664Z",
-        "summary": "Checked the current Design submission against the single accepted Group contract. The exact test sends the prepared child descriptors to the precreated Group in one call with the supplied mutation options. No BIM selection or raster logic enters this path.",
-        "binding": "3c5d268fd6f7076e0f684b4e29e96801cf7832cf6a3526ab4d7237685373168e"
+        "at": "2026-12-13T19:10:07.007Z",
+        "summary": "Verified that the prepared vector items enter the precreated Group through a single submission with the original options. The native 3D shader has no role in this contract.",
+        "binding": "51d24928d5517c9c9d056cd92d60fadd4f127731c9a920d271e064780376fb34"
       },
       {
         "nodeId": "project-render-state",
@@ -2523,9 +2523,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T18:04:24.148Z",
-        "summary": "The current Render case confirms that a computed field reaches the retained render and computed records in place. No history read, whole-record reconstruction or authored write is needed. The software geometry change acts at native allocation only.",
-        "binding": "09dd8438f6d76871dffbc31e441f1c7c7c11bed65dd750af66e2d5ad8d8d13e9"
+        "at": "2026-12-13T19:10:03.538Z",
+        "summary": "Reviewed retained data identity and the single-field delivery test. Native fallback depth and edge interpolation do not alter the shared Render handoff.",
+        "binding": "1321531ccddf4285e7697d2ffa4e221295c65beef2821c3487538a8e4f9b5c09"
       },
       {
         "nodeId": "derive-local-computed-projection",
@@ -2768,26 +2768,26 @@
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "ba5dc311c4e6ad8f84da34422da5e4a07e4274bed624851c2a3464d163beb584",
+        "binding": "30b51c6a1ad9ea76c12c7b2debcd46e249a204be44494035f8f9c13d16fd57e5",
         "actor": "vitest",
-        "executionId": "b534e399-6764-48d8-9cb5-b4fa8ccb9ad2",
+        "executionId": "a0f2170c-1159-4ab6-aea1-8b8161aafbf1",
         "caseId": "3c006535aaf65d0f02223de49e9f7745da5047cdeec4ac0f4d9607b62b3bf3f2",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T18:03:25.201Z"
+        "at": "2026-12-13T19:10:03.283Z"
       },
       {
         "nodeId": "prepare-one-composition-request",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "04bfb1e8e165c79b1bd007d89599c785261d64a477cc792428ef6a5f2f990126",
+        "binding": "f1d6f582b41af3d5dbbe9e1e9ff87972388747fcc6ff9918659d0d3b3d7eaff4",
         "actor": "vitest",
-        "executionId": "d185b9ef-613b-45f3-965d-e9c8388824bf",
+        "executionId": "852add0e-7d69-4551-bc27-242d10f92af4",
         "caseId": "1eeea8a113e324826f09334ddfd268dcc64d56af3e51e6e8136021f27e4f959b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T18:04:43.267Z"
+        "at": "2026-12-13T19:10:06.768Z"
       },
       {
         "nodeId": "integration",
@@ -2795,9 +2795,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T18:04:44.673Z",
-        "summary": "Verified the two invalidated Vitest identities on this source and checked all fourteen current handoffs from property preparation to capture. The remaining transaction, collaboration, persistence and assessment evidence still matches its inputs.",
-        "binding": "ffb6e8bb30ce50ed9a0548bcb93139eee7bb639bd4b972c04e644ed124993800"
+        "at": "2026-12-13T19:10:07.871Z",
+        "summary": "The two affected selectors passed on this source. The remaining handoffs still match their evidence from preparation through capture and assessment.",
+        "binding": "7400c4a6bc7dab2069d306c629c48a9f6686a86093ceaeea2c7af39e88a3bb8e"
       }
     ],
     "notes": [],

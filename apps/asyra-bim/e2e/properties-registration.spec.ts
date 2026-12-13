@@ -35,7 +35,15 @@ test('mounted position controls declare their computation and dependencies to UI
       definitions.find(
         (definition) => definition.key === 'model.inspector.position-' + index
       )
-    ).toMatchObject({ aggregate: true, compute: true, trigger: { key: axis } })
+    ).toMatchObject({
+      aggregate: true,
+      compute: true,
+      trigger: {
+        action: 'updateElementComputedData',
+        keys: [axis, 'geometry', 'scale', 'rotation'],
+        onSelectionChange: true
+      }
+    })
   }
 })
 

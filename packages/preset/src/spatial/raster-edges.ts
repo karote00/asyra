@@ -24,7 +24,15 @@ export function refineRasterEdges(source: BufferGeometry) {
   const cross = Math.max(size[(axis + 1) % 3], size[(axis + 2) % 3])
   // At subpixel width, bound the length over which endpoint rounding is
   // correlated. Cap the subdivisions independently of the authored units.
-  const count = Math.min(64, Math.ceil(length / (64 * cross)))
+  // Every cut can add at most two triangles per face. Use a shared cut
+  // count for the entire mesh so adjacent faces still meet at the same point.
+  // Dense curved sections must not multiply their existing tessellation by 128.
+  const faces = (source.index?.count ?? source.attributes.position.count) / 3
+  const count = Math.min(
+    64,
+    1 + Math.floor(1536 / (2 * faces)),
+    Math.ceil(length / (64 * cross))
+  )
 
   if (!cross || count < 4) {
     return source

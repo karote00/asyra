@@ -106,6 +106,23 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       rotation: 'Rotation',
       scale: 'Extent'
     }
+    // UI Context delivers the current value synchronously on subscription.
+    // Mount with that value once, then forward only subsequent field changes.
+    let initial: InspectorValue | undefined
+
+    let receive = (value: InspectorValue) => {
+      initial = value
+    }
+
+    subscriptions.push(
+      runtime.apis.observeInspectorField(name, definition, (value) =>
+        receive(value)
+      )
+    )
+    if (!initial) {
+      throw new Error(`Missing initial inspector value for ${name}`)
+    }
+
     const control = bindPropertyInput(
       host,
       name,
@@ -115,13 +132,13 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       {
         prefix: axis ? label : undefined,
         suffix: unit,
-        value: '',
-        mixed: false,
+        value: initial.value,
+        mixed: initial.mixed,
         disabled: locked()
       }
     )
 
-    const receive = (value: InspectorValue) => {
+    receive = (value: InspectorValue) => {
       if (!committing || document.activeElement !== control.input) {
         control.update(value.value, value.mixed, locked())
         control.input.removeAttribute('aria-invalid')
@@ -129,9 +146,6 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     }
 
     controls.set(name, { ...control, field: definition })
-    subscriptions.push(
-      runtime.apis.observeInspectorField(name, definition, receive)
-    )
 
     return control.input
   }
