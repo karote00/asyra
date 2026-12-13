@@ -22,11 +22,11 @@ yarn workspace @asyra/asyra-quake preview
 
 Keep the district host and its panel entry on the same origin. The UI defaults to Traditional Chinese. Set `lang=en` in the query string for English.
 
-| Address | Entry |
-| --- | --- |
+| Address                              | Entry                                                     |
+| ------------------------------------ | --------------------------------------------------------- |
 | `http://127.0.0.1:5208/prepare.html` | Local household and community workbook, no WebGL required |
-| `http://127.0.0.1:5208/?mode=home` | Household preparation, paused at T−00:15 |
-| `http://127.0.0.1:5208/` | District exercise, playing at T+00:29 |
+| `http://127.0.0.1:5208/?mode=home`   | Household preparation, paused at T−00:15                  |
+| `http://127.0.0.1:5208/`             | District exercise, playing at T+00:29                     |
 
 ## Household workbook
 
@@ -91,7 +91,7 @@ yarn workspace @asyra/asyra-quake test:local src/prepare src/domain/__tests__
 yarn workspace @asyra/asyra-quake build
 yarn workspace @asyra/asyra-quake test:e2e e2e/preparedness.spec.ts
 yarn workspace @asyra/asyra-quake exec playwright test -c workbook.config.ts
-node tools/flow-inspector/flow-files/cli.cjs validate docs/ai/apps/asyra-quake/flows
+node tools/flow-inspector/flow-files/cli.cjs validate docs/ai/apps/asyra-quake/plans
 ```
 
 The last browser command runs paired playback, rotation and seeking in Chrome

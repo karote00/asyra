@@ -1,7 +1,7 @@
 # Asyra Quake - Household preparedness delivery
 
 [Product brief](../PRODUCT.md) sections 2 through 9 govern this implementation.
-The [flow document](../flows/preparedness.flow.json) owns checked handoffs.
+The [flow document](./preparedness.flow.json) owns checked handoffs.
 The product owner retains field validation and launch decisions.
 
 ## Deliver the local exercise
