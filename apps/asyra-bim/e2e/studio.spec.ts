@@ -195,62 +195,70 @@ for (const demo of ['taipei', 'bridge']) {
     expect((await state(page)).members).toEqual(before.members)
   }
 
-  test(`${demo} editable reconstruction and camera work budget`, async ({
-    page
-  }, info) => {
-    const { before, camera, errors } = await frameLandmark(page)
+  test(
+    `${demo} editable reconstruction and camera work budget`,
+    { tag: demo === 'bridge' ? '@full-model' : [] },
+    async ({ page }, info) => {
+      const { before, camera, errors } = await frameLandmark(page)
 
-    await verifyReopen(page, before)
-    await info.attach('performance', {
-      body: JSON.stringify({ demo, camera }),
-      contentType: 'application/json'
-    })
-    expect(errors).toEqual([])
-  })
+      await verifyReopen(page, before)
+      await info.attach('performance', {
+        body: JSON.stringify({ demo, camera }),
+        contentType: 'application/json'
+      })
+      expect(errors).toEqual([])
+    }
+  )
 
-  test(`${demo} landmark visual precision`, async ({ page }, info) => {
-    const { before, errors } = await frameLandmark(page)
+  test(
+    `${demo} landmark visual precision`,
+    { tag: demo === 'bridge' ? '@full-model' : [] },
+    async ({ page }, info) => {
+      const { before, errors } = await frameLandmark(page)
 
-    await capturePerspective(page, info, `${demo}-overview.png`)
-    await expect
-      .soft(page.locator('#viewport'))
-      .toHaveScreenshot(`${demo}-overview.png`, { maxDiffPixels: 150 })
-    await page
-      .locator('#search')
-      .fill(demo === 'taipei' ? 'Spire - section 4' : 'Sculpted mast')
-    await page.locator('.member:visible:not([data-group])').first().click()
-    await page.click('#focus')
-    await capturePerspective(page, info, `${demo}-detail.png`)
-    await expect
-      .soft(page.locator('#viewport'))
-      .toHaveScreenshot(`${demo}-detail.png`, { maxDiffPixels: 150 })
-    await page
-      .locator('#search')
-      .fill(demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1')
-    await page.evaluate(
-      (name) => {
-        const runtime = window.modelStudio
-        const row = [...runtime.model.rows.values()].find(
-          (row) => row.member.name === name
+      await capturePerspective(page, info, `${demo}-overview.png`)
+      await expect
+        .soft(page.locator('#viewport'))
+        .toHaveScreenshot(`${demo}-overview.png`, { maxDiffPixels: 150 })
+      await page
+        .locator('#search')
+        .fill(demo === 'taipei' ? 'Spire - section 4' : 'Sculpted mast')
+      await page.locator('.member:visible:not([data-group])').first().click()
+      await page.click('#focus')
+      await capturePerspective(page, info, `${demo}-detail.png`)
+      await expect
+        .soft(page.locator('#viewport'))
+        .toHaveScreenshot(`${demo}-detail.png`, { maxDiffPixels: 150 })
+      await page
+        .locator('#search')
+        .fill(
+          demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1'
         )
+      await page.evaluate(
+        (name) => {
+          const runtime = window.modelStudio
+          const row = [...runtime.model.rows.values()].find(
+            (row) => row.member.name === name
+          )
 
-        if (!row) {
-          throw new Error(`Missing review member: ${name}`)
-        }
+          if (!row) {
+            throw new Error(`Missing review member: ${name}`)
+          }
 
-        runtime.actions.select(row.id)
-      },
-      demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1'
-    )
-    await page.click('#focus')
-    await expect
-      .soft(page.locator('#viewport'))
-      .toHaveScreenshot(`${demo}-surface.png`, { maxDiffPixels: 150 })
-    await capturePerspective(page, info, `${demo}-surface.png`)
+          runtime.actions.select(row.id)
+        },
+        demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1'
+      )
+      await page.click('#focus')
+      await expect
+        .soft(page.locator('#viewport'))
+        .toHaveScreenshot(`${demo}-surface.png`, { maxDiffPixels: 150 })
+      await capturePerspective(page, info, `${demo}-surface.png`)
 
-    await verifyReopen(page, before)
-    expect(errors).toEqual([])
-  })
+      await verifyReopen(page, before)
+      expect(errors).toEqual([])
+    }
+  )
 }
 
 test('selection updates only old and new rows and a pose edit reuses geometry', async ({
@@ -547,70 +555,18 @@ test('viewport picking selects the canonical member and close-up geometry remain
 })
 
 for (const demo of ['taipei', 'bridge'] as const) {
-  test(`${demo} engineering reconstruction detail review`, async ({
-    page
-  }, info) => {
-    await ready(page)
-    await page.click(`#${demo}`)
-    await expect(page.locator('#status')).toContainText(
-      'public-source reconstruction',
-      { timeout: 0 }
-    )
-    // Fit resets the whole view. Frame the members in the requested elevation.
-    await page.evaluate(() => {
-      const r = window.modelStudio
-
-      return new Promise<void>((resolve) => {
-        const off = r.core.subscribeToFrameComplete(() => {
-          off()
-          resolve()
-        })
-
-        r.actions.view('front')
-        r.actions.fit([...r.model.rows.keys()])
-      })
-    })
-    const elevation = await capture(page, info, `${demo}-front-elevation.png`)
-
-    expect(elevation.camera.position.slice(0, 2)).toEqual(
-      elevation.camera.target.slice(0, 2)
-    )
-    expect(elevation.camera.position[2]).toBeGreaterThan(
-      elevation.camera.target[2]
-    )
-    await page.evaluate(() => window.modelStudio.actions.view('perspective'))
-    for (const [label, query] of demo === 'taipei'
-      ? [
-          ['podium', 'Mall podium'],
-          ['facade', 'Tier 4 - estimated'],
-          ['coin', 'Coin 1'],
-          ['crown', 'Upper crown'],
-          ['pinnacle', 'Spire -'],
-          ['ornament', 'Tier 4 - cloud medallion 0'],
-          ['entrance', 'Entrance 0 -']
-        ]
-      : [
-          ['pylon', 'Sculpted mast'],
-          ['deck', 'Deck 1 - station 0'],
-          ['anchor', 'Bali - anchor sleeve 12'],
-          ['pier', 'Pier -450 - Y arm']
-        ]) {
-      await page.locator('#search').fill(query)
-      await page.evaluate((query) => {
-        const r = window.modelStudio
-
-        const ids = [...r.model.rows.values()]
-          .filter((row) => row.member.name.includes(query))
-          .map((row) => row.id)
-
-        if (!ids.length) {
-          throw new Error('Missing landmark review member ' + query)
-        }
-
-        r.actions.selectMany(ids)
-      }, query)
-      await page.click('#focus')
-      await page.evaluate((pier) => {
+  test(
+    `${demo} engineering reconstruction detail review`,
+    { tag: demo === 'bridge' ? '@full-model' : [] },
+    async ({ page }, info) => {
+      await ready(page)
+      await page.click(`#${demo}`)
+      await expect(page.locator('#status')).toContainText(
+        'public-source reconstruction',
+        { timeout: 0 }
+      )
+      // Fit resets the whole view. Frame the members in the requested elevation.
+      await page.evaluate(() => {
         const r = window.modelStudio
 
         return new Promise<void>((resolve) => {
@@ -619,13 +575,67 @@ for (const demo of ['taipei', 'bridge'] as const) {
             resolve()
           })
 
-          r.actions.select(null)
-          if (pier) {
-            r.actions.orbit(0, 0.85)
-          }
+          r.actions.view('front')
+          r.actions.fit([...r.model.rows.keys()])
         })
-      }, label === 'pier')
-      await capture(page, info, `${demo}-${label}-review.png`)
+      })
+      const elevation = await capture(page, info, `${demo}-front-elevation.png`)
+
+      expect(elevation.camera.position.slice(0, 2)).toEqual(
+        elevation.camera.target.slice(0, 2)
+      )
+      expect(elevation.camera.position[2]).toBeGreaterThan(
+        elevation.camera.target[2]
+      )
+      await page.evaluate(() => window.modelStudio.actions.view('perspective'))
+      for (const [label, query] of demo === 'taipei'
+        ? [
+            ['podium', 'Mall podium'],
+            ['facade', 'Tier 4 - estimated'],
+            ['coin', 'Coin 1'],
+            ['crown', 'Upper crown'],
+            ['pinnacle', 'Spire -'],
+            ['ornament', 'Tier 4 - cloud medallion 0'],
+            ['entrance', 'Entrance 0 -']
+          ]
+        : [
+            ['pylon', 'Sculpted mast'],
+            ['deck', 'Deck 1 - station 0'],
+            ['anchor', 'Bali - anchor sleeve 12'],
+            ['pier', 'Pier -450 - Y arm']
+          ]) {
+        await page.locator('#search').fill(query)
+        await page.evaluate((query) => {
+          const r = window.modelStudio
+
+          const ids = [...r.model.rows.values()]
+            .filter((row) => row.member.name.includes(query))
+            .map((row) => row.id)
+
+          if (!ids.length) {
+            throw new Error('Missing landmark review member ' + query)
+          }
+
+          r.actions.selectMany(ids)
+        }, query)
+        await page.click('#focus')
+        await page.evaluate((pier) => {
+          const r = window.modelStudio
+
+          return new Promise<void>((resolve) => {
+            const off = r.core.subscribeToFrameComplete(() => {
+              off()
+              resolve()
+            })
+
+            r.actions.select(null)
+            if (pier) {
+              r.actions.orbit(0, 0.85)
+            }
+          })
+        }, label === 'pier')
+        await capture(page, info, `${demo}-${label}-review.png`)
+      }
     }
-  })
+  )
 }

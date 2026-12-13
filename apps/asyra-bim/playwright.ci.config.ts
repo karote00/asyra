@@ -32,7 +32,8 @@ export default defineConfig(base, {
   use: {
     launchOptions: {
       args:
-        process.platform === 'linux' &&
+        (process.platform === 'linux' ||
+          process.env.MODEL_HARDWARE_RENDER === '0') &&
         process.env.MODEL_HARDWARE_RENDER !== '1'
           ? [
               '--enable-unsafe-webgpu',

@@ -659,7 +659,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
         updateSelection()
       }
 
-      renderMembers(changed, false)
+      // Reparenting can leave the flattened order identical. Sibling
+      // positions and collapsed branches also depend on the parent map.
+      renderMembers(changed, moved)
     })
   )
   releases.push(

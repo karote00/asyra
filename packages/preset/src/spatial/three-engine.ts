@@ -109,6 +109,7 @@ const usesSoftwareRenderer = (driver: GraphicsDriver): boolean => {
 }
 
 export interface EnginePlatform {
+  refineRasterEdges?: (source: THREE.BufferGeometry) => THREE.BufferGeometry
   createDriver?: () => GraphicsDriver
   /** Optional backend environment factory; the engine owns and shares its target. */
   createEnvironment?: (driver: GraphicsDriver) => THREE.RenderTarget
@@ -199,8 +200,17 @@ const makeShapeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
   }
 }
 
-const makeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
-  const source = makeShapeGeometry(shape)
+const makeGeometry = (
+  shape: SpatialShape,
+  refine?: EnginePlatform['refineRasterEdges']
+): THREE.BufferGeometry => {
+  const original = makeShapeGeometry(shape)
+  const source = refine ? refine(original) : original
+
+  if (source !== original) {
+    original.dispose()
+  }
+
   const geometry = prepareTriangleDepth(source)
 
   if (geometry !== source) {
@@ -1009,7 +1019,13 @@ export class ThreeEngine implements RenderEngine {
       ? readMeshAppearance(record.spatial, patch)
       : undefined
 
-    if (appearance && record.spatial?.kind === 'mesh') {
+    const changesEdges =
+      this.platform.refineRasterEdges &&
+      appearance?.supplied.has('wireframe') &&
+      record.spatial?.kind === 'mesh' &&
+      appearance.values.wireframe !== record.spatial.wireframe
+
+    if (appearance && record.spatial?.kind === 'mesh' && !changesEdges) {
       if (appearance.changed) {
         if (
           appearance.materialChanged &&
@@ -1089,6 +1105,8 @@ export class ThreeEngine implements RenderEngine {
       spatial?.kind === 'mesh' &&
       previous?.kind === 'mesh' &&
       record.content instanceof THREE.Mesh &&
+      (!this.platform.refineRasterEdges ||
+        previous.wireframe === spatial.wireframe) &&
       sameSpatialShape(previous.shape, spatial.shape) &&
       previous.surface === spatial.surface &&
       Boolean(previous.distant) === Boolean(spatial.distant) &&
@@ -1148,7 +1166,10 @@ export class ThreeEngine implements RenderEngine {
       spatial !== previous &&
       !reusable
     ) {
-      const geometry = makeGeometry(spatial.shape)
+      const refine = spatial.wireframe
+        ? undefined
+        : this.platform.refineRasterEdges
+      const geometry = makeGeometry(spatial.shape, refine)
       const material = new THREE.MeshPhysicalMaterial({
         color: spatial.color,
         vertexColors:
@@ -1181,7 +1202,7 @@ export class ThreeEngine implements RenderEngine {
       content.matrixAutoUpdate = false
       if (spatial.distant && spatial.instances) {
         const distant = new THREE.InstancedMesh(
-          makeGeometry(spatial.distant.shape),
+          makeGeometry(spatial.distant.shape, refine),
           material.clone(),
           spatial.instances.length
         )

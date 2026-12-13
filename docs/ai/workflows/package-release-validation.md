@@ -122,8 +122,9 @@ Inspector status, tool tests and stored Flow documents have no vote.
 
 BIM runs creation and selection smoke files in separate workspace batches.
 When more than four additional browser files are selected, CI distributes them
-across up to eight jobs, with four running at once. Each Playwright batch retains
-the five-minute guard. The aggregate matches every discovered test ID and file
+across up to twenty jobs, with four running at once. Ordinary Playwright batches
+retain the five-minute guard. Each tagged full-model case runs alone under the
+existing 30-minute model job guard. The aggregate matches every discovered test ID and file
 to a single passing result from the same revision and run attempt. Missing,
 skipped, duplicate or failed cases block validation. The two model checks stay
 independent. Ordinary runners cover the drag handoff and comparison scenarios.

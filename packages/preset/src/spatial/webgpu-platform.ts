@@ -102,6 +102,10 @@ export async function createWebGPUPlatform(
 
   const { createSpatialSampling } = await import('./spatial-sampling.js')
   const sampling = createSpatialSampling(renderer, directions)
+  const { device } = renderer.backend as typeof renderer.backend & {
+    device: { adapterInfo: { isFallbackAdapter: boolean } }
+  }
+  const software = device.adapterInfo.isFallbackAdapter
 
   // Preserve WebGL's material-owned mapping; never remap an existing framebuffer.
   renderer.toneMapping = THREE.NoToneMapping
@@ -278,6 +282,10 @@ export async function createWebGPUPlatform(
 
   return {
     dispose: driver.dispose,
+
+    refineRasterEdges: software
+      ? (await import('./raster-edges.js')).refineRasterEdges
+      : undefined,
 
     createDriver: () => driver,
 

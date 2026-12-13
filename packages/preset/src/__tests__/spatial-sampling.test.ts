@@ -1,3 +1,4 @@
+import { refineRasterEdges } from '../spatial/raster-edges.js'
 import {
   Box3,
   BoxGeometry,
@@ -128,5 +129,55 @@ it('clears the multisample attachments in the scene pass and restores the host o
     expect(driver.render).toHaveBeenCalledTimes(3)
   } finally {
     sampling.dispose()
+  }
+})
+
+it('shortens correlated raster edges without changing the authored surface, bounds or attributes', () => {
+  const ordinary = new BoxGeometry(1, 10, 1)
+  const source = new BoxGeometry(0.002, 8, 0.002)
+  const original = source.attributes.position.array.slice()
+  const result = refineRasterEdges(source)
+
+  try {
+    expect(refineRasterEdges(ordinary)).toBe(ordinary)
+    expect(result).not.toBe(source)
+    expect(source.attributes.position.array).toEqual(original)
+    expect(source.index).not.toBeNull()
+    expect(result.index).toBeNull()
+    expect(result.attributes.position.count / 3).toBeLessThanOrEqual(12 * 128)
+    expect(result.attributes.normal.count).toBe(
+      result.attributes.position.count
+    )
+    expect(result.attributes.uv.count).toBe(result.attributes.position.count)
+    result.computeBoundingBox()
+    expect(result.boundingBox).toEqual(source.boundingBox)
+    const a = new Vector3(),
+      b = new Vector3(),
+      c = new Vector3()
+    const positions = result.attributes.position
+    let area = 0
+
+    for (let i = 0; i < positions.count; i += 3) {
+      a.fromBufferAttribute(positions, i)
+      b.fromBufferAttribute(positions, i + 1)
+      c.fromBufferAttribute(positions, i + 2)
+      expect(
+        Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a))
+      ).toBeLessThan(2)
+      const normal = new Vector3().fromBufferAttribute(
+        result.attributes.normal,
+        i
+      )
+      const product = b.sub(a).cross(c.sub(a))
+
+      expect(product.dot(normal)).toBeGreaterThan(0)
+      area += product.length() / 2
+    }
+
+    expect(area).toBeCloseTo(4 * 8 * 0.002 + 2 * 0.002 ** 2, 7)
+  } finally {
+    ordinary.dispose()
+    result.dispose()
+    source.dispose()
   }
 })

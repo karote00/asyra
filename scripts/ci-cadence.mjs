@@ -277,7 +277,7 @@ export function partitionBimBrowser(matrix) {
   return {
     files,
     shards: Array.from(
-      { length: Math.min(8, Math.ceil(files.length / 3)) },
+      { length: Math.min(20, Math.floor(files.length / 2)) },
       (_, i) => i + 1
     )
   }

@@ -81,8 +81,35 @@ test('tree sibling positions and keyboard focus follow hierarchy', async ({
   })
   const group = page.locator('#members [data-group]')
 
-  await expect(group).toHaveAttribute('aria-setsize', '2')
-  await expect(group).toHaveAttribute('aria-posinset', '1')
+  // The transaction has returned. A stale sibling count is an invalid
+  // projection, not a reason to wait for an unrelated tree event.
+  const positions = () =>
+    page
+      .locator('#members [role=treeitem]')
+      .evaluateAll((rows) =>
+        rows.map((row) =>
+          ['aria-level', 'aria-posinset', 'aria-setsize'].map((name) =>
+            Number(row.getAttribute(name))
+          )
+        )
+      )
+
+  const grouped = [
+    [1, 1, 2],
+    [2, 1, 2],
+    [2, 2, 2],
+    [1, 2, 2]
+  ]
+
+  expect(await positions()).toEqual(grouped)
+  await page.click('#undo')
+  expect(await positions()).toEqual([
+    [1, 1, 3],
+    [1, 2, 3],
+    [1, 3, 3]
+  ])
+  await page.click('#redo')
+  expect(await positions()).toEqual(grouped)
   await group.focus()
   await page.keyboard.press('ArrowDown')
   await expect(

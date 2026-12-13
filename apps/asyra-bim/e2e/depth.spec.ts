@@ -136,103 +136,106 @@ test('millimetre members can be focused and approached without near-plane clippi
 
 test.describe('recorded underside inspection', () => {
   test.use({ deviceScaleFactor: 2 })
-  test('landmark underside remains a single uniform exposed surface throughout orbit', async ({
-    page
-  }, testInfo) => {
-    await page.goto('/')
-    await expect(page.locator('#status')).toHaveText(
-      'Ready - dimensions in metres'
-    )
-    await page.click('#taipei')
-    await page.waitForFunction(() =>
-      [...window.modelStudio.model.rows.values()].some(
-        (row) => row.member.name === 'Podium - horizontal course 0'
+  test(
+    'landmark underside remains a single uniform exposed surface throughout orbit',
+    { tag: '@full-model' },
+    async ({ page }, testInfo) => {
+      await page.goto('/')
+      await expect(page.locator('#status')).toHaveText(
+        'Ready - dimensions in metres'
       )
-    )
-    const frames = await page.evaluate(async () => {
-      const r = window.modelStudio
-
-      const base = [...r.model.rows.values()].find(
-        (row) => row.member.name === 'Podium - horizontal course 0'
+      await page.click('#taipei')
+      await page.waitForFunction(() =>
+        [...window.modelStudio.model.rows.values()].some(
+          (row) => row.member.name === 'Podium - horizontal course 0'
+        )
       )
+      const frames = await page.evaluate(async () => {
+        const r = window.modelStudio
 
-      if (!base) {
-        throw new Error('Missing podium base')
-      }
+        const base = [...r.model.rows.values()].find(
+          (row) => row.member.name === 'Podium - horizontal course 0'
+        )
 
-      r.actions.fit(base.id)
-      r.actions.view('bottom')
-      r.actions.zoom(0.5)
-      const samples: number[][][] = []
-
-      for (let frame = 0; frame < 16; frame++) {
-        await new Promise<void>((resolve, reject) => {
-          window.inspectFrame(({ canvas, read }) => {
-            const colors: number[][] = []
-
-            for (let x = -45; x <= 45; x += 5) {
-              for (let z = -45; z <= 45; z += 5) {
-                const p = r.core.projectSpatialPoint([
-                  x + 0.3,
-                  0,
-                  z + 0.3
-                ]).point
-
-                if (!p) {
-                  throw new Error('Missing underside projection')
-                }
-
-                if (
-                  p.x < 1 ||
-                  p.y < 1 ||
-                  p.x >= canvas.clientWidth - 1 ||
-                  p.y >= canvas.clientHeight - 1
-                ) {
-                  continue
-                }
-
-                const pixel = read(
-                  Math.round((p.x * canvas.width) / canvas.clientWidth),
-                  Math.round(
-                    canvas.height - (p.y * canvas.height) / canvas.clientHeight
-                  ),
-                  1,
-                  1
-                )
-
-                colors.push([...pixel])
-              }
-            }
-
-            samples.push(colors)
-            resolve()
-          }, reject)
-
-          r.actions.orbit(0.03, 0.025)
-        })
-      }
-
-      return samples
-    })
-
-    for (const colors of frames) {
-      expect(colors.length).toBeGreaterThan(40)
-      for (const color of colors) {
-        for (let channel = 0; channel < 3; channel++) {
-          expect(
-            Math.abs(color[channel] - colors[0][channel])
-          ).toBeLessThanOrEqual(2)
+        if (!base) {
+          throw new Error('Missing podium base')
         }
 
-        expect(color[3]).toBe(255)
-        expect(color[0]).toBeLessThan(200)
-      }
-    }
+        r.actions.fit(base.id)
+        r.actions.view('bottom')
+        r.actions.zoom(0.5)
+        const samples: number[][][] = []
 
-    await page.screenshot({
-      path: testInfo.outputPath('landmark-underside.png')
-    })
-  })
+        for (let frame = 0; frame < 16; frame++) {
+          await new Promise<void>((resolve, reject) => {
+            window.inspectFrame(({ canvas, read }) => {
+              const colors: number[][] = []
+
+              for (let x = -45; x <= 45; x += 5) {
+                for (let z = -45; z <= 45; z += 5) {
+                  const p = r.core.projectSpatialPoint([
+                    x + 0.3,
+                    0,
+                    z + 0.3
+                  ]).point
+
+                  if (!p) {
+                    throw new Error('Missing underside projection')
+                  }
+
+                  if (
+                    p.x < 1 ||
+                    p.y < 1 ||
+                    p.x >= canvas.clientWidth - 1 ||
+                    p.y >= canvas.clientHeight - 1
+                  ) {
+                    continue
+                  }
+
+                  const pixel = read(
+                    Math.round((p.x * canvas.width) / canvas.clientWidth),
+                    Math.round(
+                      canvas.height -
+                        (p.y * canvas.height) / canvas.clientHeight
+                    ),
+                    1,
+                    1
+                  )
+
+                  colors.push([...pixel])
+                }
+              }
+
+              samples.push(colors)
+              resolve()
+            }, reject)
+
+            r.actions.orbit(0.03, 0.025)
+          })
+        }
+
+        return samples
+      })
+
+      for (const colors of frames) {
+        expect(colors.length).toBeGreaterThan(40)
+        for (const color of colors) {
+          for (let channel = 0; channel < 3; channel++) {
+            expect(
+              Math.abs(color[channel] - colors[0][channel])
+            ).toBeLessThanOrEqual(2)
+          }
+
+          expect(color[3]).toBe(255)
+          expect(color[0]).toBeLessThan(200)
+        }
+      }
+
+      await page.screenshot({
+        path: testInfo.outputPath('landmark-underside.png')
+      })
+    }
+  )
 })
 
 test('focusing a millimetre member discards the previous large-scene near distance', async ({

@@ -552,7 +552,7 @@ test('BIM parallel browser groups preserve every selected file and leave other w
 })
 
 test('BIM parallel reports require each case exactly once on the selected revision', async () => {
-  const { verifyShards, casesIn, shardParts } =
+  const { verifyShards, casesIn } =
     await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
 
   const spec = (id) => ({
@@ -573,6 +573,10 @@ test('BIM parallel reports require each case exactly once on the selected revisi
     suites: [{ specs: ids.map(spec) }]
   })
 
+  const scene = report('scene')
+
+  scene.suites[0].specs[0].tags = ['full-model']
+  assert.equal(casesIn(scene, false)[0].fullModel, true)
   const manifest = casesIn(report('a', 'b', 'c', 'd'), false)
   const plan = {
     files: manifest.map((c) => bim + '/e2e/' + c.file),
@@ -584,7 +588,7 @@ test('BIM parallel reports require each case exactly once on the selected revisi
     manifest,
     parts: [
       {
-        index: shard,
+        part: { fullModel: false, index: shard, total: 2 },
         report: shard === 1 ? report('a', 'b') : report('c', 'd')
       }
     ]
@@ -596,15 +600,13 @@ test('BIM parallel reports require each case exactly once on the selected revisi
   reordered[0].parts[0].report = report('d', 'b')
   reordered[1].parts[0].report = report('a', 'c')
   assert.equal(verifyShards(plan, 'head', reordered), 4)
-  assert.deepEqual(shardParts(13, 2, 1), [1, 3, 5])
-  assert.deepEqual(shardParts(13, 2, 2), [2, 4])
   for (const mutate of [
     (r) => r.pop(),
     (r) => r.push(r[0]),
     (r) => (r[1].identity = 'old'),
     (r) => (r[1].shard = 1),
     (r) => r[0].manifest.pop(),
-    (r) => (r[1].parts[0].index = 1),
+    (r) => (r[1].parts[0].part.index = 1),
     (r) => r[0].parts[0].report.suites[0].specs.pop(),
     (r) => (r[0].parts[0].report.suites[0].specs[0].id = 'b'),
     (r) => (r[1].parts[0].report = report('a', 'c')),
@@ -626,4 +628,29 @@ test('BIM parallel reports require each case exactly once on the selected revisi
     mutate(bad)
     assert.throws(() => verifyShards(plan, 'head', bad))
   }
+})
+
+test('BIM parallel batches give full-model work its own process without losing ordinary cases', async () => {
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+  const cases = Array.from({ length: 17 }, (_, i) => ({
+    fullModel: i % 6 === 0
+  }))
+  const workers = Array.from({ length: 5 }, (_, i) =>
+    browserParts(cases, 5, i + 1)
+  )
+
+  for (const worker of workers.slice(0, 3)) {
+    assert.equal(worker.length, 1)
+    assert.ok(worker[0].fullModel)
+  }
+
+  const batches = workers.flat().filter((part) => !part.fullModel)
+
+  assert.deepEqual(batches.map((p) => p.index).sort(), [1, 2, 3, 4, 5])
+  assert.ok(batches.every((p) => p.total === 5))
+  assert.deepEqual(browserParts(cases.slice(0, 1), 1, 1), [
+    { fullModel: true, index: 1, total: 1 }
+  ])
+  assert.equal(browserParts(cases, 1, 1).length, 8)
 })

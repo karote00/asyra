@@ -32,7 +32,11 @@ export function casesIn(report, executed = true) {
         )
       }
 
-      cases.push({ id: spec.id, file: spec.file })
+      cases.push({
+        id: spec.id,
+        file: spec.file,
+        fullModel: spec.tags?.includes('full-model') ?? false
+      })
     }
 
     for (const child of suite.suites ?? []) {
@@ -51,23 +55,34 @@ export function casesIn(report, executed = true) {
   return cases
 }
 
-// Distribute short Playwright batches round-robin. Each batch keeps the
-// existing five-minute guard, even when several slow tests share one file.
-function partCount(count, total) {
-  return Math.max(total, Math.ceil(count / 3))
-}
-
-export function shardParts(count, total, shard) {
+// Full-scene software rendering can consume the whole model job. Leave
+// those workers free of ordinary cases whenever the matrix has capacity.
+export function browserParts(manifest, total, shard) {
   assert.ok(
-    Number.isInteger(shard) && shard >= 1 && shard <= total && total <= count
+    Number.isInteger(shard) &&
+      shard >= 1 &&
+      shard <= total &&
+      total <= manifest.length
   )
-  const indices = []
+  const models = manifest.filter((c) => c.fullModel).length
+  const ordinary = manifest.length - models
+  const reserved = Math.min(models, total - (ordinary ? 1 : 0))
+  const parts = []
 
-  for (let i = shard; i <= partCount(count, total); i += total) {
-    indices.push(i)
+  for (let index = shard; index <= models; index += Math.max(1, reserved)) {
+    parts.push({ fullModel: true, index, total: models })
   }
 
-  return indices
+  if (ordinary && shard > reserved) {
+    const workers = total - reserved
+    const batches = Math.max(workers, Math.ceil(ordinary / 3))
+
+    for (let index = shard - reserved; index <= batches; index += workers) {
+      parts.push({ fullModel: false, index, total: batches })
+    }
+  }
+
+  return parts
 }
 
 function verifyManifest(plan, manifest) {
@@ -92,11 +107,20 @@ function verifyShard(plan, identity, manifest, result) {
   const total = plan.shards.length
 
   assert.deepEqual(
-    result.parts.map((p) => p.index),
-    shardParts(manifest.length, total, result.shard)
+    result.parts.map(({ part }) => part),
+    browserParts(manifest, total, result.shard)
   )
 
-  return result.parts.flatMap((part) => casesIn(part.report))
+  return result.parts.flatMap(({ part, report }) => {
+    const cases = casesIn(report)
+
+    assert.ok(cases.every((c) => c.fullModel === part.fullModel))
+    if (part.fullModel) {
+      assert.equal(cases.length, 1)
+    }
+
+    return cases
+  })
 }
 
 export function verifyShards(plan, identity, results) {
@@ -167,14 +191,17 @@ function run(plan, identity, shard, directory) {
   verifyManifest(plan, manifest)
   const parts = []
 
-  for (const index of shardParts(manifest.length, total, shard)) {
-    const report = runPart(index, [
+  for (const part of browserParts(manifest, total, shard)) {
+    const report = runPart(parts.length + 1, [
+      part.fullModel ? '--grep' : '--grep-invert',
+      '@full-model',
       '--shard',
-      index + '/' + partCount(manifest.length, total)
+      part.index + '/' + part.total,
+      ...(part.fullModel ? ['--global-timeout', String(30 * 60 * 1000)] : [])
     ])
 
     parts.push({
-      index,
+      part,
       report: { suites: report.suites, errors: report.errors }
     })
   }
