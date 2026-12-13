@@ -15,24 +15,11 @@ yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
 yarn workspace @asyra/asyra-fieldscope test:e2e
 ```
 
-CI runs `yarn test:e2e:asyra-fieldscope`. Its six purpose-based Playwright groups run
-sequentially in separate browser processes. A permanent contract test verifies
-that the groups assign every browser spec exactly once. Each test retains its
-existing individual timeout and the full suite keeps its 15-minute budget; failed group
-reports and Playwright diagnostics remain available to CI. Desktop panel toggles,
-responsive canvas/state retention and reference-dialog accessibility are separate
-cases with 60-second guards; their complete assertions do not share one timer. Software-rendered
-runs omit artifact-only page screenshots while retaining interaction checks
-and screenshot comparisons that prove canvas behavior.
+CI runs `yarn test:e2e:asyra-fieldscope` in five groups covering configuration,
+camera, greenhouse, locale and panels. The runner assigns every browser spec
+exactly once, with a 15-minute suite guard and retained failure diagnostics.
+Verify visible plants and the canvas separately from application readiness.
 
-Readiness assertions for responsive layout, return navigation, the first rendered
-robot and the initial recovery owner share their existing case deadlines.
-The greenhouse-ready label does not imply that the chassis has drawn; recovery
-begins after the first clearance result. Playwright's default five-second
-assertion wait is not a separate product responsiveness SLA. Each case retains
-its declared deadline. Recovery still proves an enabled independent wrist during
-search/detour, the same resumed fruit, preservation of that wrist change and the
-existing 30-second resume guard.
 
 Build workspace dependencies before app checks when working in a fresh checkout. E2E must use the current worktree's development server and the configured `APP_URL`, not another checkout on the same port. Retain formal test files and inspect synchronized screenshots for visual changes. Preserve test timeouts and resource guards.
 
@@ -40,8 +27,7 @@ Private changes still need an empty changeset. Review the staged diff, create an
 
 Ordinary Vitest files run in one worker so geometry-heavy cases do not compete
 with another test file for CPU. Full and affected selections use the same
-configuration. Keep every case and assertion, the 10-second per-test deadline,
-and the external supervisor's 20-minute deadline and process cleanup unchanged.
+configuration and the external supervisor's 20-minute deadline and process cleanup.
 
 ## Cloudflare Pages
 
@@ -52,7 +38,9 @@ Yarn dependencies, serve `dist/frontend`, and preserve `public/_headers`.
 Production does not require `APP_URL`; development and E2E do. Pushes and merges
 never deploy. Successful local checks do not prove a public deployment.
 
-The macOS browser suite uses ANGLE Metal to match the desktop GPU. `WEBGL_RENDERER=swiftshader` explicitly selects CPU software rendering; Linux defaults to SwiftShader. Software-rendered cases keep the 1440 × 1100 CSS layout and use a 0.25 device scale factor; the renderer selects level of detail from physical pixels. Software results are not a desktop responsiveness claim. Robot panel-closure and greenhouse panel cases request reduced motion in software-rendered runs and still assert edits, canvas identity and final scene geometry. Hardware-rendered runs retain transitions. Test timeout/resource guards remain unchanged.
+macOS uses ANGLE Metal. Linux defaults to SwiftShader. Set
+`WEBGL_RENDERER=swiftshader` to explicitly select CPU software rendering.
+The software renderer keeps the desktop layout at reduced device scale.
 
 For optional Blender inspection, run `node apps/asyra-fieldscope/scripts/export-crop-review.mjs`; it exports the exact current domain meshes and vertex colors to the app-owned `.artifacts/crop-models.json`, without adding runtime assets or dependencies.
 

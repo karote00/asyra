@@ -201,10 +201,10 @@ and renew the six manual criteria, including integration.
 
 ## Task 12 - Fieldscope
 
-**Owner** Asyra Fieldscope. Review [arm-bench](../../../../../apps/asyra-fieldscope/flows/arm-bench.flow.json) and [whole-robot](../../../../../apps/asyra-fieldscope/flows/whole-robot.flow.json) with the
-project's `apps/asyra-fieldscope/flow-inspector.config.json`. Verify the wrist
-tool exchange, rig, greenhouse driver and harvesting behavior. Check current
-results and dependent decisions for each Flow separately.
+**Owner** Asyra FieldScope. The approved public scope retires equipment
+workspaces and their flows. Review [public greenhouse](../../../../../apps/asyra-fieldscope/flows/public-greenhouse.flow.json)
+using `apps/asyra-fieldscope/flow-inspector.config.json`. Verify geometry,
+editing and navigation on the same source. Keep shared spatial checks separate.
 
 ## Task 13 - SDK consumers
 

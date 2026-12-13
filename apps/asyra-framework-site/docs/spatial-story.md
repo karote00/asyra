@@ -12,9 +12,8 @@ film, five-chapter narrative, PoC comic or separate architecture explainer on
 the homepage.
 
 The product cases must describe current App-owned work only. Asyra Design keeps
-its editable 2D product proof. Asyra FieldScope may show its cucumber and tomato
-greenhouse models and conservative robot lane/energy assessments; it does not
-simulate robot patrol or harvesting, physical dynamics, or live equipment.
+its editable 2D product proof. Asyra FieldScope illustrates crop layouts in
+four connected bays. Its model makes no predictions about yield or structural strength.
 Asyra FieldScope's homepage presents three actual App screenshots of the same
 four-bay greenhouse in one image slider: an oblique overview, an end elevation,
 and an aisle view with tomato fruit and support structure. The active image is
@@ -25,8 +24,8 @@ inline view shows at most three images. Clicking either side image switches to
 it; slides move horizontally and scale without a curved route. There is no
 bottom control row. Arrow keys and touch swipes remain available, autoplay is
 off, and reduced motion disables the transition. With JavaScript unavailable,
-the first image and explanatory content remain available. These images were captured from PR #196 head
-`e6960e657ab2031e4417731383a45ba99052f702` at 1440 x 1174. They are preserved
+the first image and explanatory content remain available. These images were captured from the public greenhouse build at 1440 x 1174
+using the overview, front and interior cameras. They are preserved
 at their original proportions and dimensions as
 `fieldscope-greenhouse-overview.webp`,
 `fieldscope-greenhouse-end-elevation.webp`, and

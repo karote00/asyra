@@ -216,11 +216,16 @@ test('film is visible by default and Shift drag, Command 1 and Command 0 operate
   })
   // The fit shortcut must match its button route, including after a displaced view.
   const fitted = await canvas.screenshot()
+  const zoom = page.getByTestId('zoom-percent')
+  const fittedScale = await zoom.innerText()
 
   await page.keyboard.down('Alt')
   await page.mouse.wheel(0, -300)
   await page.keyboard.up('Alt')
+  // Wheel dispatch returns before the browser applies the displaced view.
+  await expect(zoom).not.toHaveText(fittedScale)
   await page.getByTitle('整體畫面（⌘1）').click()
+  await expect(zoom).toHaveText(fittedScale)
   // Compare both routes with the same canvas focus outline.
   await scene.focus()
   await page.keyboard.press('Shift')

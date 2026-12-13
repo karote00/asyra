@@ -226,7 +226,7 @@ spec = importlib.util.spec_from_file_location('fieldscope_supervisor', sys.argv[
 owner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(owner)
 app = Path(sys.argv[2])
-file = 'src/domain/__tests__/walking-constrained-kinematics.test.ts'
+file = 'src/domain/__tests__/crop-layout.test.ts'
 full = owner.select_tests(app, [], None)
 selected = owner.select_tests(app, [file], None)
 title = owner.select_tests(app, [file], 'canonical constrained support projection')
@@ -284,12 +284,12 @@ spec = importlib.util.spec_from_file_location('fieldscope_supervisor', sys.argv[
 owner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(owner)
 app = Path(sys.argv[2])
-file = 'src/domain/__tests__/kinematic-trigonometry.profile.test.ts'
+file = 'src/domain/__tests__/crop-models.source.profile.test.ts'
 full = owner.select_tests(app, [], None, profile=True)
 selected = owner.select_tests(app, [file], None, profile=True)
 title = owner.select_tests(app, [file], 'exact polynomial', profile=True)
 errors = []
-for files, name in [(['src/domain/__tests__/walking-constrained-kinematics.test.ts'], None),
+for files, name in [(['src/domain/__tests__/crop-layout.test.ts'], None),
                     (['../outside.profile.test.ts'], None),
                     (['src/domain/__tests__/missing.profile.test.ts'], None),
                     ([str(app / file)], None),
@@ -327,7 +327,7 @@ print(json.dumps({'full': full, 'selected': selected, 'title': title,
     'run',
     '--config',
     path.join(app, 'vitest.profile.config.ts'),
-    'src/domain/__tests__/kinematic-trigonometry.profile.test.ts',
+    'src/domain/__tests__/crop-models.source.profile.test.ts',
     '-t',
     'exact polynomial'
   ])

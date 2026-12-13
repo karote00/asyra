@@ -4,7 +4,7 @@ import {
   SPATIAL_PROPERTY,
   type SpatialDescriptor
 } from '../../engine/spatial-contract'
-import { Group, InstancedMesh, type BufferGeometry } from 'three'
+import { InstancedMesh, type BufferGeometry } from 'three'
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
 import * as crops from '../../domain/crop-models'
@@ -21,16 +21,6 @@ it.each(['navigation', 'history', 'redo-branch', 'soil-edit'] as const)(
     const updates = vi.spyOn(RenderMesh.prototype, 'update')
     const build = vi.spyOn(projection, 'buildSiteMeshes')
     const cropBuild = vi.spyOn(crops, 'createCropModels')
-    const machine = new Group()
-    let install!: (machine: Group) => void
-    const machineRequest = new Promise<Group>((resolve) => {
-      install = resolve
-    })
-    const loadMachine = vi.fn(() =>
-      mode === 'redo-branch'
-        ? Promise.reject(new Error('Missing arm asset'))
-        : machineRequest
-    )
     const preset = vi.spyOn(projection, 'cameraPreset')
     let measurementMs = 0
     const measureScene = navigation.measureScene
@@ -85,8 +75,7 @@ it.each(['navigation', 'history', 'redo-branch', 'soil-edit'] as const)(
           cancelFrame: () => {
             pending = undefined
           }
-        }),
-      loadMachine
+        })
     )
 
     const flush = () => {
@@ -104,20 +93,6 @@ it.each(['navigation', 'history', 'redo-branch', 'soil-edit'] as const)(
       expect(frame?.meshes.map(({ id }) => id)).toEqual(
         initialScene.meshes.map(({ id }) => id)
       )
-      expect(machine.parent).toBeNull()
-      install(machine)
-      if (mode === 'redo-branch') {
-        expect(await runtime.harvesterReady).toBe('error')
-        expect(machine.parent).toBeNull()
-      } else {
-        expect(await runtime.harvesterReady).toBe('ready')
-        expect(machine.parent?.children).toEqual([machine])
-      }
-
-      const initialSceneDemand = runtime.getSceneDemand()
-
-      expect(runtime.getSceneDemand()).toBe(initialSceneDemand)
-      expect(runtime.isCurrentSceneDemand(initialSceneDemand)).toBe(true)
       const notify = vi.fn(),
         unsubscribe = runtime.subscribe(notify)
 
@@ -501,18 +476,13 @@ it.each(['navigation', 'history', 'redo-branch', 'soil-edit'] as const)(
         stopConfig()
       }
 
-      expect(loadMachine).toHaveBeenCalledTimes(1)
       unsubscribe()
     } finally {
-      const staleSceneDemand = runtime.getSceneDemand()
-
       await runtime.dispose()
       expect(driver.dispose).toHaveBeenCalledTimes(1)
       expect(disconnect).toHaveBeenCalledTimes(1)
       expect(() => runtime.orbit(1, 1)).toThrow()
       expect(() => runtime.getScene()).toThrow()
-      expect(runtime.isCurrentSceneDemand(staleSceneDemand)).toBe(false)
-      expect(() => runtime.getSceneDemand()).toThrow()
       await runtime.dispose()
       expect(cropBuild).toHaveBeenCalledTimes(
         mode === 'soil-edit' || mode === 'navigation' ? 1 : 2

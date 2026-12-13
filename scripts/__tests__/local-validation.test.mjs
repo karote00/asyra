@@ -684,7 +684,7 @@ test('unselected security audit does not query the registry for documentation ed
 })
 
 for (const paths of [
-  ['apps/asyra-fieldscope/src/domain/kinematic-trigonometry.ts'],
+  ['apps/asyra-fieldscope/src/domain/crop-layout.ts'],
   ['packages/render-engine-pixi/src/mesh-material-shader.ts'],
   [
     'packages/render-engine/src/index.ts',
@@ -713,6 +713,12 @@ for (const paths of [
       local,
       path.join(repositoryRoot, 'tmp/selection-test')
     ).find((c) => c.id === 'fieldscope-profiles')
+
+    if (!local.profileFiles.length) {
+      assert.equal(command, undefined)
+
+      return
+    }
 
     assert.ok(command)
     assert.deepEqual(

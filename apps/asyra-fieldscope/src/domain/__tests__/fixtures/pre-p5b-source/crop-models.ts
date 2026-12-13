@@ -29,21 +29,6 @@ export interface CropPartition {
 }
 export interface CropFruit {
   id: string
-  cutSite?:
-    | { kind: 'unknown'; reason: 'no-source-cut-boundary' }
-    | {
-        kind: 'synthetic-source-boundary'
-        id: string
-        position: Point3
-        towardPlant: Point3
-        boundary: {
-          partId: string
-          plantPatchId: string
-          retainedPatchId: string
-          sourceVertexIndices: readonly number[]
-        }
-        evidence: { kind: 'synthetic'; label: string }
-      }
   growthStage?: (typeof CUCUMBER_GROWTH_STAGES)[number]
   center: Point3
   length: number
@@ -501,9 +486,7 @@ function createModel(
       const top = add(center, [0, length / 2, 0])
       const fruitId = `fruit-${fruits.length}`
       const stemStart = stems.indices.length
-      const stemVertexStart = stems.positions.length / 3
       const tubeSides = distant ? 3 : 8
-      const aboveTop = add(top, [0, 0.009 * scale, 0])
       stems.tube({
         points: cucumber
           ? [tip, top]
@@ -536,29 +519,6 @@ function createModel(
       const flowerStart = flowers.indices.length
       const fruit: CropFruit = {
         id: fruitId,
-        cutSite: cucumber
-          ? { kind: 'unknown', reason: 'no-source-cut-boundary' }
-          : {
-              kind: 'synthetic-source-boundary',
-              id: `${fruitId}/cut-site`,
-              position: aboveTop,
-              towardPlant: attachment.map(
-                (value, axis) => value - aboveTop[axis]
-              ) as unknown as Point3,
-              boundary: {
-                partId: 'stems',
-                plantPatchId: `${fruitId}/plant-pedicel/0`,
-                retainedPatchId: `${fruitId}/retained-pedicel/0`,
-                sourceVertexIndices: Array.from(
-                  { length: tubeSides },
-                  (_, index) => stemVertexStart + 2 * tubeSides + index
-                )
-              },
-              evidence: {
-                kind: 'synthetic',
-                label: 'Synthetic source tube boundary - not measured anatomy'
-              }
-            },
         center,
         length,
         radius,

@@ -14,7 +14,7 @@ Each cultivar has exactly 20 distinct reusable original geometry variants. Varia
 
 ## Occlusion and viewing detail
 
-Variants include clear fruit, fruit screened by an attached leaf, and fruit behind the actual net plane at a horizontal strand's height when the configured net permits it. Occlusion is real geometry, deterministic and reproducible; it does not claim a robot detection result. Short or high-bottom nets cannot provide every occlusion case.
+Variants include clear fruit, fruit screened by an attached leaf, and fruit behind the actual net plane at a horizontal strand's height when the configured net permits it. Occlusion is real geometry, deterministic and reproducible. Short or high-bottom nets cannot provide every occlusion case.
 
 The full model is used for close inspection. A geometrically bounded distant representation preserves root transforms, cultivar, fruit placement and variant identity. The renderer chooses detail from projected geometric error (at most 2 pixels for the distant representation) and rejects off-screen instances using conservative bounds. Camera changes must not regenerate either model. Tests compare representations and verify switching, clipping, reuse and disposal.
 

@@ -8,8 +8,7 @@ Preserve every ordinary, profile and browser assertion and all supervisor guards
 Select exact affected test files from the source dependency closure; supplemental
 resource relationships belong to the repository CI relationship map. Unknown,
 deleted, configuration or unresolved upstream inputs select the complete relevant
-class. Discovery includes new test files automatically. No robot retirement,
-geometry changes, timeout increases, dependency upgrades or production changes.
+class. Discovery includes new test files automatically.
 
 The repository classifier owns one selection per invocation. The workspace runner
 and profile runner consume that selection, not an independently reconstructed
@@ -23,7 +22,7 @@ the affected specs through the existing supervised groups.
 1. Select: source inputs and registered owner/resource contracts produce ordinary,
    profile and browser file selections. Use TypeScript syntax parsing; preserve
    transitive imports, cycles and conservative unresolved inputs. Formal tests
-   cover UI-only, crops, walking, shared fixtures, resources, removals, newly
+   cover UI-only, crops, site geometry, shared fixtures, resources, removals, newly
    added tests and upstream package changes. Compare real repository selections.
 2. Execute: pass selected ordinary files to the existing Python supervisor and
    selected profile files to its profile mode. Keep process deadlines, worker
@@ -46,9 +45,7 @@ selection retain those cases. No time savings are promised from selection counts
 ## Verification
 
 The real UI selector change selected two ordinary test files and no profiles.
-Both executed successfully through `test:affected`. Selecting the trigonometry
-profile executed only that file through the exact-receipt supervisor. Selecting
-the camera-flight browser spec executed its three cases and no other group.
+Browser selection preserves independent camera tests.
 Formal regressions cover transitive/cyclic imports, unknown/deleted inputs,
 new files, local/CI parity, mixed workflow/UI inputs, invalid profile selections,
 and omitted executed-file evidence at aggregation.
@@ -95,10 +92,7 @@ ambiguous mixed declarations remain conservative. Full owner lint/build remains
 selected, so type validation is not removed. Both edge sets are built in the same
 single parse per file, with no persisted graph cache.
 
-Bounded iteration review: package-level propagation alone still includes pure
-walking calculations through `@asyra/preset/spatial`, which shares a package with
-the Pixi-backed root entry but does not import it. Supersede that coarse boundary
-with source-entry resolution. Reuse discovered workspace identities, resolve
+Resolve shared package entry points separately. Reuse discovered identities and resolve
 explicit package exports (including subpaths/conditions), and map TypeScript
 emission paths back to source using the compiler's output mapping. Missing or
 unsupported exports/configuration broaden the importing consumer instead of
@@ -107,10 +101,9 @@ workspace output maps; each reached source is parsed once. Extend the allowlist
 with scripts/test-impact-workspaces.mjs and its relationship-map registration.
 Before accepting this iteration, prove separate package entries, re-exports,
 custom output roots, absent build artifacts, unresolved mappings and the actual
-pure walking profile exclusion. No numerical assertion or deadline changes.
+independent profile exclusion. No numerical assertion or deadline changes.
 
-First reproduce that the actual mesh shader change selects pure trigonometry
-profiles. Then prove known package imports/subpaths/transitive consumers remain
+Verify the actual mesh shader change. Known package imports, subpaths and transitive consumers must remain
 selected while independent tests are excluded, mixed owner/upstream edits are
 unioned, unknown boundaries remain conservative, and local/CI selections agree.
 Run the actual selected Asyra FieldScope files through existing guarded runners.
@@ -134,16 +127,8 @@ changes still retain full owner selection. No deleted implementation is used as
 behavior authority. The full PR also changes the shared RenderEngine entry used
 by spatial consumers, so numerical profiles reachable through it remain selected.
 
-Local result: 93 routing/runner/parity cases pass. The actual PR-range preview
-selects 42 ordinary files and 25 profiles, excluding independent trigonometry and
-crop-source work. A Pixi-only source change selects 3 ordinary files (7 cases) and
-2 profiles; those exact selections pass the existing guarded runners. The broader
-25-profile set is covered by the unchanged runtime's passing 30-profile run.
-One retained path is walking-source-relation -> walking-motion-contract ->
-walking-terrain-placement-contract -> spatial-contract -> preset/spatial ->
-three-engine -> render-engine. This PR changes that shared entry, so retaining
-those consumers is intentional. Local/CI share selections and evidence rules.
-Generated Inspector workspace output is synchronized from its canonical source.
+Use the current public crop and site profiles to verify selections. Local
+and CI runners consume the same inventory.
 
 ## CI parser admission correction - 2026-10-07
 

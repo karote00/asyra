@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "preset-3d-foundation",
-  "revision": 299,
+  "revision": 300,
   "definition": {
     "title": "Preset 3D foundation and App migration",
     "purpose": "Task 1 design followed by source-bound foundation, App preservation, profile activation and generic extension verification.",
@@ -246,13 +246,10 @@
         "implementationRefs": [
           "apps/asyra-sim/src/render-app/workcell-frame.ts",
           "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-          "apps/asyra-fieldscope/src/domain/harvester-session.ts",
-          "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
-          "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
-          "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
-          "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
-          "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
-          "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+          "apps/asyra-fieldscope/src/domain/crop-models.ts",
+          "apps/asyra-fieldscope/src/render-app/site-geometry.ts",
+          "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+          "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts",
           "apps/asyra-office/src/scene/office-layout.ts",
           "apps/asyra-office/src/scene/reference-scene.ts",
           "apps/asyra-sim/src/render-app/__tests__/**",
@@ -1603,19 +1600,16 @@
             "Existing App geometry/pose producers as read-only authorities"
           ],
           "forbiddenContributors": [
-            "Editing robot/crop/office algorithms, renderer-generated model truth"
+            "Editing crop/office algorithms, renderer-generated model truth"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
             "apps/asyra-sim/src/render-app/workcell-frame.ts",
             "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-            "apps/asyra-fieldscope/src/domain/harvester-session.ts",
-            "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
-            "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
-            "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
-            "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
-            "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
-            "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+            "apps/asyra-fieldscope/src/domain/crop-models.ts",
+            "apps/asyra-fieldscope/src/render-app/site-geometry.ts",
+            "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+            "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts",
             "apps/asyra-office/src/scene/office-layout.ts",
             "apps/asyra-office/src/scene/reference-scene.ts",
             "apps/asyra-sim/src/render-app/__tests__/**",
@@ -2236,7 +2230,7 @@
             "Existing App supervisors and formal source oracles"
           ],
           "forbiddenContributors": [
-            "Crop/robot algorithm changes, UI-only performance proof"
+            "Crop algorithm changes, UI-only performance proof"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [

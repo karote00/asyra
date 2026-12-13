@@ -1,43 +1,5 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import {
-  continuousHarvest,
-  type HarvestRun,
-  type RunOptions
-} from './continuous-harvest'
-import { continuousOrigin } from '../engine/harvest-station'
-import { separateLeaf } from '../engine/harvester-leaf'
-import {
-  Box3,
-  Vector3,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  SphereGeometry,
-  type Object3D
-} from 'three'
-import { approachIndicator } from '../engine/harvester-indicator'
-import type { HarvestContact } from '../engine/harvester-contact'
-import {
-  harvestCutPoint,
-  initialSession,
-  type Point,
-  type Session
-} from '../domain/harvester-session'
-import { createHarvestClearance } from '../engine/harvester-clearance'
-import { createGreenhouseDriver } from '../engine/greenhouse-driver'
-import {
-  loadParkedHarvester,
-  loadHarvesterRig,
-  type ReviewPart
-} from '../engine/harvester-rig'
-import {
-  selectHarvestStation,
-  separateHarvestFruit,
-  harvestCandidates
-} from '../engine/harvester-field'
-import { release } from '../engine/arm-bench-view'
-import { createSceneDemandWorkspace } from './scene-demand-workspace'
 import { SiteGeometry } from '../render-app/site-geometry'
 import { moveCamera, lookCamera } from '../render-app/camera-flight'
 import {
@@ -91,13 +53,7 @@ const FeatureNames = {
 
 export async function bootstrap(
   host: HTMLElement,
-  provider: (installation: Group) => ReturnType<RenderEngineProvider> = (
-    installation
-  ) =>
-    new ThreeEngine({
-      createDriver: () => createGreenhouseDriver(installation)
-    }),
-  loadMachine = loadParkedHarvester
+  provider: RenderEngineProvider = () => new ThreeEngine()
 ) {
   let closed = false,
     revision = 0
@@ -130,9 +86,7 @@ export async function bootstrap(
   geometry.prepareScene(config, meshes)
 
   applyPreset(core, { profile: PresetProfiles.CUSTOM, defaults: [] })
-  const installation = new Group()
-
-  core.setRenderEngineProvider(() => provider(installation))
+  core.setRenderEngineProvider(provider)
   core.defineSystemProperty(RuntimeKeys.VIEW, INITIAL_VIEW, {
     runtime: true,
     silent: true
@@ -142,49 +96,7 @@ export async function bootstrap(
     silent: true
   })
 
-  const stationListeners = new Set<() => void>()
-  let fixedStance = false
-  let pairedStance = false
-  let operation: Awaited<ReturnType<typeof installOperation>> | undefined
-  let pending: ReturnType<typeof installOperation> | undefined
-  let parked: Group | undefined
-
-  const placeHarvester = (
-    continuous?: RunOptions
-  ):
-    | (NonNullable<ReturnType<typeof selectHarvestStation>> & {
-        continuous?: RunOptions
-      })
-    | undefined => {
-    pending = undefined
-    if (operation) {
-      operation.dispose()
-      operation = undefined
-    }
-
-    if (parked) {
-      parked.visible = true
-    }
-
-    const station = selectHarvestStation(
-      geometry.getScene(),
-      config,
-      view,
-      fixedStance,
-      pairedStance,
-      continuous ? continuousOrigin : undefined
-    )
-
-    installation.visible = !!station
-    if (station) {
-      installation.position.set(...station.origin)
-    }
-
-    return station && { ...station, continuous }
-  }
-
-  let station = placeHarvester()
-  let referenceCamera = cameraPreset(view.camera, config, station)
+  let referenceCamera = cameraPreset(view.camera, config)
   let camera = referenceCamera
   const localBounds = new SpatialBoundsOwner()
   let sceneBounds = measureScene(meshes, localBounds)
@@ -217,14 +129,9 @@ export async function bootstrap(
 
   const submitScene = (): void =>
     layer.submit({
-      meshes: projectView(operation?.meshes ?? meshes, view),
+      meshes: projectView(meshes, view),
       camera: fitCamera(camera, aspect)
     })
-
-  const sceneDemandWorkspace = createSceneDemandWorkspace(
-    () => config,
-    () => geometry.getScene()
-  )
 
   const readZoom = (next: SpatialCamera) => {
     const reference = referenceCamera
@@ -249,435 +156,6 @@ export async function bootstrap(
     layer.submitCamera(fitCamera(next, aspect))
   }
 
-  async function installOperation() {
-    const source = station
-
-    if (!source) {
-      throw new Error('No harvesting lane')
-    }
-
-    const specimens = new Map<ReviewPart, Object3D>()
-    const rig = await loadHarvesterRig(specimens)
-
-    if (closed || source !== station) {
-      release(rig.machine)
-      throw new Error('Harvest station changed')
-    }
-
-    const farm = geometry.getScene()
-    const candidates = harvestCandidates(farm, source)
-    let active = source
-    let split = separateHarvestFruit(farm, active)
-    let clearance = createHarvestClearance(farm, active, rig)
-    let session = initialSession(source.target)
-
-    rig.update(session)
-    if (parked) {
-      parked.visible = false
-    }
-
-    installation.add(rig.machine, split.moving, split.stem)
-    const cutMarker = approachIndicator([0, 0, 0], 0.003)
-
-    cutMarker.visible = false
-    installation.add(cutMarker)
-    let indicator: Group | undefined
-
-    function clearIndicator() {
-      if (indicator) {
-        indicator.removeFromParent()
-        release(indicator)
-        indicator = undefined
-        invalidate()
-      }
-    }
-
-    const origin = source.origin
-
-    function inspectPoint(
-      point: Point,
-      distance: number,
-      fromEntrance: boolean
-    ) {
-      const [x, y, z] = point.map((v, i) => v + origin[i])
-
-      publishCamera({
-        ...camera,
-        target: [x, y, z],
-        position: fromEntrance
-          ? [x - distance * 0.65, y + distance * 0.93, z - distance * 0.75]
-          : [x - distance, y + distance * 0.42, z + distance * 0.62],
-        fov: 43
-      })
-    }
-
-    let leafTip: Mesh | undefined
-    let foliage: ReturnType<typeof separateLeaf> | undefined
-
-    function restoreLeaf() {
-      if (!foliage) {
-        return
-      }
-
-      clearance.releaseLeaf()
-      leafTip = undefined
-      foliage.moving.removeFromParent()
-      release(foliage.moving)
-      foliage = undefined
-      submitScene()
-    }
-
-    type Sweep = NonNullable<
-      ReturnType<ReturnType<typeof clearance.leafDirections>['next']>['value']
-    >
-
-    let run: HarvestRun | undefined
-    const retained = new Group()
-
-    function replace(
-      target: typeof active,
-      guard: typeof clearance,
-      next: Session
-    ) {
-      clearIndicator()
-      restoreLeaf()
-      const replacement = separateHarvestFruit(
-        farm,
-        target,
-        run?.inventory.harvested
-      )
-
-      split.stem.removeFromParent()
-      release(split.stem)
-      split.moving.removeFromParent()
-      if (run && session.fruit.placed && active.selected) {
-        split.moving.name = active.selected.id
-        retained.add(split.moving)
-      } else {
-        release(split.moving)
-      }
-
-      split = replacement
-      installation.add(replacement.moving, replacement.stem)
-      active = target
-      clearance = guard
-      session = next
-      submitScene()
-    }
-
-    const controller = {
-      get run() {
-        return run
-      },
-
-      focusBasket() {
-        const [x, , z] = source.origin
-
-        publishCamera({
-          ...camera,
-          target: [x, 0.8, z],
-          position: [x - 0.07, 1.44, z + 0.16],
-          fov: 43
-        })
-      },
-
-      get retainedSources() {
-        const deposited = retained.children
-          .map((item) => item.name)
-          .filter(Boolean)
-
-        if (session.fruit.placed && active.selected) {
-          deposited.push(active.selected.id)
-        }
-
-        return deposited
-      },
-
-      clearIndicator,
-      restoreLeaf,
-
-      flexLeaf(sweep: Sweep, amount: number) {
-        if (!foliage) {
-          foliage = separateLeaf(split.meshes, sweep.leaf)
-          const rest = sweep.leaf.tip.clone().applyMatrix4(sweep.leaf.frame)
-
-          clearIndicator()
-          indicator = approachIndicator(rest.toArray(), 0.005)
-          leafTip = new Mesh(
-            new SphereGeometry(0.0016, 12, 8),
-            new MeshBasicMaterial({
-              color: 0xff962a,
-              depthTest: false,
-              depthWrite: false
-            })
-          )
-          leafTip.renderOrder = 1003
-          indicator.add(leafTip)
-          installation.add(foliage.moving, indicator)
-          submitScene()
-          inspectPoint(sweep.contact.point, 0.24, true)
-        }
-
-        const fraction = Math.max(
-          0,
-          (amount - sweep.touchFraction) / (1 - sweep.touchFraction)
-        )
-        const offset = sweep.offset.clone().multiplyScalar(fraction)
-
-        clearance.bendLeaf(sweep.leaf, offset, sweep.contact, sweep.arm)
-        leafTip?.position
-          .copy(sweep.leaf.tip)
-          .add(offset)
-          .applyMatrix4(sweep.leaf.frame)
-        foliage.update(offset)
-        invalidate()
-      },
-
-      showApproach(armIndex: number, contact?: HarvestContact) {
-        clearIndicator()
-        const point = contact?.point ?? session.fruit.position
-        const radius = contact ? 0.017 : (active.target?.radius ?? 0.015) * 1.65
-
-        const link =
-          contact &&
-          rig.machine
-            .getObjectByName('arm-' + armIndex)
-            ?.getObjectByName(contact.part)
-
-        indicator = approachIndicator(point, radius, contact, link)
-        installation.add(indicator)
-        if (!source.paired) {
-          inspectPoint(point, contact ? 0.29 : 0.42, !contact)
-        }
-
-        invalidate()
-      },
-
-      get meshes() {
-        return foliage?.meshes ?? split.meshes
-      },
-
-      get clearance() {
-        return clearance
-      },
-
-      candidates,
-
-      getTarget: () => active,
-
-      chooseFruit(id: string) {
-        if (run || session.fruit.cut || session.fruit.holder !== null) {
-          return session
-        }
-
-        const target = candidates.find(
-          (candidate) => candidate.selected?.id === id
-        )
-
-        if (!target || target.selected === active.selected) {
-          return session
-        }
-
-        const fresh = initialSession(target.target)
-
-        replace(target, createHarvestClearance(farm, target, rig), {
-          ...session,
-          target: fresh.target,
-          fruit: fresh.fruit
-        })
-
-        return session
-      },
-
-      specimens,
-
-      getSession: () => session,
-
-      update(next: Session) {
-        session = next
-        rig.update(next)
-        split.moving.position.set(...next.fruit.position)
-        split.moving.rotation.z = next.fruit.roll
-        split.updateStem(next.fruit.bend)
-        cutMarker.visible =
-          !!next.target?.pedicel &&
-          next.fruit.holder !== null &&
-          !next.fruit.cut
-        if (cutMarker.visible) {
-          cutMarker.position.set(...harvestCutPoint(next))
-        }
-
-        invalidate()
-      },
-
-      focusContact(contact: HarvestContact) {
-        inspectPoint(contact.point, 0.29, false)
-      },
-
-      focusArms() {
-        const bounds = new Box3()
-
-        for (const name of ['arm-0', 'arm-1']) {
-          const arm = rig.machine.getObjectByName(name)
-
-          if (arm) {
-            bounds.expandByObject(arm)
-          }
-        }
-
-        if (bounds.isEmpty()) {
-          return
-        }
-
-        const center = bounds.getCenter(new Vector3())
-        const radius = bounds.getSize(new Vector3()).length() / 2
-        const halfAngle = Math.atan(
-          Math.tan((43 * Math.PI) / 360) * Math.min(aspect, 1)
-        )
-        const distance = radius / Math.sin(halfAngle)
-        const aisle = cameraPreset('inside', config, source)
-        const eye = new Vector3(
-          source.origin[0] - 0.12,
-          center.y + distance * 0.28,
-          center.z + Math.sign(source.cameraDepth) * distance
-        )
-
-        // Keep the camera in the clear aisle, on the greenhouse side of the end wall.
-        eye.z =
-          source.cameraDepth > 0
-            ? Math.min(eye.z, aisle.position[2] + rig.machine.position.z)
-            : Math.max(eye.z, aisle.position[2] + rig.machine.position.z)
-
-        publishCamera({
-          ...camera,
-          target: center.toArray(),
-          position: eye.toArray(),
-          fov: 43
-        })
-      },
-
-      focus(detail: boolean) {
-        if (!detail) {
-          publishCamera(
-            cameraPreset('inside', config, {
-              ...source,
-              origin: [
-                source.origin[0],
-                source.origin[1],
-                source.origin[2] + rig.machine.position.z
-              ]
-            })
-          )
-
-          return
-        }
-
-        const target = session.target
-
-        if (
-          session.fruit.holder !== null &&
-          target?.pedicel &&
-          Math.hypot(
-            ...session.fruit.position.map((v, i) => v - target.center[i])
-          ) < 0.02
-        ) {
-          const [x, y, z] = harvestCutPoint(session).map(
-            (v, i) => v + origin[i]
-          )
-
-          publishCamera({
-            ...camera,
-            target: [x, y, z],
-            position: [x - 0.15, y + 0.018, z - 0.065],
-            fov: 43
-          })
-
-          return
-        }
-
-        const [x, y, z] = session.fruit.position.map(
-          (v, i) => v + source.origin[i]
-        )
-
-        publishCamera({
-          ...camera,
-          target: [x, y, z],
-          position: [x - 0.23, y + 0.12, z + 0.2],
-          fov: 43
-        })
-      },
-
-      dispose() {
-        run?.stop()
-        restoreLeaf()
-        clearIndicator()
-        for (const object of [
-          rig.machine,
-          retained,
-          split.moving,
-          split.stem,
-          cutMarker
-        ]) {
-          object.removeFromParent()
-          release(object)
-        }
-      }
-    }
-
-    if (source.continuous) {
-      run = continuousHarvest(
-        {
-          site: farm,
-          rig,
-          candidates,
-          getSession: controller.getSession,
-
-          isCurrent: () =>
-            !closed && source === station && geometry.isCurrentScene(farm),
-
-          update: controller.update,
-
-          switchSource: (target, live) => {
-            if (active.selected !== target.selected) {
-              replace(target, clearance, live)
-            } else {
-              session = live
-            }
-          },
-
-          contact: (attempt) => {
-            const hit = attempt?.problem?.collision
-
-            if (hit) {
-              controller.showApproach(hit.arm, hit.contact)
-            } else {
-              clearIndicator()
-            }
-          }
-        },
-        source.continuous
-      )
-      installation.add(retained)
-      if (run.initial.length) {
-        const template = separateHarvestFruit(farm, source)
-
-        release(template.stem)
-        for (const item of run.initial) {
-          const fruit = template.moving.clone(true)
-
-          fruit.position.set(...item.center)
-          fruit.rotation.z = item.roll
-          retained.add(fruit)
-        }
-      }
-    }
-
-    operation = controller
-    submitScene()
-
-    return controller
-  }
-
   const readConfiguration = () => {
     const propertyId = core.getElementData(configurationId)?.props?.settings
     const property = propertyId
@@ -695,22 +173,15 @@ export async function bootstrap(
 
   const publishConfiguration = (
     next: FarmConfiguration,
-    prepared = buildSiteMeshes(next, geometry),
-    refreshSceneDemand = true
+    prepared = buildSiteMeshes(next, geometry)
   ) => {
     config = next
     meshes = prepared
     geometry.prepareScene(config, meshes)
     sceneBounds = measureScene(meshes, localBounds)
-    station = placeHarvester()
-    stationListeners.forEach((listener) => listener())
-    referenceCamera = cameraPreset(view.camera, config, station)
+    referenceCamera = cameraPreset(view.camera, config)
     camera = referenceCamera
     publishCamera(camera)
-    if (refreshSceneDemand) {
-      sceneDemandWorkspace.refresh(config, geometry.getScene())
-    }
-
     submitScene()
     configListeners.forEach((listener) => listener())
   }
@@ -778,10 +249,8 @@ export async function bootstrap(
             const next = readConfiguration()
 
             if (JSON.stringify(next) !== JSON.stringify(config)) {
-              publishConfiguration(next, undefined, false)
+              publishConfiguration(next)
             }
-
-            sceneDemandWorkspace.refresh(config, geometry.getScene())
           },
           FeatureNames.HISTORY
         )
@@ -989,18 +458,8 @@ export async function bootstrap(
       const previous = view
 
       view = next
-      const stationChanged = previous.layers.tomatoes !== next.layers.tomatoes
-
-      if (stationChanged) {
-        station = placeHarvester()
-        stationListeners.forEach((listener) => listener())
-      }
-
-      if (
-        previous.camera !== next.camera ||
-        (stationChanged && next.camera === 'inside')
-      ) {
-        referenceCamera = cameraPreset(next.camera, config, station)
+      if (previous.camera !== next.camera) {
+        referenceCamera = cameraPreset(next.camera, config)
         camera = referenceCamera
       }
 
@@ -1014,14 +473,10 @@ export async function bootstrap(
     }
 
     closed = true
-    sceneDemandWorkspace.close()
-    installation.removeFromParent()
-    release(installation)
     geometry.clear()
     localBounds.dispose()
     observer?.disconnect()
     subscription?.unsubscribe()
-    stationListeners.clear()
     configListeners.clear()
     listeners.clear()
     zoomListeners.clear()
@@ -1034,7 +489,6 @@ export async function bootstrap(
         await core.resetRuntime()
         core.unregisterComponent(configurationType)
         unregisterPropertyComponent(configurationType)
-        sceneDemandWorkspace.unregister()
       }
     })
 
@@ -1064,7 +518,6 @@ export async function bootstrap(
         { undoable: false }
       )
     })
-    sceneDemandWorkspace.initialize()
     submitScene()
     observer = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect
@@ -1079,26 +532,7 @@ export async function bootstrap(
     })
     observer.observe(host)
 
-    const harvesterReady = loadMachine()
-      .then((machine) => {
-        if (closed) {
-          release(machine)
-
-          return 'closed' as const
-        }
-
-        parked = machine
-        machine.visible = !operation
-        installation.add(machine)
-        invalidate()
-
-        return 'ready' as const
-      })
-      .catch(() => 'error' as const)
-
     return {
-      harvesterReady,
-
       getScene: () => {
         assertLive()
 
@@ -1108,45 +542,6 @@ export async function bootstrap(
       isCurrentScene: (
         scene: import('../render-app/site-geometry').PreparedScene
       ) => !closed && geometry.isCurrentScene(scene),
-
-      getSceneDemandConfiguration: sceneDemandWorkspace.getConfiguration,
-
-      setSceneDemandConfiguration: sceneDemandWorkspace.setConfiguration,
-      getSceneDemand: sceneDemandWorkspace.get,
-      isCurrentSceneDemand: sceneDemandWorkspace.isCurrent,
-      subscribeSceneDemand: sceneDemandWorkspace.subscribe,
-
-      getHarvestStation: () => station,
-
-      subscribeHarvestStation(listener: () => void) {
-        stationListeners.add(listener)
-
-        return () => {
-          stationListeners.delete(listener)
-        }
-      },
-
-      setFixedStance(value: boolean, paired = false, continuous?: RunOptions) {
-        const fruit = operation?.getSession().fruit
-
-        if (
-          (value === fixedStance && paired === pairedStance && !continuous) ||
-          (!operation?.run?.get().ended &&
-            (fruit?.cut || fruit?.holder != null))
-        ) {
-          return
-        }
-
-        fixedStance = value
-        pairedStance = value && paired
-        station = placeHarvester(continuous)
-        stationListeners.forEach((listener) => listener())
-        referenceCamera = cameraPreset('inside', config, station)
-        publishCamera(referenceCamera)
-        submitScene()
-      },
-
-      operate: () => (pending ??= installOperation()),
 
       getConfiguration: () => config,
 

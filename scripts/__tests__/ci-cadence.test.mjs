@@ -174,7 +174,13 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     assert.ok(workspace(result, 'packages/factory'))
     assert.equal(result.executionPlan.mode, 'full')
     assert.equal(workspace(result, bim).e2eSelection.mode, 'full')
-    assert.ok(result.relationshipMap.fieldscopeProfileGroups.heavy.length)
+    assert.ok(result.relationshipMap.fieldscopeProfileGroups.source.length)
+    assert.deepEqual(
+      Object.values(result.relationshipMap.fieldscopeProfileGroups)
+        .flat()
+        .sort(),
+      result.relationshipMap.fieldscopeProfileFiles.toSorted()
+    )
   }
 })
 

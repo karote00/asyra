@@ -118,12 +118,12 @@ export function HomeResources() {
                 />
               </div>
               <p className="pt-4 text-base leading-relaxed opacity-80">
-                Model cucumber and tomato crops in a greenhouse, with a parked
-                robot concept and conservative lane and energy assessments.
+                Plan four connected greenhouse bays, edit planting strips, and
+                inspect cucumber and tomato crops in 3D.
               </p>
               <p className="flex-1 pt-3 text-sm leading-relaxed opacity-70">
-                It does not simulate robot patrol or harvesting, physical
-                dynamics, or live equipment.
+                The model illustrates spatial layout. It does not predict yield
+                or certify structural strength.
               </p>
               <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <a

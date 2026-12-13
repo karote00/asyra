@@ -14,39 +14,23 @@ test('UI inputs do not select numerical profiles', () => {
 
   assert.equal(result.profiles.length, 0)
 })
-test('crop changes select source consumers but not pure trigonometry', () => {
+test('crop changes retain all botanical and site consumers', () => {
   const result = select('apps/asyra-fieldscope/src/domain/crop-models.ts')
 
-  assert.ok(
-    result.profiles.some((f) =>
-      f.endsWith('crop-models.source.profile.test.ts')
+  for (const name of ['crop-models', 'crop-partitions', 'site-geometry']) {
+    assert.ok(
+      result.profiles.some((f) => f.endsWith(name + '.source.profile.test.ts'))
     )
-  )
-  assert.ok(
-    result.profiles.some((f) =>
-      f.endsWith('scene-demand.source.profile.test.ts')
-    )
-  )
-  assert.ok(
-    !result.profiles.some((f) =>
-      f.endsWith('kinematic-trigonometry.profile.test.ts')
-    )
-  )
+  }
 })
-test('walking fixtures select their transitive profile consumers', () => {
+test('the source oracle selects just its own profile consumer', () => {
   const result = select(
-    'apps/asyra-fieldscope/src/simulation/__tests__/walking-motion-test-fixtures.ts'
+    'apps/asyra-fieldscope/src/domain/__tests__/source-geometry-oracle.ts'
   )
 
-  assert.ok(
-    result.profiles.some((f) =>
-      f.endsWith('walking-motion-admission.profile.test.ts')
-    )
-  )
-  assert.ok(
-    !result.profiles.some((f) =>
-      f.endsWith('crop-models.source.profile.test.ts')
-    )
+  assert.deepEqual(
+    result.profiles.map((file) => path.basename(file)),
+    ['crop-partitions.source.profile.test.ts']
   )
 })
 test('upstream, unknown and deleted inputs retain the full inventory', () => {

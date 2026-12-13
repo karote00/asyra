@@ -1,6 +1,6 @@
 # Asyra FieldScope documentation
 
-Asyra FieldScope is a private greenhouse planning and future harvesting-robot monitoring workspace. Version 0.1.0 was introduced by PR #170. All dimensions are metres.
+Asyra FieldScope is a greenhouse planning workspace. All dimensions are in metres.
 
 Read [App essentials](APP_ESSENTIALS.md), [Architecture](ARCHITECTURE.md), [API surfaces](API_SURFACES.md), [Constraints](CONSTRAINTS.md), then the relevant specification. The structure follows Asyra Design's documentation routing, with only responsibilities that Asyra FieldScope actually owns.
 
@@ -12,8 +12,7 @@ Read [App essentials](APP_ESSENTIALS.md), [Architecture](ARCHITECTURE.md), [API 
 - [Configuration and history](specs/configuration.md)
 - [Camera controls](specs/camera.md)
 - [Water and crop specification](specs/water-and-crops.md)
-- [Current harvester roadmap](PLANS.md) and [installed robot contract](specs/harvest-robot.md#installed-robot)
-- [Articulated harvester design and evidence](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) and [component drawings](references/robot-components/README.md)
+- [Current plans](PLANS.md) and [greenhouse verification](../../../../apps/asyra-fieldscope/flows/public-greenhouse.flow.json)
 - [Rendering module](modules/rendering.md)
 - [Product scope](prd/overview.md)
 - [Executable product scenarios](bdd-features/greenhouse.feature)

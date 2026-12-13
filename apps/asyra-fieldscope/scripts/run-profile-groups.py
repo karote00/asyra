@@ -11,9 +11,7 @@ import sys
 
 APP = Path(__file__).resolve().parent.parent
 SUPERVISOR = APP / "scripts/supervise-tests.py"
-HEAVY_PROFILE = (
-    "src/domain/__tests__/walking-constrained-kinematics.profile.test.ts"
-)
+HEAVY_PROFILE_SUFFIX = ".heavy.profile.test.ts"
 PROFILE_SUFFIX = ".profile.test.ts"
 SOURCE_PROFILE_SUFFIX = ".source.profile.test.ts"
 MAX_RECEIPT_ERROR_BYTES = 8000
@@ -37,14 +35,7 @@ def discover_profile_groups(app=APP):
         if resolved.is_file():
             discovered.append(relative.as_posix())
     all_profiles = sorted(set(discovered))
-    if HEAVY_PROFILE not in all_profiles:
-        raise RuntimeError("Missing required heavy profile")
-    heavy = [
-        path for path in all_profiles
-        if path == HEAVY_PROFILE or path.startswith(
-            "src/domain/__tests__/walking-constrained-kinematics-midpoint-"
-        )
-    ]
+    heavy = [path for path in all_profiles if path.endswith(HEAVY_PROFILE_SUFFIX)]
     source = [
         path for path in all_profiles
         if path not in heavy and path.endswith(SOURCE_PROFILE_SUFFIX)
@@ -55,8 +46,6 @@ def discover_profile_groups(app=APP):
     ]
     if not source:
         raise RuntimeError("Source construction profile group is empty")
-    if not remaining:
-        raise RuntimeError("Remaining profile group is empty")
     if (set(heavy) & set(source) or
             set(heavy) & set(remaining) or
             set(source) & set(remaining) or
@@ -229,6 +218,8 @@ def run_profile_groups(app=APP, supervisor=SUPERVISOR, environment=None, group=N
         raise ValueError("Unknown profile group")
     groups = discover_profile_groups(app)
     selected = groups[group] if group is not None else groups["all"]
+    if not selected:
+        raise RuntimeError("Requested profile group is empty")
     if selected_files is not None:
         if (not isinstance(selected_files, list) or not selected_files
                 or any(not isinstance(item, str) for item in selected_files)
