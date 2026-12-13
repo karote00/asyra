@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "design-knowledge-evaluation",
   "flowId": "design-knowledge-evaluation",
-  "revision": 332,
+  "revision": 338,
   "definition": {
     "title": "Design knowledge behavior evaluation",
     "purpose": "Evaluate canonical Design behavior and evidence-bound offline attribution. Model execution requires explicit authorization; no automatic Knowledge updates.",
@@ -2463,9 +2463,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T19:10:07.445Z",
+        "at": "2026-12-13T20:22:01.600Z",
         "summary": "The fourteen steps still agree on selection, computed rendering, submission, history and publication. Reviewed the current application and shared preset boundaries.",
-        "binding": "7400c4a6bc7dab2069d306c629c48a9f6686a86093ceaeea2c7af39e88a3bb8e"
+        "binding": "38b1e09bc8dcd41d51715a42c7d6a11da32fe281ac4456ed2d2cdf852c8e7312"
       },
       {
         "nodeId": "prepare-and-apply-property-batch",
@@ -2513,9 +2513,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T19:10:07.007Z",
+        "at": "2026-12-13T20:22:01.133Z",
         "summary": "Verified that the prepared vector items enter the precreated Group through a single submission with the original options. The native 3D shader has no role in this contract.",
-        "binding": "51d24928d5517c9c9d056cd92d60fadd4f127731c9a920d271e064780376fb34"
+        "binding": "e3c6ceaefce703c7e8ec3157bdd0ccea456a6a0e5a72555292163f1ec0e219c8"
       },
       {
         "nodeId": "project-render-state",
@@ -2523,9 +2523,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T19:10:03.538Z",
-        "summary": "Reviewed retained data identity and the single-field delivery test. Native fallback depth and edge interpolation do not alter the shared Render handoff.",
-        "binding": "1321531ccddf4285e7697d2ffa4e221295c65beef2821c3487538a8e4f9b5c09"
+        "at": "2026-12-13T20:21:57.371Z",
+        "summary": "Reviewed retained data identity and the single-field delivery test. Software view-space depth interpolation and coverage do not alter the shared Render handoff.",
+        "binding": "0cbaf58f36d1694b72e3fbcbe9c5a810cc70bc497a24ddc394125deb61f03c21"
       },
       {
         "nodeId": "derive-local-computed-projection",
@@ -2768,26 +2768,26 @@
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "30b51c6a1ad9ea76c12c7b2debcd46e249a204be44494035f8f9c13d16fd57e5",
+        "binding": "d25be00375865825345921c506e392aa4cee897f62bf0df844a7c8f42457c6e0",
         "actor": "vitest",
-        "executionId": "a0f2170c-1159-4ab6-aea1-8b8161aafbf1",
+        "executionId": "d31f119f-7b72-4c0d-8760-620076f28665",
         "caseId": "3c006535aaf65d0f02223de49e9f7745da5047cdeec4ac0f4d9607b62b3bf3f2",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T19:10:03.283Z"
+        "at": "2026-12-13T20:21:57.099Z"
       },
       {
         "nodeId": "prepare-one-composition-request",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "f1d6f582b41af3d5dbbe9e1e9ff87972388747fcc6ff9918659d0d3b3d7eaff4",
+        "binding": "f5c9ea4f090d85375a33d1b35335ea1fee19f442cf6d2b50aec08ff9d9af38a8",
         "actor": "vitest",
-        "executionId": "852add0e-7d69-4551-bc27-242d10f92af4",
+        "executionId": "06c0cf00-1e14-4259-8541-13cb4f5d7db0",
         "caseId": "1eeea8a113e324826f09334ddfd268dcc64d56af3e51e6e8136021f27e4f959b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T19:10:06.768Z"
+        "at": "2026-12-13T20:22:00.852Z"
       },
       {
         "nodeId": "integration",
@@ -2795,9 +2795,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T19:10:07.871Z",
+        "at": "2026-12-13T20:22:02.060Z",
         "summary": "The two affected selectors passed on this source. The remaining handoffs still match their evidence from preparation through capture and assessment.",
-        "binding": "7400c4a6bc7dab2069d306c629c48a9f6686a86093ceaeea2c7af39e88a3bb8e"
+        "binding": "38b1e09bc8dcd41d51715a42c7d6a11da32fe281ac4456ed2d2cdf852c8e7312"
       }
     ],
     "notes": [],

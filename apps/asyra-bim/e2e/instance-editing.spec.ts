@@ -184,8 +184,8 @@ for (const demo of ['taipei', 'bridge']) {
         evidence.removed &&
         evidence.restored
     ).toBe(true)
-    // A new page can only recover this edit from the shared origin's storage.
-    // Do not couple the cold start to unloading the previous GPU document.
+    // Keep the same origin storage and release the writer's complete WebGPU
+    // scene before the reader requests a device and restores the model.
     await expect(page.locator('#saved')).toHaveText('Saved')
     await report('saved')
     const reopened = await page.context().newPage()
@@ -197,7 +197,11 @@ for (const demo of ['taipei', 'bridge']) {
     }
 
     await report('reader-created')
-    await reopened.goto(page.url(), { waitUntil: 'commit' })
+    const url = page.url()
+
+    await page.close()
+    expect(page.isClosed()).toBe(true)
+    await reopened.goto(url, { waitUntil: 'commit' })
     await report('navigation-committed')
     const status = reopened
       .locator('#status')
