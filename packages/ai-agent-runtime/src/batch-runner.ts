@@ -1,10 +1,4 @@
-import type { AiActionExecutionResult } from './runtime.js'
-
-/** The host receives only confirmed, single-use steps. It must await each in order. */
-export type AiActionBatchRunner = (
-  steps: readonly (() => Promise<AiActionExecutionResult>)[],
-  signal: AbortSignal
-) => Promise<readonly AiActionExecutionResult[]>
+import type { AiActionBatchRunner, AiActionExecutionResult } from './types.js'
 
 /** Keep permission, execution receipts and the invocation lifetime under Runtime control. */
 export async function runConfirmedActions<Action>(

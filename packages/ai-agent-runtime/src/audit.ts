@@ -1,10 +1,9 @@
-import type { AiActionExecutionResult } from './runtime.js'
 import {
   AI_REDACTED_VALUE,
   redactAiValue,
   type AiRedactionOptions
 } from './redaction.js'
-import type { AiJsonValue } from './types.js'
+import type { AiActionExecutionResult, AiJsonValue } from './types.js'
 
 export type AiAuditOutcome = 'cancelled' | 'executed' | 'failed'
 

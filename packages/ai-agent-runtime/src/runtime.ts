@@ -1,7 +1,4 @@
-import {
-  runConfirmedActions,
-  type AiActionBatchRunner
-} from './batch-runner.js'
+import { runConfirmedActions } from './batch-runner.js'
 import { detachAiJsonValue } from './json-value.js'
 import { AiToolContractError } from './tool-contract.js'
 import { isExecutionActivity } from './provider.js'
@@ -43,7 +40,10 @@ import {
   type AiRedactionOptions
 } from './redaction.js'
 import type {
+  AiActionBatchRunner,
   AiActionDefinition,
+  AiActionExecutionBatch,
+  AiActionExecutionResult,
   AiActionRegistry,
   AiActionRegistryErrorCode,
   AiJsonValue,
@@ -110,16 +110,6 @@ export class AiTransactionError extends Error {
     super('AI action batch transaction was aborted.')
     this.name = 'AiTransactionError'
   }
-}
-
-export interface AiActionExecutionResult {
-  readonly actionId: string
-  readonly actionName: string
-  readonly result: AiJsonValue
-}
-
-export interface AiActionExecutionBatch {
-  readonly actionResults: readonly AiActionExecutionResult[]
 }
 
 export class AiExecutionError extends Error {
