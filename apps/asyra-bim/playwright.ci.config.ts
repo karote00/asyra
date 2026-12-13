@@ -1,8 +1,16 @@
 import { defineConfig } from '@playwright/test'
 import { resolveAppEnvironment } from './app-environment'
+import { softwareOptions } from './playwright-display'
 import base from './playwright.config'
 
 const { url, host, port } = resolveAppEnvironment()
+
+const software =
+  (process.platform === 'linux' || process.env.MODEL_HARDWARE_RENDER === '0') &&
+  process.env.MODEL_HARDWARE_RENDER !== '1'
+const { headless, args } = software
+  ? softwareOptions(process.env.BIM_DISPLAY)
+  : { headless: true, args: [] }
 
 export default defineConfig(base, {
   timeout: 0,
@@ -29,25 +37,5 @@ export default defineConfig(base, {
     url,
     reuseExistingServer: false
   },
-  use: {
-    launchOptions: {
-      args:
-        (process.platform === 'linux' ||
-          process.env.MODEL_HARDWARE_RENDER === '0') &&
-        process.env.MODEL_HARDWARE_RENDER !== '1'
-          ? [
-              '--enable-unsafe-webgpu',
-              '--enable-features=Vulkan',
-              '--use-vulkan=swiftshader',
-              '--disable-vulkan-surface',
-              // Linux composites the WebGPU swap chain through Vulkan too.
-              // An OpenGL ANGLE surface can capture a transparent canvas.
-              ...(process.platform === 'linux'
-                ? ['--use-angle=vulkan', '--use-webgpu-adapter=swiftshader']
-                : ['--use-angle=swiftshader']),
-              '--enable-unsafe-swiftshader'
-            ]
-          : []
-    }
-  }
+  use: { headless, launchOptions: { args } }
 })

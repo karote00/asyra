@@ -405,7 +405,13 @@ jobs:
           BIM_SHARD: ${{ matrix.shard }}
           CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
           APP_URL: http://127.0.0.1:5186
-        run: node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser
+        run: |
+          xvfb-run -a -s '-screen 0 1920x1200x24' bash -ec '
+            BIM_DISPLAY=$(node apps/asyra-bim/playwright-display.ts)
+            export BIM_DISPLAY
+            echo "Verified BIM WebGPU display - $BIM_DISPLAY"
+            exec node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser
+          '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
