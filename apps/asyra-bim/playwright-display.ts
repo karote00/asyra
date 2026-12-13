@@ -19,6 +19,9 @@ export function softwareOptions(display?: string) {
       '--enable-features=Vulkan',
       '--use-vulkan=swiftshader',
       '--disable-vulkan-surface',
+      // Headless Chrome already exempts long CPU frames from the hardware
+      // watchdog. Keep that behavior in Xvfb, under the same CI job guard.
+      ...(display ? ['--disable-gpu-watchdog'] : []),
       '--use-angle=' + (display || 'swiftshader'),
       '--enable-unsafe-swiftshader'
     ]

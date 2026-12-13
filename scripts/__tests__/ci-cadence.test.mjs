@@ -708,6 +708,8 @@ test('BIM parallel browser workers verify presentation before running any select
   const defaults = softwareOptions()
 
   assert.equal(defaults.headless, true)
+  assert.equal(jobs['bim-browser']['timeout-minutes'], 30)
+  assert.ok(!defaults.args.includes('--disable-gpu-watchdog'))
   assert.ok(defaults.args.includes('--use-angle=swiftshader'))
   assert.ok(
     !defaults.args.some((arg) => arg.startsWith('--use-webgpu-adapter='))
@@ -718,6 +720,7 @@ test('BIM parallel browser workers verify presentation before running any select
 
   const check = async (options) => {
     assert.equal(options.headless, false)
+    assert.ok(options.args.includes('--disable-gpu-watchdog'))
     attempts.push(options.args)
 
     return attempts.length === 1
