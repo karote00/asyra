@@ -4522,6 +4522,7 @@
             "pointerDisposers",
             "query",
             "readDescriptor",
+            "refineRasterEdges",
             "reflections",
             "remove",
             "render",
