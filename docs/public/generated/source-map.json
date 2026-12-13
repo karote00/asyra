@@ -364,7 +364,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "a1bdd0bec0a6e5b86584009adfe5222e9d9ca4d2ae7261399c825f3ecca939c0"
+          "sha256": "6725cbc186717d54b6348529e0a7ac20c41f4215a772742a477412944feea2a3"
         },
         {
           "path": "docs/ai/framework/golden-paths/compose-ai-agent-runtime.md",
@@ -378,7 +378,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "a1bdd0bec0a6e5b86584009adfe5222e9d9ca4d2ae7261399c825f3ecca939c0"
+          "sha256": "6725cbc186717d54b6348529e0a7ac20c41f4215a772742a477412944feea2a3"
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
@@ -634,7 +634,7 @@
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
-          "sha256": "b54c839d310eb6160716378cca9a0f9cdf3f464782c6f6c615b699b20f45a044"
+          "sha256": "7351386064b9d2a0ab9d6dfda03cbc714da43becc48c504abe102feb9948fcc3"
         }
       ]
     },
@@ -644,7 +644,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "a1bdd0bec0a6e5b86584009adfe5222e9d9ca4d2ae7261399c825f3ecca939c0"
+          "sha256": "6725cbc186717d54b6348529e0a7ac20c41f4215a772742a477412944feea2a3"
         },
         {
           "path": "packages/ai-agent-runtime/package.json",
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "d17672da5344d4ee4449a3010108cd4fcef2a34ccd4c3d300a6fd6732dfd09bb"
+          "sha256": "e2838ffa3acf4e2431e4e50ff0b330f30bd7454f58820d76e8279af2925892f5"
         }
       ]
     },
