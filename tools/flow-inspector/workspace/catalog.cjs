@@ -47,6 +47,10 @@ module.exports = Object.freeze({
     'flow-inspector-static-workspace': 'static-workspace'
   }),
   groupOverrides: Object.freeze({
+    'asyra-office': Object.freeze({
+      group: 'Apps',
+      subgroup: 'Asyra Office'
+    }),
     'flow-document-workflow': Object.freeze({
       group: 'Tools',
       subgroup: 'Flow Inspector'

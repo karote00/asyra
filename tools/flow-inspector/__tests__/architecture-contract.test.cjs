@@ -4,8 +4,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 
+// Exercise Office's source bindings and ownership in the standard contract run.
+require('../inspectors/__tests__/asyra-office-flow-inspector.contract.test.cjs')
+
 const repositoryRoot = path.resolve(__dirname, '../../..')
 const sources = [
+  'asyra-office',
   'asyra-sim-r0',
   'ai-conversational-drawing-performance',
   'group-context-menu',

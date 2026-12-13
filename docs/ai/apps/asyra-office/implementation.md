@@ -632,6 +632,32 @@ and event evidence durably before enabling onboarding, and prove the expanded
 spending/recovery boundary before purchases or autonomous expansion. Do not defer
 all achievement persistence until the later rewards UI stage.
 
+## Current Inspector coverage
+
+The [Office architecture](../../../../tools/flow-inspector/inspectors/asyra-office-flow-inspector.data.cjs)
+maps executable owners. The [rebuild flow](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
+tracks five technical checks and three independent owner decisions.
+
+| Check | Current handoff | Focused verification |
+| --- | --- | --- |
+| Wall | Asset construction → preview session → spatial provider | Wall geometry, controller and runtime tests, then desktop and narrow wall review in `office.spec.ts`. |
+| Scene | Constructed assets → prepared scene → camera and renderer | Near and distant structural openings, scene data and lifetime, keyboard and navigation tests, then `scene.spec.ts`, `camera.spec.ts` and room inspection. |
+| Source control | Local connection → loaded threads and exact turns | Run `scripts/verify-control.mjs` against its disposable source. Verify refusal, readback and sibling isolation. |
+| Work review | Source snapshot → host projection, durable intent and shared feed | Host, lab and operations tests cover permission, stale revisions, recovery and coalesced reads. |
+| Operator | Shared feed → launchers, review and history | Startup and queue tests plus all cases in `operations.spec.ts` with the [isolated lab](../../../../apps/asyra-office/README.md#local-work-queue). |
+
+The host owns connection handling in `server/connection.ts` and `server/source.ts`.
+`src/work/` owns the client contract and feed. The queue uses `src/ui/Operations.tsx`
+and `src/ui/ReviewRun.tsx` and can operate when scene initialization fails.
+Member management, ambient life, layout validation, document commits, layout
+persistence and rewards remain proposals. A local interruption journal does
+not implement layout persistence.
+
+Use the [current evidence API](../../../../tools/flow-inspector/flow-files/README.md#write-current-evidence)
+with the binding captured before each check. Verify source control before work
+review and work review before the operator journey. Keep wall and scene visual
+reviews and whole-product acceptance for explicit owner decisions.
+
 ## Proposed owner handoffs
 
 This is a design proposal for the replacement flow, not an admitted Inspector.
@@ -790,11 +816,10 @@ lifecycle contradicts the approved contract. Do not expand to the next asset.
 
 ## Complete scene - Current execution contract
 
-The complete scene remains the product objective. The owner's latest execution
-order requires structural review first, followed by one room at a time. Preserve
-the wall factory as a tested asset; the default app route currently renders the
-structure stage described in Current interior composition above, with the
-existing exterior unchanged. The prior furnished preview is not accepted.
+The default route renders the furnished preview described in Current interior
+composition. The structural checkpoint and the standalone wall harness remain
+separate review paths. The current scene includes the approved building changes
+and lounge furnishings. Visual acceptance remains with the owner.
 
 Step `construct-asset`: input current catalog component specs and explicit preview
 placements; output named reusable mesh parts with dimensions, materials and authored
@@ -841,11 +866,12 @@ Focused startup tests cover work counts, session retirement, liquid cut topology
 and the full default tabletop and pillow pixel buffers.
 
 Product cases: default view includes work/pantry/lounge/shared-table zones, complete
-door set, furniture, people, planted sidewalks, street, park seating,
+door set, current furniture, planted sidewalks, street, park seating,
 canal and neighboring shops. Both tab pairs work; task filtering and search work;
 agent/task focus uses a rear view, overview restores composition, drawers are
 reachable on mobile. Synthetic status is visible. Runtime stops observers and
-releases its Core generation on disposal. No real provider or editor is claimed.
+releases its Core generation on disposal. The local work queue is separate from
+these synthetic tasks. Indoor characters and the layout editor are deferred.
 
 DoD: scoped unit/E2E/type/lint/build/naming checks and full-size real-renderer
 overview plus closer room inspection. User still owns visual acceptance. This
