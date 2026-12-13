@@ -173,3 +173,34 @@ test('assessment-journey', async ({ page }) => {
   await expect(btn(page, 'Play')).toBeDisabled()
   await expect(rows.first().getByRole('row')).toHaveCount(6)
 })
+
+test('community-journey', async ({ page }) => {
+  await open(page, 'community')
+  await expect(btn(page, 'Count request')).toBeDisabled()
+  for (let i = 0; i < 5; i++) {
+    await page
+      .getByRole('combobox', { name: 'Sample slip', exact: true })
+      .selectOption(String(i))
+    await field(page, 'Allow this slip in local totals').check()
+    await btn(page, 'Count request').click()
+    if (i < 4) {
+      await expect(page.getByText(/Requests -/)).toHaveCount(0)
+    }
+  }
+
+  await expect(page.getByText('Requests - 5')).toBeVisible()
+  await field(page, 'Facilitator response').fill('Private follow up')
+  await field(page, 'Follow up on').fill('2099-02-01')
+  await btn(page, 'Record response').click()
+  await expect(page.getByText(/Response recorded/)).toBeVisible()
+  const ready = page.waitForEvent('download')
+
+  await btn(page, 'Export anonymous topics').click()
+  const text = readFileSync(await (await ready).path(), 'utf8')
+
+  expect(text).toContain('Meeting point practice - 5')
+  expect(text).not.toContain('Private')
+  await btn(page, 'Withdraw consent').click()
+  await expect(page.getByText('Requests - 5')).toHaveCount(0)
+  await expect(page.getByText(/Response recorded/)).toHaveCount(0)
+})

@@ -19,6 +19,7 @@ import { Neighborhood } from './neighborhood'
 import { Home, Reminders } from './home'
 import { Building } from './building'
 import { Assessment } from './assessment'
+import { Community } from './community'
 import { Card } from './card'
 import './paper.css'
 
@@ -185,6 +186,7 @@ const pages = [
   ['home', s('Home', '我的家'), Home],
   ['building', s('Building', '建物履歷'), Building],
   ['assessment', s('Model', '構架教室'), Assessment],
+  ['community', s('Community', '社區共練'), Community],
   ['card', s('Family card', '家庭卡'), Card]
 ] as const
 
