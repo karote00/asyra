@@ -165,6 +165,7 @@ function comparisonFor(root, git, base, cache, onWork, paths, revision) {
       if (
         (/\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file) ||
           file === 'package.json' ||
+          file === 'docs/public/generated/source-map.json' ||
           file === 'scripts/ci-relationships.json') &&
         git('ls-tree', '--name-only', base, '--', file) &&
         git('ls-tree', '--name-only', 'HEAD', '--', file)
@@ -172,9 +173,22 @@ function comparisonFor(root, git, base, cache, onWork, paths, revision) {
         const source = read(file)
         const candidate = git('cat-file', 'blob', 'HEAD:' + file)
 
-        timing = file.endsWith('.json')
-          ? additionalChecks(file, source, candidate)
-          : timingOnly(file, source, candidate)
+        if (file === 'docs/public/generated/source-map.json') {
+          timing =
+            comparison.changed.has('package.json') &&
+            runnerInput('package.json') &&
+            additionalChecks(
+              file,
+              source,
+              candidate,
+              read('package.json'),
+              git('cat-file', 'blob', 'HEAD:package.json')
+            )
+        } else {
+          timing = file.endsWith('.json')
+            ? additionalChecks(file, source, candidate)
+            : timingOnly(file, source, candidate)
+        }
       }
 
       neutral.set(file, timing)

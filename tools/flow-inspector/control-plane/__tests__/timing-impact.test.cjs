@@ -66,3 +66,53 @@ test('only additive test registration can be classified as shared validation wor
     )
   }
 })
+
+test('the public source map can reflect only the exact hashes of additive test registration', () => {
+  const { additionalChecks } = require('../timing-impact.cjs')
+  const { createHash } = require('node:crypto')
+  const name = 'docs/public/generated/source-map.json'
+  const command = 'node --test scripts/__tests__/one.test.mjs'
+
+  const manifest = (cmd) => JSON.stringify({ scripts: { 'test:scripts': cmd } })
+
+  const old = manifest(command)
+  const next = manifest(command + ' scripts/__tests__/two.test.mjs')
+  const changed = manifest(command + ' && yarn build')
+
+  const map = (text, extra = 'original', file = 'package.json') =>
+    JSON.stringify({
+      pages: [
+        {
+          id: extra,
+          sources: [
+            {
+              path: file,
+              sha256: createHash('sha256').update(text).digest('hex')
+            }
+          ]
+        }
+      ]
+    })
+
+  assert.ok(additionalChecks(name, map(old), map(next), old, next))
+  assert.equal(additionalChecks(name, map(old), map(next), '', next), false)
+  assert.equal(
+    additionalChecks(name, map(old), map(changed), old, changed),
+    false
+  )
+  assert.equal(
+    additionalChecks(name, map(old), map(next, 'modified'), old, next),
+    false
+  )
+  assert.equal(additionalChecks(name, map(old), map('wrong'), old, next), false)
+  assert.equal(
+    additionalChecks(
+      name,
+      map(old, 'page', 'other'),
+      map(next, 'page', 'other'),
+      old,
+      next
+    ),
+    false
+  )
+})

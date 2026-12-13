@@ -155,13 +155,49 @@ function timingOnly(file, before, after) {
 
 // Changes to the shared test inventory may add checks but must preserve
 // every existing dependency, command, test and routing rule.
-function additionalChecks(file, before, after) {
+function additionalChecks(file, before, after, oldManifest, newManifest) {
   if (!before || !after) {
     return false
   }
 
   const prior = JSON.parse(before)
   const next = JSON.parse(after)
+
+  if (file === 'docs/public/generated/source-map.json') {
+    if (!additionalChecks('package.json', oldManifest, newManifest)) {
+      return false
+    }
+
+    const { createHash } = require('node:crypto')
+
+    const sha = (value) => createHash('sha256').update(value).digest('hex')
+
+    const from = sha(oldManifest)
+    const to = sha(newManifest)
+
+    if (from === to || before.replaceAll(from, to) !== after) {
+      return false
+    }
+
+    let count = 0
+
+    for (const page of prior.pages) {
+      for (const source of page.sources) {
+        if (source.path !== 'package.json') {
+          continue
+        }
+
+        if (source.sha256 !== from) {
+          return false
+        }
+
+        source.sha256 = to
+        count++
+      }
+    }
+
+    return count > 0 && same(prior, next)
+  }
 
   if (file === 'package.json') {
     const command = next.scripts['test:scripts']

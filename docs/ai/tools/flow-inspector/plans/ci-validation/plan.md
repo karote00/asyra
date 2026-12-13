@@ -114,3 +114,21 @@ input. Require unchanged downstream definitions, observations, node states
 and criteria on both trees. Reject direct edits, missing inputs, current
 failures, lost passes and unproven parents. Verify with a two-Flow checkout
 and the actual change. Keep scheduled and full coverage strict.
+
+### Retained consumers and documentation
+
+Run 49152562092 exposed two additional boundaries. The original and
+subsequent consumer configurations belong to the immutable cross-version
+evidence manifest. Restore their exact bytes and set both functional limits
+on the replay invocation. Check the original hashes and the invocation
+together. Regenerate the public documentation source map from the current
+root manifest. Re-run the fixture replay, source-map check, timing inventory,
+focused parity checks and integrated scope before pushing the correction.
+Neither updating a protected digest nor excluding a consumer is acceptable.
+
+A generated source map is itself a declared Preset input. Classify a map
+update as runner metadata only when the registered root test command grows
+by test paths alone, both source hashes match their exact Git blobs, and the
+entire remaining map is byte-identical. Reject missing, wrong, unrelated or
+extra changes. This keeps the original registration and generated document
+checks active without altering product acceptance.

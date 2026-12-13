@@ -91,6 +91,14 @@ test('repository functional cases and hooks have no machine-dependent deadlines'
 
 test('Vitest and Playwright entries disable case and hook defaults independently of server guards', () => {
   const missing = []
+  // Archived configurations are immutable. Their delivery harness supplies
+  // both limits when running the original consumer commands.
+  const archived = JSON.parse(
+    read(
+      'fixtures/app-update-text-cross-version/evidence/original-evidence-sha256.json'
+    )
+  )
+  const harness = read('scripts/__tests__/app-update-fixtures.test.mjs')
 
   for (const file of files) {
     if (/(?:^|\/)package\.json$/.test(file) && file !== 'package.json') {
@@ -108,6 +116,21 @@ test('Vitest and Playwright entries disable case and hook defaults independently
 
     if (/\bvitest(?:\.\w+)?\.config\.[cm]?[jt]s$/.test(file)) {
       const text = read(file)
+
+      if (Object.hasOwn(archived, file)) {
+        const digest = require('node:crypto')
+          .createHash('sha256')
+          .update(text)
+          .digest('hex')
+
+        assert.equal(digest, archived[file], file)
+        assert.match(
+          harness,
+          /command === 'test'\s*\? \['--testTimeout=0', '--hookTimeout=0'\]\s*: \[\]/
+        )
+        assert.match(harness, /fixture,\s*command,\s*\.\.\.options/)
+        continue
+      }
 
       for (const key of ['testTimeout', 'hookTimeout']) {
         if (!new RegExp(key + '\\s*:\\s*0\\b').test(text)) {
