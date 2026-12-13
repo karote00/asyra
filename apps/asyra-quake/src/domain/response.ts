@@ -3,7 +3,7 @@ import { sites, end, start, clamp } from './district'
 export const hz = 100
 const size = (end - start) * hz + 1
 
-const pulse = (t: number) =>
+export const pulse = (t: number) =>
   t < 0
     ? 0
     : Math.min(t * 3, 1) *

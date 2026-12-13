@@ -140,6 +140,11 @@ function Example() {
           {e.quote}
         </blockquote>
         <p>{e.summary}</p>
+        {d.sample === 1 && (
+          <a className="text-tide underline" href="#assessment">
+            {s('Compare frames', '比較構架變形')}
+          </a>
+        )}
         <p className="font-semibold text-tide">{e.question}</p>
       </div>
     </section>

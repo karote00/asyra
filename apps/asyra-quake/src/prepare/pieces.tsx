@@ -61,7 +61,7 @@ export function Title({
   return (
     <header className="mb-6">
       <h1 className="mb-1 text-3xl font-bold tracking-tight">{title}</h1>
-      <div className="max-w-3xl text-faint">{children}</div>
+      <div className="max-w-5xl text-faint">{children}</div>
     </header>
   )
 }
