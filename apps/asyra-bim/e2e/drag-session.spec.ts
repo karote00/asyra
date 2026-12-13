@@ -163,6 +163,9 @@ test('member drag uses Framework session ownership and skips identical samples b
       const cancelled = row().member.position
       const cancelledHistory = history()
 
+      await r.actions.undo()
+      const afterInterruptUndo = row().member.position
+
       return {
         started,
         active,
@@ -184,6 +187,7 @@ test('member drag uses Framework session ownership and skips identical samples b
         beforeCancel,
         updatingCancel,
         cancelledHistory,
+        afterInterruptUndo,
         movementSourceReads: before.sourceReads - initialSourceReads
       }
     } finally {
@@ -212,19 +216,23 @@ test('member drag uses Framework session ownership and skips identical samples b
   expect.soft(result.heldPreviews).toBe(3)
   expect.soft(result.appliedPasses).toBe(0)
   expect.soft(result.releaseWrites).toBe(1)
-  expect.soft(result.totalWrites).toBe(1)
+  expect.soft(result.totalWrites).toBe(2)
   expect(result.duringDrag).toEqual(
     Array.from({ length: 12 }, () => ({ commits: 0, depth: 0 }))
   )
   expect(result.releasedHistory).toEqual({ commits: 1, depth: 1 })
   expect(result.updatingCancel).toEqual(result.beforeCancel)
-  expect(result.cancelledHistory).toEqual(result.beforeCancel)
+  expect(result.cancelledHistory).toEqual({
+    commits: result.beforeCancel.commits + 1,
+    depth: result.beforeCancel.depth + 1
+  })
   expect(result.started).toBe(true)
   expect(result.ended).toBe(0)
   expect(result.moved).not.toEqual(result.initial)
   expect(result.undone).toEqual(result.initial)
   expect(result.redone).toEqual(result.moved)
-  expect(result.cancelled).toEqual(result.moved)
+  expect(result.cancelled).not.toEqual(result.moved)
+  expect(result.afterInterruptUndo).toEqual(result.moved)
 })
 
 test('moving a member does not snapshot or project unchanged geometry data', async ({

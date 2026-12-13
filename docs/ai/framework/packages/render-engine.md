@@ -62,6 +62,14 @@ permanent loop; `cancelFrame()` prevents the pending callback. Scheduling never
 draws by itself. Concrete output occurs only when Render submits the explicit
 `flush` command.
 
+The optional synchronous `updateObjectPositions(handles, rows)` accepts aligned
+handle and field rows. Each row contains a finite X and Y, in either order.
+An engine validates the whole input before writing. Returning false leaves
+all targets unchanged so the registered strategy can use ordinary dispatch.
+A successful call preserves order, geometry and handle identity. It neither
+schedules nor draws a frame. The existing spatial `updateMeshCoordinates`
+entry keeps its own axis contract.
+
 The engine-neutral Graphics operations include a `poly` path primitive with
 ordered points and an explicit close flag. It represents one linear path inside
 one Graphics object; it does not merge canonical elements or introduce a

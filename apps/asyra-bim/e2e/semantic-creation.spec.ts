@@ -222,7 +222,7 @@ for (const item of [
 }
 
 for (const tool of ['box', 'cylinder']) {
-  test(`semantic creation ${tool} drag preview cancels without history`, async ({
+  test(`semantic creation ${tool} interruption preserves current geometry in one undo step`, async ({
     page
   }) => {
     await page.goto('/')
@@ -250,6 +250,11 @@ for (const tool of ['box', 'cylinder']) {
     )
     await page.keyboard.press('Escape')
     await page.mouse.up()
+    await expect(page.locator('#count')).toHaveText('1')
+    expect(
+      await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+    ).toBe(1)
+    await page.evaluate(() => window.modelStudio.actions.undo())
     await expect(page.locator('#count')).toHaveText('0')
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())

@@ -9,6 +9,7 @@ import {
   type PositionData,
   type Rect,
   type SystemContextSnapshot,
+  type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
 import { defineFeature } from '@asyra/core'
@@ -235,17 +236,28 @@ export const createElementSession = {
     )
   },
 
-  onEnd: (snapshot: SystemContextSnapshot, state: CreateElementState) => {
+  onEnd: (
+    snapshot: SystemContextSnapshotWithDetail,
+    state: CreateElementState
+  ) => {
     if (!state || state.elementId === null) {
+      return
+    }
+
+    if (snapshot.detail?.cancelled) {
+      systemContextApis.switchPrimaryTool(defaultPrimaryTool)
+
       return
     }
 
     // If user just clicked without significant drag, reset to default size
     // This handles accidental movements (hand tremors, etc.)
-    const hasSignificantMove = api.hasMovedBeyondThreshold(
-      snapshot.mouseDragStart || snapshot.mousePosition,
-      snapshot.mousePosition
-    )
+    const hasSignificantMove =
+      state.latestBounds !== null ||
+      api.hasMovedBeyondThreshold(
+        snapshot.mouseDragStart || snapshot.mousePosition,
+        snapshot.mousePosition
+      )
 
     if (!hasSignificantMove) {
       api.resetElementSize(state.elementId, { sharedDelivery: 'immediate' })

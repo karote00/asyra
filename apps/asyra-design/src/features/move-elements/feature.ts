@@ -28,7 +28,8 @@ interface MoveElementsState {
   dragStartWorkspacePos: PositionData
   targets: MovementTarget[]
   latest: PositionData | null
-  shared: boolean
+  delivery: { immediate: boolean; release?: () => void }
+  published: boolean
   startedFromSelectionBounds: boolean
   [key: string]: unknown
 }
@@ -67,10 +68,6 @@ const getSelectionClientBounds = (elementIds: string[]): Rect | null => {
   let maxY = -Infinity
 
   elementIds.forEach((elementId) => {
-    if (elementApis.isElementLocked(elementId)) {
-      return
-    }
-
     const bounds = elementApis.getElementClientBounds(elementId)
 
     if (!bounds) {
@@ -95,22 +92,6 @@ const getSelectionClientBounds = (elementIds: string[]): Rect | null => {
   }
 }
 
-const resolveInitialPositions = (
-  dragStartWorkspacePos: PositionData,
-  selectedElementIds: string[]
-): {
-  dragStartWorkspacePos: PositionData
-  targets: MovementTarget[]
-} | null => {
-  const ids = selectedElementIds.filter(
-    (id) => !elementApis.isElementLocked(id)
-  )
-
-  return ids.length
-    ? { dragStartWorkspacePos, targets: movementApis.targets(ids) }
-    : null
-}
-
 const api: MoveElementsApi = {
   resolveInitialPositions: (snapshot: SystemContextSnapshot) => {
     if (snapshot.primaryTool !== PrimaryToolType.SELECT || snapshot.keyShift) {
@@ -131,23 +112,21 @@ const api: MoveElementsApi = {
 
     const selectedElementIds = selectionApis.getSelectedIds()
 
-    if (selectedElementIds.length > 0) {
-      const selectionBounds = getSelectionClientBounds(selectedElementIds)
+    const unlocked = selectedElementIds.filter(
+      (id) => !elementApis.isElementLocked(id)
+    )
+
+    if (unlocked.length) {
+      const selectionBounds = getSelectionClientBounds(unlocked)
 
       if (
         selectionBounds &&
         isPointInsideBounds(dragStartClientPos, selectionBounds)
       ) {
-        const selectionInitial = resolveInitialPositions(
+        return {
           dragStartWorkspacePos,
-          selectedElementIds
-        )
-
-        if (selectionInitial) {
-          return {
-            ...selectionInitial,
-            startedFromSelectionBounds: true
-          }
+          targets: movementApis.targets(unlocked),
+          startedFromSelectionBounds: true
         }
       }
     }
@@ -158,30 +137,23 @@ const api: MoveElementsApi = {
       return null
     }
 
-    if (elementApis.isElementLocked(hoveredElementId)) {
+    const selected = selectedElementIds.includes(hoveredElementId)
+
+    if (
+      selected
+        ? !unlocked.includes(hoveredElementId)
+        : elementApis.isElementLocked(hoveredElementId)
+    ) {
       return null
     }
 
-    let hoveredSelectionIds = selectedElementIds
-
-    if (!hoveredSelectionIds.includes(hoveredElementId)) {
-      selectionApis.selectElements([hoveredElementId], {
-        undoable: false
-      })
-      hoveredSelectionIds = [hoveredElementId]
-    }
-
-    const hoveredInitial = resolveInitialPositions(
-      dragStartWorkspacePos,
-      hoveredSelectionIds
-    )
-
-    if (!hoveredInitial) {
-      return null
+    if (!selected) {
+      selectionApis.selectElements([hoveredElementId], { undoable: false })
     }
 
     return {
-      ...hoveredInitial,
+      dragStartWorkspacePos,
+      targets: movementApis.targets(selected ? unlocked : [hoveredElementId]),
       startedFromSelectionBounds: false
     }
   },
@@ -229,7 +201,7 @@ function restorePreview(state: MoveElementsState) {
   const start = state.dragStartWorkspacePos
   const last = state.latest
 
-  if (!state.shared && last && (last.x !== start.x || last.y !== start.y)) {
+  if (!state.published && last && (last.x !== start.x || last.y !== start.y)) {
     movementApis.preview(positions(state, last, start, true))
   }
 }
@@ -241,13 +213,13 @@ function applyPoint(
 ) {
   const start = state.dragStartWorkspacePos
   const previous = state.latest ?? start
-  const shared = state.shared || movementApis.hasRemoteEditors()
+  const shared = state.delivery.immediate
   const publish = release || shared
-  const from = publish && !state.shared ? start : previous
+  const from = publish && !state.published ? start : previous
 
   // A pointer-up or a joining peer can be the first sample back on an axis.
   // That axis has no net edit but must stop displaying its earlier preview.
-  if (publish && !state.shared && state.latest) {
+  if (publish && !state.published && state.latest) {
     const restored = {
       x: point.x === start.x ? start.x : previous.x,
       y: point.y === start.y ? start.y : previous.y
@@ -272,7 +244,7 @@ function applyPoint(
 
   // Once peers have seen an authored sample the session must keep the same
   // history policy even if the last peer leaves before pointer-up.
-  state.shared = shared
+  state.published = shared
   state.latest = point
 }
 
@@ -290,10 +262,17 @@ export const moveElementsSession = {
       slices: []
     })
 
+    const delivery: MoveElementsState['delivery'] = { immediate: false }
+
+    delivery.release = movementApis.observeSharedDelivery(() => {
+      delivery.immediate = true
+    })
+
     return {
       ...initialState,
       latest: null,
-      shared: false
+      delivery,
+      published: false
     }
   },
 
@@ -322,8 +301,9 @@ export const moveElementsSession = {
     snapshot: SystemContextSnapshotWithDetail,
     state: MoveElementsState
   ) => {
+    state.delivery.release?.()
     if (!state.latest) {
-      if (!state.startedFromSelectionBounds) {
+      if (snapshot.detail?.cancelled || !state.startedFromSelectionBounds) {
         return
       }
 
@@ -366,6 +346,7 @@ export const moveElementsSession = {
   },
 
   onCancel: (_snapshot: SystemContextSnapshot, state: MoveElementsState) => {
+    state.delivery.release?.()
     restorePreview(state)
 
     return undefined

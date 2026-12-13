@@ -71,7 +71,8 @@ const empty = (): CoreRawData =>
 export async function startModel(
   host: HTMLElement,
   storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
-  initialDocument?: string
+  initialDocument?: string,
+  replaceDocument?: (value: string) => Promise<void>
 ) {
   if (active) {
     throw new Error('Dispose the previous model session first')
@@ -471,6 +472,22 @@ export async function startModel(
     }
 
     const hierarchyCommands = createHierarchyCommands(core, model, commands)
+
+    const loadInitial = (value: string) => {
+      loading = true
+      try {
+        commands.endEdit()
+        documentStorage.load(value)
+      } finally {
+        loading = false
+      }
+
+      // Import creates a new unsaved revision, even when Core load has no publication.
+      revision++
+      core.setUIProperty(ViewKeys.dirty, true)
+      autosave()
+    }
+
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
       exclusive: true,
@@ -503,20 +520,14 @@ export async function startModel(
           }
         },
 
-        async load(value: string) {
+        async prepareLoad(value: string) {
           await gesture.finishGesture()
-          loading = true
-          try {
-            commands.endEdit()
-            documentStorage.load(value)
-          } finally {
-            loading = false
+          commands.endEdit()
+          if (replaceDocument) {
+            documentStorage.preflight(value)
+          } else {
+            loadInitial(value)
           }
-
-          // Import creates a new unsaved revision, even when Core load has no publication.
-          revision++
-          core.setUIProperty(ViewKeys.dirty, true)
-          autosave()
         },
 
         view(direction: CameraView) {
@@ -556,7 +567,7 @@ export async function startModel(
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
-      await feature.api.load(initialDocument)
+      loadInitial(initialDocument)
     } else if (storage.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()
@@ -583,7 +594,16 @@ export async function startModel(
     return {
       core,
       model,
-      actions: feature.api,
+      actions: {
+        ...feature.api,
+
+        // Runtime replacement must wait for the last Feature API to settle.
+        // Disposing from inside it would wait on its own active invocation.
+        async load(value: string) {
+          await feature.api.prepareLoad(value)
+          await replaceDocument?.(value)
+        }
+      },
       apis: createViewAPIs(core),
       dispose,
 

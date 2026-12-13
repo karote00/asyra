@@ -123,7 +123,7 @@ for (const [shortcut, id, role] of [
   })
 }
 
-test('one-shot creation cancels interrupted gestures and protects text input', async ({
+test('one-shot creation commits started gestures and protects text input', async ({
   page
 }) => {
   await page.goto('/')
@@ -159,9 +159,9 @@ test('one-shot creation cancels interrupted gestures and protects text input', a
   await page.click('#create-box')
   await page.click('#mode-pan')
   await viewport.click({ position: { x: 400, y: 400 } })
-  await expect(page.locator('#count')).toHaveText('0')
+  await expect(page.locator('#count')).toHaveText('1')
   expect(await page.evaluate(() => window.modelStudio.getRevision())).toBe(
-    before
+    before + 1
   )
 })
 

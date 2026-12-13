@@ -32,9 +32,13 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 
 - Input-system publishes normalized events; it does not choose business outcomes.
 - Key maps should be configurable by app domain.
-- Middle-button down/move/up belong to the canonical PointerKey registry, just
-  like left-button phases. Mouse normalization and matching consume this same
-  registry; Apps must not bypass it with parallel drag listeners.
+- Left, middle and right down/move/up use the same PointerKey registry.
+  Bind a pressed button and its move key to a drag update. A combination may
+  set a nonnegative finite `dragThreshold` in CSS pixels (default 3). At or
+  beyond the threshold, every subsequent sample including the origin remains
+  eligible until release, lost capture, pointer cancellation or detach. Measure
+  from the press in client space independently of zoom. Hover stays independent.
+  Route supported phases through Input System before considering native glue.
 - Wheel events use their own current modifier flags, without stale key state, for that
   event's matching and normalized payload. Trackpad pinch can supply `ctrlKey`
   without a keyboard event. These flags never mutate held-key state or survive

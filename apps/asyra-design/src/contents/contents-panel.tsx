@@ -489,20 +489,6 @@ const Contents: React.FC = () => {
       <UIItems
         id="layers"
         parts={{
-          layersHeading: (
-            <div
-              className="flex items-center px-3 flex-shrink-0"
-              style={{
-                height: '40px',
-                minHeight: '40px',
-                borderBottom: '1px solid #2c2c2c'
-              }}
-            >
-              <span className="text-[11px] font-medium text-[#999]">
-                Layers
-              </span>
-            </div>
-          ),
           layerTree: (
             <div
               ref={scrollRef}

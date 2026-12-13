@@ -56,6 +56,20 @@ export function modelingOperation(
   }) => ReturnType<Core['getSpatialRayAtClientPoint']>,
   preview: (message: string) => void
 ) {
+  function intersect(g: ModelingState, point: { x: number; y: number }) {
+    const end = dragPlanePoint(rayAt(point), g.normal, g.offset)
+
+    if (!end) {
+      if (g.tool) {
+        preview('The pointer ray does not intersect the construction plane.')
+      }
+
+      throw new Error('The pointer ray does not intersect the gesture plane')
+    }
+
+    return end
+  }
+
   return {
     beginGesture(
       point: { x: number; y: number },
@@ -171,15 +185,7 @@ export function modelingOperation(
       point: { x: number; y: number },
       click = false
     ) {
-      const end = dragPlanePoint(rayAt(point), g.normal, g.offset)
-
-      if (!end) {
-        if (g.tool) {
-          preview('The pointer ray does not intersect the construction plane.')
-        }
-
-        throw new Error('The pointer ray does not intersect the gesture plane')
-      }
+      const end = intersect(g, point)
 
       if (g.tool) {
         if (!g.resize) {
@@ -224,12 +230,36 @@ export function modelingOperation(
       }
     },
 
-    commitGesture(g: ModelingState) {
+    commitGesture(g: ModelingState, release?: { x: number; y: number }) {
       if (!g.targets) {
         return
       }
 
-      const updates = positionChanges(g.targets, g.start, g.start, g.latest)
+      const end = release ? intersect(g, release) : g.latest
+
+      // A release-only return to the origin has no authored change for that
+      // axis. Retire its preview without overwriting the original presentation.
+      if (release) {
+        const restored: [number, number, number] = [
+          g.latest[0],
+          g.latest[1],
+          g.latest[2]
+        ]
+
+        for (let i = 0; i < 3; i++) {
+          if (end[i] === g.start[i]) {
+            restored[i] = g.start[i]
+          }
+        }
+
+        const reset = positionChanges(g.targets, g.start, g.latest, restored)
+
+        if (reset.length) {
+          core.updateLocalComputedData(reset)
+        }
+      }
+
+      const updates = positionChanges(g.targets, g.start, g.start, end)
 
       if (updates.length) {
         commands.move(updates)

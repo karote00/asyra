@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test'
 // the instrumented developer build and the unmodified production bundle.
 export function createDragInput(
   page: Page,
-  { x, y }: { x: number; y: number }
+  { x, y }: { x: number; y: number },
+  step = 0.2
 ) {
   return page.evaluateHandle(
     (point) => {
@@ -23,16 +24,16 @@ export function createDragInput(
             isPrimary: true,
             bubbles: true,
             buttons: 1,
-            clientX: point.x + 6 + i * 0.2,
-            clientY: point.y + 3 + i * 0.1
+            clientX: point.x + 6 + i * point.step,
+            clientY: point.y + 3 + (i * point.step) / 2
           })
         )
         inputCanvas.dispatchEvent(
           new MouseEvent('mousemove', {
             bubbles: true,
             buttons: 1,
-            clientX: point.x + 6 + i * 0.2,
-            clientY: point.y + 3 + i * 0.1
+            clientX: point.x + 6 + i * point.step,
+            clientY: point.y + 3 + (i * point.step) / 2
           })
         )
       }
@@ -94,6 +95,6 @@ export function createDragInput(
         }
       }
     },
-    { x, y }
+    { x, y, step }
   )
 }

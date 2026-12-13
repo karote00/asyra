@@ -2,6 +2,7 @@ import {
   type PositionData,
   type Rect,
   type SystemContextSnapshot,
+  type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
 import { defineFeature } from '@asyra/core'
@@ -244,12 +245,21 @@ export const selectionFeature = defineFeature<
       })
     },
 
-    onEnd: (snapshot: SystemContextSnapshot, state: SelectionSessionState) => {
+    onEnd: (
+      snapshot: SystemContextSnapshotWithDetail,
+      state: SelectionSessionState
+    ) => {
       if (state.mode !== 'area') {
         return
       }
 
       systemContextApis.clearAreaSelection()
+
+      // Area updates already published the current selection. Interruptions
+      // have no release point and must not synthesize an empty-space click.
+      if (snapshot.detail?.cancelled) {
+        return
+      }
 
       if (!state.hasMoved) {
         if (state.additive) {

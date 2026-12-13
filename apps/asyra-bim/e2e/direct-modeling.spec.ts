@@ -240,7 +240,9 @@ test('glass is selectable through normal pointer input and Tab cycles actual int
 })
 
 for (const cancel of ['Escape', 'pointercancel', 'tool']) {
-  test(`incomplete drag creation rolls back on ${cancel}`, async ({ page }) => {
+  test(`drag creation commits its current size on ${cancel}`, async ({
+    page
+  }) => {
     await page.goto('/')
     await expect(page.locator('#status')).toHaveText(
       'Ready - dimensions in metres'
@@ -268,12 +270,13 @@ for (const cancel of ['Escape', 'pointercancel', 'tool']) {
     }
 
     await page.mouse.up()
-    await expect(page.locator('#count')).toHaveText('0')
+    await expect(page.locator('#count')).toHaveText('1')
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
-    ).toBe(0)
+    ).toBe(1)
+    await expect(page.locator('#saved')).toHaveText('Saved')
     await page.reload()
-    await expect(page.locator('#count')).toHaveText('0')
+    await expect(page.locator('#count')).toHaveText('1')
   })
 }
 

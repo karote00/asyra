@@ -36,7 +36,10 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   const runtime = await startModel(
     element('viewport'),
     undefined,
-    initialDocument
+    initialDocument,
+    async (value) => {
+      await replaceDocument(value, 'Model file opened')
+    }
   )
   const { apis, actions } = runtime
   const releases: (() => void)[] = []
@@ -156,15 +159,15 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   let visibleIndex = new Map<string, number>()
 
-  releases.push(
-    bindTreePointer(
-      memberList,
-      runtime,
-      () => visibleIds,
-      rowHeight,
-      selectedIds
-    )
+  const treePointer = bindTreePointer(
+    memberList,
+    runtime,
+    () => visibleIds,
+    rowHeight,
+    selectedIds
   )
+
+  releases.push(treePointer.dispose)
 
   const rename = (id: string) => {
     const row = rows.get(id)
@@ -798,21 +801,27 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     })
   })
 
-  const demo = async (
-    members: readonly Member[],
-    landmark: 'taipei' | 'bridge'
-  ) => {
+  async function replaceDocument(
+    document: string,
+    status: string
+  ): Promise<void> {
     if (switching) {
       return
     }
-
-    const document = landmarkDocument(members, landmark)
 
     switching = true
     await studio.dispose()
     const next = await mountStudio(root, document)
 
-    next.runtime.status(
+    next.runtime.status(status)
+  }
+
+  const demo = async (
+    members: readonly Member[],
+    landmark: 'taipei' | 'bridge'
+  ) => {
+    await replaceDocument(
+      landmarkDocument(members, landmark),
       landmark === 'taipei'
         ? 'Taipei 101 - public-source reconstruction'
         : 'Danjiang Bridge - public-source reconstruction'
@@ -977,7 +986,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
 
       if (id === 'cancel-selection') {
-        actions.select(null)
+        if (!treePointer.interrupt()) {
+          actions.select(null)
+        }
       } else if (memberCommands.has(id)) {
         memberCommands.get(id)?.()
       } else {

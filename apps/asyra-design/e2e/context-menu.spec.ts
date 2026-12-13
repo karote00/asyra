@@ -722,8 +722,19 @@ for (const fixture of platformFixtures) {
       await selectLayers(page, elementIds)
       const beforeMenu = await getCanonicalSnapshot(page, elementIds)
 
+      expect(
+        await page
+          .getByTestId('contents-scroll-container')
+          .evaluate(
+            (tree) =>
+              tree.getBoundingClientRect().top ===
+              tree
+                .closest('[data-editor-panel="layers"]')
+                ?.getBoundingClientRect().top
+          )
+      ).toBe(true)
       const nativeEventPrevented = await page
-        .getByText('Layers', { exact: true })
+        .getByTestId('contents-panel')
         .evaluate(async (target) => {
           const event = new MouseEvent('contextmenu', {
             bubbles: true,

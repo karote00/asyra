@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getPositionInParent: vi.fn(),
   hasMovedBeyondThreshold: vi.fn(),
   resolveCreateParentAtClientPos: vi.fn(),
+  resetElementSize: vi.fn(),
   selectElements: vi.fn()
 }))
 
@@ -33,7 +34,7 @@ vi.mock('../../../common-apis', () => ({
     getMousePosInWorkspace: mocks.getMousePosInWorkspace,
     getPositionInParent: mocks.getPositionInParent,
     hasMovedBeyondThreshold: mocks.hasMovedBeyondThreshold,
-    resetElementSize: vi.fn()
+    resetElementSize: mocks.resetElementSize
   },
   selectionApis: {
     selectElements: mocks.selectElements
@@ -121,6 +122,19 @@ describe('create-element canonical parent handoff', () => {
     expect(createElementSession.onStart?.(startSnapshot as never)).toBeNull()
     expect(mocks.createElement).not.toHaveBeenCalled()
     expect(mocks.selectElements).not.toHaveBeenCalled()
+  })
+
+  it('keeps an admitted drag when it returns to the pointer origin', () => {
+    const state = createElementSession.onStart?.(startSnapshot as never)
+
+    mocks.getPositionInParent.mockReturnValue({ x: 10, y: 20 })
+    createElementSession.onUpdate?.(
+      { ...startSnapshot, mouseDragging: true } as never,
+      state as never
+    )
+    mocks.hasMovedBeyondThreshold.mockReturnValue(false)
+    createElementSession.onEnd?.(startSnapshot as never, state as never)
+    expect(mocks.resetElementSize).not.toHaveBeenCalled()
   })
 
   it('keeps drag geometry in the resolved Group parent coordinate space', () => {

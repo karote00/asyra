@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   getElementClientBounds: vi.fn(),
   getElementIdAtClientPos: vi.fn(),
   hasRemoteEditors: vi.fn(),
+  releaseDelivery: vi.fn(),
+  shared: vi.fn(),
   commit: vi.fn(),
   preview: vi.fn(),
   targets: vi.fn(),
@@ -51,7 +53,13 @@ vi.mock('../../../common-apis', () => ({
     targets: mocks.targets,
     preview: mocks.preview,
     commit: mocks.commit,
-    hasRemoteEditors: mocks.hasRemoteEditors
+    hasRemoteEditors: mocks.hasRemoteEditors,
+
+    observeSharedDelivery: (onShared: () => void) => {
+      mocks.shared.mockImplementation(onShared)
+
+      return mocks.releaseDelivery
+    }
   },
   selectionApis: {
     getSelectedIds: mocks.getSelectedIds,
@@ -165,7 +173,8 @@ describe('move canvas hierarchy target handoff', () => {
       mousePosition: { x: 52, y: 5 }
     }
 
-    mocks.getSelectedIds.mockReturnValue(['selected-a', 'selected-b'])
+    mocks.getSelectedIds.mockReturnValue(['selected-a', 'selected-b', 'locked'])
+    mocks.isElementLocked.mockImplementation((id: string) => id === 'locked')
     mocks.getElementClientBounds.mockImplementation((elementId: string) =>
       elementId === 'selected-a'
         ? { x: 0, y: 0, width: 10, height: 10 }
@@ -179,6 +188,12 @@ describe('move canvas hierarchy target handoff', () => {
     })
     expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
     expect(mocks.selectElements).not.toHaveBeenCalled()
+    expect(mocks.isElementLocked.mock.calls.flat()).toEqual([
+      'selected-a',
+      'selected-b',
+      'locked'
+    ])
+    expect(mocks.getElementClientBounds).toHaveBeenCalledTimes(2)
   })
 
   it('does not select or move a rejected cross-parent raw hit', () => {
@@ -195,7 +210,8 @@ describe('move canvas hierarchy target handoff', () => {
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
       targets: mocks.targets(['selected']),
-      shared: false,
+      delivery: { immediate: false },
+      published: false,
       latest: null,
       startedFromSelectionBounds: true
     })
@@ -211,7 +227,8 @@ describe('move canvas hierarchy target handoff', () => {
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
       targets: mocks.targets(['selected']),
-      shared: false,
+      delivery: { immediate: false },
+      published: false,
       latest: { x: 20, y: 30 },
       startedFromSelectionBounds: true
     })
@@ -307,13 +324,24 @@ describe('move canvas hierarchy target handoff', () => {
     }
   )
 
+  it('uses event-driven delivery without reading presence during pointer samples and detaches on end', () => {
+    const drag = beginMove()
+
+    for (let x = 20; x < 30; x++) {
+      drag.update(x, 30)
+    }
+
+    drag.end(30, 30)
+    expect(mocks.hasRemoteEditors).not.toHaveBeenCalled()
+    expect(mocks.releaseDelivery).toHaveBeenCalledTimes(1)
+  })
+
   it('publishes the whole displacement when a peer joins and retains immediate delivery until release', () => {
     const drag = beginMove()
 
     drag.update(15, 20)
-    mocks.hasRemoteEditors.mockReturnValue(true)
+    mocks.shared()
     drag.update(15, 25)
-    mocks.hasRemoteEditors.mockReturnValue(false)
     drag.update(15, 20)
     drag.end(15, 20)
     expect(mocks.commit.mock.calls.map(([rows]) => rows)).toEqual([

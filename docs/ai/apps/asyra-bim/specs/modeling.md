@@ -91,15 +91,17 @@ shape admission contract; position and material are not shape dependencies.
 Use InputSystem for supported interactions, including canvas drag, hover, wheel
 actions and shortcuts. Native transport is allowed only where the current public
 contract lacks the operation. Current canvas exceptions are pointer capture and
-capture-loss/cancellation, the missing right-button move key, native subpixel
+capture-loss/cancellation, native subpixel
 pointer coordinates, and wheel `deltaMode` metadata. Compatibility MouseEvent
 coordinates lose fractional values; consume the matching PointerEvent metadata
 without changing input ordering or introducing a gesture controller.
 These adapters provide input to the same Framework session
 or registered callback; they do not own document state, history or rendering.
-The missing wheel metadata adapter performs no zoom itself. The right-button
-adapter enters the public session input queue. Changes here do not authorize
-modifying InputSystem, Core, shared Render or 2D.
+The wheel metadata adapter performs no zoom. Input System routes all three
+buttons through the same drag session with a four CSS pixel threshold.
+Pan, orbit, create, move and marquee are separate exclusive Features in that
+priority order. Session Manager picks the first accepting Feature once.
+Returning inside the threshold never turns a drag back into a click.
 
 Geometry is an App domain producer. It accepts admitted parameters and returns
 immutable local geometry and analytic quantities. Renderer, picking and exports
@@ -308,7 +310,7 @@ Full computed record patches still follow the Framework Render contract.
 
 Authored edits compare against the requested canonical property targets, never
 evaluated presentation. A movement session reads the authored position once
-and retains any distinct evaluated starting coordinates for cancellation.
+and retains distinct evaluated coordinates for reversal and failure recovery.
 Each distinct sample sends only its changed axes to `updateLocalComputedData`.
 Render, selection bounds, hit tests and UI Context follow these computed
 values. The property components, shared channel, Undo history and saved file
@@ -319,8 +321,10 @@ Common APIs write all net coordinate changes once through
 `updateElementProperties`. Standard transaction settlement owns validation,
 publication, one Undo entry and persistence. No second render update is needed
 for a value already presented. Returning an axis to its origin restores its
-pre-gesture presentation and leaves that authored axis untouched. Cancellation
-or rejected admission restores affected evaluated coordinates through Core.
+pre-gesture presentation and leaves that authored axis untouched. A newer
+release coordinate goes directly to the net write. Only axes returning to the
+origin need a presentation reset. Interrupted sessions keep the last accepted
+point. Rejected admission restores affected evaluated coordinates through Core.
 A neutral gesture produces no authored command. These rules apply to translation.
 
 Inspector component edits preserve other
@@ -582,7 +586,7 @@ selects and moves that member when it was not selected. A blank-space drag boxes
 members; Shift/Mod drag remains additive box selection. Movement retains initial
 positions only for the active gesture, previews computed pose changes through
 Core, reuses prepared geometry, and commits one net change on release. Escape, blur, pointer
-cancellation and tool replacement roll back the active transaction. Render and
+cancellation and tool replacement commit the current valid operation. Render and
 feedback observe the resulting state, never a second gesture render loop.
 
 Hover plus Tab cycles unique element identities in the public raycast's depth
@@ -622,7 +626,7 @@ retaining world-space shape, identifiers, hierarchy, colors and authored geometr
 General legacy shear remains fixed rest geometry rather than a second pose owner. Unknown or
 invalid values reject before load. Document publication identity and terminal
 transaction outcome jointly determine snapshot eligibility, regardless of their
-arrival order. Successful settlement captures once; cancellation discards the
+arrival order. Successful settlement captures once. Forced failure discards the
 pending identity. Replay uses its own supported publication/status order. No
 gesture-local autosave flag, preview document or direct renderer mutation is
 introduced.
@@ -677,14 +681,21 @@ parent. Duplication preserves nested containers, ordering and metadata, and Dele
 removes selected subtrees. Each action has one Undo boundary. F2 renames the focused
 tree row; Enter/blur commits and Escape discards its draft. Row lock/visibility
 controls stop propagation to selection, disclosure and hierarchy drag.
+Tree marquee updates are live. Interruption clears capture and the overlay while
+retaining the last applied selection. A hierarchy drop indicator alone has
+no applied reorder. The Input System routes Escape to the active tree gesture
+first. A subsequent Escape clears selection.
 
 The registered modeling Feature finalizes the last pointer sample before commit.
 Selection-bound gaps may initiate movement on a view-parallel plane through the
 aggregate center; a real selected surface hit keeps its exact grabbed depth.
 Undo/Redo, load, tool replacement, modal entry, Escape, blur and capture loss settle
-incomplete edits before another action can write. Creation interruptions roll back
-previews. Common APIs remain the only canonical mutation and transaction owner;
-the navigation controller only owns pointer capture and intent routing.
+incomplete edits before another action can write. Creation interruptions commit
+the current size. A click without movement uses defaults only on normal release.
+Opening a file validates it first and waits until the old Feature has settled
+before replacing the runtime, just like switching demos. Old Undo entries stay
+with the old document. Common APIs own canonical mutation and transactions.
+The navigation controller only owns pointer capture and intent routing.
 
 Shared Input owns Inspector drafts. Numeric display uses twelve significant digits;
 unchanged focus/blur never writes the formatted value back. Rotation presents
@@ -884,4 +895,12 @@ displacement creates history. Check zero held publications and one final
 publication with all 13,536 coordinates for the recorded area. Check live
 inspector values, cancellation, rejected release and document reopening in
 `e2e/move-preview.spec.ts`. Keep the 211-member gate independent of the
-4,512-member case.
+4,512-member case. Count normal release and a subsequent interrupted
+drag as separate publications. Each delivers 13,536 ordered coordinate
+changes. Undo of the interrupted drag restores the first result.
+
+For the paired Design measurement, run `e2e/drag-comparison.spec.ts` with
+`MODEL_DRAG_COMPARISON=1`. Use the same browser and development settings
+as Design, eight warmup movements and 120 timed movements of two horizontal
+and one vertical CSS pixels each. Keep this controlled comparison separate
+from the slower pointer path used for delivery diagnostics.

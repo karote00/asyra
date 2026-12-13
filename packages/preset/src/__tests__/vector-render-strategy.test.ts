@@ -1,4 +1,5 @@
 import { Render, RenderContainer, RenderGraphics } from '@asyra/render'
+import type { RenderEngine } from '@asyra/render-engine'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
 import {
   createDefaultFill,
@@ -14,6 +15,81 @@ import {
 } from '../components/vector.js'
 
 describe('vector render strategy', () => {
+  it('hands the original XY rows to the engine once and uses individual commands on refusal', async () => {
+    const engine: RenderEngine = new RecordingRenderEngine({
+      name: 'vector-positions'
+    })
+    const move = vi.fn<NonNullable<RenderEngine['updateObjectPositions']>>(
+      () => true
+    )
+
+    engine.updateObjectPositions = move
+    const render = new Render({ engine })
+
+    await render.init(100, 100, 0xffffff)
+    const graphics = ['a', 'b'].map(() =>
+      render.viewport.view.addChild(new RenderGraphics())
+    )
+    const rows = ['a', 'b'].map((id, i) => ({
+      id,
+      changes: [
+        { key: 'x', before: 0, after: i + 2 },
+        { key: 'y', before: 0, after: 5 }
+      ]
+    }))
+    const batch = VECTOR_RENDER_STRATEGY.directPropertyBatch
+    const scalar = vi.spyOn(engine, 'execute')
+
+    expect(batch?.updateMany?.(graphics, rows)).toBe(true)
+    expect(move).toHaveBeenCalledTimes(1)
+    expect(move.mock.calls[0][1]).toBe(rows)
+    expect(move.mock.calls[0]).toEqual([
+      graphics.map((g) => g.getEngineHandle()),
+      rows
+    ])
+    expect(scalar).not.toHaveBeenCalled()
+    expect(graphics[1].position).toMatchObject({ x: 3, y: 5 })
+    move.mockReturnValue(false)
+    expect(batch?.updateMany?.(graphics, rows)).toBe(true)
+    expect(scalar).toHaveBeenCalledTimes(2)
+    render.dispose()
+  })
+
+  it('delivers each XY pair to one position command, including reversed keys and unchanged geometry', () => {
+    const a = new RenderGraphics()
+    const b = new RenderGraphics()
+    const writeA = vi.spyOn(a.position, 'set')
+    const writeB = vi.spyOn(b.position, 'set')
+    const clear = vi.spyOn(a, 'clear')
+    const batch = VECTOR_RENDER_STRATEGY.directPropertyBatch
+    const x = { key: 'x', before: 0, after: 10 }
+    const y = { key: 'y', before: 0, after: -7 }
+
+    expect(batch?.keys).toEqual(['x', 'y'])
+    expect(
+      batch?.updateMany?.(
+        [a, b],
+        [
+          { id: 'first', changes: [x, y] },
+          { id: 'second', changes: [y, { ...x, after: 41 }] }
+        ]
+      )
+    ).toBe(true)
+    expect(writeA.mock.calls).toEqual([[10, -7]])
+    expect(writeB.mock.calls).toEqual([[41, -7]])
+    batch?.update(a, [
+      { ...y, after: 21 },
+      { ...x, after: 0 }
+    ])
+    expect([a.x, a.y]).toEqual([0, 21])
+    batch?.update(b, [
+      { ...x, after: NaN },
+      { ...y, after: 0 }
+    ])
+    expect([b.x, b.y]).toEqual([41, 0])
+    expect(clear).not.toHaveBeenCalled()
+  })
+
   it('derives Render-local draw geometry from existing workspace-valued data without rewriting it', () => {
     const graphic = new RenderGraphics()
     const points = {

@@ -90,6 +90,11 @@ export async function verifyAreaHistory(
 
       await r.actions.finishGesture(false)
       const cancelMs = performance.now() - cancelStart
+      const interrupted =
+        r.core.getUndoHistoryDepth() === initialDepth + 2 &&
+        JSON.stringify(positions()) !== JSON.stringify(moved)
+
+      await r.actions.undo()
 
       return {
         timings: { undoMs, redoMs, cancelMs },
@@ -100,6 +105,7 @@ export async function verifyAreaHistory(
         redo,
         cancel:
           changed &&
+          interrupted &&
           r.core.getUndoHistoryDepth() === initialDepth + 1 &&
           JSON.stringify(positions()) === JSON.stringify(moved)
       }
@@ -120,18 +126,18 @@ export async function verifyAreaHistory(
     )
     expect(metrics.failures).toEqual([])
     expect(metrics).toMatchObject({
-      writes: 1,
-      publications: 1,
+      // Normal release and interruption each publish once. Undo of the
+      // interrupted move returns to the first committed position.
+      writes: 2,
+      publications: 2,
       publishedBeforeRelease: 0,
-      commits: 1,
-      // Cancelling a preview restores computed coordinates. The empty
-      // journal has no authored action to compensate or publish.
+      commits: 2,
       rollback: 0,
       depthDuringDrag: 0,
       finalDepth: 1
     })
     expect(metrics.samples).toBeGreaterThanOrEqual(128)
-    expect(metrics.deliveries).toBe(start.ids.length * 3)
+    expect(metrics.deliveries).toBe(2 * start.ids.length * 3)
     expect(metrics.verified).toBe(metrics.deliveries)
     expect(metrics.members).toBe(metrics.samples * start.ids.length)
     expect(metrics.changed).toBe(metrics.members * 3)

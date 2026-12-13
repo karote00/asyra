@@ -292,3 +292,27 @@ it('admits live computed delivery only for a 2D UI Context installation', () => 
     )
   }
 })
+
+it('opts out of redundant engine move targeting only for a 2D input installation', () => {
+  const { core } = createCoreState()
+
+  expect(resolvePresetRequest(core, {}).pointerMoveDuringDrag).toBeUndefined()
+  expect(
+    resolvePresetRequest(core, { pointerMoveDuringDrag: false })
+      .pointerMoveDuringDrag
+  ).toBe(false)
+  for (const options of [
+    { defaults: [], pointerMoveDuringDrag: false },
+    {
+      profile: PresetProfiles['3D'],
+      defaults: [PresetDefaults.INPUT],
+      pointerMoveDuringDrag: false
+    },
+    { pointerMoveDuringDrag: 0 }
+  ]) {
+    expectApplyError(
+      () => resolvePresetRequest(core, options as ApplyPresetOptions),
+      PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS
+    )
+  }
+})

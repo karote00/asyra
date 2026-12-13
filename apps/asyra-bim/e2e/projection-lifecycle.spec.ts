@@ -121,7 +121,7 @@ test('registered camera state drives presentation without model or storage work'
 })
 
 for (const tool of ['box', 'cylinder']) {
-  test(`cancelled ${tool} creation retires canonical data, presentation and history`, async ({
+  test(`interrupted ${tool} creation persists canonical data and presentation until undo`, async ({
     page
   }) => {
     await page.goto('/')
@@ -154,13 +154,12 @@ for (const tool of ['box', 'cylinder']) {
       stored: localStorage.getItem('building-model.document.v1')
     }))
 
-    expect(result).toEqual({
-      canonical: 0,
-      projected: 0,
-      history: 0,
-      selected: [],
-      stored: before
-    })
+    expect(result).toMatchObject({ canonical: 1, projected: 1, history: 1 })
+    expect(result.stored).not.toBe(before)
+    await page.evaluate(() => window.modelStudio.actions.undo())
+    expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(
+      0
+    )
   })
 }
 

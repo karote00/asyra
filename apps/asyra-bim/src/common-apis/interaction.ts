@@ -1,5 +1,6 @@
 import type { Core } from '@asyra/core'
 import type { MouseButton, RawInputEvent } from '@asyra/utils'
+import { InputSystemEvents } from '@asyra/preset'
 import { MemberKeys } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
 import type { ModelingState } from './modeling-gesture.js'
@@ -27,45 +28,34 @@ export interface ModelingInput {
 export function createGestureCommands(core: Core) {
   const manager = core.getSessionManager()
 
-  const input = (
-    value: { modeling?: ModelingInput; canvas?: CanvasInput } = {}
-  ) => ({
+  const input = (value: { modeling?: ModelingInput } = {}) => ({
     ...core.getSystemContextSnapshot(),
     detail: value
   })
 
   const state = () =>
     manager
-      .getActiveSession(MemberKeys.gesture)
-      ?.states.get(MemberKeys.gesture) as
+      .getActiveSession(InputSystemEvents.INPUT_DRAG)
+      ?.states.get(MemberKeys.createGesture) as
       { operation?: ModelingState } | undefined
 
   return {
     beginGesture: (point: Pointer, hitId: string | null, plane?: Point) =>
       manager.handleStart(
-        MemberKeys.gesture,
+        InputSystemEvents.INPUT_DRAG,
         input({ modeling: { point, hitId, plane } })
       ),
 
     updateGesture: (point: Pointer, click = false) =>
       manager.handleUpdate(
-        MemberKeys.gesture,
+        InputSystemEvents.INPUT_DRAG,
         input({ modeling: { point, click } })
       ),
 
     finishGesture: (commit = false) =>
       commit
-        ? manager.handleEnd(MemberKeys.gesture, input())
+        ? manager.handleEnd(InputSystemEvents.INPUT_DRAG, input())
         : manager.cancelActiveSessions(input()),
-
-    // InputSystem has no right-button move key; native transport uses the same session queue.
-    pointerInput: (phase: 'start' | 'update' | 'end', canvas: CanvasInput) =>
-      manager.handleSessionInput(
-        MemberKeys.gesture,
-        phase,
-        () => input({ canvas }),
-        `${MemberKeys.gesture}.${phase}`
-      ),
 
     hasCreationPoint: () => Boolean(state()?.operation?.tool),
 

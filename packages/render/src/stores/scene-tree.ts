@@ -29,6 +29,8 @@ const DIRECT_RENDER_PROPERTY_KEYS = new Set(['x', 'y', 'rotation'])
 const SCENE_TREE_PENDING_RENDER_LAYER = 'render-scene-tree-pending-updates'
 
 interface ComputedDataMirrorEntry {
+  /** Each admission uses a fresh identity containing only its diagnostic count. */
+  lastAdmission?: { hits: number }
   rawDataSnapshot: Record<string, unknown>
   computedDataSnapshot: Record<string, DataTypes>
   renderDataSnapshot: RenderElementData
@@ -376,11 +378,18 @@ class ComputedDataMirror {
     }
   }
 
-  get(elementId: string): ComputedDataMirrorEntry | null {
+  get(
+    elementId: string,
+    batch?: { hits: number }
+  ): ComputedDataMirrorEntry | null {
     const entry = this.entries.get(elementId)
 
     if (entry) {
-      emitDiagnosticCounter('computed-mirror-hit')
+      if (batch) {
+        batch.hits++
+      } else {
+        emitDiagnosticCounter('computed-mirror-hit')
+      }
 
       return entry
     }
@@ -1824,8 +1833,24 @@ class RenderSceneTree {
       return false
     }
 
+    const batch = { hits: 0 }
+
+    try {
+      return this.applyFieldRows(rows, batch)
+    } finally {
+      // Count the successful lookups even if admission stopped partway.
+      if (batch.hits) {
+        emitDiagnosticCounter('computed-mirror-hit', batch.hits)
+      }
+    }
+  }
+
+  private applyFieldRows(
+    rows: readonly Pick<UpdateElementBatchChange, 'id' | 'changes'>[],
+    batch: { hits: number }
+  ): boolean {
     const first = rows[0]
-    const head = this.computedDataMirror.get(first.id)
+    const head = this.computedDataMirror.get(first.id, batch)
     const type = head?.renderDataSnapshot.type
 
     if (!head || typeof type !== 'string' || type === EntityTypes.WORKSPACE) {
@@ -1843,18 +1868,17 @@ class RenderSceneTree {
     }
 
     const entries: ComputedDataMirrorEntry[] = []
-    const seen = new Set<string>()
     const width = first.changes.length
 
     for (let i = 0; i < rows.length; i++) {
       const { id, changes } = rows[i]
-      const entry = i === 0 ? head : this.computedDataMirror.get(id)
+      const entry = i === 0 ? head : this.computedDataMirror.get(id, batch)
 
-      if (!entry || changes.length !== width || seen.has(id)) {
+      if (!entry || changes.length !== width || entry.lastAdmission === batch) {
         return false
       }
 
-      seen.add(id)
+      entry.lastAdmission = batch
       const computed = entry.computedDataSnapshot
       const rendered = entry.renderDataSnapshot
 
@@ -1883,7 +1907,7 @@ class RenderSceneTree {
           typeof before !== 'number' ||
           !Number.isFinite(after) ||
           !Object.is(computed[key], before) ||
-          isDataEqual(before, after)
+          Object.is(before, after)
         ) {
           return false
         }
@@ -1895,6 +1919,8 @@ class RenderSceneTree {
     if (!this.renderer.updateElementFieldRows(rows, group.updateMany)) {
       return false
     }
+
+    let dirtyElements = this.pendingElementUpdates.size ? 0 : rows.length
 
     for (let i = 0; i < rows.length; i++) {
       const entry = entries[i]
@@ -1908,13 +1934,28 @@ class RenderSceneTree {
         rendered[key] = after
       }
 
-      this.recordDirtyChange(rows[i].id, width, i > 0 || this.pendingFrameFlush)
+      if (
+        this.pendingElementUpdates.size &&
+        !this.pendingElementUpdates.has(rows[i].id)
+      ) {
+        dirtyElements++
+      }
     }
 
+    // Each admitted row has the same width and a unique identity. Preserve
+    // the individual field updates and publish only their diagnostic totals.
+    const count = rows.length * width
+
+    emitDiagnosticCounter('dirty-change-count', count)
     emitDiagnosticCounter(
-      'computed-mirror-staged-change-count',
-      rows.length * width
+      'dirty-change-coalesced-count',
+      this.pendingFrameFlush ? count : count - width
     )
+    if (dirtyElements) {
+      emitDiagnosticCounter('dirty-element-count', dirtyElements)
+    }
+
+    emitDiagnosticCounter('computed-mirror-staged-change-count', count)
     emitDiagnosticCounter('computed-mirror-batch-apply-count', rows.length)
     this.pendingFrameFlush = true
     this.scheduleFlush()

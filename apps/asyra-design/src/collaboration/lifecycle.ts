@@ -114,6 +114,7 @@ export interface CollaborationDebugHandle {
   }>
   getStatus(): ProviderStatus
   hasRemoteEditors(): boolean
+  observeSharedDelivery(listener: () => void): () => void
   onStatusChange(subscriber: (status: ProviderStatus) => void): () => void
   getSessionState(): CollaborationSessionState
   onSessionStateChange(
@@ -284,7 +285,22 @@ class CollaborationSessionController {
 
   private unsubscribePresence: (() => void) | undefined
 
-  private hasRemoteEditors = false
+  private sharedDelivery = false
+
+  private readonly deliveryListeners = new Set<() => void>()
+
+  private setSharedDelivery(value: boolean) {
+    if (this.sharedDelivery === value) {
+      return
+    }
+
+    this.sharedDelivery = value
+    if (value) {
+      for (const listener of this.deliveryListeners) {
+        listener()
+      }
+    }
+  }
 
   private unsubscribeProviderStatus: (() => void) | undefined
 
@@ -732,7 +748,19 @@ class CollaborationSessionController {
 
       getStatus: () => this.getStatus(),
 
-      hasRemoteEditors: () => this.hasRemoteEditors,
+      hasRemoteEditors: () => this.sharedDelivery,
+
+      observeSharedDelivery: (listener) => {
+        if (this.sharedDelivery) {
+          listener()
+        }
+
+        this.deliveryListeners.add(listener)
+
+        return () => {
+          this.deliveryListeners.delete(listener)
+        }
+      },
 
       onStatusChange: (subscriber) => this.onStatusChange(subscriber),
 
@@ -822,14 +850,14 @@ class CollaborationSessionController {
       void collaboration.updateAwareness({ requestPresence }).catch(() => {
         // Keep immediate delivery when presence discovery is unavailable.
         if (this.current === composition) {
-          this.hasRemoteEditors = true
+          this.setSharedDelivery(true)
         }
       })
     }
 
-    this.hasRemoteEditors = collaboration.awareness.remoteActors().length > 0
+    this.setSharedDelivery(collaboration.awareness.remoteActors().length > 0)
     this.unsubscribePresence = collaboration.awareness.observe((event) => {
-      this.hasRemoteEditors = collaboration.awareness.remoteActors().length > 0
+      this.setSharedDelivery(collaboration.awareness.remoteActors().length > 0)
       if (
         event.type === 'updated' &&
         event.snapshot.state.requestPresence === true
@@ -861,7 +889,7 @@ class CollaborationSessionController {
   private unbindCurrentObservers(): void {
     this.unsubscribePresence?.()
     this.unsubscribePresence = undefined
-    this.hasRemoteEditors = false
+    this.setSharedDelivery(false)
     this.unsubscribeProviderStatus?.()
     this.unsubscribeOutcomes?.()
     this.unsubscribeProviderStatus = undefined

@@ -58,6 +58,49 @@ test('tree blank-origin marquee selects intersected rows and suppresses text sel
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('')
 })
 
+for (const interruption of ['pointercancel', 'lostpointercapture', 'blur']) {
+  test(`tree marquee keeps applied selection on ${interruption}`, async ({
+    page
+  }) => {
+    const host = page.locator('#members')
+    const rows = host.locator('[data-id][aria-pressed="true"]')
+    const box = await host.boundingBox()
+
+    if (!box) {
+      throw new Error('Missing tree')
+    }
+
+    const history = await page.evaluate(() =>
+      window.modelStudio.core.getUndoHistoryDepth()
+    )
+
+    await page.mouse.move(box.x + 150, box.y + 200)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 30, box.y + 40, { steps: 10 })
+    await expect(rows).toHaveCount(3)
+
+    const selection = () =>
+      rows.evaluateAll((items) =>
+        items.map((item) => item.getAttribute('data-id'))
+      )
+
+    const before = await selection()
+
+    if (interruption === 'blur') {
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    } else {
+      await host.dispatchEvent(interruption, { pointerId: 1 })
+    }
+
+    await expect(page.locator('[data-tree-marquee]')).toHaveCount(0)
+    await page.mouse.up()
+    expect(await selection()).toEqual(before)
+    expect(
+      await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+    ).toBe(history)
+  })
+}
+
 test('tree row drag reorders without marquee or changing poses and supports Undo', async ({
   page
 }) => {
@@ -120,7 +163,7 @@ test('tree row drag reorders without marquee or changing poses and supports Undo
     .toEqual([...before.slice(1), before[0]])
 })
 
-test('tree selected rows move together and canceled blank marquee restores selection', async ({
+test('Escape retains the new tree marquee selection and selected rows move together', async ({
   page
 }, info) => {
   const rows = page.locator('#members [data-id]')
@@ -139,12 +182,24 @@ test('tree selected rows move together and canceled blank marquee restores selec
   await page.mouse.move(box.x + 180, box.y + 210)
   await page.mouse.down()
   await page.mouse.move(box.x + 40, box.y + 75, { steps: 10 })
+
+  const selected = () =>
+    page
+      .locator('#members [data-id][aria-pressed="true"]')
+      .evaluateAll((items) =>
+        items.map((item) => (item as HTMLElement).dataset.id)
+      )
+
+  expect(await selected()).toEqual(ids.slice(2))
   await page.screenshot({ path: info.outputPath('marquee.png') })
   await page.keyboard.press('Escape')
+  await expect(page.locator('[data-tree-marquee]')).toHaveCount(0)
   await page.mouse.up()
-  await expect(
-    page.locator('#members [data-id][aria-pressed="true"]')
-  ).toHaveCount(2)
+  expect(await selected()).toEqual(ids.slice(2))
+  await page.keyboard.press('Escape')
+  await expect.poll(selected).toEqual([])
+  await rows.nth(0).click()
+  await rows.nth(1).click({ modifiers: ['Meta'] })
   await page.mouse.move(box.x + 70, box.y + 16)
   await page.mouse.down()
   await page.mouse.move(box.x + 70, box.y + 134, { steps: 10 })

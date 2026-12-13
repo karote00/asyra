@@ -1,13 +1,8 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
-import {
-  InputType,
-  MouseButton,
-  PointerKey,
-  type RawInputEvent
-} from '@asyra/utils'
-import { MemberKeys } from '../domain/member.js'
+import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
+import { InputSystemEvents } from '@asyra/preset'
 import type { CanvasInput } from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
@@ -37,7 +32,7 @@ export function bindNavigation(
 
   releases.push(metadata.dispose)
 
-  let capture: { id: number; button: number } | undefined
+  let capture: { id: number } | undefined
 
   const listen = (
     target: EventTarget,
@@ -182,21 +177,29 @@ export function bindNavigation(
           }
         }
       ],
-      [`${MemberKeys.gesture}.start`]: [
+      [InputSystemEvents.INPUT_DRAG_START]: [
         PointerKey.LEFT_MOUSE_DOWN,
-        PointerKey.MIDDLE_MOUSE_DOWN
+        PointerKey.MIDDLE_MOUSE_DOWN,
+        PointerKey.RIGHT_MOUSE_DOWN
       ].map((key) => ({
         type: InputType.POINTER,
         keys: [key],
         callback: transport
       })),
-      [`${MemberKeys.gesture}.update`]: [
+      [InputSystemEvents.INPUT_DRAG_UPDATE]: [
         [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
-        [PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE]
-      ].map((keys) => ({ type: InputType.POINTER, keys, callback: transport })),
-      [`${MemberKeys.gesture}.end`]: [
+        [PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE],
+        [PointerKey.RIGHT_MOUSE_DOWN, PointerKey.RIGHT_MOUSE_MOVE]
+      ].map((keys) => ({
+        type: InputType.POINTER,
+        keys,
+        dragThreshold: 4,
+        callback: transport
+      })),
+      [InputSystemEvents.INPUT_DRAG_END]: [
         PointerKey.LEFT_MOUSE_UP,
-        PointerKey.MIDDLE_MOUSE_UP
+        PointerKey.MIDDLE_MOUSE_UP,
+        PointerKey.RIGHT_MOUSE_UP
       ].map((key) => ({
         type: InputType.POINTER,
         keys: [key],
@@ -204,28 +207,6 @@ export function bindNavigation(
       }))
     })
   )
-
-  // The public InputSystem currently exposes no right-button move combination.
-  // This transport supplies only native input; the same Framework session owns it.
-  const rightInput = (
-    phase: 'start' | 'update' | 'end',
-    event: PointerEvent
-  ) => {
-    void runtime.actions
-      .pointerInput(phase, {
-        point: { x: event.clientX, y: event.clientY },
-        button: MouseButton.RIGHT,
-        modifiers: {
-          ctrl: event.ctrlKey,
-          meta: event.metaKey,
-          alt: event.altKey,
-          shift: event.shiftKey
-        },
-        pan: space,
-        alternateId
-      })
-      .catch(report)
-  }
 
   listen(canvas, 'pointerdown', (event) => {
     const e = event as PointerEvent
@@ -238,18 +219,8 @@ export function bindNavigation(
 
     host.focus({ preventScroll: true })
     space = heldPan
-    capture = { id: e.pointerId, button: e.button }
+    capture = { id: e.pointerId }
     canvas.setPointerCapture(e.pointerId)
-    if (e.button === 2) {
-      rightInput('start', e)
-    }
-  })
-  listen(canvas, 'pointermove', (event) => {
-    const e = event as PointerEvent
-
-    if (capture?.id === e.pointerId && capture.button === 2) {
-      rightInput('update', e)
-    }
   })
   listen(canvas, 'pointerup', (event) => {
     const e = event as PointerEvent
@@ -258,12 +229,7 @@ export function bindNavigation(
       return
     }
 
-    const button = capture.button
-
     capture = undefined
-    if (button === 2) {
-      rightInput('end', e)
-    }
   })
   listen(canvas, 'pointerleave', () => {
     pointer = null

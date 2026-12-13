@@ -25,6 +25,7 @@ export interface ResolvedPresetRequest {
   readonly selectedDefaults: readonly PresetDefaultId[]
   readonly appliedDefaults: readonly PresetDefaultId[]
   readonly liveComputedUI?: boolean
+  readonly pointerMoveDuringDrag?: boolean
   readonly spatial?: SpatialPresentationOptions
 }
 
@@ -32,6 +33,7 @@ const allowedOptionKeys = new Set<keyof ApplyPresetOptions>([
   'profile',
   'defaults',
   'spatial',
+  'pointerMoveDuringDrag',
   'liveComputedUI'
 ])
 
@@ -185,6 +187,18 @@ export const resolvePresetRequest = (
     )
   }
 
+  if (
+    options.pointerMoveDuringDrag !== undefined &&
+    (typeof options.pointerMoveDuringDrag !== 'boolean' ||
+      profile !== PresetProfiles['2D'] ||
+      !appliedDefaults.includes(PresetDefaults.INPUT))
+  ) {
+    return fail(
+      PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS,
+      'Pointer move delivery during drag requires a boolean and the 2D Input default'
+    )
+  }
+
   let spatial: SpatialPresentationOptions | undefined
 
   if (options.spatial !== undefined) {
@@ -248,6 +262,9 @@ export const resolvePresetRequest = (
 
   return Object.freeze({
     profile,
+    ...(options.pointerMoveDuringDrag !== undefined
+      ? { pointerMoveDuringDrag: options.pointerMoveDuringDrag }
+      : {}),
     ...(options.liveComputedUI ? { liveComputedUI: true } : {}),
     ...(spatial ? { spatial } : {}),
     selectedDefaults: Object.freeze([...selectedDefaults]),

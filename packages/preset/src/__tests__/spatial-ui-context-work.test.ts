@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { BaseSelection } from '@asyra/core'
 import { UIContext } from '@asyra/ui-context'
-import { SCENE_TREE_ACTIONS } from '@asyra/utils'
+import { EntityTypes, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import {
   EventTypes,
   publishAppliedEventBatch,
@@ -309,3 +309,130 @@ it.each([
     }
   }
 )
+
+it('retains one planar group input across translation and invalidates descendant content only for geometry', () => {
+  const uiContext = new UIContext()
+  const selection = new BaseSelection({
+    selectionType: SelectionChannels.ELEMENT,
+    selectAction: SelectionActions.SELECT_ELEMENTS,
+    eventName: SelectionEventNames.SELECT_ELEMENTS
+  })
+  const group = {
+    id: 'g',
+    type: EntityTypes.GROUP,
+    x: 10,
+    y: 5,
+    children: ['child', 'fixed']
+  }
+  let childX = 3
+  const width = vi.fn(() => 12)
+  const child = {
+    id: 'child',
+    type: 'vector',
+
+    get x() {
+      return childX
+    },
+
+    y: 0,
+
+    get width() {
+      return width()
+    },
+
+    height: 4
+  }
+  const fixed = {
+    id: 'fixed',
+    type: 'vector',
+    x: 25,
+    y: 0,
+    width: 5,
+    height: 5
+  }
+  const tree: Record<string, Record<string, unknown>> = {
+    g: group,
+    child,
+    fixed
+  }
+  const resolve = vi.fn((id: string) => ({
+    get: (key: string) => tree[id][key],
+
+    computed: {
+      data: tree[id],
+
+      get: (key: string) => tree[id][key]
+    }
+  }))
+
+  uiContext.registerProperty('elementDataMap', { defaultValue: tree })
+  uiContext.registerProperty('elementSelection', {
+    defaultValue: new Set<string>()
+  })
+  const rows: unknown[] = []
+
+  for (const key of ['x', 'width'] as const) {
+    uiContext.registerProperty(key, {
+      defaultValue: 0,
+      aggregate: true,
+      triggers: {
+        action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+        key,
+        onSelectionChange: true
+      },
+
+      compute: ({ elements }) => {
+        expect(elements).toHaveLength(1)
+        rows.push(elements[0])
+
+        return elements[0][key]
+      }
+    })
+  }
+
+  selection.select(['g'])
+  const stop = registerDefaultDataChannelObservers(
+    {
+      getSelection: () => selection,
+
+      registerDataChannelObserver: () => undefined,
+
+      unregisterDataChannelObserver: () => undefined
+    } as unknown as PresetCoreAPIs,
+    {
+      uiContext,
+      sceneTree: { getElementById: resolve }
+    } as unknown as PresetDependencies,
+    undefined,
+    { uiContext: true, profile: '2D', liveComputedUI: true }
+  )
+
+  const emit = (id: string, key: string, before: number, after: number) =>
+    publishAppliedEventBatch([
+      {
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: { id, owner: 'computed', key, before, after }
+      } as AllEvent
+    ])
+
+  try {
+    expect(uiContext.get('x')).toBe(13)
+    expect(uiContext.get('width')).toBe(27)
+    resolve.mockClear()
+    width.mockClear()
+    group.x = 45
+    emit('g', 'x', 10, 45)
+    expect(uiContext.get('x')).toBe(48)
+    emit('child', 'opacity', 1, 0.5)
+    expect(width).not.toHaveBeenCalled()
+    childX = 7
+    emit('child', 'x', 3, 7)
+    expect(uiContext.get('x')).toBe(52)
+    expect(uiContext.get('width')).toBe(23)
+    expect(new Set(rows).size).toBe(1)
+    expect(resolve).not.toHaveBeenCalled()
+    expect(width).toHaveBeenCalledTimes(1)
+  } finally {
+    stop()
+  }
+})

@@ -18,7 +18,6 @@ import {
   type AddRemoveElementEntry,
   type AddRemoveElementsChange,
   type ComputedAttrs,
-  type Setter,
   type GroupRawData,
   type MoveElementsChange,
   type PropsChange,
@@ -37,7 +36,6 @@ import {
 import type {
   AllEvent,
   FileLoadCompleteEvent,
-  SceneTreeChangedEvent,
   UpdateComputedDataBatchEvent,
   UpdateComputedDataEvent,
   UpdateComputedDataPatchEvent
@@ -47,8 +45,12 @@ import {
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
+import { createPlanarUIProjection } from './planar-ui-source.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
-import { createSpatialSceneReader } from './spatial-scene-changes.js'
+import {
+  createSpatialSceneReader as createAppliedSceneReader,
+  spatialSceneChanges as readSceneChanges
+} from './spatial-scene-changes.js'
 import type {
   PresetCoreAPIs,
   PresetDependencies,
@@ -490,8 +492,7 @@ interface LayoutComputedReader {
 const readElementLayoutBounds = (
   deps: PresetDependencies,
   elementId: string,
-  visitedIds: Set<string>,
-  tree?: Record<string, Partial<GroupRawData>>
+  visitedIds: Set<string>
 ): GroupBounds | null => {
   if (visitedIds.has(elementId)) {
     return null
@@ -533,9 +534,7 @@ const readElementLayoutBounds = (
     return { x, y, width, height }
   }
 
-  const children = tree
-    ? tree[elementId]?.children
-    : (element.save() as GroupRawData).children
+  const children = (element.save() as GroupRawData).children
 
   if (
     !Array.isArray(children) ||
@@ -554,7 +553,7 @@ const readElementLayoutBounds = (
   const childBounds: GroupBounds[] = []
 
   for (const childId of children) {
-    const bounds = readElementLayoutBounds(deps, childId, nextVisitedIds, tree)
+    const bounds = readElementLayoutBounds(deps, childId, nextVisitedIds)
 
     if (!bounds) {
       return null
@@ -576,8 +575,7 @@ const readElementLayoutBounds = (
 // Build ui-context aggregate compute input from current selection + scene-tree data.
 const buildSelectionContext = (
   deps: PresetDependencies,
-  selectedIds: Set<string>,
-  live = false
+  selectedIds: Set<string>
 ) => {
   const elements = [...selectedIds].reduce((acc, elementId) => {
     const element = deps.sceneTree.getElementById(elementId)
@@ -586,9 +584,7 @@ const buildSelectionContext = (
       return acc
     }
 
-    const elementData = live
-      ? (element.computed as Setter<ComputedAttrs>).data
-      : (element.getAllComputedData() as ComputedAttrs)
+    const elementData = element.getAllComputedData() as ComputedAttrs
 
     if (element.get('type') !== EntityTypes.GROUP) {
       acc.push(elementData)
@@ -599,12 +595,7 @@ const buildSelectionContext = (
     const currentBounds = readElementLayoutBounds(
       deps,
       elementId,
-      new Set<string>(),
-      live
-        ? deps.uiContext.get<Record<string, Partial<GroupRawData>>>(
-            'elementDataMap'
-          )
-        : undefined
+      new Set<string>()
     )
 
     if (currentBounds) {
@@ -632,35 +623,11 @@ const syncElementSelectionAndDerived = (
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
   deps.uiContext.set('elementSelection', selectedIds)
-  if (lifetime.liveComputedUI) {
-    // Ordinary shapes retain their computed references. Planar groups use
-    // the existing layout projection because their content origin can differ
-    // from their own local translation.
-    const rows =
-      deps.uiContext.get<Record<string, { type?: string }>>('elementDataMap')
-    const hasGroup = Array.from(selectedIds).some(
-      (id) => rows?.[id]?.type === EntityTypes.GROUP
-    )
-
-    if (hasGroup) {
-      lifetime.computedProjection?.dispose()
-      lifetime.computedProjection = undefined
-    } else {
-      lifetime.computedProjection ??= deps.uiContext.createComputedProjection({
-        resolve: (id) =>
-          (
-            deps.sceneTree.getElementById(id)?.computed as
-              Setter<ComputedAttrs> | undefined
-          )?.data
-      })
-    }
-  }
-
   if (lifetime.computedProjection) {
     lifetime.computedProjection.select(selectedIds)
   } else {
     deps.uiContext.recomputeSelectionProperties(
-      buildSelectionContext(deps, selectedIds, lifetime.liveComputedUI)
+      buildSelectionContext(deps, selectedIds)
     )
   }
 }
@@ -2147,7 +2114,7 @@ const flushPendingUIContextSync = (
 
       deps.uiContext.recomputeProperties(
         [...pending.dirtyPropertyKeys],
-        buildSelectionContext(deps, selectedIds, lifetime.liveComputedUI)
+        buildSelectionContext(deps, selectedIds)
       )
     }
   })
@@ -2317,6 +2284,8 @@ export const registerDefaultDataChannelObservers = (
     profile === PresetProfiles['2D'] && options.liveComputedUI === true
   if (uiContextEnabled && profile === PresetProfiles['3D']) {
     uiContextSyncLifetime.computedProjection = createSpatialUIProjection(deps)
+  } else if (uiContextEnabled && uiContextSyncLifetime.liveComputedUI) {
+    uiContextSyncLifetime.computedProjection = createPlanarUIProjection(deps)
   }
 
   let disposed = false
@@ -2443,43 +2412,18 @@ export const registerDefaultDataChannelObservers = (
       registerObserver(canonicalPropertyDataChannelObserver)
     }
 
-    const sceneReader = () => {
-      if (profile === PresetProfiles['3D']) {
-        const reader = createSpatialSceneReader(deps.sceneTree)
+    // Render and immediate UI share the same event dispatch. A deferred
+    // subscriber reads its own committed batch at the transaction boundary.
+    const appliedReader = () => {
+      const reader = createAppliedSceneReader(deps.sceneTree)
 
-        eventSubscriptions.push(reader)
+      eventSubscriptions.push(reader)
 
-        return reader.read
-      }
-
-      return (events: readonly AllEvent[]) =>
-        events.flatMap((event) => {
-          if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-            const { projectionOwner, changes } = (
-              event as SceneTreeChangedEvent
-            ).payload
-
-            return projectionOwner === deps.sceneTree.projectionOwner
-              ? changes.filter(
-                  (change) => !isLocalComputedSceneTreeChange(change)
-                )
-              : []
-          }
-
-          const computedEvent = toLocalComputedProjectionEvent(event)
-
-          if (!computedEvent) {
-            return []
-          }
-
-          const change = toLocalComputedSceneTreeChange(computedEvent)
-
-          return change ? [change] : []
-        })
+      return reader.read
     }
 
     if (renderSceneEnabled) {
-      const localSceneChangesFromEvents = sceneReader()
+      const localSceneChangesFromEvents = appliedReader()
 
       eventSubscriptions.push(
         subscribeToAppliedEventBatches((events) => {
@@ -2487,7 +2431,6 @@ export const registerDefaultDataChannelObservers = (
             const changes = localSceneChangesFromEvents(events)
 
             if (
-              profile === PresetProfiles['3D'] &&
               changes.length > 1 &&
               changes.every(
                 (change) =>
@@ -2515,7 +2458,11 @@ export const registerDefaultDataChannelObservers = (
     }
 
     if (uiContextEnabled) {
-      const localSceneChangesFromEvents = sceneReader()
+      const localSceneChangesFromEvents =
+        profile === PresetProfiles['3D']
+          ? appliedReader()
+          : (events: readonly AllEvent[]) =>
+              readSceneChanges(events, deps.sceneTree.projectionOwner)
       const subscribe =
         profile === PresetProfiles['3D']
           ? subscribeToAppliedEventBatches
@@ -2543,23 +2490,14 @@ export const registerDefaultDataChannelObservers = (
       if (live) {
         // Consume derived field updates on application. Canonical structure,
         // list metadata and selection keep their normal delivery boundary.
+        const readApplied = appliedReader()
+
         eventSubscriptions.push(
           subscribeToAppliedEventBatches((events) => {
-            const fields: SceneTreeChange[] = []
-
-            for (const event of events) {
-              const computed = toLocalComputedProjectionEvent(event)
-
-              if (!computed) {
-                continue
-              }
-
-              const change = toLocalComputedSceneTreeChange(computed)
-
-              if (change) {
-                fields.push(change)
-              }
-            }
+            const changes = readApplied(events)
+            const fields = changes.every(isLocalComputedSceneTreeChange)
+              ? changes
+              : changes.filter(isLocalComputedSceneTreeChange)
 
             if (uiContextSyncLifetime.computedProjection) {
               uiContextSyncLifetime.computedProjection.apply(fields)

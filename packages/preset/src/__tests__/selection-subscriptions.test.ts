@@ -17,6 +17,8 @@ import {
 } from '@asyra/utils'
 import {
   EventTypes,
+  type UpdateComputedDataBatchEvent,
+  publishAppliedEventBatch,
   publishEvent,
   publishEventsToObservers,
   publishLocalSceneTreeChanges,
@@ -100,6 +102,56 @@ const createDeps = (owner = projectionOwner): PresetDependencies =>
 const VECTOR_TYPE = VECTOR_COMPONENT_DEFINITION.type
 
 describe('Preset Selection Subscriptions', () => {
+  it('submits canonical planar field rows once and preserves order when a strategy declines', () => {
+    const attempt = vi
+      .spyOn(renderSceneTreeStore, 'tryUpdateFieldRows')
+      .mockReturnValue(true)
+    const single = vi
+      .spyOn(renderSceneTreeStore, 'updateElementBatch')
+      .mockReturnValue({ status: 'applied', elementId: 'first' })
+    const core = { getSelection: () => undefined } as unknown as PresetCoreAPIs
+    const dispose = registerDefaultDataChannelObservers(
+      core,
+      createDeps(),
+      undefined,
+      {
+        renderScene: true,
+        profile: '2D'
+      }
+    )
+    const events = ['first', 'second'].map<UpdateComputedDataBatchEvent>(
+      (id, i) => ({
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: {
+          id,
+          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+          eventName: EventTypes.UPDATE_COMPUTED_DATA,
+          changes: [
+            { owner: 'computed' as const, key: 'x', before: i, after: i + 1 },
+            { owner: 'computed' as const, key: 'y', before: i, after: i + 2 }
+          ]
+        }
+      })
+    )
+
+    try {
+      publishAppliedEventBatch(events)
+      expect(attempt).toHaveBeenCalledOnce()
+      expect(attempt.mock.calls[0][0][0]).toBe(events[0].payload)
+      expect(attempt.mock.calls[0][0][1]).toBe(events[1].payload)
+      expect(single).not.toHaveBeenCalled()
+      attempt.mockReturnValue(false)
+      publishAppliedEventBatch(events)
+      expect(single.mock.calls.map(([id, changes]) => [id, changes])).toEqual(
+        events.map(({ payload }) => [payload.id, payload.changes])
+      )
+    } finally {
+      dispose()
+      attempt.mockRestore()
+      single.mockRestore()
+    }
+  })
+
   it('projects one immediate canonical Props batch through the Scene Tree owner', () => {
     const observers = new Map<string, TestDataChannelObserver>()
     const core = {

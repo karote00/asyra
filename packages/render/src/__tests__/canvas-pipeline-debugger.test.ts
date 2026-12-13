@@ -173,6 +173,31 @@ describe('CanvasPipelineDebuggerAdapter trace projection', () => {
     expect(Object.isFrozen(snapshot.focusedElements)).toBe(true)
   })
 
+  it('keeps per-element evidence on the ordinary path while observing an eligible position batch', async () => {
+    const { render, adapter } = createAdapter('position-rows')
+
+    await render.init(320, 240, 0)
+    const elements = [new RenderGraphics(), new RenderGraphics()]
+
+    render.viewport.getElementById = vi.fn((id: string) => elements[Number(id)])
+    const rows = ['0', '1'].map((id) => ({
+      id,
+      changes: [
+        { key: 'x', before: 1, after: 2 },
+        { key: 'y', before: 2, after: 3 }
+      ]
+    }))
+    const batch = vi.fn(() => true)
+
+    adapter.enableObservation()
+    expect(render.updateElementFieldRows(rows, batch)).toBe(false)
+    expect(batch).not.toHaveBeenCalled()
+    adapter.disableObservation()
+    expect(render.updateElementFieldRows(rows, batch)).toBe(true)
+    expect(batch).toHaveBeenCalledExactlyOnceWith(elements, rows)
+    render.dispose()
+  })
+
   it('keeps detailed handoff payload only for focused elements', async () => {
     const { render, adapter } = createAdapter('focused-handoff-detail')
 

@@ -147,6 +147,7 @@ vi.mock('../../viewport', () => ({
   }
 }))
 
+import core from '../../../contexts'
 import { elementApis } from '../apis'
 import { updateElementProperties } from '../update-element-properties'
 
@@ -210,6 +211,22 @@ describe('Group geometry mutation handoff', () => {
       updateElementProperties(['rect-1', 'frame-1'], { width: 30 })
     ).toThrow(/frame/i)
     expect(mocks.updateElementProperties).not.toHaveBeenCalled()
+  })
+
+  it('reads flags and drag bounds without requesting the document or complete vector data', () => {
+    expect(elementApis.isElementLocked('rect-1')).toBe(false)
+    expect(elementApis.isElementVisible('rect-1')).toBe(true)
+    expect(core.getElementData).not.toHaveBeenCalled()
+    expect(elementApis.getElementBounds('rect-1')).toMatchObject({
+      x: 10,
+      y: 20
+    })
+    expect(core.getElementComputedData).toHaveBeenCalledWith('rect-1', [
+      'x',
+      'y',
+      'width',
+      'height'
+    ])
   })
 
   it('projects identity-safe element bounds into client coordinates', () => {
@@ -388,4 +405,15 @@ it('preserves geometry and position outcomes including unchanged and unavailable
     unavailableIds: ['missing'],
     changed: false
   })
+})
+
+it('measures drag admission in CSS pixels without a workspace or zoom lookup', () => {
+  const start = { x: 10, y: 30 }
+
+  expect(elementApis.hasMovedBeyondThreshold(start, { x: 12, y: 32 }, 3)).toBe(
+    false
+  )
+  expect(elementApis.hasMovedBeyondThreshold(start, { x: 13, y: 30 }, 3)).toBe(
+    true
+  )
 })

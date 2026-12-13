@@ -1,3 +1,4 @@
+import { subscribeToDiagnosticCounters } from '@asyra/utils'
 import { RenderStrategyRegistry } from '../registries/render-strategy.js'
 import { applyComputedFieldChanges } from '../stores/computed-field-changes.js'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -390,7 +391,44 @@ it('dispatches one ordered group across independent elements and retains mismatc
   expect(group).not.toHaveBeenCalled()
   rows[1].changes[0].before = 0
   expect(store.tryUpdateFieldRows([rows[0], rows[0]])).toBe(false)
-  expect(store.tryUpdateFieldRows(rows)).toBe(true)
+  const hits: number[] = []
+  const dirty: number[] = []
+  const elementCounts: number[] = []
+  const release = subscribeToDiagnosticCounters((key, count) => {
+    if (key === 'computed-mirror-hit') {
+      hits.push(count)
+    }
+
+    if (key === 'dirty-change-count') {
+      dirty.push(count)
+    }
+
+    if (key === 'dirty-element-count') {
+      elementCounts.push(count)
+    }
+  })
+
+  try {
+    const admission = vi.spyOn(Set.prototype, 'add')
+    let visits = 0
+
+    try {
+      expect(store.tryUpdateFieldRows(rows)).toBe(true)
+      visits = admission.mock.calls.filter(
+        ([id]) => id === 'member' || id === 'other'
+      ).length
+    } finally {
+      admission.mockRestore()
+    }
+
+    expect(visits).toBe(0)
+  } finally {
+    release()
+  }
+
+  expect(hits).toEqual([2])
+  expect(dirty).toEqual([4])
+  expect(elementCounts).toEqual([2])
   expect(group).toHaveBeenCalledExactlyOnceWith(rows, updateMany)
   expect(mirror.get('member').computedDataSnapshot.x).toBe(2)
   expect(mirror.get('other').renderDataSnapshot.y).toBe(3)

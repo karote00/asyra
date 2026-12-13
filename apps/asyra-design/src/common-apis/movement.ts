@@ -18,8 +18,8 @@ interface PositionUpdate {
 }
 
 export const movementApis = {
-  hasRemoteEditors: () =>
-    getActiveCollaborationHandle()?.hasRemoteEditors() ?? false,
+  observeSharedDelivery: (activate: () => void) =>
+    getActiveCollaborationHandle()?.observeSharedDelivery(activate),
 
   // Resolve only the position owner once for the lifetime of this gesture.
   targets(ids: string[]): MovementTarget[] {

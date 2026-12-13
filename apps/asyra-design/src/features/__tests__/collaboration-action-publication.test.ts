@@ -59,7 +59,6 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       unavailableIds: [],
       changed: true
     }))
-    vi.spyOn(movementApis, 'hasRemoteEditors').mockReturnValue(true)
     vi.spyOn(movementApis, 'commit').mockImplementation(() => undefined)
     vi.spyOn(selectionApis, 'selectElements').mockImplementation(
       () => undefined
@@ -124,6 +123,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     createElementSession.onUpdate?.(
       {
         ...createStartSnapshot,
+        mouseDragging: false,
         mousePosition: { x: 2, y: 2 }
       } as never,
       state as never
@@ -202,7 +202,8 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
         }
       ],
       latest: null,
-      shared: false,
+      delivery: { immediate: true },
+      published: false,
       startedFromSelectionBounds: true
     }
     const snapshot = {
@@ -248,7 +249,8 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
         }
       ],
       latest: { x: 5, y: 7 },
-      shared: true,
+      delivery: { immediate: true },
+      published: true,
       startedFromSelectionBounds: true
     }
 

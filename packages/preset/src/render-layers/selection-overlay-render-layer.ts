@@ -1,4 +1,5 @@
 import {
+  RenderGraphics,
   VECTOR_TOKENS,
   createOverlayLayerRegistration,
   sortVectorItemsById,
@@ -32,6 +33,7 @@ export const SELECTION_OVERLAY_VECTOR_HOVER_STROKE_WIDTH = 2
 type LocalBounds = Rect
 
 interface RenderElementShape {
+  readonly __geometryLocalBounds?: LocalBounds | null
   readonly presentationSuppressed?: boolean
   getBounds: () => LocalBounds
   worldTransform: GeometryTransformMatrix
@@ -61,16 +63,19 @@ interface SelectionOverlayRenderLayerDeps extends Pick<
 }
 
 const getElementSelectionIds = (deps: SelectionOverlayRenderLayerDeps) => {
-  const selectedIds = Array.from(
-    (
-      deps.getSelection(SelectionChannels.ELEMENT) as
-        ElementSelectionReader | undefined
-    )?.getSelectedIds() ?? []
-  )
+  const selection = deps
+    .getSelection(SelectionChannels.ELEMENT)
+    ?.getSelectedIds()
 
-  return selectedIds.length > 0
-    ? selectedIds
-    : [...deps.renderSelectionStore.elementSelection]
+  if (selection instanceof Set) {
+    return selection.size
+      ? selection
+      : deps.renderSelectionStore.elementSelection
+  }
+
+  const ids = Array.from(selection ?? [])
+
+  return ids.length ? ids : deps.renderSelectionStore.elementSelection
 }
 
 export const projectWorkspacePointToOverlayScreen = (
@@ -195,15 +200,76 @@ const getCornersBounds = (
   }
 }
 
+type ParentTransforms = Map<
+  NonNullable<RenderGraphics['parent']>,
+  GeometryTransformMatrix
+>
+
 const getElementOverlayWorldBounds = (
   deps: Pick<PresetDependencies, 'sceneTree'>,
   elementId: string,
-  element: RenderElementShape
+  element: RenderElementShape,
+  parents?: ParentTransforms
 ): LocalBounds | null => {
-  if (getElementType(deps, elementId) === EntityTypes.GROUP) {
+  const local = element.__geometryLocalBounds
+
+  // A retained shape already supplies its geometry. Containers can instead
+  // depend on the current presentation of their children.
+  if (
+    (!parents ||
+      !local ||
+      !(element instanceof RenderGraphics) ||
+      element.transformGroup) &&
+    getElementType(deps, elementId) === EntityTypes.GROUP
+  ) {
     const corners = getGroupBoundsCorners(deps, elementId, element)
 
     return corners ? getCornersBounds(corners) : null
+  }
+
+  if (local && element instanceof RenderGraphics) {
+    const parent = parents && element.parent
+    let outer = parent ? parents.get(parent) : undefined
+
+    if (parent && !outer) {
+      outer = parent.worldTransform
+      parents.set(parent, outer)
+    }
+
+    const matrix = outer ? element.localTransform : element.worldTransform
+
+    // Opposite corners suffice when both transforms preserve the axes.
+    if (
+      matrix.b === 0 &&
+      matrix.c === 0 &&
+      (!outer || (outer.b === 0 && outer.c === 0))
+    ) {
+      const sx = (outer?.a ?? 1) * matrix.a
+      const sy = (outer?.d ?? 1) * matrix.d
+      const tx = outer ? outer.a * matrix.tx + outer.tx : matrix.tx
+      const ty = outer ? outer.d * matrix.ty + outer.ty : matrix.ty
+      const x = sx * local.x + tx
+      const y = sy * local.y + ty
+      const right = sx * (local.x + local.width) + tx
+      const bottom = sy * (local.y + local.height) + ty
+
+      return {
+        x: Math.min(x, right),
+        y: Math.min(y, bottom),
+        width: Math.abs(right - x),
+        height: Math.abs(bottom - y)
+      }
+    }
+
+    return getElementGeometryWorldBounds({
+      __geometryLocalBounds: local,
+
+      toGlobal: (point) => {
+        const result = transformGeometryPoint(matrix, point)
+
+        return outer ? transformGeometryPoint(outer, result) : result
+      }
+    })
   }
 
   return getElementGeometryWorldBounds(element)
@@ -541,53 +607,83 @@ const drawSelectedGeometryOutline = (
   }
 }
 
-const getMultiSelectionBounds = (
-  deps: Pick<PresetDependencies, 'render' | 'sceneTree'>,
-  selectedIds: string[]
-): LocalBounds | null => {
-  if (selectedIds.length === 0) {
-    return null
-  }
-
+const resolveOverlayTargets = (
+  deps: SelectionOverlayRenderLayerDeps,
+  hoveredId: string | null,
+  editing: boolean
+) => {
+  let selectedElementId: string | null = null
+  let selectedElement: RenderElementShape | null = null
+  let count = 0
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
 
-  selectedIds.forEach((elementId) => {
-    const element = deps.render.getElementById(
-      elementId
-    ) as RenderElementShape | null
+  // Shared only during this union. A later frame can move or replace any ancestor.
+  const parents: ParentTransforms = new Map()
 
+  const include = (id: string, element: RenderElementShape | null) => {
     if (!element) {
       return
     }
 
-    const geometryBounds = getElementOverlayWorldBounds(
-      deps,
-      elementId,
-      element
-    )
+    const bounds = getElementOverlayWorldBounds(deps, id, element, parents)
 
-    if (!geometryBounds) {
-      return
+    if (bounds) {
+      minX = Math.min(minX, bounds.x)
+      minY = Math.min(minY, bounds.y)
+      maxX = Math.max(maxX, bounds.x + bounds.width)
+      maxY = Math.max(maxY, bounds.y + bounds.height)
     }
-
-    minX = Math.min(minX, geometryBounds.x)
-    minY = Math.min(minY, geometryBounds.y)
-    maxX = Math.max(maxX, geometryBounds.x + geometryBounds.width)
-    maxY = Math.max(maxY, geometryBounds.y + geometryBounds.height)
-  })
-
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
-    return null
   }
 
+  for (const id of getElementSelectionIds(deps)) {
+    if (hoveredId === id) {
+      hoveredId = null
+    }
+
+    if (editing) {
+      continue
+    }
+
+    const element = deps.render.getElementById(id) as RenderElementShape | null
+
+    if (element?.presentationSuppressed) {
+      continue
+    }
+
+    count++
+    if (count === 1) {
+      selectedElementId = id
+      selectedElement = element
+      continue
+    }
+
+    // The first visible row needs an exact outline until a second row joins.
+    if (selectedElementId) {
+      include(selectedElementId, selectedElement)
+      selectedElementId = null
+      selectedElement = null
+    }
+
+    include(id, element)
+  }
+
+  const hoveredElement = hoveredId
+    ? (deps.render.getElementById(hoveredId) as RenderElementShape | null)
+    : null
+  const bounds =
+    Number.isFinite(minX) && Number.isFinite(minY)
+      ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+      : null
+
   return {
-    x: minX,
-    y: minY,
-    width: maxX - minX,
-    height: maxY - minY
+    selectedElementId,
+    selectedElement,
+    bounds,
+    hoveredElementId: hoveredElement?.presentationSuppressed ? null : hoveredId,
+    hoveredElement
   }
 }
 
@@ -703,46 +799,56 @@ export const registerSelectionOverlayRenderLayer = (
           PresetSystemPropertyKeys.PATH_EDITING_VECTOR_ID
         ) ?? null
 
-      const isSuppressed = (elementId: string) =>
-        (deps.render.getElementById(elementId) as RenderElementShape | null)
-          ?.presentationSuppressed === true
-
-      const selectedIds = getElementSelectionIds(deps).filter(
-        (id) => !isSuppressed(id)
-      )
-      const selectedElementId = selectedIds.length === 1 ? selectedIds[0] : null
-      let hoveredElementId =
+      const {
+        selectedElementId,
+        selectedElement,
+        bounds,
+        hoveredElementId,
+        hoveredElement
+      } = resolveOverlayTargets(
+        deps,
         deps.systemContext.getManagedProperty<string | null>(
           PresetSystemPropertyKeys.HOVERED_ELEMENT_ID
-        ) ?? null
+        ) ?? null,
+        Boolean(pathEditingVectorId)
+      )
 
-      if (hoveredElementId && isSuppressed(hoveredElementId)) {
-        hoveredElementId = null
-      }
-
+      // Invalidate the enclosing box from its actual geometry. Point and
+      // segment data matter only when an individual outline is painted.
       const drawSignatureParts = [
         pathEditingVectorId ?? '',
-        selectedIds.join(','),
-        hoveredElementId ?? ''
+        hoveredElementId ?? '',
+        selectedElementId ?? ''
       ]
 
-      selectedIds.forEach((selectedId) => {
+      if (bounds) {
+        drawSignatureParts.push(
+          'union',
+          String(bounds.x),
+          String(bounds.y),
+          String(bounds.width),
+          String(bounds.height)
+        )
+      } else if (!pathEditingVectorId && selectedElementId) {
         appendElementTransformSignature(
           drawSignatureParts,
           deps,
-          selectedId,
-          deps.render.getElementById(selectedId) as RenderElementShape | null
+          selectedElementId,
+          selectedElement
         )
-        appendVectorComputedSignature(drawSignatureParts, deps, selectedId)
-      })
+        appendVectorComputedSignature(
+          drawSignatureParts,
+          deps,
+          selectedElementId
+        )
+      }
+
       if (hoveredElementId) {
         appendElementTransformSignature(
           drawSignatureParts,
           deps,
           hoveredElementId,
-          deps.render.getElementById(
-            hoveredElementId
-          ) as RenderElementShape | null
+          hoveredElement
         )
         appendVectorComputedSignature(
           drawSignatureParts,
@@ -760,51 +866,25 @@ export const registerSelectionOverlayRenderLayer = (
       lastDrawSignature = drawSignature
 
       canvas.clear()
-      if (!pathEditingVectorId && selectedIds.length > 0) {
-        if (selectedElementId) {
-          const selectedElement = deps.render.getElementById(
-            selectedElementId
-          ) as RenderElementShape | null
-
-          if (selectedElement) {
-            drawSelectedGeometryOutline(
-              canvas,
-              deps,
-              selectedElementId,
-              selectedElement
-            )
-          }
-        } else {
-          const bounds = getMultiSelectionBounds(deps, selectedIds)
-
-          if (bounds) {
-            drawBoundsOutline(
-              canvas,
-              bounds,
-              SELECTION_STROKE_COLOR,
-              SELECTION_OVERLAY_STROKE_WIDTH
-            )
-          }
-        }
+      if (selectedElementId && selectedElement) {
+        drawSelectedGeometryOutline(
+          canvas,
+          deps,
+          selectedElementId,
+          selectedElement
+        )
+      } else if (bounds) {
+        drawBoundsOutline(
+          canvas,
+          bounds,
+          SELECTION_STROKE_COLOR,
+          SELECTION_OVERLAY_STROKE_WIDTH
+        )
       }
 
-      if (
-        !hoveredElementId ||
-        hoveredElementId === selectedElementId ||
-        selectedIds.includes(hoveredElementId)
-      ) {
-        return true
+      if (hoveredElementId && hoveredElement) {
+        drawHoverGeometryOutline(canvas, deps, hoveredElementId, hoveredElement)
       }
-
-      const hoveredElement = deps.render.getElementById(
-        hoveredElementId
-      ) as RenderElementShape | null
-
-      if (!hoveredElement) {
-        return true
-      }
-
-      drawHoverGeometryOutline(canvas, deps, hoveredElementId, hoveredElement)
 
       return true
     }

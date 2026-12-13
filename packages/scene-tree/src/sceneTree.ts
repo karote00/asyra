@@ -5949,64 +5949,74 @@ class SceneTree {
 
   updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void {
     const seenElementIds = new Set<string>()
-    const prepared = updates.map((update) => {
-      if (
-        !isRecord(update) ||
-        typeof update.elementId !== 'string' ||
-        update.elementId.length === 0 ||
-        seenElementIds.has(update.elementId) ||
-        !isRecord(update.values)
-      ) {
-        throw new Error(
-          '[SceneTree] Local computed values require unique active element batches'
-        )
+
+    const invalidRow = () =>
+      new Error(
+        '[SceneTree] Local computed values require unique active element batches'
+      )
+
+    const prepared = updates.map((update, index) => {
+      if (!isRecord(update)) {
+        throw invalidRow()
       }
 
-      seenElementIds.add(update.elementId)
-      const element = this.getElementById(update.elementId)
+      const elementId = update.elementId
+
+      if (
+        typeof elementId !== 'string' ||
+        !elementId ||
+        seenElementIds.add(elementId).size !== index + 1
+      ) {
+        throw invalidRow()
+      }
+
+      const values = update.values
+
+      if (!isRecord(values)) {
+        throw invalidRow()
+      }
+
+      const element = this.getElementById(elementId)
 
       if (!element || element.get('type') === EntityTypes.WORKSPACE) {
         throw new Error(
-          `[SceneTree] Local computed values require active element "${update.elementId}"`
+          `[SceneTree] Local computed values require active element "${elementId}"`
         )
       }
 
       const computedValues = (
         element.computed as unknown as { data: ComputedAttrs }
       ).data
-      const invalidKey = Object.keys(update.values).find((key) =>
-        LOCAL_COMPUTED_RESERVED_KEYS.has(key)
-      )
+      const keys = Object.keys(values)
 
-      if (invalidKey) {
-        throw new Error(
-          `[SceneTree] Local computed values cannot update canonical key "${invalidKey}"`
-        )
+      // Check every key before evaluating getters on an inadmissible row.
+      for (const key of keys) {
+        if (LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
+          throw new Error(
+            `[SceneTree] Local computed values cannot update canonical key "${key}"`
+          )
+        }
       }
 
       const changes: UpdateElementBatchChange['changes'][number][] = []
 
-      Object.entries(update.values).forEach(([key, sourceAfter]) => {
-        if (sourceAfter === undefined) {
-          return
+      for (const key of keys) {
+        const after = values[key]
+
+        if (after === undefined) {
+          continue
         }
 
         const before = computedValues[key as keyof ComputedAttrs] as DataTypes
-        const after = sourceAfter
 
         if (!isEqual(before, after)) {
-          changes.push({
-            owner: 'computed',
-            key,
-            before,
-            after
-          })
+          changes.push({ owner: 'computed', key, before, after })
         }
-      })
+      }
 
       return {
         element,
-        elementId: update.elementId,
+        elementId,
         changes
       }
     })

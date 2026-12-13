@@ -3,6 +3,7 @@ import type { Core } from '@asyra/core'
 import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { defaultMember } from '../../domain/member.js'
 import { createMemberCommands } from '../members.js'
+import { modelingOperation } from '../modeling-gesture.js'
 import { readMemberSource } from '../member-source.js'
 
 it('uses the canonical owner result as the authored gesture baseline without readmission', () => {
@@ -111,4 +112,33 @@ it('inspector translation submits only position without accessing the graphic or
     { elementId: 'a', values: { x: 4, y: 5, z: 6 } }
   ])
   expect(write.mock.calls[0][0][0].values).not.toHaveProperty('position')
+})
+
+it('restores only returned presentation axes and writes the remaining release displacement once', () => {
+  const preview = vi.fn()
+  const move = vi.fn()
+  const operation = modelingOperation(
+    { updateLocalComputedData: preview } as unknown as Core,
+    {} as MemberGeometry,
+    { move } as never,
+    vi.fn(),
+    vi.fn(),
+    ({ x, y }) => ({ origin: [x, y, 5], direction: [0, 0, -1] }) as never,
+    vi.fn()
+  )
+
+  operation.commitGesture(
+    {
+      start: [0, 0, 0],
+      latest: [4, 3, 0],
+      normal: [0, 0, 1],
+      offset: 0,
+      signs: [1, 1, 1],
+      fixed: [],
+      targets: [{ elementId: 'a', authored: [2, 3, 4], presented: [8, 9, 10] }]
+    },
+    { x: 0, y: 5 }
+  )
+  expect(preview.mock.calls).toEqual([[[{ elementId: 'a', values: { x: 8 } }]]])
+  expect(move.mock.calls).toEqual([[[{ elementId: 'a', values: { y: 8 } }]]])
 })

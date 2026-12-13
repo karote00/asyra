@@ -375,11 +375,20 @@ export type RenderEngineInteractionListener = (
   event: RenderEngineInteractionEvent
 ) => void
 
+export interface ObjectPositionRow {
+  readonly changes: readonly { readonly key: string; readonly after: unknown }[]
+}
+
 export interface MeshCoordinateRow {
   readonly changes: readonly { readonly key: string; readonly after: unknown }[]
 }
 
 export interface RenderEngine {
+  /** Accept only finite X/Y pairs, in either order. False leaves the entire batch untouched. */
+  updateObjectPositions?(
+    handles: readonly RenderEngineObjectHandle[],
+    rows: readonly ObjectPositionRow[]
+  ): boolean
   /** Optional synchronous handoff. A refusal leaves every object untouched. */
   updateMeshCoordinates?(
     handles: readonly RenderEngineObjectHandle[],

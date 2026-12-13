@@ -255,6 +255,28 @@ test('capability decisions retain their public contracts in a relocated standalo
   }
 })
 
+test('standalone Skill links the multi-selection measurement procedure to its offline guide', () => {
+  const root = fixture()
+
+  writeBundle(root)
+  exportSkill(root, 'consumer/asyra-skill')
+  const destination = path.join(root, 'consumer/asyra-skill')
+  const skill = read(destination, 'SKILL.md')
+  const guide = 'references/docs/public/start/custom-composition.md'
+  const anchor = 'measure-a-multi-selection-drag'
+
+  assert.match(skill, /Default every Feature to `COMMIT_CURRENT`/)
+  assert.match(skill, /explicit approval before.*`ROLLBACK`/)
+  assert.match(skill, /dragThreshold/)
+  assert.match(skill, /never poll presence per sample/)
+  assert.match(skill, /derived inputs.*selection/)
+
+  assert.ok(skill.includes(`(${guide}#${anchor})`))
+  assert.ok(
+    read(destination, guide).includes('## Measure a multi-selection drag')
+  )
+})
+
 test('the guide allowlist rejects unrelated private App documents', () => {
   const root = fixture()
   const file = `${PLUGIN}/bundle.config.json`

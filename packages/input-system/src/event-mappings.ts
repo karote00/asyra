@@ -45,6 +45,8 @@ export interface InputEventCombo {
    * `modifiers` is a chord-mode filter and is not applied in held mode.
    */
   keyboardMode?: 'held'
+  /** CSS pixels from press. Once reached, all remaining moves are delivered. */
+  dragThreshold?: number
   detail?: DetailType
   /** Return false to ignore this input before dispatch; policy belongs to the caller. */
   callback?: ((raw: RawInputEvent) => void) | ((raw: RawInputEvent) => boolean)

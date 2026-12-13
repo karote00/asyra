@@ -43,7 +43,7 @@ test('theme persists and shared controls receive the theme class', async ({
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
 
-test('Undo during creation cancels the preview and leaves later pointer samples inert', async ({
+test('Undo during creation reverses the interrupted commit and leaves later pointer samples inert', async ({
   page
 }) => {
   await page.click('#create-box')
@@ -136,7 +136,7 @@ for (const interruption of [
   'dialog',
   'load'
 ] as const) {
-  test(`creation interruption ${interruption} rolls back preview and preserves the next edit`, async ({
+  test(`creation interruption ${interruption} settles before the next edit`, async ({
     page
   }) => {
     const savedDocument = await page.evaluate(async () => {
@@ -184,7 +184,7 @@ for (const interruption of [
 
     await page.mouse.up()
     expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(
-      0
+      interruption === 'load' ? 0 : 1
     )
     if (interruption === 'dialog') {
       await page.keyboard.press('Escape')
@@ -194,7 +194,7 @@ for (const interruption of [
     await page.locator('#viewport').click({ position: { x: 260, y: 260 } })
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
-    ).toBe(1)
+    ).toBe(interruption === 'load' ? 1 : 2)
   })
 }
 

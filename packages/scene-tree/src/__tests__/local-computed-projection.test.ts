@@ -344,6 +344,102 @@ describe('SceneTree local computed projection', () => {
     expect(sceneTree.changes).toEqual([])
   })
 
+  it('enumerates computed inputs once and rejects invalid tails before applying a prefix', () => {
+    const first = createElement('first-admitted')
+    const second = createElement('second-admitted')
+    const enumerate = vi.fn((source: { x: number; y: number }) =>
+      Reflect.ownKeys(source)
+    )
+    const values = new Proxy({ y: 9, x: 5 }, { ownKeys: enumerate })
+    const update = { elementId: first.get('id'), values }
+    const read = vi.fn(() => 2)
+    const rejected = {
+      get x() {
+        return read()
+      },
+
+      name: 'reserved'
+    }
+
+    expect(() =>
+      sceneTree.updateLocalComputedData([
+        { elementId: first.get('id'), values: rejected }
+      ])
+    ).toThrow(/canonical key/)
+    expect(read).not.toHaveBeenCalled()
+
+    expect(() =>
+      sceneTree.updateLocalComputedData([
+        update,
+        { elementId: second.get('id'), values: { name: 'invalid' } }
+      ])
+    ).toThrow(/canonical key/)
+    expect(first.computed.get('x')).toBe(0)
+    expect(() => sceneTree.updateLocalComputedData([update, update])).toThrow(
+      /unique/
+    )
+    expect(first.computed.get('y')).toBe(0)
+    enumerate.mockClear()
+    sceneTree.updateLocalComputedData([update])
+    expect(enumerate).toHaveBeenCalledTimes(1)
+    expect(first.computed.get('x')).toBe(5)
+    expect(first.computed.get('y')).toBe(9)
+  })
+
+  it('validates uniqueness in one set insertion per row with no additional membership lookup', () => {
+    const targets = [createElement('alpha'), createElement('beta')]
+    const rows = targets.map((item, index) => ({
+      elementId: item.get('id'),
+      values: { x: index + 1, y: index + 2 }
+    }))
+    const lookup = vi.spyOn(Set.prototype, 'has')
+    let probes = 0
+
+    try {
+      sceneTree.updateLocalComputedData(rows)
+      probes = lookup.mock.calls.filter(([id]) =>
+        rows.some((row) => row.elementId === id)
+      ).length
+    } finally {
+      lookup.mockRestore()
+    }
+
+    expect(probes).toBe(0)
+    expect(() =>
+      sceneTree.updateLocalComputedData([rows[0], rows[1], rows[0]])
+    ).toThrow(/unique/)
+  })
+
+  it('uses the admitted target and values throughout each local computed row', () => {
+    const target = createElement('computed-input')
+    const id = vi.fn(() => target.get('id'))
+    const fields = vi.fn(() => ({ y: 9, x: 3 }))
+    const seen: string[] = []
+    const off = target.computed.on(({ key }) => seen.push(key))
+
+    try {
+      sceneTree.updateLocalComputedData([
+        {
+          get elementId() {
+            return id()
+          },
+
+          get values() {
+            return fields()
+          }
+        }
+      ])
+    } finally {
+      off()
+    }
+
+    expect(id).toHaveBeenCalledTimes(1)
+    expect(fields).toHaveBeenCalledTimes(1)
+    expect(seen).toEqual(['y', 'x'])
+    expect(target.computed.get('x')).toBe(3)
+    expect(target.computed.get('y')).toBe(9)
+  })
+
   it('preflights the complete local patch batch before applying any prefix', () => {
     const first = createElement('local-patch-first')
 

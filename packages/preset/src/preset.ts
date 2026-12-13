@@ -5,6 +5,7 @@ import type {
 } from './types.js'
 import { PRESET_APPLY_ERROR_CODES } from './constants.js'
 import { resolvePresetRequest } from './composition/resolve.js'
+import { PresetSystemPropertyKeys } from './system-property-keys.js'
 import { bindPresetProfileProvider } from './composition/profile-provider.js'
 import { createPresetApplyResult } from './composition/result.js'
 import { PresetApplyError } from './composition/error.js'
@@ -124,7 +125,12 @@ export const applyPreset = (
     const provider = bindPresetProfileProvider(
       core,
       resolved.profile,
-      resolved.spatial
+      resolved.spatial,
+      resolved.pointerMoveDuringDrag === false
+        ? core.getSystemPropertyObservable<boolean>(
+            PresetSystemPropertyKeys.MOUSE_DRAGGING
+          )
+        : undefined
     )
 
     if (provider.cleanup) {

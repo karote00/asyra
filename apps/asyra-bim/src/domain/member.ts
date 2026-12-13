@@ -22,7 +22,11 @@ export const MemberKeys = Object.freeze({
   storedProperty: 'model-member-data',
   storedSlot: 'memberData',
   feature: 'model-member-commands',
-  gesture: 'model-member-drag',
+  moveGesture: 'model-member-drag',
+  createGesture: 'model-member-create',
+  areaGesture: 'model-area-select',
+  panGesture: 'model-view-pan',
+  orbitGesture: 'model-view-orbit',
   version: '8.0.0',
   storage: 'building-model.document.v1'
 })

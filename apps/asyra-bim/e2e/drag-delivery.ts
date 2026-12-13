@@ -134,11 +134,14 @@ export async function observeDragDelivery(page: Page) {
       }
 
       publications++
+      const first = deliveries
+
       for (const slice of publication.slices) {
         for (const batch of slice.batches) {
           for (const delivery of batch.deliveries) {
-            const next = pending[Math.floor(deliveries / axes.length)]
-            const key = axes[deliveries % axes.length]
+            const offset = deliveries - first
+            const next = pending[Math.floor(offset / axes.length)]
+            const key = axes[offset % axes.length]
             const change = delivery.payload as {
               id: string
               key: string
@@ -168,6 +171,10 @@ export async function observeDragDelivery(page: Page) {
           }
         }
       }
+
+      if (deliveries - first !== selected.size * axes.length) {
+        failures.push('Incomplete position publication ' + publications)
+      }
     })
     const offStatus = core.subscribeToTransactionStatus((status) => {
       if (status.origin !== 'action') {
@@ -176,7 +183,9 @@ export async function observeDragDelivery(page: Page) {
 
       if (status.status === 'committed') {
         commits++
-        commitMs = performance.now() - releasedAt
+        if (commits === 1) {
+          commitMs = performance.now() - releasedAt
+        }
       } else if (status.status === 'rolled-back') {
         rollback++
         if (!commits) {

@@ -103,7 +103,7 @@ test('held movement updates the model and visible inspector without publishing o
   ).toEqual(previous)
 })
 
-test('cancel, returning to the origin and a rejected release retain a prior computed position without history', async ({
+test('Returning to the origin and a rejected release retain a prior computed position without history', async ({
   page
 }) => {
   await page.goto('/')
@@ -149,7 +149,7 @@ test('cancel, returning to the origin and a rejected release retain a prior comp
     const outcomes = []
 
     try {
-      for (const mode of ['cancel', 'origin', 'reject']) {
+      for (const mode of ['origin', 'reject']) {
         if (!(await actions.beginGesture(point, id, hit.hit.point))) {
           throw new Error('No session')
         }
@@ -162,7 +162,7 @@ test('cancel, returning to the origin and a rejected release retain a prior comp
         }
 
         try {
-          await actions.finishGesture(mode !== 'cancel')
+          await actions.finishGesture(true)
         } catch (error) {
           if (
             mode !== 'reject' ||
@@ -193,7 +193,7 @@ test('cancel, returning to the origin and a rejected release retain a prior comp
     expect(outcome.preview).not.toEqual([3, 1, 2])
     expect(outcome).toMatchObject({
       final: [3, 1, 2],
-      writes: index === 2 ? 1 : 0,
+      writes: index === 1 ? 1 : 0,
       publications: 0,
       history: 0
     })

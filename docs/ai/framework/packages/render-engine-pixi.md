@@ -51,7 +51,10 @@ package-resolution path.
    returned with an opaque target handle. Native DOM wheel input remains owned
    by InputSystem. Pixi wheel federation is disabled because wheel is not an
    engine interaction type; it must not traverse the scene for an unused target.
-   Pointer targeting and explicit hit-test queries retain their existing behavior.
+   The engine delivers targeted moves and never broadcasts global moves to
+   every object. A consumer may bind move delivery to observable state.
+   The engine releases the binding on failed initialization or disposal.
+   Explicit hit tests and button events remain available even during suspension.
 5. Framework frame scheduling uses one engine-owned browser animation-frame
    request. It never registers with or starts `Application.ticker`, so Pixi
    auto-render cannot bypass Render's dirty gate. It does not compare the browser
@@ -65,6 +68,12 @@ package-resolution path.
    Destroy releases all owned objects/resources (including engine-created mesh
    geometry while preserving shared textures), destroys the application, and
    returns deterministic cleanup counts.
+
+When Render supplies an eligible vector batch, `updateObjectPositions` resolves
+all owned handles and validates every XY pair before applying one native
+`position.set(x, y)` per row. This skips individual command dispatch and
+unrelated style processing. Unknown handles still fail ownership checks.
+Single-axis and mixed edits retain ordinary command handling.
 
 Explicit stroke joins are forwarded from engine-neutral draw operations to Pixi.
 An omitted join stays omitted, preserving Pixi defaults rather than assigning

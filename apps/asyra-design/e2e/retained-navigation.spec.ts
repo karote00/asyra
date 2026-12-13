@@ -25,13 +25,24 @@ test('wheel input avoids unused engine hit tests while pointer targets remain av
     const runtime = initialized.runtime as {
       renderer: {
         events: {
-          rootBoundary: { hitTest: (x: number, y: number) => unknown }
+          rootBoundary: {
+            all: (...args: unknown[]) => void
+            hitTest: (x: number, y: number) => unknown
+          }
         }
       }
     }
     const boundary = runtime.renderer.events.rootBoundary
     const originalHitTest = boundary.hitTest.bind(boundary)
     let hitTests = 0
+    let broadcasts = 0
+    const all = boundary.all.bind(boundary)
+
+    boundary.all = (...args) => {
+      broadcasts++
+
+      return all(...args)
+    }
 
     boundary.hitTest = (x, y) => {
       hitTests++
@@ -44,7 +55,7 @@ test('wheel input avoids unused engine hit tests while pointer targets remain av
     canvas.addEventListener('wheel', () => nativeWheels++)
     const pointerTargets: unknown[] = []
     const unsubscribe = engine.subscribeToInteraction((event) => {
-      if (event.type === 'pointerdown') {
+      if (event.type === 'pointerdown' || event.type === 'pointermove') {
         pointerTargets.push(event.target)
       }
     })
@@ -102,10 +113,21 @@ test('wheel input avoids unused engine hit tests while pointer targets remain av
           bubbles: true
         })
       )
+      canvas.dispatchEvent(
+        new PointerEvent('pointermove', {
+          clientX: bounds.left + 41,
+          clientY: bounds.top + 41,
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          bubbles: true
+        })
+      )
       const query = engine.query({ type: 'hit-test', point: { x: 40, y: 40 } })
 
       return {
         wheelHitTests,
+        broadcasts,
         nativeWheels,
         pointerHits: pointerTargets.filter((target) => target === object)
           .length,
@@ -122,9 +144,10 @@ test('wheel input avoids unused engine hit tests while pointer targets remain av
   expect(result).toEqual({
     wheelHitTests: 0,
     nativeWheels: 2,
-    pointerHits: 1,
+    broadcasts: 0,
+    pointerHits: 2,
     explicitHit: true,
-    requiredHitTests: 2
+    requiredHitTests: 3
   })
 })
 
@@ -381,4 +404,71 @@ test('native linear material preserves source-space colors and polygon coverage'
   }
 
   expect(evidence.samples[3]).toEqual([255, 255, 255, 255])
+})
+
+test('Design suppresses redundant move picking only during a drag and restores targeting on release', async ({
+  page
+}) => {
+  await page.goto(createTestDocumentURL())
+  await waitForAppReady(page)
+  const canvas = page.locator('canvas').first()
+  const box = await canvas.boundingBox()
+
+  if (!box) {
+    throw new Error('No Design canvas')
+  }
+
+  const probe = await page.evaluateHandle(async () => {
+    const { EventBoundary } = await import('../e2e/fixtures/pixi-version')
+    const boundary = EventBoundary.prototype
+    const hit = boundary.hitTest
+    let work = 0
+
+    boundary.hitTest = function (x, y) {
+      work++
+
+      return hit.call(this, x, y)
+    }
+
+    return {
+      move() {
+        const surface = document.querySelector('canvas')
+
+        if (!surface) {
+          throw new Error('Canvas detached')
+        }
+
+        work = 0
+        surface.dispatchEvent(
+          new PointerEvent('pointermove', {
+            clientX: 520,
+            clientY: 400,
+            bubbles: true,
+            pointerType: 'mouse',
+            pointerId: 1,
+            isPrimary: true
+          })
+        )
+
+        return work
+      },
+
+      dispose() {
+        boundary.hitTest = hit
+      }
+    }
+  })
+
+  try {
+    expect(await probe.evaluate((p) => p.move())).toBeGreaterThan(0)
+    await page.mouse.move(box.x + 340, box.y + 240)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 355, box.y + 255)
+    expect(await probe.evaluate((p) => p.move())).toBe(0)
+    await page.mouse.up()
+    expect(await probe.evaluate((p) => p.move())).toBeGreaterThan(0)
+  } finally {
+    await probe.evaluate((p) => p.dispose())
+    await probe.dispose()
+  }
 })
