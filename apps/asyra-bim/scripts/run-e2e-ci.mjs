@@ -39,9 +39,8 @@ export function browserBatches(inputs) {
     const name = path.basename(file, '.spec.ts')
     let key = name
 
-    if (policy.bimSmoke.includes(name)) {
-      key = 'smoke'
-    } else if (
+    // Creation and selection each need their own cold-start budget.
+    if (
       policy.bimDaily.includes(name) &&
       !['group-disclosure', 'landmark-group-hover', 'tree-pointer'].includes(
         name

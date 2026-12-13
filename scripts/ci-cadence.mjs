@@ -48,6 +48,7 @@ function verifiedFiles(root, files) {
 // Video capture needs an explicit hardware session. Its automated companion
 // checks both pointer actions, each tool, the camera, geometry and Undo.
 const recordingProofs = new Map([
+  [bim + '/e2e/drag-preview.spec.ts', bim + '/e2e/drag-comparison.spec.ts'],
   [
     bim + '/e2e/creation-recording.spec.ts',
     bim + '/e2e/default-creation.spec.ts'
@@ -229,6 +230,57 @@ export function partitionLandmarkProofs(matrix) {
   }
 
   return cadencePolicy.bimLandmarks
+}
+
+// Keep small changes on the workspace job. Split only the additional
+// browser files so the existing smoke and dedicated model producers stay disjoint.
+export function partitionBimBrowser(matrix) {
+  const owner = matrix.find((entry) => entry.directory === bim)
+  const selection = owner?.e2eSelection
+  const empty = { files: [], shards: [] }
+
+  if (!selection || selection.mode === 'not-selected') {
+    return empty
+  }
+
+  const file = (name) => bim + '/e2e/' + name + '.spec.ts'
+
+  const smoke = new Set(cadencePolicy.bimSmoke.map(file))
+  const inputs =
+    selection.mode === 'related'
+      ? selection.inputs
+      : [
+          ...smoke,
+          ...[...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(file)
+        ]
+  const files = inputs.filter((input) => !smoke.has(input))
+
+  if (files.length <= 4) {
+    return empty
+  }
+
+  const remaining = inputs.filter((input) => smoke.has(input))
+
+  owner.e2eSelection = remaining.length
+    ? {
+        mode: 'related',
+        inputs: remaining,
+        reason: 'BIM workspace smoke',
+        runner: { command: 'playwright' }
+      }
+    : {
+        mode: 'not-selected',
+        inputs: [],
+        reason: 'dedicated BIM browser verification'
+      }
+
+  return {
+    files,
+    shards: Array.from(
+      { length: Math.min(8, Math.ceil(files.length / 3)) },
+      (_, i) => i + 1
+    )
+  }
 }
 
 export function bimArtifact(apps, files, cadence) {

@@ -152,6 +152,37 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     )
   )
   for (const result of [daily, weekly, release]) {
+    const { bimBrowser } = result.executionPlan.checks.e2e
+    const policy = JSON.parse(
+      readFileSync('scripts/ci-relationships.json', 'utf8')
+    ).browserCadence
+    const expected = [
+      ...policy.bimSmoke,
+      ...policy.bimDaily,
+      ...(result === daily ? [] : policy.bimLarge)
+    ]
+
+    assert.deepEqual(
+      [
+        ...workspace(result, bim).e2eSelection.inputs,
+        ...bimBrowser.files
+      ].sort(),
+      expected.map((name) => bim + '/e2e/' + name + '.spec.ts').sort()
+    )
+    assert.ok(bimBrowser.shards.length > 1)
+    const commands = validationCheckCommands(
+      readValidationPlan(result),
+      'unused',
+      process.cwd(),
+      {}
+    )
+
+    assert.deepEqual(
+      commands
+        .filter((c) => c.id === 'e2e-bim-browser')
+        .map((c) => c.args.slice(3)),
+      [bimBrowser.files]
+    )
     assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [
       'taipei',
       'bridge'
@@ -173,7 +204,11 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
   for (const result of [weekly, release]) {
     assert.ok(workspace(result, 'packages/factory'))
     assert.equal(result.executionPlan.mode, 'full')
-    assert.equal(workspace(result, bim).e2eSelection.mode, 'full')
+    assert.equal(
+      result.executionPlan.cadence === 'weekly' ||
+        result.executionPlan.cadence === 'release',
+      true
+    )
     assert.ok(result.relationshipMap.fieldscopeProfileGroups.source.length)
     assert.deepEqual(
       Object.values(result.relationshipMap.fieldscopeProfileGroups)
@@ -236,6 +271,15 @@ test('functional filters reject command flags and missing or unexecuted selectio
 test('BIM drag changes keep presentation on hardware and exercise movement in ordinary CI', () => {
   const hardware = bim + '/e2e/multi-drag-performance.spec.ts'
   const handoff = bim + '/e2e/position-handoff-work.spec.ts'
+  const preview = bim + '/e2e/drag-preview.spec.ts'
+  const comparison = bim + '/e2e/drag-comparison.spec.ts'
+
+  for (const inputs of [[preview], [preview, comparison]]) {
+    assert.deepEqual(workspace(classify(inputs), bim).e2eSelection.inputs, [
+      comparison
+    ])
+  }
+
   const other = bim + '/e2e/depth.spec.ts'
 
   for (const inputs of [
@@ -277,6 +321,14 @@ test('hardware performance proofs run only on a configured trusted main runner',
   assert.ok(gate['runs-on'].includes('self-hosted'))
   assert.equal(gate.env.MODEL_HARDWARE_RENDER, '1')
   checkHardwareRouting({ gate, workflow, classify, workspace, bim })
+  assert.ok(
+    gate.steps.some(
+      (s) =>
+        s.if === "matrix.proof == 'multi-drag-performance'" &&
+        s.env?.MODEL_DRAG_PREVIEW === '1' &&
+        s.run?.includes('drag-preview.spec.ts')
+    )
+  )
   assert.ok(workflow('main').jobs.validate.needs.includes('bim-performance'))
 })
 
@@ -303,6 +355,19 @@ test('BIM browser batches partition the maintained inventory and isolate model l
     assert.doesNotMatch(
       readFileSync(bim + '/e2e/' + name + '.spec.ts', 'utf8'),
       /#taipei|#bridge/
+    )
+  }
+
+  const smoke = policy.bimSmoke.map((name) => 'e2e/' + name + '.spec.ts')
+
+  assert.deepEqual(
+    browserBatches(smoke),
+    smoke.map((file) => [file])
+  )
+  for (const file of smoke) {
+    assert.deepEqual(
+      all.find((batch) => batch.includes(file)),
+      [file]
     )
   }
 
@@ -428,11 +493,137 @@ test('manual BIM video changes select the automated creation proof once and reta
     [manual, proof, other],
     [manual, bim + '/playwright.config.ts', other]
   ]) {
-    const selection = workspace(classify(files), bim).e2eSelection
+    const result = classify(files)
+    const selection = workspace(result, bim).e2eSelection
+    const inputs = [
+      ...selection.inputs,
+      ...result.executionPlan.checks.e2e.bimBrowser.files
+    ]
 
     assert.equal(selection.mode, 'related')
-    assert.equal(selection.inputs.filter((file) => file === proof).length, 1)
-    assert.ok(selection.inputs.includes(other))
-    assert.ok(!selection.inputs.includes(manual))
+    assert.equal(inputs.filter((file) => file === proof).length, 1)
+    assert.ok(inputs.includes(other))
+    assert.ok(!inputs.includes(manual))
+  }
+})
+
+test('BIM parallel browser groups preserve every selected file and leave other workspaces intact', async () => {
+  const { partitionBimBrowser } = await import('../ci-cadence.mjs')
+  const files = [
+    'depth',
+    'selection',
+    'studio',
+    'data-flow',
+    'properties',
+    'sampling',
+    'tools',
+    'component-creation'
+  ].map((name) => bim + '/e2e/' + name + '.spec.ts')
+  const other = {
+    directory: 'apps/asyra-design',
+    e2eSelection: { mode: 'related', inputs: ['design'] }
+  }
+  const owner = {
+    directory: bim,
+    e2eSelection: { mode: 'related', inputs: files }
+  }
+  const matrix = [structuredClone(other), owner]
+  const plan = partitionBimBrowser(matrix)
+
+  assert.deepEqual(matrix[0], other)
+  assert.deepEqual(
+    [...plan.files, ...owner.e2eSelection.inputs].sort(),
+    [...files].sort()
+  )
+  assert.deepEqual(owner.e2eSelection.inputs, [files[1], files[7]])
+  assert.ok(plan.shards.length >= 2)
+  assert.deepEqual(partitionBimBrowser(matrix).shards, [])
+  assert.deepEqual(partitionBimBrowser([]).shards, [])
+  const { jobs } = workflow('main')
+
+  assert.ok(jobs.validate.needs.includes('bim-browser'))
+  assert.equal(jobs['bim-browser'].strategy['fail-fast'], false)
+  assert.match(jobs['bim-browser'].strategy.matrix.shard, /bim_browser_shards/)
+  assert.ok(
+    jobs.validate.steps.some((step) =>
+      step.run?.includes('browser-shards.mjs verify')
+    )
+  )
+})
+
+test('BIM parallel reports require each case exactly once on the selected revision', async () => {
+  const { verifyShards, casesIn, shardParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+
+  const spec = (id) => ({
+    id,
+    file: id + '.spec.ts',
+    ok: true,
+    tests: [
+      {
+        status: 'expected',
+        expectedStatus: 'passed',
+        results: [{ status: 'passed' }]
+      }
+    ]
+  })
+
+  const report = (...ids) => ({
+    errors: [],
+    suites: [{ specs: ids.map(spec) }]
+  })
+
+  const manifest = casesIn(report('a', 'b', 'c', 'd'), false)
+  const plan = {
+    files: manifest.map((c) => bim + '/e2e/' + c.file),
+    shards: [1, 2]
+  }
+  const results = plan.shards.map((shard) => ({
+    shard,
+    identity: 'head',
+    manifest,
+    parts: [
+      {
+        index: shard,
+        report: shard === 1 ? report('a', 'b') : report('c', 'd')
+      }
+    ]
+  }))
+
+  assert.equal(verifyShards(plan, 'head', results), 4)
+  const reordered = structuredClone(results)
+
+  reordered[0].parts[0].report = report('d', 'b')
+  reordered[1].parts[0].report = report('a', 'c')
+  assert.equal(verifyShards(plan, 'head', reordered), 4)
+  assert.deepEqual(shardParts(13, 2, 1), [1, 3, 5])
+  assert.deepEqual(shardParts(13, 2, 2), [2, 4])
+  for (const mutate of [
+    (r) => r.pop(),
+    (r) => r.push(r[0]),
+    (r) => (r[1].identity = 'old'),
+    (r) => (r[1].shard = 1),
+    (r) => r[0].manifest.pop(),
+    (r) => (r[1].parts[0].index = 1),
+    (r) => r[0].parts[0].report.suites[0].specs.pop(),
+    (r) => (r[0].parts[0].report.suites[0].specs[0].id = 'b'),
+    (r) => (r[1].parts[0].report = report('a', 'c')),
+    (r) => (r[0].parts[0].report.suites[0].specs[0].file = 'outside.spec.ts'),
+    (r) => r[0].parts[0].report.errors.push({ message: 'aborted' }),
+    (r) =>
+      r[0].parts[0].report.suites[0].specs[0].tests[0].results.push({
+        status: 'passed'
+      }),
+    (r) =>
+      (r[0].parts[0].report.suites[0].specs[0].tests[0].results[0].status =
+        'skipped'),
+    (r) =>
+      (r[0].parts[0].report.suites[0].specs[0].tests[0].results[0].status =
+        'failed')
+  ]) {
+    const bad = JSON.parse(JSON.stringify(results))
+
+    mutate(bad)
+    assert.throws(() => verifyShards(plan, 'head', bad))
   }
 })

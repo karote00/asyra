@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 import { resolveAppEnvironment } from './app-environment'
 import base from './playwright.config'
 
-const { url } = resolveAppEnvironment()
+const { url, host, port } = resolveAppEnvironment()
 
 export default defineConfig(base, {
   timeout: 0,
@@ -21,7 +21,14 @@ export default defineConfig(base, {
       }
     ]
   ],
-  webServer: { command: 'yarn dev', url, reuseExistingServer: false },
+  webServer: {
+    command:
+      process.env.MODEL_DRAG_PREVIEW === '1'
+        ? `yarn vite preview --host ${host} --port ${port} --strictPort`
+        : 'yarn dev',
+    url,
+    reuseExistingServer: false
+  },
   use: {
     launchOptions: {
       args:

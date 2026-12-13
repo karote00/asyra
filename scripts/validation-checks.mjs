@@ -157,6 +157,21 @@ export function validationCheckCommands(
     ])
   }
 
+  const browser = checks.e2e.bimBrowser
+
+  if (browser.files.length) {
+    const id = 'e2e-bim-browser'
+    const reportPath = path.join(outputDirectory, id + '.json')
+
+    add(
+      id,
+      'yarn',
+      ['workspace', '@asyra/asyra-bim', 'test:e2e:ci', ...browser.files],
+      { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
+      { type: 'playwright', path: reportPath }
+    )
+  }
+
   for (const model of checks.e2e.bimLandmarks) {
     const id = 'e2e-bim-landmark-' + model
     const reportPath = path.join(outputDirectory, id + '.json')

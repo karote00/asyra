@@ -120,6 +120,15 @@ can explain a difference on main but cannot replace a current result.
 A changed selection for the same integrated tree, base and cadence fails.
 Inspector status, tool tests and stored Flow documents have no vote.
 
+BIM runs creation and selection smoke files in separate workspace batches.
+When more than four additional browser files are selected, CI distributes them
+across up to eight jobs, with four running at once. Each Playwright batch retains
+the five-minute guard. The aggregate matches every discovered test ID and file
+to a single passing result from the same revision and run attempt. Missing,
+skipped, duplicate or failed cases block validation. The two model checks stay
+independent. Ordinary runners cover the drag handoff and comparison scenarios.
+The trusted GPU job also runs the production drag case against Vite preview.
+
 Hardware presentation is a separate measurement. To enable it on trusted main
 runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
 WebGPU, runner Chrome and the supported toolchain, then set the repository

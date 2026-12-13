@@ -29,7 +29,10 @@ export function checkHardwareRouting({
     classify(paths),
     classify([prefix + 'landmark-admission.spec.ts'])
   ]) {
-    const inputs = workspace(result, bim).e2eSelection.inputs
+    const inputs = [
+      ...workspace(result, bim).e2eSelection.inputs,
+      ...result.executionPlan.checks.e2e.bimBrowser.files
+    ]
 
     assert.deepEqual(
       inputs.filter((file) => paths.includes(file)),

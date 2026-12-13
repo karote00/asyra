@@ -1,6 +1,7 @@
 import {
   partitionLandmarkProofs,
   bimHardwareSelection,
+  partitionBimBrowser,
   validationCadence,
   workspaceBrowserSelection,
   designFunctionalFiles,
@@ -1176,6 +1177,7 @@ function classifyChanges(
       }
     )
   const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
+  const bimBrowser = partitionBimBrowser(workspaceMatrix)
 
   // A workflow-only change must exercise the profile runner even without an app matrix owner.
   const profileDirectory =
@@ -1542,6 +1544,7 @@ function classifyChanges(
         selected: e2eSuites,
         bimLandmarks,
         ...bimHardwareSelection(changedPaths, cadence),
+        bimBrowser,
         functionalFiles: designFunctionalFiles(
           changedPaths,
           root,
@@ -1793,6 +1796,7 @@ function main() {
       outputPath,
       `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
         `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
+        `bim_browser_shards=${JSON.stringify(classification.executionPlan.checks.e2e.bimBrowser.shards)}\n` +
         `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
