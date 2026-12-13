@@ -5,6 +5,12 @@ import { trialAt, trialCount } from '../../analysis/pattern/study'
 import { grid, type Resolution } from '../../analysis/pattern/mask'
 import { formatMeasurement as fmt } from '../../presentation/format-measurement'
 import { colors } from '../../render-app/pattern-frame'
+import {
+  baseProgram,
+  catalog,
+  objectives
+} from '../../analysis/program/catalog'
+import type { Objective } from '../../extensions/process'
 import { Field, Times } from './controls'
 import type { Studio } from './use-study'
 
@@ -242,6 +248,10 @@ export function Recipe({ studio: t }: { studio: Studio }) {
       >
         <MeasurementStudy
           recipe={s}
+          adapter={catalog.get(
+            'measurement',
+            (study.program ?? baseProgram).methods.measurement
+          )}
           disabled={t.busy}
           apply={async (reference, measurementMap) => {
             const { field } = resolveMeasurementMap(
@@ -306,6 +316,50 @@ export function Search({ studio: t }: { studio: Studio }) {
       disabled={t.busy}
     >
       <h2>Target the silicon opening</h2>
+      <label>
+        Optimize for
+        <select
+          value={(study.program ?? baseProgram).objective}
+          onChange={(event) =>
+            edit({
+              program: {
+                ...(study.program ?? baseProgram),
+                objective: event.target.value as Objective
+              }
+            })
+          }
+        >
+          {Object.entries(objectives).map(([key, title]) => (
+            <option key={key} value={key}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {study.program?.objective === 'balanced' && (
+        <div>
+          <Field
+            label="Time cost (nm per minute)"
+            value={study.program.timeCostNmPerMinute}
+            onValue={(timeCostNmPerMinute) =>
+              edit({
+                program: {
+                  ...(study.program ?? baseProgram),
+                  timeCostNmPerMinute
+                }
+              })
+            }
+          />
+          <p>
+            Add this many nanometers to the worst width error for each minute of
+            active time. Lower scores win.
+          </p>
+        </div>
+      )}
+      <p>
+        Only settings within every limit can win. Active time counts exposure,
+        development and etching.
+      </p>
       <p>
         Measure the connected width through the crosshair after oxide removal.
         Click the mask to move the probe.

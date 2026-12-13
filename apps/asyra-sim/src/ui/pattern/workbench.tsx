@@ -9,14 +9,19 @@ import { useStudy, usePattern, type Studio } from './use-study'
 import { MaskFields } from './mask'
 import { Recipe, Search } from './recipe'
 import { Results } from './results'
+import { FlowEditor, Unavailable } from './flow-editor'
 import { Playback } from './playback'
 
 function Inspector({ studio: t }: { studio: Studio }) {
   const { panel, busy, view } = t
   const total = trialCount(t.study)
-  const Component = { Mask: MaskFields, Recipe, Search, Results }[
-    view === 'Mask' ? 'Mask' : panel
-  ]
+  const Component = {
+    Mask: MaskFields,
+    Flow: FlowEditor,
+    Recipe,
+    Search,
+    Results
+  }[view === 'Mask' ? 'Mask' : panel]
 
   return (
     <aside
@@ -25,8 +30,8 @@ function Inspector({ studio: t }: { studio: Studio }) {
       max-[831px]:col-start-1 max-[831px]:row-start-4 max-[831px]:row-span-1 max-[831px]:border-l-0 max-[831px]:border-t"
     >
       {view !== 'Mask' && (
-        <div className="ps-tabs grid grid-cols-3 gap-1.5 px-3.5 py-2.5 border-b border-sim-divider [&_button]:border-transparent">
-          {(['Recipe', 'Search', 'Results'] as const).map((p) => (
+        <div className="ps-tabs grid grid-cols-4 [&_button]:px-1 gap-1.5 px-3.5 py-2.5 border-b border-sim-divider [&_button]:border-transparent">
+          {(['Recipe', 'Flow', 'Search', 'Results'] as const).map((p) => (
             <button
               key={p}
               aria-pressed={panel === p}
@@ -83,7 +88,7 @@ function Inspector({ studio: t }: { studio: Studio }) {
               Search {total} {total === 1 ? 'recipe' : 'recipes'}
             </button>
           )}
-          {!busy && panel === 'Recipe' && (
+          {!busy && (panel === 'Recipe' || panel === 'Flow') && (
             <button onClick={() => t.setPanel('Search')}>
               Set target and search →
             </button>
@@ -115,7 +120,13 @@ function Design({
   recipe,
   runs
 }: ReadyProps & { recipe: PatternStudy; runs: readonly StudyRun[] }) {
-  const t = useStudy(runtime, recipe, runs)
+  const session = useStudy(runtime, recipe, runs)
+
+  if (!session.detail) {
+    return <Unavailable session={session} />
+  }
+
+  const t: Studio = { ...session, detail: session.detail }
 
   return (
     <>

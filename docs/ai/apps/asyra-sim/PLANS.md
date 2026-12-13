@@ -28,8 +28,9 @@
    - M5 delivery stage is closed and merged as PR #192. Its resource/hardware
      gaps remain open. [M6 pilot and release review](plans/m6-pilot-review.md) is
      active from merge `599cb5b91`: the self-contained recovery fixture and
-     update notes are delivered in PR #195; capacity correction and independent
-     acceptance remain pending.
+     update notes were delivered in PR #195. The 120 s large-workcell profile
+     completed on the development Mac. Reference hardware, independent
+     validation, distribution acceptance and maintenance decisions remain open.
      Historical packaging evidence remains in roadmap section 1.2 and
      [LOCAL_CANDIDATE.md](release/LOCAL_CANDIDATE.md).
    - Keep the engine App-owned. Extracting generic 3D defaults into Preset and
@@ -50,8 +51,10 @@
      numerical and browser evidence. User product acceptance remains open.
 
 3. [Patterned process design and search](plans/process-design/plan.md)
-   - Numerical chain and bounded search first. Integrate the studio after the
-     3D Preset work in PR #417 lands. Product review remains open.
+   - PR #422 integrated the patterned study with the spatial Preset. The
+     [editable experiment](plans/process-design/plan.md#editable-process-experiments---2026-12-13)
+     adds ordered passes, trusted methods, targeted search and checks on
+     reserved measurements. User product acceptance remains open.
 
 ## Completed Work
 

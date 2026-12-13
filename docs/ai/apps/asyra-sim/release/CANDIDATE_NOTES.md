@@ -18,15 +18,23 @@ The same fixture is included with the optional SDK. It is intentionally syntheti
 and models an unavailable method; it does not establish a private method's
 correctness or supply either required independent pilot's acceptance.
 
+## Process design review
+
+Use the experiment menu to open **Process design**. Review versioned methods
+in **Flow**. A missing version blocks simulation and keeps the recorded trial
+values available. The optional synthetic example models are development inputs.
+Projects can contain proprietary measurement rows. Review them before sharing
+a project or a screenshot. Keep backups before changing local installations.
+
 ## Known limits that still block release
 
 - The full representative workload (39 bodies, 30 fixtures, 200 keyframes,
   40,388 triangles and 298 pairs) exhausted the original-triangle logical work
   budget in the M5 development measurement. All 298 pairs remained unresolved
-  after about 1.4 seconds. That is a failed useful-capacity gate, not clearance
-  evidence. This delivery does not change the solver, precision or budgets and
-  does not claim that failure is corrected. The default small example passing
-  does not establish this larger capacity.
+  after about 1.4 seconds. The later 120 s profile on an M3 Max with 48 GiB
+  completed all three candidates under method 1.0.3. Each candidate failed
+  its clearance criteria. One run took over 30 s, so the default 30 s budget
+  and the reference machine still require separate evidence.
 - Mac mini M1 / 8 GB reference-hardware evidence is absent. Existing M3 Max /
   48 GiB developer results and SwiftShader screenshots do not substitute for it.
   Windows, Linux, other browsers and mobile platforms remain unverified.

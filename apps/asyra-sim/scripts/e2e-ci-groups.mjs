@@ -115,6 +115,7 @@ export const CI_E2E_GROUPS = [
     name: 'pattern-studio',
     files: [
       'e2e/__tests__/pattern-studio.spec.ts',
+      'e2e/__tests__/process-editor.spec.ts',
       'e2e/__tests__/pattern-calibration.spec.ts'
     ]
   },

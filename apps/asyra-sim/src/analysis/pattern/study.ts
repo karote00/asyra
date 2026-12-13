@@ -1,3 +1,6 @@
+import { isProgram } from '../program/sequence'
+import { isPlainRecord } from '../../domain/records'
+import type { ProcessProgram } from '../../extensions/process'
 import { hasExactOwnKeys } from '../../domain/records'
 import { inRange, opticalDefaults } from '../lithography/model'
 import {
@@ -18,6 +21,7 @@ import {
 import { validIllumination, type Illumination } from './image'
 
 export interface PatternStudy {
+  program?: ProcessProgram
   method: 'contact-pattern-v1'
   columns: Resolution
   apertures: Aperture[]
@@ -104,7 +108,12 @@ function validSources(values: unknown): values is Illumination[] {
 
 export function validStudy(value: unknown): value is PatternStudy {
   if (
-    !hasExactOwnKeys(value, Object.keys(defaultStudy)) ||
+    !isPlainRecord(value) ||
+    !hasExactOwnKeys(value, [
+      ...Object.keys(defaultStudy),
+      ...(Object.hasOwn(value, 'program') ? ['program'] : [])
+    ]) ||
+    (Object.hasOwn(value, 'program') && !isProgram(value.program)) ||
     value.method !== defaultStudy.method ||
     (value.columns !== 64 && value.columns !== 128 && value.columns !== 256)
   ) {

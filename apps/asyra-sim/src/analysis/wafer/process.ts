@@ -7,9 +7,9 @@ import {
   resolveMeasurementMap,
   siteRate,
   validMapInput,
-  type MeasurementMap,
-  type RateField
+  type MeasurementMap
 } from './measurement-map'
+import type { RateField } from '../../extensions/process'
 import { hasExactOwnKeys, isPlainRecord } from '../../domain/records'
 
 /** Local mask coordinates are micrometres. Site centers are millimetres. Film and travel are nanometres. */

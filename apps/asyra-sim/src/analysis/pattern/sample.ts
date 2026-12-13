@@ -1,3 +1,5 @@
+import type { Phase } from '../../extensions/process'
+import type { Progress } from '../program/sequence'
 import { thicknessAt, remainingResist } from './resist'
 import { oxideRemaining } from '../wafer/process'
 import { conversion } from './image'
@@ -12,14 +14,33 @@ export const stages = [
   'Strip'
 ] as const
 
-export type Stage = (typeof stages)[number]
+export type Stage = Phase
+
+function defaultFraction(
+  stage: Stage,
+  phase: (typeof stages)[number],
+  fraction: number
+) {
+  const index = stages.findIndex((s) => s === stage)
+
+  if (index < 0) {
+    throw Error('This step requires a compiled timeline.')
+  }
+
+  if (stage === phase) {
+    return fraction
+  }
+
+  return index > stages.indexOf(phase) ? 1 : 0
+}
 
 // Pose, die and playback time select a view of the same retained solution.
 export function sampleStage(
   detail: Inspection,
   stage: Stage,
   fraction: number,
-  siteIndex: number
+  siteIndex: number,
+  progress?: Progress
 ) {
   const { recipe, sites, source, history, distance, intensity } = detail
   const site = sites[siteIndex]
@@ -28,19 +49,21 @@ export function sampleStage(
     throw Error('Invalid process sample')
   }
 
-  const exposure = recipe.exposure * (stage === 'Expose' ? fraction : 1)
+  const exposure =
+    recipe.exposure *
+    (progress?.exposure ?? (stage === 'Expose' ? fraction : 1))
   const development =
-    stage === 'Expose'
-      ? 0
-      : recipe.development * (stage === 'Develop' ? fraction : 1)
+    recipe.development *
+    (progress?.development ?? defaultFraction(stage, 'Develop', fraction))
   const etch =
-    stage === 'Expose' || stage === 'Develop'
-      ? 0
-      : recipe.etch * (stage === 'Wet etch' ? fraction : 1)
+    recipe.etch *
+    (progress?.etch ?? defaultFraction(stage, 'Wet etch', fraction))
+  const coat = progress?.coat ?? 1
   const travel = (site.travelNm * etch) / 60
   const oxide = source.substrate.oxideNm
   const developed = detail.developed
-  const stripDepthUm = stage === 'Strip' ? developed.maximum * fraction : 0
+  const stripDepthUm =
+    developed.maximum * (progress?.strip ?? (stage === 'Strip' ? fraction : 0))
 
   const oxideNm = (i: number) => oxideRemaining(oxide, travel, distance[i])
 
@@ -56,10 +79,10 @@ export function sampleStage(
 
   function thickness(i: number, rise: number) {
     if (development !== recipe.development) {
-      return thicknessAt(history, i, development)
+      return coat * thicknessAt(history, i, development)
     }
 
-    const height = developed.heights[i]
+    const height = coat * developed.heights[i]
 
     if (stripDepthUm === 0) {
       return height

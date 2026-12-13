@@ -1,6 +1,8 @@
+import { CheckSummary, MethodConditions } from './method-evidence'
 import { useMemo, useState } from 'react'
 import { rank, verdict, type StudyRun } from '../../analysis/pattern/search'
-import { sensitivity } from '../../analysis/pattern/sensitivity'
+import { baseProgram, objectives } from '../../analysis/program/catalog'
+import { differences, sensitivity } from '../../analysis/pattern/sensitivity'
 import { trialAt, trialCount } from '../../analysis/pattern/study'
 import { formatMeasurement as fmt } from '../../presentation/format-measurement'
 import { formatSeconds } from '../../presentation/format-seconds'
@@ -10,11 +12,21 @@ function metrics(run: StudyRun, index: number) {
   const trial = run.trials[index],
     s = trialAt(run.source, index)
   const neighbors = sensitivity(run, index)
+  const clock = run.evidence?.clock
 
   return [
-    ['Exposure', formatSeconds(s.exposure) + ' s'],
-    ['Develop', formatSeconds(s.development) + ' s'],
-    ['Etch', formatSeconds(s.etch) + ' s'],
+    ['Exposure', formatSeconds(s.exposure * (clock?.exposure ?? 1)) + ' s'],
+    [
+      'Develop',
+      formatSeconds(s.development * (clock?.development ?? 1)) + ' s'
+    ],
+    ['Etch', formatSeconds(s.etch * (clock?.etch ?? 1)) + ' s'],
+    [
+      'Active time',
+      formatSeconds(
+        trial.activeSeconds ?? s.exposure + s.development + s.etch
+      ) + ' s'
+    ],
     ['Phase', fmt(s.source.phase) + '°'],
     [
       'Min width',
@@ -82,6 +94,28 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
   return (
     <>
       <p role="status">{summary}</p>
+      <p>
+        Goal - {objectives[(source.program ?? baseProgram).objective]}
+        {source.program?.objective === 'balanced' &&
+          ' - ' + fmt(source.program.timeCostNmPerMinute) + ' nm per minute'}
+      </p>
+      <details>
+        <summary>Methods and validation</summary>
+        <p className="break-words">
+          {Object.values((source.program ?? baseProgram).methods).join(', ')}
+        </p>
+        <p>
+          {t.detail.timeline.steps
+            .map((s) => s.title + ' ' + s.percent + '%')
+            .join(' → ')}
+        </p>
+        <p>
+          Width bounds include the wafer and ±{fmt(source.variationPercent)}%
+          rate variation. They are not confidence levels.
+        </p>
+        {run.evidence && <MethodConditions evidence={run.evidence} />}
+        <CheckSummary checks={run.evidence?.checks ?? t.detail.checks} />
+      </details>
       <p className="ps-rate-source wrap-anywhere">
         Rate source - {source.substrate.rateSource}
       </p>
@@ -159,10 +193,49 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
             Width goal {fmt(source.widthUm, 3)} ± {fmt(source.toleranceUm, 4)}{' '}
             µm. Nearby settings vary one timing or light pair at a time.
           </p>
+          {run.outcome === 'complete' && (
+            <details>
+              <summary>Sampled sensitivity</summary>
+              <p>
+                Change from this candidate at the slowest rate for width and the
+                fastest rate for lateral removal.
+              </p>
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th>Setting</th>
+                    <th>Δ width (µm)</th>
+                    <th>Δ lateral (nm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {differences(run, t.index).map((d) => (
+                    <tr key={d.index}>
+                      <td>
+                        <button
+                          onClick={() =>
+                            t.choose({ id: run.id, index: d.index })
+                          }
+                        >
+                          {d.setting}
+                        </button>
+                        <p>{d.reason}</p>
+                      </td>
+                      <td>
+                        {d.widthUm === null ? 'Off field' : fmt(d.widthUm, 3)}
+                      </td>
+                      <td>{fmt(d.lateralNm)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
           <button
             onClick={() => {
               t.edit({
                 ...source,
+                program: source.program ?? baseProgram,
                 sources: [recipe.source],
                 exposureSeconds: [recipe.exposure],
                 developmentSeconds: [recipe.development],

@@ -96,12 +96,14 @@ function Results({
 }
 
 interface StudyProps {
+  adapter?: { format: string; accept: string; toCsv(contents: string): string }
   recipe: WaferSubstrate
   apply: (reference: string, input: MeasurementMap) => Promise<void>
   disabled: boolean
 }
 
-function StudyEditor({ recipe, apply, disabled }: StudyProps) {
+function StudyEditor({ recipe, apply, disabled, adapter }: StudyProps) {
+  const format = adapter?.format ?? 'CSV'
   const [draft, setDraft] = useState<StudyInput | null>(null)
   const [analysis, setAnalysis] = useState<{
     diameter: number
@@ -148,10 +150,11 @@ function StudyEditor({ recipe, apply, disabled }: StudyProps) {
 
     try {
       if (file.size > measurementByteLimit) {
-        throw new Error('Use a measurement CSV of at most 1 MiB.')
+        throw new Error('Use a measurement ' + format + ' of at most 1 MiB.')
       }
 
-      const csv = await file.text()
+      const contents = await file.text()
+      const csv = adapter ? adapter.toCsv(contents) : contents
 
       if (ticket === generation.current) {
         setDraft((current) => ({ ...(current ?? next), csv }))
@@ -210,14 +213,14 @@ function StudyEditor({ recipe, apply, disabled }: StudyProps) {
       >
         <div className="flex flex-wrap items-end gap-2">
           <button onClick={() => fileInput.current?.click()}>
-            Import measurement CSV
+            Import measurement {format}
           </button>
           <input
             ref={fileInput}
-            aria-label="Measurement CSV file"
+            aria-label={'Measurement ' + format + ' file'}
             hidden
             type="file"
-            accept=".csv,text/csv"
+            accept={adapter?.accept ?? '.csv,text/csv'}
             onChange={(e) => {
               const file = e.currentTarget.files?.[0]
 

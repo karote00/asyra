@@ -9,7 +9,7 @@ running this script does not count as either independent pilot user.
 Use an extracted, unmodified candidate, existing Node 24.x and Chrome. Keep a
 copy of the archive and original portable projects. In Terminal at the extracted
 folder run `node --version`, `node verify-files.mjs`, then `node server.mjs`.
-Open `http://127.0.0.1:3020`. Leave Terminal running. Record OS, hardware/RAM,
+Open `http://127.0.0.1:3020/?example=robot`. Leave Terminal running. Record OS, hardware/RAM,
 Chrome and Node versions. Disable external connectivity after obtaining the
 folder; loopback must remain available. No account or package install is needed.
 
@@ -113,6 +113,25 @@ partner equipment data. It does not count as the second user's independent case.
 
 The permanent `pilot-recovery.spec.ts` runs this same supplied-file workflow.
 It is developer regression evidence, not a substitute for FIRST_RELEASE G7.
+
+## Optional patterned process exercise
+
+Use a build containing **Process design**. Open `?example=pattern` in a new
+project with no factory data. Keep this exercise separate from the required
+workcell review.
+
+1. In **Flow**, split the first wet etch into two 50% passes. Place a rinse
+   and a measurement between them. Add a rinse after the second pass before
+   stripping. Apply once. Check that a single undo and redo restores the flow.
+2. Review **Measure** with the initial 350.00 s recipe at the central die.
+   Confirm that the first 175.00 s removed 291.67 nm of oxide at the open
+   probe. A rinse or measurement must leave that depth unchanged.
+3. Under **Equipment and methods**, select the synthetic rate ceiling. Run
+   **Search** for shortest active time. Explain the constraints before
+   interpreting a ranking. Compare two candidates and reopen the saved study.
+4. Describe which values were predicted and which were observed. Record the
+   exact version of the local method and any missing evidence. Never treat
+   synthetic inputs as factory validation.
 
 ## Understanding and completion
 

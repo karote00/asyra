@@ -120,6 +120,13 @@ test('draws a mask, changes equipment, searches and reopens retained comparisons
     .getByLabel('Candidate comparison')
     .locator('tbody tr td:nth-child(2)')
   const metrics = await readings.allTextContents()
+  const names = await page
+    .getByLabel('Candidate comparison')
+    .locator('tbody tr td:first-child')
+    .allTextContents()
+
+  expect(names).toContain('Nearby pass')
+  expect(metrics[names.indexOf('Active time')]).toBe('358.00 s')
 
   await page.screenshot({ path: info.outputPath('comparison.png') })
   await expect(page.getByTestId('persistence-status')).toContainText(
@@ -203,11 +210,9 @@ test('draws a mask, changes equipment, searches and reopens retained comparisons
   await page.clock.resume()
   await button(page, 'Search').click()
   await button(page, 'Search 1 recipe').click()
-  await expect(readings).toHaveText([
-    ...metrics.slice(0, 8),
-    'Untested',
-    metrics[9]
-  ])
+  await expect(readings).toHaveText(
+    metrics.map((value, i) => (names[i] === 'Nearby pass' ? 'Untested' : value))
+  )
   expect(errors).toEqual([])
 })
 

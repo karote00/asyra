@@ -2645,3 +2645,29 @@ and port 7094 had no remaining listener. The report is
 The unchanged resource/default-budget/runner negative tests passed 21/21;
 naming, typecheck, lint and diff checks passed. The earlier complete app suite
 and build remain valid because this calibration changed no production code.
+
+## Local resource review - 2026-12-13
+
+Rechecked the three large-workcell browser cases on the development machine
+after the patterned-workspace merge at `3bc51da2a`. Each used a 120 s deadline,
+100,000 intervals, the original-part method 1.0.3 and 298 input pairs.
+Host details were Apple M3 Max arm64, 16 logical CPUs, 48 GiB RAM, Darwin
+25.6.0 and Chrome 158.0.8127.108.
+
+| Candidate | Time (ms) | Evaluations | Leaves | Peak page JS heap (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 17,471.40 | 59,332 | 59,317 | 107,500,010 |
+| 2 | 21,049.00 | 59,334 | 59,318 | 105,837,464 |
+| 3 | 39,172.40 | 59,368 | 59,335 | 125,393,989 |
+
+Each completed all pairs with no unresolved intervals, errors or live Workers
+after disposal. Each verdict was `does-not-meet`. The runs found clearance
+issues. The third exceeded 30 s. Page heap excludes other browser processes,
+Worker, native and GPU memory. Retain the local reports under the main
+checkout's `tmp/sim-process-studio/capacity-{1,2,3}.json`.
+
+The M1 with 8 GB run, independent numerical review, two unaided pilots,
+updated isolated distribution and maintenance approval remain open.
+Preserve the exact source, archive checksum, environment, actual assistance,
+observations and dissent in each review. Only the accountable reviewer can
+sign their record. No pilot outreach, deployment or public release is implied.

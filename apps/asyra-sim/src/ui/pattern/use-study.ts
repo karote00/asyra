@@ -23,8 +23,8 @@ import type { SimRuntime } from '../../init/bootstrap'
 import { useHistoryShortcuts } from '../shared/history-shortcuts'
 
 export type View = 'Process' | 'Mask' | 'Section' | 'Wafer'
-export type Panel = 'Recipe' | 'Search' | 'Results'
-export type Studio = ReturnType<typeof useStudy>
+export type Panel = 'Flow' | 'Recipe' | 'Search' | 'Results'
+export type Studio = ReturnType<typeof useStudy> & { detail: Inspection }
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'The study could not run.'
@@ -32,13 +32,19 @@ function message(error: unknown) {
 
 function useInspection(source: PatternStudy, index: number) {
   const previous = useRef<Inspection | undefined>(undefined)
-  const result = useMemo(
-    () => inspectTrial(source, index, previous.current),
-    [source, index]
-  )
+  const result = useMemo(() => {
+    try {
+      return {
+        detail: inspectTrial(source, index, previous.current),
+        issue: ''
+      }
+    } catch (error) {
+      return { detail: undefined, issue: message(error) }
+    }
+  }, [source, index])
 
   useEffect(() => {
-    previous.current = result
+    previous.current = result.detail
   }, [result])
 
   return result
@@ -65,8 +71,12 @@ export function useStudy(
     choice.index < trialCount(current) && (!choice.id || active)
       ? choice.index
       : 0
-  const detail = useInspection(current, index)
+  const { detail, issue } = useInspection(current, index)
   const site = useMemo(() => {
+    if (!detail) {
+      return 0
+    }
+
     const pos = detail.sites.findIndex((s) => [s.x, s.y].join() === siteId)
 
     return pos < 0
@@ -78,6 +88,10 @@ export function useStudy(
   }, [detail, siteId])
 
   const select = (i: number) => {
+    if (!detail) {
+      return
+    }
+
     const s = detail.sites[i]
 
     selectSite([s.x, s.y].join())
@@ -220,6 +234,7 @@ export function useStudy(
     warn,
     warning,
     detail,
+    issue,
     active,
     index,
     choose,

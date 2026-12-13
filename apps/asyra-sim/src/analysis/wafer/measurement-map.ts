@@ -1,16 +1,10 @@
+import type { RateField } from '../../extensions/process'
 import { parseCsv } from '../../domain/csv'
 import { hasExactOwnKeys } from '../../domain/records'
 
 export interface MeasurementMap {
   csv: string
   holdoutWafer: string
-}
-
-export interface RateField {
-  centerRate: number
-  edgeRate: number
-  xSlope: number
-  ySlope: number
 }
 
 export const measurementHeader =
@@ -285,6 +279,11 @@ function evaluateMap(input: MeasurementMap, diameter: number) {
     radialThickness: radialField
       ? residualStats(checks.map((p) => (p.radialNm as number) - p.afterNm))
       : null,
+    training: fit.map((s) => ({
+      xMm: s.x,
+      yMm: s.y,
+      rateNmMin: (60 * (s.beforeNm - s.afterNm)) / s.seconds
+    })),
     fitCount: fit.length,
     checks,
     thickness: residualStats(checks.map((p) => p.residualNm)),
