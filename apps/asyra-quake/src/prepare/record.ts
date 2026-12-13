@@ -1,8 +1,9 @@
 import { newChecks } from './checks'
+import { newDossier, validDossier } from './dossier'
 import { emptyMeeting } from './agreement'
 
 export function blank() {
-  return { meeting: emptyMeeting(), checks: newChecks() }
+  return { meeting: emptyMeeting(), dossier: newDossier(), checks: newChecks() }
 }
 
 export type Book = ReturnType<typeof blank>
@@ -54,6 +55,11 @@ export function decode(raw: string): Book {
   }
 
   const data = parsed as Book
+
+  if (!validDossier(data.dossier)) {
+    throw Error('Invalid report reference')
+  }
+
   const m = data.meeting
 
   if (

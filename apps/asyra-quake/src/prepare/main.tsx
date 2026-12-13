@@ -17,6 +17,7 @@ import { Household } from './household'
 import { Park } from './park'
 import { Neighborhood } from './neighborhood'
 import { Home, Reminders } from './home'
+import { Building } from './building'
 import { Card } from './card'
 import './paper.css'
 
@@ -139,6 +140,14 @@ function Today() {
 
 const tasks = [
   [
+    'building',
+    s('Find assessment records', '找出評估紀錄'),
+    s(
+      'Start with a request to the committee.',
+      '向管委會詢問，整理想請教的問題。'
+    )
+  ],
+  [
     'home',
     s('Check a room', '檢視居家環境'),
     s(
@@ -173,6 +182,7 @@ const pages = [
   ['household', s('Meet', '集合演練'), Household],
   ['neighborhood', s('Nearby', '生活圈'), Neighborhood],
   ['home', s('Home', '我的家'), Home],
+  ['building', s('Building', '建物履歷'), Building],
   ['card', s('Family card', '家庭卡'), Card]
 ] as const
 
