@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "conversation-verification",
   "flowId": "conversation",
-  "revision": 786,
+  "revision": 791,
   "definition": {
     "title": "Spec-derived AI conversation verification",
     "purpose": "Reconcile independently reviewed handoffs against actual execution; passing selected cases never establish complete feature coverage.",
@@ -183,21 +183,30 @@
             }
           },
           {
-            "id": "http-real-contract-state",
-            "title": "carries actual HTTP contracts input correction and canonical settlement through later App turns",
+            "id": "responses-success",
+            "title": "uses provider declarations for correction canonical mutation and named reuse across Responses turns - success",
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"carries actual HTTP contracts input correction and canonical settlement through later App turns\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"uses provider declarations for correction canonical mutation and named reuse across Responses turns - success\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
-            "id": "http-disabled-capability",
-            "title": "rejects an unadvertised mutation through the real HTTP provider and preserves public failure history",
+            "id": "responses-restricted",
+            "title": "rejects an unavailable mutation through Responses and continues the same App conversation",
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"rejects an unadvertised mutation through the real HTTP provider and preserves public failure history\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"rejects an unavailable mutation through Responses and continues the same App conversation\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "responses-partial",
+            "title": "uses provider declarations for correction canonical mutation and named reuse across Responses turns - partial",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"uses provider declarations for correction canonical mutation and named reuse across Responses turns - partial\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -2186,32 +2195,6 @@
         "at": "2026-11-21T09:41:19.872Z"
       },
       {
-        "nodeId": "instructions",
-        "criterionId": "http-real-contract-state",
-        "kind": "automated",
-        "status": "passed",
-        "binding": "37b7e79d7c1b3ae4419edbff65e3e8c40742d82328e02733ed4d320203489c3e",
-        "actor": "vitest",
-        "executionId": "4cff8a07-1225-4e6d-9109-83258e77ae0d",
-        "caseId": "217866053a50c640bcb8b808e703f275703d1b19ccacfe49182f6ed3096726bd",
-        "summary": "Test passed",
-        "details": [],
-        "at": "2026-11-21T09:41:19.877Z"
-      },
-      {
-        "nodeId": "instructions",
-        "criterionId": "http-disabled-capability",
-        "kind": "automated",
-        "status": "passed",
-        "binding": "37b7e79d7c1b3ae4419edbff65e3e8c40742d82328e02733ed4d320203489c3e",
-        "actor": "vitest",
-        "executionId": "4cff8a07-1225-4e6d-9109-83258e77ae0d",
-        "caseId": "c4e73213488b6bf8709ebb66b07d2147ed5eb4a4d9c9c0a29fefff6e4b194223",
-        "summary": "Test passed",
-        "details": [],
-        "at": "2026-11-21T09:41:19.882Z"
-      },
-      {
         "nodeId": "discovery",
         "criterionId": "case-1",
         "kind": "automated",
@@ -3923,6 +3906,45 @@
         "summary": "Test passed",
         "details": [],
         "at": "2026-11-21T10:09:00.478Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-success",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "22a3b69e-5c0e-4117-b141-6703b54b774a",
+        "caseId": "6ef8ede26457acb913e1eee3ad6df25069e7724f85ce0284ca3bb61cc73bdffc",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:41:42.900Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-restricted",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "9150540a-e5e6-4776-a237-a8061e29fe73",
+        "caseId": "5af307f3f50e621ac95083545ae36b04a882beb0a4646aecc1fe6ba138d48742",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:41:48.461Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-partial",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "f1968bf2-7c44-490c-a607-f3d3e95464af",
+        "caseId": "522536da4ae4e5ee993b9c2612dc0684c7363ae6e5b89808d646e893191721ed",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:42:00.180Z"
       }
     ],
     "notes": [],

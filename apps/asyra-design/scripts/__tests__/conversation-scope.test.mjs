@@ -616,3 +616,33 @@ test('selects the public built-export inventory journey as a Runtime Vitest case
     )
   )
 })
+
+test('conversation proof selects the three current Responses handoffs for correction and restricted actions', () => {
+  const project = resolveProject(
+    resolve(root, 'conversation-flow-inspector.config.json'),
+    root
+  )
+  const selected = capture(project)
+    .cases.filter(
+      (item) =>
+        item.nodeId === 'instructions' &&
+        item.selector.file.endsWith(
+          '/conversation-production-handoff.integration.test.ts'
+        )
+    )
+    .map((item) => item.selector.title)
+
+  for (const title of [
+    'uses provider declarations for correction canonical mutation and named reuse across Responses turns - success',
+    'uses provider declarations for correction canonical mutation and named reuse across Responses turns - partial',
+    'rejects an unavailable mutation through Responses and continues the same App conversation'
+  ]) {
+    assert.equal(selected.filter((item) => item === title).length, 1, title)
+  }
+
+  assert.ok(
+    !selected.some((title) =>
+      /actual HTTP contracts|real HTTP provider/.test(title)
+    )
+  )
+})

@@ -49,6 +49,7 @@ function makeScope({
     'render-contracts'
   ],
   createAppPackages = [],
+  changedPaths = [],
   productionApps = [],
   unknownPaths = []
 } = {}) {
@@ -69,7 +70,8 @@ function makeScope({
       )
         ? 'full'
         : 'incremental',
-    changedPaths: [],
+    cadence: 'change',
+    changedPaths,
     unknownRelations: unknownPaths,
     checks: {
       productionArtifacts: { apps: productionApps, inputs: [] },
@@ -380,6 +382,7 @@ function assess(
     currentIdentity,
     {
       validate: 'success',
+      currentFlows: 'success',
       e2e: selectedSuites.length ? 'success' : 'skipped',
       designSelected: selectedScope.relationshipMap.designE2ERequired
         ? 'true'
@@ -579,6 +582,7 @@ test('formal path owners reach their selected gates through the final aggregate'
         ]
       ),
       ['validate', 'success'],
+      ['currentFlows', 'success'],
       ['e2e', selectedE2E.length ? 'success' : 'skipped'],
       ['designSelected', designSelected ? 'true' : 'false'],
       ['executionPlan', plan],
@@ -750,6 +754,46 @@ test('formal path owners reach their selected gates through the final aggregate'
   }
 })
 
+test('current Flow evidence is required independently of the Inspector tool tests', () => {
+  for (const currentFlows of ['skipped', undefined, 'failure', 'deferred']) {
+    const result = assess(envelopes(), { currentFlows })
+
+    assert.equal(
+      result.status,
+      currentFlows === 'failure' ? 'failed' : 'unverified'
+    )
+    assert.ok(result.blockers.some((b) => b.includes('current-flows')))
+  }
+})
+
+test('only the initial owner handoff can defer evidence independently of required producers', () => {
+  const changedPaths = [
+    'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md',
+    'tools/flow-inspector/control-plane/current-flows.cjs'
+  ]
+  const workspaceMatrix = [
+    workspaceEntry('@asyra/flow-inspector', 'tools/flow-inspector')
+  ]
+  const scope = makeScope({ changedPaths, workspaceMatrix, e2eSuites: [] })
+  const jobs = { currentFlows: 'deferred' }
+  const result = assess([], jobs, scope)
+
+  assert.equal(result.status, 'passed', JSON.stringify(result.blockers))
+  assert.equal(result.producerResults.currentFlows, 'deferred')
+  assert.equal(result.acceptedBaselineChanged, false)
+  assert.equal(
+    assess([], { ...jobs, flowInspectorValidation: 'failure' }, scope).status,
+    'failed'
+  )
+  const mixed = makeScope({
+    changedPaths: [...changedPaths, 'packages/cart/src/index.ts'],
+    workspaceMatrix,
+    e2eSuites: []
+  })
+
+  assert.equal(assess([], jobs, mixed).status, 'unverified')
+})
+
 test('dynamic workspace matrix requires exact run-bound build and test evidence', () => {
   const workspace = workspaceEntry(
     '@fixture/unnamed-consumer',
@@ -773,6 +817,7 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
 
   const jobs = {
     validate: 'success',
+    currentFlows: 'success',
     e2e: 'skipped',
     designSelected: 'false',
     executionPlan: scope.executionPlan,
@@ -1717,6 +1762,7 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
       FLOW_SCOPE_EVIDENCE_FILE: scopeEvidenceFile,
       FLOW_SELECTED_CHECK_RESULTS_FILE: selectedCheckResultsFile,
       FLOW_WORKSPACE_VALIDATION_RESULT: 'success',
+      FLOW_CURRENT_FLOWS_RESULT: 'success',
       FLOW_WORKSPACE_RESULTS_DIR: workspaceResultsDirectory,
       FLOW_PRODUCTION_ARTIFACT_RESULT: 'success',
       FLOW_SECURITY_AUDIT_RESULT: 'skipped',
@@ -1753,6 +1799,14 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
     const retained = JSON.parse(fs.readFileSync(resultFile, 'utf8'))
 
     assert.equal(retained.status, 'passed')
+    assert.equal(retained.producerResults.currentFlows, 'success')
+    const stale = spawnSync(process.execPath, [cli, 'aggregate'], {
+      env: { ...completeRun, FLOW_CURRENT_FLOWS_RESULT: 'failure' },
+      encoding: 'utf8'
+    })
+
+    assert.equal(stale.status, 1)
+    assert.equal(JSON.parse(stale.stdout).status, 'failed')
     for (const producer of ['design', 'collaboration']) {
       assert.equal(
         retained.observations.producers[producer].currentCases[0].runnerDetails,

@@ -707,6 +707,13 @@ function classifyChanges(
       continue
     }
 
+    if (
+      relationshipPolicy.registeredScriptTests.includes(changedPath) &&
+      changedPath.startsWith('docs/ai/')
+    ) {
+      continue
+    }
+
     if (relationshipPolicy.sharedInputPaths.includes(changedPath)) {
       selectEveryWorkspace = true
       continue

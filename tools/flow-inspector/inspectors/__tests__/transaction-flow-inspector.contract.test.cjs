@@ -57,10 +57,7 @@ test('feature interruption commits current state while failures roll back', () =
   assert.match(contract, /one active session runtime/i)
   assert.match(contract, /cancels the previously active session/i)
   assert.match(contract, /explicit sharedDelivery immediate/i)
-  assert.match(
-    contract,
-    /batchPublications false before its first mutation/i
-  )
+  assert.match(contract, /batchPublications false before its first mutation/i)
   assert.match(contract, /same transaction outcome and one undo commit/i)
   assert.match(contract, /Undo\/Redo shortcut.*current AI Message Bar/i)
   assert.match(contract, /default progressive mode/i)
@@ -73,8 +70,8 @@ test('feature interruption commits current state while failures roll back', () =
     'apps/asyra-design/src/features/**',
     'apps/asyra-design/src/common-apis/history.ts',
     'apps/asyra-design/src/common-apis/__tests__/history.test.ts',
-    'apps/asyra-design/src/app/ai-history-message-bar.tsx',
-    'apps/asyra-design/src/app/__tests__/ai-history-message-bar.test.tsx',
+    'apps/asyra-design/src/app/ai-conversation-panel.tsx',
+    'apps/asyra-design/src/app/__tests__/ai-conversation-panel.test.tsx',
     'apps/asyra-design/src/properties/fills/use-fill-interactions.ts',
     'apps/asyra-design/src/properties/fills/use-gradient-interactions.ts',
     'apps/asyra-design/src/properties/strokes/use-stroke-interactions.ts',

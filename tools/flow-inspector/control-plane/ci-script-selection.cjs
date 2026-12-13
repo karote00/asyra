@@ -15,9 +15,12 @@ function validRepositoryScriptSelection(selection, registeredTests) {
       selection.tests.every(
         (file) =>
           typeof file === 'string' &&
-          /^(?:scripts|apps|tools|\.github)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.test\.(?:mjs|cjs)$/.test(
+          (/^(?:scripts|apps|tools|\.github)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.test\.(?:mjs|cjs)$/.test(
             file
-          ) &&
+          ) ||
+            /^docs\/ai\/(?:[a-zA-Z0-9_-]+\/)+plans\/__tests__\/[a-zA-Z0-9_-]+\.contract\.test\.cjs$/.test(
+              file
+            )) &&
           (!registeredTests || registeredTests.has(file))
       )
     )

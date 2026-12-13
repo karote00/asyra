@@ -18,9 +18,8 @@ contracts; execution and review state must not be added to the static schema.
 
 The static Flow Inspector viewer presents feature and system contracts
 independently of the product runtime. It renders target-owned semantic data without
-owning or modifying that data. Stroke Engine is the first target; neither the
-schema nor the renderer may contain Stroke-specific fields, rules, paths, or
-execution state.
+owning or modifying that data. The shared schema and renderer stay independent
+of target-specific fields, rules, paths and execution state.
 
 Flow Inspector helps a reader answer:
 
@@ -202,19 +201,8 @@ schema version 2 targets, but its catalog must not duplicate target semantics
 or add execution fields to schema version 2. Dynamic service surfaces remain
 separate owners and do not make the static viewer depend on product internals.
 
-## First Target
+## Target lifecycle
 
-Stroke Engine uses:
-
-- semantic authority:
-  `docs/ai/apps/asyra-design/specs/stroke-engine/SPEC.md`;
-- target data:
-  `tools/flow-inspector/inspectors/stroke-flow-inspector.data.cjs`;
-- viewer entry:
-  `tools/flow-inspector/workspace/workspace.html#inspector=stroke-engine`.
-- target-specific semantic handoff gate:
-  `tools/flow-inspector/inspectors/__tests__/stroke-flow-inspector.contract.test.cjs`.
-
-The Stroke data file exercises the generic schema with its end-to-end feature
-flow. Future features provide target data and catalog membership while reusing
-the same schema and React presentation.
+Each active target supplies its current architecture, catalog entry and formal
+handoff tests. Retire the entry and its dedicated checks when the implementation
+is removed. A future implementation requires a newly reviewed contract.

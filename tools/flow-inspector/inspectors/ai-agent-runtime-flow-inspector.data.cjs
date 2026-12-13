@@ -72,8 +72,8 @@
         'packages/ai-agent-runtime/src/runtime.ts',
         'packages/ai-agent-runtime/src/__tests__/composition.test.ts',
         'apps/asyra-design/package.json',
-        'apps/asyra-design/src/ai/composition.ts',
-        'apps/asyra-design/src/ai/__tests__/composition.test.ts',
+        'apps/asyra-design/src/ai/startup.ts',
+        'apps/asyra-design/src/ai/__tests__/startup.test.ts',
         'apps/asyra-design/src/init/init-app.ts',
         'apps/asyra-design/src/init/__tests__/init-app.test.ts',
         'scripts/__tests__/workspace-automation.test.mjs',
@@ -136,8 +136,8 @@
         'packages/feature-system/src/core/feature.ts',
         'packages/feature-system/src/index.ts',
         'packages/feature-system/__tests__/feature-task.test.ts',
-        'apps/asyra-design/src/ai/composition.ts',
-        'apps/asyra-design/src/ai/__tests__/composition.test.ts',
+        'apps/asyra-design/src/ai/startup.ts',
+        'apps/asyra-design/src/ai/__tests__/startup.test.ts',
         'apps/asyra-design/src/constants/feature-names.ts',
         'apps/asyra-design/src/features/ai-agent/index.ts',
         'apps/asyra-design/src/features/ai-agent/__tests__/index.test.ts',
@@ -356,9 +356,9 @@
       cacheDimensions: [],
       implementationBoundary: [
         'packages/ai-agent-runtime/src/runtime.ts',
-        'packages/ai-agent-runtime/src/plan.ts',
+        'packages/ai-agent-runtime/src/action-batch.ts',
         'packages/ai-agent-runtime/src/redaction.ts',
-        'packages/ai-agent-runtime/src/__tests__/planning.test.ts',
+        'packages/ai-agent-runtime/src/__tests__/action-batch-resolution.test.ts',
         'packages/ai-agent-runtime/src/__tests__/redaction.test.ts',
         'packages/ai-agent-runtime/src/index.ts'
       ],
@@ -407,10 +407,10 @@
       ],
       cacheDimensions: [],
       implementationBoundary: [
-        'packages/ai-agent-runtime/src/plan.ts',
+        'packages/ai-agent-runtime/src/action-batch.ts',
         'packages/ai-agent-runtime/src/action-registry.ts',
         'packages/ai-agent-runtime/src/types.ts',
-        'packages/ai-agent-runtime/src/__tests__/validation.test.ts',
+        'packages/ai-agent-runtime/src/__tests__/resolved-action-batch.test.ts',
         'packages/ai-agent-runtime/src/index.ts'
       ],
       specRefs: [
@@ -940,7 +940,7 @@
       implementationBoundary: [
         'packages/ai-agent-runtime/src/runtime.ts',
         'apps/asyra-design/src/features/ai-agent/index.ts',
-        'apps/asyra-design/src/ai/composition.ts'
+        'apps/asyra-design/src/ai/startup.ts'
       ],
       specRefs: [
         '#public-output-contracts',

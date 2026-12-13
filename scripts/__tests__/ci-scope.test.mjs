@@ -1255,6 +1255,54 @@ test('a selected workspace without build or test scripts remains an explicit blo
   ])
 })
 
+test('registered plan contracts run as tests and unknown executable documents stay blocked', () => {
+  const file =
+    'docs/ai/framework/plans/__tests__/ai-agent-runtime-readiness.contract.test.cjs'
+  const scope = classifyChanges([file], manifests)
+  const selection = scope.executionPlan.checks.repositoryScripts
+
+  assert.deepEqual(scope.unknownPaths, [])
+  assert.deepEqual(names(scope), [])
+  assert.equal(selection.mode, 'files')
+  assert.deepEqual(selection.tests, [file])
+
+  const calls = []
+
+  runRepositoryScripts(selection, (command, args) =>
+    calls.push([command, args])
+  )
+  assert.deepEqual(calls, [[process.execPath, ['--test', file]]])
+  const unknown = file.replace('ai-agent-runtime-readiness', 'unregistered')
+
+  assert.deepEqual(classifyChanges([unknown], manifests).unknownPaths, [
+    unknown
+  ])
+  assert.throws(() =>
+    runRepositoryScripts({ ...selection, tests: [unknown] }, () =>
+      assert.fail('Unexpected execution')
+    )
+  )
+})
+
+test('current Flow collection and CI wiring select their regression suite', () => {
+  const testFile =
+    'tools/flow-inspector/control-plane/__tests__/current-flows.test.cjs'
+
+  for (const input of [
+    'tools/flow-inspector/control-plane/current-flows.cjs',
+    '.github/workflows/main.yml',
+    testFile
+  ]) {
+    const scope = classifyChanges([input], manifests)
+
+    assert.deepEqual(scope.unknownPaths, [])
+    assert.ok(
+      scope.executionPlan.checks.repositoryScripts.tests.includes(testFile),
+      input
+    )
+  }
+})
+
 test('document check execution runs the selected formal files and retains exact execution evidence', () => {
   const { repositoryScripts } = classifyChanges(
     ['docs/ai/framework/PLANS.md'],

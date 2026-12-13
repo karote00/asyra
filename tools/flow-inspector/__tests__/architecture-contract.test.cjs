@@ -12,7 +12,6 @@ const sources = [
   'vector-local-geometry-transform',
   'remote-subtree-restore-snapshot',
   'group-interaction-mvp',
-  'stroke',
   'transaction',
   'canonical-projection-and-collaboration-contract',
   'render-engine-boundary',

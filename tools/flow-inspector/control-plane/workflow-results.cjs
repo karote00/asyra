@@ -4,6 +4,7 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { createHash } = require('node:crypto')
 const { validRepositoryScriptSelection } = require('./ci-script-selection.cjs')
+const { handoffScope } = require('./flow-handoff.cjs')
 const inventory = Object.freeze(
   [
     {
@@ -313,6 +314,7 @@ function aggregate(
     producerResults: Object.fromEntries(
       [
         'validate',
+        'currentFlows',
         'workspaceValidation',
         'flowInspectorValidation',
         'createAppReadiness',
@@ -831,6 +833,18 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     )
   }
 
+  const deferred =
+    jobs.currentFlows === 'deferred' &&
+    admitted &&
+    relationshipMap.flowInspectorValidationRequired &&
+    handoffScope(executionPlan)
+
+  if (jobs.currentFlows !== 'success' && !deferred) {
+    blockers.push(
+      'current-flows: missing or unsuccessful Flow Inspector evidence'
+    )
+  }
+
   const flowInspectorSelected =
     admitted && relationshipMap.flowInspectorValidationRequired
 
@@ -959,6 +973,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
   const failed =
     jobs.validate === 'failure' ||
+    jobs.currentFlows === 'failure' ||
     jobs.e2e === 'failure' ||
     Object.entries(jobs.e2eSuiteResults ?? {}).some(
       ([suite, result]) =>
@@ -1019,7 +1034,13 @@ function runtimeIdentity() {
 
 function summary(result) {
   return [
-    '## Flow CI - ' + result.status,
+    '## CI - ' + result.status,
+    ...(result.producerResults?.currentFlows === 'deferred'
+      ? [
+          '',
+          '**Flow acceptance is incomplete.** The initial owner repair plan records outstanding evidence.'
+        ]
+      : []),
     '',
     'Observational results; no accepted baseline or protected delivery authorization.',
     '',
@@ -1103,6 +1124,7 @@ if (require.main === module) {
 
     const jobs = {
       validate: process.env.FLOW_VALIDATE_RESULT,
+      currentFlows: process.env.FLOW_CURRENT_FLOWS_RESULT,
       e2e: process.env.FLOW_E2E_RESULT,
       designSelected: process.env.FLOW_DESIGN_SELECTED,
       workspaceValidation: process.env.FLOW_WORKSPACE_VALIDATION_RESULT,

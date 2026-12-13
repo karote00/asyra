@@ -2,6 +2,10 @@
 
 ## Active and proposed work
 
+The [Flow Inspector repair plan by owner](plans/flow-inspector-owner-repair-plan.md)
+lists deferred checks for each project. Select the relevant task when that
+project next changes. The current Flow documents own verification results.
+
 Registry publication and fresh registry-install verification remain paused and
 require their own release authorization. No additional Stage 1 or 2 development
 is active.

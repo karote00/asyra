@@ -409,6 +409,39 @@ test('Node observations use the same current criterion and source-bound publicat
   )
 })
 
+test('a selected default Vitest project discovers and publishes one exact case', async (t) => {
+  const { runSelected } = require('../portable-runner.cjs')
+  const project = {
+    ...initialize(directory(t), 'vitest'),
+    root: path.resolve(__dirname, '../../../..')
+  }
+  const file = path.join(project.directory, 'checkout.flow.json')
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const criterion = doc.definition.nodes[0].criteria[0]
+
+  criterion.selector = {
+    producer: 'vitest',
+    identity: JSON.stringify({
+      config: 'tools/flow-inspector/vitest.config.ts',
+      cwd: 'tools/flow-inspector',
+      file: 'tools/flow-inspector/src/__tests__/architecture.test.tsx',
+      project: '',
+      title:
+        'React architecture presentation admits every published architecture in the workspace catalog'
+    })
+  }
+  doc.definition.nodes[0].actions = []
+  fs.writeFileSync(file, JSON.stringify(doc))
+  const result = await runSelected(project, { criterionId: criterion.id })
+  const { current } = openProject(project.directory).snapshot().documents[0]
+
+  assert.equal(result.code, 0, JSON.stringify(current.warnings))
+  assert.deepEqual(
+    current.observations.map((item) => [item.criterionId, item.status]),
+    [[criterion.id, 'passed']]
+  )
+})
+
 test('real selected Node execution publishes only the requested criterion', async (t) => {
   const { runSelected } = require('../portable-runner.cjs')
   const repository = path.resolve(__dirname, '../../../..')
@@ -649,4 +682,50 @@ test('whole-run publication retires a prior pass when an unselected case disappe
     current.documents[0].current.warnings[0].summary,
     /Missing required test case/
   )
+})
+
+test('repository publication and the dashboard share current test and configuration identities', (t) => {
+  const { execFileSync } = require('node:child_process')
+  const root = directory(t)
+  const project = initialize(root, 'vitest')
+  const marker = path.join(
+    root,
+    'tools/flow-inspector/control-plane/current-flows.cjs'
+  )
+
+  fs.mkdirSync(path.dirname(marker), { recursive: true })
+  fs.writeFileSync(marker, '')
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  execFileSync('git', ['add', '.'], { cwd: root })
+  const store = openProject(project.directory)
+  const receipt = capture(project)
+  const selected = receipt.cases[0].selector
+
+  publish(project, receipt, [record(receipt, 'passed')])
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'done')
+  fs.appendFileSync(
+    path.join(root, selected.config),
+    '\n// Revised runner settings\n'
+  )
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'stale')
+  const next = capture(project)
+
+  publish(project, next, [record(next, 'passed')])
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'done')
+  const beforeRename = capture(project)
+  const suite = path.join(root, selected.file)
+
+  fs.writeFileSync(
+    suite,
+    fs
+      .readFileSync(suite, 'utf8')
+      .replace(selected.title, 'a different behavior')
+  )
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'stale')
+  assert.throws(
+    () => publish(project, beforeRename, [record(beforeRename, 'passed')]),
+    /Stale execution receipt/
+  )
+  fs.unlinkSync(suite)
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'blocked')
 })

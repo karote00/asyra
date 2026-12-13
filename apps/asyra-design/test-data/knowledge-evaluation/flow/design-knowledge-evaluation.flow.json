@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "design-knowledge-evaluation",
   "flowId": "design-knowledge-evaluation",
-  "revision": 185,
+  "revision": 186,
   "definition": {
     "title": "Design knowledge behavior evaluation",
     "purpose": "Evaluate canonical Design behavior and evidence-bound offline attribution. Model execution requires explicit authorization; no automatic Knowledge updates.",
@@ -654,7 +654,7 @@
           "id": "transaction-inspector",
           "kind": "framework",
           "label": "Existing Factory transaction authority",
-          "href": "../inspectors/transaction-flow-inspector.html"
+          "href": "../workspace/workspace.html#inspector=transaction-atomicity"
         }
       ],
       "lanes": [
