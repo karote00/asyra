@@ -1,3 +1,4 @@
+import { executeBatchActions } from '@asyra/preset/batch-actions'
 import * as coreEvents from '@asyra/core'
 import { toolSemantics, toolResultObject } from '../tool-contract'
 import type { AiProvider } from '@asyra/ai-agent-runtime'
@@ -42,6 +43,7 @@ describe('Asyra Design Agent runtime input', () => {
       provider
     })
 
+    expect(input.batchRunner).toBe(executeBatchActions)
     expect(input.options?.failurePolicy).toBe('preserve-progress')
     expect(input.provider.requestActionBatch).toBeTypeOf('function')
     expect(input.actionDefinitions).toEqual(

@@ -34,6 +34,11 @@
       "import": "./dist/spatial.js",
       "default": "./dist/spatial.js"
     },
+    "./batch-actions": {
+      "types": "./dist/batch-actions.d.ts",
+      "import": "./dist/batch-actions.js",
+      "default": "./dist/batch-actions.js"
+    },
     "./agent-activity": {
       "types": "./dist/agent-activity.d.ts",
       "import": "./dist/agent-activity.js",

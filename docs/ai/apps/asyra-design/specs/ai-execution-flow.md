@@ -520,6 +520,11 @@ bind current values; Runtime owns admitted recurring iteration.
 
 ## Preparation and execution
 
+Design injects `executeBatchActions` from `@asyra/preset/batch-actions` for
+ordered dispatch of confirmed browser steps. Runtime validates the complete
+provider batch and preserves each action's original receipt. The App transaction
+runner continues to group mutations across batches in one invocation.
+
 ### Component selection and bounded repetition
 
 Before the first scoped query, existing owner selection explains two independent

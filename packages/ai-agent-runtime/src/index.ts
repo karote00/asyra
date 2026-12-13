@@ -1,3 +1,4 @@
+export type { AiActionBatchRunner } from './batch-runner.js'
 export {
   AiActionRegistryError,
   createAiActionRegistry

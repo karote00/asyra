@@ -21,7 +21,7 @@ it('keeps the complete root import graph portable and free of Design dependencie
       const name = match[1]
 
       expect(name, file).not.toMatch(
-        /^(?:node:|lodash(?:\/|$)|@asyra\/asyra-design)/
+        /^(?:node:|lodash(?:\/|$)|@asyra\/(?:asyra-design|preset))/
       )
       if (name.startsWith('.')) {
         visit(resolve(dirname(file), name.replace(/\.js$/, '.ts')))

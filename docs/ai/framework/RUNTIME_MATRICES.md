@@ -22,6 +22,9 @@ Use these matrices for deterministic ownership and flow decisions.
   commit
 - optional collaboration publication transport and Awareness composition owner:
   `@asyra/collaboration`
+- optional sequential dispatch of named actions or bound steps:
+  `@asyra/preset/batch-actions`. The composing host selects the runner and
+  provides its registry or approved work.
 - optional AI intent-to-action orchestration owner:
   `@asyra/ai-agent-runtime`; app Feature System, action schemas, permission,
   transaction adapters, and canonical state owners remain external owners

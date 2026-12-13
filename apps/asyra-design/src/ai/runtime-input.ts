@@ -1,3 +1,4 @@
+import { executeBatchActions } from '@asyra/preset/batch-actions'
 import { publishBulkMutationReceipt } from './bulk-mutation-receipt'
 import { createPrescribedPositionAction } from './prescribed-position-action'
 import { createDocumentExport } from './document-export'
@@ -183,6 +184,7 @@ export const createAiRuntimeInput = (
   )
 
   return {
+    batchRunner: executeBatchActions,
     createRecordingSink: options.createRecordingSink,
     actionDefinitions,
     confirmationHandler: createAiConfirmationHandler(

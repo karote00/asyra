@@ -340,6 +340,9 @@ boundary alone does not reset an App, canonical model, renderer, or History.
 - Render-engine-pixi owns Pixi runtime objects, SDK calls, surface execution,
   event normalization, and concrete resource cleanup.
 - UI-context owns derived UI state only.
+- Hosts can use the independent Preset batch runner for ordered actions.
+  A batch schedules work inside the host's existing execution scope. It creates
+  no Feature session, transaction boundary or extra history entry.
 
 ## Instance Composition
 
