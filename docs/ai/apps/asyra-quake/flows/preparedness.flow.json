@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-quake",
   "flowId": "preparedness",
-  "revision": 1,
+  "revision": 2,
   "definition": {
     "title": "Household and community preparedness",
     "purpose": "Practice, revise and keep an offline plan while preserving scope and evidence boundaries.",
@@ -194,6 +194,18 @@
         "executionId": "28068e8527d171f34b7f-685d7183f6284f690aeb-1797163467395",
         "at": "2026-12-13T12:04:27.395Z",
         "summary": "preparedness.spec.ts - household-journey passed in Chrome in 1060 ms"
+      },
+      {
+        "nodeId": "neighborhood",
+        "criterionId": "journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "95b54c5008052f0a8525f8f5fa7ef05278800ce5b44bf8342df80f1e7bdebc2d",
+        "actor": "Playwright",
+        "caseId": "neighborhood-journey",
+        "executionId": "28068e8527d171f34b7f-f2cb66c64dc47a0c8cf2-1797163656278",
+        "at": "2026-12-13T12:07:36.278Z",
+        "summary": "preparedness.spec.ts - neighborhood-journey passed in Chrome in 787 ms"
       }
     ],
     "notes": [],

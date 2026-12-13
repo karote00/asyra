@@ -15,6 +15,8 @@ import {
 } from './pieces'
 import { Household } from './household'
 import { Park } from './park'
+import { Neighborhood } from './neighborhood'
+import { Home, Reminders } from './home'
 import { Card } from './card'
 import './paper.css'
 
@@ -50,12 +52,13 @@ function Today() {
 
   return (
     <>
+      <Reminders />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-semibold">
           {s('Today’s practice', '今天練什麼')}
         </h1>
         <span className={quiet}>
-          {s('Meeting arrangements practiced', '集合安排演練進度')}
+          {s('Meeting arrangements practiced', '集合安排演練進度')}{' '}
           {Number(!!m.place) + Number(!!m.checked) + Number(!!m.practiced)} / 3
         </span>
       </div>
@@ -136,6 +139,22 @@ function Today() {
 
 const tasks = [
   [
+    'home',
+    s('Check a room', '檢視居家環境'),
+    s(
+      'Check clearance, equipment and training.',
+      '確認通道空間與設備，安排實作課程。'
+    )
+  ],
+  [
+    'neighborhood',
+    s('Walk the neighborhood', '走一趟生活圈'),
+    s(
+      'Compare crossings, access and backup plans.',
+      '實際走訪，確認兩條路線是否共用同一座橋。'
+    )
+  ],
+  [
     'household',
     s('Check a landmark', '確認集合地標'),
     s(
@@ -152,6 +171,8 @@ const tasks = [
 const pages = [
   ['today', s('Today', '今天'), Today],
   ['household', s('Meet', '集合演練'), Household],
+  ['neighborhood', s('Nearby', '生活圈'), Neighborhood],
+  ['home', s('Home', '我的家'), Home],
   ['card', s('Family card', '家庭卡'), Card]
 ] as const
 

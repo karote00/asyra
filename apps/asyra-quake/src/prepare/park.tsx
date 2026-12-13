@@ -48,7 +48,7 @@ export function Park() {
           />
         </g>
       </defs>
-      <path fill="url(#sky)" d="M0 0h560v346H0z" />
+      <path fill="#d9eff2" d="M0 0h560v346H0z" />
       <circle cx="448" cy="71" r="39" fill="#fff8ce" />
       <path
         d="M0 132 65 79 121 105 226 44 291 85 351 67 426 119 512 75 560 98V225H0"

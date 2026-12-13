@@ -1,7 +1,8 @@
+import { newChecks } from './checks'
 import { emptyMeeting } from './agreement'
 
 export function blank() {
-  return { meeting: emptyMeeting() }
+  return { meeting: emptyMeeting(), checks: newChecks() }
 }
 
 export type Book = ReturnType<typeof blank>
