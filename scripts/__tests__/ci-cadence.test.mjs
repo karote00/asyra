@@ -385,3 +385,25 @@ test('independent landmark jobs run exactly once per selected model and never in
     )
   )
 })
+
+test('manual BIM video changes select the automated creation proof once and retain other browser work', () => {
+  const manual = bim + '/e2e/creation-recording.spec.ts'
+  const proof = bim + '/e2e/default-creation.spec.ts'
+  const other = bim + '/e2e/selection.spec.ts'
+
+  assert.match(readFileSync(manual, 'utf8'), /MODEL_RECORD_CREATION/)
+  assert.deepEqual(workspace(classify([manual]), bim).e2eSelection.inputs, [
+    proof
+  ])
+  for (const files of [
+    [manual, proof, other],
+    [manual, bim + '/playwright.config.ts', other]
+  ]) {
+    const selection = workspace(classify(files), bim).e2eSelection
+
+    assert.equal(selection.mode, 'related')
+    assert.equal(selection.inputs.filter((file) => file === proof).length, 1)
+    assert.ok(selection.inputs.includes(other))
+    assert.ok(!selection.inputs.includes(manual))
+  }
+})

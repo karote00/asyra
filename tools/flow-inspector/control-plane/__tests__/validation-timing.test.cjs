@@ -23,13 +23,13 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 test('repository functional cases and hooks have no machine-dependent deadlines', () => {
   const timed = []
   const cases = files.filter((file) =>
-    /\.(?:test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file)
+    /\.(?:test|spec|browser-test|cases)\.[cm]?[jt]sx?$/.test(file)
   )
 
   for (const file of cases) {
     const text = read(file)
 
-    if (!/timeout\s*:|\.setTimeout\(|,\s*[1-9][\d_]{3,}\s*\)/.test(text)) {
+    if (!/timeout\s*:|\.setTimeout\(|,\s*[1-9][\d_]*\s*\)/.test(text)) {
       continue
     }
 

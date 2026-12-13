@@ -45,6 +45,22 @@ function verifiedFiles(root, files) {
   return selected
 }
 
+// Video capture needs an explicit hardware session. Its automated companion
+// checks both pointer actions, each tool, the camera, geometry and Undo.
+const recordingProofs = new Map([
+  [
+    bim + '/e2e/creation-recording.spec.ts',
+    bim + '/e2e/default-creation.spec.ts'
+  ]
+])
+
+function browserProofFiles(root, files) {
+  return verifiedFiles(
+    root,
+    files.map((file) => recordingProofs.get(file) ?? file)
+  )
+}
+
 export function workspaceBrowserSelection(
   directory,
   inputs,
@@ -64,7 +80,15 @@ export function workspaceBrowserSelection(
 
   if (directory === bim) {
     if (selection.mode === 'related') {
-      return selection
+      if (!selection.inputs.some((file) => recordingProofs.has(file))) {
+        return selection
+      }
+
+      return {
+        ...selection,
+        inputs: browserProofFiles(root, selection.inputs),
+        reason: 'Changed browser specs and automated recording proofs'
+      }
     }
 
     const names = [...policy.bimSmoke]
@@ -121,7 +145,7 @@ export function workspaceBrowserSelection(
 
   return {
     mode: 'related',
-    inputs: verifiedFiles(root, files),
+    inputs: browserProofFiles(root, files),
     reason: 'affected browser contracts - ' + cadence,
     runner: { command: 'playwright' }
   }

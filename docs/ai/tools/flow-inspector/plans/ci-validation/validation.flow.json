@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "ci-validation",
   "flowId": "ci-validation",
-  "revision": 30,
+  "revision": 40,
   "definition": {
     "title": "CI and Flow Inspector validation parity",
     "purpose": "Preserve acceptance while distinguishing inherited gaps, scope drift and repeated execution failures.",
@@ -32,7 +32,9 @@
           "scripts/ci-relationships.json",
           "tools/flow-inspector/control-plane/__tests__/validation-parity.test.cjs",
           "scripts/__tests__/ci-scope.test.mjs",
-          "scripts/__tests__/ci-cadence.test.mjs"
+          "scripts/__tests__/ci-cadence.test.mjs",
+          "apps/asyra-bim/e2e/creation-recording.spec.ts",
+          "apps/asyra-bim/e2e/default-creation.spec.ts"
         ],
         "actions": []
       },
@@ -173,7 +175,15 @@
           "tools/flow-inspector/src/__tests__/remote.test.tsx",
           "scripts/__tests__/app-update-fixtures.test.mjs",
           "fixtures/app-update-text-cross-version/evidence/original-evidence-sha256.json",
-          "scripts/docs/__tests__/public-source-map.test.mjs"
+          "scripts/docs/__tests__/public-source-map.test.mjs",
+          "apps/asyra-design/__tests__/playwright-config.test.mjs",
+          "apps/asyra-design/__tests__/playwright-discovery.mjs",
+          "apps/asyra-design/__tests__/playwright-recording.cases.mjs",
+          "apps/asyra-design/__tests__/playwright-endpoint-sources.mjs",
+          "apps/asyra-design/__tests__/playwright-endpoint-discovery.cases.mjs",
+          "apps/asyra-design/__tests__/playwright-endpoint-interactions.cases.mjs",
+          "apps/asyra-design/__tests__/playwright-endpoint-setup.cases.mjs",
+          "apps/asyra-design/playwright.collaboration.config.ts"
         ],
         "criteria": [
           {
@@ -205,96 +215,96 @@
         "criterionId": "trees",
         "kind": "automated",
         "status": "passed",
-        "binding": "e6c8399f28fb280a92a107e7425c067c192099a7d135c2c67158b501c3a893c4",
+        "binding": "5e9a7b2721a6ca8dd88122b328651d03c384eae9d03b0b4d2abd32a992d886a2",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. parser and planner classify identical integration and squash trees including resolutions and deletions.",
-        "executionId": "d0f6cf27-f9e0-466a-aadc-d096a76206f0",
+        "summary": "229 focused CI and Flow Inspector cases passed. parser and planner classify identical integration and squash trees including resolutions and deletions. manual BIM video changes select the automated creation proof once and retain other browser work.",
+        "executionId": "08dc1a82-a850-4b96-937a-9c42d6e16b16",
         "caseId": "parser and planner classify identical integration and squash trees including resolutions and deletions",
-        "at": "2026-12-13T19:30:48.239Z"
+        "at": "2026-12-13T19:57:08.866Z"
       },
       {
         "nodeId": "inheritance",
         "criterionId": "gaps",
         "kind": "automated",
         "status": "passed",
-        "binding": "9eef325987418339283d83e01214c7d3d063518f5d590b64da11b4c05d023140",
+        "binding": "cd60d627fa2c11d32e72e44a0239e829b41e935c71b412be95aa9a1bf85c2087",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. a base owner can retain only unchanged stale and missing gaps on a shared directory. a deferred owner cannot hide a lost pass, failed observation, reassignment or a direct edit. pure clock edits keep inherited gaps visible while a changed assertion stays strict. an already blocked consumer keeps its upstream clock evidence but cannot inherit an edit. the public source map can reflect only the exact hashes of additive test registration.",
-        "executionId": "ec80fab4-4957-4292-b44e-d047b2559391",
+        "summary": "229 focused CI and Flow Inspector cases passed. a base owner can retain only unchanged stale and missing gaps on a shared directory. a deferred owner cannot hide a lost pass, failed observation, reassignment or a direct edit. pure clock edits keep inherited gaps visible while a changed assertion stays strict. an already blocked consumer keeps its upstream clock evidence but cannot inherit an edit. the public source map can reflect only the exact hashes of additive test registration.",
+        "executionId": "d5d37cbb-3719-4515-8869-9c282d5496db",
         "caseId": "a base owner can retain only unchanged stale and missing gaps on a shared directory",
-        "at": "2026-12-13T19:30:48.371Z"
+        "at": "2026-12-13T19:57:08.998Z"
       },
       {
         "nodeId": "gate",
         "criterionId": "evidence",
         "kind": "automated",
         "status": "passed",
-        "binding": "0660342df714d5d2140bff69c44aeeebfbbc6b0b9b5730f2493724df28bcf856",
+        "binding": "ec82124e4bb5ca3e84a8d0db2381aee752fd491a0838cfe62d22be9eed8734e1",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. only a bound owner receipt can defer gaps independently of required producers. prior success cannot heal a current failure and same-source drift blocks an otherwise green push.",
-        "executionId": "bbcf6ec8-1307-4e16-9783-7c72c631efe7",
+        "summary": "229 focused CI and Flow Inspector cases passed. only a bound owner receipt can defer gaps independently of required producers. prior success cannot heal a current failure and same-source drift blocks an otherwise green push.",
+        "executionId": "ece025a5-9e6d-4bc5-8731-894681197f91",
         "caseId": "only a bound owner receipt can defer gaps independently of required producers",
-        "at": "2026-12-13T19:30:48.497Z"
+        "at": "2026-12-13T19:57:09.127Z"
       },
       {
         "nodeId": "history",
         "criterionId": "replay",
         "kind": "automated",
         "status": "passed",
-        "binding": "8557976eea31a6c46fd61a6b2aab6f033baa9235c2a37a689dc6710ef8ac8606",
+        "binding": "7f41ad93c895f965dcc420a04d4d28fadcaa68306f589a4fcef927171508e3e3",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. historical Actions evidence preserves the observed source and distinct failure boundaries. prior lookup matches the merged commit, head and successful Actions attempt only.",
-        "executionId": "5eaf81a5-6e37-4522-beba-bfa5b8d8a0f0",
+        "summary": "229 focused CI and Flow Inspector cases passed. historical Actions evidence preserves the observed source and distinct failure boundaries. prior lookup matches the merged commit, head and successful Actions attempt only.",
+        "executionId": "218f9993-9f4e-4830-82e4-9a66aa8d92c1",
         "caseId": "historical Actions evidence preserves the observed source and distinct failure boundaries",
-        "at": "2026-12-13T19:30:48.624Z"
+        "at": "2026-12-13T19:57:09.253Z"
       },
       {
         "nodeId": "history",
         "criterionId": "deadline",
         "kind": "automated",
         "status": "passed",
-        "binding": "8557976eea31a6c46fd61a6b2aab6f033baa9235c2a37a689dc6710ef8ac8606",
+        "binding": "7f41ad93c895f965dcc420a04d4d28fadcaa68306f589a4fcef927171508e3e3",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. a fired deadline consumes the reservation even if the wall clock reports 29 of 30 ms.",
-        "executionId": "6e682f18-d8ef-4300-9e74-ac459712c42c",
+        "summary": "229 focused CI and Flow Inspector cases passed. a fired deadline consumes the reservation even if the wall clock reports 29 of 30 ms.",
+        "executionId": "60719ace-6d0f-49f4-aae0-ae12700f3107",
         "caseId": "a fired deadline consumes the reservation even if the wall clock reports 29 of 30 ms",
-        "at": "2026-12-13T19:30:48.750Z"
+        "at": "2026-12-13T19:57:09.381Z"
       },
       {
         "nodeId": "coverage",
         "criterionId": "timing",
         "kind": "automated",
         "status": "passed",
-        "binding": "32c283a3375fa2eb4355330c1c15547a8e788161be5cc3c60f82772782dcb49d",
+        "binding": "a2d8213d4a8fb454e9bd82d672e79fedcf55057cca74608b3221e4b9519013a3",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. repository functional cases and hooks have no machine-dependent deadlines. Vitest and Playwright entries disable case and hook defaults independently of server guards. public source map retains the current source bytes without API type analysis.",
-        "executionId": "019cddc2-399b-4fae-848c-ea496b22e8f3",
+        "summary": "229 focused CI and Flow Inspector cases passed. repository functional cases and hooks have no machine-dependent deadlines. Vitest and Playwright entries disable case and hook defaults independently of server guards. public source map retains the current source bytes without API type analysis. the AI CRDT recording owns dedicated fresh app and collaboration servers. endpoint bootstrap orders actor setup and preserves guard cleanup and build inputs.",
+        "executionId": "c1dba2d8-70a4-454b-a65e-a06984cef941",
         "caseId": "repository functional cases and hooks have no machine-dependent deadlines",
-        "at": "2026-12-13T19:30:48.878Z"
+        "at": "2026-12-13T19:57:09.508Z"
       },
       {
         "nodeId": "coverage",
         "criterionId": "routes",
         "kind": "automated",
         "status": "passed",
-        "binding": "32c283a3375fa2eb4355330c1c15547a8e788161be5cc3c60f82772782dcb49d",
+        "binding": "a2d8213d4a8fb454e9bd82d672e79fedcf55057cca74608b3221e4b9519013a3",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts. every workflow has an entry, resolves its called workflows and keeps deployments explicit.",
-        "executionId": "cb481e99-70fe-4ad2-830f-9e9c085476b0",
+        "summary": "229 focused CI and Flow Inspector cases passed. daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts. every workflow has an entry, resolves its called workflows and keeps deployments explicit.",
+        "executionId": "e0333020-00cd-4d0c-b0ec-cf7e6eac4249",
         "caseId": "daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts",
-        "at": "2026-12-13T19:30:49.024Z"
+        "at": "2026-12-13T19:57:09.659Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integrated",
         "kind": "automated",
         "status": "passed",
-        "binding": "c679e3f3dfec0510ba962f47816670281d0ff993d0d3a1d4c263eed1b9d84030",
+        "binding": "bc6bc7cf190bba7e40234ae151b078703115fa38056638642534705a19330e96",
         "actor": "node:test",
-        "summary": "199 focused CI and Flow Inspector cases passed. actual plan selections are repeatable across an integration and a push, with transitive consumers. workflow waits on reusable producers and always collects after failed tests.",
-        "executionId": "9b0ea208-8648-49c4-9628-7736762caa95",
+        "summary": "229 focused CI and Flow Inspector cases passed. actual plan selections are repeatable across an integration and a push, with transitive consumers. workflow waits on reusable producers and always collects after failed tests.",
+        "executionId": "596e86e4-67dc-47e5-9088-bc8e74bd8479",
         "caseId": "actual plan selections are repeatable across an integration and a push, with transitive consumers",
-        "at": "2026-12-13T19:30:49.151Z"
+        "at": "2026-12-13T19:57:09.785Z"
       }
     ],
     "notes": [],

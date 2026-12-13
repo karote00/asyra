@@ -132,3 +132,24 @@ by test paths alone, both source hashes match their exact Git blobs, and the
 entire remaining map is byte-identical. Reject missing, wrong, unrelated or
 extra changes. This keeps the original registration and generated document
 checks active without altering product acceptance.
+
+### Recording and discovery verification
+
+Run 49153708631 caught a Design source assertion that still expected a
+180-second case limit. Inspect the effective collaborative recording config.
+Require no functional deadline and all three independent startup guards.
+Keep the Design verification entry, preserve the original discovery, actor
+and measurement assertions and separate the large contract by responsibility.
+Check the imported cases directly through the same App entry and re-evaluate
+the selected Flow evidence before delivery.
+
+### Manual BIM creation evidence
+
+The same run selected a manual recording by filename. Its video fixture
+starts before the opt-in check and fails on ordinary runners. Keep the
+operator entry and hardware capture independent. Route its change to the
+existing default-creation browser proof for both direct and mixed selections.
+Preserve all other requested specs, check deduplication and require a real
+passing browser report for the automated proof. Exercise the empty, Taipei,
+front and right views with both tools and both pointer actions. Retain the
+separate landmark and scheduled workload policies.
