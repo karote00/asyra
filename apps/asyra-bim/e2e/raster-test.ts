@@ -56,64 +56,118 @@ export const test = base.extend({
         return texture
       }
 
-      const copy = document.createElement('canvas')
-      const context = copy.getContext('2d', { willReadFrequently: true })
-
       window.inspectFrame = (inspect, reject) => {
-        const release = window.modelStudio.core.subscribeToFrameComplete(() => {
-          release()
-          try {
-            const canvas =
-              document.querySelector<HTMLCanvasElement>('#viewport canvas')
-            const config = canvas?.getContext('webgpu')?.getConfiguration()
+        const release = window.modelStudio.core.subscribeToFrameComplete(
+          async () => {
+            release()
+            let buffer: GPUBuffer | undefined
 
-            if (!canvas || !config || !context) {
-              throw new Error('Missing configured WebGPU viewport')
+            try {
+              const canvas =
+                document.querySelector<HTMLCanvasElement>('#viewport canvas')
+              const context = canvas?.getContext('webgpu')
+              const config = context?.getConfiguration()
+
+              if (!canvas || !config || !context) {
+                throw new Error('Missing configured WebGPU viewport')
+              }
+
+              const attachment = raster.get(config.device)
+
+              if (
+                !attachment ||
+                attachment.width < canvas.width ||
+                attachment.height < canvas.height
+              ) {
+                throw new Error('Missing full-resolution spatial raster target')
+              }
+
+              const size = attachment.width + '/' + attachment.height + '/'
+              const samples = attachment.sampleCount
+              const depthFormat = [...(attachments.get(config.device) ?? [])]
+                .find(
+                  ([key, count]) =>
+                    key.startsWith(size + 'depth') && count === samples
+                )?.[0]
+                .slice(size.length)
+
+              if (!depthFormat) {
+                throw new Error('Missing matching multisample depth buffer')
+              }
+
+              // Three configures COPY_SRC. Submit while this frame still owns the
+              // swap texture, then wait for the bytes rather than the compositor.
+              const texture = context.getCurrentTexture()
+              const { width, height, format } = texture
+              const { device } = config
+
+              if (
+                !(texture.usage & GPUTextureUsage.COPY_SRC) ||
+                (format !== 'rgba8unorm' && format !== 'bgra8unorm') ||
+                width !== canvas.width ||
+                height !== canvas.height
+              ) {
+                throw new Error('Unexpected WebGPU presentation texture')
+              }
+
+              const bytesPerRow = Math.ceil(width / 64) * 256
+
+              buffer = device.createBuffer({
+                size: bytesPerRow * height,
+                usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+              })
+              const encoder = device.createCommandEncoder()
+
+              encoder.copyTextureToBuffer(
+                { texture },
+                { buffer, bytesPerRow },
+                { width, height }
+              )
+              device.queue.submit([encoder.finish()])
+              await buffer.mapAsync(GPUMapMode.READ)
+              const bytes = new Uint8Array(buffer.getMappedRange())
+
+              inspect({
+                canvas,
+                samples,
+                depthFormat,
+                renderer: config.device.adapterInfo.architecture,
+
+                read: (x, y, w, h) => {
+                  if (x < 0 || y < 0 || x + w > width || y + h > height) {
+                    throw new Error('Raster inspection outside the viewport')
+                  }
+
+                  const pixels = new Uint8ClampedArray(w * h * 4)
+
+                  for (let row = 0; row < h; row++) {
+                    const offset = (height - 1 - y - row) * bytesPerRow + x * 4
+
+                    pixels.set(
+                      bytes.subarray(offset, offset + w * 4),
+                      row * w * 4
+                    )
+                  }
+
+                  if (format === 'bgra8unorm') {
+                    for (let i = 0; i < pixels.length; i += 4) {
+                      const blue = pixels[i]
+
+                      pixels[i] = pixels[i + 2]
+                      pixels[i + 2] = blue
+                    }
+                  }
+
+                  return pixels
+                }
+              })
+            } catch (error) {
+              reject(error)
+            } finally {
+              buffer?.destroy()
             }
-
-            const attachment = raster.get(config.device)
-
-            if (
-              !attachment ||
-              attachment.width < canvas.width ||
-              attachment.height < canvas.height
-            ) {
-              throw new Error('Missing full-resolution spatial raster target')
-            }
-
-            const size = attachment.width + '/' + attachment.height + '/'
-            const samples = attachment.sampleCount
-            const depthFormat = [...(attachments.get(config.device) ?? [])]
-              .find(
-                ([key, count]) =>
-                  key.startsWith(size + 'depth') && count === samples
-              )?.[0]
-              .slice(size.length)
-
-            if (!depthFormat) {
-              throw new Error('Missing matching multisample depth buffer')
-            }
-
-            if (copy.width !== canvas.width || copy.height !== canvas.height) {
-              copy.width = canvas.width
-              copy.height = canvas.height
-            }
-
-            context.setTransform(1, 0, 0, -1, 0, canvas.height)
-            context.globalCompositeOperation = 'copy'
-            context.drawImage(canvas, 0, 0)
-            inspect({
-              canvas,
-              samples,
-              depthFormat,
-              renderer: config.device.adapterInfo.architecture,
-
-              read: (x, y, w, h) => context.getImageData(x, y, w, h).data
-            })
-          } catch (error) {
-            reject(error)
           }
-        })
+        )
       }
     })
     await use(page)

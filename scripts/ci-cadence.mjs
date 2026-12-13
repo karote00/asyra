@@ -92,6 +92,9 @@ function browserProofFiles(root, files) {
     files = [
       ...files.filter((file) => !hardwareFiles.has(file)),
       ...cadencePolicy.bimSmoke.map(bimSpec),
+      ...(files.includes(bimSpec('multi-drag-performance'))
+        ? [bimSpec('position-handoff-work')]
+        : []),
       bimSpec('renderer-detail-work'),
       bimSpec(cadencePolicy.bimInstance)
     ]

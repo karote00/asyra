@@ -144,6 +144,11 @@ test.describe('recorded underside inspection', () => {
       'Ready - dimensions in metres'
     )
     await page.click('#taipei')
+    await page.waitForFunction(() =>
+      [...window.modelStudio.model.rows.values()].some(
+        (row) => row.member.name === 'Podium - horizontal course 0'
+      )
+    )
     const frames = await page.evaluate(async () => {
       const r = window.modelStudio
 

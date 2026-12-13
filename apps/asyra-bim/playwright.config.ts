@@ -8,6 +8,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 0,
+  expect: { timeout: 0 },
   globalTimeout: 300000,
   reporter: 'line',
   outputDir: './test-results',

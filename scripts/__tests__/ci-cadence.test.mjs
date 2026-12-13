@@ -233,6 +233,30 @@ test('functional filters reject command flags and missing or unexecuted selectio
   assert.throws(() => verifyFunctionalReport(filter, report))
 })
 
+test('BIM drag changes keep presentation on hardware and exercise movement in ordinary CI', () => {
+  const hardware = bim + '/e2e/multi-drag-performance.spec.ts'
+  const handoff = bim + '/e2e/position-handoff-work.spec.ts'
+  const other = bim + '/e2e/depth.spec.ts'
+
+  for (const inputs of [
+    [hardware],
+    [other, hardware, handoff],
+    [hardware, bim + '/src/ui/studio.ts']
+  ]) {
+    const selection = workspace(classify(inputs), bim).e2eSelection
+
+    assert.equal(selection.mode, 'related')
+    assert.equal(selection.inputs.includes(hardware), false)
+    assert.deepEqual(
+      selection.inputs.filter((file) => file === handoff),
+      [handoff]
+    )
+    if (inputs.includes(other)) {
+      assert.ok(selection.inputs.includes(other))
+    }
+  }
+})
+
 test('hardware performance proofs run only on a configured trusted main runner', () => {
   const gate = workflow('main').jobs['bim-performance']
 
