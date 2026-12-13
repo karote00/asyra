@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "preset-3d-foundation",
-  "revision": 300,
+  "revision": 301,
   "definition": {
     "title": "Preset 3D foundation and App migration",
     "purpose": "Task 1 design followed by source-bound foundation, App preservation, profile activation and generic extension verification.",
@@ -254,7 +254,9 @@
           "apps/asyra-office/src/scene/reference-scene.ts",
           "apps/asyra-sim/src/render-app/__tests__/**",
           "apps/asyra-fieldscope/src/render-app/__tests__/**",
-          "apps/asyra-office/src/scene/__tests__/scene.test.ts"
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+          "apps/asyra-fieldscope/src/domain",
+          "apps/asyra-fieldscope/src/render-app/cultivation-projection.ts"
         ],
         "actions": [
           {
@@ -948,7 +950,7 @@
       {
         "id": "fieldscope",
         "title": "Preserve FieldScope through migration",
-        "objective": "Migrate shared mechanisms while preserving canonical configuration/source/update boundaries.",
+        "objective": "Verify the editable public greenhouse, original planting and visibility rules, camera control and scene retirement through the shared spatial mechanisms.",
         "owner": "App FieldScope",
         "required": true,
         "applicable": true,
@@ -993,23 +995,31 @@
           "docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates"
         ],
         "implementationRefs": [
-          "apps/asyra-fieldscope/src/engine/**",
           "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
           "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
           "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
           "apps/asyra-fieldscope/src/render-app/__tests__/**",
-          "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-          "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap*",
           "apps/asyra-fieldscope/e2e/**",
           "docs/ai/apps/asyra-fieldscope/ARCHITECTURE.md",
-          "docs/ai/apps/asyra-fieldscope/modules/rendering.md"
+          "docs/ai/apps/asyra-fieldscope/modules/rendering.md",
+          "apps/asyra-fieldscope/src/main.tsx",
+          "apps/asyra-fieldscope/src/ui",
+          "apps/asyra-fieldscope/src/runtime",
+          "apps/asyra-fieldscope/src/engine",
+          "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs",
+          "apps/asyra-fieldscope/vitest.config.ts",
+          "apps/asyra-fieldscope/vitest.profile.config.ts",
+          "apps/asyra-fieldscope/playwright.config.ts",
+          "apps/asyra-fieldscope/scripts/run-profile-groups.py",
+          "apps/asyra-fieldscope/scripts/supervise-tests.py",
+          "apps/asyra-fieldscope/flows/public-greenhouse.flow.json"
         ],
         "actions": [
           {
             "id": "verify",
             "label": "Run bounded owner verification",
             "kind": "external",
-            "instructions": "Use the matching Step Execution Card and docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates. Run actual permanent owner tests through existing project scripts, including affected App supervisors. Publish source-bound custom evidence for preset-3d-foundation/fieldscope/runtime only after all named cases pass; missing assertions remain incomplete. No test runner is started by reading this flow.",
+            "instructions": "Run the public greenhouse producers, supervised engine, camera, source and runtime cases and real WebGL navigation. Verify both crop populations, configuration replay, old entry URLs, and disposal with the public greenhouse plan. Publish current C03-C08 and C11-C12 evidence only after these and the upstream checks pass.",
             "criterionIds": [
               "runtime"
             ]
@@ -1614,7 +1624,9 @@
             "apps/asyra-office/src/scene/reference-scene.ts",
             "apps/asyra-sim/src/render-app/__tests__/**",
             "apps/asyra-fieldscope/src/render-app/__tests__/**",
-            "apps/asyra-office/src/scene/__tests__/scene.test.ts"
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+            "apps/asyra-fieldscope/src/domain",
+            "apps/asyra-fieldscope/src/render-app/cultivation-projection.ts"
           ],
           "specRefs": [
             "docs/ai/framework/specs/preset-3d-foundation.md#spatial-data-and-admission"
@@ -2210,7 +2222,7 @@
           "laneId": "app",
           "title": "Preserve FieldScope through migration",
           "ownerPackage": "App FieldScope",
-          "purpose": "Migrate shared mechanisms while preserving canonical configuration/source/update boundaries.",
+          "purpose": "Verify the editable public greenhouse, original planting and visibility rules, camera control and scene retirement through the shared spatial mechanisms.",
           "failureOwnerStepId": "fieldscope",
           "order": 16,
           "inputs": [
@@ -2221,7 +2233,7 @@
             "artifact:fieldscope-preserved"
           ],
           "conditions": [
-            "Only adapter/control/projection changes; domain geometry and simulations remain authoritative."
+            "Preserve both reference layouts and source geometry. Only accepted configuration changes replace the farm. Camera and layer changes reuse it."
           ],
           "bypasses": [
             "No bypass: affected unit/profile and real-WebGL cases required."
@@ -2234,16 +2246,24 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-fieldscope/src/engine/**",
             "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
             "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
             "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
             "apps/asyra-fieldscope/src/render-app/__tests__/**",
-            "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-            "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap*",
             "apps/asyra-fieldscope/e2e/**",
             "docs/ai/apps/asyra-fieldscope/ARCHITECTURE.md",
-            "docs/ai/apps/asyra-fieldscope/modules/rendering.md"
+            "docs/ai/apps/asyra-fieldscope/modules/rendering.md",
+            "apps/asyra-fieldscope/src/main.tsx",
+            "apps/asyra-fieldscope/src/ui",
+            "apps/asyra-fieldscope/src/runtime",
+            "apps/asyra-fieldscope/src/engine",
+            "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs",
+            "apps/asyra-fieldscope/vitest.config.ts",
+            "apps/asyra-fieldscope/vitest.profile.config.ts",
+            "apps/asyra-fieldscope/playwright.config.ts",
+            "apps/asyra-fieldscope/scripts/run-profile-groups.py",
+            "apps/asyra-fieldscope/scripts/supervise-tests.py",
+            "apps/asyra-fieldscope/flows/public-greenhouse.flow.json"
           ],
           "specRefs": [
             "docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates"

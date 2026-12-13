@@ -47,3 +47,28 @@ never the ability to enter the workbench. Keep navigation outside history.
 A hidden menu cannot prove removal. Inspect files and delivered bundles in
 addition to browser entry, geometry and camera behavior. The separate source
 extraction proposal is outside this public change.
+
+### Current FieldScope and spatial verification
+
+On the integrated public branch, recheck the public greenhouse and the linked
+[spatial foundation](../../../../framework/plans/preset-3d-foundation/preset-3d-foundation.flow.json)
+under the FieldScope handoff of Tasks 9 and 12. The application owns the
+configuration, plant populations, source meshes and visibility controls. Preset
+owns projection, camera and resource lifetime. A model change must invalidate
+planting and downstream presentation. A controls-only change must invalidate
+the workbench without invalidating plant generation. Check both paths through
+the shared FieldScope and integration decisions using the checkout inventory.
+
+1. Reproduce incomplete invalidation, review all direct source inputs, and keep
+   the shared architecture and criterion owners aligned. Preserve all existing
+   acceptance criteria. No change to shared selection rules or product behavior.
+2. Rerun both public producers, supervised plant and scene checks, and the
+   spatial C01-C12 contract on one source. Cover the direct shared mechanisms,
+   original App handoffs and their failure paths using focused case selections.
+   The three current botanical and site profiles replace the equipment-specific
+   profile inventory in historical closeout. Keep actual browser and worker
+   checks and inspect both the overall scenes and their details.
+3. Publish new evidence in prerequisite order. Record a design and an integrated
+   visual decision separately from automated results. Verify the current flags
+   and exact source bindings again after commit. Leave unrelated product
+   decisions open. Stop a claim on missing coverage, failure or stale inputs.

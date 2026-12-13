@@ -449,3 +449,81 @@ test('architecture specification changes select the direct owners even outside n
     )
   }
 })
+
+test('FieldScope farm and camera changes invalidate their own stages and shared spatial evidence', () => {
+  const {
+    checkoutInputs
+  } = require('../../tools/flow-inspector/flow-files/source-inputs.cjs')
+  const {
+    nodeBinding
+  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  const app = 'apps/asyra-fieldscope'
+  const cache = new Map()
+
+  const bindings = (changed) => {
+    const inventory = checkoutInputs(repository, {
+      cache,
+      comparison: {
+        base: 'HEAD',
+        changed: new Set(changed ? [app + '/' + changed] : []),
+
+        read: (name) =>
+          fs.readFileSync(path.join(repository, name), 'utf8') +
+          '\n// changed input'
+      }
+    })
+
+    const read = (file) => {
+      const doc = JSON.parse(
+        fs.readFileSync(path.join(repository, file), 'utf8')
+      )
+      const project = admitProject(
+        [doc],
+        inventory.inputs(path.dirname(file), [doc])
+      )
+
+      return (id) => nodeBinding(project, doc.flowId, id)
+    }
+
+    const local = read(app + '/flows/public-greenhouse.flow.json')
+    const shared = read(spatialAndSdkFlows[0])
+
+    return {
+      planting: local('planting'),
+      workbench: local('workbench'),
+      domain: shared('domain'),
+      fieldscope: shared('fieldscope'),
+      integration: shared('integration')
+    }
+  }
+
+  const original = bindings()
+
+  for (const file of [
+    'src/domain/farm-configuration.ts',
+    'src/domain/crop-layout.ts',
+    'src/render-app/cultivation-projection.ts'
+  ]) {
+    const changed = bindings(file)
+
+    for (const stage of Object.keys(original)) {
+      assert.notEqual(changed[stage], original[stage], file + ' - ' + stage)
+    }
+  }
+
+  for (const file of [
+    'src/render-app/camera-navigation.ts',
+    'src/runtime/input-shortcuts.ts',
+    'src/ui/workbench.tsx'
+  ]) {
+    const changed = bindings(file)
+
+    for (const stage of ['planting', 'domain']) {
+      assert.equal(changed[stage], original[stage], file + ' - ' + stage)
+    }
+
+    for (const stage of ['workbench', 'fieldscope', 'integration']) {
+      assert.notEqual(changed[stage], original[stage], file + ' - ' + stage)
+    }
+  }
+})
