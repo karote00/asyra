@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { ready } from './desk'
 import { storageKey } from '../src/prepare/record'
 
 const btn = (page: Page, name: string) =>
@@ -203,4 +204,120 @@ test('community-journey', async ({ page }) => {
   await btn(page, 'Withdraw consent').click()
   await expect(page.getByText('Requests - 5')).toHaveCount(0)
   await expect(page.getByText(/Response recorded/)).toHaveCount(0)
+})
+
+test('a storage failure preserves the last good version', async ({ page }) => {
+  await plan(page)
+  await btn(page, 'Save on device').click()
+  const saved = await page.evaluate((k) => localStorage.getItem(k), storageKey)
+
+  expect(saved).toBeTruthy()
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('Unavailable')
+    }
+  })
+  await btn(page, 'I checked both places').click()
+  await expect(page.getByText(/Save failed/)).toBeVisible()
+  expect(await page.evaluate((k) => localStorage.getItem(k), storageKey)).toBe(
+    saved
+  )
+})
+test('a second tab cannot resurrect a cleared household', async ({
+  page,
+  context
+}) => {
+  await plan(page)
+  await btn(page, 'Save on device').click()
+  const reading = await context.newPage()
+
+  await open(reading, 'household')
+  await expect(reading.getByText('River park / East door')).toBeVisible()
+  await btn(page, 'Clear').click()
+  await btn(page, 'Erase all exercise data').click()
+  await expect(reading.getByText('River park / East door')).toHaveCount(0)
+  await reading.close()
+})
+test('print hides private worksheet contents on a shared screen', async ({
+  page
+}) => {
+  await plan(page)
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText('River park / East door')).toBeHidden()
+  await page.goto('/prepare.html?lang=en#card')
+  await expect(page.locator('pre')).toBeVisible()
+  await expect(page.getByText('Private note')).toHaveCount(0)
+  await expect(page.locator('nav')).toBeHidden()
+})
+test('phone layout keeps all meeting markers separate and the exercise keyboard accessible', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 340, height: 720 })
+  await open(page, 'neighborhood')
+  const markers = page.locator('main button[aria-pressed]')
+
+  await expect(markers).toHaveCount(6)
+  const overlap = await markers.evaluateAll((elements) =>
+    elements
+      .map((e) => e.getBoundingClientRect())
+      .some((a, i, all) =>
+        all.some(
+          (b, j) =>
+            i !== j &&
+            a.left < b.right &&
+            b.left < a.right &&
+            a.top < b.bottom &&
+            b.top < a.bottom
+        )
+      )
+  )
+
+  expect(overlap).toBe(false)
+  for (const id of [
+    'household',
+    'home',
+    'neighborhood',
+    'building',
+    'assessment',
+    'community',
+    'card',
+    'today'
+  ]) {
+    await page.goto('/prepare.html#' + id)
+    await expect(page.locator('nav [aria-current]')).toHaveAttribute(
+      'href',
+      '#' + id
+    )
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(340)
+  }
+
+  const launch = page.locator('main a[href="#household"]').first()
+
+  await launch.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('main')).toBeFocused()
+})
+
+test('the existing simulator and workbook keep independent lifetimes', async ({
+  page
+}) => {
+  await ready(page, '/?lang=en&mode=home')
+  await btn(page, 'Guide').click()
+  await page.getByRole('link', { name: 'Family practice' }).click()
+  await expect(page.getByRole('navigation')).toBeVisible()
+  await expect(page.locator('iframe,canvas')).toHaveCount(0)
+  const prior = await page.evaluate(() =>
+    sessionStorage.getItem('quake.household.v1')
+  )
+
+  await plan(page)
+  await btn(page, 'Save on device').click()
+  expect(
+    await page.evaluate(() => sessionStorage.getItem('quake.household.v1'))
+  ).toBe(prior)
+  await page.getByRole('link', { name: 'District exercise' }).click()
+  await expect(page.locator('main[data-ready=true]')).toBeVisible()
+  await expect(page.locator('iframe')).toHaveCount(6)
 })

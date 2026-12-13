@@ -70,6 +70,28 @@ const feature = core.defineFeature('preparedness.edit', undefined, {
       publish({ ...current, mode: save(current.book) })
     },
 
+    reconcile() {
+      const current = read()
+
+      if (current.mode === 'session') {
+        return
+      }
+
+      const next = readDevice(device)
+
+      if (next.mode === 'protected') {
+        publish({ ...current, mode: 'protected' })
+
+        return
+      }
+
+      if (next.mode === 'device' && current.mode !== 'device') {
+        return
+      }
+
+      publish({ ...next, generation: current.generation + 1 })
+    },
+
     erase() {
       const current = read()
 
@@ -92,6 +114,19 @@ const feature = core.defineFeature('preparedness.edit', undefined, {
   }
 })
 export const commands = feature.api
+
+// One runtime per document. On a restored tab, recheck the device record even
+// if the page was frozen while a different tab cleared the shared device.
+window.addEventListener('storage', (event) => {
+  if (event.key === storageKey || event.key === null) {
+    commands.reconcile()
+  }
+})
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    commands.reconcile()
+  }
+})
 
 export function usePart<K extends keyof Book>(part: K) {
   return useSyncExternalStore(subscribe, () => read().book[part])

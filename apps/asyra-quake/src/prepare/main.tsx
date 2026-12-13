@@ -294,7 +294,7 @@ function App() {
                 />
               </svg>
               {s('Family workbook', '安家練習簿')}
-              <span className="text-sm font-medium text-faint">
+              <span className="hidden text-sm font-medium text-faint sm:inline">
                 Asyra Quake
               </span>
             </a>
@@ -302,14 +302,14 @@ function App() {
           </div>
           <nav
             aria-label={s('Workbook', '練習簿')}
-            className="flex flex-wrap items-center gap-x-4 sm:gap-x-6"
+            className="grid grid-cols-4 items-stretch gap-x-1 text-center text-sm sm:flex sm:flex-wrap sm:gap-x-5 sm:text-base"
           >
             {pages.map(([key, title]) => (
               <a
                 key={key}
                 href={'#' + key}
                 aria-current={key === id ? 'page' : undefined}
-                className="border-b-3 border-transparent py-3 font-semibold text-faint hover:text-tide aria-[current=page]:border-tide aria-[current=page]:text-tide"
+                className="border-b-3 border-transparent py-2.5 sm:py-3 font-semibold text-faint hover:text-tide aria-[current=page]:border-tide aria-[current=page]:text-tide"
               >
                 {title}
               </a>
@@ -319,9 +319,12 @@ function App() {
       </header>
       <main
         tabIndex={-1}
-        className="mx-auto max-w-6xl px-4 py-7 focus:outline-none sm:px-8 print:p-0"
+        className={
+          'mx-auto max-w-6xl px-4 py-5 focus:outline-none sm:px-8 sm:py-7 print:p-0' +
+          (id === 'card' || id === 'building' ? '' : ' print:hidden')
+        }
       >
-        <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm print:hidden">
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm print:hidden">
           <strong className="rounded-md bg-amber-100 px-2 py-1 text-amber-950">
             {s('Practice only', '防災練習')}
           </strong>

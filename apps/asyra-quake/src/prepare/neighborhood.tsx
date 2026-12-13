@@ -23,12 +23,12 @@ const sites = [
   s('Water', '供水站')
 ]
 const positions = [
-  [27, 27],
-  [72, 76],
-  [30, 73],
-  [78, 27],
-  [53, 44],
-  [51, 84]
+  [25, 18],
+  [78, 66],
+  [22, 66],
+  [77, 18],
+  [50, 42],
+  [50, 88]
 ]
 
 function Places() {
@@ -47,7 +47,7 @@ function Places() {
           '練習用固定配置，標記不代表實際地址或所在方位。'
         )}
       </p>
-      <div className="relative my-4 aspect-[1.45] overflow-hidden rounded-xl bg-[#dceddf]">
+      <div className="relative my-4 h-68 sm:h-auto sm:aspect-[1.45] overflow-hidden rounded-xl bg-[#dceddf]">
         <svg
           viewBox="0 0 400 270"
           aria-hidden="true"
@@ -94,7 +94,7 @@ function Places() {
           <button
             key={site}
             aria-pressed={i === index}
-            className="absolute min-h-10 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-tide bg-white px-2 text-sm font-bold text-tide aria-pressed:bg-tide aria-pressed:text-white"
+            className="absolute min-h-10 whitespace-nowrap -translate-x-1/2 -translate-y-1/2 rounded-xl border border-tide bg-white px-2 text-sm font-bold text-tide aria-pressed:bg-tide aria-pressed:text-white"
             style={{ left: positions[i][0] + '%', top: positions[i][1] + '%' }}
             onClick={() => pick(i)}
           >

@@ -6,7 +6,7 @@ A local earthquake exercise for a fictional district. A household can review a s
 
 ## Run locally
 
-Use Node 24, the pinned Yarn release, hardware acceleration and a WebGL 2 browser. From the worktree root, prepare the existing workspace dependencies.
+Use Node 24 and the pinned Yarn release. The district simulator also requires hardware acceleration and a WebGL 2 browser. From the worktree root, prepare the existing workspace dependencies.
 
 ```sh
 yarn install --immutable
@@ -20,12 +20,88 @@ yarn workspace @asyra/asyra-quake build
 yarn workspace @asyra/asyra-quake preview
 ```
 
-Both HTML entries must share the same origin. The UI defaults to Traditional Chinese. Set `lang=en` in the query string for English.
+Keep the district host and its panel entry on the same origin. The UI defaults to Traditional Chinese. Set `lang=en` in the query string for English.
 
 | Address | Entry |
 | --- | --- |
+| `http://127.0.0.1:5208/prepare.html` | Local household and community workbook, no WebGL required |
 | `http://127.0.0.1:5208/?mode=home` | Household preparation, paused at T−00:15 |
 | `http://127.0.0.1:5208/` | District exercise, playing at T+00:29 |
+
+## Household workbook
+
+Open `/prepare.html` directly or use Guide in the district header. The
+[product brief](../../docs/ai/apps/asyra-quake/PRODUCT.md) distinguishes the
+local exercise from future field validation. Use fictional details only.
+
+1. Choose Meet, take turns on one device and enter the same park with different
+   entrances. Pick one landmark, a different backup, a person and a date. Solo
+   practice works without a contact.
+2. Download or print the family card. Mark the version kept. A saved text file
+   works offline. The site itself needs a local server. Record a barrier or
+   change access needs to see which visits and copies need review.
+3. In Nearby, try a common bridge on both routes. The fixed drawing illustrates
+   six places. It has no geographic or live shelter data. Official links open
+   only on request. In Home, change a room, check equipment and set an optional
+   in-app practice date. Training records are self-reported.
+4. In Building, download a request template or read two fictional source
+   excerpts. Record milestones in sequence with their evidence references.
+   Select a preview date to inspect the committee copy. Private entries are
+   excluded. Revocation stops future previews. Downloaded files remain outside
+   the app. Preview controls simulate a review on one device and provide no
+   remote identity or authorization service.
+5. In Model, choose a direction, floor and camera angle. Scrub the chart or
+   slider, split the two positions, cut above the selected floor or switch to
+   text. Compare normalized motion, illustrative static steps and timed samples.
+6. In Community, generate a draft invitation, count consenting fictional slips
+   and record a response. Fewer than five matching requests suppress that count
+   and response. Withdraw one slip and export again to verify the change.
+   No invitation, file, question, vote or personal data is sent.
+
+The workbook starts with in-memory records. Save on device opts in to browser
+local storage for this origin, including future edits. Anyone with that browser
+profile can read them. Clear removes the workbook and informs other open
+workbook tabs. It leaves the district exercise untouched. Keep downloaded
+copies separately. Failed reads protect the original record. A failed write
+retains the previous saved version while the current session remains usable.
+The exercise uses local rules and reviewed links without remote AI, accounts,
+real credentials, live engineering imports or a public filing channel.
+
+### Workbook ownership and display limits
+
+One headless Asyra Core registers exclusive editing and inspection features.
+Changes publish a workbook snapshot through a transaction. Each view subscribes
+to its relevant slices. The animation uses a separate transient Core property.
+The two original exercise routes keep their own rendering lifecycle.
+
+A fixed six-storey educational frame projects four 3D corners per level into
+an SVG diagram. Its static sequence and assumed shape are illustrative. The
+time view applies the existing unit-mass oscillator to one synthetic pulse at
+100 Hz. The base period is 0.86 s. The option uses the exercise oscillator's
+period and damping changes. A normalized sine profile distributes roof response
+to the illustrated levels. Timed playback interpolates between recorded samples.
+A comparison requires matching revision, axis, basis, steps, units and complete
+series. This exercise accepts no external model. Never use it to infer structural
+performance, predict movement of furniture or choose a shelter.
+
+Run the linked flow checks from the repository root.
+
+```sh
+yarn workspace @asyra/asyra-quake test:local src/prepare src/domain/__tests__
+yarn workspace @asyra/asyra-quake build
+yarn workspace @asyra/asyra-quake test:e2e e2e/preparedness.spec.ts
+yarn workspace @asyra/asyra-quake exec playwright test -c workbook.config.ts
+node tools/flow-inspector/flow-files/cli.cjs validate docs/ai/apps/asyra-quake/flows
+```
+
+The last browser command runs paired playback, rotation and seeking in Chrome
+at 1440 by 900 and device scale 1. The presentation attachment records browser
+presentation events, gaps above 25 ms, longest interval, geometry changes and
+synthetic input-to-DOM delay. It measures ten two-second windows after warmup.
+The paced run reports observed cadence. The uncapped run enforces at least
+120 presentations and geometry updates per window. These are browser signals.
+Physical display timing, field usability, professional review and deployment
+approval remain separate validation work.
 
 ## Try a household handoff
 
