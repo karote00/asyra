@@ -4,6 +4,7 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { createHash } = require('node:crypto')
 const { validRepositoryScriptSelection } = require('./ci-script-selection.cjs')
+const { handoffScope } = require('./flow-handoff.cjs')
 const inventory = Object.freeze(
   [
     {
@@ -832,7 +833,13 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     )
   }
 
-  if (jobs.currentFlows !== 'success') {
+  const deferred =
+    jobs.currentFlows === 'deferred' &&
+    admitted &&
+    relationshipMap.flowInspectorValidationRequired &&
+    handoffScope(executionPlan)
+
+  if (jobs.currentFlows !== 'success' && !deferred) {
     blockers.push(
       'current-flows: missing or unsuccessful Flow Inspector evidence'
     )
@@ -1027,7 +1034,13 @@ function runtimeIdentity() {
 
 function summary(result) {
   return [
-    '## Flow CI - ' + result.status,
+    '## CI - ' + result.status,
+    ...(result.producerResults?.currentFlows === 'deferred'
+      ? [
+          '',
+          '**Flow acceptance is incomplete.** The initial owner repair plan records outstanding evidence.'
+        ]
+      : []),
     '',
     'Observational results; no accepted baseline or protected delivery authorization.',
     '',

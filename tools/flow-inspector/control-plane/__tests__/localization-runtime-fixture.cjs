@@ -11,6 +11,14 @@ const {
 } = require('../localization.cjs')
 const root = path.resolve(__dirname, '../../../..')
 
+// Factory records the supplied transaction payload directly. Corrupt the
+// journal entry in the isolated source, before projection and inverse replay.
+const journalFault = {
+  file: 'packages/factory/src/data-transact.ts',
+  from: 'const newPayload = event.payload as TransactionPayload',
+  to: 'const newPayload = { ...event.payload, before: event.payload.after, after: event.payload.before } as TransactionPayload'
+}
+
 function localizationFixture() {
   fs.mkdirSync(path.join(root, 'tmp/flow-inspector'), { recursive: true })
   const directory = fs.mkdtempSync(
@@ -158,10 +166,9 @@ function localizationFixture() {
   }
 
   const appFile = 'apps/asyra-design/src/features/undo-redo/index.ts',
-    factoryFile = 'packages/factory/src/value-clone.ts',
-    replayFile = 'packages/factory/src/data-transact.ts'
+    replayFile = journalFault.file
   const originals = new Map(
-    [appFile, factoryFile, replayFile].map((file) => [
+    [appFile, replayFile].map((file) => [
       file,
       fs.readFileSync(path.join(repository, file), 'utf8')
     ])
@@ -450,16 +457,18 @@ function localizationFixture() {
     },
 
     mutate(kind) {
-      const file = kind === 'app' ? appFile : factoryFile
+      const file = kind === 'app' ? appFile : journalFault.file
       const from =
-        kind === 'app' ? 'return runHistoryCommand(direction)' : 'return value'
+        kind === 'app'
+          ? 'return runHistoryCommand(direction)'
+          : journalFault.from
       const to =
         kind === 'app'
           ? "return runHistoryCommand(direction === 'undo' ? 'redo' : 'undo')"
-          : "return typeof value === 'number' ? value + 1 : value"
+          : journalFault.to
       const text = originals.get(file)
 
-      assert.ok(text.includes(from))
+      assert.equal(text.split(from).length, 2)
       fs.chmodSync(path.join(repository, file), 0o600)
       fs.writeFileSync(path.join(repository, file), text.replace(from, to))
     },
@@ -558,4 +567,4 @@ function localizationFixture() {
   }
 }
 
-module.exports = { localizationFixture }
+module.exports = { localizationFixture, journalFault }

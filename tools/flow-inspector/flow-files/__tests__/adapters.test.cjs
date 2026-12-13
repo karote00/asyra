@@ -409,6 +409,39 @@ test('Node observations use the same current criterion and source-bound publicat
   )
 })
 
+test('a selected default Vitest project discovers and publishes one exact case', async (t) => {
+  const { runSelected } = require('../portable-runner.cjs')
+  const project = {
+    ...initialize(directory(t), 'vitest'),
+    root: path.resolve(__dirname, '../../../..')
+  }
+  const file = path.join(project.directory, 'checkout.flow.json')
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const criterion = doc.definition.nodes[0].criteria[0]
+
+  criterion.selector = {
+    producer: 'vitest',
+    identity: JSON.stringify({
+      config: 'tools/flow-inspector/vitest.config.ts',
+      cwd: 'tools/flow-inspector',
+      file: 'tools/flow-inspector/src/__tests__/architecture.test.tsx',
+      project: '',
+      title:
+        'React architecture presentation admits every published architecture in the workspace catalog'
+    })
+  }
+  doc.definition.nodes[0].actions = []
+  fs.writeFileSync(file, JSON.stringify(doc))
+  const result = await runSelected(project, { criterionId: criterion.id })
+  const { current } = openProject(project.directory).snapshot().documents[0]
+
+  assert.equal(result.code, 0, JSON.stringify(current.warnings))
+  assert.deepEqual(
+    current.observations.map((item) => [item.criterionId, item.status]),
+    [[criterion.id, 'passed']]
+  )
+})
+
 test('real selected Node execution publishes only the requested criterion', async (t) => {
   const { runSelected } = require('../portable-runner.cjs')
   const repository = path.resolve(__dirname, '../../../..')

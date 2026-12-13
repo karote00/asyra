@@ -544,7 +544,7 @@ Before publishing scope evidence, the scope job runs
 `tools/flow-inspector/control-plane/current-flows.cjs --collect` on the checked-out
 integration revision. The collector reports its result through the scope job
 so other selected tests can still run when evidence is stale. The final
-`validate` check requires an explicit success even when the Inspector tool's
+`validate` check normally requires an explicit success even when the Inspector tool's
 own tests and the representative Design cases pass. An invalid checkout or
 unreadable project fails collection. Running the command without `--collect`
 exits nonzero on blockers. It never executes commands from a flow.
@@ -569,13 +569,34 @@ in either revision is listed as planned while it has no changed mapped inputs
 or only manual criteria. This grants no completion. Dropping prior results
 cannot turn submitted work back into an empty design.
 
-CI reads the comparison base only to reject reuse. A changed input or binding
+CI never uses the comparison base to establish acceptance. A changed input or binding
 requires a new automated execution identity or a fresh manual decision for
 the affected criterion. Editing the document revision or recomputing the
 binding on an old result cannot certify the change. The diagnostic names the
 flow, task and criterion. Rerun the affected producer, then review manual and
 downstream obligations in dependency order. The check cannot infer undeclared
 dependencies or authenticate locally authored observations.
+
+### Initial handoff of unverified work
+
+The incremental change that introduces both the current-input collector and
+the [owner repair plan](plans/flow-inspector-owner-repair-plan.md) can report
+`currentFlows: deferred`. This permits delivery of the inspection tooling
+while the listed owners work through existing gaps. The CI summary identifies
+incomplete acceptance. The strict command, dashboard, per-Flow verdicts and
+blocker list remain unchanged.
+
+The collector checks the actual Git diff against the classified maintenance
+paths and requires both files to be absent on the comparison base. For each
+pending Flow it resolves the plan task by Flow ID and document path, then
+compares both revisions with the current evaluator. Unchanged stale or missing
+criteria can be handed off. New automated criteria need fresh results. Changed
+observations, newly invalidated passes, missing inputs, unassigned Flows,
+product edits and failed producers block delivery. The comparison shares
+unchanged file fingerprints and reads changed base inputs from Git.
+
+After introduction, changing the plan or collector cannot repeat the handoff.
+Daily, full, weekly and release checks always require current acceptance.
 
 The fixed path-owner map recognizes `.changeset/` release metadata and the
 tracked root documents (`README.md`, `SUPPORT.md`, `SECURITY.md`, `LICENSE`,

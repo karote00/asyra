@@ -1312,7 +1312,8 @@ test(
       { recursive: true }
     )
     const appFile = 'apps/asyra-design/src/features/undo-redo/index.ts'
-    const factoryFile = 'packages/factory/src/value-clone.ts'
+    const { journalFault } = require('./localization-runtime-fixture.cjs')
+    const factoryFile = journalFault.file
     const originals = new Map(
       [appFile, factoryFile].map((file) => [
         file,
@@ -1519,12 +1520,8 @@ test(
 
     await appProof('app-recovery', 0)
     try {
-      replace(
-        factoryFile,
-        "if (value === null || typeof value !== 'object') {\n    return value\n  }\n\n  const source",
-        "if (value === null || typeof value !== 'object') {\n    return typeof value === 'number' ? (value + 1) as T : value\n  }\n\n  const source"
-      )
-      const changed = await prove('factory-numeric-clone', [
+      replace(factoryFile, journalFault.from, journalFault.to)
+      const changed = await prove('factory-reversed-journal', [
         'deferred.snapshot',
         'cancel.snapshot',
         'cancel.outcome',

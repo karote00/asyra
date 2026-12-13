@@ -6,6 +6,11 @@ const { openProject, gateSummary } = require('../flow-files/api.cjs')
 const { reusedEvidence } = require('../flow-files/policy.cjs')
 const { checkoutInputs, matches } = require('../flow-files/source-inputs.cjs')
 const { safePath } = require('./snapshot.cjs')
+const {
+  initialHandoff,
+  compareProject,
+  inheritedGaps
+} = require('./flow-handoff.cjs')
 
 // Old results can disqualify a replay. They can never supply acceptance.
 function checkEvidence(flow, previous, blockers) {
@@ -106,6 +111,18 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
     }
   }
 
+  const handoff = inputs.handoff
+  const before =
+    handoff && selected.size
+      ? compareProject(
+          handoff,
+          directory,
+          snapshot.documents.map((doc) =>
+            previous(path.join(directory, snapshot.files[doc.flowId]))
+          )
+        )
+      : null
+
   for (const [id, touched] of selected) {
     const file = path.join(directory, snapshot.files[id])
     const doc = snapshot.documents.find((d) => d.flowId === id)
@@ -142,7 +159,20 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
       }
     }
 
+    const assignment = handoff?.assignments.get(file)
+    const referencesPresent = result.blockers.length === start
+
     checkEvidence(flow, prior, result.blockers)
+    if (
+      assignment?.id === id &&
+      prior &&
+      referencesPresent &&
+      status === 'stale' &&
+      inheritedGaps(flow, before.get(id), doc.current, prior.current)
+    ) {
+      result.deferred.push({ file, ...assignment })
+    }
+
     result.checked.push({
       file,
       id,
@@ -179,24 +209,36 @@ function assessCurrentFlows(root, scope, base, onWork) {
     throw new Error('Invalid flow CI scope or checkout')
   }
 
-  const checkout = checkoutInputs(root, { trackedOnly: true, onWork })
+  const cache = new Map()
+  const checkout = checkoutInputs(root, { trackedOnly: true, onWork, cache })
+  const handoff = initialHandoff(root, executionPlan, git, base, cache, onWork)
+  const priorDocuments = new Map()
 
   const previous = (file) => {
     if (scope.identity.integration === base && !changes.length) {
       return null
     }
 
+    if (priorDocuments.has(file)) {
+      return priorDocuments.get(file)
+    }
+
     if (!git('ls-tree', '-z', '--name-only', base, '--', file)) {
       return null
     }
 
-    return JSON.parse(git('cat-file', 'blob', base + ':' + file))
+    const document = JSON.parse(git('cat-file', 'blob', base + ':' + file))
+
+    priorDocuments.set(file, document)
+
+    return document
   }
 
-  const result = { checked: [], planned: [], blockers: [] }
+  const result = { checked: [], planned: [], deferred: [], blockers: [] }
   const owners =
     cadence === 'daily' ? workspaceMatrix.map(({ directory }) => directory) : []
   const inputs = {
+    handoff,
     changed: changes,
     full: mode === 'full',
 
@@ -236,10 +278,14 @@ if (require.main === module) {
   console.log(JSON.stringify(result, null, 2))
   if (process.argv[2] === '--collect') {
     // Keep the test producers runnable. The required aggregate enforces this outcome.
-    fs.appendFileSync(
-      process.env.GITHUB_OUTPUT,
-      'result=' + (result.blockers.length ? 'failure' : 'success') + '\n'
-    )
+    const pending = result.checked.filter((flow) => flow.status !== 'done')
+    let outcome = result.blockers.length ? 'failure' : 'success'
+
+    if (pending.length && pending.length === result.deferred.length) {
+      outcome = 'deferred'
+    }
+
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, 'result=' + outcome + '\n')
   } else if (result.blockers.length) {
     process.exitCode = 1
   }

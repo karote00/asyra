@@ -121,10 +121,10 @@ function repositoryRoot(directory) {
 // stamps on every snapshot and retain content hashes only for unchanged files.
 function checkoutInputs(
   root,
-  { cache = new Map(), trackedOnly = false, onWork } = {}
+  { cache = new Map(), trackedOnly = false, onWork, comparison } = {}
 ) {
   const list = (...args) =>
-    execFileSync('git', ['ls-files', '-z', ...args], {
+    execFileSync('git', args, {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 16 * 1024 * 1024
@@ -132,12 +132,18 @@ function checkoutInputs(
       .split('\0')
       .filter(Boolean)
 
-  const tracked = list()
-  const files = trackedOnly
-    ? tracked.sort()
-    : [
-        ...new Set([...tracked, ...list('--others', '--exclude-standard')])
-      ].sort()
+  const tracked = comparison
+    ? list('ls-tree', '-r', '-z', '--name-only', comparison.base)
+    : list('ls-files', '-z')
+  const files =
+    trackedOnly || comparison
+      ? tracked.sort()
+      : [
+          ...new Set([
+            ...tracked,
+            ...list('ls-files', '-z', '--others', '--exclude-standard')
+          ])
+        ].sort()
   const projects = new Map()
   const hashes = new Map()
   const resolved = new Map()
@@ -178,9 +184,28 @@ function checkoutInputs(
     })
   }
 
+  // Only the initial handoff compares input inventories. Unchanged files
+  // share the checkout cache, changed base blobs never enter that cache.
+  function contentHash(name, content) {
+    // A specification can point at its own flow. Recording evidence must
+    // never change the inputs that the evidence just verified.
+    return name.endsWith('.flow.json')
+      ? digest(JSON.parse(content).definition)
+      : createHash('sha256').update(content).digest('hex')
+  }
+
   function fingerprint(name) {
     if (hashes.has(name)) {
       return hashes.get(name)
+    }
+
+    if (comparison?.changed.has(name)) {
+      onWork?.('base-fingerprint', name)
+      const hash = contentHash(name, comparison.read(name))
+
+      hashes.set(name, hash)
+
+      return hash
     }
 
     const file = safePath(root, name)
@@ -197,14 +222,7 @@ function checkoutInputs(
 
     if (entry?.stamp !== stamp) {
       onWork?.('fingerprint', name)
-      const content = fs.readFileSync(file)
-      // A specification can point at its own flow. Recording evidence must
-      // never change the inputs that the evidence just verified.
-      const hash = name.endsWith('.flow.json')
-        ? digest(JSON.parse(content).definition)
-        : createHash('sha256').update(content).digest('hex')
-
-      entry = { stamp, hash }
+      entry = { stamp, hash: contentHash(name, fs.readFileSync(file)) }
       cache.set(name, entry)
     }
 

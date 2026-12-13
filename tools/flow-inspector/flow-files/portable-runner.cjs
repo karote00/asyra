@@ -102,6 +102,12 @@ async function runSelected(project, filter, options = {}) {
   const report = path.join(temporary, 'result.json')
   const file = dataPath(project.root, selected.file),
     config = dataPath(project.root, selected.config)
+  // Vitest denotes its unnamed project with an absent filter. Discovery and
+  // publication still check the exact project identity in the result.
+  const projectArgs =
+    selected.producer === 'vitest' && selected.project === ''
+      ? []
+      : ['--project', selected.project]
   let args =
     selected.producer === 'vitest'
       ? [
@@ -154,7 +160,7 @@ async function runSelected(project, filter, options = {}) {
       file
     ]
   } else {
-    args.push('--project', selected.project)
+    args.push(...projectArgs)
   }
 
   const environment = { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: report }
@@ -174,8 +180,7 @@ async function runSelected(project, filter, options = {}) {
           '^' + escape(selected.title) + '$',
           '--json',
           report,
-          '--project',
-          selected.project
+          ...projectArgs
         ],
         cwd: runner.cwd,
         env: process.env,

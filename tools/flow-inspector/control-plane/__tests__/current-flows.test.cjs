@@ -18,7 +18,7 @@ const workflow = fs.readFileSync(
 )
 const file = 'apps/shop/flows/checkout.flow.json'
 
-function checkout(t, prepare) {
+function checkout(t, prepare, beforeCommit) {
   const root = directory(t)
 
   const git = (...args) =>
@@ -97,6 +97,7 @@ function checkout(t, prepare) {
   git('init', '-q')
   prepare?.(write, record)
   record(doc, 1)
+  beforeCommit?.(doc, write)
   write(file, doc)
   git('add', '.')
   const base = git(
@@ -109,7 +110,13 @@ function checkout(t, prepare) {
   git('update-ref', 'HEAD', base)
 
   function run(inspect, plan = {}) {
-    git('add', 'apps')
+    git(
+      'add',
+      'apps',
+      ...['docs', 'tools', 'package.json'].filter((name) =>
+        fs.existsSync(path.join(root, name))
+      )
+    )
     const integration = git(
       'commit-tree',
       git('write-tree'),
@@ -149,7 +156,7 @@ function checkout(t, prepare) {
     })
   }
 
-  return { doc, node, run, write, record }
+  return { root, doc, node, run, write, record }
 }
 
 test('every classified CI scope must verify current flow evidence before publication to validate', () => {
@@ -250,6 +257,142 @@ test('collect reports stale evidence to validate without preventing other regres
   node.objective = 'Changed contract'
   write(file, doc)
   assert.equal(run(collect), 'result=failure')
+})
+
+const repairPlan =
+  'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md'
+const collector = 'tools/flow-inspector/control-plane/current-flows.cjs'
+
+function handoff(t, beforeCommit) {
+  const fixture = checkout(t, undefined, (doc, write) => {
+    if (beforeCommit) {
+      beforeCommit(doc, write)
+    } else {
+      doc.definition.nodes[0].objective = 'Already stale on the base'
+      doc.current.observations.pop()
+    }
+  })
+  const { root, doc, write } = fixture
+
+  write(collector, 1)
+  write(repairPlan, '')
+  fs.writeFileSync(
+    path.join(root, repairPlan),
+    '## Task 1 - Shop\n\n[checkout](../../../../../' + file + ')\n'
+  )
+  doc.revision++
+  write(file, doc)
+
+  return fixture
+}
+
+function collectHandoff(root, scope, base) {
+  const output = path.join(root, 'out')
+
+  fs.writeFileSync(output, '')
+  const child = spawnSync(process.execPath, [cli, '--collect'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, CI_SCOPE_DIFF_BASE: base, GITHUB_OUTPUT: output }
+  })
+
+  assert.equal(child.status, 0, child.stderr)
+
+  return fs.readFileSync(output, 'utf8').trim()
+}
+
+test('the initial owner handoff preserves stale and missing verdicts without granting acceptance', (t) => {
+  const { run } = handoff(t)
+  const strict = run()
+
+  assert.equal(strict.status, 1)
+  assert.match(strict.stdout, /checkout\/review\/proof - stale/)
+  assert.match(strict.stdout, /checkout\/review\/accepted - missing/)
+  assert.equal(run(collectHandoff), 'result=deferred')
+  assert.equal(run(collectHandoff, { mode: 'full' }), 'result=failure')
+  assert.equal(run(collectHandoff, { cadence: 'daily' }), 'result=failure')
+})
+
+test('the owner handoff cannot cover lost current acceptance or another update to the plan', (t) => {
+  const current = handoff(t, (doc) =>
+    assert.equal(doc.current.observations.length, 2)
+  )
+
+  current.node.objective = 'Invalidate previously current acceptance'
+  current.write(file, current.doc)
+  assert.equal(current.run(collectHandoff), 'result=failure')
+  const later = handoff(t, (doc, write) => {
+    doc.current.observations.pop()
+    write(repairPlan, 'Existing')
+  })
+
+  assert.equal(later.run(collectHandoff), 'result=failure')
+})
+
+test('the handoff compares changed base inputs and shares unchanged file fingerprints', (t) => {
+  const { run, record, doc, node, write } = handoff(t, (doc) => {
+    doc.definition.nodes[0].specRefs.push('flows/checkout.flow.json')
+  })
+
+  node.objective = 'Review the current contract'
+  write(file, doc)
+  const work = []
+  const result = run((root, scope, base) =>
+    assessCurrentFlows(root, scope, base, (kind, file) =>
+      work.push([kind, file])
+    )
+  )
+
+  assert.equal(result.deferred.length, 1)
+  assert.equal(
+    work.filter(([, name]) => name === 'apps/shop/src/cart/price.ts').length,
+    1
+  )
+  assert.deepEqual(
+    work.filter(([kind]) => kind === 'base-fingerprint'),
+    [['base-fingerprint', file]]
+  )
+  node.criteria.push({ id: 'extra', title: 'Extra check', kind: 'automated' })
+  const previous = doc.current.observations
+
+  write(file, doc)
+  record(doc, 2)
+  const fresh = doc.current.observations.find(
+    (item) => item.criterionId === 'extra'
+  )
+
+  doc.current.observations = [...previous, fresh]
+  write(file, doc)
+  assert.equal(run(collectHandoff), 'result=deferred')
+  fresh.executionId = previous[0].executionId
+  write(file, doc)
+  assert.equal(run(collectHandoff), 'result=failure')
+})
+
+test('the owner handoff rejects unassigned work, product edits, missing references and new evidence gaps', (t) => {
+  for (const change of [
+    ({ write }) => write(repairPlan, 'No assigned task'),
+    ({ write }) => write('apps/shop/src/cart/price.ts', 2),
+    ({ write }) => write('package.json', { dependencies: { other: '1' } }),
+    ({ node }) => node.specRefs.push('unknown.md'),
+    ({ node }) =>
+      node.criteria.push({ id: 'new', title: 'New review', kind: 'manual' }),
+    ({ doc }) => {
+      doc.current.observations[0].status = 'failed'
+    },
+    ({ doc }) => {
+      doc.current.observations[0].binding = 'c'.repeat(64)
+    },
+    ({ doc }) => {
+      doc.current.observations = []
+    }
+  ]) {
+    const fixture = handoff(t)
+
+    change(fixture)
+    fixture.write(file, fixture.doc)
+    assert.equal(fixture.run(collectHandoff), 'result=failure', String(change))
+  }
 })
 
 test('a changed implementation boundary cannot keep the previous successful evidence', (t) => {

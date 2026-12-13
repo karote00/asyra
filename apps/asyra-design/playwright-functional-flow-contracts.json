@@ -678,6 +678,29 @@
       "stepIds": ["select-elements"],
       "cases": [
         {
+          "id": "functional.area-selection.hollow-oval",
+          "stepId": "select-elements",
+          "testFile": "apps/asyra-design/e2e/area-selection.spec.ts",
+          "testName": "ignores empty corners and the center of a hollow oval for canvas clicks",
+          "projectName": "chromium",
+          "implementationPaths": [
+            "apps/asyra-design/src/features/selection/feature.ts",
+            "apps/asyra-design/src/common-apis/selection.ts",
+            "apps/asyra-design/src/controllers/canvas-hierarchy-target.ts"
+          ]
+        },
+        {
+          "id": "functional.area-selection.replace-toggle",
+          "stepId": "select-elements",
+          "testFile": "apps/asyra-design/e2e/area-selection.spec.ts",
+          "testName": "workspace area selection replaces and toggles the live canvas selection",
+          "projectName": "chromium",
+          "implementationPaths": [
+            "apps/asyra-design/src/features/selection/feature.ts",
+            "apps/asyra-design/src/common-apis/selection.ts"
+          ]
+        },
+        {
           "id": "functional.selection.70cef0afc1ce",
           "stepId": "select-elements",
           "testFile": "apps/asyra-design/e2e/selection.spec.ts",
@@ -820,6 +843,17 @@
       "goal": "Apply parent-local positions throughout one pointer gesture.",
       "stepIds": ["move-elements"],
       "cases": [
+        {
+          "id": "functional.taipei-area-drag.full-document",
+          "stepId": "move-elements",
+          "testFile": "apps/asyra-design/e2e/taipei-area-drag-performance.spec.ts",
+          "testName": "records full Taipei area selection and real movement without substituting a small fixture",
+          "projectName": "chromium",
+          "implementationPaths": [
+            "apps/asyra-design/src/features/move-elements/feature.ts",
+            "apps/asyra-design/src/common-apis/element/apis.ts"
+          ]
+        },
         {
           "id": "functional.group-interaction.52d1ac0de516",
           "stepId": "move-elements",

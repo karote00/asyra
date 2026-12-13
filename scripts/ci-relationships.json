@@ -452,6 +452,7 @@
         ".github/workflows/weekly.yml",
         ".github/workflows/e2e.yml",
         "tools/flow-inspector/control-plane/current-flows.cjs",
+        "tools/flow-inspector/control-plane/flow-handoff.cjs",
         "tools/flow-inspector/control-plane/__tests__/current-flows.test.cjs",
         "tools/flow-inspector/control-plane/ci-script-selection.cjs",
         "tools/flow-inspector/control-plane/workflow-results.cjs",

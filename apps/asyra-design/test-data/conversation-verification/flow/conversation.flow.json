@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "conversation-verification",
   "flowId": "conversation",
-  "revision": 787,
+  "revision": 791,
   "definition": {
     "title": "Spec-derived AI conversation verification",
     "purpose": "Reconcile independently reviewed handoffs against actual execution; passing selected cases never establish complete feature coverage.",
@@ -3906,6 +3906,45 @@
         "summary": "Test passed",
         "details": [],
         "at": "2026-11-21T10:09:00.478Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-success",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "22a3b69e-5c0e-4117-b141-6703b54b774a",
+        "caseId": "6ef8ede26457acb913e1eee3ad6df25069e7724f85ce0284ca3bb61cc73bdffc",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:41:42.900Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-restricted",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "9150540a-e5e6-4776-a237-a8061e29fe73",
+        "caseId": "5af307f3f50e621ac95083545ae36b04a882beb0a4646aecc1fe6ba138d48742",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:41:48.461Z"
+      },
+      {
+        "nodeId": "instructions",
+        "criterionId": "responses-partial",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "553590abdaf7e665457a98d0c5f54ed5fd36a789bd536d225183a3c3ac8f1ebc",
+        "actor": "vitest",
+        "executionId": "f1968bf2-7c44-490c-a607-f3d3e95464af",
+        "caseId": "522536da4ae4e5ee993b9c2612dc0684c7363ae6e5b89808d646e893191721ed",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T14:42:00.180Z"
       }
     ],
     "notes": [],

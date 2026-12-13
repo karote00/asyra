@@ -19,6 +19,12 @@ manual decisions across 19 Flows. Seven stale results were failures. These
 counts describe the initial review only. The [Flow document contract](../FLOW_DOCUMENT.md)
 and the current project snapshots determine acceptance.
 
+The [initial CI handoff](../CORE_PROOF.md#initial-handoff-of-unverified-work)
+keeps these tasks open. Its CI result authorizes no product acceptance.
+The three replacement Responses selectors ran on the handoff source. Recheck
+their bindings when working on Task 3. Keep each linked Flow ID and path with
+its owning task until that work is verified.
+
 For each task, trace the affected inputs through its owner and handoffs to the
 output. Check the listed questions against current implementation and product
 intent. Keep undecided requirements open. If the behavior is retired, confirm

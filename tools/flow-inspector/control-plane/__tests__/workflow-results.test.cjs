@@ -49,6 +49,7 @@ function makeScope({
     'render-contracts'
   ],
   createAppPackages = [],
+  changedPaths = [],
   productionApps = [],
   unknownPaths = []
 } = {}) {
@@ -69,7 +70,8 @@ function makeScope({
       )
         ? 'full'
         : 'incremental',
-    changedPaths: [],
+    cadence: 'change',
+    changedPaths,
     unknownRelations: unknownPaths,
     checks: {
       productionArtifacts: { apps: productionApps, inputs: [] },
@@ -753,7 +755,7 @@ test('formal path owners reach their selected gates through the final aggregate'
 })
 
 test('current Flow evidence is required independently of the Inspector tool tests', () => {
-  for (const currentFlows of ['skipped', undefined, 'failure']) {
+  for (const currentFlows of ['skipped', undefined, 'failure', 'deferred']) {
     const result = assess(envelopes(), { currentFlows })
 
     assert.equal(
@@ -762,6 +764,34 @@ test('current Flow evidence is required independently of the Inspector tool test
     )
     assert.ok(result.blockers.some((b) => b.includes('current-flows')))
   }
+})
+
+test('only the initial owner handoff can defer evidence independently of required producers', () => {
+  const changedPaths = [
+    'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md',
+    'tools/flow-inspector/control-plane/current-flows.cjs'
+  ]
+  const workspaceMatrix = [
+    workspaceEntry('@asyra/flow-inspector', 'tools/flow-inspector')
+  ]
+  const scope = makeScope({ changedPaths, workspaceMatrix, e2eSuites: [] })
+  const jobs = { currentFlows: 'deferred' }
+  const result = assess([], jobs, scope)
+
+  assert.equal(result.status, 'passed', JSON.stringify(result.blockers))
+  assert.equal(result.producerResults.currentFlows, 'deferred')
+  assert.equal(result.acceptedBaselineChanged, false)
+  assert.equal(
+    assess([], { ...jobs, flowInspectorValidation: 'failure' }, scope).status,
+    'failed'
+  )
+  const mixed = makeScope({
+    changedPaths: [...changedPaths, 'packages/cart/src/index.ts'],
+    workspaceMatrix,
+    e2eSuites: []
+  })
+
+  assert.equal(assess([], jobs, mixed).status, 'unverified')
 })
 
 test('dynamic workspace matrix requires exact run-bound build and test evidence', () => {
