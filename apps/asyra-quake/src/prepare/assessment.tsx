@@ -20,8 +20,8 @@ const modes: [Mode, string, string][] = [
     'static',
     s('Static steps', '靜力步驟'),
     s(
-      'Both examples use the same illustrative load sequence. Steps have no duration.',
-      '兩案採相同載重步驟，步驟不代表時間。'
+      'Motion blends between load steps. Values show the last full step, not elapsed time.',
+      '兩案逐步加力。動畫連續播放，數值顯示已到達的步驟，步驟不代表時間。'
     )
   ],
   [
@@ -44,14 +44,20 @@ function usePlayback(p: Probe) {
 
     let handle = 0
     const duration = { shape: 4500, static: 8000, history: 10000 }[mode] / speed
-    const start = performance.now() - (p.index / limit[mode]) * duration
+    const end = limit[mode]
+    const from = p.index === end ? 0 : p.index
+    const start = performance.now() - (from / end) * duration
 
     function advance(now: number) {
-      const value =
-        ((Math.max(now - start, 0) % duration) / duration) * limit[mode]
-      const i = mode === 'history' ? value : Math.round(value)
+      const elapsed = Math.max(now - start, 0)
 
-      probe.select({ index: i })
+      if (mode === 'static' && elapsed >= duration) {
+        probe.select({ index: end, playing: false })
+
+        return
+      }
+
+      probe.select({ index: ((elapsed % duration) / duration) * end })
       handle = requestAnimationFrame(advance)
     }
 
@@ -76,12 +82,14 @@ function Range({
   value,
   max,
   min = 0,
+  continuous = false,
   update
 }: {
   name: string
   value: number
   max: number
   min?: number
+  continuous?: boolean
   update: (n: number) => void
 }) {
   return (
@@ -90,6 +98,7 @@ function Range({
       <input
         className="h-7 w-full"
         type="range"
+        step={continuous ? 'any' : 1}
         min={min}
         max={max}
         value={value}
@@ -118,7 +127,10 @@ function Timeline() {
           name={s('Position', '分析進度')}
           max={limit[p.mode]}
           value={p.index}
-          update={(index) => select({ index, playing: false })}
+          continuous={p.playing}
+          update={(index) =>
+            select({ index: Math.round(index), playing: false })
+          }
         />
         {p.independent && p.paired && (
           <Range
@@ -298,13 +310,13 @@ function Models() {
 export function Assessment() {
   return (
     <>
-      <h1 className="sr-only">{s('Explore movement', '構架變形教室')}</h1>
+      <h1 className="sr-only">{s('Explore movement', '房屋怎麼晃')}</h1>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 text-[0.8125rem] leading-snug text-faint">
         <strong className="text-ink">{sourceLabel(1)}</strong>
         <span>
           {s(
             'Synthetic model only. No safety or shelter assessment. Dashed lines mark the reference.',
-            '模擬教學，不能判斷結構安全或避難位置。虛線為原構架。'
+            '模擬教學，不能判斷結構安全或避難位置。虛線是原本的位置。'
           )}
         </span>
       </div>

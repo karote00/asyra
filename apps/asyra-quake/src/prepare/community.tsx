@@ -1,8 +1,9 @@
+import { DraftStatus } from './edit-status'
 import { useId, useState } from 'react'
 import { say as s, today, official } from './language'
 import { Icon } from './icons'
 import { replace } from './checks'
-import { usePart, change } from './runtime'
+import { commands, usePart, change } from './runtime'
 import {
   vote,
   group,
@@ -26,7 +27,17 @@ import {
 } from './pieces'
 
 function edit(patch: Partial<Program>) {
-  change('program', (v) => ({ ...v, ...patch }))
+  const next = patch.responses
+    ? s(
+        'Follow up with residents on the date you chose.',
+        '請在追蹤日期向住戶回報進度。'
+      )
+    : s(
+        'Download the invitation to share it yourself.',
+        '下載邀請草稿後自行分享。'
+      )
+
+  change('program', (v) => ({ ...v, ...patch }), next)
 }
 
 const ideas = [
@@ -96,6 +107,7 @@ function Register() {
           aria-describedby="slip-help"
           value={slot}
           onChange={(e) => {
+            commands.dismiss()
             choose(Number(e.target.value))
             allow(false)
             pick(0)
@@ -116,7 +128,16 @@ function Register() {
           </p>
           <Action
             light
-            onClick={() => change('program', (v) => vote(v, slot, 0, ''))}
+            onClick={() =>
+              change(
+                'program',
+                (v) => vote(v, slot, 0, ''),
+                s(
+                  'Consent withdrawn. Future counts will exclude this slip.',
+                  '已撤回，往後的統計會排除這張票。'
+                )
+              )
+            }
           >
             {s('Withdraw consent', '撤回同意')}
           </Action>
@@ -126,6 +147,13 @@ function Register() {
           <Topic
             id={topic}
             select={(i) => {
+              commands.draft(
+                'request',
+                s(
+                  'Check the topic, then decide whether to count this slip.',
+                  '選好主題後，再決定是否同意統計。'
+                )
+              )
               pick(i)
               allow(false)
             }}
@@ -134,19 +162,43 @@ function Register() {
             <input
               type="checkbox"
               checked={permission}
-              onChange={(e) => allow(e.target.checked)}
+              onChange={(e) => {
+                allow(e.target.checked)
+                commands.draft(
+                  'request',
+                  e.target.checked
+                    ? s(
+                        'Choose Count request to add this slip.',
+                        '按「加入統計」才會計入。'
+                      )
+                    : s(
+                        'This slip will not count without consent.',
+                        '未同意，這張票不會計入。'
+                      )
+                )
+              }}
             />{' '}
             {s('Allow this slip in local totals', '同意此票用於本機課程統計')}
           </label>
-          <Action
-            disabled={!permission}
-            onClick={() => {
-              change('program', (v) => vote(v, slot, topic, today()))
-              allow(false)
-            }}
-          >
-            {s('Count request', '加入統計')}
-          </Action>
+          <div className={row}>
+            <Action
+              disabled={!permission}
+              onClick={() => {
+                change(
+                  'program',
+                  (v) => vote(v, slot, topic, today()),
+                  s(
+                    'Counted on this device. You can withdraw this slip.',
+                    '已計入本機統計，選這張票可以撤回。'
+                  )
+                )
+                allow(false)
+              }}
+            >
+              {s('Count request', '加入統計')}
+            </Action>
+            <DraftStatus target="request" />
+          </div>
         </>
       )}
     </section>
@@ -191,6 +243,15 @@ function Summary() {
               <form
                 key={response.date}
                 className="my-4 space-y-3 rounded-lg bg-paper p-4"
+                onChange={() =>
+                  commands.draft(
+                    `response-${i}`,
+                    s(
+                      'Choose Record response to keep this follow-up.',
+                      '按「記錄回覆」才會更新。'
+                    )
+                  )
+                }
                 onSubmit={(event) => {
                   const get = formValues(event)
                   const what = get('what'),
@@ -237,9 +298,12 @@ function Summary() {
                   defaultValue={response.when}
                   required
                 />
-                <Action type="submit">
-                  {s('Record response', '記錄回覆')}
-                </Action>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Action type="submit">
+                    {s('Record response', '記錄回覆')}
+                  </Action>
+                  <DraftStatus target={`response-${i}`} />
+                </div>
               </form>
             )}
           </div>

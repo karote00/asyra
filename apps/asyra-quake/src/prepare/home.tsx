@@ -1,154 +1,23 @@
 import { useState } from 'react'
 import { say as s, today, official } from './language'
 import { inspectRoom, replace, commonCrossing, type Checks } from './checks'
-import { usePart, change } from './runtime'
+import { commands, usePart, change } from './runtime'
 import {
   Ref,
   Action,
   Field,
   grid,
   SectionName,
-  segments,
-  segment,
   surface,
   row,
   quiet,
   link
 } from './pieces'
 import { RoomPicker } from './rooms'
-const items = [
-  s('Go bag', '避難包'),
-  'AED',
-  s('Extinguisher', '滅火器'),
-  s('Light', '照明設備')
-]
-const marks = [
-  ['found', s('Located', '找到位置')],
-  ['access', s('Access checked', '已確認可取得')],
-  ['lesson', s('Lesson read', '已閱讀教材')],
-  ['practice', s('Supervised practice', '已參加實作課')]
-] as const
+import { Training } from './training'
 
-function nextPractice(item: Checks['kit'][number], name: string) {
-  if (!item.found) {
-    return s(
-      'Find the ' + name + ' first. Tick only what you have done.',
-      '先找出 ' + name + ' 的位置。做過哪一項，再勾哪一項。'
-    )
-  }
-
-  if (!item.access) {
-    return s(
-      'Check whether you can reach it when you need it.',
-      '確認需要的時候能不能拿到，例如晚上大門會不會鎖。'
-    )
-  }
-
-  if (!item.lesson) {
-    return s(
-      'Find a lesson for this item. Mark it after reading.',
-      '找一份這項設備的教材，讀完再勾選。'
-    )
-  }
-
-  if (!item.practice) {
-    return s(
-      'Check the class content. Mark only after attending.',
-      '先詢問課程內容，參加過實作課再勾選。'
-    )
-  }
-
-  return s(
-    'Use your certificate for the next two fields.',
-    '有課程證明，再照著證明填下面兩欄。'
-  )
-}
-
-function Training() {
-  const [index, pick] = useState(0)
-  const item = usePart('checks').kit[index]
-
-  const edit = (patch: Partial<typeof item>) =>
-    change('checks', (c) => ({
-      ...c,
-      kit: replace(c.kit, index, { ...c.kit[index], ...patch })
-    }))
-
-  return (
-    <section className={surface + ' space-y-4 lg:row-span-2'}>
-      <SectionName icon="bag">
-        {s('Equipment practice', '設備與訓練')}
-      </SectionName>
-      <div className={segments + ' grid grid-cols-2 sm:flex'}>
-        {items.map((name, i) => (
-          <button
-            className={segment}
-            aria-pressed={index === i}
-            key={name}
-            onClick={() => pick(i)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <p
-        role="status"
-        className="rounded-xl bg-sea px-3.5 py-3 text-sm leading-relaxed text-tide"
-      >
-        {nextPractice(item, items[index])}
-      </p>
-      <div className="divide-y divide-edge">
-        {marks.map(([key, text]) => (
-          <label
-            className="flex min-h-12 items-center gap-3 text-[0.9375rem]"
-            key={key}
-          >
-            <input
-              type="checkbox"
-              checked={!!item[key]}
-              onChange={(e) => edit({ [key]: e.target.checked ? today() : '' })}
-            />
-            {text}
-            <span className={quiet + ' ms-auto tabular-nums'}>{item[key]}</span>
-          </label>
-        ))}
-      </div>
-      <div className="grid items-start gap-3 sm:grid-cols-2">
-        <Field
-          label={s('Training provider (optional)', '訓練單位（選填）')}
-          hint={s(
-            'Use the organizer on your certificate.',
-            '看證明上的主辦單位。'
-          )}
-          placeholder={s('Community center', '例：社區活動中心')}
-          value={item.issuer}
-          onChange={(e) => edit({ issuer: e.target.value })}
-        />
-        <Field
-          label={s('Credential expiry (optional)', '證明有效期限（選填）')}
-          type="date"
-          hint={s('No expiry listed? Leave blank.', '沒寫到期日就留白。')}
-          value={item.expiry}
-          onChange={(e) => edit({ expiry: e.target.value })}
-        />
-      </div>
-      <p className={quiet}>
-        {item.expiry && item.expiry < today()
-          ? s('Expired - review needed', '已逾期，請複查')
-          : s('Self-reported, unverified.', '個人紀錄，未經查驗。')}
-      </p>
-      <div className={row}>
-        <Ref href={official.family}>
-          {s('NFA disaster resources', '消防署全民防災 e 點通')}
-        </Ref>
-        <Ref href={official.class}>{s('Book an exercise', '預約防災體驗')}</Ref>
-      </div>
-    </section>
-  )
-}
-
-function update(patch: Partial<Checks>) {
-  change('checks', (c) => ({ ...c, ...patch }))
+function update(patch: Partial<Checks>, next: string) {
+  change('checks', (c) => ({ ...c, ...patch }), next)
 }
 
 export function Home() {
@@ -162,7 +31,14 @@ export function Home() {
       <div className={grid + ' lg:grid-rows-[auto_auto_1fr]'}>
         <section className={surface + ' space-y-4'}>
           <SectionName icon="house">{s('Room review', '檢查房間')}</SectionName>
-          <RoomPicker records={c.rooms} selected={part} choose={pick} />
+          <RoomPicker
+            records={c.rooms}
+            selected={part}
+            choose={(i) => {
+              commands.dismiss()
+              pick(i)
+            }}
+          />
           <Field
             label={s(
               'Furniture near a bed, window or door',
@@ -181,9 +57,19 @@ export function Home() {
             )}
             value={room.layout}
             onChange={(e) =>
-              update({
-                rooms: replace(c.rooms, part, inspectRoom(room, e.target.value))
-              })
+              update(
+                {
+                  rooms: replace(
+                    c.rooms,
+                    part,
+                    inspectRoom(room, e.target.value)
+                  )
+                },
+                s(
+                  'Check the room in person before marking it.',
+                  '請實地查看，再按「確認已檢視」。'
+                )
+              )
             }
           />
           <p className={quiet}>
@@ -196,9 +82,15 @@ export function Home() {
             <Action
               disabled={!room.layout.trim() || !!room.checked}
               onClick={() =>
-                update({
-                  rooms: replace(c.rooms, part, { ...room, checked: today() })
-                })
+                update(
+                  {
+                    rooms: replace(c.rooms, part, { ...room, checked: today() })
+                  },
+                  s(
+                    'Room checked. Choose another room when ready.',
+                    '已檢視這間房，可以換下一間。'
+                  )
+                )
               }
             >
               {room.checked
@@ -223,7 +115,12 @@ export function Home() {
             )}
             placeholder={s('A parent at the school gate', '例：爸爸在校門口接')}
             value={c.pickup}
-            onChange={(e) => update({ pickup: e.target.value })}
+            onChange={(e) =>
+              update(
+                { pickup: e.target.value },
+                s('Check who else can pick up.', '接著確認備用接送人。')
+              )
+            }
           />
           <Field
             label={s('Authorized backup', '備用接送人')}
@@ -233,7 +130,15 @@ export function Home() {
             )}
             placeholder={s('An aunt', '例：阿姨')}
             value={c.backupPerson}
-            onChange={(e) => update({ backupPerson: e.target.value })}
+            onChange={(e) =>
+              update(
+                { backupPerson: e.target.value },
+                s(
+                  'Review both names with the school.',
+                  '接送安排已更新，請再和學校核對。'
+                )
+              )
+            }
           />
           {c.pickup.trim() &&
             (!c.backupPerson || c.backupPerson.trim() === c.pickup.trim()) && (
@@ -269,7 +174,17 @@ export function Home() {
               '選一天做其中一項。當天打開「今天」就會看到提醒。'
             )}
             value={c.next}
-            onChange={(e) => update({ next: e.target.value })}
+            onChange={(e) =>
+              update(
+                { next: e.target.value },
+                e.target.value
+                  ? s(
+                      'Look on Today for the reminder.',
+                      '當天在「今天」查看提醒。'
+                    )
+                  : s('Reminder removed.', '已取消提醒。')
+              )
+            }
           />
           <Field
             label={s('Barrier or help needed', '延後原因或需要的協助')}
@@ -282,7 +197,15 @@ export function Home() {
               '例：等家人有空一起走訪'
             )}
             value={c.defer}
-            onChange={(e) => update({ defer: e.target.value })}
+            onChange={(e) =>
+              update(
+                { defer: e.target.value },
+                s(
+                  'Pick a new practice date when ready.',
+                  '可以另外選一天再練習。'
+                )
+              )
+            }
           />
         </section>
       </div>

@@ -5,10 +5,19 @@ import { blank, readDevice, storageKey, type Book } from './record'
 const key = 'preparedness.workbook'
 
 type Mode = 'session' | 'device' | 'protected' | 'failed' | 'eraseFailed'
+export type DraftTarget =
+  | 'visit'
+  | 'barrier'
+  | 'decision'
+  | 'request'
+  | 'meeting'
+  | `response-${number}`
+
 interface Snapshot extends Record<string, unknown> {
   book: Book
   mode: Mode
   generation: number
+  notice?: { draft?: DraftTarget; next: string }
 }
 
 const read = () => {
@@ -47,7 +56,25 @@ const feature = core.defineFeature('preparedness.edit', undefined, {
   priority: 40,
   exclusive: true,
   api: {
-    change(reduce: (book: Book) => Book) {
+    draft(target: DraftTarget, next: string) {
+      const current = read()
+
+      if (current.notice?.draft === target && current.notice.next === next) {
+        return
+      }
+
+      publish({ ...current, notice: { draft: target, next } })
+    },
+
+    dismiss() {
+      const current = read()
+
+      if (current.notice) {
+        publish({ ...current, notice: undefined })
+      }
+    },
+
+    change(reduce: (book: Book) => Book, next = '') {
       const current = read()
       const book = reduce(current.book)
 
@@ -57,7 +84,12 @@ const feature = core.defineFeature('preparedness.edit', undefined, {
 
       const mode = current.mode === 'device' ? save(book) : current.mode
 
-      publish({ ...current, book, mode })
+      const notice =
+        current.notice?.next === next && !current.notice.draft
+          ? current.notice
+          : { next }
+
+      publish({ ...current, book, mode, notice })
     },
 
     keep() {
@@ -67,7 +99,11 @@ const feature = core.defineFeature('preparedness.edit', undefined, {
         return
       }
 
-      publish({ ...current, mode: save(current.book) })
+      publish({
+        ...current,
+        mode: save(current.book),
+        notice: current.notice ?? { next: '' }
+      })
     },
 
     reconcile() {
@@ -132,17 +168,18 @@ export function usePart<K extends keyof Book>(part: K) {
   return useSyncExternalStore(subscribe, () => read().book[part])
 }
 
-export function useStatus<K extends 'mode' | 'generation'>(part: K) {
+export function useStatus<K extends 'mode' | 'generation' | 'notice'>(part: K) {
   return useSyncExternalStore(subscribe, () => read()[part])
 }
 
 export function change<K extends keyof Book>(
   part: K,
-  fn: (value: Book[K]) => Book[K]
+  fn: (value: Book[K]) => Book[K],
+  next?: string
 ) {
   commands.change((book) => {
     const value = fn(book[part])
 
     return value === book[part] ? book : { ...book, [part]: value }
-  })
+  }, next)
 }

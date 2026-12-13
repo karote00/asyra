@@ -12,6 +12,7 @@ import { Home } from './home'
 import { Building } from './building'
 import { Assessment } from './assessment'
 import { Community } from './community'
+import { EditStatus } from './edit-status'
 import { Card } from './card'
 import './paper.css'
 
@@ -21,7 +22,7 @@ const pages = [
   ['neighborhood', s('Nearby', '生活圈'), Neighborhood],
   ['home', s('Home', '我的家'), Home],
   ['building', s('Building', '建物履歷'), Building],
-  ['assessment', s('Model', '構架教室'), Assessment],
+  ['assessment', s('Model', '房屋怎麼晃'), Assessment],
   ['community', s('Community', '社區共練'), Community],
   ['card', s('Family card', '家庭卡'), Card]
 ] as const
@@ -30,7 +31,7 @@ function Device() {
   const mode = useStatus('mode')
   const dialog = useRef<HTMLDialogElement>(null)
   const labels = {
-    device: s('Saved on device', '已存本機'),
+    device: s('Device autosave', '本機自動儲存'),
     session: s('Session only', '暫不儲存'),
     protected: s(
       'Original protected. Storage unavailable or invalid.',
@@ -169,6 +170,7 @@ function App() {
 
   useEffect(() => {
     const navigate = () => {
+      commands.dismiss()
       open(location.hash)
       window.scrollTo(0, 0)
       document.querySelector('main')?.focus({ preventScroll: true })
@@ -201,6 +203,7 @@ function App() {
             {s('District exercise', '街區模擬')}
           </a>
         </div>
+        <EditStatus />
       </main>
     </>
   )

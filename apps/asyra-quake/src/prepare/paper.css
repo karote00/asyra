@@ -70,6 +70,9 @@
   input {
     accent-color: var(--color-tide);
   }
+  main :is(input, select):focus {
+    scroll-margin-block-end: 9rem;
+  }
 }
 /* Print only the explicit preview. Never include off-screen household content. */
 @media print {

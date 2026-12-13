@@ -1,3 +1,4 @@
+import { DraftStatus } from './edit-status'
 import { useState, useRef } from 'react'
 import { say as s, today, official } from './language'
 import { accessChange, commonCrossing, replace, type Checks } from './checks'
@@ -33,11 +34,21 @@ function Places() {
   const markers = useRef<(HTMLButtonElement | null)[]>([])
 
   function choose(i: number) {
+    commands.dismiss()
     pick(i)
     const target = document.getElementById('visit-notes')
 
-    target?.focus({ preventScroll: true })
-    target?.scrollIntoView({ block: 'nearest' })
+    const field = target?.querySelector('input')
+
+    if (
+      target &&
+      field &&
+      target.getBoundingClientRect().top >= 0 &&
+      field.getBoundingClientRect().bottom > window.innerHeight
+    ) {
+      target.focus({ preventScroll: true })
+      field.scrollIntoView({ block: 'nearest' })
+    }
   }
 
   return (
@@ -159,6 +170,13 @@ function VisitNotes({
   function edit(key: keyof Place, value: string) {
     const changes = { ...draft, visited, [key]: value }
 
+    commands.draft(
+      'visit',
+      s(
+        'Choose Save observation before leaving.',
+        '離開前請按「儲存觀察紀錄」。'
+      )
+    )
     setDrafts({ ...drafts, [index]: { source: place, changes } })
   }
 
@@ -195,14 +213,22 @@ function VisitNotes({
             visited: get('visited')
           }
 
-          commands.change((b) => {
-            const checks = {
-              ...b.checks,
-              places: replace(b.checks.places, index, next)
-            }
+          commands.change(
+            (b) => {
+              const checks = {
+                ...b.checks,
+                places: replace(b.checks.places, index, next)
+              }
 
-            return { ...b, checks }
-          })
+              return { ...b, checks }
+            },
+            next.visited
+              ? s(
+                  'Visit recorded. Pick another place.',
+                  '走訪已記錄，可以選下一處。'
+                )
+              : s('Add the date after your visit.', '親自走過後再補日期。')
+          )
           setDrafts({ ...drafts, [index]: undefined })
         }}
       >
@@ -249,15 +275,11 @@ function VisitNotes({
           value={visited ?? place.visited}
           onChange={(e) => edit('visited', e.target.value)}
         />
-        <Action type="submit">{s('Save observation', '儲存觀察紀錄')}</Action>
-        {draft && (
-          <p role="status" className={quiet}>
-            {s(
-              'Unsaved. Drafts are lost when leaving this page.',
-              '草稿只在此頁保留，離開前請儲存。'
-            )}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Action type="submit">{s('Save observation', '儲存觀察紀錄')}</Action>
+          <DraftStatus target={'visit'} pending={!!draft} />
+        </div>
+
         {!draft && place.name && (
           <p
             role="status"
@@ -336,10 +358,17 @@ export function Neighborhood() {
               onChange={(e) => {
                 const value = e.target.value
 
-                change('checks', (v) => ({
-                  ...v,
-                  paths: replace(v.paths, i, value)
-                }))
+                change(
+                  'checks',
+                  (v) => ({
+                    ...v,
+                    paths: replace(v.paths, i, value)
+                  }),
+                  s(
+                    'Check shared crossings below.',
+                    '看下方比對結果，再實際走一次。'
+                  )
+                )
               }}
             />
           ))}
@@ -367,7 +396,13 @@ export function Neighborhood() {
               onChange={(event) => {
                 const value = event.target.checked
 
-                commands.change((b) => accessChange(b, value, today()))
+                commands.change(
+                  (b) => accessChange(b, value, today()),
+                  s(
+                    'Recheck the entrances and assistance.',
+                    '請重新確認入口和協助安排。'
+                  )
+                )
               }}
             />
             {s('Step-free access needed', '需要無階梯通行')}
@@ -392,7 +427,14 @@ export function Neighborhood() {
             onChange={(e) => {
               const assistance = e.target.value
 
-              change('checks', (v) => ({ ...v, assistance }))
+              change(
+                'checks',
+                (v) => ({ ...v, assistance }),
+                s(
+                  'Confirm the plan with the person involved.',
+                  '和當事人確認協助安排。'
+                )
+              )
             }}
           />
         </section>

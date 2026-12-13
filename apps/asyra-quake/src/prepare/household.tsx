@@ -1,7 +1,8 @@
+import { DraftStatus } from './edit-status'
 import { useState } from 'react'
 import { agree, match, type Answer } from './agreement'
 import { say as s, today } from './language'
-import { change, usePart } from './runtime'
+import { commands, change, usePart } from './runtime'
 import { Action, Field, formValues, row, heading } from './pieces'
 import { Icon } from './icons'
 import { AnswerFields, AgreedEntrance, BackupField } from './meeting-fields'
@@ -23,6 +24,7 @@ function Compare() {
   const [issue, warn] = useState('')
 
   function restart() {
+    commands.dismiss()
     first({ place: '', entrance: '' })
     second(undefined)
     set('start')
@@ -51,7 +53,10 @@ function Compare() {
               <button
                 type="button"
                 aria-label={s('Two people', '兩人輪流')}
-                onClick={() => set('first')}
+                onClick={() => {
+                  commands.dismiss()
+                  set('first')
+                }}
                 className="flex items-center gap-3 rounded-xl border border-tide bg-sea p-4 text-left hover:bg-teal-100"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tide text-white">
@@ -73,7 +78,10 @@ function Compare() {
               <button
                 type="button"
                 aria-label={s('Practice alone', '自己練習')}
-                onClick={() => set('solo')}
+                onClick={() => {
+                  commands.dismiss()
+                  set('solo')
+                }}
                 className="flex items-center gap-3 rounded-xl border border-edge p-4 text-left hover:border-tide"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fff0d1] text-amber-900">
@@ -109,6 +117,7 @@ function Compare() {
               <Action
                 light
                 onClick={() => {
+                  commands.dismiss()
                   first(m)
                   set('review')
                 }}
@@ -146,6 +155,15 @@ function Compare() {
     return (
       <form
         key={phase}
+        onChange={() =>
+          commands.draft(
+            'meeting',
+            s(
+              'Choose Continue, then confirm the agreement.',
+              '按「下一步」，最後確認約定才會記錄。'
+            )
+          )
+        }
         className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5 ring-1 ring-edge sm:p-7"
         onSubmit={(event) => {
           const get = formValues(event)
@@ -158,6 +176,7 @@ function Compare() {
           }
 
           warn('')
+          commands.dismiss()
           if (phase === 'second') {
             second(answer)
             set('review')
@@ -185,6 +204,7 @@ function Compare() {
           <Action light onClick={restart}>
             {s('Cancel', '取消')}
           </Action>
+          <DraftStatus target="meeting" />
         </div>
       </form>
     )
@@ -202,6 +222,15 @@ function Compare() {
   return (
     <form
       key="review"
+      onChange={() =>
+        commands.draft(
+          'meeting',
+          s(
+            'Confirm the agreement to update your card.',
+            '按「確認約定」才會更新家庭卡。'
+          )
+        )
+      }
       className="mx-auto max-w-xl space-y-4 rounded-2xl bg-white p-5 ring-1 ring-edge sm:p-7"
       onSubmit={(event) => {
         const get = formValues(event)
@@ -231,8 +260,15 @@ function Compare() {
           return
         }
 
-        change('meeting', (now) => agree(now, input, today()))
         restart()
+        change(
+          'meeting',
+          (now) => agree(now, input, today()),
+          s(
+            'Agreement updated. Preview your card before the visit.',
+            '約定已更新，可以預覽家庭卡。'
+          )
+        )
       }}
     >
       <h1 className={heading}>{labels[result]}</h1>
@@ -281,6 +317,7 @@ function Compare() {
         <Action light onClick={restart}>
           {s('Cancel', '取消')}
         </Action>
+        <DraftStatus target="meeting" />
       </div>
     </form>
   )

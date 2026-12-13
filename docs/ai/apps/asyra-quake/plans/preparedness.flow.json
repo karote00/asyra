@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-quake",
   "flowId": "preparedness",
-  "revision": 23,
+  "revision": 29,
   "definition": {
     "title": "Household and community preparedness",
     "purpose": "Practice, revise and keep an offline plan while preserving scope and evidence boundaries.",
@@ -191,67 +191,67 @@
         "binding": "1360445a00e3afd940a23ffb18570c0ff966ac62ef91e8c5fb1bc59dc83273eb",
         "actor": "Playwright",
         "caseId": "household-journey",
-        "executionId": "28068e8527d171f34b7f-685d7183f6284f690aeb-1797179552868",
-        "at": "2026-12-13T16:32:32.868Z",
-        "summary": "preparedness.spec.ts - household-journey passed in Chrome in 1505 ms"
+        "executionId": "28068e8527d171f34b7f-685d7183f6284f690aeb-1797183651645",
+        "at": "2026-12-13T17:40:51.645Z",
+        "summary": "preparedness.spec.ts - household-journey passed in Chrome in 1316 ms"
       },
       {
         "nodeId": "neighborhood",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "e5bab107b38d84e9b5bb71b7915e06799f1a480fd1e99420a4058439a42322b1",
+        "binding": "6fdb70788e3f3ad44d9c6c406a7bc9d46547c6ae47353f7c43ad85677d8e754a",
         "actor": "Playwright",
         "caseId": "neighborhood-journey",
-        "executionId": "28068e8527d171f34b7f-f2cb66c64dc47a0c8cf2-1797179555155",
-        "at": "2026-12-13T16:32:35.155Z",
-        "summary": "preparedness.spec.ts - neighborhood-journey passed in Chrome in 874 ms"
+        "executionId": "28068e8527d171f34b7f-f2cb66c64dc47a0c8cf2-1797183653724",
+        "at": "2026-12-13T17:40:53.724Z",
+        "summary": "preparedness.spec.ts - neighborhood-journey passed in Chrome in 920 ms"
       },
       {
         "nodeId": "building",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "6d5d994f5c2bd0d97cb51907856cfcab104c2710051861222c1ce9c7dfa1113d",
+        "binding": "040f15c02303fc8bf4fddf9f6141c6e7ef10ee6e86ce9c81d57864bfc9c45dd8",
         "actor": "Playwright",
         "caseId": "building-journey",
-        "executionId": "28068e8527d171f34b7f-e3e2a395f37fbaa83d29-1797179556034",
-        "at": "2026-12-13T16:32:36.034Z",
-        "summary": "preparedness.spec.ts - building-journey passed in Chrome in 625 ms"
+        "executionId": "28068e8527d171f34b7f-e3e2a395f37fbaa83d29-1797183654649",
+        "at": "2026-12-13T17:40:54.649Z",
+        "summary": "preparedness.spec.ts - building-journey passed in Chrome in 627 ms"
       },
       {
         "nodeId": "assessment",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "418dfd5cdf7dce9372e40cb8a18b60fd5f543c24129c8d40998349666f33d751",
+        "binding": "4bef47f5c0e6f1b74ca29b4ae6a6638164577fbe3ee5f2495d040f6ef37589d5",
         "actor": "Playwright",
         "caseId": "assessment-journey",
-        "executionId": "28068e8527d171f34b7f-21169099df348e18e430-1797179556663",
-        "at": "2026-12-13T16:32:36.663Z",
-        "summary": "preparedness.spec.ts - assessment-journey passed in Chrome in 571 ms"
+        "executionId": "28068e8527d171f34b7f-21169099df348e18e430-1797183655283",
+        "at": "2026-12-13T17:40:55.283Z",
+        "summary": "preparedness.spec.ts - assessment-journey passed in Chrome in 574 ms"
       },
       {
         "nodeId": "community",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "b61052e0b97d8b3ca5c164a0a651ab70756842fe163c5196b0f073436976bab5",
+        "binding": "3deb81acefb4400951800375ed830c21cd4158f3c62b738d13fd67d340996340",
         "actor": "Playwright",
         "caseId": "community-journey",
-        "executionId": "28068e8527d171f34b7f-58e0af5dce11b0f82506-1797179557238",
-        "at": "2026-12-13T16:32:37.238Z",
-        "summary": "preparedness.spec.ts - community-journey passed in Chrome in 716 ms"
+        "executionId": "28068e8527d171f34b7f-58e0af5dce11b0f82506-1797183655861",
+        "at": "2026-12-13T17:40:55.861Z",
+        "summary": "preparedness.spec.ts - community-journey passed in Chrome in 712 ms"
       },
       {
         "nodeId": "integration",
         "criterionId": "integrated",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b16ee8dd32634e1d3288924e67f0fbb76c497146e92683f85a2a499f37c8e2f4",
+        "binding": "0d6342fa04f821687d474e575a15b6f62071da9c32614a0d76ef31422e8515e1",
         "actor": "Codex local review",
-        "at": "2026-12-13T16:34:10.443Z",
-        "summary": "Reviewed desktop, phone and print output. Confirmed editable solo examples, independent answers, linked field guidance, pending visits, training prompts, private sample notes, the model guide, local voting and clean card and committee printouts. Passed 16 focused unit cases and 28 Chrome cases including the district handoff and offline recovery. In Chrome 158 the paired playback, rotation and scrubbing run presented 120 frames in each of ten two-second windows with a longest interval of 21.54 ms. Uncapped presentation and geometry checks also passed. Resident field testing and device qualification remain open."
+        "at": "2026-12-13T17:42:44.985Z",
+        "summary": "Reviewed phone, desktop and print screens. Confirmed retained reading position, independent equipment prompts and records, inline unconfirmed drafts, opt-in device writes, failure and retry, continuous movement and exact step values. Passed 17 focused unit tests and 34 Chrome journeys. The sample pair remains cached by mode and axis. A fractional frame reads both bounding values once per model for all levels, the plot marker and readings. On M3 Max, Chrome 158 at 1440 by 900, the paired six-storey static exercise changed both roof paths on all 242 measured refreshes in 4016 ms. History playback, rotation and scrubbing presented 120 frames in each of ten two-second windows, maximum interval 21.19 ms. All four paced and uncapped performance cases passed. Field usability and other devices remain unverified."
       }
     ],
     "notes": [],

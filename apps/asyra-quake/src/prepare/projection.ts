@@ -1,4 +1,4 @@
-import { floors, floorValue, type Sample } from './samples'
+import { floors, profile, type Sample } from './samples'
 
 // Project metre-space floor corners into a small orthographic SVG. The
 // drawing is an accessible diagram and uses no GPU or shared scene renderer.
@@ -25,8 +25,7 @@ const path = (xy: number[]) => xy[0].toFixed(2) + ' ' + xy[1].toFixed(2)
 export function project(
   view: ReturnType<typeof camera>,
   sample: Sample,
-  step: number,
-  gain: number,
+  roofMillimeters: number,
   twist: boolean,
   cut: number
 ) {
@@ -34,7 +33,7 @@ export function project(
   const levels = []
 
   for (let level = 0; level <= Math.min(floors, cut); level++) {
-    const shift = (gain * floorValue(sample, step, level)) / 1000
+    const shift = (roofMillimeters * profile[level]) / 1000
     const rotation = twist ? shift / 6 : 0
     const a = Math.cos(rotation),
       b = Math.sin(rotation)

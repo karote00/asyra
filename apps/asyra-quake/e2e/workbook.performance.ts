@@ -146,3 +146,73 @@ test('measure paired model presentation during playback, rotation and scrubbing'
     )
   }
 })
+
+test('measure visible paired roof changes during default static playback', async ({
+  page
+}, info) => {
+  await page.goto('/prepare.html?lang=en#assessment')
+  await page.getByLabel('Position', { exact: true }).fill('0')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const result = await page.evaluate(
+    () =>
+      new Promise<{ ticks: number; changes: number[]; elapsed: number }>(
+        (resolve, reject) => {
+          const roofs = Array.from(
+            document.querySelectorAll(
+              'article svg g:last-of-type path:last-of-type'
+            )
+          )
+
+          if (roofs.length !== 2) {
+            reject(Error('Expected two roof plates'))
+
+            return
+          }
+
+          let start = 0,
+            ticks = 0
+          const last = roofs.map((roof) => roof.getAttribute('d'))
+          const changes = [0, 0]
+
+          const tick = (now: number) => {
+            if (!start) {
+              start = now
+            } else {
+              ticks++
+              roofs.forEach((plate, i) => {
+                const path = plate.getAttribute('d')
+
+                if (path !== last[i]) {
+                  changes[i]++
+                }
+
+                last[i] = path
+              })
+            }
+
+            if (now - start < 4000) {
+              requestAnimationFrame(tick)
+            } else {
+              resolve({ ticks, changes, elapsed: now - start })
+            }
+          }
+
+          requestAnimationFrame(tick)
+        }
+      )
+  )
+
+  await info.attach('roofs', {
+    body: JSON.stringify(result),
+    contentType: 'application/json'
+  })
+  for (const count of result.changes) {
+    // At high uncapped refresh rates two projections may round to the same SVG coordinate.
+    const expectation =
+      info.project.name === 'uncapped'
+        ? Math.ceil(result.elapsed * 0.06)
+        : result.ticks * 0.98
+
+    expect(count, JSON.stringify(result)).toBeGreaterThanOrEqual(expectation)
+  }
+})

@@ -61,7 +61,6 @@ function select(patch: Partial<Probe>) {
 
   if (
     !Number.isFinite(next.index) ||
-    (next.mode !== 'history' && !Number.isInteger(next.index)) ||
     next.index < 0 ||
     next.index > end ||
     !Number.isInteger(next.other) ||

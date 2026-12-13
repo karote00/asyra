@@ -1,6 +1,7 @@
+import { DraftStatus } from './edit-status'
 import { say as s, today } from './language'
 import { milestones, writeDecision } from './dossier'
-import { usePart, change } from './runtime'
+import { commands, usePart, change } from './runtime'
 import {
   Action,
   Field,
@@ -67,6 +68,15 @@ export function Decisions() {
         <form
           className="space-y-3"
           key={index}
+          onChange={() =>
+            commands.draft(
+              'decision',
+              s(
+                'Finish the fields and choose Record milestone.',
+                '填完後按「新增階段紀錄」。'
+              )
+            )
+          }
           onSubmit={(event) => {
             const get = formValues(event)
             const entry = {
@@ -77,10 +87,18 @@ export function Decisions() {
               date: today()
             }
 
-            change('dossier', (v) => ({
-              ...writeDecision(v, index, entry),
-              permit: false
-            }))
+            change(
+              'dossier',
+              (v) => {
+                const recorded = writeDecision(v, index, entry)
+
+                return recorded === v ? v : { ...recorded, permit: false }
+              },
+              s(
+                'Milestone recorded. Check progress on the review date.',
+                '已加入改善歷程，記得按期追蹤。'
+              )
+            )
           }}
         >
           <h3 className="flex items-center gap-3 font-bold text-tide">
@@ -128,7 +146,12 @@ export function Decisions() {
               required
             />
           </div>
-          <Action type="submit">{s('Record milestone', '新增階段紀錄')}</Action>
+          <div className="flex flex-wrap items-center gap-3">
+            <Action type="submit">
+              {s('Record milestone', '新增階段紀錄')}
+            </Action>
+            <DraftStatus target={'decision'} />
+          </div>
         </form>
       )}
     </section>

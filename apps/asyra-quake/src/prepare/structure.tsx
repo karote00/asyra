@@ -1,17 +1,25 @@
 import { useMemo } from 'react'
 import { camera, project } from './projection'
-import { coordinate, floorValue, limit, seconds, type Sample } from './samples'
+import {
+  coordinate,
+  floorValue,
+  frameAt,
+  profile,
+  limit,
+  seconds,
+  type Sample
+} from './samples'
 import { say as s } from './language'
 import { type Probe, probe } from './probe'
 import { quiet } from './pieces'
 
 export function valueLabel(
   sample: Sample,
-  i: number,
+  reading: number,
   level: number,
   twist: boolean
 ) {
-  const value = floorValue(sample, i, level)
+  const value = reading * profile[level]
 
   if (sample.mode === 'shape') {
     if (twist) {
@@ -26,11 +34,11 @@ export function valueLabel(
 
 export function coordinateLabel(sample: Sample, i: number) {
   if (sample.mode === 'static') {
-    return s('Step ', '步驟 ') + i
+    return s('Step ', '步驟 ') + Math.floor(i)
   }
 
   if (sample.mode === 'shape') {
-    return s('Phase ', '相位 ') + i + '°'
+    return s('Phase ', '相位 ') + Math.round(i) + '°'
   }
 
   return coordinate(sample.mode, i).toFixed(2) + ' s'
@@ -40,11 +48,13 @@ function Plot({
   sample,
   level,
   index,
+  displacement,
   other
 }: {
   sample: Sample
   level: number
   index: number
+  displacement: number
   other: boolean
 }) {
   const end = limit[sample.mode]
@@ -92,7 +102,7 @@ function Plot({
       <path d={'M' + x + ' 6v78'} stroke="#ba6413" strokeWidth="2" />
       <circle
         cx={x}
-        cy={46 - floorValue(sample, index, level) * 0.55}
+        cy={46 - displacement * profile[level] * 0.55}
         r="4"
         fill="#ba6413"
       />
@@ -114,14 +124,18 @@ export function Structure({
   const view = useMemo(() => camera(p.angle), [p.angle])
   const outline = useMemo(
     () =>
-      project(view, sample, 0, 0, false, cut)
+      project(view, sample, 0, false, cut)
         .map((l) => l.plate + l.posts)
         .join(''),
     [view, sample, cut]
   )
+  const { reading, displacement } = useMemo(
+    () => frameAt(sample, index),
+    [sample, index]
+  )
   const levels = p.staticView
     ? []
-    : project(view, sample, index, p.gain, p.twist, cut)
+    : project(view, sample, displacement * p.gain, p.twist, cut)
   const color = option ? '#2759a0' : '#006b61'
 
   return (
@@ -132,10 +146,12 @@ export function Structure({
             className="size-2.5 rounded-full"
             style={{ backgroundColor: color }}
           />
-          {option ? s('Design option', '補強示意') : s('Original', '原始構架')}
+          {option
+            ? s('Design option', '補強示意')
+            : s('Original', '原本的房屋')}
         </h2>
         <span className="font-bold tabular-nums" style={{ color }}>
-          {p.floor}F - {valueLabel(sample, index, p.floor, p.twist)}
+          {p.floor}F - {valueLabel(sample, reading, p.floor, p.twist)}
         </span>
       </div>
       {!p.staticView && (
@@ -145,7 +161,7 @@ export function Structure({
           role="img"
           aria-label={s(
             'Frame with a dashed reference',
-            '虛線顯示未變形的構架'
+            '虛線顯示房屋原本的位置'
           )}
         >
           <path
@@ -209,6 +225,7 @@ export function Structure({
           sample={sample}
           level={p.floor}
           index={index}
+          displacement={displacement}
           other={option && p.independent}
         />
       )}
@@ -221,7 +238,7 @@ export function Structure({
             {Array.from({ length: sample.levels }, (_, i) => (
               <tr key={i} className="border-t border-edge">
                 <th>{i + 1}F</th>
-                <td>{valueLabel(sample, index, i + 1, p.twist)}</td>
+                <td>{valueLabel(sample, reading, i + 1, p.twist)}</td>
               </tr>
             ))}
           </tbody>

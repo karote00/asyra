@@ -141,15 +141,26 @@ export const profile = Array.from({ length: floors + 1 }, (_, i) =>
   Math.sin((i * Math.PI) / (2 * floors))
 )
 
-// Timed playback interpolates display positions only. Discrete assessment
-// states and the recorded series retain their exact values.
-export function floorValue(sample: Sample, step: number, floor: number) {
-  const i = Math.floor(step)
-  const value = sample.values[i]
+// The diagram moves between adjacent samples. A static result always belongs
+// to the last completed analysis step, including when paused between steps.
+export function frameAt(sample: Sample, position: number) {
+  const i = Math.floor(position)
+  const current = sample.values[i]
+  const displacement =
+    position === i
+      ? current
+      : current + (sample.values[i + 1] - current) * (position - i)
 
-  if (step === i || sample.mode !== 'history') {
-    return value * profile[floor]
+  return {
+    displacement,
+    reading: sample.mode === 'static' ? current : displacement
   }
+}
 
-  return (value + (sample.values[i + 1] - value) * (step - i)) * profile[floor]
+export function floorValue(sample: Sample, step: number, floor: number) {
+  const value = Number.isInteger(step)
+    ? sample.values[step]
+    : frameAt(sample, step).reading
+
+  return value * profile[floor]
 }

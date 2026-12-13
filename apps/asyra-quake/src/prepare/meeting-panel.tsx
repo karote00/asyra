@@ -1,5 +1,6 @@
+import { DraftStatus } from './edit-status'
 import { useState } from 'react'
-import { usePart, change } from './runtime'
+import { commands, usePart, change } from './runtime'
 import { say as s, today } from './language'
 import { check, practice, revisit, obsolete } from './agreement'
 import { Action, Field, formValues, link, quiet, row, surface } from './pieces'
@@ -119,13 +120,33 @@ export function AgreementPanel() {
       )}
       <div className={row}>
         {!m.checked && (
-          <Action onClick={() => change('meeting', (v) => check(v, today()))}>
+          <Action
+            onClick={() =>
+              change(
+                'meeting',
+                (v) => check(v, today()),
+                s(
+                  'Try recalling both places without looking.',
+                  '接著試試不看卡回想兩個地點。'
+                )
+              )
+            }
+          >
             {s('I checked both places', '已走訪兩個地點')}
           </Action>
         )}
         {m.checked && !m.practiced && (
           <Action
-            onClick={() => change('meeting', (v) => practice(v, today()))}
+            onClick={() =>
+              change(
+                'meeting',
+                (v) => practice(v, today()),
+                s(
+                  'Recall recorded. Review your card.',
+                  '複演已記錄，可以查看最新的家庭卡。'
+                )
+              )
+            }
           >
             {s('Recalled without hints', '無提示複演成功')}
           </Action>
@@ -141,6 +162,15 @@ export function AgreementPanel() {
       </div>
       <form
         className="space-y-3 border-t border-edge pt-4"
+        onChange={() =>
+          commands.draft(
+            'barrier',
+            s(
+              'Choose Record and reopen to revisit the plan.',
+              '按「記錄並重新確認」才會更新。'
+            )
+          )
+        }
         onSubmit={(event) => {
           const barrier = formValues(event)('barrier')
 
@@ -148,10 +178,14 @@ export function AgreementPanel() {
             return
           }
 
-          change('meeting', (v) => ({
-            ...revisit(v, 'barrier', today()),
-            barrier
-          }))
+          change(
+            'meeting',
+            (v) => ({
+              ...revisit(v, 'barrier', today()),
+              barrier
+            }),
+            s('Review both places again.', '請重新確認兩個地點。')
+          )
           event.currentTarget.reset()
         }}
       >
@@ -165,9 +199,12 @@ export function AgreementPanel() {
           )}
           required
         />
-        <Action type="submit" light>
-          {s('Record and reopen', '記錄並重新確認')}
-        </Action>
+        <div className="flex flex-wrap items-center gap-3">
+          <Action type="submit" light>
+            {s('Record and reopen', '記錄並重新確認')}
+          </Action>
+          <DraftStatus target={'barrier'} />
+        </div>
       </form>
     </section>
   )

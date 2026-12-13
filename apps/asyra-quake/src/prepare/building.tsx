@@ -31,7 +31,32 @@ import {
 import { Decisions } from './decisions'
 
 function edit(fields: Partial<Dossier>) {
-  change('dossier', (v) => ({ ...v, ...fields }))
+  let next = s('Building record updated.', '建物履歷已更新。')
+
+  if (
+    'reference' in fields ||
+    'privateExcerpt' in fields ||
+    'question' in fields
+  ) {
+    next = s(
+      'Private notes stay out of the committee copy.',
+      '私人筆記不會放進會議副本。'
+    )
+  } else if ('files' in fields) {
+    next = s(
+      'Note a question for the reviewer.',
+      '可以到私人筆記寫下想問的問題。'
+    )
+  } else if ('expiry' in fields && fields.expiry) {
+    next = s(
+      'Choose Allow preview to see the copy here.',
+      '按「允許預覽」就能在這裡查看副本。'
+    )
+  } else if ('sample' in fields) {
+    next = s('Compare the quote and question below.', '對照下方的原文和提問。')
+  }
+
+  change('dossier', (v) => ({ ...v, ...fields }), next)
 }
 
 function Files() {
@@ -239,7 +264,7 @@ function Example() {
             className={actions + ' bg-tide text-white hover:bg-teal-900'}
             href="#assessment"
           >
-            {s('Compare frames', '比較構架變形')}
+            {s('Compare frames', '比較房屋怎麼晃')}
           </a>
         )}
         <p className="font-semibold text-tide">{e.question}</p>
