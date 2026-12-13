@@ -81,10 +81,11 @@ export function browserParts(manifest, total, shard) {
 
   if (ordinary && shard > reserved) {
     const workers = total - reserved
-    const batches = Math.max(workers, Math.ceil(ordinary / 3))
 
-    for (let index = shard - reserved; index <= batches; index += workers) {
-      parts.push({ fullModel: false, index, total: batches })
+    // Adjacent editor cases can each load a complete model. They must not
+    // consume each other's process guard, even within the same spec file.
+    for (let index = shard - reserved; index <= ordinary; index += workers) {
+      parts.push({ fullModel: false, index, total: ordinary })
     }
   }
 
@@ -120,10 +121,8 @@ function verifyShard(plan, identity, manifest, result) {
   return result.parts.flatMap(({ part, report }) => {
     const cases = casesIn(report)
 
-    assert.ok(cases.every((c) => c.fullModel === part.fullModel))
-    if (part.fullModel) {
-      assert.equal(cases.length, 1)
-    }
+    assert.equal(cases.length, 1)
+    assert.equal(cases[0].fullModel, part.fullModel)
 
     return cases
   })

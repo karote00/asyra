@@ -277,7 +277,10 @@ export function partitionBimBrowser(matrix) {
   return {
     files,
     shards: Array.from(
-      { length: Math.min(20, Math.floor(files.length / 2)) },
+      // The maintained PR inventory needs 15 dedicated model workers and
+      // at most 12 isolated editor invocations per remaining worker. The
+      // workflow limits concurrent jobs separately from this partition.
+      { length: Math.min(30, files.length) },
       (_, i) => i + 1
     )
   }

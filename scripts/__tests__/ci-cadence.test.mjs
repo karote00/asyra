@@ -170,6 +170,7 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
       expected.map((name) => bim + '/e2e/' + name + '.spec.ts').sort()
     )
     assert.ok(bimBrowser.shards.length > 1)
+    assert.ok(bimBrowser.shards.length <= bimBrowser.files.length)
     const commands = validationCheckCommands(
       readValidationPlan(result),
       'unused',
@@ -588,8 +589,12 @@ test('BIM parallel reports require each case exactly once on the selected revisi
     manifest,
     parts: [
       {
-        part: { fullModel: false, index: shard, total: 2 },
-        report: shard === 1 ? report('a', 'b') : report('c', 'd')
+        part: { fullModel: false, index: shard, total: 4 },
+        report: shard === 1 ? report('a') : report('b')
+      },
+      {
+        part: { fullModel: false, index: shard + 2, total: 4 },
+        report: shard === 1 ? report('c') : report('d')
       }
     ]
   }))
@@ -597,8 +602,8 @@ test('BIM parallel reports require each case exactly once on the selected revisi
   assert.equal(verifyShards(plan, 'head', results), 4)
   const reordered = structuredClone(results)
 
-  reordered[0].parts[0].report = report('d', 'b')
-  reordered[1].parts[0].report = report('a', 'c')
+  reordered[0].parts[0].report = report('b')
+  reordered[1].parts[0].report = report('a')
   assert.equal(verifyShards(plan, 'head', reordered), 4)
   for (const mutate of [
     (r) => r.pop(),
@@ -608,6 +613,10 @@ test('BIM parallel reports require each case exactly once on the selected revisi
     (r) => r[0].manifest.pop(),
     (r) => (r[1].parts[0].part.index = 1),
     (r) => r[0].parts[0].report.suites[0].specs.pop(),
+    (r) => {
+      r[0].parts[0].report = report('a', 'c')
+      r[0].parts[1].report = report()
+    },
     (r) => (r[0].parts[0].report.suites[0].specs[0].id = 'b'),
     (r) => (r[1].parts[0].report = report('a', 'c')),
     (r) => (r[0].parts[0].report.suites[0].specs[0].file = 'outside.spec.ts'),
@@ -647,12 +656,15 @@ test('BIM parallel batches give full-model work its own process without losing o
 
   const batches = workers.flat().filter((part) => !part.fullModel)
 
-  assert.deepEqual(batches.map((p) => p.index).sort(), [1, 2, 3, 4, 5])
-  assert.ok(batches.every((p) => p.total === 5))
+  assert.deepEqual(
+    batches.map((p) => p.index).sort((a, b) => a - b),
+    Array.from({ length: 14 }, (_, i) => i + 1)
+  )
+  assert.ok(batches.every((p) => p.total === 14))
   assert.deepEqual(browserParts(cases.slice(0, 1), 1, 1), [
     { fullModel: true, index: 1, total: 1 }
   ])
-  assert.equal(browserParts(cases, 1, 1).length, 8)
+  assert.equal(browserParts(cases, 1, 1).length, 17)
 })
 
 test('BIM parallel subsets schedule every model exactly once when cases outnumber workers', async () => {
@@ -674,13 +686,7 @@ test('BIM parallel subsets schedule every model exactly once when cases outnumbe
         const parts = workers.flat().filter((p) => p.fullModel === fullModel)
         const count = fullModel ? models : cases.length - models
 
-        if (fullModel) {
-          assert.equal(parts.length, count)
-        } else {
-          assert.ok(
-            parts.length >= Math.ceil(count / 3) && parts.length <= count
-          )
-        }
+        assert.equal(parts.length, count)
 
         assert.ok(parts.every((part) => part.total === parts.length))
         assert.deepEqual(
@@ -690,6 +696,39 @@ test('BIM parallel subsets schedule every model exactly once when cases outnumbe
       }
     }
   }
+})
+
+test('BIM parallel jobs isolate adjacent creation workloads within the worker budget', async () => {
+  const { partitionBimBrowser } = await import('../ci-cadence.mjs')
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+  const files = Array.from(
+    { length: 40 },
+    (_, i) => bim + '/e2e/work-' + i + '.spec.ts'
+  )
+  const plan = partitionBimBrowser([
+    {
+      directory: bim,
+      e2eSelection: { mode: 'related', inputs: files }
+    }
+  ])
+  const inventory = Array.from({ length: 187 }, (_, index) => ({
+    fullModel: index < 15
+  }))
+  const workers = plan.shards.map((shard) =>
+    browserParts(inventory, plan.shards.length, shard)
+  )
+  const individual = workers.flat().filter((p) => !p.fullModel)
+
+  assert.equal(individual.length, 172)
+  assert.ok(individual.every((part) => part.total === 172))
+  assert.ok(workers.every((worker) => worker.length <= 12))
+  assert.ok(
+    workers.every(
+      (worker) => !worker.some((p) => p.fullModel) || worker.length === 1
+    )
+  )
+  assert.equal(workflow('main').jobs['bim-browser'].strategy['max-parallel'], 4)
 })
 
 test('BIM parallel browser workers verify presentation before running any selected case', async () => {
