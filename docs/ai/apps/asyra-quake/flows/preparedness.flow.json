@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "projectId": "asyra-quake",
+  "flowId": "preparedness",
+  "revision": 0,
+  "definition": {
+    "title": "Household and community preparedness",
+    "purpose": "Practice, revise and keep an offline plan while preserving scope and evidence boundaries.",
+    "nodes": [
+      {
+        "id": "household",
+        "title": "Agree on a meeting point",
+        "objective": "Hidden independent or solo answers, an agreement, field check, print and device recovery",
+        "owner": "Asyra Quake",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "journey",
+            "title": "Offline household walkthrough",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "household-journey"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-quake/PRODUCT.md",
+          "docs/ai/apps/asyra-quake/plans/household-preparedness.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-quake/src/prepare/household.tsx",
+          "apps/asyra-quake/e2e/preparedness.spec.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "neighborhood",
+        "title": "Practice access and equipment checks",
+        "objective": "Places, room checks and changed needs invalidate only dependent evidence",
+        "owner": "Asyra Quake",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "preparedness",
+            "nodeId": "household"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "journey",
+            "title": "Access and training walkthrough",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "neighborhood-journey"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-quake/PRODUCT.md",
+          "docs/ai/apps/asyra-quake/plans/household-preparedness.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-quake/src/prepare/neighborhood.tsx",
+          "apps/asyra-quake/e2e/preparedness.spec.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "building",
+        "title": "Review a building record",
+        "objective": "Trace findings to approved pages, preserve decisions and export only the public brief",
+        "owner": "Asyra Quake",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "preparedness",
+            "nodeId": "neighborhood"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "journey",
+            "title": "Record and decision walkthrough",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "building-journey"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-quake/PRODUCT.md",
+          "docs/ai/apps/asyra-quake/plans/household-preparedness.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-quake/src/prepare/building.tsx",
+          "apps/asyra-quake/e2e/preparedness.spec.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "assessment",
+        "title": "Compare structural examples",
+        "objective": "Distinguish modes, steps and time, synchronize only compatible examples and preserve static access",
+        "owner": "Asyra Quake",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "preparedness",
+            "nodeId": "building"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "journey",
+            "title": "Model and comparison walkthrough",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "assessment-journey"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-quake/PRODUCT.md",
+          "docs/ai/apps/asyra-quake/plans/household-preparedness.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-quake/src/prepare/assessment.tsx",
+          "apps/asyra-quake/e2e/preparedness.spec.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "community",
+        "title": "Facilitate an exercise",
+        "objective": "Local consent controls, anonymous counts, threshold suppression, withdrawal and response",
+        "owner": "Asyra Quake",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "preparedness",
+            "nodeId": "assessment"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "journey",
+            "title": "Consent and response walkthrough",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "community-journey"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-quake/PRODUCT.md",
+          "docs/ai/apps/asyra-quake/plans/household-preparedness.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-quake/src/prepare/community.tsx",
+          "apps/asyra-quake/e2e/preparedness.spec.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "integrated",
+        "title": "Verify linked revisions, existing exercises, print, phone and keyboard use",
+        "kind": "manual"
+      }
+    ]
+  },
+  "current": {
+    "observations": [],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}
