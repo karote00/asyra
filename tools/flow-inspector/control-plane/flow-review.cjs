@@ -25,22 +25,58 @@ function deliveryOutcome(result, plan) {
     return 'failure'
   }
 
+  // Only a chain rooted in checked runner inputs can prove an inherited
+  // blocked dependency. A cycle, missing parent or assignment alone cannot.
+  const proven = new Set()
+
   for (const flow of pending) {
     const proof = deferred.get(flow.file)
 
     if (
-      flow.status !== 'stale' ||
+      flow.status !== (proof?.basis === 'dependent' ? 'blocked' : 'stale') ||
       proof?.id !== flow.id ||
       typeof proof.task !== 'string' ||
-      !(proof.basis === 'runner-only'
-        ? proof.task.trim() &&
-          Array.isArray(proof.inputs) &&
-          proof.inputs.length &&
-          proof.inputs.every((name) => plan.changedPaths.includes(name))
-        : proof.basis === undefined && /^Task \d+ - .+/.test(proof.task))
+      !proof.task.trim()
     ) {
       return 'failure'
     }
+
+    if (proof.basis === 'runner-only') {
+      if (
+        !Array.isArray(proof.inputs) ||
+        !proof.inputs.length ||
+        !proof.inputs.every((name) => plan.changedPaths.includes(name))
+      ) {
+        return 'failure'
+      }
+
+      proven.add(flow.file)
+    } else if (proof.basis === 'dependent') {
+      if (!Array.isArray(proof.parents) || !proof.parents.length) {
+        return 'failure'
+      }
+    } else if (
+      proof.basis !== undefined ||
+      !/^Task \d+ - .+/.test(proof.task)
+    ) {
+      return 'failure'
+    }
+  }
+
+  const consumers = result.deferred.filter((item) => item.basis === 'dependent')
+  let lastSize
+
+  do {
+    lastSize = proven.size
+    for (const item of consumers) {
+      if (item.parents.every((parent) => proven.has(parent))) {
+        proven.add(item.file)
+      }
+    }
+  } while (lastSize !== proven.size)
+
+  if (consumers.some((item) => !proven.has(item.file))) {
+    return 'failure'
   }
 
   return 'deferred'

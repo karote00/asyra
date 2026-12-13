@@ -610,7 +610,10 @@ of checks. It uses the existing Flow owner and compares the original source
 with the exact allowed transformation. Previously passing criteria must
 still pass. A changed automated binding requires fresh evidence. Changed
 assertions, lost passes and new gaps still block delivery. Neither rule
-changes Flow acceptance. Full and scheduled runs stay strict.
+changes Flow acceptance. An already blocked downstream Flow retains its
+status only when its document and criteria are unchanged and every selected
+parent leads to a verified runner change. Missing parents and cycles block.
+Full and scheduled runs stay strict.
 
 The scope job publishes the raw verdicts, affected files, owners and blockers
 with the diff base, tree and run identity. The aggregate checks the receipt

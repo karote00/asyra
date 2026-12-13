@@ -15,6 +15,7 @@ const {
   initialHandoff,
   assignedHandoff,
   assignedDecision,
+  dependentDecision,
   compareProject
 } = require('./flow-handoff.cjs')
 
@@ -183,6 +184,31 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
 
       if (assignment) {
         result.deferred.push({ file, ...assignment })
+      }
+    }
+
+    if (
+      handoff &&
+      !handoff.initial &&
+      prior &&
+      referencesPresent &&
+      status === 'blocked' &&
+      !touched.size &&
+      !inputs.changed.includes(file) &&
+      !inputs.changed.includes(project.config)
+    ) {
+      const dependent = dependentDecision({
+        doc,
+        prior,
+        previous: before.get(id),
+        flow,
+        selected,
+        snapshot,
+        directory
+      })
+
+      if (dependent) {
+        result.deferred.push({ file, ...dependent })
       }
     }
 

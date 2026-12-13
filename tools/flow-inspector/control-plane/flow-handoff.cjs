@@ -192,7 +192,8 @@ function comparisonFor(root, git, base, cache, onWork, paths, revision) {
 function inheritedGaps(flow, priorFlow, current, prior, allowRefresh = false) {
   if (
     !priorFlow ||
-    flow.status !== 'stale' ||
+    flow.status !== priorFlow.status ||
+    !['stale', 'blocked'].includes(flow.status) ||
     !same(current.warnings, prior.warnings) ||
     !same(current.progress, prior.progress) ||
     !same(current.sources, prior.sources)
@@ -208,7 +209,12 @@ function inheritedGaps(flow, priorFlow, current, prior, allowRefresh = false) {
   for (const node of nodes(flow)) {
     const before = previous.get(node.id)
 
-    if (!before || node.status === 'excluded' || before.status === 'excluded') {
+    if (
+      !before ||
+      (flow.status === 'blocked' && node.status !== before.status) ||
+      node.status === 'excluded' ||
+      before.status === 'excluded'
+    ) {
       return false
     }
 
@@ -297,6 +303,10 @@ function assignedDecision({
 }) {
   const assignment = handoff.assignments.get(file)
 
+  if (flow.status !== 'stale') {
+    return null
+  }
+
   if (handoff.initial) {
     return assignment?.id === doc.flowId &&
       inheritedGaps(flow, previous, doc.current, prior.current)
@@ -382,7 +392,53 @@ function assignedDecision({
   return assignment?.id === doc.flowId ? assignment : null
 }
 
+// Consumers selected only through a dependency retain their raw blocked state.
+// Each link must be unchanged and lead to proven clock edits in this project.
+function dependentDecision({
+  doc,
+  prior,
+  previous,
+  flow,
+  selected,
+  snapshot,
+  directory
+}) {
+  if (
+    !same(doc, prior) ||
+    !inheritedGaps(flow, previous, doc.current, prior.current) ||
+    doc.current.observations.some(
+      (o) => !['passed', 'accepted'].includes(o.status)
+    )
+  ) {
+    return null
+  }
+
+  const parents = new Set()
+
+  for (const node of doc.definition.nodes) {
+    for (const { flowId } of node.dependsOn) {
+      if (flowId !== doc.flowId && selected.has(flowId)) {
+        parents.add(path.join(directory, snapshot.files[flowId]))
+      }
+    }
+  }
+
+  if (!parents.size) {
+    return null
+  }
+
+  return {
+    id: doc.flowId,
+    basis: 'dependent',
+    task: [...new Set(doc.definition.nodes.map((n) => n.owner))]
+      .sort()
+      .join(', '),
+    parents: [...parents].sort()
+  }
+}
+
 module.exports = {
+  dependentDecision,
   handoffScope,
   initialHandoff,
   assignedHandoff,

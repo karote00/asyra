@@ -104,3 +104,13 @@ by responsibility. Scheduled-only suites can retain their current file layout.
 Treat a changed assertion, setup, source or test selection as a product input.
 Retain raw pending criteria on owner assignments. Review the actual diff,
 registered tests, source inventory and CI receipts before opening review.
+
+### Review of dependent Flows
+
+A checkout replay exposed an unchanged, already blocked consumer of a
+stale upstream Flow. Keep that consumer in the report. For incremental
+runner-only work trace every selected parent back to a verified runner-only
+input. Require unchanged downstream definitions, observations, node states
+and criteria on both trees. Reject direct edits, missing inputs, current
+failures, lost passes and unproven parents. Verify with a two-Flow checkout
+and the actual change. Keep scheduled and full coverage strict.

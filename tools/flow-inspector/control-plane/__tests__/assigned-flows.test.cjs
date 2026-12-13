@@ -142,3 +142,68 @@ test('pure clock edits keep inherited gaps visible while a changed assertion sta
   fs.writeFileSync(target, source(0, 4))
   assert.equal(fixture.run(collectHandoff), 'result=failure')
 })
+
+test('an already blocked consumer keeps its upstream clock evidence but cannot inherit an edit', (t) => {
+  const filename = 'apps/shop/src/cart/order.spec.ts'
+  const dependent = 'apps/shop/flows/shipping.flow.json'
+  const downstream = document()
+
+  downstream.flowId = 'shipping'
+  downstream.definition.nodes[0].dependsOn = [
+    { flowId: 'checkout', nodeId: 'review' }
+  ]
+  const fixture = checkout(
+    t,
+    (write) => {
+      write(collector, 1)
+      write(repairPlan, '')
+    },
+    (doc, write, root) => {
+      fs.writeFileSync(path.join(root, filename), 'test.setTimeout(200)')
+      downstream.current.notes = []
+      downstream.definition.nodes[0].criteria[0].kind = 'automated'
+      downstream.current.observations = [
+        {
+          ...doc.current.observations[0],
+          criterionId: 'accepted',
+          executionId: 'shipping-run'
+        }
+      ]
+      write(dependent, downstream)
+    }
+  )
+
+  fs.writeFileSync(path.join(fixture.root, filename), 'test.setTimeout(0)')
+
+  const inspect = () =>
+    fixture.run((root, scope, base) => assessCurrentFlows(root, scope, base))
+
+  const checked = inspect()
+
+  assert.equal(
+    checked.checked.find((item) => item.id === 'shipping').status,
+    'blocked'
+  )
+  assert.equal(fixture.run(collectHandoff), 'result=deferred')
+  assert.deepEqual(
+    checked.deferred.find((item) => item.id === 'shipping').parents,
+    ['apps/shop/flows/checkout.flow.json']
+  )
+  assert.equal(fixture.run(collectHandoff, { mode: 'full' }), 'result=failure')
+  const { deliveryOutcome } = require('../flow-review.cjs')
+  const child = checked.deferred.find((item) => item.id === 'shipping')
+  const plan = {
+    mode: 'incremental',
+    cadence: 'change',
+    changedPaths: [filename]
+  }
+
+  for (const invalid of [child.file, 'missing.flow.json']) {
+    child.parents = [invalid]
+    assert.equal(deliveryOutcome(checked, plan), 'failure')
+  }
+
+  downstream.revision++
+  fixture.write(dependent, downstream)
+  assert.equal(fixture.run(collectHandoff), 'result=failure')
+})
