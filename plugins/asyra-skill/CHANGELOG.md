@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.30 - Unreleased
+
+- Include the ordered Preset batch runner and AI Runtime injection contract in the offline guides.
+- Document instance-scoped keys for local element state in the Core guide.
+
 ## 0.1.29 - Unreleased
 
 - Explain authored Props versus independently changeable computed presentation directly in the Skill, including why optional animation must preserve tool data.

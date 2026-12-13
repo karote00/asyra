@@ -37,6 +37,39 @@ Use `@asyra/preset` with a composition-open Core. Public surfaces include
 `PresetApplyError`, and official adapters such as Group behavior. Apply exactly
 once before `core.start(...)`.
 
+## Run an ordered batch
+
+Use the independent `@asyra/preset/batch-actions` entry with a Map or an
+existing registry that provides `get(name)`. No Core startup is required.
+
+```ts
+import { batchActions } from '@asyra/preset/batch-actions'
+
+const registry = new Map([
+  ['scale', (value: number) => value * 2],
+  ['offset', (value: number) => value + 1]
+])
+
+const results = await batchActions(
+  [
+    { id: 'width', name: 'scale', arguments: 10 },
+    { id: 'gap', name: 'offset', arguments: 4 }
+  ],
+  registry
+)
+// results.map(entry => entry.result) produces [20, 5].
+```
+
+The runner looks up every handler before dispatch. An empty list, duplicate
+ID, blank ID or name, or unknown operation rejects before any handler runs.
+Handlers receive the supplied argument and optional abort signal. The runner
+awaits each result before starting the next action and stops on rejection or
+cancellation. Earlier effects remain subject to the host's transaction policy.
+
+For already bound functions, call `executeBatchActions(steps, signal)` from the
+same entry. It returns the values in order. You can also supply your own runner
+without changing Core or installing any default.
+
 ## Lifecycle, inputs, outputs, and failure
 
 Preset validates the complete selection, installs defaults in catalog order,
