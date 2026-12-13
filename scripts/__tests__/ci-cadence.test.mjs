@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import yaml from 'js-yaml'
+import { checkHardwareRouting } from './ci-hardware.cases.mjs'
 import { functionalFilters, verifyFunctionalReport } from '../ci-cadence.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
 import {
@@ -245,9 +246,7 @@ test('hardware performance proofs run only on a configured trusted main runner',
   assert.match(gate.if, /vars.BIM_GPU_CI == 'true'/)
   assert.ok(gate['runs-on'].includes('self-hosted'))
   assert.equal(gate.env.MODEL_HARDWARE_RENDER, '1')
-  assert.ok(
-    gate.steps.some((s) => s.run?.includes('multi-drag-performance.spec.ts'))
-  )
+  checkHardwareRouting({ gate, workflow, classify, workspace, bim })
   assert.ok(workflow('main').jobs.validate.needs.includes('bim-performance'))
 })
 

@@ -1,5 +1,6 @@
 import {
   partitionLandmarkProofs,
+  bimHardwareSelection,
   validationCadence,
   workspaceBrowserSelection,
   designFunctionalFiles,
@@ -1517,6 +1518,7 @@ function classifyChanges(
       e2e: {
         selected: e2eSuites,
         bimLandmarks,
+        ...bimHardwareSelection(changedPaths, cadence),
         functionalFiles: designFunctionalFiles(
           changedPaths,
           root,
@@ -1741,6 +1743,10 @@ function main() {
         'Design functional files - ' + functional,
         'BIM instance cases - ' +
           (checks.e2e.bimLandmarks.join(', ') || 'not selected'),
+        'BIM changed hardware contracts - ' +
+          (checks.e2e.bimHardwareChanges.join(', ') || 'none'),
+        'BIM trusted hardware candidates - ' +
+          (checks.e2e.bimHardware.join(', ') || 'not scheduled'),
         'BIM production - ' + checks.productionArtifacts.bim,
         'FieldScope profiles - ' +
           classification.relationshipMap.fieldscopeProfileFiles.length,
@@ -1783,7 +1789,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
+      `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
+        `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
         `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`

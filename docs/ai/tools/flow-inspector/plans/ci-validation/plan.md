@@ -153,3 +153,21 @@ Preserve all other requested specs, check deduplication and require a real
 passing browser report for the automated proof. Exercise the empty, Taipei,
 front and right views with both tools and both pointer actions. Retain the
 separate landmark and scheduled workload policies.
+
+### Trusted hardware routing
+
+Run 49156464917 verified all 16 automated creation cases on Linux but
+scheduled native landmark admission on a software adapter. The projection
+failed and the outer suite guard interrupted the next case. The trusted
+hardware job existed for multi-drag only. Classify every BIM spec with a
+fixed GPU frame target, keep the full measurements intact, and publish
+the inventory and affected files with the execution plan. On ordinary
+changes exercise the maintained rendering work-count and separate editable
+model checks. Never submit a software run as GPU evidence.
+
+Run the hardware files separately on configured trusted main schedules
+and release checks. Keep the job and process limits, serial GPU execution,
+separate artifacts, and all failures. Report unprovisioned hardware as
+unmeasured. Verify direct, mixed, scheduled, full, release and unknown
+selection, the runner boundary and the aggregate. Recheck all current PR
+producers. Do not dispatch a schedule or enable a runner.

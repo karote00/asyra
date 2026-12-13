@@ -124,7 +124,12 @@ Hardware presentation is a separate measurement. To enable it on trusted main
 runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
 WebGPU, runner Chrome and the supported toolchain, then set the repository
 variable `BIM_GPU_CI` to `true`. Daily, weekly and release runs then require the
-existing hardware drag contract. A disabled runner is reported as skipped.
+hardware drag contract and native GPU frame measurements. Each instrumented
+spec has its own serial job and artifact. The scope records changed hardware
+contracts and the scheduled inventory separately. Ordinary changes validate
+rendering work counts and editing on both complete models. Manual BIM creation
+recording changes select the automated default-creation browser cases. A
+disabled hardware runner is reported as skipped.
 Software browser results cannot certify the 60 FPS target. No PR runs on that runner.
 
 ### Input ownership

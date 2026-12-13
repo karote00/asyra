@@ -42,6 +42,7 @@ jobs:
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
       functional_files: ${{ steps.scope.outputs.functional_files }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
+      bim_hardware: ${{ steps.scope.outputs.bim_hardware }}
       bim_landmarks: ${{ steps.scope.outputs.bim_landmarks }}
       e2e_suites: ${{ steps.scope.outputs.e2e_suites }}
       relationship_map_digest: ${{ steps.scope.outputs.relationship_map_digest }}
@@ -524,6 +525,11 @@ jobs:
       vars.BIM_GPU_CI == 'true' &&
       contains(fromJSON('["daily","weekly","release"]'), inputs.cadence)
     runs-on: [self-hosted, bim-gpu]
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        proof: ${{ fromJSON(needs.scope.outputs.bim_hardware) }}
     timeout-minutes: 30
     env:
       MODEL_HARDWARE_RENDER: '1'
@@ -536,12 +542,12 @@ jobs:
           node-version: 24
       - run: corepack enable && yarn install --immutable
       - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
-      - name: Measure hardware presentation with the complete Taipei model
-        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/multi-drag-performance.spec.ts
+      - name: Measure one hardware contract on the trusted adapter
+        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with:
-          name: bim-hardware-${{ github.run_id }}-${{ github.run_attempt }}
+          name: bim-hardware-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.proof }}
           path: apps/asyra-bim/test-results/
           if-no-files-found: error
 
@@ -689,9 +695,14 @@ jobs:
       - name: Report optional hardware validation separately
         env:
           GPU_RESULT: ${{ needs.bim-performance.result }}
+          GPU_REQUIRED: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && vars.BIM_GPU_CI == 'true' && contains(fromJSON('["daily","weekly","release"]'), inputs.cadence) }}
         run: |
           echo "BIM hardware performance - $GPU_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          test "$GPU_RESULT" = success || test "$GPU_RESULT" = skipped
+          if [ "$GPU_REQUIRED" = true ]; then
+            test "$GPU_RESULT" = success
+          else
+            test "$GPU_RESULT" = skipped
+          fi
       - name: Require production verification forwarder
         if: needs.production-artifact-tests.result != 'success'
         run: exit 1
