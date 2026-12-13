@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "ci-validation",
   "flowId": "ci-validation",
-  "revision": 4,
+  "revision": 12,
   "definition": {
     "title": "CI and Flow Inspector validation parity",
     "purpose": "Preserve acceptance while distinguishing inherited gaps, scope drift and repeated execution failures.",
@@ -196,7 +196,104 @@
     ]
   },
   "current": {
-    "observations": [],
+    "observations": [
+      {
+        "nodeId": "selection",
+        "criterionId": "trees",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5c42aa7a0a8e58ce1e0e303eb5cbd6137ffe911080c96e024aa4c53e5c70983a",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. parser and planner classify identical integration and squash trees including resolutions and deletions.",
+        "executionId": "beebd388-efd6-4915-b91c-5c74723cff14",
+        "caseId": "parser and planner classify identical integration and squash trees including resolutions and deletions",
+        "at": "2026-12-13T19:17:04.866Z"
+      },
+      {
+        "nodeId": "inheritance",
+        "criterionId": "gaps",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b67ce99819ce0c6cf016446bbef673a793c653128816ac1452165858e0d990be",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. a base owner can retain only unchanged stale and missing gaps on a shared directory. a deferred owner cannot hide a lost pass, failed observation, reassignment or a direct edit. pure clock edits keep inherited gaps visible while a changed assertion stays strict.",
+        "executionId": "5f31def4-f05f-4711-8b14-66e8cc121633",
+        "caseId": "a base owner can retain only unchanged stale and missing gaps on a shared directory",
+        "at": "2026-12-13T19:17:05.008Z"
+      },
+      {
+        "nodeId": "gate",
+        "criterionId": "evidence",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "dc4b8b5ad2194c76c4cf2c32a22e15d3434cb34e02faeeac0c18e3dcbb49f40e",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. only a bound owner receipt can defer gaps independently of required producers. prior success cannot heal a current failure and same-source drift blocks an otherwise green push.",
+        "executionId": "46ba3143-a3bb-4eb3-9788-7ed90cd770e9",
+        "caseId": "only a bound owner receipt can defer gaps independently of required producers",
+        "at": "2026-12-13T19:17:05.146Z"
+      },
+      {
+        "nodeId": "history",
+        "criterionId": "replay",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "908fb43a9560f2b1666d576716da5f143612758752de3ea3012d4e63097cd63b",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. historical Actions evidence preserves the observed source and distinct failure boundaries. prior lookup matches the merged commit, head and successful Actions attempt only.",
+        "executionId": "301933b1-a043-4413-a593-548b7b7d0a95",
+        "caseId": "historical Actions evidence preserves the observed source and distinct failure boundaries",
+        "at": "2026-12-13T19:17:05.285Z"
+      },
+      {
+        "nodeId": "history",
+        "criterionId": "deadline",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "908fb43a9560f2b1666d576716da5f143612758752de3ea3012d4e63097cd63b",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. a fired deadline consumes the reservation even if the wall clock reports 29 of 30 ms.",
+        "executionId": "ea190559-9aa2-4f94-a302-dfcf117428c3",
+        "caseId": "a fired deadline consumes the reservation even if the wall clock reports 29 of 30 ms",
+        "at": "2026-12-13T19:17:05.427Z"
+      },
+      {
+        "nodeId": "coverage",
+        "criterionId": "timing",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4f70d4016a56ffe5e4934421477b68f829378696b7084fa896258add54a87fbc",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. repository functional cases and hooks have no machine-dependent deadlines. Vitest and Playwright entries disable case and hook defaults independently of server guards.",
+        "executionId": "25f1a05f-5bbd-405c-939b-07d91301f492",
+        "caseId": "repository functional cases and hooks have no machine-dependent deadlines",
+        "at": "2026-12-13T19:17:05.564Z"
+      },
+      {
+        "nodeId": "coverage",
+        "criterionId": "routes",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4f70d4016a56ffe5e4934421477b68f829378696b7084fa896258add54a87fbc",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts. every workflow has an entry, resolves its called workflows and keeps deployments explicit.",
+        "executionId": "fe7aee82-e347-4143-8618-df176a0f1533",
+        "caseId": "daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts",
+        "at": "2026-12-13T19:17:05.704Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integrated",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8c83d6bf061399d81e261456215764581be10589e236ff48830896a6faace476",
+        "actor": "node:test",
+        "summary": "196 focused CI and Flow Inspector cases passed. actual plan selections are repeatable across an integration and a push, with transitive consumers. workflow waits on reusable producers and always collects after failed tests.",
+        "executionId": "a56272f4-18fa-40ca-a5fa-7d559412b697",
+        "caseId": "actual plan selections are repeatable across an integration and a push, with transitive consumers",
+        "at": "2026-12-13T19:17:05.840Z"
+      }
+    ],
     "notes": [],
     "progress": [],
     "sources": [],
