@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 126,
+  "revision": 129,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -299,9 +299,9 @@
         "status": "accepted",
         "kind": "manual",
         "actor": "Asyra Office owner via explicit review",
-        "summary": "The owner explicitly accepted the reviewed wall on 2026-12-14. The review covers the wall harness and cap shown on the current Office source.",
-        "binding": "ba15b98e61453282ac42c5e02001c8bef27ef68480438f0d9d0db09008bf1075",
-        "at": "2026-12-13T17:32:02.771Z"
+        "summary": "On 2026-12-14 the Office owner explicitly accepted the wall preview after the Core and Preset 3D refactor.",
+        "binding": "378a3f826084e94591439ff8e572656ceed583e8bc0500e7435343d740032097",
+        "at": "2026-12-13T18:08:54.616Z"
       },
       {
         "nodeId": "scene",
@@ -309,9 +309,9 @@
         "status": "accepted",
         "kind": "manual",
         "actor": "Asyra Office owner via explicit review",
-        "summary": "On 2026-12-14 the owner reviewed the overview and overhead views and explicitly accepted the implemented scene on the current Office source.",
-        "binding": "f5afa84ff88a7161407c3297b886b99911c2173aa6941947948666f4e5d83101",
-        "at": "2026-12-13T17:34:15.420Z"
+        "summary": "On 2026-12-14 the Office owner explicitly accepted the furnished Office scene running on the refactored spatial host.",
+        "binding": "efb826339cc98743398a61ea2384433301a7b5506ef7056bb326b0048c7b978d",
+        "at": "2026-12-13T18:08:54.908Z"
       },
       {
         "nodeId": "integration",
@@ -319,9 +319,9 @@
         "status": "accepted",
         "kind": "manual",
         "actor": "Asyra Office owner via explicit review",
-        "summary": "The owner explicitly accepted the delivered furnished preview and local work queue on 2026-12-14. Future furniture, characters and other capabilities remain in the Office plan.",
-        "binding": "1f23511074b3d412c6ee8530bd83954da4626b82412de5488d12163368a98ee2",
-        "at": "2026-12-13T17:34:36.717Z"
+        "summary": "On 2026-12-14 the Office owner explicitly accepted the refactored wall, furnished scene and local work queue together. Additional furniture, characters and future product stages remain open.",
+        "binding": "788ff653e329c8d196415ee3f5b7a016365fdf844179d6f1c85d25105195ce33",
+        "at": "2026-12-13T18:08:55.199Z"
       }
     ],
     "notes": [
