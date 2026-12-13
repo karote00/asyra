@@ -117,6 +117,15 @@ Keep both services private on a single-user machine. A loopback port is not
 account authentication. Desktop sessions on other servers are outside scope.
 See [source coverage and history](../../docs/ai/apps/asyra-office/implementation.md#local-codex-delivery).
 
+## Spatial runtime
+
+The furnished scene and asset reviews use [one host](src/spatial/host.ts) per
+Core lifetime. Only the interactive scene registers input. Preset handles
+camera motion and frame admission. Office supplies the navigation policy,
+authored content and review poses. Opening the work queue never reloads the
+scene. See [runtime ownership](../../docs/ai/apps/asyra-office/implementation.md#spatial-runtime-ownership)
+and [focused checks](../../docs/ai/apps/asyra-office/flow-inspector.md).
+
 ## Construction and review limits
 
 `src/assets/` owns numeric geometry, named parts, local Z-up coordinates and

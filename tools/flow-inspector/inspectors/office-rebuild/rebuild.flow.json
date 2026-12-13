@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 115,
+  "revision": 126,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -43,6 +43,8 @@
           "apps/asyra-office/vite.config.ts",
           "apps/asyra-office/app-environment.ts",
           "apps/asyra-office/src/preview/",
+          "apps/asyra-office/src/spatial/",
+          "apps/asyra-office/package.json",
           "apps/asyra-office/e2e/office.spec.ts",
           "packages/preset/src/spatial/",
           "packages/render-engine/src/spatial.ts",
@@ -87,6 +89,8 @@
           "apps/asyra-office/vite.config.ts",
           "apps/asyra-office/app-environment.ts",
           "apps/asyra-office/src/scene/",
+          "apps/asyra-office/src/spatial/",
+          "apps/asyra-office/package.json",
           "apps/asyra-office/src/ui/OfficeScene.tsx",
           "apps/asyra-office/src/ui/camera-keyboard.ts",
           "apps/asyra-office/src/ui/office.css",
@@ -234,60 +238,60 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "8cae154f3ea9b9eebed0ce0fbe4ce16ff52e158fef11370f0f9766c66a08b560",
+        "binding": "e8694a6708ebef917febe81b99850519597c3bd6c297c73b91417962a5a12350",
         "actor": "Office focused validation",
-        "executionId": "sha256:3c46ddc94bbf0e53e1d528ad4d2690fa47c98b4c333108c61cadd9bd5cbb3583",
+        "executionId": "sha256:789fa9c67b46c2bbc64d7f9558009e5d2b1832df774ff5aab832a966043f9e20",
         "caseId": "wall-harness-gates",
-        "summary": "The 18 wall and preview cases and two Chrome journeys passed. Geometry, appearance, LoD, disposal and narrow controls were exercised. The owner reviewed this wall on the same app source.",
-        "at": "2026-12-13T17:31:50.559Z"
+        "summary": "Passed 26 focused geometry, review, lifecycle and appearance cases and both hardware Chrome wall journeys. All nine wall images matched the owner's approved pre-refactor captures byte for byte.",
+        "at": "2026-12-13T17:50:38.819Z"
       },
       {
         "nodeId": "scene",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "5db923cdafa9f0e52128980850e43b255878dc2cfff5d12a8ef3589842f11afa",
+        "binding": "c1b14e31d68de39193ad36ca2ef29212d3a161a8467ad8037d9227fc055ef5af",
         "actor": "Office focused validation",
-        "executionId": "sha256:7ba788f91b9bc60eb31749c4f7a2865761fce6a87bf99bbc85cc834a7f3b4a9b",
+        "executionId": "sha256:021e92ecffba0474c81701fcae67fed531df8387b8322b7c6e5744955ffcdac1",
         "caseId": "office-scene-gates",
-        "summary": "134 focused Vitest and 17 hardware Chrome cases passed, including both detail levels of the west opening, entry clearance, startup, scene lifetime, asset reuse, camera and room views, and desktop and mobile navigation on Apple M3 Max.",
-        "at": "2026-12-13T17:34:15.092Z"
+        "summary": "Passed 134 focused tests and 18 hardware Chrome cases. Retained meshes, one Render request per pending flush, stable UI subscriptions, mouse, touch, wheel, held input, both opening levels and room cameras verified. Startup ready in 1833 ms on Apple M3 Max. The approved overview, close-up and overhead images matched byte for byte.",
+        "at": "2026-12-13T17:52:04.439Z"
       },
       {
         "nodeId": "source-control",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "ad44b02741bb4e666093c49d1bd2a8dd76ddef629ea1c2cde49bacdaff2eb348",
+        "binding": "ea38e74f64b38ee09f0db328710a51df09a7389658e06db49fcc1fe7471692c5",
         "actor": "Office focused validation",
-        "executionId": "sha256:919846c81be07818742f353c78f6d4a8fd9432cf1537d9fabeb59eeec22049c2",
+        "executionId": "sha256:f291dce79f9d5153d89ccbb4a182c4a99f229ce6faf53d6b5bc8e612b6e758a0",
         "caseId": "office-source-control",
-        "summary": "The isolated source refused a mismatched turn, stopped the selected attempt, verified the result after reconnecting and kept the other job running.",
-        "at": "2026-12-13T17:31:24.922Z"
+        "summary": "The disposable offline source verified refusal, a single selected interruption, independent readback and sibling isolation.",
+        "at": "2026-12-13T17:50:22.244Z"
       },
       {
         "nodeId": "work-review",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "a6c82461de1701295a61719fbe0062fb7a7ec35acb5735c0964c2d021526b50c",
+        "binding": "f5d7e25d5ced15169da6f01e451e682936dfa85fee54c098dafada1900f5f986",
         "actor": "Office focused validation",
-        "executionId": "sha256:4c8079b2d5f55413e3ed2e14c3d845d98f9d9bbfc40763c3d6679d7fe4a708cf",
+        "executionId": "sha256:f64f29eb2b486188abab83fb79309fd707efe8d366c4b75e7b623f868cab40ce",
         "caseId": "office-work-review",
-        "summary": "16 host, lab and shared feed tests verified stale request refusal, one dispatch, independent readback, reconnection, journal recovery, lab replacement, failure continuity and keyed notifications.",
-        "at": "2026-12-13T17:31:33.424Z"
+        "summary": "Passed all 16 focused host, lab and operations cases for feed coalescing, durable intent, revision changes and permissions.",
+        "at": "2026-12-13T17:50:39.137Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "d475421068f832dd76985fab20dedf6f331d91b9c7c394ccacad44ae62d53637",
+        "binding": "c902e35df4838b18c990323811a8c07e2b873b17ffe421d04e76aafd7ddc4ae3",
         "actor": "Office focused validation",
-        "executionId": "sha256:6e5c90b03f4811a8012c5b6da247aa8b4459af43613fb94139131653a972c91c",
+        "executionId": "sha256:5dcd0a380a378028638b79ccae8ab0522abaed29a67902d7947f91dd8ef2a02a",
         "caseId": "office-operator",
-        "summary": "All six Chrome cases passed for read-only operation, accessible counts, drawer dismissal, exact interruption with independent readback, reload and reset in an isolated lab. Both launchers shared one queue while preserving the camera and filters.",
-        "at": "2026-12-13T17:34:36.435Z"
+        "summary": "All six hardware Chrome cases passed for read-only operation, accessible notification counts, drawer dismissal, exact interruption, independent readback, reload and reset in an isolated lab. Both launchers shared one queue and preserved the scene and filters.",
+        "at": "2026-12-13T17:52:20.623Z"
       },
       {
         "nodeId": "wall",
@@ -338,23 +342,23 @@
     "sources": [
       {
         "nodeId": "wall",
-        "revision": "sha256:778e656f7dd03e17502601aaa93b4182f9be00af69202f25ddaf4931fdcdfded"
+        "revision": "sha256:e7aa66fd03a0c79590d1570690c97280de17556b060df827df125ce0793d8698"
       },
       {
         "nodeId": "scene",
-        "revision": "sha256:db41a0706001d1e98e4b12e4e581c295d2d3a8b95e2a41977aa212d66c5d9187"
+        "revision": "sha256:09b74d7edd93e0aef59941d70d54ed6f95f3af4a2c6dba4340bde18cf041b350"
       },
       {
         "nodeId": "source-control",
-        "revision": "sha256:8aa6da4eaf37aa98a8dc8108c83d3268e6a9c4dd8d715108ad3ad509b2d9c991"
+        "revision": "sha256:a6722777937e44179e2c110a5ca6b18918a1f55dc08074768b6ba1c21b613190"
       },
       {
         "nodeId": "work-review",
-        "revision": "sha256:723669580fd362dc55b5b7ac59a73daf4074e70338c12e7382387f99ce55f81b"
+        "revision": "sha256:f99ae563abc23fffca5bdd3472e5c667303ed28a274a5540f22dfb173ea10986"
       },
       {
         "nodeId": "operator",
-        "revision": "sha256:b396d4085b52effb8b14195c5f596b553cc1a46ead1cf49cee56ee5aac77816c"
+        "revision": "sha256:23e5df434cbaadf8e69099dc815effc4471c3eed6d8863f6dea875426e499bdf"
       }
     ],
     "warnings": []

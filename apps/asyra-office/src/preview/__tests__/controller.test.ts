@@ -1,3 +1,5 @@
+import core from '@asyra/core'
+import { afterEach } from 'vitest'
 import { describe, it, expect, vi } from 'vitest'
 import { createWall } from '../../assets/wall'
 import {
@@ -50,6 +52,9 @@ describe('asset preview work boundary', () => {
       triangles: 32
     })
     controller.setView('Front')
+    expect(submit.mock.lastCall?.[0].meshes).toBe(
+      submit.mock.calls[0][0].meshes
+    )
     controller.setNeutral(true)
     const last = submit.mock.lastCall
 
@@ -119,4 +124,8 @@ describe('asset preview work boundary', () => {
     expect(() => controller.resize(900, 1)).toThrow('disposed')
     expect(() => controller.subscribe(changed)).toThrow('disposed')
   })
+})
+
+afterEach(async () => {
+  await core.resetRuntime()
 })

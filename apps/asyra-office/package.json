@@ -22,8 +22,6 @@
     "@asyra/ai-agent-runtime": "workspace:*",
     "@asyra/core": "workspace:*",
     "@asyra/preset": "workspace:*",
-    "@asyra/render": "workspace:*",
-    "@asyra/render-engine": "workspace:*",
     "@asyra/utils": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

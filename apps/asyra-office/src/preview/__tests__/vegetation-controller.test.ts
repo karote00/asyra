@@ -1,3 +1,5 @@
+import core from '@asyra/core'
+import { afterEach } from 'vitest'
 import { expect, it, vi } from 'vitest'
 import { createAssetReviewController } from '../vegetation-controller'
 import { planter } from '../../assets/plants'
@@ -13,6 +15,17 @@ it('retains the actual asset and bounds through all inspection views and appeara
     build
   )
   const source = submit.mock.calls[0][0].meshes
+  const original = control.getSnapshot()
+  const changed = vi.fn()
+  const release = control.subscribe(changed)
+
+  control.setView('Three-quarter')
+  control.setNeutral(false)
+  control.resize(700, 2, 1000)
+  expect(submitCamera).not.toHaveBeenCalled()
+  expect(changed).not.toHaveBeenCalled()
+  expect(control.getSnapshot()).toBe(original)
+  release()
 
   for (const view of [
     'Front',
@@ -31,6 +44,12 @@ it('retains the actual asset and bounds through all inspection views and appeara
   expect(submitCamera).toHaveBeenCalledTimes(7)
   control.setNeutral(true)
   const grey = submit.mock.calls[1][0].meshes
+
+  control.setNeutral(false)
+  control.setNeutral(true)
+  expect(submit.mock.calls[2][0].meshes).toBe(source)
+  expect(submit.mock.calls[3][0].meshes).toBe(grey)
+  expect(submitCamera).toHaveBeenCalledTimes(7)
 
   expect(
     grey.map((m: { descriptor: { shape: unknown } }) => m.descriptor.shape)
@@ -221,4 +240,8 @@ it('shows the far feet and the far arm above the near ones in the photographed f
   }
 
   control.dispose()
+})
+
+afterEach(async () => {
+  await core.resetRuntime()
 })

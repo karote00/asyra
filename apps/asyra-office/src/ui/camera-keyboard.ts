@@ -19,12 +19,12 @@ export function bindCameraKeyboard(
     keyMap.keys.ArrowLeft,
     keyMap.keys.ArrowRight
   ]
-  const held = new Set<string>()
   let frame: number | undefined
   let previous = 0,
     rightVelocity = 0,
     forwardVelocity = 0,
-    fast = false
+    desiredRight = 0,
+    desiredForward = 0
 
   const isEditing = (element: EventTarget | null) =>
     element instanceof Element &&
@@ -38,9 +38,8 @@ export function bindCameraKeyboard(
     }
 
     frame = undefined
-    held.clear()
+    desiredRight = desiredForward = 0
     rightVelocity = forwardVelocity = 0
-    fast = false
   }
 
   const tick = (now: number) => {
@@ -55,18 +54,8 @@ export function bindCameraKeyboard(
     const travelLimit = dt > 0 ? Math.min(1, 0.05 / dt) : 0
 
     previous = now
-    // Aliases represent the same direction; opposite directions cancel.
-    const right =
-      Number(held.has(keyMap.keys.KeyD) || held.has('ArrowRight')) -
-      Number(held.has(keyMap.keys.KeyA) || held.has('ArrowLeft'))
-    const forward =
-      Number(held.has(keyMap.keys.KeyW) || held.has('ArrowUp')) -
-      Number(held.has(keyMap.keys.KeyS) || held.has('ArrowDown'))
-    const length = Math.hypot(right, forward)
-    const speed = (fast ? 3 : 1) / Math.max(1, length)
-    const desiredRight = right * speed,
-      desiredForward = forward * speed
-    const tau = length ? 0.09 : 0.06
+    const moving = desiredRight !== 0 || desiredForward !== 0
+    const tau = moving ? 0.09 : 0.06
     const decay = Math.exp(-dt / tau)
     // Exact integral of exponential velocity smoothing, independent of frame rate.
     const dx =
@@ -83,7 +72,7 @@ export function bindCameraKeyboard(
       move(dx * 12 * travelLimit, dz * 12 * travelLimit, false)
     }
 
-    if (length || Math.hypot(rightVelocity, forwardVelocity) > 0.001) {
+    if (moving || Math.hypot(rightVelocity, forwardVelocity) > 0.001) {
       frame = target.requestAnimationFrame(tick)
     } else {
       rightVelocity = forwardVelocity = 0
@@ -122,16 +111,25 @@ export function bindCameraKeyboard(
             return false
           }
 
-          held.clear()
-          for (const key of raw.keys) {
-            if (movementKeys.includes(key)) {
-              held.add(key)
-            }
-          }
+          // InputSystem owns held keys. Resolve aliases only when its snapshot changes.
+          const down = (a: string, b: string) =>
+            Number(raw.keys.includes(a) || raw.keys.includes(b))
 
-          fast = raw.modifiers.shift
-          if (held.size || rightVelocity || forwardVelocity) {
+          const keys = keyMap.keys
+          const right =
+            down(keys.KeyD, keys.ArrowRight) - down(keys.KeyA, keys.ArrowLeft)
+          const forward =
+            down(keys.KeyW, keys.ArrowUp) - down(keys.KeyS, keys.ArrowDown)
+          const speed =
+            (raw.modifiers.shift ? 3 : 1) /
+            Math.max(1, Math.hypot(right, forward))
+
+          desiredRight = right * speed
+          desiredForward = forward * speed
+          if (right || forward || rightVelocity || forwardVelocity) {
             start()
+          } else {
+            stop()
           }
         }
       }

@@ -141,3 +141,82 @@ test('text focus immediately cancels held camera movement', async ({
     contentType: 'application/json'
   })
 })
+
+test('mouse orbit, wheel and touch share one scene and release on cancellation', async ({
+  page
+}, info) => {
+  const errors: string[] = []
+
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await expect(page.getByLabel('Scene status')).toHaveText('Demo scene ready')
+  const canvas = page.locator('canvas')
+  const view = page.getByLabel('Current view')
+  const bounds = await canvas.boundingBox()
+
+  if (!bounds) {
+    throw new Error('Missing scene canvas')
+  }
+
+  const x = Math.round(bounds.x + bounds.width / 2)
+  const y = Math.round(bounds.y + bounds.height / 2)
+
+  // Only compare the scene. Status text and hover feedback occupy the top and bottom.
+  const scene = (path?: string) =>
+    page.screenshot({
+      path,
+      clip: { ...bounds, y: bounds.y + 80, height: bounds.height - 160 }
+    })
+
+  await frames(page, 3)
+  const original = await scene(info.outputPath('initial.png'))
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 92, y + 32, { steps: 4 })
+  await page.mouse.up()
+  await expect(view).toHaveText('Free view')
+  await frames(page, 3)
+  const orbit = await scene(info.outputPath('orbit.png'))
+
+  expect(orbit.equals(original)).toBe(false)
+  await page.mouse.move(x, y)
+  await frames(page, 3)
+  expect((await scene()).equals(orbit)).toBe(true)
+  await page.mouse.wheel(0, -230)
+  await frames(page, 4)
+  expect((await scene()).equals(orbit)).toBe(false)
+  await page.getByRole('button', { name: /overview/i }).click()
+  await expect(view).toHaveText('Overview')
+  await frames(page, 3)
+  expect((await scene()).equals(original)).toBe(true)
+
+  const session = await page.context().newCDPSession(page)
+
+  try {
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x - 70, y }]
+    })
+    await expect(view).toHaveText('Free view')
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: []
+    })
+    await frames(page, 3)
+    const stopped = await scene(info.outputPath('touch.png'))
+
+    expect(stopped.equals(original)).toBe(false)
+    await frames(page, 3)
+    expect((await scene()).equals(stopped)).toBe(true)
+  } finally {
+    await session.detach()
+  }
+
+  expect(errors).toEqual([])
+})

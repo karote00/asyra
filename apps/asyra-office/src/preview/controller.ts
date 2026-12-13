@@ -1,11 +1,9 @@
-import {
-  readSpatialDescriptor,
-  type SpatialVector
-} from '@asyra/preset/spatial-contract'
+import type { SpatialVector } from '@asyra/preset/spatial-contract'
+import { presentReview, reviewMesh } from './presentation'
 import {
   readSpatialCamera,
   type SpatialCamera,
-  type SpatialFrame,
+  spatialCameraDistance,
   type SpatialLayer
 } from '@asyra/preset/spatial'
 import { createWall, type WallPart } from '../assets/wall'
@@ -96,134 +94,59 @@ export function createPreviewController(
 ) {
   // This immutable construction result belongs to this session, not to each view.
   const parts = build()
-  const listeners = new Set<() => void>()
-  let snapshot: ReviewSnapshot = Object.freeze({
-    view: 'Three-quarter',
-    neutral: false,
-    detail: 'near',
-    triangles: 64
-  })
-  let camera = cameraForView(snapshot.view),
-    disposed = false
-  let height = dimensions.height,
-    pixelRatio = dimensions.pixelRatio
+  let { height, pixelRatio } = dimensions
 
-  const assertLive = () => {
-    if (disposed) {
-      throw new Error('Asset preview is disposed')
-    }
-  }
+  return presentReview(layer, {
+    camera: cameraForView,
 
-  const meshes = (
-    detail: ReviewSnapshot['detail'],
-    neutral: boolean
-  ): SpatialFrame['meshes'] =>
-    parts.map((part) => {
-      const source = part.descriptor
-      const shape = detail === 'distant' ? source.distant?.shape : source.shape
-
-      if (!shape) {
-        throw new Error('Missing distant shape')
-      }
-
-      const descriptor = readSpatialDescriptor({
-        ...source,
-        shape,
-        instances: undefined,
-        distant: undefined,
-        color: neutral ? 0xb9b9b9 : source.color
-      })
-
-      if (descriptor.kind !== 'mesh') {
-        throw new Error('Expected mesh')
-      }
-
-      return { id: part.id, descriptor, visible: true }
-    })
-
-  const update = (view: ReviewView, neutral: boolean, initial = false) => {
-    assertLive()
-    const nextCamera = cameraForView(view)
-    const distance = Math.hypot(
-      ...nextCamera.position.map((n, i) => n - nextCamera.target[i])
-    )
-    const error =
-      (0.004 * height * pixelRatio) /
-      (2 *
-        Math.tan((nextCamera.fov * Math.PI) / 360) *
-        Math.max(0.001, distance - 1.4))
-    // Inspection views always retain the approved details; distant mode exercises the same LOD policy.
-    const detail =
-      view === 'Distant' ? detailForError(snapshot.detail, error) : 'near'
-    const modelChanged =
-      initial || detail !== snapshot.detail || neutral !== snapshot.neutral
-
-    camera = nextCamera
-    if (modelChanged) {
-      layer.submit({ camera, meshes: meshes(detail, neutral) })
-    } else {
-      layer.submitCamera(camera)
-    }
-
-    if (
-      initial ||
-      view !== snapshot.view ||
-      neutral !== snapshot.neutral ||
-      detail !== snapshot.detail
-    ) {
-      snapshot = Object.freeze({
-        view,
-        neutral,
-        detail,
-        triangles: detail === 'near' ? 64 : 32
-      })
-      listeners.forEach((listener) => listener())
-    }
-  }
-
-  update(snapshot.view, snapshot.neutral, true)
-
-  return {
-    getSnapshot: () => snapshot,
-
-    subscribe: (listener: () => void) => {
-      assertLive()
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-
-    setView: (view: ReviewView) => update(view, snapshot.neutral),
-
-    setNeutral: (neutral: boolean) => update(snapshot.view, neutral),
-
-    resize: (nextHeight: number, ratio: number) => {
-      assertLive()
-      if (
-        !Number.isFinite(nextHeight) ||
-        nextHeight <= 0 ||
-        !Number.isFinite(ratio) ||
-        ratio <= 0
-      ) {
-        throw new Error('Invalid viewport')
-      }
-
+    resize(nextHeight, ratio) {
       if (height === nextHeight && pixelRatio === ratio) {
-        return
+        return false
       }
 
       height = nextHeight
       pixelRatio = ratio
-      update(snapshot.view, snapshot.neutral)
+
+      return true
     },
 
-    dispose: () => {
-      disposed = true
-      listeners.clear()
-    }
-  }
+    detail(view, camera, previous) {
+      if (view !== 'Distant') {
+        return 'near'
+      }
+
+      const error =
+        (0.004 * height * pixelRatio) /
+        (2 *
+          Math.tan((camera.fov * Math.PI) / 360) *
+          Math.max(0.001, spatialCameraDistance(camera) - 1.4))
+
+      return detailForError(previous, error)
+    },
+
+    triangles: (detail) => (detail === 'near' ? 64 : 32),
+
+    meshes: (detail, neutral) =>
+      parts.map(({ id, descriptor: source }) => {
+        const shape =
+          detail === 'distant' ? source.distant?.shape : source.shape
+
+        if (!shape) {
+          throw new Error('Missing distant shape')
+        }
+
+        return {
+          id,
+          visible: true,
+          descriptor: reviewMesh(source, {
+            shape,
+            instances: undefined,
+            distant: undefined,
+            color: neutral ? 0xb9b9b9 : source.color
+          })
+        }
+      })
+  })
 }
 
 export type PreviewController = ReturnType<typeof createPreviewController>

@@ -187,6 +187,7 @@ it('cancels opposing keys and limits catch-up after a long frame stall', () => {
 
   key('keydown', 'w')
   key('keydown', 's')
+  expect(f.pending.size).toBe(0)
   f.run(10)
   expect(total(f.move)).toEqual([0, 0])
   key('keyup', 's')
