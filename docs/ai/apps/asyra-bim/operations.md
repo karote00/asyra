@@ -130,9 +130,13 @@ Multi-selection exposes compatible properties with Mixed values. Enter or blur
 commits one field for the whole selection; Escape cancels the draft. Rotation uses
 XYZ degrees; structured profile/opening values have individual numeric fields.
 Unchanged formatted values preserve full saved precision. Undo during an incomplete
-creation rolls back its preview before applying history. Final pointer release
-coordinates are included in movement. Dragging gaps inside the selected bounding
-box moves the selection; dragging outside it starts marquee selection.
+creation rolls back its preview before applying history.
+
+During a move, the canvas and position fields follow the pointer. Coordinates
+that differ across the selection still show Mixed. Releasing the pointer applies
+the final displacement as a single shared edit and Undo step. Escape or a return
+to the starting point leaves the document unchanged. Dragging a gap inside the
+selection bounds moves the selection. Dragging outside starts marquee selection.
 
 The theme preference restores on reload and applies to shared dialogs and controls.
 The drafting canvas remains neutral light in either UI theme for consistent

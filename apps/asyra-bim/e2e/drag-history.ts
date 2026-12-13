@@ -120,24 +120,19 @@ export async function verifyAreaHistory(
     )
     expect(metrics.failures).toEqual([])
     expect(metrics).toMatchObject({
-      sequences: 2,
+      writes: 1,
+      publications: 1,
+      publishedBeforeRelease: 0,
       commits: 1,
-      rollback: 1,
+      // Cancelling a preview restores computed coordinates. The empty
+      // journal has no authored action to compensate or publish.
+      rollback: 0,
       depthDuringDrag: 0,
       finalDepth: 1
     })
     expect(metrics.samples).toBeGreaterThanOrEqual(128)
-    expect(metrics.deliveries).toBe(metrics.changed)
-    if (metrics.mode === 'current') {
-      expect(metrics.verified).toBe(metrics.changed)
-    }
-
-    if (metrics.mode === 'batched' || metrics.mode === 'transaction-end') {
-      expect(metrics.publishedBeforeRelease).toBe(0)
-    } else {
-      expect(metrics.publishedBeforeRelease).toBeGreaterThan(0)
-    }
-
+    expect(metrics.deliveries).toBe(start.ids.length * 3)
+    expect(metrics.verified).toBe(metrics.deliveries)
     expect(metrics.members).toBe(metrics.samples * start.ids.length)
     expect(metrics.changed).toBe(metrics.members * 3)
     expect(metrics.commitMs).toBeGreaterThanOrEqual(0)

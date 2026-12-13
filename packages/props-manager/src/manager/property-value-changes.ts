@@ -133,6 +133,7 @@ export function preparePropertyValueChanges(
     instance: PropertyComponentInstanceTypes
     data: Record<string, unknown>
     end: number
+    ownerIndex: number
   }[] = []
   const operations = request.operations as readonly PropertyValuesMutation[]
 
@@ -218,7 +219,7 @@ export function preparePropertyValueChanges(
     }
 
     if (fields.length !== start) {
-      groups.push({ instance, data, end: fields.length })
+      groups.push({ instance, data, end: fields.length, ownerIndex: index })
     }
   }
 
@@ -249,8 +250,10 @@ export function preparePropertyValueChanges(
   // vary between aliases. Their ordered target evidence is identical.
   let cursor = 0
 
-  for (const { instance, end } of groups) {
-    const canonicalEvidence = { orderedIds: [fields[cursor].id] }
+  for (const { instance, end, ownerIndex } of groups) {
+    const canonicalEvidence = {
+      orderedIds: prepared.owners[ownerIndex].rootPropertyIds
+    }
 
     for (; cursor < end; cursor++) {
       const change = fields[cursor]

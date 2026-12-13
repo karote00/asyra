@@ -116,10 +116,10 @@ for (const count of [1, 211, 4512]) {
       expect(point.ids.length).toBe(count)
       const calls = collect(coverage)
 
-      // The authored and computed batches each have one spatial adaptation.
+      // Only the computed publication reaches spatial adaptation during a drag.
       expect(
         calls.find(({ name }) => name === 'spatialSceneChanges')?.calls
-      ).toBe(2)
+      ).toBe(1)
 
       // A position change must reach the registered strategy directly. Reading
       // selection bounds is legitimate, maintaining another member pose is not.
@@ -141,11 +141,28 @@ for (const count of [1, 211, 4512]) {
             ].includes(name)
         )
       ).toEqual([])
+      const handoff =
+        count === 1
+          ? [
+              ['spatial/three-engine.js', 'update'],
+              ['spatial/mesh-pose.js', 'applyMeshPose'],
+              ['spatial/components.js', 'updateSpatialCoordinates']
+            ]
+          : [
+              ['spatial/three-engine.js', 'updateMeshCoordinates'],
+              ['spatial/components.js', 'updateSpatialCoordinateRows']
+            ]
+
+      for (const [file, name] of handoff) {
+        expect(
+          calls.find((c) => c.path.endsWith(file) && c.name === name)?.calls,
+          name
+        ).toBe(1)
+      }
+
       for (const [file, name] of [
-        ['spatial/three-engine.js', 'update'],
-        ['spatial/mesh-pose.js', 'applyMeshPose'],
-        ['render-layers/selection-feedback.ts', 'markBounds'],
-        ['spatial/components.js', 'updateSpatialCoordinates']
+        ['spatial/mesh-pose.js', 'applyCoordinates'],
+        ['render-layers/selection-feedback.ts', 'markBounds']
       ]) {
         expect(
           calls.find((c) => c.path.endsWith(file) && c.name === name)?.calls,

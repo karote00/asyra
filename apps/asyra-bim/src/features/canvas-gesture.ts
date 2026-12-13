@@ -234,13 +234,30 @@ export function canvasGesture(
                 })
               }
             }
+
+            if (state.operation) {
+              operation.commitGesture(state.operation)
+            }
+          } catch (error) {
+            // A failed end rolls back the transaction without calling onCancel.
+            if (state.operation) {
+              operation.cancelGesture(state.operation)
+            }
+
+            throw error
           } finally {
             finish(state)
           }
         },
 
         onCancel(_input, state) {
-          finish(state)
+          try {
+            if (state.operation) {
+              operation.cancelGesture(state.operation)
+            }
+          } finally {
+            finish(state)
+          }
 
           return SessionCancelPolicies.ROLLBACK
         }

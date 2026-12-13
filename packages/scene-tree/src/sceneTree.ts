@@ -6224,19 +6224,34 @@ class SceneTree {
     const byProperty = new Map<string, ProjectionField | ProjectionField[]>()
     let independent = true
 
-    for (const change of changes) {
-      const previous = byProperty.get(change.id)
+    // Adjacent fields share a target. Preserve first-seen order when
+    // a property recurs after a different owner, including reversals.
+    let lastId: string | undefined
+    let adjacent: ProjectionField[] | undefined
 
-      if (previous) {
-        if (Array.isArray(previous)) {
-          previous.push(change)
-        } else {
-          byProperty.set(change.id, [previous, change])
-        }
-      } else {
-        independent &&= !this.propsManagerOwner.hasProjectionOwners(change.id)
-        byProperty.set(change.id, change)
+    for (const change of changes) {
+      const id = change.id
+
+      if (id === lastId && adjacent) {
+        adjacent.push(change)
+        continue
       }
+
+      const previous = byProperty.get(id)
+
+      if (!previous) {
+        independent &&= !this.propsManagerOwner.hasProjectionOwners(id)
+        byProperty.set(id, change)
+        adjacent = undefined
+      } else if (Array.isArray(previous)) {
+        adjacent = previous
+        adjacent.push(change)
+      } else {
+        adjacent = [previous, change]
+        byProperty.set(id, adjacent)
+      }
+
+      lastId = id
     }
 
     this.projectPropertyValues(

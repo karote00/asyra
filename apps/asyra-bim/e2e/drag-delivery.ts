@@ -1,50 +1,39 @@
 import type { Page } from './render-test.js'
 
-// MODEL_DRAG_DELIVERY=1 compares publication policies. To isolate replay or
-// deferred delivery select the named journal control explicitly. These probes
-// never replace the unmodified full-App 60 Hz tests.
-export const deliveryDragCases = (
-  ['current', 'batched', 'immediate-journal', 'transaction-end'] as const
+// The diagnostic checks ordering and values separately from frame timing.
+export const deliveryDragCases = ['1', 'current'].includes(
+  process.env.MODEL_DRAG_DELIVERY ?? ''
 )
-  .filter(
-    (mode) =>
-      process.env.MODEL_DRAG_DELIVERY === mode ||
-      (process.env.MODEL_DRAG_DELIVERY === '1' &&
-        (mode === 'current' || mode === 'batched'))
-  )
-  .map(
-    (delivery) => ({ selectedCount: 'area', recorded: true, delivery }) as const
-  )
+  ? [{ selectedCount: 'area', recorded: true, delivery: 'current' } as const]
+  : []
 
-type Delivery = (typeof deliveryDragCases)[number]['delivery']
-
-/** Change only public command options, using the real session and transaction owner. */
-export async function observeDragDelivery(page: Page, mode: Delivery) {
-  return page.evaluateHandle((mode) => {
-    const { core } = window.modelStudio
-    const configure = core.configureSharedDeliverySequence
+export async function observeDragDelivery(page: Page) {
+  return page.evaluateHandle(() => {
+    const { core, model } = window.modelStudio
+    const scene = core.getPresetDependencies().sceneTree
+    const preview = core.updateLocalComputedData
     const update = core.updateElementProperties
     const initialDepth = core.getUndoHistoryDepth()
-    let sequences = 0
-    let samples = 0
-    let changed = 0
-    let publications = 0
-    let deliveries = 0
+    const selected = new Set(
+      core.getUIProperty<string[]>('model.selected-members')
+    )
+    const axes = ['x', 'y', 'z'] as const
+    let samples = 0,
+      members = 0,
+      changed = 0,
+      writes = 0,
+      publications = 0,
+      deliveries = 0,
+      verified = 0
+    let commits = 0,
+      rollback = 0,
+      depthDuringDrag = -1,
+      commitMs = -1,
+      nextFrameMs = -1
+    let releasedAt = 0,
+      publishedBeforeRelease = 0
+    let pending: Parameters<typeof update>[0] = []
     const failures: string[] = []
-    // Audit the original inputs only in the separate delivery diagnostic.
-    const scene = core.getPresetDependencies().sceneTree
-    const pending: Parameters<typeof update>[0][] = []
-    let offset = 0
-    let fieldOffset = 0
-    let members = 0
-    let verified = 0
-    let commits = 0
-    let rollback = 0
-    let releasedAt = 0
-    let commitMs = -1
-    let nextFrameMs = -1
-    let publishedBeforeRelease = 0
-    let depthDuringDrag = -1
 
     const release = () => {
       releasedAt = performance.now()
@@ -55,56 +44,126 @@ export async function observeDragDelivery(page: Page, mode: Delivery) {
       })
     }
 
-    const offPublication = core.subscribeToSharedPublication((value) => {
-      if (value.origin !== 'action' || sequences !== 1) {
+    document.addEventListener('pointerup', release, {
+      capture: true,
+      once: true
+    })
+
+    core.updateLocalComputedData = (updates) => {
+      if (commits) {
+        return preview.call(core, updates)
+      }
+
+      const rows = window.renderCounters.elementUpdates
+      const fields = window.renderCounters.fieldUpdates
+
+      preview.call(core, updates)
+      const ids = new Set<string>()
+
+      for (const { elementId, values } of updates) {
+        const position = model.rows.get(elementId)?.member.position
+
+        if (
+          !selected.has(elementId) ||
+          ids.has(elementId) ||
+          !position ||
+          axes.some((key, index) => values[key] !== position[index])
+        ) {
+          throw new Error(
+            'Incorrect member or coordinate in preview ' + samples
+          )
+        }
+
+        ids.add(elementId)
+      }
+
+      if (ids.size !== selected.size) {
+        throw new Error('Partial movement sample')
+      }
+
+      samples++
+      members += window.renderCounters.elementUpdates - rows
+      changed += window.renderCounters.fieldUpdates - fields
+    }
+
+    core.updateElementProperties = (updates, options) => {
+      writes++
+      if (
+        !releasedAt ||
+        updates.length !== selected.size ||
+        options?.history ||
+        options?.sharedDelivery === 'immediate'
+      ) {
+        failures.push('Unexpected movement write or delivery policy')
+      }
+
+      const ids = new Set<string>()
+
+      for (const { elementId, values } of updates) {
+        const last = model.rows.get(elementId)?.member.position
+
+        if (
+          !selected.has(elementId) ||
+          ids.has(elementId) ||
+          !last ||
+          axes.some((key, index) => values[key] !== last[index])
+        ) {
+          throw new Error('Release differs from the final preview')
+        }
+
+        ids.add(elementId)
+      }
+
+      pending = updates
+      const previous = window.renderCounters.elementUpdates
+      const result = update.call(core, updates, options)
+
+      if (
+        !result.changed ||
+        previous !== window.renderCounters.elementUpdates
+      ) {
+        failures.push('Release was empty or projected the preview twice')
+      }
+
+      return result
+    }
+
+    const offPublication = core.subscribeToSharedPublication((publication) => {
+      if (publication.origin !== 'action') {
         return
       }
 
       publications++
-      for (const slice of value.slices) {
+      for (const slice of publication.slices) {
         for (const batch of slice.batches) {
-          deliveries += batch.deliveries.length
-          if (mode === 'current') {
-            for (const delivery of batch.deliveries) {
-              const next = pending[0]?.[offset]
-              const change = delivery.payload as {
-                id: string
-                key: string
-                after: unknown
+          for (const delivery of batch.deliveries) {
+            const next = pending[Math.floor(deliveries / axes.length)]
+            const key = axes[deliveries % axes.length]
+            const change = delivery.payload as {
+              id: string
+              key: string
+              after: unknown
+            }
+
+            deliveries++
+            if (
+              !next ||
+              delivery.compensatesDeliveryId !== undefined ||
+              delivery.orderedIds.length !== 1 ||
+              delivery.orderedIds[0] !== change.id ||
+              change.id !==
+                scene
+                  .getElementById(next.elementId)
+                  ?.props.getPropId('memberPosition') ||
+              change.key !== key ||
+              typeof change.after !== 'number' ||
+              change.after !== next.values[key]
+            ) {
+              if (!failures.length) {
+                failures.push('Unexpected delivery ' + deliveries)
               }
-
-              if (
-                !next ||
-                delivery.compensatesDeliveryId !== undefined ||
-                delivery.orderedIds.length !== 1 ||
-                delivery.orderedIds[0] !== change.id ||
-                change.key !== Object.keys(next.values)[fieldOffset] ||
-                typeof change.after !== 'number' ||
-                change.id !==
-                  scene
-                    .getElementById(next.elementId)
-                    ?.props.getPropId('memberPosition') ||
-                change.after !== next.values[change.key]
-              ) {
-                if (!failures.length) {
-                  failures.push(
-                    'Out of order or changed position at delivery ' + verified
-                  )
-                }
-
-                return
-              }
-
+            } else {
               verified++
-              if (++fieldOffset < Object.keys(next.values).length) {
-                continue
-              }
-
-              fieldOffset = 0
-              if (++offset === pending[0].length) {
-                pending.shift()
-                offset = 0
-              }
             }
           }
         }
@@ -120,96 +179,24 @@ export async function observeDragDelivery(page: Page, mode: Delivery) {
         commitMs = performance.now() - releasedAt
       } else if (status.status === 'rolled-back') {
         rollback++
-        if (sequences === 1) {
-          const cause = status.failure?.cause ?? status.error
-
-          failures.push(
-            cause instanceof Error
-              ? (cause.stack ?? cause.message)
-              : (status.failure?.message ?? 'Unexpected rollback')
-          )
+        if (!commits) {
+          failures.push('Rejected release')
         }
       }
     })
 
-    document.addEventListener('pointerup', release, {
-      capture: true,
-      once: true
-    })
-    core.configureSharedDeliverySequence = (sequence) => {
-      if (sequence.mode !== 'atomic' || sequence.slices.length !== 0) {
-        throw new Error('Expected the atomic BIM movement sequence')
-      }
-
-      sequences++
-      configure.call(
-        core,
-        mode === 'batched' ? { ...sequence, batchPublications: true } : sequence
-      )
-    }
-
-    core.updateElementProperties = (updates, options) => {
-      if (
-        options?.history?.key !== 'model.move:positions' ||
-        options.history.mode !== 'replace-latest' ||
-        options.sharedDelivery !== 'immediate'
-      ) {
-        throw new Error('Expected the existing movement command')
-      }
-
-      // Shared replace-latest requires immediate delivery. Compare ordinary
-      // history with both timings to distinguish timing from replay cost.
-      const effective =
-        mode === 'transaction-end' || mode === 'immediate-journal'
-          ? {
-              ...options,
-              history: undefined,
-              sharedDelivery:
-                mode === 'transaction-end' ? mode : options.sharedDelivery
-            }
-          : options
-      const before = window.renderCounters.elementUpdates
-      const fieldsBefore = window.renderCounters.fieldUpdates
-
-      if (mode === 'current' && sequences === 1) {
-        pending.push(updates)
-      }
-
-      const result = update.call(core, updates, effective)
-      const count = window.renderCounters.elementUpdates - before
-
-      if (
-        updates.length !== 4512 ||
-        count !== updates.length ||
-        !result.changed
-      ) {
-        throw new Error(
-          `Incomplete position sample: ${count} of ${updates.length}`
-        )
-      }
-
-      if (sequences === 1) {
-        samples++
-        members += count
-        changed += window.renderCounters.fieldUpdates - fieldsBefore
-      }
-
-      return result
-    }
-
     return () => {
-      core.configureSharedDeliverySequence = configure
+      core.updateLocalComputedData = preview
       core.updateElementProperties = update
       document.removeEventListener('pointerup', release, true)
       offPublication()
       offStatus()
 
       return {
-        mode,
         samples,
         changed,
         members,
-        sequences,
+        writes,
         failures,
         publishedBeforeRelease,
         publications,
@@ -223,5 +210,5 @@ export async function observeDragDelivery(page: Page, mode: Delivery) {
         finalDepth: core.getUndoHistoryDepth() - initialDepth
       }
     }
-  }, mode)
+  })
 }

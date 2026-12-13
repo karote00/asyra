@@ -53,6 +53,7 @@ test('movement hands position changes through owners without snapshot loads or d
           sampleStacks: count === 1
         })
       )
+      await page.evaluate(() => window.modelStudio.actions.undo())
     } finally {
       await page.evaluate(() => window.modelStudio.actions.finishGesture(false))
     }
@@ -67,6 +68,12 @@ test('movement hands position changes through owners without snapshot loads or d
   })
   for (const result of results) {
     expect(result.moved && result.sameShape).toBe(true)
+    expect(result.counts.preview.calls).toBe(1)
+    expect(result.counts.command.calls).toBe(1)
+    expect(result.references.previewFields).toBe(
+      result.references.previewTargets
+    )
+    expect(result.references.preview).toBe(result.references.presented)
     expect(result.requestedKeys).toEqual(['x', 'y', 'z'])
     expect(result.sharedRoots + result.inheritedRoots).toBe(0)
     expect

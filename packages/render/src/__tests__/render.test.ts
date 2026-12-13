@@ -21,6 +21,32 @@ describe('Render', () => {
     render = new Render({ engine })
   })
 
+  it('requests a frame once per pending group without suppressing field deliveries', async () => {
+    await render.init(800, 600, 0xffffff)
+    const graphic = new RenderGraphics()
+
+    render.viewport.getElementById = vi.fn(() => graphic)
+    render.start()
+    engine.emitFrame(0)
+    const request = vi.spyOn(render, 'requestRender')
+    const update = vi.fn()
+
+    for (let frame = 1; frame <= 2; frame++) {
+      for (let i = 0; i < 128; i++) {
+        const fields = [{ key: 'x', before: frame - 1, after: frame }]
+
+        expect(render.updateElementFields(String(i), fields, update)).toBe(true)
+        expect(update).toHaveBeenLastCalledWith(graphic, fields)
+      }
+
+      expect(update).toHaveBeenCalledTimes(frame * 128)
+      expect(request).toHaveBeenCalledTimes(frame)
+      engine.emitFrame(frame * 17)
+    }
+
+    render.stop()
+  })
+
   it('suspends presentation with an idempotent lease without changing element geometry', async () => {
     await render.init(800, 600, 0xffffff)
     const graphic = new RenderGraphics().rect(0, 0, 80, 40)

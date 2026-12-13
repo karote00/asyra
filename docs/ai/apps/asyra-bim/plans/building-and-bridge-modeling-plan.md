@@ -8338,3 +8338,165 @@ preservation and static checks pass and the full App measurements are
 recorded. The 4,512-member 60 Hz target remains open for further
 optimization. This checkpoint leaves the timing budget unchanged and
 does not close Task 36 or certify Inspector evidence.
+
+#### Task 36 iteration - Full production drag delivery
+
+The 2026-12-13 request resumes the existing 60 Hz target on the PR 431
+source (9237495c8). The full production control took 3916.5 and 3983.2 ms
+for 120 movements. Both reported 121 compositor frames. Neither passes.
+The previous CPU trace identifies target admission, projection and Render
+as separate contributors to a missed frame. Optimizing only one cannot
+pay the full cost.
+
+Use the current modeling commands route and position-handoff,
+canonical-value-work, spatial-detail-work and area-drag cases. Preserve
+all existing Inspector thresholds and the 2D route. Work is bounded to the
+existing immediate ordered field delivery from BIM intent through property
+admission, journal, Scene Tree, Render, 3D pose and feedback, their
+direct tests and this plan. No new gesture path, preview-only writes,
+skipped detail, synthetic frame credit, resolution change or publication.
+Use the existing production test, native counters, ordered diagnostic and
+direct unit and browser consumers. Keep one authored gesture, computed
+overrides, cancellation, rollback on rejection, save/reopen and Undo/Redo.
+
+1. Prove the repeated grouping work for independent properties and redundant
+   frame requests in registered field dispatch. Reuse only within the current
+   projection or pending flush. Check shared roots, interleaved changes,
+   reversals, invalidation, observers and existing 2D controls.
+2. Measure again. Bound repeat work on validated field admission and native
+   translation using focused regression cases before each change. Retain
+   all ACID checks at different transaction stages and all shared deliveries.
+3. Rerun the full production gate with both panels and the recorded marquee,
+   confirm ordered work counts and gesture controls, and report measured
+   runs. A gate failure remains open. No push, merge or unrelated checks.
+
+Review: no durable binding cache is safe across registration, hierarchy or
+history changes. Admission must finish before writes. Use the original
+authoritative path for general graph projections and structural edits.
+
+##### Experiment - Ordered cross-element dispatch
+
+The first two timing iterations took 4416.5/4383.1 and 4449.9/4399.8 ms.
+The run-index candidate was removed. No stage meets the timing gate.
+A separate isolated production probe (runtime access for measurement only)
+measured 27.8 updates/s for the current route, 47.37 for computed updates
+alone with rendering, and 60 for the strategy and native drawing alone.
+These are attribution controls, not product acceptance. The current production
+CPU trace attributes 9.36 ms to Render including 6.53 ms to per-element
+dispatch and its descendants. The user authorized cross-element batch
+experiments including Framework changes, with no commit or remote action.
+
+Keep the existing route and selection. First verify ordered, all-or-nothing
+mesh row admission, one multi-object dispatch and independent query results.
+Accept only homogeneous direct fields in a single 3D computed publication.
+Use Render's retained mirrors, registered strategy, object runtime and the
+Three.js adapter. Verify every identity, effective before, field signature,
+native handle and diagnostic. Structural, mixed, repeated and instrumented
+cases keep ordinary delivery. A native refusal must not partially apply.
+Remeasure full delivery before trying further owner changes. No change to
+2D, ACID, undo/cancel, existing targets or source evidence requirements.
+
+The first cross-element benchmark produced 34.62 and 33.77 presented FPS.
+A production-only isolation used computed fields during the gesture and
+committed on release. Both presentations reached 120 frames in 2 seconds.
+This changes immediate shared publication and must remain a separate
+experiment. Test the immediate journal owner next. Keep validation of each
+payload, each ordered occurrence, the immediate frontier, history staging
+and rollback. Resolve an identical built-in field contract once per batch
+and retain general admission for other cases. Verify a malformed final row,
+the rollback path and per-update delivery before interpreting timings.
+
+#### Task 36 local experiments - December 13
+
+The 60 Hz gate remains open. The uncommitted implementation keeps immediate
+delivery. The alternate builds are measurement controls only. All timed runs
+used the production drag-preview case with both panels, hardware WebGPU,
+a 1728 by 882 viewport, a 2400 by 1594 render surface and 120 movements
+after eight warmups. Results are mean compositor FPS for the same 4,512
+members selected by marquee in the 9,125 member Taipei document.
+
+| Build | Runs | Mean FPS | Timing passes |
+| --- | ---: | ---: | ---: |
+| Base 9237495c8 | 2 | 30.64 | 0 |
+| Cross-element Render and 3D dispatch | 2 | 34.19 | 0 |
+| Immediate homogeneous field journal | 2 | 36.80 | 0 |
+| Final immediate build including planar groups | 3 | 35.99 | 0 |
+| Pre-resolved property IDs, fixed owners only | 2 | 40.34 | 0 |
+| Computed presentation with release-time publication | 3 | 60.00 | 3 |
+
+The fixed-owner probe used a public component write after resolving the
+selection once. It did not establish correct routing after ownership changes.
+The release-time probe kept all 541,440 member updates and 1,624,320
+computed field changes, but sent zero shared publications while held and
+one on release. It cannot substitute for the immediate contract. The
+immediate build sent all 129 ordered publications before pointer release,
+including warmup and the final move. All 1,746,144 deliveries matched the
+command values. During the timed window it sent 120 coordinate groups.
+Both lifecycle probes committed once, undid, redid, cancelled a second
+move and matched all 9,125 live positions after reload.
+
+Separate heap sampling estimated 25.35, 22.93 and 9.58 MiB allocated per
+movement on the base, immediate journal and first release-only controls.
+These are cumulative allocations, not resident sizes. A single separate
+pointer-up probe to the next animation callback measured 631 ms immediate
+and 320 ms release-only. Storage completed at 631 and 319 ms respectively.
+These observations do not attribute that latency to a particular owner.
+
+Local evidence under `tmp/bim-drag-session/ordered-delivery-60hz-20261213/`
+includes `results.json`, the scoped production variants in `compare.zsh`,
+`orderedFinal` for publication and history, `immediateFinal` and
+`settledFinal` for timing and separate lifecycle and storage records.
+This iteration does not approve either alternative, close Inspector, or
+authorize a commit or publication.
+
+#### Task 36 - Adopt computed movement previews
+
+The user selected the release-time publication experiment on December 13.
+This replaces the earlier per-sample authored delivery requirement for BIM
+member translation only. Keep the tested cross-member Render path and existing
+Framework mechanisms. Limit edits to the BIM movement Feature, its common
+APIs, directly affected tests, modeling specification and this plan. Leave
+creation, explicit edits, rendering quality, 2D, Framework source and Git
+publication unchanged in this iteration.
+
+1. The input Feature uses its existing exclusive rollback session. Capture the
+   fixed plane, authoritative start coordinates and any distinct evaluated
+   coordinates once. Admit selection and locks before the first preview.
+2. Common APIs submit changed axes to Core local computed updates. Existing
+   Scene Tree projection feeds both Render and UI Context. Check live panel
+   values and mesh motion, ordered reversals, repeated-input zero work,
+   zero authored writes, zero storage and zero publications while held.
+3. End consumes the release point and writes only net axes from the authored
+   baseline once via the plural element API. Keep Factory validation,
+   publication and history at the normal transaction boundary. A neutral
+   gesture has no document effect. Cancel or rejected end restores displaced
+   presentation values through Core, including pre-existing computed overrides.
+4. Verify drag-work, position-handoff, canonical-value-work, input-session,
+   computed-presentation-commands, multi-drag and area-drag on the existing
+   modeling flow. Test refusal, selection, save/reopen, replay and live HUD.
+   Measure 120 updates in the full App with existing 211 and recorded 4,512
+   cases and the unmodified production timing gate. Report any failed or
+   unexecuted gates. No full suite or Inspector closeout in this increment.
+
+Review. The same session covers direct actions and pointer gestures. There is
+no second input queue, renderer, change journal or history implementation.
+The final point determines all net axes, even when the last sample changes just
+one. A computed-only gesture needs explicit cleanup since the transaction
+contains no property journal to undo during preview.
+
+Local verification on the adopted release-time route is recorded in
+`tmp/bim-drag-session/computed-move-20261213/results.json`. The unchanged
+production gate measured 120 frames in 1999.8, 1999.9 and 2000.0 ms. The
+two 211-member views and the 4,512-member development gate passed.
+The separate value audit verified 1,624,320 timed computed fields and
+one ordered publication of 13,536 final fields. It recorded zero held
+writes or publications and a single history entry. All 9,125 live positions
+matched after reload. The six relevant Inspector observations are current
+at revision 719. Whole-flow status remains stale.
+
+A separate heap sample estimated 9.57 MiB allocated per movement and
+took 2016.6 ms for 120 frames, outside the uninstrumented timing budget.
+In a separate production probe the next animation callback after release
+took 314.9 ms and storage returned at 314.5 ms. Sustained drag timing does
+not measure release latency. This task retains normal storage and history
+settlement. No change to Framework source in the adoption step.

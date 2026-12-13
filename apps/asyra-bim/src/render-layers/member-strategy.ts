@@ -6,7 +6,8 @@ import {
   presentSpatialMesh,
   updateSpatialMesh,
   updateSpatialCoordinate,
-  updateSpatialCoordinates
+  updateSpatialCoordinates,
+  updateSpatialCoordinateRows
 } from '@asyra/preset/spatial'
 import {
   admitMember,
@@ -60,6 +61,27 @@ export function createMemberRenderStrategy(
   return Object.assign(strategy, {
     directPropertyBatch: {
       keys: coordinateKeys,
+
+      updateMany(
+        graphics: readonly RenderGraphics[],
+        rows: readonly { changes: CoordinateChanges }[]
+      ) {
+        if (!updateSpatialCoordinateRows(graphics, rows)) {
+          return false
+        }
+
+        for (let i = 0; i < graphics.length; i++) {
+          const graphic = graphics[i]
+
+          markBounds(
+            graphic.label,
+            model.linearBoundsFor(graphic),
+            rows[i].changes
+          )
+        }
+
+        return true
+      },
 
       update(graphic: RenderGraphics, changes: CoordinateChanges) {
         updateSpatialCoordinates(graphic, changes)

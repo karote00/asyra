@@ -6,7 +6,7 @@ import { prepareTriangleDepth, installTriangleDepth } from './triangle-depth.js'
 import { MeshBatches, type SpatialBatchHost } from './mesh-batches.js'
 import { spatialFieldInput, SpatialPropertyKeys } from './field-properties.js'
 import { readMeshAppearance } from './mesh-material.js'
-import { applyMeshPose } from './mesh-pose.js'
+import { applyCoordinates, applyMeshPose } from './mesh-pose.js'
 import { createShadowFrame } from './shadow-frame.js'
 import { TransmissionCapture } from './transmission-capture.js'
 import { ReflectionEnvironment } from './reflection-environment.js'
@@ -32,6 +32,7 @@ import {
 } from '@asyra/render-engine'
 import type {
   RenderEngine,
+  MeshCoordinateRow,
   RenderEngineCommand,
   RenderEngineCommandResult,
   RenderEngineInitializeOptions,
@@ -868,6 +869,115 @@ export class ThreeEngine implements RenderEngine {
     return record
   }
 
+  private translateMesh(record: ObjectRecord) {
+    const { visual, content } = record
+
+    visual.matrix.setPosition(visual.position)
+    // Admitted detached slots have no parent transform. Their one native
+    // mesh is identity-local, so both world translations equal the pose.
+    if (
+      this.batches &&
+      !visual.parent &&
+      content instanceof THREE.Mesh &&
+      visual.children.length === 1 &&
+      content.children.length === 0 &&
+      !this.matrixUpdates.has(visual) &&
+      this.batches.has(record.handle)
+    ) {
+      visual.matrixWorld.setPosition(visual.position)
+      content.matrixWorld.setPosition(visual.position)
+      visual.matrixWorldNeedsUpdate = content.matrixWorldNeedsUpdate = false
+      if (!this.batchUpdates.has(record)) {
+        this.batchUpdates.set(record, 'translation')
+      }
+
+      return
+    }
+
+    record.visual.matrixWorldNeedsUpdate = true
+    if (!this.matrixUpdates.has(record.visual)) {
+      this.translationUpdates.add(record.visual)
+    }
+
+    if (this.batches && !this.batchUpdates.has(record)) {
+      this.batchUpdates.set(record, 'pose')
+    }
+  }
+
+  /** Validate the complete submission before touching retained or native poses. */
+  updateMeshCoordinates(
+    handles: readonly RenderEngineObjectHandle[],
+    rows: readonly MeshCoordinateRow[]
+  ): boolean {
+    this.assertActive()
+    if (this.options.readDescriptor || handles.length !== rows.length) {
+      return false
+    }
+
+    const signature = rows[0]?.changes
+
+    if (!signature?.length || signature.length > 3) {
+      return false
+    }
+
+    const axes = signature.map((field) => field.key)
+    const x = axes.indexOf('x'),
+      y = axes.indexOf('y'),
+      z = axes.indexOf('z')
+
+    if (Number(x >= 0) + Number(y >= 0) + Number(z >= 0) !== axes.length) {
+      return false
+    }
+
+    const records: ObjectRecord[] = []
+
+    for (let i = 0; i < rows.length; i++) {
+      const record = this.owned(handles[i])
+
+      if (record.spatial?.kind !== 'mesh') {
+        return false
+      }
+
+      const fields = rows[i].changes
+
+      if (fields.length !== axes.length) {
+        return false
+      }
+
+      for (let j = 0; j < fields.length; j++) {
+        if (fields[j].key !== axes[j]) {
+          return false
+        }
+
+        if (!Number.isFinite(fields[j].after)) {
+          throw new Error('Invalid mesh coordinate')
+        }
+      }
+
+      records.push(record)
+    }
+
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i],
+        fields = rows[i].changes
+
+      if (
+        record.spatial?.kind === 'mesh' &&
+        applyCoordinates(
+          record,
+          record.spatial,
+          x < 0 ? undefined : (fields[x].after as number),
+          y < 0 ? undefined : (fields[y].after as number),
+          z < 0 ? undefined : (fields[z].after as number)
+        ) === 'translated'
+      ) {
+        this.translateMesh(record)
+      }
+    }
+
+    return true
+  }
+
   private update(
     record: ObjectRecord,
     patch: RenderEngineObjectProperties
@@ -879,35 +989,9 @@ export class ThreeEngine implements RenderEngine {
     if (pose) {
       if (pose !== 'unchanged') {
         if (pose === 'translated') {
-          const { visual, content } = record
+          this.translateMesh(record)
 
-          visual.matrix.setPosition(visual.position)
-          // Admitted detached slots have no parent transform. Their one native
-          // mesh is identity-local, so both world translations equal the pose.
-          if (
-            this.batches &&
-            !visual.parent &&
-            content instanceof THREE.Mesh &&
-            visual.children.length === 1 &&
-            content.children.length === 0 &&
-            !this.matrixUpdates.has(visual) &&
-            this.batches.has(record.handle)
-          ) {
-            visual.matrixWorld.setPosition(visual.position)
-            content.matrixWorld.setPosition(visual.position)
-            visual.matrixWorldNeedsUpdate =
-              content.matrixWorldNeedsUpdate = false
-            if (!this.batchUpdates.has(record)) {
-              this.batchUpdates.set(record, 'translation')
-            }
-
-            return
-          }
-
-          record.visual.matrixWorldNeedsUpdate = true
-          if (!this.matrixUpdates.has(record.visual)) {
-            this.translationUpdates.add(record.visual)
-          }
+          return
         } else {
           record.visual.updateMatrix()
           this.matrixUpdates.add(record.visual)

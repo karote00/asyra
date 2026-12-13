@@ -29,6 +29,7 @@ import {
   ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
+import { assertMovable, type MemberPositionUpdate } from './member-movement.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import {
   MemberPropertyOwners,
@@ -37,11 +38,6 @@ import {
   positionFields,
   type MemberCoordinates
 } from '../domain/member-properties.js'
-
-export interface MemberPositionUpdate {
-  readonly elementId: string
-  readonly values: Partial<MemberCoordinates>
-}
 
 type MemberEdit = Partial<Member & MemberCoordinates>
 
@@ -228,13 +224,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
 
     move(updates: readonly MemberPositionUpdate[]) {
       for (const { elementId } of updates) {
-        if (model.hierarchy.isLocked(elementId)) {
-          throw new Error('The element or its parent is locked')
-        }
-
-        if (!model.rows.has(elementId)) {
-          throw new Error('Member is no longer available')
-        }
+        assertMovable(model, elementId)
       }
 
       if (!updates.length) {
@@ -242,10 +232,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       }
 
       transaction(() => {
-        const result = core.updateElementProperties(updates, {
-          sharedDelivery: 'immediate',
-          history: { mode: 'replace-latest', key: 'model.move:positions' }
-        })
+        const result = core.updateElementProperties(updates)
 
         if (result.acceptedIds.length !== updates.length) {
           throw new Error('Member movement rejected')

@@ -106,6 +106,17 @@ export async function measurePositionHandoff(input: {
   const originalPosition = first.member.position
   const originalShape = first.shape
 
+  wrap(r.core, 'updateLocalComputedData', 'preview', (args) => {
+    const updates = args[0] as { values: Record<string, unknown> }[]
+
+    remember('previewFields', updates[0].values)
+    remember('preview', updates[0].values.x)
+  })
+  wrap(sceneTree, 'updateLocalComputedData', 'preview-targets', (args) => {
+    const updates = args[0] as { values: Record<string, unknown> }[]
+
+    remember('previewTargets', updates[0].values)
+  })
   wrap(r.core, 'updateElementProperties', 'command', (args) => {
     const updates = args[0] as { values: Record<string, unknown> }[]
 
@@ -218,10 +229,17 @@ export async function measurePositionHandoff(input: {
   try {
     armed = true
     await r.actions.updateGesture(input.point)
+    if (counts.command || counts.targets || counts.prepare || counts.apply) {
+      throw new Error('Preview entered the authored property pipeline')
+    }
+
     armed = false
     const current = required(r.model.rows.get(input.ids[0]))
 
     remember('presented', current.member.position[0])
+    armed = true
+    await r.actions.finishGesture(true)
+    armed = false
 
     return {
       selected: input.ids.length,

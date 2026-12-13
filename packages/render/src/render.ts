@@ -1,4 +1,8 @@
-import type { DirectFieldChange } from './types/render-strategy.js'
+import type {
+  DirectFieldChange,
+  DirectFieldRow,
+  DirectFieldRowsUpdate
+} from './types/render-strategy.js'
 import { SpatialQueries } from './queries/spatial-query.js'
 import type {
   SpatialVector,
@@ -755,6 +759,30 @@ class Render {
     this.requestRender()
   }
 
+  updateElementFieldRows(
+    rows: readonly DirectFieldRow[],
+    update: DirectFieldRowsUpdate
+  ): boolean {
+    // The ordinary dispatch records each element for the pipeline debugger.
+    if (hasCanvasPipelineEvidenceSubscribers(this)) {
+      return false
+    }
+
+    const graphics: RenderGraphics[] = []
+
+    for (const row of rows) {
+      const graphic = this.viewport.getElementById(row.id)
+
+      if (!(graphic instanceof RenderGraphics)) {
+        return false
+      }
+
+      graphics.push(graphic)
+    }
+
+    return update(graphics, rows)
+  }
+
   updateElementFields(
     elementId: string,
     changes: readonly DirectFieldChange[],
@@ -781,7 +809,10 @@ class Render {
     }
 
     update(graphic, changes)
-    this.requestRender()
+    // Every field is applied synchronously. Only the pending frame is shared.
+    if (this.flushingFrame || !this.frameScheduled || !this.renderDirty) {
+      this.requestRender()
+    }
 
     return true
   }

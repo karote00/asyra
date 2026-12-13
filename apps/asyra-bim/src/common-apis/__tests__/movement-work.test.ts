@@ -66,16 +66,10 @@ it('submits admitted movement intent without rereading authored targets or prese
   expect(submitted[1].values).toBe(b)
   expect(submitted).toBe(updates)
   expect(Object.isFrozen(a) || Object.isFrozen(b)).toBe(false)
-  expect(write).toHaveBeenCalledExactlyOnceWith(
-    [
-      { elementId: 'a', values: { x: 1, y: 2, z: 3 } },
-      { elementId: 'b', values: { x: 4, y: 5, z: 6 } }
-    ],
-    {
-      sharedDelivery: 'immediate',
-      history: { mode: 'replace-latest', key: 'model.move:positions' }
-    }
-  )
+  expect(write).toHaveBeenCalledExactlyOnceWith([
+    { elementId: 'a', values: { x: 1, y: 2, z: 3 } },
+    { elementId: 'b', values: { x: 4, y: 5, z: 6 } }
+  ])
   expect(read).not.toHaveBeenCalled()
   write.mockClear()
   write.mockImplementationOnce(() => {

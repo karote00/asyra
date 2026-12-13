@@ -2445,10 +2445,30 @@ export const registerDefaultDataChannelObservers = (
       eventSubscriptions.push(
         subscribeToAppliedEventBatches((events) => {
           if (!disposed) {
-            updateRenderSceneTreeBatch(
-              localSceneChangesFromEvents(events),
-              renderSceneTreeStore
-            )
+            const changes = localSceneChangesFromEvents(events)
+
+            if (
+              profile === PresetProfiles['3D'] &&
+              changes.length > 1 &&
+              changes.every(
+                (change) =>
+                  change.action ===
+                  SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
+              ) &&
+              renderSceneTreeStore.tryUpdateFieldRows?.(
+                changes as UpdateElementBatchChange[]
+              )
+            ) {
+              emitDiagnosticCounter(
+                'render-projection-outcome-applied',
+                changes.length
+              )
+              emitDiagnosticCounter('render-projection-field-submission', 1)
+
+              return
+            }
+
+            updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
           }
         })
       )

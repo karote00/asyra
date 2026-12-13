@@ -401,3 +401,32 @@ it('resolves the sole projection target once while preserving interleaved fields
   ])
   expect(read).toHaveBeenCalledTimes(1)
 })
+
+it('routes each contiguous detail once while preserving all independent owner fields', () => {
+  const roots = Array.from({ length: 128 }, (_, i) => create('stream-' + i))
+  const batches = observe()
+  let reads = 0
+  const details = roots.flatMap(({ propertyId }, i) =>
+    ['position', 'rotation'].map((key) => ({
+      get id() {
+        reads++
+
+        return propertyId
+      },
+
+      key,
+      before: key === 'position' ? [0, 0, 0] : [0, 0, 0, 1],
+      after: key === 'position' ? [i + 1, 0, 0] : [0, 1, 0, 0]
+    }))
+  )
+
+  sceneTree.projectLocalComputedDataFromChanges(details)
+  expect(batches).toHaveLength(1)
+  expect(batches[0]).toHaveLength(roots.length)
+  batches[0].forEach((batch, index) => {
+    expect(batch.id).toBe('stream-' + index)
+    expect(batch.changes.map((c) => c.key)).toEqual(['position', 'rotation'])
+    expect(batch.changes[0].after).toBe(details[index * 2].after)
+  })
+  expect(reads).toBe(details.length)
+})

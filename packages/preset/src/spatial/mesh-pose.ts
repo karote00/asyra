@@ -22,14 +22,62 @@ const poseFields = new Map([
   [SpatialFieldKeys.scale, 'scale']
 ] as const)
 
+interface PoseTarget {
+  spatial?: SpatialDescriptor
+  visual: THREE.Object3D
+  properties: Record<string, unknown>
+  coordinates?: [number, number, number]
+}
+
+export function applyCoordinates(
+  record: PoseTarget,
+  spatial: Extract<SpatialDescriptor, { kind: 'mesh' }>,
+  x?: number,
+  y?: number,
+  z?: number
+): 'unchanged' | 'translated' {
+  const { visual } = record
+
+  // Use the validated numbers for both retention and native placement.
+  if (x !== undefined) {
+    record.properties[SpatialCoordinateKeys.x] = x
+  }
+
+  if (y !== undefined) {
+    record.properties[SpatialCoordinateKeys.y] = y
+  }
+
+  if (z !== undefined) {
+    record.properties[SpatialCoordinateKeys.z] = z
+  }
+
+  const point = visual.position
+
+  if (
+    (x === undefined || x === point.x) &&
+    (y === undefined || y === point.y) &&
+    (z === undefined || z === point.z)
+  ) {
+    return 'unchanged'
+  }
+
+  let retained = record.coordinates
+
+  if (!retained || retained !== spatial.position) {
+    retained = [point.x, point.y, point.z]
+    record.coordinates = retained
+    spatial.position = retained
+  }
+
+  point.set(x ?? point.x, y ?? point.y, z ?? point.z)
+  point.toArray(retained)
+
+  return 'translated'
+}
+
 /** The native owner retains its pose; field input never rebuilds geometry/material state. */
 export function applyMeshPose(
-  record: {
-    spatial?: SpatialDescriptor
-    visual: THREE.Object3D
-    properties: Record<string, unknown>
-    coordinates?: [number, number, number]
-  },
+  record: PoseTarget,
   patch: RenderEngineObjectProperties
 ): 'changed' | 'translated' | 'unchanged' | undefined {
   const { spatial, visual } = record
@@ -81,41 +129,7 @@ export function applyMeshPose(
     }
 
     if (coordinates) {
-      // Use the validated numbers for both retention and native placement.
-      if (x !== undefined) {
-        record.properties[SpatialCoordinateKeys.x] = x
-      }
-
-      if (y !== undefined) {
-        record.properties[SpatialCoordinateKeys.y] = y
-      }
-
-      if (z !== undefined) {
-        record.properties[SpatialCoordinateKeys.z] = z
-      }
-
-      const point = visual.position
-
-      if (
-        (x === undefined || x === point.x) &&
-        (y === undefined || y === point.y) &&
-        (z === undefined || z === point.z)
-      ) {
-        return 'unchanged'
-      }
-
-      let retained = record.coordinates
-
-      if (!retained || retained !== spatial.position) {
-        retained = [point.x, point.y, point.z]
-        record.coordinates = retained
-        spatial.position = retained
-      }
-
-      point.set(x ?? point.x, y ?? point.y, z ?? point.z)
-      point.toArray(retained)
-
-      return 'translated'
+      return applyCoordinates(record, spatial, x, y, z)
     }
   }
 

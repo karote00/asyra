@@ -275,7 +275,15 @@ export class MeshBatches {
       }
 
       attribute.clearUpdateRanges()
-      slots.sort((a, b) => a - b)
+      // New placements are usually visited in slot order. Out-of-order
+      // writes, reused slots and outstanding upload ranges can break it.
+      for (let i = 1; i < slots.length; i++) {
+        if (slots[i] < slots[i - 1]) {
+          slots.sort((a, b) => a - b)
+          break
+        }
+      }
+
       let start = slots[0],
         end = start
 

@@ -949,8 +949,41 @@ class DataTransact {
       let lastImmediateEntry: TransactionJournalEntry | undefined
       let previousOptions: EffectiveMutationOptions | undefined
 
+      const origin = this.transactionOrigin()
       const stagedKey =
         events[0]?.historyCandidate && events[0].options?.history?.key
+
+      // An uninterrupted immediate frontier has exactly one policy and slice.
+      // Reuse journal admission and history, without rebuilding record groups.
+      const staged =
+        stagedKey &&
+        origin === 'action' &&
+        !this.applyingReplayEvent &&
+        !this.nestedReplaySourceEvents &&
+        this.activeDeliverySequence?.mode !== 'progressive' &&
+        this.nextImmediateDeliveryJournalIndex === journalStart &&
+        this.prepareImmediateFields(events, stagedKey, sharedOptions)
+
+      if (staged) {
+        for (const ref of staged.refs) {
+          this.journal.push(ref.entry)
+          recordedEntries.push(ref.entry)
+        }
+
+        this.stageReplaceLatestHistory(events, recordedEntries)
+        batchAccepted = true
+        this.nextImmediateDeliveryJournalIndex = this.journal.length
+        const batch = this.prepareFieldDelivery(
+          staged.refs,
+          staged.channel,
+          this.deliverySliceIdForRecord(staged.refs[0])
+        )
+
+        this.deliverPreparedSharedBatch(batch)
+        this.queueImmediateDeliveries(staged.refs)
+
+        return deliveryHandle
+      }
 
       for (const event of events) {
         const entry = this.createJournalEntry(
@@ -959,7 +992,8 @@ class DataTransact {
           this.applyingReplayEvent ? 'replay' : 'action',
           sharedOptions,
           previousOptions,
-          stagedKey
+          stagedKey,
+          origin
         )
 
         this.journal.push(entry)
@@ -1030,6 +1064,93 @@ class DataTransact {
     }
   }
 
+  private prepareImmediateFields(
+    events: readonly UpdateTransactionEvent[],
+    key: string,
+    projections: SharedOptionProjections
+  ): { refs: JournalSharedRecordRef[]; channel: string } | undefined {
+    const options = events[0].options
+
+    if (
+      events.length < 2 ||
+      options?.sharedDelivery !== 'immediate' ||
+      !options.shared ||
+      options.history?.mode !== 'replace-latest' ||
+      options.history.key !== key ||
+      options.undoable === false ||
+      options.rollbackable === false ||
+      this.inverters.has(EventTypes.UPDATE_PROPERTY)
+    ) {
+      return
+    }
+
+    const policy: EffectiveMutationOptions = {
+      undoable: true,
+      rollbackable: true,
+      shared: options.shared,
+      sharedDelivery: 'immediate',
+      history: options.history
+    }
+    const refs: JournalSharedRecordRef[] = []
+
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i]
+      const evidence = event.canonicalEvidence
+      const payload = event.payload as TransactionPayload
+
+      if (
+        event.options !== options ||
+        event.eventName !== EventTypes.UPDATE_PROPERTY ||
+        !evidence ||
+        evidence.sharedRecords ||
+        evidence.orderedIds.length !== 1 ||
+        !evidence.orderedIds[0] ||
+        !payload ||
+        typeof payload !== 'object' ||
+        !('before' in payload && 'after' in payload) ||
+        'changes' in payload ||
+        'undoType' in payload ||
+        'undoAction' in payload
+      ) {
+        return
+      }
+
+      const orderedIds = evidence.orderedIds
+      const change = toSharedChannelPayload(payload, options, projections)
+      const entry = new StagedFieldEntry(
+        this.journal.length + i,
+        { type: EventTypes.UPDATE_PROPERTY, payload } as AllEvent,
+        orderedIds,
+        policy,
+        'action',
+        this.currentTransactionId
+      )
+      const record: JournalSharedRecord = {
+        occurrence: 0,
+        orderedIds,
+        change,
+        delivered: false,
+        inverseEvents: undefined,
+        evidence: undefined,
+        batch: undefined,
+        delivery: undefined,
+        publicationId: undefined
+      }
+
+      entry.shared = {
+        name: options.shared,
+        change,
+        orderedIds,
+        recordInversesPrepared: false,
+        inverseEvents: undefined,
+        records: [record]
+      }
+      refs.push({ entry, record })
+    }
+
+    return { refs, channel: options.shared }
+  }
+
   private stageReplaceLatestHistory(
     events: readonly UpdateTransactionEvent[],
     entries: readonly TransactionJournalEntry[]
@@ -1080,7 +1201,10 @@ class DataTransact {
     candidate.events.forEach((event, index) => {
       const eventKey = eventKeys[index] as string
 
-      if (!stage.firstEventsByKey.has(eventKey)) {
+      if (
+        stage.eventOrder[index] !== eventKey &&
+        !stage.firstEventsByKey.has(eventKey)
+      ) {
         stage.eventOrder.push(eventKey)
         stage.firstEventsByKey.set(eventKey, event)
       }
@@ -1199,7 +1323,8 @@ class DataTransact {
     source: TransactionJournalEntry['source'],
     projections?: SharedOptionProjections,
     previous?: EffectiveMutationOptions,
-    stagedKey?: string
+    stagedKey?: string,
+    origin = this.transactionOrigin()
   ): TransactionJournalEntry {
     const deliveryEvidence = event.canonicalEvidence
     const newPayload = event.payload as TransactionPayload
@@ -1219,7 +1344,6 @@ class DataTransact {
       payload: newPayload
     } as AllEvent
 
-    const origin = this.transactionOrigin()
     const isReplayOrigin = origin === 'undo' || origin === 'redo'
     const undoable =
       origin !== 'remote' &&
@@ -2049,6 +2173,30 @@ class DataTransact {
     return [...sliceIds][0]
   }
 
+  private prepareFieldDelivery(
+    group: JournalSharedRecordRef[],
+    channel: string,
+    sliceId?: string,
+    batchId = this.nextDeliveryBatchId()
+  ): SharedDeliveryBatch {
+    const batch = createStagedFieldBatch(group, {
+      batchId,
+      sliceId: sliceId ?? batchId,
+      artifactId: this.currentArtifactId,
+      transactionId: this.currentTransactionId,
+      origin: this.transactionOrigin(),
+      kind: 'forward',
+      channel,
+      sharedDelivery: 'immediate',
+      compensationBatchId: batchId + ':compensation'
+    })
+
+    this.preparedSharedBatchRecords.set(batchId, group)
+    this.currentSharedDeliveryBatches.push(batch)
+
+    return batch
+  }
+
   private prepareSharedDeliveryBatches(
     records: JournalSharedRecordRef[]
   ): SharedDeliveryBatch[] {
@@ -2140,20 +2288,13 @@ class DataTransact {
             entry instanceof StagedFieldEntry && entry.historyStaged
         )
       ) {
-        const batch = createStagedFieldBatch(group, {
-          batchId,
-          sliceId: deliverySliceId ?? batchId,
-          artifactId: this.currentArtifactId,
-          transactionId: this.currentTransactionId,
-          origin: this.transactionOrigin(),
-          kind: 'forward',
-          channel: shared.name,
-          sharedDelivery: 'immediate',
-          compensationBatchId: batchId + ':compensation'
-        })
+        const batch = this.prepareFieldDelivery(
+          group,
+          shared.name,
+          deliverySliceId,
+          batchId
+        )
 
-        this.preparedSharedBatchRecords.set(batchId, group)
-        this.currentSharedDeliveryBatches.push(batch)
         preparedBatches.push(batch)
         seenBatchIds.add(batchId)
         continue

@@ -6,6 +6,7 @@ import {
 } from '@asyra/render-engine'
 import type {
   RenderEngine,
+  MeshCoordinateRow,
   RenderEngineCommand,
   RenderEngineCommandResult,
   RenderEngineDrawOperation,
@@ -1698,6 +1699,48 @@ export class RenderGraphics extends RenderContainer {
 
 export class RenderMesh extends RenderContainer {
   private meshProperties: RenderEngineObjectProperties
+
+  static updateCoordinates(
+    meshes: readonly RenderMesh[],
+    rows: readonly MeshCoordinateRow[],
+    keys: Readonly<Record<string, string>>
+  ): boolean {
+    const runtime = meshes[0]?.runtime
+
+    if (
+      !runtime?.engine.updateMeshCoordinates ||
+      meshes.length !== rows.length
+    ) {
+      return false
+    }
+
+    const handles: RenderEngineObjectHandle[] = []
+
+    for (const mesh of meshes) {
+      const handle = mesh.getEngineHandle()
+
+      if (!handle || mesh.runtime !== runtime) {
+        return false
+      }
+
+      handles.push(handle)
+    }
+
+    if (!runtime.engine.updateMeshCoordinates(handles, rows)) {
+      return false
+    }
+
+    // The retained object must also reattach at the latest position.
+    for (let i = 0; i < meshes.length; i++) {
+      const retained = meshes[i].meshProperties as Record<string, unknown>
+
+      for (const field of rows[i].changes) {
+        retained[keys[field.key]] = field.after
+      }
+    }
+
+    return true
+  }
 
   constructor(properties: RenderEngineObjectProperties = {}) {
     super(properties, 'mesh')

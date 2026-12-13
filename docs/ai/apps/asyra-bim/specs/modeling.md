@@ -288,9 +288,9 @@ UI Context binds each coordinate input to its own key. An Inspector edit
 submits that key without reading the other two coordinates.
 
 Render forwards every computed field in order. The member strategy opts into
-`directPropertyBatch` for distinct coordinate keys on a single element.
-The 3D adapter namespaces the supplied scalars and updates the retained
-mesh pose once per group. Repeated keys, including reversals, retain their
+`directPropertyBatch` for distinct coordinate keys. Compatible rows for
+different members share one ordered submission. The 3D adapter uses the
+supplied scalars to update the retained pose once per changed member. Repeated keys, including reversals, retain their
 ordered individual updates. The engine writes the affected instance slot at
 flush. The translation path excludes shape preparation,
 element snapshots, rotation, scale, Fill, role and name. Domain geometry and
@@ -307,13 +307,23 @@ Core child enumeration for hierarchy and replaces the geometry lifetime.
 Full computed record patches still follow the Framework Render contract.
 
 Authored edits compare against the requested canonical property targets, never
-evaluated presentation. Drag sessions capture authored positions once at gesture
-start. Each accepted movement writes its changed position fields through
-`updateElementProperties` with immediate shared delivery. The session
-commits one history entry at release or rolls back on cancellation. Delivery
-timing and Undo eligibility do not select a computed-only path.
-`updateLocalComputedData` changes the presentation without writing to the
-Property Component. Inspector component edits preserve other
+evaluated presentation. A movement session reads the authored position once
+and retains any distinct evaluated starting coordinates for cancellation.
+Each distinct sample sends only its changed axes to `updateLocalComputedData`.
+Render, selection bounds, hit tests and UI Context follow these computed
+values. The property components, shared channel, Undo history and saved file
+stay unchanged while the pointer is down.
+
+The Feature consumes the release position even if no move event covered it.
+Common APIs write all net coordinate changes once through
+`updateElementProperties`. Standard transaction settlement owns validation,
+publication, one Undo entry and persistence. No second render update is needed
+for a value already presented. Returning an axis to its origin restores its
+pre-gesture presentation and leaves that authored axis untouched. Cancellation
+or rejected admission restores affected evaluated coordinates through Core.
+A neutral gesture produces no authored command. These rules apply to translation.
+
+Inspector component edits preserve other
 authored components even when the display is animated. Duplication reads authored
 members. Computed-only frames do not publish durable changes, enter Undo history,
 or change saved files; reprojecting the current source restores the latest
@@ -570,8 +580,8 @@ Group hover publishes the canonical organizational group identity. Feedback deri
 In Select, a primary drag beginning on a member moves the selected members, or
 selects and moves that member when it was not selected. A blank-space drag boxes
 members; Shift/Mod drag remains additive box selection. Movement retains initial
-positions only for the active gesture, publishes canonical pose updates through
-Core, reuses prepared geometry, and commits one Undo entry. Escape, blur, pointer
+positions only for the active gesture, previews computed pose changes through
+Core, reuses prepared geometry, and commits one net change on release. Escape, blur, pointer
 cancellation and tool replacement roll back the active transaction. Render and
 feedback observe the resulting state, never a second gesture render loop.
 
@@ -842,13 +852,14 @@ scheduling artifacts; it is not a substitute for the large-selection gate.
 Keep optional CPU sampling/phase diagnostics separate from acceptance timing.
 
 
-Movement sessions read authored start positions once and retain only the latest
-applied drag-plane point for their lifetime. Identical pointer intent produces
-no command, source-target read, projection or render work. A changed point submits
-only the changed coordinates through the existing plural Core mutation. The command
-admits all positions/locks before writing and relies on the canonical owner for
-value no-ops; it does not repeat source target resolution for each pointer sample.
-Cancellation and session retirement discard this intent state. Ordinary explicit
+Movement sessions retain their starting coordinates and latest plane point
+only for the active gesture. Identical pointer intent produces no command,
+source-target read, projection or render work. A changed point submits the
+changed coordinates through the plural computed API. Movement checks locks
+and presence at start and rechecks them before the release write. The normal
+Core property transaction owns final value admission and Undo. The session
+does not buffer intermediate samples or replay them through the journal.
+Ordinary explicit
 Inspector edits still compare against authored owners, never computed presentation.
 
 The movement command passes the input batch and each member's values through
@@ -868,5 +879,9 @@ from 120 distinct sustained updates, and verify one Undo/Redo after the gesture.
 The recorded perspective changes all three coordinates on every sample.
 Verify 541,440 member updates and 1,624,320 scalar changes separately.
 Also verify front-view movement changes X and Y alone. A single-axis
-reversal must preserve the intermediate write and a single gesture history
-entry. Keep the 211-member gate independent of the 4,512-member case.
+reversal preserves the intermediate computed updates. Only a nonzero final
+displacement creates history. Check zero held publications and one final
+publication with all 13,536 coordinates for the recorded area. Check live
+inspector values, cancellation, rejected release and document reopening in
+`e2e/move-preview.spec.ts`. Keep the 211-member gate independent of the
+4,512-member case.

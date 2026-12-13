@@ -349,3 +349,50 @@ it('uses one retained entry for validated dispatch and keeps replacement strateg
     y: 128
   })
 })
+
+it('dispatches one ordered group across independent elements and retains mismatches for scalar recovery', () => {
+  const { store, mirror, renderer, scene, element } = fixture()
+  const registry = new RenderStrategyRegistry()
+  const group = vi.fn(() => true)
+  const updateMany = vi.fn(() => true)
+
+  Object.assign(renderer, {
+    strategies: registry,
+    updateElementFieldRows: group
+  })
+  registry.register(
+    'vector',
+    Object.assign(vi.fn(), {
+      directPropertyKeys: ['x', 'y'],
+      directPropertyBatch: { keys: ['x', 'y'], update: vi.fn(), updateMany }
+    })
+  )
+  scene.getElementById.mockReturnValue({
+    ...element,
+    save: vi.fn(() => ({ ...element.save(), id: 'other' })),
+
+    get: (key: string) => (key === 'id' ? 'other' : 'vector')
+  } as typeof element)
+  store.addElementById('other')
+  const rows = ['member', 'other'].map((id, i) => ({
+    id,
+    changes: ['x', 'y'].map((key) => ({
+      owner: 'computed' as const,
+      key,
+      before: 0,
+      after: i + 2
+    }))
+  }))
+
+  rows[1].changes[0].before = 9
+  expect(store.tryUpdateFieldRows(rows)).toBe(false)
+  expect(mirror.get('member').computedDataSnapshot.x).toBe(0)
+  expect(group).not.toHaveBeenCalled()
+  rows[1].changes[0].before = 0
+  expect(store.tryUpdateFieldRows([rows[0], rows[0]])).toBe(false)
+  expect(store.tryUpdateFieldRows(rows)).toBe(true)
+  expect(group).toHaveBeenCalledExactlyOnceWith(rows, updateMany)
+  expect(mirror.get('member').computedDataSnapshot.x).toBe(2)
+  expect(mirror.get('other').renderDataSnapshot.y).toBe(3)
+  expect(mirror.get('other').rawDataSnapshot.x).toBe(100)
+})

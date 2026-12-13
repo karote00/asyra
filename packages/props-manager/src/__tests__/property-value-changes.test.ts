@@ -494,7 +494,7 @@ it('shares the ordered target evidence across fields but never across owners, ke
   )
   const batches: (readonly UpdateTransactionEvent[])[] = []
 
-  runWithTransactionOwner(
+  const result = runWithTransactionOwner(
     {
       startTransaction: vi.fn(),
 
@@ -519,6 +519,12 @@ it('shares the ordered target evidence across fields but never across owners, ke
   const events = batches[0]
 
   expect(events).toHaveLength(6)
+  expect(events[0].canonicalEvidence?.orderedIds).toBe(
+    result.owners[0].rootPropertyIds
+  )
+  expect(events[3].canonicalEvidence?.orderedIds).toBe(
+    result.owners[1].rootPropertyIds
+  )
   expect(events.map((event) => event.canonicalEvidence?.orderedIds[0])).toEqual(
     ['one', 'one', 'one', 'two', 'two', 'two']
   )

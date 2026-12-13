@@ -375,7 +375,16 @@ export type RenderEngineInteractionListener = (
   event: RenderEngineInteractionEvent
 ) => void
 
+export interface MeshCoordinateRow {
+  readonly changes: readonly { readonly key: string; readonly after: unknown }[]
+}
+
 export interface RenderEngine {
+  /** Optional synchronous handoff. A refusal leaves every object untouched. */
+  updateMeshCoordinates?(
+    handles: readonly RenderEngineObjectHandle[],
+    rows: readonly MeshCoordinateRow[]
+  ): boolean
   readonly name: string
   readonly capabilities: ReadonlySet<RenderEngineCapability>
 

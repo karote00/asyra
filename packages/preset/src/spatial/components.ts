@@ -65,6 +65,25 @@ export function updateSpatialCoordinate(
   state.mesh.update({ [SpatialCoordinateKeys[key]]: value })
 }
 
+export function updateSpatialCoordinateRows(
+  graphics: readonly RenderGraphics[],
+  rows: readonly { changes: readonly { key: string; after: unknown }[] }[]
+) {
+  const targets: RenderMesh[] = []
+
+  for (const graphic of graphics) {
+    const state = meshes.get(graphic)
+
+    if (!state?.scalarCoordinates) {
+      return false
+    }
+
+    targets.push(state.mesh)
+  }
+
+  return RenderMesh.updateCoordinates(targets, rows, SpatialCoordinateKeys)
+}
+
 export function updateSpatialCoordinates(
   graphic: RenderGraphics,
   changes: readonly { key: string; after: unknown }[]

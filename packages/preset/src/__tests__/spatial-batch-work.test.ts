@@ -427,3 +427,116 @@ it('applies every coordinate group through Three methods with one upload range p
   expect(write).toHaveBeenCalledTimes(5)
   expect(batch.instanceMatrix.updateRanges).toHaveLength(0)
 })
+
+it('reuses the admitted slot tree height and sorted slot runs for ordered translation', () => {
+  const { engine, objects, batch } = fixture()
+  const height = vi.spyOn(Math, 'log2')
+  const { groups } = (
+    engine as unknown as {
+      batches: {
+        groups: Map<
+          string,
+          { mesh: THREE.InstancedMesh; pendingSlots: number[] }
+        >
+      }
+    }
+  ).batches
+  const group = [...groups.values()].find((entry) => entry.mesh === batch)
+
+  if (!group) {
+    throw new Error('Missing instance group')
+  }
+
+  const sort = vi.spyOn(group.pendingSlots, 'sort')
+  let sortedSlots = 0
+  let heights = 0
+
+  try {
+    for (const [index, object] of objects.entries()) {
+      engine.execute({
+        type: 'update-object',
+        object,
+        properties: { 'spatialV0.position': [index * 2, 8, 0] }
+      })
+    }
+
+    engine.execute({ type: 'flush' })
+    heights = height.mock.calls.length
+    sortedSlots = sort.mock.calls.length
+  } finally {
+    sort.mockRestore()
+    height.mockRestore()
+  }
+
+  expect(batch.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 2048 }])
+  expect(batch.boundingBox?.min.y).toBe(7.5)
+  expect(heights).toBe(0)
+  expect(sortedSlots).toBe(0)
+})
+
+it('accepts an ordered coordinate batch in one engine call and rejects invalid tails before any write', () => {
+  const { engine, objects, batch } = fixture()
+  const rows = objects.map((_, index) => ({
+    changes: [
+      { key: 'x', after: index * 2 + 1 },
+      { key: 'y', after: 8 },
+      { key: 'z', after: 0 }
+    ]
+  }))
+  const matrix = new THREE.Matrix4()
+  const execute = vi.spyOn(engine, 'execute')
+
+  const readX = (index: number) => {
+    batch.getMatrixAt(index, matrix)
+
+    return matrix.elements[12]
+  }
+
+  rows[127].changes[1].after = NaN
+  expect(() => engine.updateMeshCoordinates(objects, rows)).toThrow(
+    /coordinate/i
+  )
+  engine.execute({ type: 'flush' })
+  expect(readX(0)).toBe(0)
+  rows[127].changes[1].after = 8
+  execute.mockClear()
+  expect(engine.updateMeshCoordinates(objects, rows)).toBe(true)
+  expect(execute).not.toHaveBeenCalled()
+  engine.execute({ type: 'flush' })
+  objects.forEach((_, i) => expect(readX(i)).toBe(i * 2 + 1))
+  expect(batch.boundingBox?.min.y).toBe(7.5)
+  expect(batch.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 2048 }])
+})
+
+it('moves only the supplied axes for a planar batch and declines repeated or inconsistent keys without a prefix', () => {
+  const { engine, objects, batch } = fixture()
+  const rows = objects.map((_, i) => ({
+    changes: [
+      { key: 'z', after: i + 3 },
+      { key: 'y', after: 2 }
+    ]
+  }))
+
+  const verify = (expected: number[]) => {
+    engine.execute({ type: 'flush' })
+    const matrix = new THREE.Matrix4()
+
+    batch.getMatrixAt(3, matrix)
+    expect(new THREE.Vector3().setFromMatrixPosition(matrix).toArray()).toEqual(
+      expected
+    )
+  }
+
+  rows[127].changes[1].key = 'x'
+  expect(engine.updateMeshCoordinates(objects, rows)).toBe(false)
+  verify([6, 0, 0])
+  rows[127].changes[1].key = 'y'
+  const duplicate = rows.map(({ changes }) => ({
+    changes: [changes[0], changes[0]]
+  }))
+
+  expect(engine.updateMeshCoordinates(objects, duplicate)).toBe(false)
+  verify([6, 0, 0])
+  expect(engine.updateMeshCoordinates(objects, rows)).toBe(true)
+  verify([6, 2, 6])
+})

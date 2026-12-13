@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 714,
+  "revision": 720,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -96,7 +96,7 @@
           },
           {
             "id": "drag-work",
-            "title": "Session-owned movement without repeated source resolution",
+            "title": "Computed-only movement with live feedback, cancellation and one authored release",
             "kind": "automated",
             "selector": {
               "producer": "custom",
@@ -206,7 +206,7 @@
           },
           {
             "id": "area-drag",
-            "title": "Recorded full-App large area selection and movement at 60 FPS",
+            "title": "Full-App area drag at 60 FPS with ordered previews and one release publication",
             "kind": "automated",
             "selector": {
               "producer": "custom",
@@ -557,7 +557,8 @@
             "Task 18 completion: root-aware Group/Ungroup and Duplicate preserve hierarchy and metadata in one transaction. Canonical lock admission rejects writes. Gesture finalization consumes the latest release sample; history/load/tool/modal interruption settles incomplete edits before subsequent commands. Shared Inspector edits preserve mixed untouched fields and one batch publication; invalid edits publish no partial state.",
             "Task 36 uses Framework-managed pointer sessions, one outer transaction, changed-only field batches and one canonical computed projection. All six property owners are independent; resize changes only position/scale and legitimately invalidated derived geometry. Render receives only key/before/after updates. Preserve create/move/cancel/Undo/load behavior and prove 211-member 60-Hz delivery in the full App with separately measured owner work. This owner-isolation extension changes only BIM; no further Core, Preset, shared Render or 2D changes.",
             "Task 36 TRS continuation: position, rotation and signed scale are separate canonical owners. Object-axis resize preserves its fixed world corner and emits only changed fields. Use existing positive spatial scale, retained mirror geometry and precision-dependent shape preparation. Version-8 saves omit deformation; version-1-to-7 load preserves affine translation/rotation/scale and retains genuine shear or non-absorbable local offsets as fixed rest geometry. Verify world vertices/normals/winding, sparse updates, Undo and reopening. BIM only; no Framework/Preset changes.",
-            "Task 36 computed presentation: use Framework computed detail and the registered strategy without an App member mirror. One position owner carries only changed x, y and z keys. UI Context binds each input independently. No second row or bounds placement writes. Preserve computed-only updates, ordered changes, hierarchy, editing and history."
+            "Task 36 computed presentation: use Framework computed detail and the registered strategy without an App member mirror. One position owner carries only changed x, y and z keys. UI Context binds each input independently. No second row or bounds placement writes. Preserve computed-only updates, ordered changes, hierarchy, editing and history.",
+            "Task 36 movement handoff. The Framework session previews changed axes via Core local computed updates. No held property mutation, history, publication or autosave. Include the final pointer sample and submit all net authored axes in one property command at release. Restore displaced presentation on cancellation, a neutral return or rejected admission. Creation and inspector commands keep their own semantics."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -677,7 +678,8 @@
             "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required.",
             "Task 36 uses Framework-managed pointer sessions, one outer transaction, changed-only field batches and one canonical computed projection. All six property owners are independent; resize changes only position/scale and legitimately invalidated derived geometry. Render receives only key/before/after updates. Preserve create/move/cancel/Undo/load behavior and prove 211-member 60-Hz delivery in the full App with separately measured owner work. This owner-isolation extension changes only BIM; no further Core, Preset, shared Render or 2D changes.",
             "Task 36 TRS continuation: position, rotation and signed scale are separate canonical owners. Object-axis resize preserves its fixed world corner and emits only changed fields. Use existing positive spatial scale, retained mirror geometry and precision-dependent shape preparation. Version-8 saves omit deformation; version-1-to-7 load preserves affine translation/rotation/scale and retains genuine shear or non-absorbable local offsets as fixed rest geometry. Verify world vertices/normals/winding, sparse updates, Undo and reopening. BIM only; no Framework/Preset changes.",
-            "Task 36 computed presentation repair: Standard Render and UI Context consume Framework computed changes directly. The registered strategy forwards only changed x, y and z scalar fields on translation, in order. Verify member counts and changed-field counts independently. One distinct-axis batch must reach one mesh update per member. Preserve ordered reversals, computed-only isolation and all authored deliveries. Keep hierarchy metadata separate and retire geometry with the graphic. Canonical edit comparison and duplicate/control writes use authored property targets rather than baking computed frames. Prove computed-only updates, no-op/patch work, untouched source/history/storage, current-base restoration, replay, replacement and both full landmarks. BIM only; no Framework or 2D edits; no 60-Hz or raster closure claim."
+            "Task 36 computed presentation repair: Standard Render and UI Context consume Framework computed changes directly. The registered strategy forwards only changed x, y and z scalar fields on translation, in order. Verify member counts and changed-field counts independently. One distinct-axis batch must reach one mesh update per member. Preserve ordered reversals, computed-only isolation and all authored deliveries. Keep hierarchy metadata separate and retire geometry with the graphic. Canonical edit comparison and duplicate/control writes use authored property targets rather than baking computed frames. Prove computed-only updates, no-op/patch work, untouched source/history/storage, current-base restoration, replay, replacement and both full landmarks. BIM only; no Framework or 2D edits; no 60-Hz or raster closure claim.",
+            "Task 36 movement preview. Use the same computed detail stream for graphics, selection bounds, hit tests and UI Context. Preserve reversals. A final canonical value already presented must not cause a duplicate element update."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; tree rows change only on hierarchy or metadata edits"
@@ -875,7 +877,8 @@
             "Task 24 authorizes only Preset projection invalidation and screen paint lifetime corrections. Admitted engine commands dirty their dependent retained output; unchanged queries do not reparent or recompute scene matrices, camera and member pose changes preserve unrelated matrices, structural reconciliation preserves logical order, visibility and detached-object semantics. Capture/render respects engine-owned synchronization. Screen paths retire after painting while immediate opposite fill/stroke pairing and pen continuation remain valid. Invalid updates and disposal cannot reuse invalid state. This does not authorize camera capabilities, resolution, geometry sharing, automatic batching or new Framework APIs. Other renderer criteria remain open.",
             "Task 25 supersedes the camera/rollback exclusion only for default free orbit with optional explicit polar limits and admitted camera up orientation, and authorizes resolution forwarding through the existing adapter. Camera math, admission, presentation, layer comparisons and provider projection preserve the same frame. Invalid values reject before publication. No global depth policy or automatic batching is authorized.",
             "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required.",
-            "Task 35 admits the selected native WebGPU platform through the existing deferred 3D provider. Backend resources are Preset-owned; BIM chooses startup configuration only. Preserve detail changes, per-member identity, materials, history, idle scheduling and disposal. Raster-quality research is paused; no Core, shared Render or 2D change is authorized."
+            "Task 35 admits the selected native WebGPU platform through the existing deferred 3D provider. Backend resources are Preset-owned; BIM chooses startup configuration only. Preserve detail changes, per-member identity, materials, history, idle scheduling and disposal. Raster-quality research is paused; no Core, shared Render or 2D change is authorized.",
+            "Task 36 recorded area. Measure 120 presented frames within 2000.2 ms at 2400x1594 in the complete Taipei App. Require 541440 member updates, 1624320 coordinate changes and 120 cross-member submissions. Verify no geometry rebuilds or document captures while held. Separately verify one ordered release publication with 13536 fields, cancellation, Undo and Redo. Retain the independent 211-member timing gate."
           ],
           "bypasses": [
             "Invalid resolution rejects before engine initialization"
@@ -1516,30 +1519,33 @@
         "criterionId": "drag-work",
         "kind": "automated",
         "status": "passed",
-        "binding": "7655c140706e50250ce0b40af27da847404074bbe1260f5c64284fc0ec6a397f",
+        "binding": "b8984fb66e96e2976e203a4617484f09165cd6a036ec6b619754d98de3c18ac2",
         "actor": "codex",
-        "executionId": "bim-common-api-input-20261211",
+        "executionId": "computed-move-20261213",
         "caseId": "drag-work",
-        "summary": "Actual App operation regressions preserve authored baseline admission, changed-only movement, final input, one release commit, cancellation, Undo/Redo and reopening.",
+        "summary": "Held movement sends changed axes through computed presentation only. A rejected release, cancellation and return to origin restore displayed values. One accepted release writes net axes and creates one undoable edit. Saved positions matched all 9125 live rows after reopen.",
+        "at": "2026-12-13T04:35:42.550Z",
         "details": [
-          "Evidence: tmp/bim-drag-session/input-precision-green.log, common-boundary-operations.log, common-boundary-final.log, input-precision-fps/"
-        ],
-        "at": "2026-12-11T15:13:58.327Z"
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/endGestures.log",
+          "tmp/bim-drag-session/computed-move-20261213/endHandoff.log",
+          "tmp/bim-drag-session/computed-move-20261213/reopen-lifecycle.json"
+        ]
       },
       {
         "nodeId": "renderer",
         "criterionId": "multi-drag",
         "kind": "automated",
-        "status": "failed",
-        "binding": "a2a27e1b2720859bf8ba02ff76151879bb1024a5a16627445f58886b8fea1ad6",
+        "status": "passed",
+        "binding": "96f4e6ba369fbc34bbd4fb0a2e6ecac819c63cb96f2b949b060c02ad16ee900f",
         "actor": "codex",
-        "executionId": "task36-multi-selection-20261211",
+        "executionId": "computed-move-20261213",
         "caseId": "multi-drag",
-        "summary": "App-only repair presents 120 frames in 2416.5 ms (49.66 FPS), above the 2000.2-ms limit; single-member control passes 60 FPS.",
-        "at": "2026-12-10T18:08:58.015Z",
+        "summary": "Both 211-member views completed 120 frames with 120 compositor presentations in 2000 ms or less. All 50640 planar and 75960 perspective coordinate changes reached Render.",
+        "at": "2026-12-13T04:35:42.556Z",
         "details": [
-          "Evidence: main tmp/bim-drag-session/perf-*.log and corresponding artifact directories.",
-          "Preset traversal changes await user direction; no Core/shared Render/2D changes."
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/endPerformance.log"
         ]
       },
       {
@@ -1547,33 +1553,35 @@
         "criterionId": "position-handoff",
         "kind": "automated",
         "status": "passed",
-        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "binding": "b8984fb66e96e2976e203a4617484f09165cd6a036ec6b619754d98de3c18ac2",
         "actor": "codex",
-        "executionId": "acid-preserving-performance-20261212",
+        "executionId": "computed-move-20261213",
         "caseId": "position-handoff",
-        "summary": "Corrected the invalid universal lookup-count oracle. The real 1/211/4512-member API retains position-only field/value identity without whole-property rereads or snapshot loads. Routing and binding admission remain intact.",
+        "summary": "The 1, 211 and 4512 member probes retained field references across the computed preview and authored release boundaries. No authored routing while held. Rejection of the final invalid member restored all 4512 poses without publication.",
+        "at": "2026-12-13T04:35:42.551Z",
         "details": [
-          "tmp/bim-drag-session/acid-handoff-corrected.log",
-          "tmp/bim-drag-session/acid-app-regressions.log"
-        ],
-        "at": "2026-12-11T19:26:05.742Z"
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/endHandoff.log"
+        ]
       },
       {
         "nodeId": "renderer",
         "criterionId": "area-drag",
         "kind": "automated",
-        "status": "failed",
-        "binding": "e323bba5085cd9fc6cab7e620064ac1b91b755aa78dcb129ecd91a4000818f7f",
+        "status": "passed",
+        "binding": "96f4e6ba369fbc34bbd4fb0a2e6ecac819c63cb96f2b949b060c02ad16ee900f",
         "actor": "codex",
-        "executionId": "acid-preserving-performance-20261212",
+        "executionId": "computed-move-20261213",
         "caseId": "area-drag",
-        "summary": "The unchanged full App gate remains below 60 FPS: 4512 selected of 9125 members; 120 completed updates in 3733.1 ms, about 32 FPS at 2400x1594. All-member Undo/Redo/cancel pass; no geometry builds or document captures. Compositor measured 121 frames.",
+        "summary": "4512 members, 120 frames, 120 submissions, 1624320 fields. Three production runs passed 2000.2 ms with 120 presentations each. No held publications. All 13536 final fields verified in one release. History, cancellation and reopen passed. Separate allocation sampling took 2016.6 ms.",
+        "at": "2026-12-13T04:35:42.556Z",
         "details": [
-          "tmp/bim-drag-session/acid-final-fps.log",
-          "tmp/bim-drag-session/acid-final-fps/multi-drag-performance-are-2f273--Hz-with-affected-only-work/drag.json",
-          "tmp/bim-drag-session/acid-final-fps/multi-drag-performance-are-2f273--Hz-with-affected-only-work/history.json"
-        ],
-        "at": "2026-12-11T19:26:05.757Z"
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/endPerformance.log",
+          "tmp/bim-drag-session/computed-move-20261213/release.log",
+          "tmp/bim-drag-session/computed-move-20261213/release-alloc.log",
+          "tmp/bim-drag-session/computed-move-20261213/reopen-lifecycle.json"
+        ]
       },
       {
         "nodeId": "commands",
@@ -1613,31 +1621,33 @@
         "criterionId": "input-session",
         "kind": "automated",
         "status": "passed",
-        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "binding": "b8984fb66e96e2976e203a4617484f09165cd6a036ec6b619754d98de3c18ac2",
         "actor": "codex",
-        "executionId": "acid-preserving-performance-20261212",
+        "executionId": "computed-move-20261213",
         "caseId": "input-session",
-        "summary": "Framework session and actual 4512-member atomic rejection/cancellation pass after delegating duplicate App coordinate validation to its registered schema.",
+        "summary": "Registered canvas input, release coordinates, pointer precision, cancellation, creation, navigation and independent per-axis motion passed.",
+        "at": "2026-12-13T04:35:42.551Z",
         "details": [
-          "tmp/bim-drag-session/acid-admission-final.log",
-          "tmp/bim-drag-session/acid-move-owner-green.log"
-        ],
-        "at": "2026-12-11T19:26:05.749Z"
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/otherInput.log",
+          "tmp/bim-drag-session/computed-move-20261213/endGestures.log"
+        ]
       },
       {
         "nodeId": "commands",
         "criterionId": "common-api-boundary",
         "kind": "automated",
         "status": "passed",
-        "binding": "7655c140706e50250ce0b40af27da847404074bbe1260f5c64284fc0ec6a397f",
+        "binding": "b8984fb66e96e2976e203a4617484f09165cd6a036ec6b619754d98de3c18ac2",
         "actor": "codex",
-        "executionId": "bim-common-api-input-20261211",
+        "executionId": "computed-move-20261213",
         "caseId": "common-api-boundary",
-        "summary": "Two permanent boundary regressions pass. UI and Feature runtime access uses common APIs; no second gesture closure or queue.",
+        "summary": "Feature orchestration and UI access stayed behind common APIs. Gesture ownership and the focused batch admission tests passed.",
+        "at": "2026-12-13T04:35:42.551Z",
         "details": [
-          "Evidence: tmp/bim-drag-session/input-precision-green.log, common-boundary-operations.log, common-boundary-final.log, input-precision-fps/"
-        ],
-        "at": "2026-12-11T15:13:58.323Z"
+          "tmp/bim-drag-session/computed-move-20261213/results.json",
+          "tmp/bim-drag-session/computed-move-20261213/final-unit.log"
+        ]
       },
       {
         "nodeId": "commands",
@@ -1759,15 +1769,15 @@
       },
       {
         "nodeId": "renderer",
-        "revision": "61424400904ff72af3424e3e2888e592ee5f593cf78d76ee815fbbef4cd57f4f"
+        "revision": "d131505a15dff4fc0fe2e0629e1f08b54bc1544f64c5869856e1a75b366da467"
       },
       {
         "nodeId": "commands",
-        "revision": "1851b1516c66515be4619e4a6fe8bc51c5887a2fce9e890e8f0cb06d017c88d1"
+        "revision": "d131505a15dff4fc0fe2e0629e1f08b54bc1544f64c5869856e1a75b366da467"
       },
       {
         "nodeId": "projection",
-        "revision": "5b425a97d376516f3e06cff49b22b8c7530ed9c849024694c61f847a3cd86b44"
+        "revision": "d131505a15dff4fc0fe2e0629e1f08b54bc1544f64c5869856e1a75b366da467"
       },
       {
         "nodeId": "storage",

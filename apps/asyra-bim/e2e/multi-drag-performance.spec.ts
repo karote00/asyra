@@ -130,9 +130,7 @@ for (const scenario of [
       selectedCount === 'area'
         ? await captureAreaStart(page, point.ids)
         : undefined
-    const probe = delivery
-      ? await observeDragDelivery(page, delivery)
-      : undefined
+    const probe = delivery ? await observeDragDelivery(page) : undefined
     const trace = await page.context().newCDPSession(page)
     const profile = process.env.MODEL_DRAG_STAGES === '1'
     const owners = process.env.MODEL_DRAG_STAGES === 'owners'
@@ -234,7 +232,7 @@ for (const scenario of [
               }
             }
 
-          const update = r.core.updateElementProperties.bind(r.core)
+          const update = r.core.updateLocalComputedData.bind(r.core)
           const { render } = r.core.getPresetDependencies()
           const request = render.requestRender.bind(render)
           const engine = render.getEngine()
@@ -287,12 +285,12 @@ for (const scenario of [
             })
           )
 
-          r.core.updateElementProperties = measure(
-            'bim:canonical-write',
+          r.core.updateLocalComputedData = measure(
+            'bim:computed-preview',
             update
           )
           restore.push(() => {
-            r.core.updateElementProperties = update
+            r.core.updateLocalComputedData = update
           })
 
           stop = subscribeToBrowserDragPhases((name: string, ms: number) => {
@@ -323,6 +321,7 @@ for (const scenario of [
         await driver.warmup(move)
         const renderUpdates = window.renderCounters.elementUpdates,
           fieldUpdates = window.renderCounters.fieldUpdates,
+          fieldSubmissions = window.renderCounters.fieldSubmissions,
           builds = r.model.preparation.builds
         const before = point.ids.map((id) => row(id).member.position)
         const shapes = point.ids.map((id) => row(id).shape)
@@ -361,6 +360,8 @@ for (const scenario of [
             span,
             renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
             fieldUpdates: window.renderCounters.fieldUpdates - fieldUpdates,
+            fieldSubmissions:
+              window.renderCounters.fieldSubmissions - fieldSubmissions,
             builds: r.model.preparation.builds - builds,
             captures,
             native: {
@@ -495,6 +496,10 @@ for (const scenario of [
     expect(result.captures).toBe(0)
     expect(result.renderUpdates).toBe(120 * result.count)
     expect(result.fieldUpdates).toBe(120 * result.count * (recorded ? 3 : 2))
+    if (delivery === 'current') {
+      expect(result.fieldSubmissions).toBe(120)
+    }
+
     if (panels || delivery) {
       expect(result.completed).toBe(120)
       expect(presentation.frames).toBeGreaterThan(0)
