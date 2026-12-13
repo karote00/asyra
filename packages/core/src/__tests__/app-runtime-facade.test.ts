@@ -182,6 +182,34 @@ describe('Core app runtime facade', () => {
     expect(replaying).toHaveBeenCalledTimes(3)
   })
 
+  it('keeps an opaque lifetime token only for the same live element instance', () => {
+    const { core, sceneElement, getAllElements } = createCoreForTest()
+    const lookup = vi.mocked(core.deps.sceneTree.getElementById)
+    const other = createCoreForTest().core
+    const token = core.getElementLifetimeToken('element-1')
+
+    expect(token).toBeDefined()
+    expect(token).not.toBe(sceneElement)
+    expect(Object.isFrozen(token)).toBe(true)
+    expect(token).toStrictEqual({})
+    expect(core.getElementLifetimeToken('element-1')).toBe(token)
+    expect(core.getElementLifetimeToken('missing')).toBeUndefined()
+
+    // A replacement can use the same ID and identical metadata.
+    const replacement = other.deps.sceneTree.getElementById('element-1')
+
+    lookup.mockReturnValueOnce(replacement)
+    const next = core.getElementLifetimeToken('element-1')
+
+    expect(next).toBeDefined()
+    expect(next).not.toBe(token)
+    expect(next).not.toBe(other.getElementLifetimeToken('element-1'))
+    expect(core.getElementLifetimeToken('element-1')).toBe(token)
+    expect(lookup).toHaveBeenCalledTimes(5)
+    expect(sceneElement.save).not.toHaveBeenCalled()
+    expect(getAllElements).not.toHaveBeenCalled()
+  })
+
   it('reads metadata and a child page without saving property data or copying the full child list', () => {
     const { core, sceneElement } = createCoreForTest()
 

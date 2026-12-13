@@ -72,8 +72,8 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe",
-        "guide": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
+        "contract": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57",
+        "guide": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
         "manifest": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
       },
       "version": "0.6.1"

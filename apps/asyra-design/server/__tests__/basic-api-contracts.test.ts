@@ -619,20 +619,21 @@ it('exposes the complete structured point selection contract', () => {
   ).toContain('target')
 })
 
-it('keeps the host render-ready event out of model-readable operations', () => {
-  expect(
-    basicApiContracts.some(
-      (c) => c.owner === 'core' && c.method === 'renderIsReady'
-    )
-  ).toBe(false)
-  expect(
-    basicApiDispositions.some(
-      (c) =>
-        c.owner === 'core' &&
-        (c.methods as readonly string[]).includes('renderIsReady')
-    )
-  ).toBe(true)
-})
+it.each(['renderIsReady', 'getElementLifetimeToken'])(
+  'keeps host-only %s out of model-readable operations',
+  (method) => {
+    expect(
+      basicApiContracts.some((c) => c.owner === 'core' && c.method === method)
+    ).toBe(false)
+    expect(
+      basicApiDispositions.some(
+        (c) =>
+          c.owner === 'core' &&
+          (c.methods as readonly string[]).includes(method)
+      )
+    ).toBe(true)
+  }
+)
 
 it('requires fresh document identities in recipes but keeps field names and new values literal', async () => {
   const { admitAiRecipe, createAiToolContract } =

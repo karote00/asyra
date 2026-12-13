@@ -1015,6 +1015,10 @@ it does not maintain a list of parallel tool names. Internal access metadata is
 not exposed as a native tool schema field. A request owns one barrier queue and
 disposes it on Stop or settlement; no cross-request scheduling state is retained.
 
+Design keys the original attachment basis by the root's opaque Core lifetime
+token. When a replacement reuses a root ID, it cannot inherit the earlier
+attachment basis. Continuations read current ancestor geometry through Core.
+
 ### Creation batch UI projection
 
 Each canonical creation batch reaches the existing Preset UI projection once,

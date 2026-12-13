@@ -316,6 +316,7 @@ type CoreBasicApiKeys =
   | 'registerCollaborationSession'
   | 'registerInputKeyCombinations'
   | 'getElementData'
+  | 'getElementLifetimeToken'
   | 'getElementMetadata'
   | 'getElementChildren'
   | 'getCurrentWorkspaceId'

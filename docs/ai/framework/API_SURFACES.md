@@ -513,6 +513,8 @@ See `packages/collaboration.md` and
   - `CoreConcreteAPIs`
   - `CorePresetInstallAPIs`
   - `CorePresetDependencies`
+- `getElementLifetimeToken(id)` returns an opaque per-instance key for local
+  host state, or `undefined` when the element is absent.
 - render lifecycle facade:
   - `setRenderEngineProvider(provider)`
   - `hasRenderEngineProvider()`
