@@ -1,0 +1,96 @@
+import { test, expect, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { storageKey } from '../src/prepare/record'
+
+const btn = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true })
+
+const field = (page: Page, name: string) =>
+  page.getByLabel(name, { exact: true })
+
+const nav = (page: Page, name: string) =>
+  page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+
+const open = async (page: Page, id: string) => {
+  await page.goto('/prepare.html?lang=en#' + id)
+  await expect(page.getByRole('navigation')).toBeVisible()
+}
+
+async function answer(page: Page, side: string) {
+  await field(page, 'Place').fill('River park')
+  await field(page, 'Entrance or landmark').fill(side)
+  await btn(page, 'Continue').click()
+}
+
+async function plan(page: Page, duo = false) {
+  await open(page, 'household')
+  await btn(page, duo ? 'Two people' : 'Practice alone').click()
+  await answer(page, 'East door')
+  if (duo) {
+    await expect(page.getByText(/East door/)).toHaveCount(0)
+    await btn(page, 'I am ready').click()
+    await expect(field(page, 'Place')).toHaveValue('')
+    await answer(page, 'West door')
+    await expect(
+      page.getByText('Same place, different entrances')
+    ).toBeVisible()
+  }
+
+  await field(page, 'Backup place').fill('Station')
+  await field(page, 'Contact method (optional)').fill('Private note')
+  await btn(page, 'Confirm agreement').click()
+  await expect(page.getByText('River park / East door')).toBeVisible()
+}
+
+test('household-journey', async ({ page, context }) => {
+  await plan(page, true)
+  await btn(page, 'Save on device').click()
+  await btn(page, 'I checked both places').click()
+  await btn(page, 'Recalled without hints').click()
+  await nav(page, 'Family card')
+  await btn(page, 'I kept this version').click()
+  const copy = page.waitForEvent('download')
+
+  await btn(page, 'Download offline copy').click()
+  const file = await (await copy).path()
+
+  await context.setOffline(true)
+  const card = readFileSync(file, 'utf8')
+
+  expect(card).toContain('East door')
+  expect(card).not.toContain('Private note')
+  expect(card).toContain('Shelter opening unknown')
+  await context.setOffline(false)
+  await page.reload()
+  await expect(page.locator('pre')).toContainText('River park')
+  await nav(page, 'Meet')
+  await field(page, 'What blocked the visit?').fill('Steps')
+  await btn(page, 'Record and reopen').click()
+  await expect(page.getByText('Replace the old card')).toBeVisible()
+  await btn(page, 'Revise agreement').click()
+  await field(page, 'Agreed entrance').fill('North side')
+  await btn(page, 'Confirm agreement').click()
+  await btn(page, 'I checked both places').click()
+  await btn(page, 'Recalled without hints').click()
+  await page.reload()
+  await expect(page.getByText('River park / North side')).toBeVisible()
+  await btn(page, 'Clear').click()
+  await btn(page, 'Erase all exercise data').click()
+  await expect(page.getByText('Session only')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/River park/)).toHaveCount(0)
+  expect(
+    await page.evaluate((k) => localStorage.getItem(k), storageKey)
+  ).toBeNull()
+})
+
+test('household protects an unreadable record', async ({ page }) => {
+  await open(page, 'today')
+  await page.evaluate((k) => localStorage.setItem(k, 'broken'), storageKey)
+  await page.reload()
+  await plan(page)
+  await expect(page.getByText(/Original protected/)).toBeVisible()
+  expect(await page.evaluate((k) => localStorage.getItem(k), storageKey)).toBe(
+    'broken'
+  )
+})
