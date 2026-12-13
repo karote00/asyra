@@ -7,8 +7,11 @@ import {
   MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  Vector2,
   Vector3
 } from 'three'
+import type { WebGPURenderer } from 'three/webgpu'
+import { createSpatialSampling } from '../spatial/spatial-sampling.js'
 import { expect, it, vi } from 'vitest'
 import { MeshBatches } from '../spatial/mesh-batches.js'
 import { SamplingDirections, gridTilt } from '../spatial/sampling-directions.js'
@@ -82,4 +85,48 @@ it('avoids parallel rows for both tilt signs and releases hidden and removed dir
   expect(choose()).toBe(gridTilt)
   first(0, bounds, new Matrix4().makeScale(1, 0.01, 1))
   expect(choose()).toBe(gridTilt)
+})
+
+it('clears the multisample attachments in the scene pass and restores the host on failure', () => {
+  const camera = new PerspectiveCamera()
+  const scene = new Scene()
+  const projection = camera.projectionMatrix.clone()
+  const inverse = camera.projectionMatrixInverse.clone()
+  const passes: boolean[] = []
+  const driver = {
+    backend: { device: { limits: { maxTextureDimension2D: 8192 } } },
+    coordinateSystem: camera.coordinateSystem,
+    autoClear: false,
+    clear: vi.fn(),
+    setRenderTarget: vi.fn(),
+
+    getDrawingBufferSize: (size: Vector2) => size.set(2400, 1594),
+
+    render: vi.fn(() => {
+      passes.push(driver.autoClear)
+    })
+  }
+  const sampling = createSpatialSampling(
+    driver as unknown as WebGPURenderer,
+    new SamplingDirections()
+  )
+
+  try {
+    sampling.draw(scene, camera)
+    expect(driver.clear).not.toHaveBeenCalled()
+    expect(passes).toEqual([true, false])
+    expect(driver.setRenderTarget).toHaveBeenNthCalledWith(1, sampling.target)
+    expect(driver.setRenderTarget).toHaveBeenLastCalledWith(null)
+    driver.render.mockImplementationOnce(() => {
+      throw new Error('scene pass failed')
+    })
+    expect(() => sampling.draw(scene, camera)).toThrow('scene pass failed')
+    expect(driver.autoClear).toBe(false)
+    expect(driver.setRenderTarget).toHaveBeenLastCalledWith(null)
+    expect(camera.projectionMatrix.equals(projection)).toBe(true)
+    expect(camera.projectionMatrixInverse.equals(inverse)).toBe(true)
+    expect(driver.render).toHaveBeenCalledTimes(3)
+  } finally {
+    sampling.dispose()
+  }
 })

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-design",
   "flowId": "app-review-ten-findings",
-  "revision": 25,
+  "revision": 31,
   "definition": {
     "title": "App Review Ten Findings",
     "purpose": "Close exactly R1-R10 with focused evidence; no whole-App acceptance claim.",
@@ -165,9 +165,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.534Z",
-        "summary": "Reviewed the current selector guards, property probes, and shortcut handoff. Missing inputs and failed selectors remain observable. The property and text cases, including the legacy color document with its designated backend, passed.",
-        "binding": "eb3a12d495971e8bca5bcf5b38889a08618464c9f453f3a9e50d4c1498cd73fa"
+        "at": "2026-12-13T15:58:48.507Z",
+        "summary": "Checked current action guards and property selection against the focused script and browser results. Shortcut handoff and legacy text fill recovery passed. Missing or failed selectors still produce a failure.",
+        "binding": "b9ecf8c8052def94fb10d6ccd80eec8543a31db3abc140c12f041f8376e98de4"
       },
       {
         "nodeId": "pen-evidence",
@@ -175,9 +175,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.540Z",
-        "summary": "Checked the pen declaration gate, source type check and 26 browser cases. Intent delivery and frame observation remain independent, with geometry checked against the authored path.",
-        "binding": "e62f26de24e4fc347db980ac9624cea117b72801875febfb10dc3a56e48eb4ed"
+        "at": "2026-12-13T15:58:48.848Z",
+        "summary": "Checked pen intent capture, path geometry and subsequent rendered frame independently. The current pen tests and type checks cover both command admission and visible output.",
+        "binding": "57d8713bf971b6e67299bd485fd994c3025f3d267eed6f5207882b0f2b632197"
       },
       {
         "nodeId": "hover",
@@ -185,9 +185,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.546Z",
-        "summary": "Checked deletion, hover eligibility and hierarchy targeting, including locked and nested targets and suppression after a failed deletion. The 14 deletion browser cases passed.",
-        "binding": "79895bc061229c12208d92f00ec466e9f3b1dcb9131efc0904291f7a885c4ed2"
+        "at": "2026-12-13T15:58:49.190Z",
+        "summary": "Reviewed removal, locked descendants and post-delete targeting against the hover and deletion results. Failed removal does not promote an ineligible target.",
+        "binding": "f153cebe30e7b7a1fdeb7ee6d0bad380fa23252021d5e59d07e98c3677dbc9aa"
       },
       {
         "nodeId": "marquee",
@@ -195,9 +195,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.549Z",
-        "summary": "Checked three render-layer cases and both browser area-selection cases. Screen-space endpoints drive reuse, so projection changes invalidate unchanged workspace endpoints.",
-        "binding": "69f154cafd39fe94376e034a12b0b7dee1c040fb6038467ac6aebc547dcbdcb7"
+        "at": "2026-12-13T15:58:49.508Z",
+        "summary": "Checked all three overlay cases and both canvas selection cases. Camera changes invalidate projected endpoints. An oval with no fill admits neither a center click nor a corner hit.",
+        "binding": "a631b2e60a60a3968027cfcead37c82a89134fa44c6867f6b8c561886f9b74ba"
       },
       {
         "nodeId": "hierarchy",
@@ -205,9 +205,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.553Z",
-        "summary": "Reviewed hierarchy admission and pointer ownership. Malformed data and stale projections are rejected. Retained hierarchy, collaboration and publication tests and three projection browser cases passed.",
-        "binding": "2bb6a89780a27a47ce677fc68f1deb5bacd090a52faadffb012a969f66f28893"
+        "at": "2026-12-13T15:58:49.827Z",
+        "summary": "Checked live hierarchy projection, group selection and stale hierarchy rejection. The updated owner guards maintain pointer ownership and collaboration handoff under the focused unit and browser scenarios.",
+        "binding": "f4a9da7e2a1167152dad97364c0382da9f8c9d684404053719af7dd41f436754"
       },
       {
         "nodeId": "integration",
@@ -215,9 +215,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:29:05.555Z",
-        "summary": "Reviewed the five owner handoffs together across R1 through R10. The focused checks included 23 script cases, strict pen and source type checks, 142 unit and integration cases, and 92 browser cases with the data-backed legacy case and shortcut cases run separately.",
-        "binding": "bcb6d64c1248fcf86160c2d23f13ade5166f1100037e15b6b9d3db5a781c8c22"
+        "at": "2026-12-13T15:58:50.038Z",
+        "summary": "Reviewed the ten assigned findings across all five handoffs after integration. The current script and type checks, 142 focused unit and integration cases and interactions for selection, deletion, properties, pen and hierarchy cover the changed inputs. No compatibility path or relaxed selector was used.",
+        "binding": "3f310a935988ba0a27e8a6ff73281b2771407f36e8ddc89e8f41cf4a8ae3b570"
       }
     ],
     "notes": [],

@@ -553,12 +553,31 @@ for (const demo of ['taipei', 'bridge'] as const) {
     await ready(page)
     await page.click(`#${demo}`)
     await expect(page.locator('#status')).toContainText(
-      'public-source reconstruction'
+      'public-source reconstruction',
+      { timeout: 0 }
     )
-    await page.evaluate(() => window.modelStudio.actions.view('front'))
-    await page.click('#fit')
-    await page.waitForTimeout(300)
-    await capture(page, info, `${demo}-front-elevation.png`)
+    // Fit resets the whole view. Frame the members in the requested elevation.
+    await page.evaluate(() => {
+      const r = window.modelStudio
+
+      return new Promise<void>((resolve) => {
+        const off = r.core.subscribeToFrameComplete(() => {
+          off()
+          resolve()
+        })
+
+        r.actions.view('front')
+        r.actions.fit([...r.model.rows.keys()])
+      })
+    })
+    const elevation = await capture(page, info, `${demo}-front-elevation.png`)
+
+    expect(elevation.camera.position.slice(0, 2)).toEqual(
+      elevation.camera.target.slice(0, 2)
+    )
+    expect(elevation.camera.position[2]).toBeGreaterThan(
+      elevation.camera.target[2]
+    )
     await page.evaluate(() => window.modelStudio.actions.view('perspective'))
     for (const [label, query] of demo === 'taipei'
       ? [
@@ -580,19 +599,32 @@ for (const demo of ['taipei', 'bridge'] as const) {
       await page.evaluate((query) => {
         const r = window.modelStudio
 
-        r.actions.selectMany(
-          [...r.model.rows.values()]
-            .filter((row) => row.member.name.includes(query))
-            .map((row) => row.id)
-        )
+        const ids = [...r.model.rows.values()]
+          .filter((row) => row.member.name.includes(query))
+          .map((row) => row.id)
+
+        if (!ids.length) {
+          throw new Error('Missing landmark review member ' + query)
+        }
+
+        r.actions.selectMany(ids)
       }, query)
       await page.click('#focus')
-      await page.evaluate(() => window.modelStudio.actions.select(null))
-      if (label === 'pier') {
-        await page.evaluate(() => window.modelStudio.actions.orbit(0, 0.85))
-      }
+      await page.evaluate((pier) => {
+        const r = window.modelStudio
 
-      await page.waitForTimeout(300)
+        return new Promise<void>((resolve) => {
+          const off = r.core.subscribeToFrameComplete(() => {
+            off()
+            resolve()
+          })
+
+          r.actions.select(null)
+          if (pier) {
+            r.actions.orbit(0, 0.85)
+          }
+        })
+      }, label === 'pier')
       await capture(page, info, `${demo}-${label}-review.png`)
     }
   })

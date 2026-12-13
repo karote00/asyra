@@ -65,7 +65,10 @@ export function bindTreePointer(
 
     session = null
     drop = null
-    overlay.hidden = true
+    if (!overlay.hidden) {
+      overlay.hidden = true
+    }
+
     delete overlay.dataset.treeMarquee
     delete overlay.dataset.treeDrop
     host.style.cursor = ''

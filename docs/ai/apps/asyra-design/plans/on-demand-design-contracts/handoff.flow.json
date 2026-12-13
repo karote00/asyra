@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "on-demand-design-contracts",
-  "revision": 73,
+  "revision": 83,
   "definition": {
     "title": "On-demand Design contracts",
     "purpose": "Publish five owner-scoped entries with independent tool and knowledge lookup, direct saved-field delivery, and one submission for decided dependencies.",
@@ -352,9 +352,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:08.983Z",
-        "summary": "Checked Design tool publication and Responses loading against the current namespace contract. The three Design methods and two Knowledge methods stay separate. The client loader resolves schemas and adds no executable action.",
-        "binding": "ba23b55b462c30394be86e5deac863a0b5aa8a5a6d229d9ac9dd364e4c7c5155"
+        "at": "2026-12-13T15:54:30.086Z",
+        "summary": "Checked the current index and the Responses and native discovery paths. Design exposes three operations and Knowledge exposes two. The five entries resolve separately from the client-side loader. Authorization limits the methods available on each turn.",
+        "binding": "89ea079229dda55af979452033a2c85e67a9fd17289b83b29b5caccb15d25a79"
       },
       {
         "nodeId": "discovery",
@@ -362,9 +362,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:08.991Z",
-        "summary": "Checked registry lookup and exact discovery. Knowledge entries stay out of Design results. Ambiguous matches preserve alternatives, and execution requires an admitted method.",
-        "binding": "1d543e15e71ecb2957416a4eef572db23157c8359c5e831b6744bcc0a1fdee32"
+        "at": "2026-12-13T15:54:30.433Z",
+        "summary": "Compared registry resolution with admitted method names and resource reads. Exact Design lookup resolves one executable owner, unrelated Knowledge records stay outside results, and ambiguous alternatives remain readable.",
+        "binding": "7630619dea2d4bf82635aa04fc404585929ba41640045120991179e423e35697"
       },
       {
         "nodeId": "proof",
@@ -372,9 +372,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:08.997Z",
-        "summary": "Reviewed the provider tool enumeration, API delivery audit, owner schemas and recorded submissions. The production handoff cases cover correction, restricted actions, partial delivery and reuse.",
-        "binding": "f8726fd810d0ff600bc989253c1f64786c5c151b964422b1d5d26c151604c99c"
+        "at": "2026-12-13T15:54:30.748Z",
+        "summary": "Checked API delivery and live consumer handoffs. Correction carries the accepted target into the next turn, restricted actions leave it unchanged, and partial results preserve completed writes.",
+        "binding": "002c1756b0f68bc31334c42e465bb9810da7a3fae55287dd24d1b9c609fed181"
       },
       {
         "nodeId": "vector-path-delivery",
@@ -382,9 +382,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.003Z",
-        "summary": "Checked the vector artifact cases for retained converted geometry and bounded delivery of identity, dimensions and counts.",
-        "binding": "a0e1eab82a5e4a3489d82895058ba3bd97e25ed7b1a2170a5dafc107eeff456a"
+        "at": "2026-12-13T15:54:31.060Z",
+        "summary": "Checked converted vector receipt size and content against the retained path artifact. The provider receives identity and metrics while the owner retains the full conversion.",
+        "binding": "d7345477caa7e3aaacac67ff5a92047df3e13f6051ef3ac46a7d004f1df82d2b"
       },
       {
         "nodeId": "reference-candidate-delivery",
@@ -392,9 +392,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.009Z",
-        "summary": "Checked the reference image cases. Candidate continuation reuses the imported inventory and the selected reference owner.",
-        "binding": "88be8955804d0af2bea1724f6648bd492352ef9018d72aa493b892549dfd5418"
+        "at": "2026-12-13T15:54:31.369Z",
+        "summary": "Reviewed the image candidate handoff. Follow-up operations preserve the chosen reference and address the existing inventory without importing a second copy.",
+        "binding": "e0b191fb3cbe0827dd57fac13fad287765cbe0900c952a44c9b8f66d20d3ff8f"
       },
       {
         "nodeId": "bulk-mutation-delivery",
@@ -402,9 +402,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.014Z",
-        "summary": "Checked structural and prepared delivery plus the current published action catalog. Small receipts deliver modelResult directly, and retained mutation receipts preserve settlement and partial effects.",
-        "binding": "072da8492ddddfa64d859d5fdf192744bfc11ceb8131544087cb0be138246526"
+        "at": "2026-12-13T15:54:31.680Z",
+        "summary": "Reviewed prepared and structural mutations against published operations. Direct and retained replies expose their proper results, partial settlement is preserved and receipt failures do not replay the edit.",
+        "binding": "9e3df0fc02e9d3ecc33f40ba3de6a01cf19a71aebff3ea7c1c41e59536a6356a"
       },
       {
         "nodeId": "review-delivery",
@@ -412,9 +412,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.020Z",
-        "summary": "Reviewed review preparation, version and finding scope, provider delivery and repeated-rejection tests. Shared checks preserve host data and paged finding access.",
-        "binding": "8da4da021515992cd3b1b7b7942d0f7977a759c652e7286b5c0ab876569c6f2a"
+        "at": "2026-12-13T15:54:31.995Z",
+        "summary": "Traced a finding from check preparation to review. Provider scope and version select the defaults. Repeated rejection keeps one explanation and preserves the complete paged result on the host.",
+        "binding": "0a322fbd7ff753956745588e1c8c4b8de3e70a27557c0b7e2cd31c1b1d5f7275"
       },
       {
         "nodeId": "entrance-recovery",
@@ -422,9 +422,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.026Z",
-        "summary": "Reviewed preparation rejection, exact authored paths for zero extents and repair discovery using the recorded entrance case.",
-        "binding": "6c69ea338f8723d6cf5708bdc1ee0fe58a11b16452c6421886eceaab3b5890b6"
+        "at": "2026-12-13T15:54:32.311Z",
+        "summary": "Checked direct admission and repair of a zero extent. The actionable field path survives the rejection. The corrected revision is the input to the next admission before any mutation.",
+        "binding": "7cd08f3c984126c095b7e396ca6f9d0ebfd60a4904f0c647969a5ec80d1b7adf"
       },
       {
         "nodeId": "public-recovery",
@@ -432,9 +432,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.032Z",
-        "summary": "Reviewed workflow and native tool recovery with the unified and production handoffs. Rejected preparation preserves acknowledged effects and bounds the recovery supplied for the next turn.",
-        "binding": "a1bad4f45d785fb14b8eeefb65bd8ce8828b6acb3d0ee7e4776e28742b3ab8e7"
+        "at": "2026-12-13T15:54:32.631Z",
+        "summary": "Compared native rejection delivery and workflow continuation against the production handoff cases. Recovery stays bounded and allows repair without losing previously confirmed effects.",
+        "binding": "e723d3b034b1accec1164133137c2155067e9dfcb14ddef45cb351e970a7d1be"
       },
       {
         "nodeId": "coordinate-preparation",
@@ -442,9 +442,9 @@
         "kind": "manual",
         "status": "accepted",
         "actor": "Codex owner review",
-        "at": "2026-12-13T14:36:09.038Z",
-        "summary": "Reviewed preparation, action execution and group bounds and operations. Signed paths and existing parent transforms preserve placement and partial results.",
-        "binding": "788087235201663972c2a928a0226bf5dc81cfc3ee7ec6f28a68c1835df572c0"
+        "at": "2026-12-13T15:54:32.942Z",
+        "summary": "Checked the signed curve and recorded repair cases with live group insertion. The submitted coordinates respect the current parent transform and sibling placement without unbounded rebuilds.",
+        "binding": "9e89210b79ef066633342df710f793784167cc023b4db821a93feba653bd6b5d"
       }
     ],
     "notes": [],

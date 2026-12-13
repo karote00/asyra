@@ -106,8 +106,18 @@ export async function measurePositionHandoff(input: {
   const originalPosition = first.member.position
   const originalShape = first.shape
 
+  // A full subtree collapses to a selected root. Its movement targets can
+  // therefore be in a different order than the original pointer selection.
+  interface PoseUpdate {
+    elementId: string
+    values: Record<string, number>
+  }
+  let previews: PoseUpdate[] = []
+
   wrap(r.core, 'updateLocalComputedData', 'preview', (args) => {
-    const updates = args[0] as { values: Record<string, unknown> }[]
+    const updates = args[0] as PoseUpdate[]
+
+    previews = updates
 
     remember('previewFields', updates[0].values)
     remember('preview', updates[0].values.x)
@@ -236,7 +246,32 @@ export async function measurePositionHandoff(input: {
     armed = false
     const current = required(r.model.rows.get(input.ids[0]))
 
-    remember('presented', current.member.position[0])
+    const expected = new Set(input.ids)
+
+    for (const { elementId, values } of previews) {
+      if (!expected.delete(elementId)) {
+        throw new Error('Unexpected or repeated preview target')
+      }
+
+      const position = required(r.model.rows.get(elementId)).member.position
+
+      if (
+        position[0] !== values.x ||
+        position[1] !== values.y ||
+        position[2] !== values.z
+      ) {
+        throw new Error('Preview did not reach the corresponding member')
+      }
+    }
+
+    if (expected.size) {
+      throw new Error('Missing selected member preview')
+    }
+
+    remember(
+      'presented',
+      required(r.model.rows.get(previews[0].elementId)).member.position[0]
+    )
     armed = true
     await r.actions.finishGesture(true)
     armed = false

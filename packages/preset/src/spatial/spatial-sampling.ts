@@ -127,13 +127,18 @@ export function createSpatialSampling(
 
       projection.copy(camera.projectionMatrix)
       inverse.copy(camera.projectionMatrixInverse)
+      const autoClear = renderer.autoClear
+
       try {
         camera.projectionMatrix.multiplyMatrices(transform, projection)
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
         renderer.setRenderTarget(target)
-        renderer.clear()
+        // Clear on attachment load. A separate pass would store and resolve
+        // the empty multisample surface before drawing the same pixels.
+        renderer.autoClear = true
         render(scene, camera)
       } finally {
+        renderer.autoClear = autoClear
         renderer.setRenderTarget(null)
         camera.projectionMatrix.copy(projection)
         camera.projectionMatrixInverse.copy(inverse)

@@ -14,10 +14,6 @@ test.describe.configure({ timeout: 0 })
 test('development Taipei drag matches the Design input cadence and selection size', async ({
   page
 }, info) => {
-  test.skip(
-    process.env.MODEL_DRAG_COMPARISON !== '1',
-    'Explicit full-application comparison'
-  )
   await page.setViewportSize({ width: 1728, height: 882 })
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready', { timeout: 0 })
