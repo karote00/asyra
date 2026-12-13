@@ -211,3 +211,28 @@ it('declares geometry and scale dependencies and never rebuilds UI selection fro
     )
   }
 })
+
+it('compares selected member coordinates directly before resolving group pivots', () => {
+  const { model, context } = setup([
+    defaultMember,
+    defaultMember,
+    defaultMember
+  ])
+
+  model.hierarchy.rows.set('group', { group: true, members: ['2'] } as never)
+  const rows = vi.spyOn(model.rows, 'get')
+  const elements = context.elements.map((element, index) => ({
+    ...(element as object),
+    x: index,
+    y: index,
+    z: index
+  }))
+
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set(['group', '0', '1']),
+    elements: elements as never[]
+  })
+  expect(uiContext.get(inspectorFieldKey('position-0'))).toBe(MIXED_STRING)
+  expect(rows).not.toHaveBeenCalled()
+  expect(model.readBounds).not.toHaveBeenCalled()
+})

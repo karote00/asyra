@@ -300,10 +300,30 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
           // the center of their current world bounds. Compare selected roots only.
           let value: number | undefined
 
+          // Compare selected leaves in the retained UI inputs first. A mixed
+          // axis cannot be made uniform by adding a group's pivot.
+          if (context.selectedIds.size > 1) {
+            for (const member of members(context)) {
+              if (!context.selectedIds.has(member.id)) {
+                continue
+              }
+
+              const next = member[key]
+
+              if (value !== undefined && value !== next) {
+                return MIXED_STRING
+              }
+
+              value = next
+            }
+          }
+
           for (const id of context.selectedIds) {
-            const next = model.hierarchy.rows.get(id)?.group
-              ? groupCenter(model, id, axis)
-              : model.rows.get(id)?.member.position[axis]
+            if (!model.hierarchy.rows.get(id)?.group) {
+              continue
+            }
+
+            const next = groupCenter(model, id, axis)
 
             if (next === undefined) {
               return ''

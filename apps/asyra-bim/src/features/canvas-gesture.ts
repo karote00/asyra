@@ -20,6 +20,9 @@ interface PointerState extends Record<string, unknown> {
   start: Pointer
   last?: Pointer
 }
+interface NavigationSession extends PointerState {
+  selectOnClick: boolean
+}
 interface ModelingSession extends PointerState {
   operation: ModelingState | null
   hit?: MemberHit
@@ -110,7 +113,7 @@ export function canvasGesture(
   }
 
   function navigation(kind: 'pan' | 'orbit', name: string, priority: number) {
-    core.defineFeature<Record<string, never>, PointerState>(name, drag, {
+    core.defineFeature<Record<string, never>, NavigationSession>(name, drag, {
       priority,
       exclusive: true,
       session: {
@@ -123,7 +126,13 @@ export function canvasGesture(
 
           ports.hover(null)
 
-          return { start: canvas.point }
+          return {
+            start: canvas.point,
+            selectOnClick:
+              canvas.button === MouseButton.LEFT &&
+              !canvas.modifiers.alt &&
+              !canvas.pan
+          }
         },
 
         onUpdate(input, state) {
@@ -150,7 +159,12 @@ export function canvasGesture(
           state.last = point
         },
 
-        onEnd: () => ports.endNavigation(),
+        onEnd(input, state) {
+          ports.endNavigation()
+          if (state.selectOnClick) {
+            click(input, state, false)
+          }
+        },
 
         onCancel: () => {
           ports.endNavigation()
@@ -391,7 +405,7 @@ export function canvasGesture(
           return {
             start: canvas.point,
             additive,
-            select: ports.tool() === 'select'
+            select: !creationTool(ports.tool())
           }
         },
 

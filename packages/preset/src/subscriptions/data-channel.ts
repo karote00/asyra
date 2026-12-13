@@ -41,6 +41,7 @@ import type {
   UpdateComputedDataPatchEvent
 } from '@asyra/reactive-events'
 import {
+  getTransactionReplayMode,
   subscribeToEventBatches,
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
@@ -2487,13 +2488,29 @@ export const registerDefaultDataChannelObservers = (
         flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
       }
 
-      if (live) {
+      // The event bus retains the same events until commit. Only mark replay
+      // fields for that boundary. Gesture fields still project on application.
+      const replayFields = live ? new WeakSet<AllEvent>() : undefined
+
+      if (replayFields) {
         // Consume derived field updates on application. Canonical structure,
         // list metadata and selection keep their normal delivery boundary.
         const readApplied = appliedReader()
 
         eventSubscriptions.push(
           subscribeToAppliedEventBatches((events) => {
+            const mode = getTransactionReplayMode()
+
+            if (mode === 'undo' || mode === 'redo') {
+              for (const event of events) {
+                if (toLocalComputedProjectionEvent(event)) {
+                  replayFields.add(event)
+                }
+              }
+
+              return
+            }
+
             const changes = readApplied(events)
             const fields = changes.every(isLocalComputedSceneTreeChange)
               ? changes
@@ -2514,7 +2531,7 @@ export const registerDefaultDataChannelObservers = (
             return
           }
 
-          if (!live) {
+          if (!replayFields) {
             apply(localSceneChangesFromEvents(events))
 
             return
@@ -2524,7 +2541,7 @@ export const registerDefaultDataChannelObservers = (
           const remaining = events.filter((event) => {
             const computed = toLocalComputedProjectionEvent(event)
 
-            if (!computed) {
+            if (!computed || replayFields.delete(event)) {
               return true
             }
 

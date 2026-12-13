@@ -38,7 +38,11 @@ export const boxEdges = Array.from({ length: 8 }, (_, i) =>
 export function createSelectionFeedback(
   core: Core,
   model: MemberGeometry,
-  read: () => { ids: ReadonlySet<string>; hover: string | null },
+  read: () => {
+    ids: ReadonlySet<string>
+    memberCount?: number
+    hover: string | null
+  },
   invalidate: () => void = () => undefined
 ) {
   let dirty = true
@@ -64,13 +68,16 @@ export function createSelectionFeedback(
   const project = (bounds: SpatialBounds) =>
     boundsCorners(bounds).map((point) => core.projectSpatialPoint(point))
 
-  const resolveSelectedBounds = (ids: ReadonlySet<string>) => {
+  const resolveSelectedBounds = ({
+    ids,
+    memberCount = ids.size
+  }: ReturnType<typeof read>) => {
     if (boundsDirty) {
       if (
         coverage &&
         ids === coverage.ids &&
         ids.size > 0 &&
-        coverage.counts.every((count) => count === 0 || count === ids.size)
+        coverage.counts.every((count) => count === 0 || count === memberCount)
       ) {
         selectedBounds = { min: coverage.min, max: coverage.max }
       } else {
@@ -93,7 +100,8 @@ export function createSelectionFeedback(
 
       dirty = false
       canvas.clear()
-      const { ids, hover } = read()
+      const selection = read()
+      const { ids, hover } = selection
       let edges = 0
 
       if (hoverBoundsDirty || hoveredId !== hover) {
@@ -102,7 +110,7 @@ export function createSelectionFeedback(
         hoverBoundsDirty = false
       }
 
-      resolveSelectedBounds(ids)
+      resolveSelectedBounds(selection)
 
       const draw = (
         bounds: SpatialBounds | null | undefined,
@@ -190,7 +198,27 @@ export function createSelectionFeedback(
 
       const selected = coverage?.ids ?? (boundsDirty ? null : read().ids)
 
-      if (selected?.has(id)) {
+      // Changes identify leaves, while selection and feedback identify roots.
+      let current: string | undefined = id
+      let covered = false
+
+      while (current) {
+        if (hoveredId === current) {
+          dirty = hoverBoundsDirty = true
+        }
+
+        if (selected?.has(current)) {
+          covered = true
+        }
+
+        if ((covered || !selected?.size) && (hoverBoundsDirty || !hoveredId)) {
+          break
+        }
+
+        current = model.hierarchy.rows.get(current)?.parentId
+      }
+
+      if (covered && selected) {
         dirty = boundsDirty = true
         if (
           linear &&
@@ -240,39 +268,13 @@ export function createSelectionFeedback(
         } else {
           coverage = undefined
         }
-
-        if (!hoveredId || hoverBoundsDirty) {
-          return
-        }
-      }
-
-      let current: string | undefined = id
-
-      while (current) {
-        if (id !== current && selected?.has(current)) {
-          coverage = undefined
-          dirty = boundsDirty = true
-        }
-
-        if (hoveredId === current) {
-          dirty = hoverBoundsDirty = true
-        }
-
-        if (
-          (boundsDirty || !selected?.size) &&
-          (hoverBoundsDirty || !hoveredId)
-        ) {
-          return
-        }
-
-        current = model.hierarchy.rows.get(current)?.parentId
       }
     },
 
     snapshot: () => ({ ...snapshot }),
 
     moveAnchor(point: Point): [number, number, number] | null {
-      resolveSelectedBounds(read().ids)
+      resolveSelectedBounds(read())
       if (!selectedBounds) {
         return null
       }

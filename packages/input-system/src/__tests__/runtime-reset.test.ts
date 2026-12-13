@@ -21,6 +21,28 @@ const host = () => ({
   removeEventListener: vi.fn()
 })
 
+const expectPointerCleanup = (target: ReturnType<typeof host>) => {
+  const added = target.addEventListener.mock.calls
+  const removed = target.removeEventListener.mock.calls
+
+  expect(added.map(([name]) => name).sort()).toEqual([
+    'dblclick',
+    'lostpointercapture',
+    'mousedown',
+    'mousemove',
+    'mouseup',
+    'pointercancel',
+    'wheel'
+  ])
+  expect(removed).toHaveLength(added.length)
+  for (const [name, listener, options] of added) {
+    const removal = removed.find(([key]) => key === name)
+
+    expect(removal?.[1]).toBe(listener)
+    expect(removal?.[2]).toEqual(options)
+  }
+}
+
 describe('Input full runtime reset', () => {
   afterEach(() => vi.useRealTimers())
 
@@ -83,12 +105,12 @@ describe('Input full runtime reset', () => {
     expect(vi.getTimerCount()).toBe(1)
     input.resetRuntime()
     expect(browser.removeEventListener).toHaveBeenCalledTimes(7)
-    expect(target.removeEventListener).toHaveBeenCalledTimes(5)
+    expectPointerCleanup(target)
     expect(input.registry.getEventNames()).toEqual([])
     expect(vi.getTimerCount()).toBe(0)
     input.resetRuntime()
     expect(browser.removeEventListener).toHaveBeenCalledTimes(7)
-    expect(target.removeEventListener).toHaveBeenCalledTimes(5)
+    expectPointerCleanup(target)
   })
 
   it('ignores retained old browser callbacks after new mappings and listeners exist', () => {
@@ -133,7 +155,7 @@ describe('Input full runtime reset', () => {
       throw new Error('detach failed')
     })
     expect(() => input.resetRuntime()).toThrow('detach failed')
-    expect(target.removeEventListener).toHaveBeenCalledTimes(5)
+    expectPointerCleanup(target)
     expect(browser.removeEventListener).toHaveBeenCalledTimes(7)
     expect(input.registry.getEventNames()).toEqual([])
   })

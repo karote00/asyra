@@ -4,6 +4,10 @@ import { UIContext } from '@asyra/ui-context'
 import { EntityTypes, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import {
   EventTypes,
+  endTransaction,
+  publishLocalProjectionEvents,
+  runInTransactionReplayMode,
+  startTransaction,
   publishAppliedEventBatch,
   type AllEvent
 } from '@asyra/reactive-events'
@@ -432,6 +436,48 @@ it('retains one planar group input across translation and invalidates descendant
     expect(new Set(rows).size).toBe(1)
     expect(resolve).not.toHaveBeenCalled()
     expect(width).toHaveBeenCalledTimes(1)
+
+    // Replay can project each child property in its own applied batch.
+    // The selected group must consume the committed union once.
+    for (const mode of ['undo', 'redo'] as const) {
+      width.mockClear()
+      const initialX = childX
+      const targetX = mode === 'undo' ? 3 : 7
+
+      startTransaction()
+      try {
+        for (const next of [4, 5, targetX]) {
+          const before = childX
+
+          childX = next
+          runInTransactionReplayMode(mode, () =>
+            publishLocalProjectionEvents([
+              {
+                type: EventTypes.UPDATE_COMPUTED_DATA,
+                payload: {
+                  id: 'child',
+                  owner: 'computed',
+                  key: 'x',
+                  before,
+                  after: next
+                }
+              } as AllEvent
+            ])
+          )
+        }
+
+        expect(uiContext.get('x')).toBe(group.x + initialX)
+        expect(width).not.toHaveBeenCalled()
+      } finally {
+        endTransaction()
+      }
+
+      expect(uiContext.get('x')).toBe(group.x + targetX)
+      expect(uiContext.get('width')).toBe(30 - targetX)
+      expect(width).toHaveBeenCalledTimes(1)
+    }
+
+    expect(resolve).not.toHaveBeenCalled()
   } finally {
     stop()
   }

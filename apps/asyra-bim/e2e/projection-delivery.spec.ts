@@ -31,6 +31,19 @@ for (const count of [1, 211, 4512]) {
     )
     const session = await page.context().newCDPSession(page)
 
+    const depth = await page.evaluate(() =>
+      window.modelStudio.core.getUndoHistoryDepth()
+    )
+
+    const positions = () =>
+      page.evaluate(
+        (ids) =>
+          ids.map(
+            (id) => window.modelStudio.model.rows.get(id)?.member.position
+          ),
+        point.ids
+      )
+
     const initial = await page.evaluate(async (point) => {
       const r = window.modelStudio
       const hit = r.core.pickSpatialAtClientPoint(point)
@@ -185,20 +198,21 @@ for (const count of [1, 211, 4512]) {
         rendered: point.ids.length,
         builds: 0
       })
-    } finally {
+      const held = await positions()
+
       await page.evaluate(() => window.modelStudio.actions.finishGesture(false))
+      expect(await positions()).toEqual(held)
+      expect(
+        await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+      ).toBe(depth + 1)
+      await page.evaluate(() => window.modelStudio.actions.undo())
+      expect(await positions()).toEqual(initial)
+      expect(
+        await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+      ).toBe(depth)
+    } finally {
       await move.dispose()
       await session.detach()
     }
-
-    expect(
-      await page.evaluate(
-        (ids) =>
-          ids.map(
-            (id) => window.modelStudio.model.rows.get(id)?.member.position
-          ),
-        point.ids
-      )
-    ).toEqual(initial)
   })
 }

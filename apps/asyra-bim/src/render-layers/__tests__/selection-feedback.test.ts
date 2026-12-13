@@ -202,3 +202,46 @@ it('uses complete applied positions for bounds and invalidates partial, repeated
   expect(readBounds).toHaveBeenCalledTimes(4)
   feedback.dispose()
 })
+
+it('uses complete leaf coverage for a selection containing a group and a member', () => {
+  const ids = new Set(['parent', 'c'])
+  const readBounds = vi.fn(() => ({ min: [0, 0, 0], max: [1, 1, 1] }))
+  const hierarchy = {
+    rows: new Map([
+      ['a', { parentId: 'nested' }],
+      ['nested', { parentId: 'parent' }],
+      ['b', { parentId: 'parent' }]
+    ])
+  }
+  const projectSpatialPoint = vi.fn(([x, y]: number[]) => ({
+    point: { x, y },
+    depth: 0
+  }))
+  const feedback = createSelectionFeedback(
+    { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
+    { hierarchy, readBounds } as unknown as MemberGeometry,
+    () => ({ ids, memberCount: 3, hover: null })
+  )
+
+  const flush = () => feedback.registration.update?.()
+
+  const linear = { min: [0, 0, 0], max: [1, 1, 1] } as const
+
+  flush()
+  readBounds.mockClear()
+  projectSpatialPoint.mockClear()
+  feedback.markBounds('c', linear, 0, 3)
+  feedback.markBounds('a', linear, 0, 7)
+  feedback.markBounds('b', linear, 0, -4)
+  flush()
+  expect(readBounds).not.toHaveBeenCalled()
+  expect(projectSpatialPoint.mock.calls.map(([p]) => p)).toEqual(
+    boundsCorners({ min: [-4, 0, 0], max: [8, 1, 1] })
+  )
+  expect(feedback.snapshot().selected).toBe(2)
+  feedback.markBounds('a', linear, 0, 1)
+  feedback.markBounds('b', linear, 0, 3)
+  flush()
+  expect(readBounds).toHaveBeenCalledExactlyOnceWith(ids)
+  feedback.dispose()
+})

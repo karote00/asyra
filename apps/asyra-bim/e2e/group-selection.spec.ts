@@ -107,10 +107,15 @@ test('one group has a live center and only selected roots own the inspector and 
     .poll(async () => Number(await x.inputValue()))
     .toBeCloseTo((await center())[0], 4)
   await expect.poll(selected).toEqual([group])
+  const held = await positions()
+
+  expect(held).not.toEqual(original)
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  await expect.poll(positions).toEqual(original)
+  await expect.poll(positions).toEqual(held)
   await expect.poll(selected).toEqual([])
+  await page.evaluate(() => window.modelStudio.actions.undo())
+  await expect.poll(positions).toEqual(original)
   await row(group).click({ position: { x: 110, y: 16 } })
   await expect
     .poll(async () => Number(await x.inputValue()))

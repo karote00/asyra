@@ -94,7 +94,11 @@ rebuilds a selected-record array during movement. A 2D editor can opt into
 applied computed fields with `applyPreset(core, { liveComputedUI: true })`.
 This requires the UI Context default. A selected group retains a single
 computed input and local content union. Child geometry invalidates the affected
-ancestors. Translating the root reuses that union. Structural changes keep
+ancestors. Translating the root reuses that union. During Undo and Redo,
+project the original computed field events at the committed batch boundary.
+Recomputing a selected group's bounds after every restored child turns one
+history operation into repeated scans of the same subtree. Keep Render on
+applied changes and interactive previews live. Structural changes keep
 their commit boundary. Other 2D installations keep deferred delivery.
 
 A 2D installation with the Input default can set `pointerMoveDuringDrag: false`

@@ -127,6 +127,8 @@ export async function startModel(
       ids:
         core.getSelection(ViewKeys.selection)?.getSelectedIds() ??
         emptySelection,
+      memberCount: core.getUIProperty<string[]>(ViewKeys.movementTargets)
+        ?.length,
       hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
     }),
     invalidate

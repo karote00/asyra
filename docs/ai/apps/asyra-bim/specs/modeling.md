@@ -388,7 +388,11 @@ consume the complete set and each create one Undo operation. Focus frames the se
 
 Multi-selection feedback uses one aggregate world-bounds box. Selection or member
 changes invalidate its retained union; camera, hover and viewport resize only
-reproject it. Tree rows mount within a bounded visible window plus overscan; the
+reproject it. For mixed group and leaf selections, match coordinate changes to
+selected ancestors and check coverage against the movement target count.
+Partial updates still need the affected union. The Inspector compares
+directly selected computed coordinates before resolving group pivots.
+Tree rows mount within a bounded visible window plus overscan; the
 filtered identity order, including unmounted rows, owns range and keyboard
 selection. Spatial projection queries read the rendered scene. Browser fixtures
 must settle the scheduled frame after programmatic camera changes before using
@@ -454,8 +458,10 @@ modifiers take precedence over selection and creation and leave both unchanged.
 Select is the initial tool;
 left drag selects an area and Shift/Ctrl/Meta extends it. Camera gestures do not
 start marquee selection or change the active tool. Explicit Pan/Orbit tools
-retain their left-drag behavior. Verification of this adjustment is deferred
-until the UI adjustment round is complete, at the user's request.
+retain their left-drag behavior. A stationary left click with either tool
+selects a member. Meta, Ctrl and Shift clicks toggle membership. Moving past
+the drag threshold keeps the gesture in navigation even on return to the
+press point. Middle, right, Alt and Space navigation never synthesizes a click.
 
 Pointer orbit negates both screen deltas before calling the public yaw/polar
 API. A downward drag reduces polar angle (raises the camera); upward drag
