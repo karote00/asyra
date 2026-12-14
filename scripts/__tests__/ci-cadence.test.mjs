@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import yaml from 'js-yaml'
+import { checkHardwareRouting } from './ci-hardware.cases.mjs'
 import { functionalFilters, verifyFunctionalReport } from '../ci-cadence.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
 import {
@@ -245,9 +246,7 @@ test('hardware performance proofs run only on a configured trusted main runner',
   assert.match(gate.if, /vars.BIM_GPU_CI == 'true'/)
   assert.ok(gate['runs-on'].includes('self-hosted'))
   assert.equal(gate.env.MODEL_HARDWARE_RENDER, '1')
-  assert.ok(
-    gate.steps.some((s) => s.run?.includes('multi-drag-performance.spec.ts'))
-  )
+  checkHardwareRouting({ gate, workflow, classify, workspace, bim })
   assert.ok(workflow('main').jobs.validate.needs.includes('bim-performance'))
 })
 
@@ -384,4 +383,26 @@ test('independent landmark jobs run exactly once per selected model and never in
       step.env?.LANDMARK_RESULT?.includes('needs.bim-landmarks.result')
     )
   )
+})
+
+test('manual BIM video changes select the automated creation proof once and retain other browser work', () => {
+  const manual = bim + '/e2e/creation-recording.spec.ts'
+  const proof = bim + '/e2e/default-creation.spec.ts'
+  const other = bim + '/e2e/selection.spec.ts'
+
+  assert.match(readFileSync(manual, 'utf8'), /MODEL_RECORD_CREATION/)
+  assert.deepEqual(workspace(classify([manual]), bim).e2eSelection.inputs, [
+    proof
+  ])
+  for (const files of [
+    [manual, proof, other],
+    [manual, bim + '/playwright.config.ts', other]
+  ]) {
+    const selection = workspace(classify(files), bim).e2eSelection
+
+    assert.equal(selection.mode, 'related')
+    assert.equal(selection.inputs.filter((file) => file === proof).length, 1)
+    assert.ok(selection.inputs.includes(other))
+    assert.ok(!selection.inputs.includes(manual))
+  }
 })

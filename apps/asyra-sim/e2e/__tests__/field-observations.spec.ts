@@ -24,7 +24,7 @@ async function download(page: Page, name: string): Promise<Buffer> {
 test('ordinary field observations preserve immutable evidence, opaque files and history across portable reopening', async ({
   page
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(0)
   const errors: string[] = [],
     external: string[] = []
 

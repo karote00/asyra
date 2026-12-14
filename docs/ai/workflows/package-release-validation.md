@@ -27,10 +27,9 @@ including the complete workspace build/test selections in full mode.
 | Shared contracts       | `scripts/run-ci-checks.mjs`: full `yarn lint`, naming and repository tests                      |
 | Workspaces             | `scripts/run-workspace-checks.mjs`: each manifest's build, type/lint and test contracts         |
 | FieldScope profiles    | The policy's supervised profile command and complete selected file inventory                    |
-| Inspector contracts    | All maintained control-plane contract tests, excluding the separately owned Board browser suite |
-| Browser suites         | The policy's four E2E command contracts and their result evidence                               |
+| Browser suites         | The policy's three E2E command contracts and their result evidence                               |
 
-CI retains its platform setup, distributed jobs, Inspector integration proofs,
+CI retains its platform setup, distributed jobs and
 production artifact verification. These adapters do
 not replace the development inventory or make release/template synchronization
 part of local development validation. Existing supervision, concurrency limits,
@@ -63,8 +62,6 @@ require the development aggregate, selected workspace/contracts/browser tests
 and production artifact checks. The create-app archive dry run checks package
 contents without generating templates, querying a registry or publishing.
 Package release readiness runs only in the explicit package release workflow.
-Flow Inspector runs its current contract tests; it does not repeat historical
-baseline acceptance or candidate proof as an additional CI gate.
 The three hosted Apps use [Cloudflare App delivery](app-cloudflare.md).
 The website has its own manual Cloudflare workflow. A push, PR or merge does
 not request a deployment. Package registry publication remains separate.
@@ -115,16 +112,24 @@ manual run and require passing evidence for the candidate revision before
 releasing affected deliverables. The release selection neither publishes
 anything nor replaces the publisher's artifact checks.
 
-Daily runs check current Flow Inspector evidence for selected workspaces and
-their downstream flows. Weekly, full and release runs check all tracked Flow
-Inspector projects, including when the diff is empty. The final `validate`
-check requires a successful [current evidence check](../tools/flow-inspector/CORE_PROOF.md#final-workflow-aggregation).
+Flow Inspector is outside the validation path for every project and cadence.
+CI verifies the selected tests, builds and artifacts directly. The required
+`validate` job uses `scripts/ci/workflow-results.cjs` to check the plan,
+workspace receipts and Playwright reports. A previous successful PR run
+can explain a difference on main but cannot replace a current result.
+A changed selection for the same integrated tree, base and cadence fails.
+Inspector status, tool tests and stored Flow documents have no vote.
 
 Hardware presentation is a separate measurement. To enable it on trusted main
 runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
 WebGPU, runner Chrome and the supported toolchain, then set the repository
 variable `BIM_GPU_CI` to `true`. Daily, weekly and release runs then require the
-existing hardware drag contract. A disabled runner is reported as skipped.
+hardware drag contract and native GPU frame measurements. Each instrumented
+spec has its own serial job and artifact. The scope records changed hardware
+contracts and the scheduled inventory separately. Ordinary changes validate
+rendering work counts and editing on both complete models. Manual BIM creation
+recording changes select the automated default-creation browser cases. A
+disabled hardware runner is reported as skipped.
 Software browser results cannot certify the 60 FPS target. No PR runs on that runner.
 
 ### Input ownership
@@ -263,7 +268,7 @@ Keep change selection and execution in their current owners:
   results.
 - Each app's `test:e2e:ci` runner and group manifest own that app's browser
   suite boundaries. The reusable Design workflow owns its functional,
-  collaboration, board, and render-contract jobs.
+  collaboration and render-contract jobs.
 
 Do not copy workspace or E2E file inventories into the workflow. When an app
 uses CI groups, group cases by a coherent product or runtime responsibility,
@@ -488,7 +493,7 @@ The complete authority is
 `docs/ai/framework/rules/release-version-topology.md`.
 
 CI calls the Design workflow with the selected suites and functional files.
-Collaboration, rendering, Board and ordinary interactions have separate jobs.
+Collaboration, rendering and ordinary interactions have separate jobs.
 A direct Design dispatch retains the complete selected suites. Daily and Weekly
 own the schedules, so there is no duplicate Design timer.
 

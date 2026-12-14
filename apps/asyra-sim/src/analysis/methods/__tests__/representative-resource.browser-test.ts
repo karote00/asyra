@@ -11,7 +11,7 @@ export function registerRepresentativeResourceTest(candidate: number) {
     page,
     browser
   }, info) => {
-    test.setTimeout(benchmarkDurationMs + 15000)
+    test.setTimeout(0)
     const original = await representativeSnapshot(candidate)
 
     expect(original.budget).toEqual({

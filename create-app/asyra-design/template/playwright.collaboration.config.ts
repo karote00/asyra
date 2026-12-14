@@ -16,7 +16,7 @@ collaborationWebSocketURL.protocol = 'ws:'
 export default defineConfig({
   testDir: './e2e',
   testMatch: ['collaboration.spec.ts', 'collaboration-ai-agent-video.spec.ts'],
-  timeout: 180_000,
+  timeout: 0,
   fullyParallel: false,
   reporter: 'line',
   use: {

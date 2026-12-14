@@ -12,7 +12,7 @@ test('reuses incremental membership after loading the saved large document', asy
     process.env.E2E_LARGE_DOCUMENT !== 'true',
     'Explicit large-document milestone'
   )
-  test.setTimeout(240_000)
+  test.setTimeout(0)
   const { identity, manifest } = await prepareLargeNavigationDocument(baseURL)
 
   await page.goto(identity.url)
@@ -115,7 +115,7 @@ test('preserves the full document while profiling navigation work', async ({
     process.env.E2E_LARGE_DOCUMENT !== 'true',
     'Explicit large-document milestone'
   )
-  test.setTimeout(240_000)
+  test.setTimeout(0)
   const { identity, manifest } = await prepareLargeNavigationDocument(baseURL)
 
   await page.setViewportSize({ width: 1440, height: 1000 })

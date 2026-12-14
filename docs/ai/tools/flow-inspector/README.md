@@ -3,13 +3,13 @@
 This folder owns documentation for the project-owned Flow Inspector tool
 family.
 
-## Current Product Direction
+## Repository status
 
-Flow Inspector reads public JSON flow documents as the project's contract and
-current state. A card is a bounded task; required tasks, dependencies and explicit
-integration criteria determine feature completion. Tests are optional. Manual,
-automated and mixed criteria share one evaluator. Current notes, explicit local
-actions and compact Agent context use the same revision-checked state.
+Flow Inspector is retained for optional use. No project is managed through it.
+The tool has no role in CI selection, validation, release or merge decisions.
+Earlier adoption, board and evidence procedures describe standalone behavior
+and history. The current repository policy is in
+[Task Context](../../workflows/task-context.md#plan-review-before-implementation).
 
 Start with the [flow authoring guide](../../../../tools/flow-inspector/flow-files/README.md)
 and [Flow Document Contract](FLOW_DOCUMENT.md). The dashboard

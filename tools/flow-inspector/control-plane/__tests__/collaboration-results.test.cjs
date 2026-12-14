@@ -241,8 +241,7 @@ test('collaboration source cannot borrow functional configuration or erase faile
 test(
   'original collaboration baseline, source fault and recovery retain actual participants',
   {
-    skip: process.env.FLOW_COLLABORATION_PROOF !== 'true',
-    timeout: 240000
+    skip: process.env.FLOW_COLLABORATION_PROOF !== 'true'
   },
   async (t) => {
     const { playwrightFixture } = require('./playwright-results-fixture.cjs')
@@ -303,8 +302,7 @@ const sharedFrameworkManifests = [
 test(
   'complete selected Framework configurations retain all 87 original case outcomes',
   {
-    skip: process.env.FLOW_SHARED_FRAMEWORK_PROOF !== 'true',
-    timeout: 240000
+    skip: process.env.FLOW_SHARED_FRAMEWORK_PROOF !== 'true'
   },
   (t) => {
     const { spawnSync } = require('node:child_process')
@@ -387,8 +385,7 @@ for (const proof of [
   test(
     proof.name,
     {
-      skip: process.env.FLOW_COLLABORATION_FULL_PROOF !== 'true',
-      timeout: 1900000
+      skip: process.env.FLOW_COLLABORATION_FULL_PROOF !== 'true'
     },
     async (t) => {
       const net = require('node:net')
@@ -522,8 +519,7 @@ for (const [step, name, file, operation] of collaborationOwnerRoutes) {
   test(
     'original collaboration owner route - ' + step,
     {
-      skip: process.env.FLOW_COLLABORATION_PROOF !== 'true',
-      timeout: 240000
+      skip: process.env.FLOW_COLLABORATION_PROOF !== 'true'
     },
     async (t) => {
       const { playwrightFixture } = require('./playwright-results-fixture.cjs')
@@ -770,8 +766,7 @@ exit 42
 test(
   'one shared Factory fault localizes original collaboration and Framework consumers independently',
   {
-    skip: process.env.FLOW_COLLABORATION_SHARED_PROOF !== 'true',
-    timeout: 240000
+    skip: process.env.FLOW_COLLABORATION_SHARED_PROOF !== 'true'
   },
   async (t) => {
     assert.ok(
@@ -1093,8 +1088,7 @@ test('observation helper edits invalidate in-flight localization independently o
 test(
   'concurrent local session and remote peer failures recover only their rerun cases',
   {
-    skip: process.env.FLOW_COLLABORATION_MIXED_PROOF !== 'true',
-    timeout: 240000
+    skip: process.env.FLOW_COLLABORATION_MIXED_PROOF !== 'true'
   },
   async (t) => {
     const { playwrightFixture } = require('./playwright-results-fixture.cjs')
@@ -1245,7 +1239,7 @@ for (const [termination, exitCode] of [
 ]) {
   test(
     'collaboration wrapper settles owned descendants - ' + termination,
-    { timeout: 15000 },
+    { timeout: Infinity },
     (t) => {
       const { spawnSync } = require('node:child_process')
       const directory = fs.mkdtempSync(

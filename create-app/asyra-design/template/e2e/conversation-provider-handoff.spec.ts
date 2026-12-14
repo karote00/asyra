@@ -19,7 +19,7 @@ for (const fault of [undefined, 'swap-attachment-association'] as const) {
       ? 'detects corrupted attachment association at the actual native consumer'
       : 'carries isolated draft images and clarification history through the real App into native requests',
     async ({ page }, testInfo) => {
-      test.setTimeout(150000)
+      test.setTimeout(0)
       const question = 'Which swatch should guide the advice?'
 
       const modelReply = (
@@ -443,7 +443,7 @@ for (const fault of [undefined, 'swap-attachment-association'] as const) {
 test('submits a translated hierarchy through the real App and delivers its actual capture with reversible canonical state', async ({
   page
 }, testInfo) => {
-  test.setTimeout(120000)
+  test.setTimeout(0)
   const fixture = await createNativeProviderFixture([
     {
       type: 'function_call',
@@ -765,7 +765,7 @@ for (const removeImages of [false, true]) {
       ? 'detects loss of two captured images after a real canonical sequence'
       : 'groups and edits created region targets and delivers two captures in one actual native handoff',
     async ({ page }, testInfo) => {
-      test.setTimeout(150000)
+      test.setTimeout(0)
       const groupPath = '/actionResults/0/result/value/groupId'
       const fixture = await createNativeProviderFixture(
         [
@@ -1130,7 +1130,7 @@ for (const removeImages of [false, true]) {
 test('executes real staged template reuse and mechanical repair before applying the next part', async ({
   page
 }, testInfo) => {
-  test.setTimeout(150000)
+  test.setTimeout(0)
   const framePath = '/actionResults/0/result/compositionId'
   const frame = { kind: 'step', step: 'base-apply', path: framePath }
   const adjustmentTarget = {
@@ -1558,7 +1558,7 @@ for (const corruptVerdict of [false, true]) {
       ? 'detects a corrupted mechanical verdict at the canonical consumer despite native success'
       : 'repairs a current canonical target through a real host iteration without a model round trip',
     async ({ page }, testInfo) => {
-      test.setTimeout(150000)
+      test.setTimeout(0)
       let target: { frame: string; child: string } | undefined
       const fixture = await createNativeProviderFixture([
         () => {

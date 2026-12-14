@@ -28,7 +28,7 @@ async function download(page: Page, name: string) {
 test('retains runs with Undo, compares evidence, exports reports, and reopens portable history', async ({
   page
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(0)
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))

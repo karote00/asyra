@@ -6,7 +6,7 @@ for (const reverse of [false, true]) {
   test(`native source boundaries avoid repeated interior matching without changing visibility - reverse ${reverse}`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     const root =

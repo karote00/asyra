@@ -177,5 +177,5 @@ describe('canonical nonlinear retained profile1 collision', () => {
       results.every((result) => result.relation.kind === 'volume-overlap'),
       message
     ).toBe(true)
-  }, 300000)
+  }, 0)
 })

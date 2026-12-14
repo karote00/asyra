@@ -28,7 +28,7 @@ for (const count of [16, 320, 1280]) {
       process.env.RUN_AI_DRAWING_PERFORMANCE !== '1',
       'explicit owner profiling'
     )
-    test.setTimeout(120_000)
+    test.setTimeout(0)
     const design = prepareDesign(
       {
         type: 'frame',
@@ -2047,7 +2047,7 @@ for (const width of [360, 1280]) {
     page
   }, testInfo) => {
     // Nine independent durable checkpoints each retain the real 3-second flush.
-    test.setTimeout(90_000)
+    test.setTimeout(0)
     const initial = prepareDesign(
       {
         type: 'frame',

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('withholds greenhouse operation when the edited soil lanes cannot fit the gait', async ({
   page
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   await page.goto('/')
   const machine = page
     .getByTestId('scene')

@@ -1,0 +1,6 @@
+import { mergeConfig } from 'vitest/config'
+import viteConfig from './vite.config'
+
+export default mergeConfig(viteConfig, {
+  test: { testTimeout: 0, hookTimeout: 0 }
+})

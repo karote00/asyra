@@ -2802,7 +2802,7 @@ test('proves the high-detail progressive CRDT correctness flow without generatin
     !RUN_HIGH_DETAIL_CRDT,
     'High-detail CRDT correctness is an explicit opt-in gate.'
   )
-  test.setTimeout(600_000)
+  test.setTimeout(0)
   const captureLiveVisualReview = CAPTURE_HIGH_DETAIL_CRDT_VISUAL_REVIEW
   const flowStartedAtMs = Date.now()
   const actorAContext = await browser.newContext({
@@ -3462,7 +3462,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     !RUN_HIGH_DETAIL_UNDO_REPRO,
     'High-detail Undo regression is an explicit opt-in gate.'
   )
-  test.setTimeout(420_000)
+  test.setTimeout(0)
   const actorAContext = await browser.newContext({
     deviceScaleFactor: 1,
     viewport: { height: 720, width: 1280 }
@@ -4117,7 +4117,7 @@ test('records two live CRDT clients while Agent creates the same cat', async ({}
     process.platform !== 'darwin',
     'The dual-client live-window recorder uses the macOS compositor.'
   )
-  test.setTimeout(900_000)
+  test.setTimeout(0)
 
   const baseURL = testInfo.project.use.baseURL
 

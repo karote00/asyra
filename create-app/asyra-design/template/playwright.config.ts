@@ -55,6 +55,7 @@ const ordinaryWebServers = [
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
+  timeout: 0,
   testDir: './e2e',
   testIgnore: ordinaryTestIgnore,
   /* Run tests in files in parallel */

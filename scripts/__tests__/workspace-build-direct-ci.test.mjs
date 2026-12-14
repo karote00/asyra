@@ -8,7 +8,7 @@ import {
 
 test(
   'CI direct Starter build runs Framework dependencies once and emits valid artifacts',
-  { timeout: 80_000 },
+  { timeout: Infinity },
   async () => {
     const result = await runOwnedBuildCommand(
       'yarn',

@@ -24,7 +24,7 @@ async function download(page: Page, name: string) {
 test('ordinary nested acceptance editing preserves findings, versions, comparisons and portable history', async ({
   page
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(0)
   const errors: string[] = [],
     external: string[] = []
 

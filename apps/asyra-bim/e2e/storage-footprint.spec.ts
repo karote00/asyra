@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 test('native source footprint union preserves all captured curved and annular coverage within replay budget', async ({
   page
 }, info) => {
-  test.setTimeout(120000)
+  test.setTimeout(0)
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   const path =

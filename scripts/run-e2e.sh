@@ -11,23 +11,9 @@ E2E_APP_SERVER_PID=''
 E2E_COLLABORATION_SERVER_PID=''
 E2E_DOCUMENT_BACKEND_PID=''
 E2E_DOCUMENT_BACKEND_URL='http://127.0.0.1:4201'
-E2E_FUNCTIONAL_OBSERVATION=0
-E2E_STATUS_OBSERVATION=0
-E2E_STATUS_REPORT=''
-
 # Cleanup function to kill the separately-owned background server processes.
 cleanup() {
   E2E_EXIT_CODE=$?
-  if [ "$E2E_FUNCTIONAL_OBSERVATION" = 1 ]; then
-    if ! node tools/flow-inspector/control-plane/playwright-results.cjs complete "$FLOW_CI_REPORT"; then
-      if [ "$E2E_EXIT_CODE" = 0 ]; then E2E_EXIT_CODE=1; fi
-    fi
-  fi
-  if [ "$E2E_STATUS_OBSERVATION" = 1 ]; then
-    if ! node tools/flow-inspector/control-plane/playwright-results.cjs complete "$E2E_STATUS_REPORT"; then
-      if [ "$E2E_EXIT_CODE" = 0 ]; then E2E_EXIT_CODE=1; fi
-    fi
-  fi
   if [ -n "$E2E_APP_SERVER_PID" ]; then
     echo "Stopping App server (PID: $E2E_APP_SERVER_PID)..."
     kill "$E2E_APP_SERVER_PID" 2>/dev/null || true
@@ -53,17 +39,16 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 if [ "$E2E_SUITE" = "functional" ]; then
-  if [ -z "${FLOW_CI_REPORT:-}" ]; then
-    FLOW_CI_REPORT="$PWD/tmp/flow-ci/functional-$(node -e 'process.stdout.write(require("node:crypto").randomUUID())').json"
+  if [ -z "${E2E_REPORT:-}" ]; then
+    E2E_REPORT="$PWD/tmp/ci-results/functional-$(node -e 'process.stdout.write(require("node:crypto").randomUUID())').json"
   fi
   # Workspace commands run from the App directory; keep one root-owned destination.
-  case "$FLOW_CI_REPORT" in
+  case "$E2E_REPORT" in
     /*) ;;
-    *) FLOW_CI_REPORT="$PWD/$FLOW_CI_REPORT" ;;
+    *) E2E_REPORT="$PWD/$E2E_REPORT" ;;
   esac
-  export E2E_SUITE FLOW_CI_REPORT
-  node tools/flow-inspector/control-plane/playwright-results.cjs begin "$FLOW_CI_REPORT" functional
-  E2E_FUNCTIONAL_OBSERVATION=1
+  export E2E_SUITE E2E_REPORT
+  mkdir -p "$(dirname "$E2E_REPORT")"
 fi
 
 read -r E2E_HOST E2E_PORT E2E_APP_URL \
@@ -150,7 +135,7 @@ fi
 
 if [ "$E2E_SUITE" = "functional" ] || [ "${CI:-}" = "true" ]; then
   echo "Running functional Playwright tests..."
-  if [ -n "${FLOW_CI_REPORT:-}" ]; then
+  if [ -n "${E2E_REPORT:-}" ]; then
     filter="$(node --input-type=module -e "
       import { functionalFilters } from './scripts/ci-cadence.mjs'
       process.stdout.write(functionalFilters(process.env.E2E_FUNCTIONAL_FILES).join('\\n'))
@@ -159,12 +144,12 @@ if [ "$E2E_SUITE" = "functional" ] || [ "${CI:-}" = "true" ]; then
     while IFS= read -r file; do
       if [ -n "$file" ]; then set -- "$@" "$file"; fi
     done <<< "$filter"
-    E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$FLOW_CI_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
+    E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
     node --input-type=module -e "
       import { readFileSync } from 'node:fs'
       import { verifyFunctionalReport } from './scripts/ci-cadence.mjs'
       verifyFunctionalReport(process.env.E2E_FUNCTIONAL_FILES, JSON.parse(readFileSync(process.argv[1],'utf8')))
-    " "$FLOW_CI_REPORT"
+    " "$E2E_REPORT"
   else
     E2E_SKIP_PERFORMANCE=true yarn test:e2e:asyra-design
   fi
@@ -173,17 +158,9 @@ else
   yarn test:e2e:asyra-design
 fi
 
-# Retain functional attachments before the next Playwright invocation clears its output.
-if [ "$E2E_FUNCTIONAL_OBSERVATION" = 1 ]; then
-  E2E_FUNCTIONAL_OBSERVATION=0
-  node tools/flow-inspector/control-plane/playwright-results.cjs complete "$FLOW_CI_REPORT"
-  E2E_STATUS_REPORT="${FLOW_CI_REPORT%.json}-status.json"
-  node tools/flow-inspector/control-plane/playwright-results.cjs begin "$E2E_STATUS_REPORT" status
-  E2E_STATUS_OBSERVATION=1
-fi
-
 echo "Final step: Running isolated unavailable-service status toast test..."
-if [ "$E2E_STATUS_OBSERVATION" = 1 ]; then
+if [ "$E2E_SUITE" = "functional" ]; then
+  E2E_STATUS_REPORT="${E2E_REPORT%.json}-status.json"
   PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_STATUS_REPORT" yarn workspace @asyra/asyra-design test:e2e:status-toast --reporter=line,json
 else
   yarn workspace @asyra/asyra-design test:e2e:status-toast

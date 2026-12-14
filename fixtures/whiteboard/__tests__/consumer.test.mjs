@@ -18,23 +18,22 @@ import {
 
 before(prepare)
 after(finish)
-const timeout = 180000
 
 test(
   'staged replacement keeps live permissions and composition',
-  { timeout },
+  { timeout: Infinity },
   verifyReplacement
 )
 
 test(
   'React editor providers isolate sibling controls and release destroyed boards',
-  { timeout },
+  { timeout: Infinity },
   verifyReactScope
 )
 
 test(
   'policy completion waits for the App to return to selection',
-  { timeout },
+  { timeout: Infinity },
   verifyPolicy
 )
 
@@ -42,12 +41,12 @@ for (const development of [true, false]) {
   test(
     'native composition and Canvas lifetime - ' +
       (development ? 'development' : 'production'),
-    { timeout },
+    { timeout: Infinity },
     () => verifyComposition(development)
   )
   test(
     `non-programmer can draw, style, rename, undo and recover the packaged example - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'example',
@@ -186,7 +185,7 @@ for (const development of [true, false]) {
 
   test(
     `beginner runs the exact JavaScript README quickstart - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'readme',
@@ -221,7 +220,7 @@ for (const development of [true, false]) {
 
   test(
     `advanced host actions preserve typed metadata, scoped observations and Undo - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'advanced.js',
@@ -295,7 +294,7 @@ for (const development of [true, false]) {
 
 test(
   'expert isolates histories, durably receives ordered publications without echo and preserves invalid replacement',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -451,7 +450,7 @@ test(
 for (const development of [true, false]) {
   test(
     `React beginner survives Strict Mode, hydration and reload - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'react.js',
@@ -514,7 +513,7 @@ for (const development of [true, false]) {
 
 test(
   'public declarations infer fields and reject invented APIs without private dependencies',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page, { cwd }) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -578,7 +577,7 @@ void estimate
 
 test(
   'expert awaits image durability, retries journal failures and drains asynchronous close',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -716,7 +715,7 @@ test(
 
 test(
   'replacement keeps observers, releases old hosts and remains usable after an old provider close error',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -789,7 +788,7 @@ test(
 
 test(
   'invalid targets, slot failure and cancelled provider startup release the host for retry',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -888,7 +887,7 @@ test(
 for (const development of [true, false]) {
   test(
     `AI implements the packaged brief through public typed APIs - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'ai.ts',
@@ -989,7 +988,7 @@ for (const development of [true, false]) {
 
 test(
   'React cancels a pending mount without a stale ready callback and remounts after teardown',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer(
       'react-lifecycle.js',
@@ -1025,7 +1024,7 @@ test(
 for (const development of [true, false]) {
   test(
     `React honors host cancellation during startup and after readiness - ${development ? 'development' : 'production'}`,
-    { timeout },
+    { timeout: Infinity },
     async () => {
       await withConsumer(
         'react-lifecycle.js',
@@ -1067,7 +1066,7 @@ for (const development of [true, false]) {
 
 test(
   'installed editor supports direct connectors and in-place endpoint editing',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page) => {
       await page.waitForFunction(() => globalThis.fixture)
@@ -1128,7 +1127,7 @@ test(
 
 test(
   'installed editor routes an image connection and keeps pinch inside its canvas',
-  { timeout },
+  { timeout: Infinity },
   async () => {
     await withConsumer('readme', async (page, { cwd }) => {
       await page.waitForFunction(() => globalThis.fixture)

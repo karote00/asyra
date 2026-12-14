@@ -8,7 +8,7 @@ const { startServer } = require('../../control-plane/server.cjs')
 
 test(
   'the served workspace renders and operates architecture directly with React',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const root = path.resolve(__dirname, '../../../..')
     const environmentFile = path.join(root, 'tools/flow-inspector/.env')

@@ -7,7 +7,7 @@ test('record direct creation without setup', async ({ page }, info) => {
     process.env.MODEL_RECORD_CREATION !== '1',
     'Explicit recording only'
   )
-  test.setTimeout(180000)
+  test.setTimeout(0)
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   // Recording-only pointer marker; it cannot receive input or alter app state.

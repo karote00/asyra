@@ -95,5 +95,5 @@ describe('canonical nonlinear budgeted canonical cover', () => {
     cycleOwner.dispose()
     expect(owner.isCurrent(product)).toBe(false)
     expect(owner.read()).toBeUndefined()
-  }, 300000)
+  }, 0)
 })

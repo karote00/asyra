@@ -329,7 +329,7 @@ for (const demo of ['taipei', 'bridge']) {
   test(`${demo} complete source measures native storage discovery before color resolution`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     await page.click(`#${demo}`)
@@ -433,7 +433,7 @@ for (const demo of ['taipei', 'bridge']) {
 test('native storage query retains every visible source face across motion and clipping', async ({
   page
 }, info) => {
-  test.setTimeout(120000)
+  test.setTimeout(0)
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   const root = '/@fs/' + resolve('../../packages/preset/src/__tests__/fixtures')

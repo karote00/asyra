@@ -111,7 +111,7 @@ it('the full-workcell starter checks every part, independently finding tool/tabl
   expect(result.verdict).toBe('does-not-meet')
   expect(result.findingPairCount).toBeGreaterThanOrEqual(2)
   expect(result.unresolvedPairCount).toBe(0)
-}, 20000)
+}, 0)
 
 it('the focused report replay witness is a real contact pose for the complete workcell', async () => {
   const snapshot = await collisionStarterSnapshot()

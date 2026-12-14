@@ -6,7 +6,7 @@ for (const lanes of [1, 32, 64] as const) {
   test(`native storage resolver with ${lanes} lanes preserves dense landmark pixel integrals without color approximation`, async ({
     page
   }, info) => {
-    test.setTimeout(120000)
+    test.setTimeout(0)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     const path =

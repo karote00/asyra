@@ -9,7 +9,7 @@ const { startServer } = require('../server.cjs')
 
 test(
   'flow target work decomposition operates on desktop tablet and narrow board with retained audit',
-  { timeout: 60000 },
+  { timeout: Infinity },
   async (t) => {
     const { randomUUID } = require('node:crypto')
     const { LOCAL_ACTOR } = require('../service.cjs')

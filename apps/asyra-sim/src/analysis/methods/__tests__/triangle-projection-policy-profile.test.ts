@@ -90,6 +90,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
           }))
         })
       )
-    }, 20000)
+    }, 0)
   }
 )

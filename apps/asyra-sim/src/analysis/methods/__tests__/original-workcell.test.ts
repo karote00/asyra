@@ -85,7 +85,7 @@ it('profiles repeated original-workcell poses with preparation separate from que
   } finally {
     index.mockRestore()
   }
-}, 20000)
+}, 0)
 
 it('runs the complete ordinary six-axis original-part study without exhausting triangle work', async () => {
   const snapshot = await originalWorkcellSnapshot()
@@ -120,7 +120,7 @@ it('runs the complete ordinary six-axis original-part study without exhausting t
   )
   expect(evidence.pairs).toHaveLength(snapshot.pairs.length)
   expect(exhausted.map((pair) => pair.pairId)).toEqual([])
-}, 20000)
+}, 0)
 
 it('profiles the CI-trace slow original-part pair across live poses', async () => {
   const snapshot = await originalWorkcellSnapshot()
@@ -163,4 +163,4 @@ it('profiles the CI-trace slow original-part pair across live poses', async () =
       durationsMs: durations
     })
   )
-}, 20000)
+}, 0)

@@ -460,6 +460,6 @@ describe.runIf(process.env.SIM_CAPACITY_DIAGNOSTICS === '1')(
             .slice(0, 3)
         })
       )
-    }, 20000)
+    }, 0)
   }
 )

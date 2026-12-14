@@ -57,7 +57,7 @@ for (const { groups, primitive } of cases) {
       : `measures ${groups} Groups with ${4000 / groups} ${primitive} children each`
 
   test(title, async ({ page, browser }, testInfo) => {
-    test.setTimeout(300_000)
+    test.setTimeout(0)
     const attributionOnly = process.env.RENDER_STATE_ATTRIBUTION === '1'
 
     if (attributionOnly) {

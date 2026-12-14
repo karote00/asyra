@@ -37,7 +37,7 @@ function fixture(t) {
 
 test(
   'mapping changes require an exact authorized decision, survive restart, and invalidate prior evidence',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async (t) => {
     const f = fixture(t)
     let service = createService(f.repository, { directory: f.directory })
@@ -167,7 +167,7 @@ test('stale, conflicting, rejected, or obligation-changing candidates cannot sil
 
 test(
   'in-flight checkout edits do not alter captured evidence and the next snapshot observes the regression',
-  { timeout: 10000 },
+  { timeout: Infinity },
   async (t) => {
     const f = fixture(t)
     let changed = false

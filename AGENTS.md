@@ -58,8 +58,10 @@ These rules apply to every task without requiring additional document reads:
   closeout records completed plans; publishers validate artifacts and deliveries;
   project release updates use owner `unreleased.md` streams. Follow
   `docs/ai/framework/rules/release-update-guidance.md`.
-- Flow Inspector completion requires all required current contract criteria to
-  pass using current results. Apps, contracts and their tests evolve together.
+- Flow Inspector is optional and dormant across all projects. Project work,
+  review, CI, closeout and delivery require no Inspector files, actions,
+  reports or acceptance. This overrides older Inspector instructions in
+  plans, tool guides, workflows and skills. Preserve existing tool data.
 - Follow the project-wide no-unrequested-compatibility rule: implement the
   current contract and remove superseded behavior; add compatibility handling
   only when the owner is explicitly a compatibility/migration path or the task
@@ -157,18 +159,10 @@ These rules apply to every task without requiring additional document reads:
   handoffs and PRs. Workers verify the selected plan/task before editing;
   missing context is not an implicit standalone task. Follow
   `docs/ai/workflows/task-context.md`.
-- Asyra developer Agent adoption work (Skills, Codex Plugin packaging,
-  installation, updates, and user onboarding) is persistently exempt from
-  Flow Inspector requirements. Apply the scope boundary in
-  `docs/ai/workflows/task-context.md#asyra-developer-agent-scope-exception`;
-  later conversations do not need renewed approval. Framework runtime and
-  App-embedded `@asyra/ai-agent-runtime` work retain their ordinary rules.
-- For other plan-driven development, design the complete flow and review every step,
-  its handoffs, whole-flow feasibility and accepted-behavior preservation before
-  production implementation. Use Flow Inspector's supported admission and
-  evidence paths, preserve the reviewed contract in worker handoffs, and verify
-  both new work and existing behavior on the same source. Follow
-  `docs/ai/workflows/task-context.md`.
+- For plan-driven work, review feasibility, ownership, handoffs, test cases
+  and the preservation of accepted behavior before implementation. Verify
+  new and existing behavior on the same source. Use the plan and the owning
+  tests to establish completion. Follow `docs/ai/workflows/task-context.md`.
 - For every bug fix, first verify whether existing formal tests detect the bug; if not, add or strengthen the formal regression test before implementation.
 - Split oversized files by responsibility. Before fixing a slow or timed-out
   test, assess its necessity, oracle, local/CI environment and failure owner;
@@ -253,11 +247,6 @@ Required context:
 4. **[docs/ai/apps/README.md](docs/ai/apps/README.md)** and the relevant app docs when the task is app-specific.
 5. **[docs/ai/tools/README.md](docs/ai/tools/README.md)** and the relevant tool docs when the task changes project-owned development tooling.
 6. Relevant files under **[docs/ai/framework/rules/](docs/ai/framework/rules/)**, **[docs/ai/skills/](docs/ai/skills/)**, or **[docs/ai/workflows/](docs/ai/workflows/)**.
-
-After the bounded-task applicability check and the developer Agent exception
-above, work that changes or proves an
-active plan or Inspector contract must re-read and follow the INSPECTOR FLOW
-HIGHEST PRINCIPLE before starting and before advancing each work segment.
 
 ## Context Routing
 
@@ -415,19 +404,13 @@ yarn workspace @package/name build  # Package-specific build
 
 ## Critical Rules
 
-The persistent Asyra developer Agent scope exception in
-`docs/ai/workflows/task-context.md#asyra-developer-agent-scope-exception`
-applies before all Inspector rules below, including readiness and step execution.
-
 - **🚨 NAMING BEFORE IMPLEMENTATION**: Choose identifier ownership, neutral names, and persisted/wire compatibility before implementation. Run the formal naming gate before propagating new names and at completed stage boundaries; do not defer naming review until PR creation. Follow `docs/ai/framework/rules/naming-and-persisted-identities.md`.
 - **🚨 BOUNDED TASK SCOPE AND CLOSURE RULE**: Before editing, freeze the objective, authorized mutation scope, fixed discovery methods for audits/reviews, required gates, exclusions, and stop conditions. Project rules may block, require evidence, or stop in-scope work, but they cannot independently authorize out-of-scope implementation. After editing begins, final review is limited to the diff, direct consumers, regressions caused by the diff, and the frozen gates; do not open new repository-wide discovery. Follow `docs/ai/framework/rules/bounded-task-scope-and-closure.md`.
 - **🚨 NO UNREQUESTED COMPATIBILITY RULE**: Apply the current contract and remove superseded behavior. Do not introduce compatibility handling for an old version unless the owning path is explicitly for compatibility/migration or the task specifically requests a workaround. Follow `docs/ai/framework/rules/no-unrequested-compatibility.md`.
 - **🚨 BUGFIX TEST-FIRST RULE**: Before any bug-fix implementation, verify whether existing formal tests detect the reported failure. If they do not, add or strengthen formal tests/oracles first and prove they fail on the current behavior before changing production code (see `docs/ai/framework/rules/bugfix-test-first.md`). Manual screenshots, one-time diagnostics, and visual inspection are not enough.
 - **🚨 MONOREPO IMPORT RULE**: **ALWAYS** use `@asyra/package-name` for cross-package imports, NEVER use relative paths like `../../../other-package` (see `docs/ai/framework/CODING_STANDARDS.md`)
 - **🚨 MAIN BRANCH PROTECTION**: NEVER work on main branch - use feature branches only (see `docs/ai/project/rules/main-branch-protection.md`)
-- **Inspector contract**: For changes to a flow, use its current owners, inputs, outputs, handoffs and criteria. Update the contract with the app. Completion requires all required current results to pass.
-- **Inspector readiness**: Identify the affected behavior, owner and formal tests before implementation. Follow `docs/ai/framework/rules/inspector-contract-readiness.md`.
-- **Inspector execution**: Implement the selected owner, run focused tests, then verify changed handoffs. Follow `docs/ai/framework/rules/inspector-step-execution.md`.
+- **Product verification** - Identify the owner and formal tests before implementation. Run focused checks and verify changed handoffs.
 - **🚨 TASK ITERATION REPLAN RULE**: If the current plan has multiple failed implementation iterations, or exceeds a user-provided time limit when one exists, stop local patching and perform a task iteration inside the frozen task contract: re-audit the relevant contracts, owner boundary, tests, and implementation state, then write and self-review a bounded revised plan before starting the next implementation iteration (see `docs/ai/framework/rules/task-iteration-replan.md`). This applies whether or not an explicit goal or plan tool is being used.
 - **🚨 NO PATCH FIXES RULE**: NEVER hide a product bug with patch geometry, patch state, patch routing, fallback product output, fixture-specific exceptions, or app-specific visual output. Identify and fix the first incorrect canonical owner step instead (see `docs/ai/framework/rules/no-patch-fixes.md`). This applies to framework code, preset defaults, all apps, visual review, export, hit testing, and inspectors.
 - **🚨 VISUAL REVIEW MICROSCOPE RULE**: For visual/rendering closure, follow `docs/ai/framework/rules/visual-review-microscope.md`. Do not claim correctness from low zoom, one overview screenshot, one endpoint, or pixel-existence checks. User-reported exact geometry must become a formal source-space oracle first whenever possible; E2E screenshots are later-step evidence, not stroke semantics authority.

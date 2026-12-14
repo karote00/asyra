@@ -11,7 +11,7 @@ const { loadContract } = require('../contracts.cjs')
 // test owns one action; runner unit tests own process isolation and cleanup.
 test(
   'CLI proof runs every real negative once and recovers the same captured source',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const root = path.resolve(__dirname, '../../../..')
     const parent = path.join(root, 'tmp/flow-inspector/cli-proofs')

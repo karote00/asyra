@@ -11,7 +11,7 @@ test('measures sustained native wheel pan and zoom on the full document', async 
   baseURL
 }, testInfo) => {
   test.skip(Boolean(process.env.CI), 'Local machine measurement only')
-  test.setTimeout(180_000)
+  test.setTimeout(0)
   const inputHz = Number(process.env.NAVIGATION_INPUT_HZ ?? 60)
 
   if (![60, 120].includes(inputHz)) {

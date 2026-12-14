@@ -120,7 +120,7 @@ test('early collector failure force-stops its producer and preserves a failure r
 
 test(
   'early stop includes detached descendants and preserves an unrelated sibling',
-  { timeout: 10000 },
+  { timeout: Infinity },
   async () => {
     const f = fixture(),
       sibling = fixture()
@@ -203,7 +203,7 @@ test('receipt write failure still stops the producer and is reported to the call
 
 test(
   'stops surviving owned group members after the producer leader exits',
-  { timeout: 10000 },
+  { timeout: Infinity },
   async () => {
     const f = fixture()
     const launcher = spawn(

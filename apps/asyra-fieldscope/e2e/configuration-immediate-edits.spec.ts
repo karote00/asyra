@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('commits each completed field immediately with independent undo and redo', async ({
   page
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))

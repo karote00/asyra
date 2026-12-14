@@ -13,8 +13,7 @@ const root = path.resolve(__dirname, '../../../..')
 test(
   'the complete functional command retains all Stage A cases and isolated status evidence',
   {
-    skip: process.env.FLOW_DESIGN_FUNCTIONAL_PROOF !== 'true',
-    timeout: 2700000
+    skip: process.env.FLOW_DESIGN_FUNCTIONAL_PROOF !== 'true'
   },
   async (t) => {
     const fs = require('node:fs')
@@ -400,8 +399,7 @@ for (const [
   test(
     'Stage A original owner fault and recovery - ' + stepId + ' - ' + caseId,
     {
-      skip: process.env.FLOW_DESIGN_OWNER_PROOF !== 'true',
-      timeout: 240000
+      skip: process.env.FLOW_DESIGN_OWNER_PROOF !== 'true'
     },
     async (t) => {
       const fs = require('node:fs')

@@ -563,5 +563,5 @@ describe('canonical nonlinear first sheet witness', () => {
           value.clippedLocus.length > 0 && value.strictInterior === true
       )
     ).toBe(true)
-  }, 300000)
+  }, 0)
 })

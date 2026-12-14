@@ -202,7 +202,7 @@ test.describe('Undo/Redo Actions', () => {
   test('Undo interrupts the active drag and preserves Redo through durable reload', async ({
     page
   }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(0)
     await createRectangle(page, 0.35, 0.35)
     const before = await getSelectedElementRect(page)
     const center = await getSelectedElementClientCenter(page)

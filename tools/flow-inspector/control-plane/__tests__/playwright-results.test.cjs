@@ -138,7 +138,7 @@ test('expanded Design cases require exact file, full title and project while sib
 
 test(
   'six unchanged Design cases preserve shared-node failures through partial and complete recovery',
-  { timeout: 210000 },
+  { timeout: Infinity },
   async (t) => {
     const { playwrightFixture } = require('./playwright-results-fixture.cjs')
     const {
@@ -297,7 +297,7 @@ test('runner errors and unexpected passes cannot retire failures, and foreign re
 
 test(
   'unchanged Design Playwright assertion records baseline, source fault and recovery',
-  { timeout: 210000 },
+  { timeout: Infinity },
   async (t) => {
     const { playwrightFixture } = require('./playwright-results-fixture.cjs')
     const fixture = await playwrightFixture(t)

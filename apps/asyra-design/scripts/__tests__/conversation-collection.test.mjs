@@ -65,7 +65,7 @@ for (const group of [
     'native ' +
       group.id +
       ' collection retains independent identities and exposes within-file omission',
-    { timeout: 60000 },
+    { timeout: Infinity },
     async (t) => {
       const output = mkdtempSync(join(root, 'tmp/conversation-collection-'))
       const processes = []

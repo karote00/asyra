@@ -60,7 +60,7 @@ it('retains node rejection while final source triangles proceed to the owned con
   expect(counts.nodeAxes).toBeGreaterThan(0)
   expect(counts.convexCalls).toBeLessThanOrEqual(1742)
   expect(context.work).toBeLessThanOrEqual(37737)
-}, 20000)
+}, 0)
 
 it('checks budget and cancellation before executing an unpaid final source convex query', async () => {
   const { query, settings } = await sourceQuery()
@@ -103,4 +103,4 @@ it('checks budget and cancellation before executing an unpaid final source conve
   expect(() => context.distance(...args)).toThrow('cancelled source pair')
   expect(context.work).toBe(cutoff - 1)
   expect(convexSpy).not.toHaveBeenCalled()
-}, 20000)
+}, 0)

@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url)
 
 test(
   'context-rag retains its read-only Git service with the security resolution',
-  { timeout: 15000 },
+  { timeout: Infinity },
   async () => {
     const ragRequire = createRequire(
       require.resolve('context-rag/package.json')

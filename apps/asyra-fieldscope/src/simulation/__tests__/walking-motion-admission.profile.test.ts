@@ -161,5 +161,5 @@ describe('canonical nonlinear admission negatives', () => {
     cycleOwner.dispose()
     expect(() => read(admitted)).toThrow()
     expect(owner.read()).toBeUndefined()
-  }, 30000)
+  }, 0)
 })

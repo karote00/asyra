@@ -1,0 +1,367 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const fs = require('node:fs')
+const path = require('node:path')
+const { execFileSync } = require('node:child_process')
+const { addComparison, comparisonSummary } = require('./validation-parity.cjs')
+const { previousRecord } = require('./validation-history.cjs')
+const {
+  identityKeys,
+  isSameRunEvidence,
+  e2eSuiteNames,
+  classify,
+  collect,
+  inventory
+} = require('./browser-results.cjs')
+const { aggregateScope } = require('./scope-results.cjs')
+
+function aggregate(
+  envelopes,
+  identity,
+  jobs,
+  scopeEvidence,
+  artifactRegistry = []
+) {
+  const blockers = []
+  const validIdentity =
+    identityKeys.every(
+      (k) => typeof identity[k] === 'string' && identity[k].length > 0
+    ) &&
+    ['base', 'head', 'integration'].every((k) =>
+      /^[a-f0-9]{40}$/.test(identity[k])
+    )
+
+  if (!validIdentity) {
+    blockers.push('Expected execution identity is unavailable')
+  }
+
+  const selectedSuites =
+    scopeEvidence?.relationshipMap?.executionPlan?.checks?.e2e?.selected ?? []
+  const scope = aggregateScope(scopeEvidence, identity, jobs, artifactRegistry)
+
+  blockers.push(...scope.blockers)
+  const cases = inventory.map((c) => {
+    const ownerSuite = c.producer === 'design' ? 'functional' : 'collaboration'
+
+    if (!selectedSuites.includes(ownerSuite)) {
+      return {
+        id: c.id,
+        owner: 'apps/asyra-design',
+        file: 'apps/asyra-design/e2e/' + c.file,
+        title: c.title,
+        status: 'not-selected'
+      }
+    }
+
+    const records = Array.isArray(envelopes)
+      ? envelopes.filter((e) => e?.producer === c.producer)
+      : []
+    const e = records.length === 1 ? records[0] : null
+    const expectedIds = inventory
+      .filter((i) => i.producer === c.producer)
+      .map((i) => i.id)
+    const admitted =
+      validIdentity &&
+      e?.version === 1 &&
+      typeof e.reportValid === 'boolean' &&
+      /^[a-f0-9]{64}$/.test(e.reportDigest ?? '') &&
+      isSameRunEvidence(e.identity, identity) &&
+      Array.isArray(e.cases) &&
+      JSON.stringify(e.cases.map((o) => o?.id)) === JSON.stringify(expectedIds)
+    const observed = admitted ? e.cases.find((o) => o.id === c.id) : null
+    let status = 'unverified'
+
+    if (
+      observed &&
+      Array.isArray(observed.observations) &&
+      observed.observations.every((o) => o && Array.isArray(o.results))
+    ) {
+      status = classify(observed.observations, e.reportValid)
+    }
+
+    if (!admitted) {
+      blockers.push(c.id + ': missing or invalid producer evidence')
+    }
+
+    return {
+      id: c.id,
+      owner: 'apps/asyra-design/src/features/delete-element/index.ts',
+      file: 'apps/asyra-design/e2e/' + c.file,
+      title: c.title,
+      status
+    }
+  })
+
+  if (jobs.validate !== 'success') {
+    blockers.push('validate: prerequisite did not succeed')
+  }
+
+  if (selectedSuites.length > 0 && jobs.e2e !== 'success') {
+    blockers.push('e2e: selected suite workflow did not succeed')
+  }
+
+  if (selectedSuites.length === 0 && jobs.e2e !== 'skipped') {
+    blockers.push('e2e: unselected producer did not remain skipped')
+  }
+
+  const suiteResults = jobs.e2eSuiteResults
+
+  if (
+    !suiteResults ||
+    JSON.stringify(Object.keys(suiteResults).sort()) !==
+      JSON.stringify(e2eSuiteNames.slice().sort())
+  ) {
+    blockers.push('e2e: suite result set is missing or unexpected')
+  } else {
+    for (const suite of e2eSuiteNames) {
+      const result = suiteResults[suite]
+
+      if (selectedSuites.includes(suite)) {
+        if (result !== 'success') {
+          blockers.push(`e2e ${suite}: selected suite did not succeed`)
+        }
+      } else if (
+        selectedSuites.length === 0 &&
+        jobs.e2e === 'skipped' &&
+        (result === '' || result === undefined || result === 'skipped')
+      ) {
+        continue
+      } else if (result !== 'skipped') {
+        blockers.push(`e2e ${suite}: unselected suite did not remain skipped`)
+      }
+    }
+  }
+
+  let status = 'passed'
+
+  if (cases.some((c) => c.status === 'failed') || scope.status === 'failed') {
+    status = 'failed'
+  } else if (
+    blockers.length ||
+    cases.some((c) => c.status !== 'passed' && c.status !== 'not-selected') ||
+    scope.status !== 'passed'
+  ) {
+    status = 'unverified'
+  }
+
+  return {
+    version: 1,
+    identity,
+    status,
+    cases,
+    workspaceGroups: scope.workspaceGroups,
+    jobs: {
+      selectedCheckResults: jobs.selectedCheckResults,
+      frameworkDeclarationResult: jobs.frameworkDeclarationResult,
+      e2eSuiteResults: jobs.e2eSuiteResults
+    },
+    selectionValid: scope.admitted,
+    producerResults: Object.fromEntries(
+      [
+        'validate',
+        'workspaceValidation',
+        'createAppReadiness',
+        'e2e',
+        'productionArtifacts',
+        'securityAudit',
+        'dependencyValidation',
+        'turboValidation',
+        'designForwarder',
+        'collaborationForwarder'
+      ].map((name) => [name, jobs[name] ?? 'missing'])
+    ),
+    blockers,
+    acceptedBaselineChanged: false,
+    protectedEvidence: false
+  }
+}
+
+function runtimeIdentity() {
+  return Object.fromEntries(
+    identityKeys.map((k) => [
+      k,
+      process.env['CI_RESULT_' + k.toUpperCase()] ?? ''
+    ])
+  )
+}
+
+function summary(result) {
+  return [
+    '## CI - ' + result.status,
+    '',
+    ...comparisonSummary(result),
+    '### Selected validation producers',
+    '',
+    '| Producer | Result |',
+    '| --- | --- |',
+    ...Object.entries(result.producerResults ?? {}).map(
+      ([name, status]) => '| ' + name + ' | ' + status + ' |'
+    ),
+    ...Object.entries(result.jobs?.selectedCheckResults?.checks ?? {}).map(
+      ([name, check]) => '| ' + name + ' | ' + check.status + ' |'
+    ),
+    ...(result.jobs?.frameworkDeclarationResult
+      ? [
+          '| Framework declarations | ' +
+            result.jobs.frameworkDeclarationResult +
+            ' |'
+        ]
+      : []),
+    ...Object.entries(result.jobs?.e2eSuiteResults ?? {}).map(
+      ([name, status]) => '| E2E ' + name + ' | ' + (status || 'missing') + ' |'
+    ),
+    '',
+    '### Design evidence',
+    '',
+    '| Case | Result |',
+    '| --- | --- |',
+    ...result.cases.map((c) => '| ' + c.id + ' | ' + c.status + ' |'),
+    '',
+    ...result.blockers.map((b) => '- ' + b),
+    ''
+  ].join('\n')
+}
+
+if (require.main === module) {
+  const [command, producer, reportPath] = process.argv.slice(2)
+
+  if (command === 'collect') {
+    let report = null
+
+    try {
+      if (fs.statSync(reportPath).size <= 32 * 1024 * 1024) {
+        report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+      }
+    } catch {
+      /* Missing producer output remains unverified. */
+    }
+
+    const identity = runtimeIdentity()
+
+    identity.integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8'
+    }).trim()
+    const envelope = collect(report, producer, identity)
+
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'evidence=' + JSON.stringify(envelope) + '\n'
+    )
+  } else if (command === 'aggregate') {
+    const envelopes = ['CI_DESIGN_EVIDENCE', 'CI_COLLABORATION_EVIDENCE'].map(
+      (k) => {
+        try {
+          return JSON.parse(process.env[k] ?? '')
+        } catch {
+          return null
+        }
+      }
+    )
+    let scope = null
+
+    try {
+      scope = JSON.parse(
+        fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE ?? '', 'utf8')
+      )
+    } catch {
+      /* Missing scope evidence remains unverified. */
+    }
+
+    const jobs = {
+      validate: process.env.CI_VALIDATE_RESULT,
+      diffBase: process.env.CI_DIFF_BASE,
+      e2e: process.env.CI_E2E_RESULT,
+      designSelected: process.env.CI_DESIGN_SELECTED,
+      workspaceValidation: process.env.CI_WORKSPACE_VALIDATION_RESULT,
+      productionArtifacts: process.env.CI_PRODUCTION_ARTIFACT_RESULT,
+      securityAudit: process.env.CI_SECURITY_AUDIT_RESULT,
+      dependencyValidation: process.env.CI_DEPENDENCY_VALIDATION_RESULT,
+      turboValidation: process.env.CI_TURBO_VALIDATION_RESULT,
+      createAppReadiness: process.env.CI_CREATE_APP_READINESS_RESULT,
+      designForwarder: process.env.CI_DESIGN_FORWARDER_RESULT,
+      collaborationForwarder: process.env.CI_COLLABORATION_FORWARDER_RESULT
+    }
+
+    jobs.executionPlan = scope?.relationshipMap?.executionPlan ?? null
+    try {
+      jobs.selectedCheckResults = JSON.parse(
+        fs.readFileSync(
+          process.env.CI_SELECTED_CHECK_RESULTS_FILE ?? '',
+          'utf8'
+        )
+      )
+    } catch {
+      jobs.selectedCheckResults = null
+    }
+
+    jobs.frameworkDeclarationResult =
+      process.env.CI_FRAMEWORK_DECLARATION_RESULT
+    jobs.e2eSuiteResults = {
+      functional: process.env.CI_E2E_FUNCTIONAL_RESULT,
+      collaboration: process.env.CI_E2E_COLLABORATION_RESULT,
+      'render-contracts': process.env.CI_E2E_RENDER_CONTRACTS_RESULT
+    }
+    let workspaceResults = []
+    const workspaceResultsDirectory = process.env.CI_WORKSPACE_RESULTS_DIR
+
+    if (workspaceResultsDirectory) {
+      try {
+        workspaceResults = fs
+          .readdirSync(workspaceResultsDirectory)
+          .filter((file) => file.endsWith('.json'))
+          .sort()
+          .map((file) => {
+            try {
+              return JSON.parse(
+                fs.readFileSync(
+                  path.join(workspaceResultsDirectory, file),
+                  'utf8'
+                )
+              )
+            } catch {
+              return null
+            }
+          })
+      } catch {
+        /* Missing matrix artifacts remain unverified. */
+      }
+    }
+
+    jobs.workspaceValidation = process.env.CI_WORKSPACE_VALIDATION_RESULT
+    jobs.workspaceResults = workspaceResults
+    const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
+    const result = aggregate(
+      envelopes,
+      runtimeIdentity(),
+      jobs,
+      scope,
+      ARTIFACT_APPS
+    )
+
+    if (result.selectionValid) {
+      const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {
+        encoding: 'utf8'
+      }).trim()
+
+      addComparison(
+        result,
+        { ...scope, source: { base: jobs.diffBase, tree } },
+        previousRecord()
+      )
+    }
+
+    const resultPath = path.resolve('tmp/ci-results/workflow-result.json')
+
+    fs.mkdirSync(path.dirname(resultPath), { recursive: true })
+    fs.writeFileSync(resultPath, JSON.stringify(result))
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary(result))
+
+    console.log(
+      JSON.stringify({ status: result.status, blockers: result.blockers })
+    )
+    process.exitCode = result.status === 'passed' ? 0 : 1
+  } else {
+    throw new Error('Expected collect or aggregate')
+  }
+}
+
+module.exports = { aggregate, collect }

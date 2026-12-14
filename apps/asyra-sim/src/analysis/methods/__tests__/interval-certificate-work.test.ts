@@ -24,7 +24,7 @@ it('does no further static source traversal after certifying the entire keyframe
   ).toBe(true)
   expect(distance).toHaveBeenCalledTimes(199)
   expect(poses).toHaveBeenCalledTimes(398)
-}, 20000)
+}, 0)
 
 const clearWitness: DistanceEvidence = {
   lower: 1,

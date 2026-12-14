@@ -1,6 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { URL } from 'node:url'
 
 export const harvestShards = [1, 2]
 
@@ -48,13 +47,11 @@ export const CI_E2E_GROUPS = [
   {
     name: 'continuous-harvest',
     shards: harvestShards,
-    flows: ['continuous-harvest'],
     files: ['e2e/continuous-harvest.spec.ts']
   },
   {
     name: 'robot-workspace',
     shards: ['robot'],
-    flows: ['arm-bench', 'whole-robot'],
     files: [
       'e2e/arm-bench.spec.ts',
       'e2e/whole-robot.spec.ts',
@@ -270,7 +267,7 @@ function checkHarvestReport(group, report, source, shard, seen) {
 }
 
 // Only merge complete, non-overlapping evidence from this checkout and invocation.
-export function verifiedHarvestRun(group, reports, source) {
+export function verifiedHarvestRun(group, reports, source, inventory) {
   if (!group.shards || reports.length !== group.shards.length) {
     throw new Error('Incomplete harvest browser shards')
   }
@@ -279,33 +276,40 @@ export function verifiedHarvestRun(group, reports, source) {
   const runs = group.shards.map((shard, i) =>
     checkHarvestReport(group, reports[i], source, shard, seen)
   )
-  const expected = new Set(
-    group.flows.flatMap((name) => {
-      const file = new URL('../flows/' + name + '.flow.json', import.meta.url)
-      const { definition } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const expected = new Set()
 
-      return [
-        ...definition.nodes.flatMap((node) => node.criteria),
-        ...(definition.criteria ?? [])
-      ]
-        .filter(
-          (c) => c.required !== false && c.selector?.producer === 'playwright'
-        )
-        .map((c) => JSON.parse(c.selector.identity))
-        .map((c) => JSON.stringify([c.file, c.title]))
-    })
-  )
+  for (const file of group.files) {
+    const matches = inventory.suites.filter(
+      (item) => 'e2e/' + item.file === file
+    )
 
-  if (!expected.size) {
-    throw new Error('Missing harvest browser contract')
+    if (
+      matches.length !== 1 ||
+      !matches[0].specs.length ||
+      matches[0].suites?.length
+    ) {
+      throw new Error(
+        'Missing or ambiguous harvest browser inventory - ' + file
+      )
+    }
+
+    for (const spec of matches[0].specs) {
+      const key = JSON.stringify([file, spec.title])
+
+      if (expected.has(key) || !seen.has(key)) {
+        throw new Error('Missing or duplicate harvest case - ' + key)
+      }
+
+      expected.add(key)
+    }
   }
 
-  for (const title of seen) {
-    expected.delete(title)
-  }
-
-  if (expected.size) {
-    throw new Error('Missing harvest criteria: ' + [...expected].join(', '))
+  if (
+    inventory.errors?.length !== 0 ||
+    !expected.size ||
+    expected.size !== seen.size
+  ) {
+    throw new Error('Unexpected harvest browser inventory')
   }
 
   return {

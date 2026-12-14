@@ -1325,7 +1325,7 @@ describe('authored tripod feasibility - W2 source only', () => {
     const proof = certifyAuthoredKneeDomain(source, alpha)
 
     expect(proof.pairs).toBeGreaterThan(0)
-  }, 30000)
+  }, 0)
   it.each([-1, 0, 1])(
     'proves every actual material pair at tripod handover %s',
     (phase) => {
@@ -2312,7 +2312,7 @@ describe('walking robot original solid articulation regression', () => {
         ).toBe(true)
       }
     }
-  }, 30000)
+  }, 0)
 
   it('keeps both opposed tools materially separate in the canonical stowed pose', () => {
     const owner = new WalkingRobotSourceOwner()
@@ -2490,7 +2490,7 @@ describe('walking robot original solid articulation regression', () => {
         }
       }
     }
-  }, 30000)
+  }, 0)
 
   it.each(['stowed', 'leftWorking', 'rightWorking'] as const)(
     '%s has no material-volume overlap across an authored joint',

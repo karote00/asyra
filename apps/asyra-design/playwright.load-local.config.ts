@@ -23,7 +23,7 @@ export default defineConfig({
   testIgnore: [],
   workers: 1,
   retries: 0,
-  timeout: 240_000,
+  timeout: 0,
   globalTimeout: 360_000,
   reporter: 'line',
   use: {

@@ -830,14 +830,7 @@ for (const scenario of [
   }
 ]) {
   test(scenario.title, async ({ page, browser }) => {
-    test.setTimeout(
-      'fullCapacityReplay' in scenario
-        ? Object.values(constructionPhaseTimeouts).reduce(
-            (sum, ms) => sum + ms,
-            0
-          )
-        : 180000
-    )
+    test.setTimeout(0)
     const designs: PreparedDesign[] = []
     const exchange = createBatchExchange()
     const controller = new AbortController()

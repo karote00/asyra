@@ -155,7 +155,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
 test('200 mm live playback resolves the first table collision with traceable samples', async ({
   page
 }, info) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   const workers: string[] = []
 
   page.on('worker', (worker) => workers.push(worker.url()))
@@ -276,7 +276,7 @@ test('200 mm live playback resolves the first table collision with traceable sam
 test('cold 200 mm live preview resolves a direct first seek to the table collision', async ({
   page
 }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()

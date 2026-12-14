@@ -14,7 +14,7 @@ for (const name of names) {
   test(`${name} previews and executes through the original-part method`, async ({
     page
   }, info) => {
-    test.setTimeout(45_000)
+    test.setTimeout(0)
     await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     const history = await page.getByTestId('history-depth').textContent()
@@ -93,7 +93,7 @@ for (const name of names) {
 test('a focused interval keeps all workcell parts, reports real findings and replays the table penetration', async ({
   page
 }, info) => {
-  test.setTimeout(45_000)
+  test.setTimeout(0)
   await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()

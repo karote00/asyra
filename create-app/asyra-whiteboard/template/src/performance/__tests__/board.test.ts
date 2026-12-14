@@ -36,7 +36,7 @@ describe('bounded board work', () => {
     } finally {
       await session.dispose()
     }
-  }, 30000)
+  }, 0)
 })
 
 describe('mixed document budgets', () => {

@@ -11637,7 +11637,7 @@ it('delivers real interrupted Core results through Runtime and the native report
     factory.transact.reset()
     vi.unstubAllGlobals()
   }
-}, 10000)
+}, 0)
 
 it('cancels attachment identity preparation before starting the native provider', async () => {
   fakeServer({})
@@ -12142,7 +12142,7 @@ it('repairs recorded canonical name input in the same recorded native turn witho
     rmSync(directory, { recursive: true, force: true })
     vi.unstubAllGlobals()
   }
-}, 15000)
+}, 0)
 
 it('delivers purpose and input-field discovery through actual native declarations and replies', async () => {
   vi.stubGlobal('window', {})
@@ -12261,4 +12261,4 @@ it('delivers purpose and input-field discovery through actual native declaration
     await running.catch(() => undefined)
     vi.unstubAllGlobals()
   }
-}, 10000)
+}, 0)

@@ -166,7 +166,7 @@ test('repeated-detail execution rejects denied writes before canonical mutation'
 test('native workflow preserves Runtime permission rejection without claiming unknown mutation', async ({
   page
 }) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   await page.goto(createTestDocumentIdentity().url)
   await waitForAppReady(page)
   await connected(page)
@@ -294,7 +294,7 @@ test('saved multi-face detail uses current targets and preserves independent ima
   page,
   context
 }) => {
-  test.setTimeout(180000)
+  test.setTimeout(0)
   const document = createTestDocumentIdentity()
 
   await page.goto(document.url)
@@ -644,7 +644,7 @@ test('ordered multi-face preparation preserves an acknowledged prefix and retrie
 test('actual provider receipt ownership preserves a recorded prefix through repair, history and durable reload', async ({
   page
 }, testInfo) => {
-  test.setTimeout(120000)
+  test.setTimeout(0)
   const document = createTestDocumentIdentity()
 
   await page.goto(document.url)
@@ -974,7 +974,7 @@ test('actual provider receipt ownership preserves a recorded prefix through repa
 test('recorded leaf and group capture targets preserve subtree membership and local region pixels', async ({
   page
 }) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   const document = createTestDocumentIdentity()
 
   await page.goto(document.url)

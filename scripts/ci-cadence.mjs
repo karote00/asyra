@@ -45,6 +45,64 @@ function verifiedFiles(root, files) {
   return selected
 }
 
+// Video capture needs an explicit hardware session. Its automated companion
+// checks both pointer actions, each tool, the camera, geometry and Undo.
+const recordingProofs = new Map([
+  [
+    bim + '/e2e/creation-recording.spec.ts',
+    bim + '/e2e/default-creation.spec.ts'
+  ]
+])
+
+// Fixed frame targets need the trusted physical adapter. Ordinary CI owns
+// renderer work counts and both model editing proofs for those same changes.
+const hardwareProofs = [
+  'coverage-candidate',
+  'landmark-admission',
+  'landmark-navigation',
+  'multi-drag-performance',
+  'renderer-handoff',
+  'source-boundaries',
+  'storage-envelope',
+  'storage-face',
+  'storage-footprint',
+  'storage-query',
+  'storage-region',
+  'storage-subdivision',
+  'visibility-hierarchy'
+]
+
+const bimSpec = (name) => bim + '/e2e/' + name + '.spec.ts'
+
+const hardwareFiles = new Set(hardwareProofs.map(bimSpec))
+
+export function bimHardwareSelection(changes, cadence) {
+  return {
+    bimHardware: ['daily', 'weekly', 'release'].includes(cadence)
+      ? [...hardwareProofs]
+      : [],
+    bimHardwareChanges: hardwareProofs.filter((name) =>
+      changes.includes(bimSpec(name))
+    )
+  }
+}
+
+function browserProofFiles(root, files) {
+  if (files.some((file) => hardwareFiles.has(file))) {
+    files = [
+      ...files.filter((file) => !hardwareFiles.has(file)),
+      ...cadencePolicy.bimSmoke.map(bimSpec),
+      bimSpec('renderer-detail-work'),
+      bimSpec(cadencePolicy.bimInstance)
+    ]
+  }
+
+  return verifiedFiles(
+    root,
+    files.map((file) => recordingProofs.get(file) ?? file)
+  )
+}
+
 export function workspaceBrowserSelection(
   directory,
   inputs,
@@ -64,7 +122,19 @@ export function workspaceBrowserSelection(
 
   if (directory === bim) {
     if (selection.mode === 'related') {
-      return selection
+      if (
+        !selection.inputs.some(
+          (file) => recordingProofs.has(file) || hardwareFiles.has(file)
+        )
+      ) {
+        return selection
+      }
+
+      return {
+        ...selection,
+        inputs: browserProofFiles(root, selection.inputs),
+        reason: 'Changed browser specs and automated functional proofs'
+      }
     }
 
     const names = [...policy.bimSmoke]
@@ -121,7 +191,7 @@ export function workspaceBrowserSelection(
 
   return {
     mode: 'related',
-    inputs: verifiedFiles(root, files),
+    inputs: browserProofFiles(root, files),
     reason: 'affected browser contracts - ' + cadence,
     runner: { command: 'playwright' }
   }

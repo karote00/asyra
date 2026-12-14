@@ -57,8 +57,7 @@ root. Press Ctrl+C to cancel; the result retains cancellation and completed-chec
 evidence. A failed check stops later commands and its numbered log remains in the
 reported evidence directory. Changing code during a run requires a fresh run.
 
-Selected control-plane unit contracts run locally, while its remote workflow
-trial/proof certification remains separate. Existing CI runner identity fields
+Existing CI runner identity fields
 are used only as an adapter format with repository authority `local`; no GitHub
 check, artifact upload or successful remote run is created.
 
@@ -170,13 +169,8 @@ supervised selection.
 Grouped browser runners must consume the exact selected files, reject duplicate
 or unknown paths, and retain their process isolation and result checks.
 
-### Plan Flow documents
+### Optional tooling
 
-Plan-owned `docs/ai/**/plans/**.flow.json` inputs select the permanent plan Flow
-admission test through the shared repository-script relationship map. The test
-groups current files by project directory and calls Flow Inspector's public
-`admitProject` API, preserving cross-file identity and dependency validation.
-It does not accept ordinary JSON as documentation, execute configured actions,
-claim product completion, or select the legacy control-plane proof workflow.
-Local and CI runners consume the same selected test; the full script suite also
-retains this validation.
+Local and remote validation use the same product selections. Inspector files
+and reports do not select tests or require admission. The standalone tool
+and its historical data remain available outside the development workflow.

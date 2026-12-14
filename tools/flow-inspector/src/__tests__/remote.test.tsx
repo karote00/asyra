@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RemoteProvider, useRemote } from '../control-plane/shared'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -42,6 +43,7 @@ describe('React service subscriptions', () => {
   })
 
   it('retries transient failures for a continuing subscription', async () => {
+    vi.useFakeTimers()
     const fetch = vi
       .fn()
       .mockResolvedValueOnce({
@@ -60,16 +62,20 @@ describe('React service subscriptions', () => {
       useRemote('/api/evidence', 0, true)
     )
 
-    await waitFor(() => expect(result.current.error).toBe('Unavailable'))
-    await waitFor(
-      () => expect(result.current.value).toEqual({ value: 'recovered' }),
-      { timeout: 2000 }
-    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.error).toBe('Unavailable')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    expect(result.current.value).toEqual({ value: 'recovered' })
     unmount()
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it('stops polling when the authoritative owner reports idle', async () => {
+    vi.useFakeTimers()
     const fetch = vi.fn().mockResolvedValue({
       ok: true,
 
@@ -83,8 +89,13 @@ describe('React service subscriptions', () => {
       useRemote('/api/state', 0, active)
     )
 
-    await waitFor(() => expect(result.current.value).toEqual({ active: false }))
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 1100)))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.value).toEqual({ active: false })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
     expect(fetch).toHaveBeenCalledTimes(1)
     unmount()
   })

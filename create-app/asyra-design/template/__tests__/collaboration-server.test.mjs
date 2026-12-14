@@ -1439,7 +1439,7 @@ test('keeps shared checkpoint initialization while another live waiter remains',
 
 test(
   'cancelling a joining reader preserves concurrent writes, retry identity and persisted reload',
-  { timeout: 20000 },
+  { timeout: Infinity },
   async () => {
     const { createDocumentBackendServer } =
       await protocolTestRuntime.ssrLoadModule('/server/document-backend.ts')

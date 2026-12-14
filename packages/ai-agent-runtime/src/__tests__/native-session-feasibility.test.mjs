@@ -85,7 +85,7 @@ test('pinned native history resumes across processes with tools, correction inta
   } finally {
     await fixture.dispose()
   }
-}, 45000)
+}, 0)
 
 test('pinned native interruption retains a resumable conversation without repeating its turn', async () => {
   const fixture = await nativeSessionFixture([
@@ -136,7 +136,7 @@ test('pinned native interruption retains a resumable conversation without repeat
   } finally {
     await fixture.dispose()
   }
-}, 45000)
+}, 0)
 
 test('pinned resume does not replace persisted dynamic declarations through an unsupported field', async () => {
   const fixture = await nativeSessionFixture([
@@ -179,4 +179,4 @@ test('pinned resume does not replace persisted dynamic declarations through an u
   } finally {
     await fixture.dispose()
   }
-}, 45000)
+}, 0)

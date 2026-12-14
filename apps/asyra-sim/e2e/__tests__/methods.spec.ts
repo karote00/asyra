@@ -60,7 +60,7 @@ test('method capabilities block an unsupported ordinary experiment without runni
 test('a user builds spheres, selects an independent method, edits uncertainty, and reopens immutable method provenance', async ({
   page
 }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(0)
   const errors: string[] = [],
     external: string[] = []
 

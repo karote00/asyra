@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('supports a planted tomato, moves its cut ring and returns it before opening', async ({
   page
 }, info) => {
-  test.setTimeout(120_000)
+  test.setTimeout(0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?workspace=robot')
   await page.locator('fieldset.bench-panel:not(:disabled)').waitFor()

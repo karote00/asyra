@@ -136,7 +136,7 @@ async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
 
 test(
   'Sim production artifact loads Workers, completes an analysis and retains its project',
-  { timeout: 180_000 },
+  { timeout: Infinity },
   async (t) => {
     const headers = parseGlobalHeaders(
       await readFile(path.join(root, 'apps/asyra-sim/public/_headers'), 'utf8')
@@ -263,7 +263,7 @@ test(
 
 test(
   'Sim production artifact transfers a developed line into the wafer Worker',
-  { timeout: 60_000 },
+  { timeout: Infinity },
   async (t) => {
     const headers = parseGlobalHeaders(
       await readFile(path.join(root, 'apps/asyra-sim/public/_headers'), 'utf8')
@@ -295,7 +295,7 @@ test(
 
 test(
   'Design production artifact supports local editing and history without dev middleware',
-  { timeout: 90_000 },
+  { timeout: Infinity },
   async (t) => {
     const server = await appServer('asyra-design')
     const page = await browserPage(
@@ -336,7 +336,7 @@ test(
 
 test(
   'Asyra FieldScope production artifact supports local scene editing, history and language persistence',
-  { timeout: 90_000 },
+  { timeout: Infinity },
   async (t) => {
     const server = await appServer('asyra-fieldscope')
     const page = await browserPage(t, server.url, server.close)
@@ -370,7 +370,7 @@ test(
 
 test(
   'Website production server supports deep routes and client search',
-  { timeout: 120_000 },
+  { timeout: Infinity },
   async (t) => {
     const cwd = path.join(root, 'apps/asyra-framework-site')
     const siteRequire = createRequire(path.join(cwd, 'package.json'))

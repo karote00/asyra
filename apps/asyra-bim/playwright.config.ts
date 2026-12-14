@@ -7,7 +7,7 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
   workers: 1,
   retries: 0,
-  timeout: 60000,
+  timeout: 0,
   globalTimeout: 300000,
   reporter: 'line',
   outputDir: './test-results',

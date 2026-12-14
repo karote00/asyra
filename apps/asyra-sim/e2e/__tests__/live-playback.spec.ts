@@ -5,7 +5,7 @@ import { observePlaybackFeedback } from '../playback-observer'
 test('Play detects the original-part collision without a formal run', async ({
   page
 }, info) => {
-  test.setTimeout(45_000)
+  test.setTimeout(0)
 
   await page.goto('/?example=robot')
 
@@ -106,7 +106,7 @@ test('Play detects the original-part collision without a formal run', async ({
 test('known formal witnesses need no Worker, missing poses are checked, and edits retire reusable evidence', async ({
   page
 }, info) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
 
   await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')

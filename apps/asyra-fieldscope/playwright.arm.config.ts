@@ -13,11 +13,5 @@ export default defineConfig(config, {
     'harvester-approach.spec.ts',
     'harvester-lane-history.spec.ts'
   ],
-  reporter: [
-    ['line'],
-    [
-      '../../tools/flow-inspector/flow-files/reporters/playwright.cjs',
-      { config: 'playwright.arm.config.ts', cwd: '.' }
-    ]
-  ]
+  reporter: 'line'
 })

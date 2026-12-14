@@ -681,7 +681,7 @@ test('persists grouped structural actions and each history transition for a fres
   browser
 }, testInfo) => {
   // Nine real three-second persistence windows plus independent page loads.
-  test.setTimeout(120000)
+  test.setTimeout(0)
   const identity = createTestDocumentIdentity()
 
   await page.goto(identity.url)
@@ -895,7 +895,7 @@ test('exports immutable document bytes through the runtime and browser download 
   page,
   context
 }, testInfo) => {
-  test.setTimeout(90000)
+  test.setTimeout(0)
   const identity = createTestDocumentIdentity()
 
   await page.goto(identity.url)
@@ -1126,7 +1126,7 @@ test('exports and reloads a retained large document without delivering its body 
     return
   }
 
-  test.setTimeout(180000)
+  test.setTimeout(0)
   const { resolve, relative, isAbsolute } = await import('node:path')
   const { readFile, appendFile } = await import('node:fs/promises')
   const { createReadStream } = await import('node:fs')

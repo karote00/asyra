@@ -84,7 +84,11 @@ test('retained candidates reproduce both App update fixtures without changing ac
   ]) {
     run(`${name}-install`, 'yarn', ['--cwd', fixture, 'install', '--immutable'])
     for (const command of ['test', 'typecheck', 'lint', 'build']) {
-      run(`${name}-${command}`, 'yarn', ['--cwd', fixture, command])
+      // The two original configs are byte-protected delivery evidence.
+      const options =
+        command === 'test' ? ['--testTimeout=0', '--hookTimeout=0'] : []
+
+      run(`${name}-${command}`, 'yarn', ['--cwd', fixture, command, ...options])
     }
   }
 

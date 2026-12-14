@@ -1225,8 +1225,8 @@ test('maintained E2E configuration excludes the retired balanced correctness gat
   assert.equal(run.run, 'bash scripts/run-e2e.sh')
   assert.equal(run.env.E2E_SUITE, 'functional')
   assert.equal(
-    run.env.FLOW_CI_REPORT,
-    '${{ github.workspace }}/tmp/flow-ci/design.json'
+    run.env.E2E_REPORT,
+    '${{ github.workspace }}/tmp/ci-results/design.json'
   )
 })
 
@@ -1480,22 +1480,20 @@ test('workspace version planning materializes release ranges without changing fi
   )
 })
 
-test('Board, render contracts and functional E2E have independent required jobs', () => {
+test('Render contracts and functional E2E have independent required jobs', () => {
   const workflow = readText('.github/workflows/e2e.yml')
   const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
-  const board = jobs.find((job) => job.startsWith('  flow-inspector-board:'))
+
+  assert.doesNotMatch(workflow, /flow-inspector-board/)
   const renderContracts = jobs.find((job) =>
     job.startsWith('  render-contracts:')
   )
   const functional = jobs.find((job) => job.startsWith('  e2e-tests:'))
 
-  assert.ok(board, 'Board must report its own result')
-  assert.match(board, /FLOW_PROOF_BROWSER_CHANNEL: chrome/)
   assert.ok(
     renderContracts,
     'render correctness/work contracts must report their own result'
   )
-  assert.match(board, /node --test --test-concurrency=1 .*board\*\.test\.cjs/)
   assert.match(renderContracts, /E2E_SUITE: render-contracts/)
   assert.match(
     renderContracts,
@@ -1503,14 +1501,14 @@ test('Board, render contracts and functional E2E have independent required jobs'
   )
   assert.match(functional, /E2E_SUITE: functional/)
   assert.doesNotMatch(functional, /Verify Flow Inspector board/)
-  for (const job of [board, renderContracts, functional]) {
+  for (const job of [renderContracts, functional]) {
     assert.doesNotMatch(job, /continue-on-error: true/)
     assert.doesNotMatch(job, /^ {4}needs:/m)
   }
 
   const main = readText('.github/workflows/main.yml')
 
-  assert.match(main, /FLOW_E2E_RESULT: \$\{\{ needs\.design-e2e\.result \}\}/)
+  assert.match(main, /CI_E2E_RESULT: \$\{\{ needs\.design-e2e\.result \}\}/)
 })
 
 test('Design functional E2E reserves job time for setup and evidence upload', () => {
@@ -1528,28 +1526,6 @@ test('scope discovery checkout includes the accepted Git base required by CI evi
     .split('\n  shared-validation:\n')[0]
 
   assert.match(scopeJob, /fetch-depth: 0/)
-})
-
-test('Flow Inspector CI proof checkout includes the accepted verifier baseline', () => {
-  const workflow = readText('.github/workflows/main.yml')
-  const flowJob = workflow
-    .split('\n  flow-inspector-validation:\n')[1]
-    .split('\n  fieldscope-profile-')[0]
-
-  assert.match(flowJob, /fetch-depth: 0/)
-  assert.match(flowJob, /persist-credentials: false/)
-  assert.match(
-    flowJob,
-    /yarn turbo run react:build --filter=@asyra\/asyra-design\.\.\. --concurrency=2/
-  )
-  const buildStep = flowJob.indexOf(
-    'Build Asyra Design for Flow Inspector app proofs'
-  )
-  const contractsTest = flowJob.indexOf(
-    'Test Flow Inspector control-plane contracts'
-  )
-
-  assert.ok(buildStep < contractsTest)
 })
 
 test('shared CI builds Framework declarations before public documentation checks', () => {

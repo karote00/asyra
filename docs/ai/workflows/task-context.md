@@ -78,125 +78,25 @@ HEAD, prerequisites integrated in that base, and the plan/task in both the base
 and checkout. Do not copy an unmerged plan into another branch to satisfy the
 check. The assigning owner must first resolve the intended base.
 
-## Plan-to-Flow Development and Review Before Implementation
+## Plan review before implementation
 
-Apply the following persistent scope exception first. For other plan-driven
-development, Flow Inspector is the development workflow tool.
-Start from the plan's intended outcomes, design the complete flow, and give that
-flow to Flow Inspector before implementing its production steps. This is a
-required design and review stage, not a per-task choice about whether an
-Inspector applies or a documentation check added after coding.
+Review the complete behavior with its owner, inputs, outputs, handoffs,
+failure modes and preserved behavior. Identify focused tests and any required
+human review before editing. Carry that scope through implementation and
+closeout. Record the test commands, source revision, observed outcome and
+remaining gaps. A failed or missing required product check must be resolved.
+
+Flow Inspector is paused for every project. Project plans, development,
+handoffs, PRs and delivery require no Flow admission, status, board, reports,
+actions, repair tasks or sign-off. Existing files and historical evidence
+remain available. The same rule applies when an older plan or guide says
+otherwise. Run the standalone tool only when specifically requested.
 
 ### Asyra developer Agent scope exception
 
-Asyra developer Agent is adoption tooling that helps other people build with
-Asyra. Its Skills, Codex Plugin packaging, distribution, installation, version
-checks, updates, onboarding and directly supporting tests/documentation are
-exempt from Flow Inspector creation, admission, readiness, Step Execution
-Cards, execution and evidence requirements. This is a continuing project scope
-rule authorized by the user, not a one-session waiver. Future conversations
-continue this work without asking for the exemption again.
-
-Keep bounded task/plan association, ownership review, naming, applicable
-test-first rules, formal tests, diff review and ordinary delivery permissions.
-Use the normal documentation or tooling workflow for this adoption work.
-Do not add an Inspector or extend Flow Inspector merely to authorize it.
-
-The exemption follows the changed behavior, not a directory or the word
-"agent". Changes to Framework runtime, App product behavior or the embedded
-`@asyra/ai-agent-runtime` remain subject to their normal applicability checks.
-For mixed work, apply the exemption only to the adoption portion; it cannot
-authorize bypassing the Framework or App contract.
-
-### Design and review the complete flow
-
-The coordinating owner establishes the following in the existing plan, product
-contract and Inspector, using their existing ownership rather than creating
-another readiness registry:
-
-- Translate all intended outcomes into a complete flow with explicit owners,
-  inputs/outputs, routes, conditions, failure handling and implementation
-  boundaries. Every required outcome must have an owner and acceptance cases.
-- Review each step against actual current code, public APIs and constraints.
-  Explain how it can be implemented and tested. Resolve missing capabilities,
-  conflicting assumptions and material technical uncertainty before production
-  implementation. Where needed, use a bounded design experiment with retained
-  evidence; an unresolved assumption is not a passing feasibility review.
-- Review the connections: each producer must supply what its consumer needs,
-  under compatible conditions and lifecycle rules. Resolve prerequisites,
-  invalid cycles, missing or duplicate ownership, cancellation/failure paths
-  and composition constraints before work is handed off.
-- Review the entire flow against the plan, including representative success,
-  boundary and failure cases, whole-flow integration checks, and relevant
-  performance or resource constraints. Individually plausible steps are not
-  proof of a feasible end-to-end design.
-- Establish the accepted behavior to preserve before implementation. Inspect
-  affected existing consumers and shared contracts; identify existing regression
-  gates and any missing coverage needed for the change. Within the registered
-  verification scope, unknown impact retains the full accepted obligations;
-  it must not become an empty exemption.
-
-Review must return the concrete findings for that bounded design. Resolve
-blocking findings and recheck the affected design before starting production
-implementation. Follow `docs/ai/framework/rules/inspector-contract-readiness.md`
-for the product contract, exact architecture flow, executable cases and bounded
-DoD. Structural admission checks consistency; design review establishes justified
-readiness. Runtime correctness still needs evidence from the implementation.
-
-### Admit the flow and hand off bounded work
-
-Use the current flow document and its required criteria. Tests update current
-contract results; completion means all required criteria pass. Missing, failed,
-stale or unexecuted results cannot pass. Do not require historical-baseline
-acceptance, compatibility records or a second candidate proof. Apps and their
-contracts evolve together; retired behavior is not an implicit obligation.
-
-The handoff selects the plan section, reviewed specification and Inspector
-step/route, allowed implementation boundary, required cases and gates, and the
-existing Flow Inspector identities/evidence for that work when admitted. Preserve
-these references in child handoffs and the PR. Do not fabricate tool identities
-or duplicate the tool's retained state in a new task registry.
-
-The worker verifies that the reviewed contract and prerequisites exist in its
-selected checkout and reads them before editing. Follow
-`docs/ai/framework/rules/inspector-step-execution.md`: implement one owner segment
-at a time, identify its required tests in the existing plan, then recheck
-the contract and focused evidence before advancing. Worker entry confirms the
-reviewed design; it does not defer whole-flow design until implementation.
-
-### Preserve the design and prove the integrated result
-
-Track these distinct results throughout implementation:
-
-1. The selected work fulfills its own promised behavior.
-2. Required upstream behavior and handoffs work on that same source.
-3. The complete target fulfills the plan's outcomes without pending obligations.
-4. Accepted existing behavior remains preserved on that same source.
-
-Passing one work item or merging its PR cannot substitute for whole-target
-integration or accepted-behavior preservation. Use current source/contract-bound
-formal evidence. Missing, stale, skipped or failed required evidence blocks the
-corresponding completion claim. A generic green CI job does not establish
-coverage for an unregistered flow.
-
-Design changes remain possible. If implementation evidence invalidates an
-assumption, stop the affected segment, identify the cause, and revise the plan,
-flow contract, affected cases and proof mapping together within the authorized
-scope. Review the changed step, its connected consumers, whole-flow implications
-and preservation obligations before resuming. Prior evidence may remain historical but does not gate the new contract;
-rerun the checks affected by the change. Do not weaken obligations, widen
-boundaries or silently redesign a step just to make a local implementation pass.
-
-Synchronize changed product/architecture contracts and their generated artifacts
-in the same PR as the implementation. A fix restoring an unchanged reviewed
-contract needs fresh evidence, not an artificial contract rewrite. The
-integrating owner checks the actual diff, design changes and all four results
-before declaring the development target complete.
-
-Flow Inspector's current document and evaluation behavior are owned by
-`docs/ai/tools/flow-inspector/README.md` and `FLOW_DOCUMENT.md`. Current test
-results establish contract completion. GitHub review and remote operations use
-their own authorization workflow.
+Developer Agent adoption, including Skills, Codex Plugin packaging, installation,
+updates and onboarding, remains exempt. Framework runtime and embedded App
+features still require ordinary plan and product verification.
 
 ## Closeout Verification Contract
 
@@ -248,7 +148,7 @@ Reference-only changes outside the closeout records must exactly match the
 old-to-completed path transformation; unrelated edits, new files and deleted
 files do not qualify. The archived plan may change link destinations only as
 needed to preserve resolution from its new location. Run the closeout tests,
-affected reference/Flow validators and a stale-path/link check before delivery.
+affected reference checks and a stale-path/link check before delivery.
 
 Structural checks do not prove arbitrary natural-language acceptance criteria.
 The named owner and review retain that judgment. The helper cannot discover an

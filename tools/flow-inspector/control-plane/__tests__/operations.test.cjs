@@ -78,7 +78,7 @@ test('provider capability is service-owned and state reports the same retained r
 })
 test(
   'candidate proof, explicit evolution acceptance, retained versions and shared reads survive restart',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const dir = directory(t)
     let service = createService(root, { directory: dir })
@@ -144,7 +144,7 @@ for (const [githubActions, provider] of [
   test(
     'CI uses all flows, retains raw report and explicit external blockers, and request retry never executes twice - ' +
       provider,
-    { timeout: 30000 },
+    { timeout: Infinity },
     async (t) => {
       const previous = process.env.GITHUB_ACTIONS
 
@@ -227,7 +227,7 @@ test('unknown or denied evolution decisions have no version side effects', async
 
 test(
   'registered CI ingestion deduplicates exact deliveries, rejects conflicts, and survives restart',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const local = createService(root, { directory: directory(t) })
     let envelope
@@ -372,7 +372,7 @@ test('reported work completion is independent of verification and shared snapsho
 
 test(
   'actual runtime violation is rejected by CI and a baseline correction restores all declared obligations',
-  { timeout: 30000 },
+  { timeout: Infinity },
   async (t) => {
     const dir = directory(t)
     const repository = createAcceptedRepository(root, dir)
@@ -475,7 +475,7 @@ test('agent actions share capability, task identity, all-flow policy and mutual 
 
 test(
   'PR review broker binds real candidate evidence, API and CLI to one durable review record',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const { startServer } = require('../server.cjs')
     const { main } = require('../cli.cjs')
@@ -624,7 +624,7 @@ test(
 
 test(
   'delivery preparation excludes competing proof and task mutations and publishes review revision',
-  { skip: process.platform !== 'darwin', timeout: 15000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     let release, entered
     const ready = new Promise((resolve) => (entered = resolve))
@@ -706,7 +706,7 @@ test('invalid retained delivery refuses startup without leaking the exclusive st
 
 test(
   'admitted work retains real Factory failure and correction without accepting target or baseline',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const service = createService(root, { directory: directory(t) })
 

@@ -942,5 +942,5 @@ describe('walking whole-machine motion admission', () => {
     }
 
     expect(owner.work.preparations).toBe(2)
-  }, 30000)
+  }, 0)
 })

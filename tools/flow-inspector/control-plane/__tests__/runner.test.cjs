@@ -470,7 +470,7 @@ function derivedRunnerFixture(authorityFormat = 1, createContract) {
 for (const authorityFormat of [1, 2]) {
   test(
     `contained derived runner executes authority ${authorityFormat} with real settlement`,
-    { skip: process.platform !== 'darwin', timeout: 30000 },
+    { skip: process.platform !== 'darwin' },
     async (t) => {
       const options = derivedRunnerFixture(authorityFormat)
       const childProcess = require('node:child_process')
@@ -590,7 +590,7 @@ for (const authorityFormat of [1, 2]) {
 
 test(
   'contained proof executes actual private App server and package integration sources',
-  { skip: process.platform !== 'darwin', timeout: 30000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const { appRuntimeFixture } = require('./app-runtime-fixture.cjs')
     const options = derivedRunnerFixture(2, appRuntimeFixture)
@@ -641,7 +641,7 @@ test(
 
 test(
   'contained derived runner rejects unsupported closure locations and process overrides before dispatch',
-  { skip: process.platform !== 'darwin', timeout: 20000 },
+  { skip: process.platform !== 'darwin' },
   async (t) => {
     const options = derivedRunnerFixture()
     const childProcess = require('node:child_process')

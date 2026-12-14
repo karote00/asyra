@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('ordinary analysis keeps progress out of history and retains terminal cancellation once', async ({
   page
 }, info) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))

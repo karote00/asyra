@@ -680,8 +680,7 @@ test('Skill export refuses overwrites, traversal, symlinks and missing sources',
 test(
   'real Skill installers preserve public installs and changed-source updates',
   {
-    skip: process.env.RUN_SKILL_INSTALLER_TESTS !== '1',
-    timeout: 600_000
+    skip: process.env.RUN_SKILL_INSTALLER_TESTS !== '1'
   },
   () => {
     const root = fs.mkdtempSync(path.join(scratch, 'installers-'))

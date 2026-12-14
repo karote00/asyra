@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import scriptSelection from '../tools/flow-inspector/control-plane/ci-script-selection.cjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
 
 const relationshipPolicy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')

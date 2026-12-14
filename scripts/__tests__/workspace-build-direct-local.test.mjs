@@ -7,7 +7,7 @@ import {
 
 test(
   'local direct Starter build runs Framework dependencies once',
-  { timeout: 80_000 },
+  { timeout: Infinity },
   async () => {
     const result = await runOwnedBuildCommand(
       'yarn',

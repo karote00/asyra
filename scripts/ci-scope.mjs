@@ -1,5 +1,6 @@
 import {
   partitionLandmarkProofs,
+  bimHardwareSelection,
   validationCadence,
   workspaceBrowserSelection,
   designFunctionalFiles,
@@ -146,9 +147,7 @@ function selectedE2ESuites(changedPaths, options) {
 
   if (design) {
     for (const suite of suites) {
-      if (suite.id !== 'flow-inspector-board') {
-        selected.add(suite.id)
-      }
+      selected.add(suite.id)
     }
   }
 
@@ -629,6 +628,26 @@ function digest(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
+function projectInput(file) {
+  return (
+    !file.startsWith('tools/flow-inspector/') &&
+    !file.startsWith('docs/ai/tools/flow-inspector/') &&
+    !/(^|\/)(?:conversation-)?flow-inspector\.config\.json$/.test(file) &&
+    !file.endsWith('.flow.json') &&
+    !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
+      file
+    ) &&
+    file !== 'scripts/__tests__/plan-flow-documents.test.mjs'
+  )
+}
+
+const projectManifests = (manifests) =>
+  new Map(
+    [...manifests].filter(
+      ([, owner]) => owner.directory !== 'tools/flow-inspector'
+    )
+  )
+
 function classifyChanges(
   changedPaths,
   headManifests,
@@ -639,6 +658,9 @@ function classifyChanges(
   baseDocumentationRoots = documentationRoots,
   options = {}
 ) {
+  changedPaths = changedPaths.filter(projectInput)
+  headManifests = projectManifests(headManifests)
+  baseManifests = projectManifests(baseManifests)
   const cadence = validationCadence(options)
   const daily = cadence === 'daily'
   const root = options.repositoryRoot ?? process.cwd()
@@ -1517,6 +1539,7 @@ function classifyChanges(
       e2e: {
         selected: e2eSuites,
         bimLandmarks,
+        ...bimHardwareSelection(changedPaths, cadence),
         functionalFiles: designFunctionalFiles(
           changedPaths,
           root,
@@ -1539,20 +1562,6 @@ function classifyChanges(
     }
   }
 
-  const controlPlaneInputs = changedPaths.filter(
-    (file) =>
-      file.startsWith('tools/flow-inspector/control-plane/') &&
-      !relationshipPolicy.contractOnlyInputs.includes(file) &&
-      !file.endsWith('.md')
-  )
-
-  executionPlan.checks.controlPlane = {
-    mode:
-      selectEveryWorkspace || controlPlaneInputs.length
-        ? 'full'
-        : 'not-selected',
-    inputs: controlPlaneInputs
-  }
   const productionApps = ARTIFACT_APPS.filter(
     (app) =>
       selectEveryWorkspace ||
@@ -1595,11 +1604,7 @@ function classifyChanges(
     fieldscopeProfilesRequired: fieldscopeProfileFiles.length > 0,
     sharedValidationRequired: true,
     createAppPackages: resolvedCreateAppPackages,
-    designE2ERequired: e2eSuites.some((id) => id !== 'flow-inspector-board'),
-    flowInspectorValidationWorkspaceDirectory:
-      relationshipPolicy.flowInspectorValidationWorkspaceDirectory,
-    flowInspectorValidationRequired:
-      executionPlan.checks.controlPlane.mode === 'full',
+    designE2ERequired: e2eSuites.length > 0,
     unknownPaths: [...new Set(unknownPaths)].sort()
   }
 
@@ -1619,7 +1624,7 @@ function classifyChanges(
   }
 }
 
-function loadChangedPaths(base, head) {
+function loadChangedPaths(base, head, root = process.cwd()) {
   if (/^0{40}$/.test(base ?? '')) {
     return []
   }
@@ -1633,8 +1638,8 @@ function loadChangedPaths(base, head) {
 
   return execFileSync(
     'git',
-    ['diff', '--no-renames', '--name-only', '-z', `${base}...${head}`],
-    { encoding: 'utf8' }
+    ['diff', '--no-renames', '--name-only', '-z', base, head, '--'],
+    { cwd: root, encoding: 'utf8' }
   )
     .split('\0')
     .filter(Boolean)
@@ -1668,14 +1673,19 @@ function main() {
   const base = process.env.CI_SCOPE_BASE
   const head = process.env.CI_SCOPE_HEAD
   const diffBase = process.env.CI_SCOPE_DIFF_BASE ?? base
-  const changedPaths = loadChangedPaths(diffBase, head)
+  // The candidate SHA identifies the author. Both parser and planner see the
+  // exact integrated tree that the jobs build, including merge resolutions.
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8'
+  }).trim()
+  const changedPaths = loadChangedPaths(diffBase, integration)
 
   if (process.argv.includes('--needs-parser')) {
     process.stdout.write(
       String(
         process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
           requiresTestParser(
-            changedPaths,
+            changedPaths.filter(projectInput),
             Object.keys(relationshipPolicy.supervisedTestOwners),
             [...readWorkspaceManifests(root).values()].map(
               (owner) => owner.directory
@@ -1708,9 +1718,7 @@ function main() {
       repository: process.env.GITHUB_REPOSITORY ?? 'local',
       base,
       head,
-      integration: execFileSync('git', ['rev-parse', 'HEAD'], {
-        encoding: 'utf8'
-      }).trim(),
+      integration,
       run: process.env.GITHUB_RUN_ID ?? 'local',
       attempt: process.env.GITHUB_RUN_ATTEMPT ?? 'local'
     },
@@ -1735,6 +1743,10 @@ function main() {
         'Design functional files - ' + functional,
         'BIM instance cases - ' +
           (checks.e2e.bimLandmarks.join(', ') || 'not selected'),
+        'BIM changed hardware contracts - ' +
+          (checks.e2e.bimHardwareChanges.join(', ') || 'none'),
+        'BIM trusted hardware candidates - ' +
+          (checks.e2e.bimHardware.join(', ') || 'not scheduled'),
         'BIM production - ' + checks.productionArtifacts.bim,
         'FieldScope profiles - ' +
           classification.relationshipMap.fieldscopeProfileFiles.length,
@@ -1777,7 +1789,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
+      `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
+        `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
         `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
@@ -1798,10 +1811,6 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `flow_inspector_validation_required=${classification.relationshipMap.flowInspectorValidationRequired}\n`
-    )
-    fs.appendFileSync(
-      outputPath,
       `create_app_packages=${classification.createAppPackages.join(' ')}\n`
     )
     fs.appendFileSync(
@@ -1817,6 +1826,7 @@ function main() {
 }
 
 export {
+  loadChangedPaths,
   workflowScheduling,
   selectUpstreamBrowserProofs,
   classifyChanges,

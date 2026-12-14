@@ -2,9 +2,11 @@
 
 ## Active and proposed work
 
-The [Flow Inspector repair plan by owner](plans/flow-inspector-owner-repair-plan.md)
-lists deferred checks for each project. Select the relevant task when that
-project next changes. The current Flow documents own verification results.
+[CI validation parity](plans/ci-validation/plan.md) tracks change selection,
+product checks, aggregate decisions and historical case replay.
+
+The [former repair plan](plans/flow-inspector-owner-repair-plan.md) is paused.
+It assigns no work or acceptance requirements to projects.
 
 Registry publication and fresh registry-install verification remain paused and
 require their own release authorization. No additional Stage 1 or 2 development

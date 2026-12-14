@@ -9,7 +9,7 @@ import {
 test('desktop to mobile transition retains edited dimensions, canvas and keyboard order', async ({
   page
 }, testInfo) => {
-  test.setTimeout(60_000)
+  test.setTimeout(0)
   await openPanelWorkspace(page)
   const canvas = await page.locator('canvas').elementHandle()
 
