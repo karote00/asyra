@@ -931,3 +931,51 @@ test('browser inputs follow command, source closure and execution environment ac
   commands[0].args.push('--different')
   assert.notEqual(keys()[0], current[0])
 })
+
+test('removing an unreferenced detached Turbo task retains graph checks without four Starter builds', (t) => {
+  const { root, git, write } = workspaceFixture(t)
+  const live = '@fixture/example#build'
+  const retired = '@fixture/retired#react:build'
+  const before = { tasks: { [live]: {}, [retired]: {}, '//#build': {} } }
+
+  write('package.json', '{}')
+  write('turbo.json', JSON.stringify(before))
+  git('add', 'package.json', 'turbo.json')
+  git('commit', '-qm', 'Record generated tasks')
+  const baseRevision = git('rev-parse', 'HEAD')
+  const manifests = readWorkspaceManifests(root)
+
+  const checks = (after) => {
+    write('turbo.json', JSON.stringify(after))
+    const s = classifyChanges(
+      ['turbo.json'],
+      manifests,
+      manifests,
+      new Map(),
+      new Map(),
+      [],
+      [],
+      { repositoryRoot: root, baseRevision }
+    )
+
+    assert.deepEqual(s.unknownPaths, [])
+    assert.equal(s.executionPlan.checks.turboValidation.mode, 'full')
+    const files = s.executionPlan.checks.repositoryScripts.tests
+
+    assert.ok(files.includes('scripts/__tests__/workspace-graph.test.mjs'))
+
+    return files.filter((f) => f.includes('/workspace-build-')).length
+  }
+
+  assert.equal(checks({ tasks: { [live]: {}, '//#build': {} } }), 0)
+  for (const changed of [
+    { tasks: { [live]: {} } },
+    { tasks: {} },
+    { tasks: { '//#build': {}, [live]: { cache: false } } },
+    { tasks: { '//#build': {}, [live]: { dependsOn: [retired] } } },
+    { tasks: { '//#build': {}, [live]: {}, 'other#build': {} } },
+    { tasks: { '//#build': {}, [live]: {} }, globalEnv: ['NEW_GLOBAL'] }
+  ]) {
+    assert.equal(checks(changed), 4)
+  }
+})

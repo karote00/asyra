@@ -181,8 +181,11 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
       continue
     }
 
+    let detachedOnly = file === 'turbo.json'
+    let removedTask = false
     const before = JSON.parse(readBase(file))
     const after = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+    const currentGraph = JSON.stringify(after)
 
     for (const key of new Set([
       ...Object.keys(before),
@@ -195,6 +198,7 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
         continue
       }
 
+      detachedOnly = false
       result.all = true
       result.reasons.push(`${file}:${key}`)
     }
@@ -216,11 +220,27 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
           [workspace.buildTask, workspace.testTask].includes(task)
       )
 
+      // Keep the build probes for unknown edits, global tasks and active
+      // owners on either side of the diff. Deleted generated entries that
+      // no remaining task consumes need only the graph and generator guards.
+      const removed =
+        task.indexOf('#') > 0 &&
+        !task.startsWith('//') &&
+        !Object.hasOwn(after.tasks ?? {}, task) &&
+        !relevant.length &&
+        !currentGraph.includes(task)
+
+      detachedOnly &&= removed
+      removedTask ||= removed
       for (const workspace of relevant) {
         result.workspaces.add(workspace.name)
       }
 
       result.reasons.push(`${file}:tasks.${task}`)
+    }
+
+    if (detachedOnly && removedTask) {
+      result.detachedTurboOnly = true
     }
   }
 

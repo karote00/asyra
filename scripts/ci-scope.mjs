@@ -1471,6 +1471,14 @@ function classifyChanges(
         continue
       }
 
+      if (
+        id === 'buildExecution' &&
+        file === 'turbo.json' &&
+        rootImpact.detachedTurboOnly
+      ) {
+        continue
+      }
+
       if (id === 'publicApiInputs' && testFilePattern.test(file)) {
         continue
       }
