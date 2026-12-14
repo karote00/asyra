@@ -82,6 +82,7 @@
       "scripts/validation-checks.mjs",
       "scripts/ci-cadence.mjs",
       "scripts/ci/browser-evidence.mjs",
+      "scripts/ci/discover-browser-cases.mjs",
       "scripts/ci/browser-policy.cjs",
       "scripts/ci/browser-results.cjs",
       "scripts/ci/browser-freshness.mjs",
@@ -602,8 +603,16 @@
           "apps/asyra-whiteboard"
         ]
       },
+      "apps/asyra-fieldscope/scripts/__tests__/browser-runner.test.mjs": {
+        "patterns": [
+          "apps/asyra-fieldscope/scripts/run-e2e-ci.mjs",
+          "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs"
+        ],
+        "owners": ["apps/asyra-fieldscope"]
+      },
       "apps/asyra-design/__tests__/playwright-config.test.mjs": {
         "patterns": [
+          "scripts/run-e2e.sh",
           "apps/asyra-design/__tests__/playwright-*.mjs",
           "apps/asyra-design/playwright*.ts",
           "apps/asyra-design/e2e/**"
@@ -1314,6 +1323,7 @@
         "scripts/ci/browser-policy.cjs",
         "scripts/ci/design-journeys.mjs",
         "scripts/ci/design-journeys.json",
+        "scripts/ci/discover-browser-cases.mjs",
         "scripts/ci/browser-evidence.mjs"
       ],
       "tests": ["scripts/__tests__/cadence-inventory.test.mjs"],
@@ -1382,6 +1392,8 @@
         "apps/asyra-bim/scripts/run-e2e-ci.mjs",
         "apps/asyra-bim/scripts/modeling-cases.mjs",
         "apps/asyra-bim/scripts/browser-shards.mjs",
+        "apps/asyra-bim/scripts/browser-batches.mjs",
+        "apps/asyra-bim/scripts/browser-reports.mjs",
         "apps/asyra-bim/playwright.ci.config.ts",
         "apps/asyra-bim/playwright-selection.ts",
         "apps/asyra-bim/playwright.config.ts",
@@ -1419,6 +1431,7 @@
       "patterns": [
         "scripts/run-e2e.sh",
         "scripts/run-collaboration-e2e.sh",
+        "scripts/ci/design-admission.mjs",
         "scripts/ci/design-browser.mjs"
       ],
       "tests": [

@@ -9,9 +9,9 @@ import {
   collectLocalInputs,
   selectLocalValidation,
   localCheckCommands
-} from '../local-validation.mjs'
+} from '../local-validation-inputs.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
-import * as localValidation from '../local-validation.mjs'
+import * as localValidation from '../local-validation-inputs.mjs'
 import {
   validationCheckCommands,
   readValidationPlan

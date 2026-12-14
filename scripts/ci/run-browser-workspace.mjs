@@ -6,10 +6,8 @@ import {
   runWorkspace,
   resolveWorkspaceResultDirectory
 } from '../run-workspace-checks.mjs'
-import {
-  discoverBrowserCases,
-  verifyBrowserCases
-} from './browser-evidence.mjs'
+import { discoverBrowserCases } from './discover-browser-cases.mjs'
+import { verifyBrowserCases } from './browser-evidence.mjs'
 
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser jobs cannot run on pull requests')

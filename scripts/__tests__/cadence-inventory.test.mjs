@@ -534,7 +534,7 @@ test('the repository inventory distinguishes scheduled work from release, manual
 
 test('BIM CI never interprets empty input as the combined daily and weekly suite', async () => {
   const { browserInvocations } =
-    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
 
   assert.throws(() => browserInvocations([]), /Empty/)
 })
@@ -683,8 +683,7 @@ test('a passing sibling cannot hide an empty Node test file', () => {
 })
 
 test('the scheduled Playwright command rejects missing or expanded inputs before spawning a browser', async () => {
-  const { scheduledBrowserArgs } =
-    await import('../ci/run-scheduled-browser.mjs')
+  const { scheduledBrowserArgs } = await import('../ci/browser-policy.cjs')
 
   for (const [directory, groups] of Object.entries(testCadence.browser)) {
     if (groups.runner !== 'workspace' || groups.change !== 'scheduled') {

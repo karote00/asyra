@@ -127,7 +127,34 @@ function validObservation(entry, result) {
   )
 }
 
+// Workspace scripts are callable outside the workflow. Never hand Playwright
+// an empty filter or let a CLI option bypass the planned file list.
+function scheduledBrowserArgs(directory, inputs, local = false) {
+  if (
+    !scheduledFiles(directory, 'weekly') ||
+    !inputs.every((file) => file.startsWith(directory + '/')) ||
+    !(local ? ['local'] : ['change', 'daily', 'weekly']).some((cadence) =>
+      validSelection('related', inputs, cadence, directory)
+    )
+  ) {
+    throw new Error(
+      'Expected an exact scheduled browser selection for ' + directory
+    )
+  }
+
+  const files = inputs.map((file) => file.slice(directory.length + 1))
+
+  return [
+    'test',
+    '--config',
+    'playwright.config.ts',
+    '--reporter=line,json',
+    ...files
+  ]
+}
+
 module.exports = {
+  scheduledBrowserArgs,
   scheduledFiles,
   validSelection,
   relativeFile,

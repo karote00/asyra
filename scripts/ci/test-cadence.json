@@ -8,6 +8,7 @@
     ],
     "repositoryTests": [
       "scripts/__tests__/browser-discovery.test.mjs",
+      "apps/asyra-fieldscope/scripts/__tests__/browser-runner.test.mjs",
       "apps/asyra-design/__tests__/playwright-config.test.mjs"
     ],
     "localTests": [

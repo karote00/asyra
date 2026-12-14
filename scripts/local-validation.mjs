@@ -1,8 +1,4 @@
-import { sourceChecksOnly } from './ci/pull-request-policy.cjs'
-import {
-  localBrowserCommands,
-  verifyLocalBrowserResult
-} from './ci/local-browser.mjs'
+import { verifyLocalBrowserResult } from './ci/local-browser.mjs'
 import { browserKeys } from './ci/browser-freshness.mjs'
 import {
   assertCurrentAttempts,
@@ -10,73 +6,18 @@ import {
   reusableBrowserChecks
 } from './ci/browser-receipts.mjs'
 import { isDeepStrictEqual } from 'node:util'
-import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { runLocalChecks } from './local-validation-runner.mjs'
-import { validationCheckCommands } from './validation-checks.mjs'
 import {
   checkTarget,
   collectLocalInputs,
+  localCheckCommands,
+  writeLocalValidationEvidence,
   readGit,
   selectLocalValidation
 } from './local-validation-inputs.mjs'
-export { checkTarget, collectLocalInputs, selectLocalValidation }
-
-function localExecutionIdentity(plan, outputDirectory) {
-  return {
-    repository: 'local',
-    base: plan.inputs.baseRevision,
-    head: plan.inputs.headRevision,
-    integration: plan.inputs.headRevision,
-    run: path.basename(outputDirectory),
-    attempt: '1'
-  }
-}
-
-export function writeLocalValidationEvidence(plan, commands, outputDirectory) {
-  fs.mkdirSync(outputDirectory, { recursive: true, mode: 0o700 })
-  fs.writeFileSync(
-    path.join(outputDirectory, 'plan.json'),
-    JSON.stringify({ ...plan, commands }, null, 2) + '\n',
-    { mode: 0o600 }
-  )
-  fs.writeFileSync(
-    path.join(outputDirectory, 'scope-evidence.json'),
-    JSON.stringify(
-      {
-        version: 2,
-        identity: localExecutionIdentity(plan, outputDirectory),
-        relationshipMapDigest: plan.relationshipMapDigest,
-        relationshipMap: plan.relationshipMap,
-        executionPlan: plan.executionPlan
-      },
-      null,
-      2
-    ) + '\n',
-    { mode: 0o600 }
-  )
-}
-
-export function localCheckCommands(
-  plan,
-  outputDirectory,
-  repositoryRoot = process.cwd()
-) {
-  if (!plan.e2eOnly && !sourceChecksOnly(plan.executionPlan)) {
-    throw new Error('Browser work requires explicit local E2E selection')
-  }
-
-  const commands = validationCheckCommands(
-    plan,
-    outputDirectory,
-    repositoryRoot,
-    localExecutionIdentity(plan, outputDirectory)
-  )
-
-  return plan.e2eOnly ? localBrowserCommands(plan, commands) : commands
-}
 
 async function main() {
   const options = {
@@ -324,6 +265,9 @@ async function main() {
       outputDirectory,
       commands,
       emptyIsNotRequired: options.e2e,
+      discoverBrowserCases: options.e2e
+        ? (await import('./ci/discover-browser-cases.mjs')).discoverBrowserCases
+        : undefined,
       reuse,
       signal: controller.signal,
 

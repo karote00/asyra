@@ -198,3 +198,64 @@ test('ordinary consultation and display tests have no import path to a browser d
 
   assert.deepEqual(drivers, [])
 })
+
+test('source planners, validators and their contract tests cannot reach browser CLI launchers', async () => {
+  const ts = await import('typescript')
+  const { relativeImports } = await import('../test-impact.mjs')
+  const queue = new Set([
+    'scripts/run-workspace-checks.mjs',
+    'scripts/validation-checks.mjs',
+    'scripts/local-validation-runner.mjs',
+    'scripts/__tests__/ci-cadence.test.mjs',
+    'scripts/__tests__/cadence-inventory.test.mjs',
+    'scripts/__tests__/local-validation.test.mjs',
+    'scripts/__tests__/pull-request-browser.test.mjs',
+    'apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs',
+    'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
+  ])
+  const violations = new Set()
+
+  for (const file of queue) {
+    const source = fs.readFileSync(file, 'utf8')
+    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest)
+
+    const inspect = (node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression.getText(tree).split('.').at(-1)
+
+        if (
+          (callee === 'resolve' || callee === 'require') &&
+          node.arguments.some(
+            (arg) =>
+              ts.isStringLiteralLike(arg) &&
+              /^(?:@playwright\/test|playwright)\/cli/.test(arg.text)
+          )
+        ) {
+          violations.add(file)
+        }
+
+        if (
+          /^(?:execFile|exec|spawn|fork)(?:Sync)?$/.test(callee) &&
+          /run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|['"]playwright['"]\s*,\s*['"]test['"]/.test(
+            node.getText(tree)
+          )
+        ) {
+          violations.add(file)
+        }
+      }
+
+      ts.forEachChild(node, inspect)
+    }
+
+    inspect(tree)
+    for (const specifier of relativeImports(file)) {
+      const target = path.join(path.dirname(file), specifier)
+
+      if (/\.[cm]?[jt]sx?$/.test(target)) {
+        queue.add(target)
+      }
+    }
+  }
+
+  assert.deepEqual([...violations].sort(), [])
+})

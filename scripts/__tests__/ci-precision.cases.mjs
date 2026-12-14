@@ -441,7 +441,7 @@ test('a malformed change cannot start any browser producer, even alongside an ex
 })
 
 test('Design rejects unresolved or broadened change plans before starting a browser', async () => {
-  const { functionalPlan } = await import('../ci/design-browser.mjs')
+  const { functionalPlan } = await import('../ci/design-admission.mjs')
 
   assert.throws(() => functionalPlan('full', '[]', [], 'change'), /scope/)
   assert.throws(() => functionalPlan('related', '[]', [], 'change'))
@@ -511,7 +511,7 @@ test('the policy covers every browser entry and routes only to registered proofs
 })
 
 test('Design reads the exact run-bound plan and rejects stale or incomplete handoffs', async () => {
-  const { admittedDesignPlan } = await import('../ci/design-browser.mjs')
+  const { admittedDesignPlan } = await import('../ci/design-admission.mjs')
   const identity = {
     repository: 'example/project',
     base: 'a'.repeat(40),
@@ -545,21 +545,6 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
     assert.throws(() =>
       admittedDesignPlan(invalid, identity, invalid.relationshipMapDigest)
     )
-  }
-})
-
-test('the CI shell rejects an absent suite or an implicit all before setup', async () => {
-  const { spawnSync } = await import('node:child_process')
-
-  for (const suite of ['', 'all']) {
-    const result = spawnSync('/bin/bash', ['scripts/run-e2e.sh'], {
-      encoding: 'utf8',
-      env: { CI: 'true', E2E_SUITE: suite, PATH: '' }
-    })
-
-    assert.equal(result.status, 2)
-    assert.match(result.stderr, /explicit CI suite/)
-    assert.doesNotMatch(result.stdout, /Building project/)
   }
 })
 

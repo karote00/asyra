@@ -467,3 +467,20 @@ test('high-detail endpoint observes active tool switching without destructive hi
   assert.match(body, /keyboardActiveState/)
   assert.match(body, /pointerActiveState/)
 })
+
+test('the CI shell rejects an absent suite or an implicit all before setup', () => {
+  for (const suite of ['', 'all']) {
+    const result = spawnSync(
+      '/bin/bash',
+      [fileURLToPath(new URL('../../../scripts/run-e2e.sh', import.meta.url))],
+      {
+        encoding: 'utf8',
+        env: { CI: 'true', E2E_SUITE: suite, PATH: '' }
+      }
+    )
+
+    assert.equal(result.status, 2)
+    assert.match(result.stderr, /explicit CI suite/)
+    assert.doesNotMatch(result.stdout, /Building project/)
+  }
+})

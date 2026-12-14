@@ -4,10 +4,7 @@ import {
   inspectBrowserReport
 } from './ci/browser-results.cjs'
 import { validSharedResult, validWorkspaceResult } from './ci/scope-results.cjs'
-import {
-  discoverBrowserCases,
-  verifyBrowserCases
-} from './ci/browser-evidence.mjs'
+import { verifyBrowserCases } from './ci/browser-evidence.mjs'
 import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -269,6 +266,7 @@ export async function runLocalChecks({
   outputDirectory,
   commands,
   emptyIsNotRequired = false,
+  discoverBrowserCases,
   reuse,
   signal,
   verifyInputs,
@@ -325,6 +323,12 @@ export async function runLocalChecks({
     onProgress?.(`Running ${command.id}`)
     if (command.evidence?.files) {
       try {
+        if (!keys || !discoverBrowserCases) {
+          throw new Error(
+            'Local browser discovery requires explicit E2E execution'
+          )
+        }
+
         command.evidence.cases = discoverBrowserCases(
           command.evidence.directory ?? 'apps/asyra-design',
           command.evidence.files,

@@ -405,7 +405,7 @@ test('validated browser receipts reuse only matching commands, check original ev
   const { readBrowserRun, reusableBrowserChecks } =
     await import('../ci/browser-receipts.mjs')
   const { writeLocalValidationEvidence } =
-    await import('../local-validation.mjs')
+    await import('../local-validation-inputs.mjs')
   const root = directory(t)
   const commands = [
     command('one', 'console.log(1)'),
@@ -489,4 +489,30 @@ test('validated browser receipts reuse only matching commands, check original ev
   fs.appendFileSync(path.join(first, '1.log'), 'changed')
   assert.throws(() => readBrowserRun(second), /evidence/)
   assert.throws(() => readBrowserRun(first), /evidence/)
+})
+
+test('ordinary local checks reject injected discovery even when an adapter is supplied', async (t) => {
+  let calls = 0
+  const result = await runLocalChecks({
+    repositoryRoot,
+    outputDirectory: directory(t),
+    commands: [
+      command('source', 'process.exit(0)', {
+        type: 'exit',
+        files: ['e2e/example.spec.ts']
+      })
+    ],
+
+    discoverBrowserCases() {
+      calls++
+
+      return []
+    },
+
+    verifyInputs: () => true
+  })
+
+  assert.equal(calls, 0)
+  assert.equal(result.status, 'failed')
+  assert.match(result.checks[0].error, /requires explicit E2E/)
 })

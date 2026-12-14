@@ -15,7 +15,7 @@ import { testCadence } from '../ci-cadence.mjs'
 import {
   selectLocalValidation,
   localCheckCommands
-} from '../local-validation.mjs'
+} from '../local-validation-inputs.mjs'
 import { execFileSync } from 'node:child_process'
 import { resolveWorkspaceEvidence } from '../run-workspace-checks.mjs'
 import { testInventory, validateSchedule } from '../ci/cadence-inventory.mjs'

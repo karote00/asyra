@@ -1,66 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { functionalFilters } from '../ci-cadence.mjs'
-import { readValidationPlan } from '../validation-checks.mjs'
-import { isSameRunEvidence, identityKeys } from './browser-results.cjs'
+import { identityKeys } from './browser-results.cjs'
 import { designJourneySelection } from './design-journeys.mjs'
-import { validSelection } from './browser-policy.cjs'
-import {
-  designArgs,
-  discoverBrowserCases,
-  verifyBrowserCases
-} from './browser-evidence.mjs'
+import { admittedDesignPlan, functionalPlan } from './design-admission.mjs'
+import { discoverBrowserCases } from './discover-browser-cases.mjs'
+import { verifyBrowserCases } from './browser-evidence.mjs'
 
 const owner = 'apps/asyra-design'
-
-export function functionalPlan(mode, raw, journeys, cadence = 'change') {
-  if (mode !== 'related' || !Array.isArray(journeys)) {
-    throw new Error('Unauthorized Design browser scope')
-  }
-
-  const files = functionalFilters(raw, mode)
-
-  if (!validSelection(mode, files, cadence)) {
-    throw new Error('Unauthorized Design browser scope')
-  }
-
-  const options = designArgs(files, journeys)
-  const cases = discoverBrowserCases(owner, files, {
-    cases: journeys,
-    options,
-    env: { E2E_SKIP_PERFORMANCE: 'true' }
-  })
-
-  return { files, cases, mode, options }
-}
-
-export function admittedDesignPlan(evidence, identity, digest) {
-  if (
-    !digest ||
-    evidence.version !== 2 ||
-    evidence.relationshipMapDigest !== digest ||
-    !isSameRunEvidence(evidence.identity, identity)
-  ) {
-    throw new Error(
-      'Design scope identity or relationship digest does not match'
-    )
-  }
-
-  const plan = readValidationPlan(evidence)
-
-  if (plan.executionPlan.cadence === 'change' || plan.executionPlan.localOnly) {
-    throw new Error('Design browser jobs require a scheduled or explicit run')
-  }
-
-  const selection = plan.executionPlan.checks.e2e
-
-  if (plan.unresolved.length || !selection.selected.includes('functional')) {
-    throw new Error('Design functional producer is not admitted')
-  }
-
-  return selection
-}
 
 function selectedPlan(env) {
   if (
@@ -111,7 +58,13 @@ if (
   const target = report + '.plan.json'
 
   if (process.argv[2] === 'plan') {
-    const plan = selectedPlan(process.env)
+    const { journeys, ...plan } = selectedPlan(process.env)
+
+    plan.cases = discoverBrowserCases(owner, plan.files, {
+      cases: journeys,
+      options: plan.options,
+      env: { E2E_SKIP_PERFORMANCE: 'true' }
+    })
 
     fs.mkdirSync(path.dirname(target), { recursive: true })
     fs.writeFileSync(target, JSON.stringify(plan))
