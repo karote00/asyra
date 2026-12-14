@@ -1810,13 +1810,13 @@ test('selected build regression files retain the serial resource boundary', () =
 
 test('Asyra FieldScope profiles follow its selected test owner without activating for unrelated CI or plans', () => {
   for (const [file, expected] of [
-    ['apps/asyra-fieldscope/src/simulation/walking-motion.ts', true],
+    ['apps/asyra-fieldscope/src/domain/crop-layout.ts', true],
     [
-      'apps/asyra-fieldscope/src/simulation/__tests__/walking-motion-sheet-subdivision.profile.test.ts',
+      'apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.source.profile.test.ts',
       true
     ],
     ['.github/workflows/fieldscope-profile.yml', true],
-    ['docs/ai/apps/asyra-fieldscope/plans/harvest-robot/plan.md', false],
+    ['docs/ai/apps/asyra-fieldscope/plans/public-greenhouse.md', false],
     ['scripts/ci-scope.mjs', false],
     ['apps/asyra-fieldscope/e2e/panels.spec.ts', false]
   ]) {
@@ -1831,8 +1831,8 @@ test('Asyra FieldScope profiles follow its selected test owner without activatin
 
 test('internal BDD specifications and reference images are document inputs, while executable docs remain blocked', () => {
   for (const file of [
-    'docs/ai/apps/asyra-fieldscope/bdd-features/harvest-robot.feature',
-    'docs/ai/apps/asyra-fieldscope/references/robot-components/01-chassis.png'
+    'docs/ai/apps/asyra-fieldscope/bdd-features/greenhouse.feature',
+    'docs/ai/apps/asyra-fieldscope/references/greenhouse.png'
   ]) {
     const result = classifyChanges([file], manifests)
 
@@ -1907,19 +1907,10 @@ test('upstream renderer changes retain Asyra FieldScope render consumers without
   )
 
   assert.equal(owner.testSelection.mode, 'files')
+  assert.deepEqual(owner.profileSelection.files, [])
   assert.ok(
-    !owner.profileSelection.files.includes(
-      'src/domain/__tests__/kinematic-trigonometry.profile.test.ts'
-    )
-  )
-  assert.ok(
-    !owner.profileSelection.files.includes(
-      'src/domain/__tests__/walking-constrained-kinematics.profile.test.ts'
-    )
-  )
-  assert.ok(
-    owner.profileSelection.files.includes(
-      'src/runtime/__tests__/scene-demand-workspace.profile.test.ts'
+    owner.testSelection.inputs.some((file) =>
+      file.endsWith('bootstrap.test.ts')
     )
   )
   assert.equal(owner.e2eSelection.mode, 'full')
@@ -1984,31 +1975,9 @@ test('mixed material delivery retains shared spatial consumers without unrelated
   )
 
   assert.equal(owner.testSelection.mode, 'files')
-  assert.equal(
-    owner.profileSelection.reason,
-    'source-graph-with-conservative-edges'
-  )
-  assert.ok(
-    owner.profileSelection.files.includes(
-      'src/runtime/__tests__/scene-demand-workspace.profile.test.ts'
-    )
-  )
-  for (const file of [
-    'walking-constrained-kinematics-midpoint-profile-one.profile.test.ts',
-    'walking-constrained-kinematics-midpoint-profile-two-phase-zero.profile.test.ts',
-    'walking-constrained-kinematics-midpoint-profile-two-phase-one.profile.test.ts'
-  ]) {
-    assert.ok(
-      owner.profileSelection.files.includes('src/domain/__tests__/' + file),
-      file
-    )
-  }
-
-  assert.ok(
-    !owner.profileSelection.files.includes(
-      'src/domain/__tests__/kinematic-trigonometry.profile.test.ts'
-    )
-  )
+  assert.deepEqual(owner.profileSelection.files, [
+    'src/render-app/__tests__/site-geometry.source.profile.test.ts'
+  ])
   assert.ok(
     !owner.profileSelection.files.includes(
       'src/domain/__tests__/crop-models.source.profile.test.ts'
@@ -2046,7 +2015,7 @@ test('Asyra FieldScope uses exact supervised selections for ordinary tests and p
     profiles.some((f) => f.endsWith('crop-models.source.profile.test.ts'))
   )
   assert.ok(
-    !profiles.some((f) => f.endsWith('kinematic-trigonometry.profile.test.ts'))
+    profiles.some((f) => f.endsWith('site-geometry.source.profile.test.ts'))
   )
 })
 

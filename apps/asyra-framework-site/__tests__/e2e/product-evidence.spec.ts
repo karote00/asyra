@@ -67,7 +67,7 @@ for (const width of [320, 390, 1024, 1440]) {
     ).toBeVisible()
     await expect(section).toContainText('cucumber and tomato crops')
     await expect(section).toContainText(
-      'does not simulate robot patrol or harvesting'
+      'does not predict yield or certify structural strength'
     )
     await expect(section).toContainText('Development checkpoint - not R0')
     await expect(section).toContainText('not independently certified')
@@ -602,7 +602,7 @@ for (const width of [320, 390, 1024, 1440]) {
       const description =
         name === 'Asyra FieldScope'
           ? card.getByText(
-              'Model cucumber and tomato crops in a greenhouse, with a parked robot concept and conservative lane and energy assessments.',
+              'Plan four connected greenhouse bays, edit planting strips, and inspect cucumber and tomato crops in 3D.',
               { exact: true }
             )
           : card.getByText(

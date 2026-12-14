@@ -13,13 +13,6 @@ import {
 } from '../domain/crop-models'
 import type { FarmConfiguration } from '../domain/farm-configuration'
 import {
-  add,
-  subtract,
-  multiply,
-  divide,
-  interval
-} from '../domain/scalar-arithmetic'
-import {
   readSpatialShape,
   readSpatialInstances,
   type SpatialInstance,
@@ -218,131 +211,6 @@ function admitCropPatches(
   )
 }
 
-function admitCutBoundaries(model: CropGeometry): CropGeometry['fruits'] {
-  return Object.freeze(
-    model.fruits.map((fruit) => {
-      const cut = fruit.cutSite
-
-      if (!cut || cut.kind === 'unknown') {
-        return fruit
-      }
-
-      const part = model.parts.find(
-        (candidate) => candidate.id === cut.boundary.partId
-      )
-      const plant = part?.patches.find(
-        (patch) => patch.id === cut.boundary.plantPatchId
-      )
-      const retained = part?.patches.find(
-        (patch) => patch.id === cut.boundary.retainedPatchId
-      )
-
-      if (
-        !part ||
-        part.shape.kind !== 'triangles' ||
-        !plant ||
-        !retained ||
-        plant.role !== 'plant-pedicel' ||
-        retained.role !== 'retained-pedicel' ||
-        plant.targetFruitId !== fruit.id ||
-        retained.targetFruitId !== fruit.id ||
-        plant.source.region !== retained.source.region ||
-        ![...cut.position, ...cut.towardPlant].every(Number.isFinite) ||
-        Math.hypot(...cut.towardPlant) === 0
-      ) {
-        throw new Error('Invalid botanical source cut boundary')
-      }
-
-      const shape = part.shape
-
-      const vertices = (patch: CropSourcePatch) =>
-        new Set(
-          patch.source.ranges.flatMap((range) =>
-            shape.indices.slice(
-              range.indexStart,
-              range.indexStart + range.indexCount
-            )
-          )
-        )
-
-      const plantVertices = vertices(plant)
-      const shared = [...vertices(retained)].filter((vertex) =>
-        plantVertices.has(vertex)
-      )
-      const declared = cut.boundary.sourceVertexIndices
-
-      if (
-        shared.length < 3 ||
-        declared.length !== shared.length ||
-        new Set(declared).size !== declared.length ||
-        declared.some(
-          (vertex) => !Number.isSafeInteger(vertex) || !shared.includes(vertex)
-        )
-      ) {
-        throw new Error('Invalid botanical shared source ring')
-      }
-
-      const proximal = [...plantVertices].filter(
-        (vertex) => !shared.includes(vertex)
-      )
-
-      if (proximal.length !== shared.length) {
-        throw new Error('Invalid botanical adjacent source ring')
-      }
-
-      const centroid = (ring: readonly number[]) =>
-        [0, 1, 2].map((axis) =>
-          divide(
-            ring.reduce(
-              (sum, vertex) =>
-                add(sum, interval(shape.positions[vertex * 3 + axis])),
-              interval(0)
-            ),
-            interval(ring.length)
-          )
-        )
-
-      const boundaryPosition = centroid(shared)
-      const attachmentPosition = centroid(proximal)
-      const direction = attachmentPosition.map((value, axis) =>
-        subtract(value, boundaryPosition[axis])
-      )
-
-      const contains = (value: { low: number; high: number }, scalar: number) =>
-        Number.isFinite(value.low) &&
-        Number.isFinite(value.high) &&
-        scalar >= value.low &&
-        scalar <= value.high
-
-      const aligned = direction.reduce(
-        (sum, value, axis) =>
-          add(sum, multiply(value, interval(cut.towardPlant[axis]))),
-        interval(0)
-      )
-
-      if (
-        !boundaryPosition.every((value, axis) =>
-          contains(value, cut.position[axis])
-        ) ||
-        !direction.every((value, axis) =>
-          contains(value, cut.towardPlant[axis])
-        ) ||
-        !direction.some((value) => value.low > 0 || value.high < 0) ||
-        aligned.low <= 0
-      ) {
-        // Retain the crop and source identities; only unproved numeric cut evidence retires.
-        const unavailable = { ...fruit }
-
-        delete unavailable.cutSite
-
-        return Object.freeze(unavailable)
-      }
-
-      return fruit
-    })
-  )
-}
-
 /** Runtime-owned admitted geometry. Placement never contributes to this key. */
 export class SiteGeometry {
   private planting?: {
@@ -483,17 +351,6 @@ export class SiteGeometry {
       fruits: Object.freeze(
         model.fruits.map((fruit) => {
           Object.freeze(fruit.center)
-          if (fruit.cutSite) {
-            if (fruit.cutSite.kind === 'synthetic-source-boundary') {
-              Object.freeze(fruit.cutSite.position)
-              Object.freeze(fruit.cutSite.towardPlant)
-              Object.freeze(fruit.cutSite.boundary.sourceVertexIndices)
-              Object.freeze(fruit.cutSite.boundary)
-              Object.freeze(fruit.cutSite.evidence)
-            }
-
-            Object.freeze(fruit.cutSite)
-          }
 
           return Object.freeze(fruit)
         })
@@ -572,7 +429,6 @@ export class SiteGeometry {
     }))
 
     models.forEach((model) => {
-      model.fruits = admitCutBoundaries(model)
       model.parts.forEach(Object.freeze)
       Object.freeze(model.parts)
       Object.freeze(model)

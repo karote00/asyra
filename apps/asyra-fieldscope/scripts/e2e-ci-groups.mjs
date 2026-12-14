@@ -1,8 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-
-export const harvestShards = [1, 2]
-
 export const CI_E2E_GROUPS = [
   {
     name: 'scene-configuration',
@@ -20,7 +17,12 @@ export const CI_E2E_GROUPS = [
   },
   {
     name: 'greenhouse-model',
-    files: ['e2e/crops.spec.ts', 'e2e/drains.spec.ts', 'e2e/greenhouse.spec.ts']
+    files: [
+      'e2e/crops.spec.ts',
+      'e2e/drains.spec.ts',
+      'e2e/greenhouse.spec.ts',
+      'e2e/public-greenhouse.spec.ts'
+    ]
   },
   {
     name: 'locale-layout',
@@ -42,29 +44,6 @@ export const CI_E2E_GROUPS = [
       'e2e/panels.spec.ts',
       'e2e/panels-responsive.spec.ts',
       'e2e/reference-dialog.spec.ts'
-    ]
-  },
-  {
-    name: 'continuous-harvest',
-    shards: harvestShards,
-    files: ['e2e/continuous-harvest.spec.ts']
-  },
-  {
-    name: 'robot-workspace',
-    shards: ['robot'],
-    files: [
-      'e2e/arm-bench.spec.ts',
-      'e2e/whole-robot.spec.ts',
-      'e2e/harvester-recovery.spec.ts',
-      'e2e/harvester-planted-harvest.spec.ts',
-      'e2e/harvester-supported-bend.spec.ts',
-      'e2e/harvester-leaf-release.spec.ts',
-      'e2e/harvester-approach.spec.ts',
-      'e2e/harvester-lane-history.spec.ts',
-      'e2e/robot-layout-390-zh-tw.spec.ts',
-      'e2e/robot-layout-390-en.spec.ts',
-      'e2e/robot-layout-1440-zh-tw.spec.ts',
-      'e2e/robot-layout-1440-en.spec.ts'
     ]
   }
 ]
@@ -157,19 +136,7 @@ export function mergePlaywrightReports(groupRuns) {
   }
 }
 
-export function selectBrowserGroups(inputs, shard) {
-  if (shard) {
-    const matches = CI_E2E_GROUPS.filter((group) =>
-      group.shards?.some((id) => String(id) === shard)
-    )
-
-    if (inputs.length || matches.length !== 1) {
-      throw new Error('Invalid isolated robot browser selection')
-    }
-
-    return matches
-  }
-
+export function selectBrowserGroups(inputs) {
   const files = inputs.map((file) =>
     file.replace(/^apps\/asyra-fieldscope\//, '')
   )
@@ -192,129 +159,4 @@ export function selectBrowserGroups(inputs, shard) {
     ...group,
     files: group.files.filter((file) => files.includes(file))
   })).filter((group) => group.files.length)
-}
-
-export function harvestShardArgs(shard) {
-  if (!harvestShards.includes(shard)) {
-    throw new Error('Invalid continuous harvest shard')
-  }
-
-  // Distribute cases within a file. Each machine only renders one scene.
-  return [
-    '--fully-parallel',
-    '--workers=1',
-    `--shard=${shard}/${harvestShards.length}`
-  ]
-}
-
-function checkHarvestReport(group, report, source, shard, seen) {
-  const receipt = report?.ci
-  const suites = report?.suites ?? []
-  const stats = report?.stats
-
-  if (
-    !['sha', 'run', 'attempt'].every(
-      (key) => source[key] && source[key] === receipt?.source?.[key]
-    ) ||
-    receipt.shard !== shard ||
-    receipt.groups?.length !== 1 ||
-    receipt.groups[0].group !== group.name ||
-    receipt.groups[0].exitCode !== 0 ||
-    report.errors?.length !== 0 ||
-    suites.length !== group.files.length ||
-    !group.files.every((file) =>
-      suites.some(
-        (suite) => 'e2e/' + suite.file === file && suite.specs?.length
-      )
-    ) ||
-    stats?.skipped !== 0 ||
-    stats?.unexpected !== 0 ||
-    stats?.flaky !== 0
-  ) {
-    throw new Error('Invalid continuous harvest browser report')
-  }
-
-  if (
-    !stats.expected ||
-    stats.expected !== suites.reduce((n, s) => n + s.specs.length, 0)
-  ) {
-    throw new Error('Missing harvest browser outcomes')
-  }
-
-  for (const suite of suites) {
-    for (const spec of suite.specs) {
-      const [test] = spec.tests
-      const key = JSON.stringify(['e2e/' + suite.file, spec.title])
-
-      if (
-        !spec.ok ||
-        seen.has(key) ||
-        spec.tests.length !== 1 ||
-        test.status !== 'expected' ||
-        test.results.length !== 1 ||
-        test.results[0].status !== 'passed'
-      ) {
-        throw new Error(
-          'Duplicate or unsuccessful harvest browser case: ' + spec.title
-        )
-      }
-
-      seen.add(key)
-    }
-  }
-
-  return { group: group.name, exitCode: 0, report }
-}
-
-// Only merge complete, non-overlapping evidence from this checkout and invocation.
-export function verifiedHarvestRun(group, reports, source, inventory) {
-  if (!group.shards || reports.length !== group.shards.length) {
-    throw new Error('Incomplete harvest browser shards')
-  }
-
-  const seen = new Set()
-  const runs = group.shards.map((shard, i) =>
-    checkHarvestReport(group, reports[i], source, shard, seen)
-  )
-  const expected = new Set()
-
-  for (const file of group.files) {
-    const matches = inventory.suites.filter(
-      (item) => 'e2e/' + item.file === file
-    )
-
-    if (
-      matches.length !== 1 ||
-      !matches[0].specs.length ||
-      matches[0].suites?.length
-    ) {
-      throw new Error(
-        'Missing or ambiguous harvest browser inventory - ' + file
-      )
-    }
-
-    for (const spec of matches[0].specs) {
-      const key = JSON.stringify([file, spec.title])
-
-      if (expected.has(key) || !seen.has(key)) {
-        throw new Error('Missing or duplicate harvest case - ' + key)
-      }
-
-      expected.add(key)
-    }
-  }
-
-  if (
-    inventory.errors?.length !== 0 ||
-    !expected.size ||
-    expected.size !== seen.size
-  ) {
-    throw new Error('Unexpected harvest browser inventory')
-  }
-
-  return {
-    group: group.name,
-    exitCode: 0,
-    report: mergePlaywrightReports(runs)
-  }
 }

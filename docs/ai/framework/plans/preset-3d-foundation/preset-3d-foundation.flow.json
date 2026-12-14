@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "preset-3d-foundation",
-  "revision": 299,
+  "revision": 353,
   "definition": {
     "title": "Preset 3D foundation and App migration",
     "purpose": "Task 1 design followed by source-bound foundation, App preservation, profile activation and generic extension verification.",
@@ -246,18 +246,17 @@
         "implementationRefs": [
           "apps/asyra-sim/src/render-app/workcell-frame.ts",
           "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-          "apps/asyra-fieldscope/src/domain/harvester-session.ts",
-          "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
-          "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
-          "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
-          "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
-          "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
-          "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+          "apps/asyra-fieldscope/src/domain/crop-models.ts",
+          "apps/asyra-fieldscope/src/render-app/site-geometry.ts",
+          "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+          "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts",
           "apps/asyra-office/src/scene/office-layout.ts",
           "apps/asyra-office/src/scene/reference-scene.ts",
           "apps/asyra-sim/src/render-app/__tests__/**",
           "apps/asyra-fieldscope/src/render-app/__tests__/**",
-          "apps/asyra-office/src/scene/__tests__/scene.test.ts"
+          "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+          "apps/asyra-fieldscope/src/domain",
+          "apps/asyra-fieldscope/src/render-app/cultivation-projection.ts"
         ],
         "actions": [
           {
@@ -951,7 +950,7 @@
       {
         "id": "fieldscope",
         "title": "Preserve FieldScope through migration",
-        "objective": "Migrate shared mechanisms while preserving canonical configuration/source/update boundaries.",
+        "objective": "Verify the editable public greenhouse, original planting and visibility rules, camera control and scene retirement through the shared spatial mechanisms.",
         "owner": "App FieldScope",
         "required": true,
         "applicable": true,
@@ -996,23 +995,31 @@
           "docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates"
         ],
         "implementationRefs": [
-          "apps/asyra-fieldscope/src/engine/**",
           "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
           "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
           "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
           "apps/asyra-fieldscope/src/render-app/__tests__/**",
-          "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-          "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap*",
           "apps/asyra-fieldscope/e2e/**",
           "docs/ai/apps/asyra-fieldscope/ARCHITECTURE.md",
-          "docs/ai/apps/asyra-fieldscope/modules/rendering.md"
+          "docs/ai/apps/asyra-fieldscope/modules/rendering.md",
+          "apps/asyra-fieldscope/src/main.tsx",
+          "apps/asyra-fieldscope/src/ui",
+          "apps/asyra-fieldscope/src/runtime",
+          "apps/asyra-fieldscope/src/engine",
+          "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs",
+          "apps/asyra-fieldscope/vitest.config.ts",
+          "apps/asyra-fieldscope/vitest.profile.config.ts",
+          "apps/asyra-fieldscope/playwright.config.ts",
+          "apps/asyra-fieldscope/scripts/run-profile-groups.py",
+          "apps/asyra-fieldscope/scripts/supervise-tests.py",
+          "apps/asyra-fieldscope/flows/public-greenhouse.flow.json"
         ],
         "actions": [
           {
             "id": "verify",
             "label": "Run bounded owner verification",
             "kind": "external",
-            "instructions": "Use the matching Step Execution Card and docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates. Run actual permanent owner tests through existing project scripts, including affected App supervisors. Publish source-bound custom evidence for preset-3d-foundation/fieldscope/runtime only after all named cases pass; missing assertions remain incomplete. No test runner is started by reading this flow.",
+            "instructions": "Run the public greenhouse producers, supervised engine, camera, source and runtime cases and real WebGL navigation. Verify both crop populations, configuration replay, old entry URLs, and disposal with the public greenhouse plan. Publish current C03-C08 and C11-C12 evidence only after these and the upstream checks pass.",
             "criterionIds": [
               "runtime"
             ]
@@ -1603,24 +1610,23 @@
             "Existing App geometry/pose producers as read-only authorities"
           ],
           "forbiddenContributors": [
-            "Editing robot/crop/office algorithms, renderer-generated model truth"
+            "Editing crop/office algorithms, renderer-generated model truth"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
             "apps/asyra-sim/src/render-app/workcell-frame.ts",
             "apps/asyra-fieldscope/src/render-app/site-projection.ts",
-            "apps/asyra-fieldscope/src/domain/harvester-session.ts",
-            "apps/asyra-fieldscope/src/engine/harvester-rig.ts",
-            "apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts",
-            "apps/asyra-fieldscope/src/domain/walking-robot-source.ts",
-            "apps/asyra-fieldscope/src/domain/walking-robot-kinematics.ts",
-            "apps/asyra-fieldscope/src/runtime/walking-operating-workspace.ts",
-            "apps/asyra-fieldscope/src/runtime/__tests__/walking-operating-workspace.test.ts",
+            "apps/asyra-fieldscope/src/domain/crop-models.ts",
+            "apps/asyra-fieldscope/src/render-app/site-geometry.ts",
+            "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+            "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts",
             "apps/asyra-office/src/scene/office-layout.ts",
             "apps/asyra-office/src/scene/reference-scene.ts",
             "apps/asyra-sim/src/render-app/__tests__/**",
             "apps/asyra-fieldscope/src/render-app/__tests__/**",
-            "apps/asyra-office/src/scene/__tests__/scene.test.ts"
+            "apps/asyra-office/src/scene/__tests__/scene.test.ts",
+            "apps/asyra-fieldscope/src/domain",
+            "apps/asyra-fieldscope/src/render-app/cultivation-projection.ts"
           ],
           "specRefs": [
             "docs/ai/framework/specs/preset-3d-foundation.md#spatial-data-and-admission"
@@ -2216,7 +2222,7 @@
           "laneId": "app",
           "title": "Preserve FieldScope through migration",
           "ownerPackage": "App FieldScope",
-          "purpose": "Migrate shared mechanisms while preserving canonical configuration/source/update boundaries.",
+          "purpose": "Verify the editable public greenhouse, original planting and visibility rules, camera control and scene retirement through the shared spatial mechanisms.",
           "failureOwnerStepId": "fieldscope",
           "order": 16,
           "inputs": [
@@ -2227,7 +2233,7 @@
             "artifact:fieldscope-preserved"
           ],
           "conditions": [
-            "Only adapter/control/projection changes; domain geometry and simulations remain authoritative."
+            "Preserve both reference layouts and source geometry. Only accepted configuration changes replace the farm. Camera and layer changes reuse it."
           ],
           "bypasses": [
             "No bypass: affected unit/profile and real-WebGL cases required."
@@ -2236,20 +2242,28 @@
             "Existing App supervisors and formal source oracles"
           ],
           "forbiddenContributors": [
-            "Crop/robot algorithm changes, UI-only performance proof"
+            "Crop algorithm changes, UI-only performance proof"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-fieldscope/src/engine/**",
             "apps/asyra-fieldscope/src/render-app/spatial-layer.ts",
             "apps/asyra-fieldscope/src/render-app/camera-navigation.ts",
             "apps/asyra-fieldscope/src/render-app/camera-flight.ts",
             "apps/asyra-fieldscope/src/render-app/__tests__/**",
-            "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
-            "apps/asyra-fieldscope/src/runtime/__tests__/bootstrap*",
             "apps/asyra-fieldscope/e2e/**",
             "docs/ai/apps/asyra-fieldscope/ARCHITECTURE.md",
-            "docs/ai/apps/asyra-fieldscope/modules/rendering.md"
+            "docs/ai/apps/asyra-fieldscope/modules/rendering.md",
+            "apps/asyra-fieldscope/src/main.tsx",
+            "apps/asyra-fieldscope/src/ui",
+            "apps/asyra-fieldscope/src/runtime",
+            "apps/asyra-fieldscope/src/engine",
+            "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs",
+            "apps/asyra-fieldscope/vitest.config.ts",
+            "apps/asyra-fieldscope/vitest.profile.config.ts",
+            "apps/asyra-fieldscope/playwright.config.ts",
+            "apps/asyra-fieldscope/scripts/run-profile-groups.py",
+            "apps/asyra-fieldscope/scripts/supervise-tests.py",
+            "apps/asyra-fieldscope/flows/public-greenhouse.flow.json"
           ],
           "specRefs": [
             "docs/ai/framework/specs/preset-3d-foundation.md#verification-cases-and-gates"
@@ -3425,652 +3439,587 @@
       {
         "nodeId": "design",
         "criterionId": "reviewed",
+        "summary": "Reviewed the C01-C12 architecture and public farm handoff against the current specification.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Design self-review. Checked profile admission before mutation, App ownership of geometry and camera policy, source projection before rendering, query identity and resource retirement. The farm owns its dimensions, crops and visibility. The shared engine cannot generate domain state. Scene inputs now cover cultivation, controls and both source producers. The regression invalidates downstream presentation on a camera change while retaining the plant result."
+        ],
         "kind": "manual",
         "status": "accepted",
-        "actor": "codex-coordinator-self-review",
-        "binding": "f0caa696203c413a78c43c4b23bc6f948b864322d6b5e14e283dce702fab3c25",
-        "at": "2026-10-24T09:10:08.368Z",
-        "summary": "Task 10 bounded agent review accepted; user inspection remains separate.",
-        "details": [
-          "Agent self-review of C01-C12, owner handoffs, unchanged generic mechanisms and App policy completed. No architecture or runtime changes in Task 10. User inspection and formal plan archival remain separate.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/.",
-          "Inspected actual Office desktop/narrow, FieldScope tomato detail/clip wire/touch Camera and Sim transformed preview/reopened selected detail. No hardware performance claim."
-        ]
+        "actor": "Codex - spatial self-review",
+        "binding": "51e6ae74ccada5c1b36cbae128d0ea9593cb9e344907fc314d951ae618c10598",
+        "at": "2026-12-13T16:55:39.207Z"
       },
       {
         "nodeId": "admit",
         "criterionId": "foundation",
+        "summary": "Detached data, immutable reuse and rejection before replacement passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-admission.test.ts (27), packages/preset/src/__tests__/spatial-registration.test.ts (6), packages/preset/src/__tests__/spatial-resources.test.ts (1), apps/asyra-fieldscope/src/engine/__tests__/spatial-admission.test.ts (8), apps/asyra-sim/src/engine/__tests__/spatial-admission.test.ts (5)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "f049150df982de96988a8008699330887bb5aacdd8743ad1e92cb5a9bb985efd",
-        "at": "2026-10-24T09:10:08.404Z",
-        "summary": "Task 10 admit integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "admit-foundation-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "admit.foundation",
+        "binding": "a04bcd7018ee0b4764a1665c05b1985354214f5d02a3a3221989969e74a677ac",
+        "at": "2026-12-13T16:55:41.624Z"
       },
       {
         "nodeId": "engine",
         "criterionId": "foundation",
+        "summary": "Initialization and disposal preserve the current renderer and release late work.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-entries.test.ts (6), packages/preset/src/__tests__/spatial-native-lifecycle.test.ts (2), packages/preset/src/__tests__/spatial-resources.test.ts (1), packages/core/src/__tests__/core-runtime-reset.integration.test.ts (2), packages/core/src/__tests__/render-engine-provider.test.ts (8), packages/render/src/__tests__/runtime-reset.test.ts (11)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "a0900ee3c979eb95ddae4002607e35c5aa3ef244fa056ffd9d5b441e0fad6334",
-        "at": "2026-10-24T09:10:08.443Z",
-        "summary": "Task 10 engine integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "engine-foundation-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "engine.foundation",
+        "binding": "fe070f29637c815bc6b08fbba486f7346f08bb6b491b41c04d642d185229898a",
+        "at": "2026-12-13T16:55:42.638Z"
       },
       {
         "nodeId": "project",
         "criterionId": "projection",
+        "summary": "Pose and camera changes preserve accepted mesh work and local bounds.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-bounds.test.ts (6), packages/preset/src/__tests__/spatial-layer.test.ts (7), packages/preset/src/__tests__/spatial-scene-changes.test.ts (5), packages/preset/src/__tests__/spatial-scene-projection.test.ts (1), apps/asyra-office/src/scene/__tests__/runtime.test.ts (2), apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts (4), apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts (8)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "c287342d30e6ad7009f8f1712684924f07a2f2114c912d74545dca1f69a38c92",
-        "at": "2026-10-24T09:10:08.420Z",
-        "summary": "Task 10 project integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "project-projection-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "project.projection",
+        "binding": "27315c7ef92b3e85327184c61cdac571406d3bbf0e1fa700f529a5a715c05586",
+        "at": "2026-12-13T16:55:45.881Z"
       },
       {
         "nodeId": "render",
         "criterionId": "projection",
+        "summary": "Incremental delivery retains active projection state across frame and camera updates.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/render/src/__tests__/render-engine-adapter.test.ts (27), packages/preset/src/__tests__/spatial-engine.test.ts (39), packages/preset/src/__tests__/spatial-layer.test.ts (7), packages/preset/src/__tests__/spatial-scene-changes.test.ts (5), packages/preset/src/__tests__/spatial-scene-projection.test.ts (1)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "6d4006990d999aab098a7fcd34097f7aaf9508d58e7826f7ac7714f054c679d8",
-        "at": "2026-10-24T09:10:08.524Z",
-        "summary": "Task 10 render integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "render-projection-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "render.projection",
+        "binding": "4fc9f7cbdb14971d791d7cdac5d3e91276e1cf6edff598f478068c3bbd6da6ba",
+        "at": "2026-12-13T16:55:47.689Z"
       },
       {
         "nodeId": "camera",
         "criterionId": "runtime",
+        "summary": "Camera modes, fitting, movement, touch and cancellation passed without changing edits.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-camera.test.ts (13), apps/asyra-fieldscope/src/ui/__tests__/camera-flight.test.tsx (1), apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts (8), apps/asyra-fieldscope/src/render-app/__tests__/camera-flight.test.ts (7), apps/asyra-sim/src/ui/viewport/__tests__/viewport-camera.test.ts (10), apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts (9), apps/asyra-office/e2e/camera.spec.ts (3), apps/asyra-fieldscope/e2e/camera-flight.spec.ts (3), apps/asyra-fieldscope/e2e/camera-touch.spec.ts (2), apps/asyra-fieldscope/e2e/greenhouse.spec.ts (5), apps/asyra-sim/e2e/__tests__/viewport-navigation.spec.ts (5)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "673fd8a690234c70fa4e5344b83784690c58fc2bf6c15c1ea110a32b5c5a237e",
-        "at": "2026-10-24T09:10:08.428Z",
-        "summary": "Task 10 camera integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "camera-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "camera.runtime",
+        "binding": "f8fa79e41184a7680333bbbf9c2c101f24aa710f3e0c2058687c2a1b6cea88e3",
+        "at": "2026-12-13T16:55:46.579Z"
       },
       {
         "nodeId": "queries",
         "criterionId": "runtime",
+        "summary": "Typed queries maintain registered targets and reject out-of-scope hits.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-pick-candidates.test.ts (3), packages/preset/src/__tests__/spatial-query.test.ts (11), packages/render/src/__tests__/spatial-query.test.ts (2), packages/render-engine/src/__tests__/spatial-query.test.ts (1), packages/core/src/__tests__/spatial-query.test.ts (1), packages/render-engine-pixi/src/__tests__/pixi-render-engine.test.ts (32), apps/asyra-sim/e2e/__tests__/workcell.spec.ts (4)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "b4fbfc04a3e2fb9c35042ecfd02f1d6b95c3aa9e04865694dd770f278302091c",
-        "at": "2026-10-24T09:10:08.532Z",
-        "summary": "Task 10 queries integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "queries-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "queries.runtime",
+        "binding": "c6d0044cdc178fcaa605f6ec479271999362d2c2e6d8b0664ae82d4b18e652ab",
+        "at": "2026-12-13T16:55:48.397Z"
       },
       {
         "nodeId": "interaction",
         "criterionId": "runtime",
+        "summary": "Input routing, gesture lifetime and viewport selection passed through the registered owners.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/input-system/src/__tests__/input-system.test.ts (30), packages/feature-system/__tests__/transaction-lifecycle.test.ts (19), apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts (9), apps/asyra-sim/src/ui/viewport/__tests__/viewport-controls.test.ts (24), apps/asyra-sim/src/init/__tests__/custom-renderer.test.ts (1), apps/asyra-sim/e2e/__tests__/viewport-navigation.spec.ts (5), apps/asyra-sim/e2e/__tests__/workcell.spec.ts (4), apps/asyra-fieldscope/e2e/camera-flight.spec.ts (3), apps/asyra-fieldscope/e2e/camera-touch.spec.ts (2)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "fcd3214cde331edffebe353cdf72865d9dd554a82a0386907df14b9450962c09",
-        "at": "2026-10-24T09:10:08.574Z",
-        "summary": "Task 10 interaction integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "interaction-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "interaction.runtime",
+        "binding": "b89a3d44537e4f18e71784a5df032154e283fc41bccb2e692df7368568f6d817",
+        "at": "2026-12-13T16:55:49.105Z"
       },
       {
         "nodeId": "engine",
         "criterionId": "content",
+        "summary": "Placement, presentation updates, detail and surface resources passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-appearance-work.test.ts (1), packages/preset/src/__tests__/spatial-detail-admission.test.ts (21), packages/preset/src/__tests__/spatial-detail-work.test.ts (12), packages/preset/src/__tests__/spatial-lighting.test.ts (28), packages/preset/src/__tests__/spatial-pose.test.ts (2), packages/preset/src/__tests__/spatial-resources.test.ts (1), apps/asyra-fieldscope/src/engine/__tests__/surface-textures.test.ts (3)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "a0900ee3c979eb95ddae4002607e35c5aa3ef244fa056ffd9d5b441e0fad6334",
-        "at": "2026-10-24T09:10:08.451Z",
-        "summary": "Task 10 engine integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "engine-content-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "engine.content",
+        "binding": "fe070f29637c815bc6b08fbba486f7346f08bb6b491b41c04d642d185229898a",
+        "at": "2026-12-13T16:55:42.960Z"
       },
       {
         "nodeId": "compose",
         "criterionId": "content",
+        "summary": "Optional mesh registration preserves Core property and lifecycle ownership.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/preset-runtime-lifecycle.integration.test.ts (7), packages/preset/src/__tests__/spatial-property-owners.test.ts (1), packages/preset/src/__tests__/spatial-registration.test.ts (6)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "18552d451c1e5a7da884caec7d104c9ab8d358106dac83fe1280d60a33af8558",
-        "at": "2026-10-24T09:10:08.501Z",
-        "summary": "Task 10 compose integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "compose-content-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "compose.content",
+        "binding": "a188510204d3d2514a6c745390940bf8c52d61ba889f265db6d091a324eda701",
+        "at": "2026-12-13T16:55:44.056Z"
       },
       {
         "nodeId": "fieldscope",
         "criterionId": "runtime",
+        "summary": "The public greenhouse preserves plant placement, camera controls, editing, redraw and teardown.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - apps/asyra-fieldscope/src/engine/__tests__/three-engine.test.ts (22), apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts (4), apps/asyra-fieldscope/src/ui/__tests__/camera-flight.test.tsx (1), apps/asyra-fieldscope/src/ui/__tests__/workbench.test.tsx (1), apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts (8), apps/asyra-fieldscope/src/domain/__tests__/projection.test.ts (5), apps/asyra-fieldscope/src/engine/__tests__/spatial-admission.test.ts (8), apps/asyra-fieldscope/src/engine/__tests__/surface-textures.test.ts (3), apps/asyra-fieldscope/src/render-app/__tests__/camera-flight.test.ts (7), apps/asyra-fieldscope/src/render-app/__tests__/public-greenhouse.test.ts (1), apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.test.ts (2), apps/asyra-fieldscope/src/runtime/__tests__/input-shortcuts.test.ts (1), apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.source.profile.test.ts (23), apps/asyra-fieldscope/src/domain/__tests__/crop-models.source.profile.test.ts (15), apps/asyra-fieldscope/src/domain/__tests__/crop-partitions.source.profile.test.ts (7), apps/asyra-fieldscope/e2e/camera-flight.spec.ts (3), apps/asyra-fieldscope/e2e/camera-touch.spec.ts (2), apps/asyra-fieldscope/e2e/configuration-canvas-history.spec.ts (1), apps/asyra-fieldscope/e2e/configuration-clearance-history.spec.ts (1), apps/asyra-fieldscope/e2e/configuration-planted-scene-responsiveness.spec.ts (1), apps/asyra-fieldscope/e2e/crops.spec.ts (4), apps/asyra-fieldscope/e2e/drains.spec.ts (1), apps/asyra-fieldscope/e2e/greenhouse.spec.ts (5), apps/asyra-fieldscope/e2e/locale-state.spec.ts (1), apps/asyra-fieldscope/e2e/panels-responsive.spec.ts (1).",
+          "Public greenhouse producers - vitest 81e8f034-5902-4ae3-892f-2bd2f8079d03, playwright fead311e-9d5d-4e7e-a176-70c4a05ab5e3.",
+          "The two public producers checked the 50 m and 30 m scenes, matching the ordered population and fruit hashes. All three entry URLs expose a single greenhouse canvas without model requests. Crop layers, camera and history remain usable."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "ec5414de3c5e8c538428e76a4eceb7ebc4bbfa05db75f6ce520a3361028371d8",
-        "at": "2026-10-24T09:10:08.605Z",
-        "summary": "Task 10 fieldscope integrated behavior verified on the tested source.",
-        "details": [
-          "60 owner tests and 61 supervised source/runtime profile tests passed; 18 real Metal WebGL cases passed. Camera, original source geometry, dense instances, update isolation and rendered history preserved.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "fieldscope-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "fieldscope.runtime",
+        "binding": "481d5d8e24bcbbc71a280ae82884fdb0e11574105a0fa521b609df912e8bb97e",
+        "at": "2026-12-13T16:55:52.208Z"
       },
       {
         "nodeId": "sim",
         "criterionId": "runtime",
+        "summary": "Workcell rendering preserves original geometry, navigation, selection, playback and recovery.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - apps/asyra-sim/src/engine/__tests__/three-engine.test.ts (15), apps/asyra-sim/src/ui/viewport/__tests__/viewport-controls.test.ts (24), apps/asyra-sim/src/init/__tests__/bootstrap.test.ts (1), apps/asyra-sim/src/ui/imports/__tests__/glb-preview.test.ts (8), apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts (4), apps/asyra-sim/src/init/__tests__/bootstrap-lifecycle.test.ts (20), apps/asyra-sim/src/ui/viewport/__tests__/playback-controls.test.ts (2), apps/asyra-sim/src/init/__tests__/custom-renderer.test.ts (1), apps/asyra-sim/src/analysis/methods/__tests__/original-mesh.test.ts (14), apps/asyra-sim/src/render-app/__tests__/visual-frame.test.ts (8), apps/asyra-sim/src/init/__tests__/runtime-controller.test.ts (22), apps/asyra-sim/src/engine/glb/__tests__/preview-worker.test.ts (7), apps/asyra-sim/src/engine/glb/__tests__/decode.test.ts (16), apps/asyra-sim/src/storage/__tests__/visual-project.test.ts (4), apps/asyra-sim/src/analysis/__tests__/original-part-admission.test.ts (6), apps/asyra-sim/src/storage/__tests__/visual-archive-resources.test.ts (4), apps/asyra-sim/src/domain/__tests__/original-parts.test.ts (12), apps/asyra-sim/src/storage/__tests__/visual-archive.test.ts (5), apps/asyra-sim/src/analysis/methods/__tests__/original-motion.test.ts (5), apps/asyra-sim/src/ui/viewport/__tests__/viewport-camera.test.ts (10), apps/asyra-sim/src/render-app/__tests__/spatial-layer.test.ts (3), apps/asyra-sim/src/engine/__tests__/spatial-admission.test.ts (5), apps/asyra-sim/src/ui/viewport/__tests__/playback-clock.test.ts (3), apps/asyra-sim/src/render-app/__tests__/workcell-frame.test.ts (3), apps/asyra-sim/src/storage/__tests__/visual-source.test.ts (1), apps/asyra-sim/src/domain/__tests__/synthetic-visuals.test.ts (1), apps/asyra-sim/e2e/__tests__/live-playback.spec.ts (2), apps/asyra-sim/e2e/__tests__/original-part-admission.spec.ts (1), apps/asyra-sim/e2e/__tests__/playback-continuity.spec.ts (2), apps/asyra-sim/e2e/__tests__/viewport-navigation.spec.ts (5), apps/asyra-sim/e2e/__tests__/visual-references.spec.ts (5), apps/asyra-sim/e2e/__tests__/workcell.spec.ts (4), apps/asyra-sim/src/engine/glb/__tests__/runtime.browser.spec.ts (1)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "92a37ef071f65a259b58cc83a474c1e5cbfbcc014519d958175de29873371973",
-        "at": "2026-10-24T09:10:08.614Z",
-        "summary": "Task 10 sim integrated behavior verified on the tested source.",
-        "details": [
-          "299 supervised owner tests passed; 22 real SwiftShader WebGL cases and one actual module Worker case passed. Preview/accept/Undo/Redo/reopen preserves original bytes and App placement policy.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "sim-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "sim.runtime",
+        "binding": "beedc6a0d1b5cb6871b4f1cd690b9d0e15f16c8dd88f8d16072df69f2e625c4e",
+        "at": "2026-12-13T16:55:52.970Z"
       },
       {
         "nodeId": "office",
         "criterionId": "runtime",
+        "summary": "The original Office scene, camera-only updates, navigation panels and teardown passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - apps/asyra-office/src/scene/__tests__/runtime.test.ts (2), apps/asyra-office/src/scene/__tests__/scene-data.test.ts (2), apps/asyra-office/src/scene/__tests__/scene.test.ts (13), apps/asyra-office/src/ui/__tests__/camera-keyboard.test.ts (9), apps/asyra-office/e2e/camera.spec.ts (3), apps/asyra-office/e2e/scene.spec.ts (2)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "25a15519243331dd84d5411a188fe9c5a07eb014013bc9b729e350f131c021c9",
-        "at": "2026-10-24T09:10:08.623Z",
-        "summary": "Task 10 office integrated behavior verified on the tested source.",
-        "details": [
-          "24 tests and two real SwiftShader WebGL cases passed. Official provider lighting, half-unit edits, stale/no-op/rejected proposals, save acknowledgement, history and activity remain intact.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "office-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "office.runtime",
+        "binding": "b8604722aa6dba9342973f604e71d6eb38f9e13c9ad48e63ef1b0e35e9261966",
+        "at": "2026-12-13T16:55:54.384Z"
       },
       {
         "nodeId": "activity",
         "criterionId": "runtime",
+        "summary": "The existing activity scheduler preserves browser delivery and lifecycle semantics.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/agent-activity.test.ts (9)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "0d4860cb798ec0b892a737c5d826b73393b6caa5f28f117c124b78908e09715c",
-        "at": "2026-10-24T09:10:08.483Z",
-        "summary": "Task 10 activity integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "activity-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "activity.runtime",
+        "binding": "0f4f433c384ed43b0be9e33fd312d2c32b5227695109274978e4b2c99df6986f",
+        "at": "2026-12-13T16:55:53.649Z"
       },
       {
         "nodeId": "admit",
         "criterionId": "runtime",
+        "summary": "Shared immutable descriptors and stricter consumer admission checks passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-admission.test.ts (27), packages/preset/src/__tests__/spatial-detail-admission.test.ts (21), apps/asyra-fieldscope/src/engine/__tests__/spatial-admission.test.ts (8), apps/asyra-sim/src/engine/__tests__/spatial-admission.test.ts (5)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "f049150df982de96988a8008699330887bb5aacdd8743ad1e92cb5a9bb985efd",
-        "at": "2026-10-24T09:10:08.394Z",
-        "summary": "Task 10 admit integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "admit-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "admit.runtime",
+        "binding": "a04bcd7018ee0b4764a1665c05b1985354214f5d02a3a3221989969e74a677ac",
+        "at": "2026-12-13T16:55:41.328Z"
       },
       {
         "nodeId": "engine",
         "criterionId": "runtime",
+        "summary": "Deferred loading, ready state, picking, graphics and asset lifetime passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-engine.test.ts (39), packages/preset/src/__tests__/spatial-entries.test.ts (6), packages/preset/src/__tests__/spatial-graphics.test.ts (6), packages/preset/src/__tests__/spatial-query.test.ts (11), packages/core/src/__tests__/render-engine-provider.test.ts (8), packages/core/src/__tests__/spatial-query.test.ts (1), apps/asyra-fieldscope/src/engine/__tests__/three-engine.test.ts (22), apps/asyra-sim/src/engine/__tests__/three-engine.test.ts (15)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "a0900ee3c979eb95ddae4002607e35c5aa3ef244fa056ffd9d5b441e0fad6334",
-        "at": "2026-10-24T09:10:08.436Z",
-        "summary": "Task 10 engine integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "engine-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "engine.runtime",
+        "binding": "fe070f29637c815bc6b08fbba486f7346f08bb6b491b41c04d642d185229898a",
+        "at": "2026-12-13T16:55:42.307Z"
       },
       {
         "nodeId": "compose",
         "criterionId": "runtime",
+        "summary": "Explicit 3D composition, unsupported defaults, provider isolation and rollback passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/apply-preset.test.ts (28), packages/preset/src/__tests__/preset-default-modules.test.ts (6), packages/preset/src/__tests__/preset-request-resolution.test.ts (16), packages/preset/src/__tests__/profile-provider.test.ts (4)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "18552d451c1e5a7da884caec7d104c9ab8d358106dac83fe1280d60a33af8558",
-        "at": "2026-10-24T09:10:08.492Z",
-        "summary": "Task 10 compose integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "compose-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "compose.runtime",
+        "binding": "a188510204d3d2514a6c745390940bf8c52d61ba889f265db6d091a324eda701",
+        "at": "2026-12-13T16:55:43.736Z"
       },
       {
         "nodeId": "startup",
         "criterionId": "runtime",
+        "summary": "Startup and retirement reject stale providers and late delegates.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-entries.test.ts (6), packages/core/src/__tests__/core-start-render.test.ts (20), packages/core/src/__tests__/render-engine-provider.test.ts (8)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "67d896b9e571442f83aaac0e86a48b8262d58d5137d6c3b3f83a966f6e65a37a",
-        "at": "2026-10-24T09:10:08.508Z",
-        "summary": "Task 10 startup integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "startup-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "startup.runtime",
+        "binding": "09a5239ec69860b3041b7e48379514b7b9cb14ec99bb860ea4840009e30db7bf",
+        "at": "2026-12-13T16:55:44.855Z"
       },
       {
         "nodeId": "canonical",
         "criterionId": "runtime",
+        "summary": "Canonical edits and replay remain separate from presentation.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/core/src/__tests__/history-groups.test.ts (6), packages/core/src/__tests__/load-validation.test.ts (33), apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts (4), apps/asyra-sim/src/storage/__tests__/visual-project.test.ts (4), apps/asyra-sim/e2e/__tests__/visual-references.spec.ts (5)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "35aa34a5c42e6101e749249ebac18742c28dd622152e74fe02414aaabba710b1",
-        "at": "2026-10-24T09:10:08.378Z",
-        "summary": "Task 10 canonical integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "canonical-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "canonical.runtime",
+        "binding": "4712a6a58b2f33e631be53fa4e055b09396d539296d8a48856ff7a1e26b4e58a",
+        "at": "2026-12-13T16:55:39.921Z"
       },
       {
         "nodeId": "domain",
         "criterionId": "runtime",
+        "summary": "The original farm populations, workcell identities and office layout survive projection.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts (4), apps/asyra-fieldscope/src/domain/__tests__/projection.test.ts (5), apps/asyra-fieldscope/src/render-app/__tests__/public-greenhouse.test.ts (1), apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.test.ts (2), apps/asyra-sim/src/init/__tests__/bootstrap.test.ts (1), apps/asyra-sim/src/render-app/__tests__/workcell-frame.test.ts (3), apps/asyra-office/src/scene/__tests__/scene.test.ts (13), apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.source.profile.test.ts (23), apps/asyra-fieldscope/src/domain/__tests__/crop-models.source.profile.test.ts (15), apps/asyra-fieldscope/src/domain/__tests__/crop-partitions.source.profile.test.ts (7)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "27e3e4b00942cf7013cb96f31074cb8fdd05ef2c7482f01ff32d3ce91db985e8",
-        "at": "2026-10-24T09:10:08.386Z",
-        "summary": "Task 10 domain integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "domain-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "domain.runtime",
+        "binding": "ebf235b4a04e0f4037cf6fe68364c050759ec0af3094950476e0fbb8b279a962",
+        "at": "2026-12-13T16:55:40.622Z"
       },
       {
         "nodeId": "project",
         "criterionId": "runtime",
+        "summary": "Ordered submissions and transformed geometry produce the expected bounds.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-bounds.test.ts (6), packages/preset/src/__tests__/spatial-layer.test.ts (7), packages/preset/src/__tests__/spatial-placement-bounds.test.ts (4), packages/preset/src/__tests__/spatial-pose.test.ts (2), apps/asyra-fieldscope/src/render-app/__tests__/camera-navigation.test.ts (8), apps/asyra-sim/src/render-app/__tests__/spatial-layer.test.ts (3)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "c287342d30e6ad7009f8f1712684924f07a2f2114c912d74545dca1f69a38c92",
-        "at": "2026-10-24T09:10:08.412Z",
-        "summary": "Task 10 project integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "project-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "project.runtime",
+        "binding": "27315c7ef92b3e85327184c61cdac571406d3bbf0e1fa700f529a5a715c05586",
+        "at": "2026-12-13T16:55:45.571Z"
       },
       {
         "nodeId": "render",
         "criterionId": "runtime",
+        "summary": "Neutral engine dispatch preserves the interaction registry and query identities.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/render/src/__tests__/interaction-target-registry.test.ts (4), packages/render/src/__tests__/render-engine-adapter.test.ts (27), packages/render/src/__tests__/spatial-query.test.ts (2), packages/render-engine/src/__tests__/spatial-query.test.ts (1), packages/render-engine-pixi/src/__tests__/pixi-render-engine.test.ts (32)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "6d4006990d999aab098a7fcd34097f7aaf9508d58e7826f7ac7714f054c679d8",
-        "at": "2026-10-24T09:10:08.516Z",
-        "summary": "Task 10 render integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "render-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "render.runtime",
+        "binding": "4fc9f7cbdb14971d791d7cdac5d3e91276e1cf6edff598f478068c3bbd6da6ba",
+        "at": "2026-12-13T16:55:47.362Z"
       },
       {
         "nodeId": "retire",
         "criterionId": "runtime",
+        "summary": "Current and retired runtime ownership passed through cleanup, isolation and restart.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/preset-runtime-lifecycle.integration.test.ts (7), packages/preset/src/__tests__/spatial-entries.test.ts (6), packages/core/src/__tests__/core-runtime-reset.integration.test.ts (2), packages/core/src/__tests__/core-start-render.test.ts (20), packages/render/src/__tests__/runtime-reset.test.ts (11)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "b38b8d30341df986415069aa98b475cedc65ff5b4856e2325c6e6d803093c9e4",
-        "at": "2026-10-24T09:10:08.595Z",
-        "summary": "Task 10 retire integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "retire-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "retire.runtime",
+        "binding": "cf5657225d15fe063731c89960aac3e2fac90762f086fac45070433b3bad8a98",
+        "at": "2026-12-13T16:55:51.219Z"
       },
       {
         "nodeId": "activate",
         "criterionId": "runtime",
+        "summary": "Official 3D profile gating and the independent custom consumers passed together.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/apply-preset.test.ts (28), packages/preset/src/__tests__/preset-request-resolution.test.ts (16), packages/preset/src/__tests__/profile-provider.test.ts (4), packages/preset/src/__tests__/spatial-entries.test.ts (6), packages/core/src/__tests__/core-start-render.test.ts (20), apps/asyra-office/src/scene/__tests__/runtime.test.ts (2), apps/asyra-fieldscope/src/runtime/__tests__/bootstrap.test.ts (4), apps/asyra-sim/src/init/__tests__/bootstrap.test.ts (1), apps/asyra-sim/src/init/__tests__/custom-renderer.test.ts (1)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "98aa3371598ae488aff712ab96424e6e3214e229592a563a404c77426434e271",
-        "at": "2026-10-24T09:10:08.636Z",
-        "summary": "Task 10 activate integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "activate-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "activate.runtime",
+        "binding": "bd453f23ecad4698b5c24dd07854acb3c5c83b18a5210eb47b8fa279ebbd9156",
+        "at": "2026-12-13T16:55:55.521Z"
       },
       {
         "nodeId": "edit",
         "criterionId": "runtime",
+        "summary": "Rejected edits, preview isolation, accepted changes and undo through reload passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-editing.integration.test.ts (12), apps/asyra-sim/src/ui/imports/__tests__/glb-preview.test.ts (8), apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts (4), apps/asyra-sim/e2e/__tests__/visual-references.spec.ts (5)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "887db0664c901c7eb5176b4a1e5bcbecdb4afa1ec9017ad9de9a2273f4a1687a",
-        "at": "2026-10-24T09:10:08.586Z",
-        "summary": "Task 10 edit integrated behavior verified on the tested source.",
-        "details": [
-          "12 generic editing cases, Office transaction/revision cases and Sim original placement Feature/preview cases passed. Real transformed source preview/accept/replay/reopen passed; no second transaction/history owner.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "edit-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "edit.runtime",
+        "binding": "90b4d7efadf599eac54e6efe4be03013736ebca54ce0a102797664e9f6d5fdff",
+        "at": "2026-12-13T16:55:49.808Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "runtime",
+        "summary": "Restricted import, source preservation, worker decoding and invalid input handling passed.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Passing cases by file - packages/preset/src/__tests__/spatial-assets.test.ts (7), apps/asyra-sim/src/init/__tests__/bootstrap.test.ts (1), apps/asyra-sim/src/ui/imports/__tests__/glb-preview.test.ts (8), apps/asyra-sim/src/storage/__tests__/visual-feature.test.ts (4), apps/asyra-sim/src/init/__tests__/bootstrap-lifecycle.test.ts (20), apps/asyra-sim/src/analysis/methods/__tests__/original-mesh.test.ts (14), apps/asyra-sim/src/render-app/__tests__/visual-frame.test.ts (8), apps/asyra-sim/src/init/__tests__/runtime-controller.test.ts (22), apps/asyra-sim/src/engine/glb/__tests__/preview-worker.test.ts (7), apps/asyra-sim/src/engine/glb/__tests__/decode.test.ts (16), apps/asyra-sim/src/storage/__tests__/visual-project.test.ts (4), apps/asyra-sim/src/analysis/__tests__/original-part-admission.test.ts (6), apps/asyra-sim/src/storage/__tests__/visual-archive-resources.test.ts (4), apps/asyra-sim/src/domain/__tests__/original-parts.test.ts (12), apps/asyra-sim/src/storage/__tests__/visual-archive.test.ts (5), apps/asyra-sim/src/analysis/methods/__tests__/original-motion.test.ts (5), apps/asyra-sim/src/storage/__tests__/visual-source.test.ts (1), apps/asyra-sim/src/domain/__tests__/synthetic-visuals.test.ts (1), apps/asyra-sim/e2e/__tests__/original-part-admission.spec.ts (1), apps/asyra-sim/e2e/__tests__/visual-references.spec.ts (5), apps/asyra-sim/src/engine/glb/__tests__/runtime.browser.spec.ts (1)."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "f30e5e54023c1f59beb6a59660a146c2723ead3bd1bf0e409656b6d6c43ad446",
-        "at": "2026-10-24T09:10:08.467Z",
-        "summary": "Task 10 assets integrated behavior verified on the tested source.",
-        "details": [
-          "Preset asset contracts and existing Sim restricted decoder/Worker/archive tests passed, plus actual Worker browser case and five real source/import/history cases. Restricted format and source byte identity preserved.",
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "assets-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "assets.runtime",
+        "binding": "af570d14d7470675938ff5a1d89daeb7b32f7d4007dd88716d5c72f9511e5d87",
+        "at": "2026-12-13T16:55:50.500Z"
       },
       {
         "nodeId": "closeout",
         "criterionId": "runtime",
+        "summary": "C01-C12 focused validation completed across the shared owners and all three App boundaries.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Focused cases by owner - preset 291, core 75, render 44, render-engine 1, render-engine-pixi 32, input-system 30, feature-system 19, asyra-office 26, asyra-sim 204, asyra-fieldscope 63, profiles 45, fieldscope-browser 20, sim-browser 20, office-browser 5. The selected browser cases include the module worker. No skipped, failed or flaky cases in these selections.",
+          "Rebuilt the three consumers and dependencies, 22 tasks. Checked project dependency declarations, package READMEs, generated public docs, links and API references. Verified architecture reference parity and invalidation from both farm and controls inputs.",
+          "Public greenhouse producers - vitest 81e8f034-5902-4ae3-892f-2bd2f8079d03, playwright fead311e-9d5d-4e7e-a176-70c4a05ab5e3."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "931db40aab1545ef0acaf6633be136598f46c131129c0be5d082fe8ad9fe928b",
-        "at": "2026-10-24T09:10:08.656Z",
-        "summary": "Task 10 closeout integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "closeout-runtime-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "closeout.runtime",
+        "binding": "d288d175a83f490696070f43a1d426398408ed7c72487762017d87ae02273ad6",
+        "at": "2026-12-13T16:55:56.433Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integrated",
+        "summary": "The integrated C01-C12 selection passed on one product tree, including consumer preservation and the real GLB worker.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Focused run SHA-256 90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d.",
+          "Focused cases by owner - preset 291, core 75, render 44, render-engine 1, render-engine-pixi 32, input-system 30, feature-system 19, asyra-office 26, asyra-sim 204, asyra-fieldscope 63, profiles 45, fieldscope-browser 20, sim-browser 20, office-browser 5. The selected browser cases include the module worker. No skipped, failed or flaky cases in these selections.",
+          "Rebuilt the three consumers and dependencies, 22 tasks. Checked project dependency declarations, package READMEs, generated public docs, links and API references. Verified architecture reference parity and invalidation from both farm and controls inputs.",
+          "Public greenhouse producers - vitest 81e8f034-5902-4ae3-892f-2bd2f8079d03, playwright fead311e-9d5d-4e7e-a176-70c4a05ab5e3."
+        ],
         "kind": "automated",
         "status": "passed",
-        "actor": "codex-local-test-runner",
-        "binding": "b33a5b19a86bcea2545c671f8cd6b86adda994168430303e37c61416d7ecddbf",
-        "at": "2026-10-24T09:10:08.673Z",
-        "summary": "Task 10 integration integrated behavior verified on the tested source.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/."
-        ],
-        "executionId": "task10-local-2026-10-24",
-        "caseId": "integration-integrated-integrated"
+        "actor": "FieldScope - spatial test producer",
+        "executionId": "spatial-90ef2b3bab517a34d193fde3b8d67cc9b20a7cb83e8282cfe0a687726bcd435d",
+        "caseId": "integration.integrated",
+        "binding": "46901bcdc5a5394632004279c79a3d6916f31008cf9391b589355b291c6aed60",
+        "at": "2026-12-13T16:55:57.064Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "review",
+        "summary": "Reviewed the integrated public farm, workcell and office at scene and detail scale.",
+        "details": [
+          "Verified source ed78f6d8126be46e3b741031010c3e66234a6a5b.",
+          "Agent self-review of the browser captures and source, separate from human PR approval. The greenhouse overview shows four aligned bays. The aisle view retains plants and supports. Ripening tomatoes, cucumber foliage and the wire around the upright remain visible in the detail views. The edited and restored farm retained its structure. Sim kept its grid, fixture and table around the selected workcell, including the reopened original part. Office retained both navigation panels and its furnished overview and lounge."
+        ],
         "kind": "manual",
         "status": "accepted",
-        "actor": "codex-coordinator-self-review",
-        "binding": "b05925e44c4f75ac0a9a3088f9eb1eb3fbb295ae4a79c845372d2dbe56a1ba24",
-        "at": "2026-10-24T09:10:08.683Z",
-        "summary": "Task 10 bounded agent review accepted; user inspection remains separate.",
-        "details": [
-          "Same production source: e952b9589408e81a758a5be9a9880f82df6affef. Preset 352, Core 272, Render 273, Render Engine 11, Pixi 49, Office 24, Sim 299, FieldScope 60 and 61 source/runtime profile tests passed.",
-          "Five package builds and all three App typechecks/production builds passed. 42 real WebGL cases plus one Worker case passed. Naming, dependency, consumer/placement and documentation checks passed.",
-          "Monolithic ESLint exhausted default/8 GiB heap; identical rules passed in 39 batches over all 3093 tracked JS/TS files. No rules suppressed. Logs: .artifacts/preset-3d-task10/.",
-          "Inspected actual Office desktop/narrow, FieldScope tomato detail/clip wire/touch Camera and Sim transformed preview/reopened selected detail. No hardware performance claim."
-        ]
+        "actor": "Codex - spatial self-review",
+        "binding": "3b5fcdb8e5142d4eb2ead014f3e5e824f0646416846a403a6307af972ca15f07",
+        "at": "2026-12-13T16:55:57.349Z"
       }
     ],
     "notes": [],
-    "progress": [
-      {
-        "nodeId": "admit",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "engine",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "project",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "render",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "camera",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "queries",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "interaction",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "compose",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "fieldscope",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "sim",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "office",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      },
-      {
-        "nodeId": "activity",
-        "status": "in-progress",
-        "reason": "Task 7 bounded integration and preservation gates pass; stopped for user inspection before Task 8. Official activation and remaining whole-flow prerequisites are pending."
-      }
-    ],
+    "progress": [],
     "sources": [
       {
         "nodeId": "design",
-        "revision": "task10-reviewed:f2a88238638b7bc58087bbd74aeb0fa820c61b5c0f27f0f35ddd12d4616bb4a4"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "admit",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "engine",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "project",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "render",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "camera",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "queries",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "interaction",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "compose",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "fieldscope",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "sim",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "office",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "activity",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "startup",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "canonical",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "domain",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "retire",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "activate",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "edit",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "assets",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "closeout",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       },
       {
         "nodeId": "integration",
-        "revision": "e952b9589408e81a758a5be9a9880f82df6affef"
+        "revision": "ed78f6d8126be46e3b741031010c3e66234a6a5b"
       }
     ],
     "warnings": []

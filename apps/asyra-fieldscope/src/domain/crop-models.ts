@@ -27,52 +27,8 @@ export interface CropPartition {
   indexStart: number
   indexCount: number
 }
-/** Source-generation assumptions, never farm configuration or biological calibration. */
-export interface CropSourceAssumptions {
-  readonly format: 'crop-source-assumptions/1'
-  readonly cucumberCutSite: {
-    readonly kind: 'synthetic-fraction'
-    readonly fraction: number
-    readonly evidence: {
-      readonly kind: 'synthetic'
-      readonly id: string
-      readonly label: string
-    }
-  }
-}
-export const DEFAULT_CROP_SOURCE_ASSUMPTIONS: CropSourceAssumptions =
-  Object.freeze({
-    format: 'crop-source-assumptions/1',
-    cucumberCutSite: Object.freeze({
-      kind: 'synthetic-fraction',
-      fraction: 0.5,
-      evidence: Object.freeze({
-        kind: 'synthetic',
-        id: 'cucumber-source-cut-fraction/1',
-        label:
-          'Synthetic source cut fraction - not calibrated anatomy or safety distance'
-      })
-    })
-  })
-
 export interface CropFruit {
   id: string
-  cutSite?:
-    | { kind: 'unknown'; reason: 'no-source-cut-boundary' }
-    | {
-        kind: 'synthetic-source-boundary'
-        id: string
-        position: Point3
-        towardPlant: Point3
-        boundary: {
-          partId: string
-          plantPatchId: string
-          retainedPatchId: string
-          sourceVertexIndices: readonly number[]
-        }
-        evidence: { kind: 'synthetic'; label: string }
-        sourceAssumptions?: CropSourceAssumptions
-      }
   growthStage?: (typeof CUCUMBER_GROWTH_STAGES)[number]
   center: Point3
   length: number
@@ -311,51 +267,12 @@ function star(
 
 /** Original cultivar geometry; dimensions other than published fruit length are illustrative. */
 export function createCropModels(
-  config: Pick<FarmConfiguration, 'netTop' | 'netBottom'>,
-  assumptions: CropSourceAssumptions = DEFAULT_CROP_SOURCE_ASSUMPTIONS
+  config: Pick<FarmConfiguration, 'netTop' | 'netBottom'>
 ): CropModel[] {
-  const { format, cucumberCutSite } = assumptions
-  const { kind, fraction, evidence } = cucumberCutSite
-  const { kind: evidenceKind, id, label } = evidence
-
-  if (
-    format !== 'crop-source-assumptions/1' ||
-    kind !== 'synthetic-fraction' ||
-    !Number.isFinite(fraction) ||
-    fraction <= 0 ||
-    fraction >= 1 ||
-    evidenceKind !== 'synthetic' ||
-    !id.trim() ||
-    !label.trim()
-  ) {
-    throw new Error('Invalid crop source assumptions')
-  }
-
-  const sourceAssumptions: CropSourceAssumptions = Object.freeze({
-    format,
-    cucumberCutSite: Object.freeze({
-      kind,
-      fraction,
-      evidence: Object.freeze({ kind: evidenceKind, id, label })
-    })
-  })
-
   return (['cucumber-1914', 'tomato-yu-nu'] as const).flatMap((species) =>
     Array.from({ length: CROP_LAYOUT.variantCount }, (_, variant) => {
-      const model = createModel(
-        species,
-        variant,
-        config,
-        false,
-        sourceAssumptions
-      )
-      const distant = createModel(
-        species,
-        variant,
-        config,
-        true,
-        sourceAssumptions
-      )
+      const model = createModel(species, variant, config, false)
+      const distant = createModel(species, variant, config, true)
 
       return {
         ...model,
@@ -387,8 +304,7 @@ function createModel(
   species: CropSpecies,
   variant: number,
   config: Pick<FarmConfiguration, 'netTop' | 'netBottom'>,
-  distant: boolean,
-  sourceAssumptions: CropSourceAssumptions
+  distant: boolean
 ): CropModel {
   const { netTop, netBottom } = config
   const cucumber = species === 'cucumber-1914'
@@ -704,34 +620,18 @@ function createModel(
       const top = add(center, [0, length / 2, 0])
       const fruitId = `fruit-${fruits.length}`
       const stemStart = stems.indices.length
-      const stemVertexStart = stems.positions.length / 3
       const tubeSides = distant ? 3 : 8
-      const aboveTop = add(top, [0, 0.009 * scale, 0])
-      const cutPoint: Point3 = cucumber
-        ? (tip.map(
-            (value, axis) =>
-              value +
-              sourceAssumptions.cucumberCutSite.fraction * (top[axis] - value)
-          ) as unknown as Point3)
-        : aboveTop
-
-      if (
-        cucumber &&
-        [tip, top].some((endpoint) =>
-          endpoint.every((value, axis) => value === cutPoint[axis])
-        )
-      ) {
-        throw new Error('Degenerate cucumber source cut segment')
-      }
+      // Keep the original tessellation of the continuous stem at both detail levels.
+      const midpoint = tip.map(
+        (v, axis) => v + 0.5 * (top[axis] - v)
+      ) as unknown as Point3
 
       stems.tube({
         points: cucumber
-          ? [tip, cutPoint, top]
+          ? [tip, midpoint, top]
           : [node, attachment, [top[0], top[1] + 0.009 * scale, top[2]], top],
         diameter: 0.0018 * scale
       })
-      // Each retained segment shares a real source ring with its plant-side segment.
-      // The source assumption creates no cap or separated physical surface.
       const detailStart = stems.indices.length
       const retainedStart = cucumber
         ? stemStart + tubeSides * 6
@@ -756,29 +656,6 @@ function createModel(
       const flowerStart = flowers.indices.length
       const fruit: CropFruit = {
         id: fruitId,
-        cutSite: {
-          kind: 'synthetic-source-boundary',
-          id: `${fruitId}/cut-site`,
-          position: cutPoint,
-          towardPlant: attachment.map(
-            (value, axis) => value - cutPoint[axis]
-          ) as unknown as Point3,
-          boundary: {
-            partId: 'stems',
-            plantPatchId: `${fruitId}/plant-pedicel/0`,
-            retainedPatchId: `${fruitId}/retained-pedicel/0`,
-            sourceVertexIndices: Array.from(
-              { length: tubeSides },
-              (_, index) =>
-                stemVertexStart + (cucumber ? 1 : 2) * tubeSides + index
-            )
-          },
-          evidence: {
-            kind: 'synthetic',
-            label: 'Synthetic source tube boundary - not measured anatomy'
-          },
-          ...(cucumber ? { sourceAssumptions } : {})
-        },
         center,
         length,
         radius,

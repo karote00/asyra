@@ -8,7 +8,7 @@ Current apps:
   the separately packaged SDK embeds the same workspace at v0.1.0.
 
 - `asyra-design/`
-- [Asyra FieldScope](asyra-fieldscope/README.md) - greenhouse planning and harvesting-robot workspace.
+- [Asyra FieldScope](asyra-fieldscope/README.md) - greenhouse planning and crop visualization workspace.
 - [Starter App](starter-app/README.md) - maintained complete App standard for new
   products and developer-Agent guidance.
 

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope",
+  "flowId": "public-greenhouse",
+  "revision": 8,
+  "definition": {
+    "title": "FieldScope - public greenhouse",
+    "purpose": "Keep greenhouse editing, planted crops and navigation independent of retired equipment.",
+    "nodes": [
+      {
+        "id": "planting",
+        "title": "Preserve planted geometry",
+        "objective": "Keep the two reference layouts, identities, surfaces and counts. Reject equipment-only data on botanical output.",
+        "owner": "FieldScope",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "preservation",
+            "title": "preserves both planted scenes and exposes botanical fruit without tool instructions",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/render-app/__tests__/public-greenhouse.test.ts\",\"title\":\"preserves both planted scenes and exposes botanical fruit without tool instructions\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "README.md"
+        ],
+        "implementationRefs": [
+          "src/domain",
+          "src/render-app/cultivation-projection.ts",
+          "src/render-app/site-geometry.ts",
+          "src/render-app/site-projection.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "workbench",
+        "title": "Open and edit the farm",
+        "objective": "All entries present one greenhouse workspace with crops and no equipment view. Keep history and camera controls available.",
+        "owner": "FieldScope",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "public-greenhouse",
+            "nodeId": "planting"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "preservation",
+            "title": "opens only the editable greenhouse on every public entry and keeps the crop controls",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/public-greenhouse.spec.ts\",\"title\":\"opens only the editable greenhouse on every public entry and keeps the crop controls\",\"project\":\"\",\"config\":\"playwright.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "README.md"
+        ],
+        "implementationRefs": [
+          "src/main.tsx",
+          "src/ui",
+          "src/runtime",
+          "src/engine",
+          "src/render-app/camera-navigation.ts",
+          "src/render-app/camera-flight.ts",
+          "src/render-app/spatial-layer.ts",
+          "scripts/e2e-ci-groups.mjs"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "planting",
+        "criterionId": "preservation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f48005a9a758b25dbe2ecfe5bae6cda08dc0c560b91ae67063d382fa62869ab2",
+        "actor": "vitest",
+        "executionId": "81e8f034-5902-4ae3-892f-2bd2f8079d03",
+        "caseId": "beb366fcd511b9c5d5aefdfc17849d14ba9fbb99b2f12baa2ad5f8d470add333",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T16:49:43.351Z"
+      },
+      {
+        "nodeId": "workbench",
+        "criterionId": "preservation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "610918cbc6b84b8ece38e19219f1013465689ca16989edf4f46c590d989b2784",
+        "actor": "playwright",
+        "executionId": "fead311e-9d5d-4e7e-a176-70c4a05ab5e3",
+        "caseId": "e2d1637f68dc6cde0711feba084962247d1c9113394a30ac8e27097203fae2d4",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T16:50:32.896Z"
+      }
+    ],
+    "notes": [],
+    "warnings": [],
+    "progress": [],
+    "sources": []
+  }
+}

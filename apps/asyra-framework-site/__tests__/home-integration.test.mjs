@@ -52,9 +52,9 @@ test('homepage product evidence covers Design, Asyra FieldScope and Sim with ver
 
   for (const claim of [
     /cucumber and tomato crops/u,
-    /lane and energy assessments/u,
-    /does not simulate robot patrol or harvesting/u,
-    /physical\s+dynamics/u,
+    /edit planting strips/u,
+    /does not predict yield/u,
+    /certify structural strength/u,
     /Development checkpoint - not R0/u,
     /not for\s+production or safety-critical approval/u
   ]) {

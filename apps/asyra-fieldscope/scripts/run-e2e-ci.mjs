@@ -9,9 +9,7 @@ import {
   CI_E2E_GROUPS,
   selectBrowserGroups,
   collectBrowserSpecFiles,
-  mergePlaywrightReports,
-  harvestShardArgs,
-  verifiedHarvestRun
+  mergePlaywrightReports
 } from './e2e-ci-groups.mjs'
 
 const require = createRequire(import.meta.url)
@@ -75,57 +73,9 @@ function runPlaywright(command, environment) {
 
 const groupRuns = []
 const failedGroups = []
-const source = {
-  sha: process.env.GITHUB_SHA,
-  run: process.env.GITHUB_RUN_ID,
-  attempt: process.env.GITHUB_RUN_ATTEMPT
-}
-const shard = process.env.FIELDSCOPE_HARVEST_SHARD
-const selected = selectBrowserGroups(process.argv.slice(2), shard)
-const directory =
-  process.argv.length === 2 && process.env.FIELDSCOPE_HARVEST_DIRECTORY
-
-let inventory
-
-if (directory) {
-  const file = path.join(artifactDirectory, 'harvest-inventory.json')
-
-  fs.rmSync(file, { force: true })
-  const files = selected
-    .filter((group) => group.shards)
-    .flatMap((group) => group.files)
-  const discovery = await runPlaywright(
-    [
-      require.resolve('@playwright/test/cli'),
-      'test',
-      '--config',
-      'playwright.config.ts',
-      '--list',
-      '--reporter=json',
-      ...files
-    ],
-    { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: file }
-  )
-
-  if (discovery.exitCode !== 0 || receivedSignal) {
-    throw new Error('Harvest browser discovery failed')
-  }
-
-  inventory = JSON.parse(fs.readFileSync(file, 'utf8'))
-}
+const selected = selectBrowserGroups(process.argv.slice(2))
 
 for (const [index, group] of selected.entries()) {
-  if (group.shards && directory) {
-    const reports = group.shards.map((id) =>
-      JSON.parse(
-        fs.readFileSync(path.join(directory, `report-${id}.json`), 'utf8')
-      )
-    )
-
-    groupRuns.push(verifiedHarvestRun(group, reports, source, inventory))
-    continue
-  }
-
   const remainingTimeout = totalTimeoutMs - (Date.now() - startedAt)
 
   if (remainingTimeout <= 0 || receivedSignal) {
@@ -151,9 +101,6 @@ for (const [index, group] of selected.entries()) {
     '--config',
     'playwright.config.ts',
     ...group.files,
-    ...(shard && group.shards.length > 1
-      ? harvestShardArgs(Number(shard))
-      : []),
     `--global-timeout=${remainingTimeout}`,
     '--reporter=line,json'
   ]
@@ -220,11 +167,6 @@ for (const [index, group] of selected.entries()) {
 }
 
 const merged = mergePlaywrightReports(groupRuns)
-
-if (shard) {
-  merged.ci.source = source
-  merged.ci.shard = selected[0].shards.find((id) => String(id) === shard)
-}
 
 fs.writeFileSync(reportPath, JSON.stringify(merged, null, 2))
 if (failedGroups.length) {

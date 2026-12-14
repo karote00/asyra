@@ -2,57 +2,11 @@
 
 ## Active
 
-The product is the [installed four-legged, four-arm harvester](specs/harvest-robot.md#installed-robot).
-Start from the [fixed-stance acceptance record](plans/completed/fixed-stance-harvest/plan.md)
-and the current greenhouse. The [arm study](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md)
-retains the component design, chronological experiments and single-fruit evidence.
-
-The [stationary run](plans/completed/continuous-harvest/plan.md) is a regression baseline.
-The [zone harvest review](plans/moving-harvest/plan.md) covers walking between
-zones, harvesting at rest, cycle time, crop-specific placement checks and
-recovery of dropped produce within arm reach.
-Track these obligations in the [zone harvest flow](../../../../apps/asyra-fieldscope/flows/moving-harvest.flow.json).
-Retain the [stationary flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
-and the single-fruit checks. Their results cannot close the multi-zone run.
-
-### Proposed sequence
-
-| Stage | Observable outcome | Boundary |
-| --- | --- | --- |
-| P1 baseline | One stationary left pair selects, supports, cuts and deposits three distinct tomatoes, handling an obstructed alternative. | One fixed stance and a finite search on the tray floor. |
-| P1 zone harvest (open) | Walk, settle, scan and harvest every comfortably reachable ripe fruit before advancing. Target at most ten seconds per fruit. | Apply the crop's observation rule. Monitor escapes at every height. Assess pickup from the stopped stance and require an empty replacement after a confirmed spill. |
-| 2. Four-arm coordination | Left and right pairs harvest independently and overlap safe intervals. Shared conflicts serialize only affected actions. | Check the combined paths, loads and basket occupancy. |
-| 3. Row coverage | Extend the two-zone handoff to a complete row with revisits and interrupted travel. | Verify missed areas, duplicate prevention, turning limits, balance and load retention across the whole row. |
-| 4. Visual observation | Select fruit and cut sites from calibrated observations. Request another view or defer on insufficient evidence. | Keep simulator truth separate from the perception input. |
-| 5. Crop and tool changes | Repeat a crop-specific cycle with a different tool set and verify attachment, travel and contact constraints. | Prove tomato and cucumber handling independently. |
-| 6. Patrol and logistics | Track coverage, crate load, return, exchange and exact resumption, including hazard stops. | Verify the round through the operator UI and measure decision latency. |
-
-The stationary presets only exercise a finite search. The 44 and 80 mm
-containers are test examples. Neither depth nor a fruit count defines capacity.
-P1 tests the observation policy with both crops. The cucumber harvesting
-tool and end-to-end cucumber operation remain in stage 5.
-Hardware control, crop damage calibration and manufacturing
-are separate from simulator acceptance. Keep the [test-routing work](plans/test-routing.md)
-on the engineering track, outside harvest milestones.
-
-## Research archive
-
-The [walking research plan](plans/harvest-robot/plan.md) and its
-[engineering flow](plans/harvest-robot/inspector-flow.md) preserve the M and W
-sequences, including the wheeled and six-leg studies. Their status labels refer
-to those studies. Use their methods only after checking them against the
-[installed robot](specs/harvest-robot.md#installed-robot). Historical stage
-numbers do not determine the next product task.
+[Public greenhouse](plans/public-greenhouse.md) tracks the current public
+scope and [verification flow](../../../../apps/asyra-fieldscope/flows/public-greenhouse.flow.json).
+See [affected test routing](plans/test-routing.md) for runner ownership.
 
 ## Completed
-
-- [Stationary continuous harvest](plans/completed/continuous-harvest/plan.md) - DONE 2026-12-12. Three distinct deposits and a stop when the verified single-layer routes are exhausted. Zone harvest remains open.
-
-- [Fixed-stance approach and coordinated single-fruit harvest](plans/completed/fixed-stance-harvest/plan.md) - recorded 2026-12-12 for PRs #386, #396 and #418. The commissioned pair deposits one planted tomato. The obstructed case remains a required rejection.
-
-- [Manual harvester operation in the planted greenhouse](plans/completed/greenhouse-manual-operation/plan.md) - DONE 2026-12-01. The default tomato remains attached when the approach is obstructed. The later fixed-stance stage covers local approach recovery.
-
-- [Harvest feasibility - M1](/docs/ai/apps/asyra-fieldscope/plans/completed/harvest-feasibility/plan.md) - DONE 2026-09-12. PR #191 established the assessment baseline. Later M stages belong to the research history.
 
 - [Greenhouse workspace baseline](/docs/ai/apps/asyra-fieldscope/plans/completed/greenhouse-workspace/plan.md) - DONE 2026-09-09 (Asia/Taipei), retrospective closeout recorded 2026-09-11. PR #170 delivered the initial private 0.1.0 modeling workspace; its original baseline decision is retained.
 
@@ -80,6 +34,6 @@ These are completed stages of the archived water/crop plan, not separate active 
 
 ## Retrospective development stages
 
-- [Cultivar realism and harvested-target preparation](/docs/ai/apps/asyra-fieldscope/plans/completed/crop-realism/plan.md) - DONE; a sub-stage of PR #174.
+- [Cultivar realism](plans/completed/crop-realism/plan.md)
 - [Responsive editing and scene ownership](/docs/ai/apps/asyra-fieldscope/plans/completed/responsive-workbench/plan.md) - DONE; a sub-stage of PR #174.
 - [Navigation, mobile controls and localization](/docs/ai/apps/asyra-fieldscope/plans/completed/navigation-and-localization/plan.md) - DONE; a sub-stage of PR #174.

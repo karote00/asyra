@@ -5,14 +5,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
-import ts from 'typescript'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -23,8 +21,7 @@ const runner = fileURLToPath(
 const artifacts = fileURLToPath(
   new URL('../../.artifacts/profile-group-runner-tests/', import.meta.url)
 )
-const heavy =
-  'src/domain/__tests__/walking-constrained-kinematics.profile.test.ts'
+const heavy = 'src/domain/__tests__/sample.heavy.profile.test.ts'
 const source = 'src/runtime/__tests__/nested/new-owner.source.profile.test.ts'
 const remaining = 'src/runtime/__tests__/nested/new-owner.profile.test.ts'
 
@@ -211,20 +208,16 @@ print(json.dumps(result))
 test.before(() => mkdirSync(artifacts, { recursive: true }))
 test.after(() => rmSync(artifacts, { recursive: true, force: true }))
 
-test('runs botanical source preparation in the supervised source profile group', () => {
-  const profile = 'src/simulation/__tests__/scene-demand.source.profile.test.ts'
+test('covers all public crop and site sources even when no other profiles exist', () => {
+  const inventory = discover(app)
 
-  assert.ok(discover(app).source.includes(profile))
-  const title =
-    'reuses admitted botanical source and scans each semantic range once per demand'
-
-  assert.ok(readFileSync(path.join(app, profile), 'utf8').includes(title))
-  assert.ok(
-    !readFileSync(
-      path.join(app, 'src/simulation/__tests__/scene-demand.test.ts'),
-      'utf8'
-    ).includes(title)
-  )
+  for (const file of [
+    'src/domain/__tests__/crop-models.source.profile.test.ts',
+    'src/domain/__tests__/crop-partitions.source.profile.test.ts',
+    'src/render-app/__tests__/site-geometry.source.profile.test.ts'
+  ]) {
+    assert.ok(inventory.source.includes(file))
+  }
 })
 
 test('discovers the exact profile config class and automatically assigns nested source and remaining files', (t) => {
@@ -238,6 +231,14 @@ test('discovers the exact profile config class and automatically assigns nested 
     all: [heavy, remaining, source]
   })
   rmSync(path.join(root, heavy))
+  rmSync(path.join(root, remaining))
+  assert.deepEqual(discover(root), {
+    heavy: [],
+    source: [source],
+    remaining: [],
+    all: [source]
+  })
+  rmSync(path.join(root, source))
   const missing = spawnSync(
     'python3',
     [
@@ -250,7 +251,7 @@ test('discovers the exact profile config class and automatically assigns nested 
   )
 
   assert.notEqual(missing.status, 0)
-  assert.match(missing.stderr, /heavy profile/i)
+  assert.match(missing.stderr, /source construction profile/i)
 })
 
 test('runs heavy then source then remaining and reports full completion only after three exact receipts', (t) => {
@@ -612,43 +613,6 @@ except ValueError:
   assert.equal(result.stdout.trim(), 'rejected')
 })
 
-test('each walking motion profile isolates one scenario in its own worker file', () => {
-  const directory = path.join(app, 'src/simulation/__tests__')
-  const files = readdirSync(directory).filter((file) =>
-    /^walking-motion(?:-.+)?\.profile\.test\.ts$/.test(file)
-  )
-
-  assert.ok(files.length > 0)
-  for (const file of files) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(path.join(directory, file), 'utf8'),
-      ts.ScriptTarget.Latest,
-      true
-    )
-    const cases = []
-
-    function visit(node) {
-      if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        ['it', 'test'].includes(node.expression.text)
-      ) {
-        cases.push(node)
-      }
-
-      ts.forEachChild(node, visit)
-    }
-
-    visit(source)
-    assert.equal(
-      cases.length,
-      1,
-      `${file} must isolate exactly one profile scenario`
-    )
-  }
-})
-
 test('selected profiles execute only intersecting groups and preserve exact receipts', (t) => {
   const root = fixture()
 
@@ -691,12 +655,11 @@ owner.run_profile_groups(Path(sys.argv[2]), selected_files=json.loads(sys.argv[3
   }
 })
 
-test('discovers split constrained midpoint profiles in the heavy group without dropping exact selections', (t) => {
+test('discovers additional heavy profiles without dropping exact selections', (t) => {
   const root = fixture()
 
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  const split =
-    'src/domain/__tests__/walking-constrained-kinematics-midpoint-phase.profile.test.ts'
+  const split = 'src/domain/__tests__/second.heavy.profile.test.ts'
 
   writeProfile(root, split)
   assert.deepEqual(discover(root).heavy, [split, heavy].sort())

@@ -20,13 +20,7 @@ not reuse a removed strip's identity. Missing or duplicate IDs reject the whole
 edit before state/history mutation. Validation never repairs IDs or infers them
 from the current array position.
 
-The ordered position remains geometry input, not identity. Robot missions bind to
-strip ID within the chosen bay; consumers resolve that ID against the completed
-canonical configuration before supplying a positional index to layout assessment.
-Removing the selected strip makes the route invalid. Removing a preceding strip
-or reordering the selected strip follows its same ID, not another occupant of the
-old index. Reload still starts from defaults; there is no disk-format migration or
-legacy positional mission fallback in this correction.
+Strip ordering affects geometry. Retained strip identities survive edits and history replay.
 
 ## Workbench usability
 

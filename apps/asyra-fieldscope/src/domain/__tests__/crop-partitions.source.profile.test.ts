@@ -3,10 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import * as fruitSource from '../crop-fruit'
 import * as hairSource from '../crop-hairs'
-import {
-  createCropModels,
-  DEFAULT_CROP_SOURCE_ASSUMPTIONS
-} from '../crop-models'
+import { createCropModels } from '../crop-models'
 import {
   digest,
   exactSourceStructure,
@@ -26,6 +23,9 @@ const models = createCropModels({ netTop: 3, netBottom: 0.45 })
 const FROZEN_SOURCE_MANIFEST_SHA256 =
   'aa320ea1b7c894fe51b80ed90c8884b1635d77e997e7a75844f1d8b2503e1658'
 const FROZEN_SOURCE_COMMIT = '8138d03ab31ca65e20ae927d36928cb4d4a46a10'
+// The manifest pins the historical source. The distributed fixture keeps only its botanical generator.
+const BOTANICAL_MODEL_SHA256 =
+  'b57742b0874d570883b77c4abb5f73927268897165f89c078bbaf01754eb34ef'
 const FROZEN_SOURCE_TREE = '88c6e5a755ff2aebd29a06ded6259bfc94b76dac'
 const FROZEN_SOURCE_FILES = [
   'crop-models.ts',
@@ -118,7 +118,8 @@ function admitFrozenSourceFiles(
       file?.path !== path ||
       file.sourcePath !== `apps/fieldscope/src/domain/${path}` ||
       !/^[0-9a-f]{40}$/.test(file.gitBlob) ||
-      sha256(required(bytesByPath.get(path))) !== file.sha256
+      sha256(required(bytesByPath.get(path))) !==
+        (path === 'crop-models.ts' ? BOTANICAL_MODEL_SHA256 : file.sha256)
     ) {
       throw new Error(`Frozen source file digest mismatch: ${path}`)
     }
@@ -562,16 +563,8 @@ function expectExactCropSource(
       `source.models[${modelIndex}].metadata`
     )
     expectExactValue(
-      beforeFruits.map((fruit) => {
-        const { cutSite, ...metadata } = fruit
-
-        return cucumber ? metadata : { ...metadata, cutSite }
-      }),
-      afterFruits.map((fruit) => {
-        const { cutSite, ...metadata } = fruit
-
-        return cucumber ? metadata : { ...metadata, cutSite }
-      }),
+      beforeFruits,
+      afterFruits,
       `source.models[${modelIndex}].fruits`
     )
     expectExactValue(
@@ -823,18 +816,10 @@ it('provides an actual shared cucumber source ring between plant and retained pe
     const stems = required(model.parts.find((part) => part.id === 'stems'))
 
     for (const fruit of model.fruits) {
-      const cut = fruit.cutSite
-
-      expect(cut?.kind).toBe('synthetic-source-boundary')
-      if (cut?.kind !== 'synthetic-source-boundary') {
-        throw new Error('Missing cucumber source cut ring')
-      }
-
-      const plant = required(
-        stems.patches.find((patch) => patch.id === cut.boundary.plantPatchId)
-      )
+      const patches = stems.patches.filter((p) => p.targetFruitId === fruit.id)
+      const plant = required(patches.find((p) => p.role === 'plant-pedicel'))
       const retained = required(
-        stems.patches.find((patch) => patch.id === cut.boundary.retainedPatchId)
+        patches.find((p) => p.role === 'retained-pedicel')
       )
 
       expect(plant.owner).toBe('plant')
@@ -860,14 +845,14 @@ it('provides an actual shared cucumber source ring between plant and retained pe
 
       const before = indices(plant)
 
-      expect(
-        [...indices(retained)]
-          .filter((index) => before.has(index))
-          .sort((a, b) => a - b)
-      ).toEqual(cut.boundary.sourceVertexIndices)
-      expect(cut.boundary.sourceVertexIndices).toHaveLength(8)
-      expect(Math.hypot(...cut.towardPlant)).toBeGreaterThan(0)
-      const ringStart = cut.boundary.sourceVertexIndices[0]
+      const shared = [...indices(retained)]
+        .filter((index) => before.has(index))
+        .sort((a, b) => a - b)
+
+      expect(shared).toHaveLength(8)
+      const ringStart = shared[0]
+
+      expect(shared).toEqual(Array.from({ length: 8 }, (_, i) => ringStart + i))
 
       const centroid = (start: number) =>
         [0, 1, 2].map(
@@ -882,9 +867,8 @@ it('provides an actual shared cucumber source ring between plant and retained pe
         top = centroid(ringStart + 8)
 
       for (let axis = 0; axis < 3; axis++) {
-        expect(cut.position[axis]).toBeCloseTo((tip[axis] + top[axis]) / 2, 12)
-        expect(cut.towardPlant[axis]).toBeCloseTo(
-          tip[axis] - cut.position[axis],
+        expect(centroid(ringStart)[axis]).toBeCloseTo(
+          (tip[axis] + top[axis]) / 2,
           12
         )
         expect(top[axis]).toBeCloseTo(
@@ -907,115 +891,7 @@ it('provides an actual shared cucumber source ring between plant and retained pe
           ).toBeCloseTo(0.0009, 12)
         }
       }
-
-      expect(cut.sourceAssumptions).toEqual(DEFAULT_CROP_SOURCE_ASSUMPTIONS)
-      expect(Object.isFrozen(cut.sourceAssumptions)).toBe(true)
     }
-  }
-})
-
-it('captures each source assumption once before validating', () => {
-  let reads = 0
-  const source = {
-    ...DEFAULT_CROP_SOURCE_ASSUMPTIONS,
-    cucumberCutSite: {
-      ...DEFAULT_CROP_SOURCE_ASSUMPTIONS.cucumberCutSite,
-
-      get fraction() {
-        return ++reads === 1 ? 0.5 : NaN
-      }
-    }
-  }
-  const generated = createCropModels({ netTop: 3, netBottom: 0.45 }, source)
-
-  expect(reads).toBe(1)
-  const cut = generated[0].fruits[0].cutSite
-
-  if (cut?.kind !== 'synthetic-source-boundary') {
-    throw new Error('Missing captured source')
-  }
-
-  expect(cut.sourceAssumptions?.cucumberCutSite.fraction).toBe(0.5)
-  const surface = vi.spyOn(fruitSource, 'appendFruitSurface')
-
-  try {
-    expect(() =>
-      createCropModels(
-        { netTop: 3, netBottom: 0.45 },
-        {
-          ...source,
-          cucumberCutSite: { ...source.cucumberCutSite, fraction: NaN }
-        }
-      )
-    ).toThrow()
-    expect(surface).not.toHaveBeenCalled()
-  } finally {
-    surface.mockRestore()
-  }
-})
-
-it('owns synthetic cut assumptions once per source generation and rejects collapsed segments', () => {
-  const assumptions = {
-    ...DEFAULT_CROP_SOURCE_ASSUMPTIONS,
-    cucumberCutSite: {
-      ...DEFAULT_CROP_SOURCE_ASSUMPTIONS.cucumberCutSite,
-      fraction: 0.25,
-      evidence: { ...DEFAULT_CROP_SOURCE_ASSUMPTIONS.cucumberCutSite.evidence }
-    }
-  }
-  const generated = createCropModels(
-    { netTop: 3, netBottom: 0.45 },
-    assumptions
-  )
-  const cuts = generated
-    .filter((model) => model.species === 'cucumber-1914')
-    .flatMap((model) => model.fruits.map((fruit) => fruit.cutSite))
-  const first = cuts[0]
-
-  if (first?.kind !== 'synthetic-source-boundary') {
-    throw new Error('Missing assumption source')
-  }
-
-  const admitted = required(first.sourceAssumptions)
-
-  expect(admitted).not.toBe(assumptions)
-  expect(Object.isFrozen(admitted.cucumberCutSite)).toBe(true)
-  expect(Object.isFrozen(admitted.cucumberCutSite.evidence)).toBe(true)
-  for (const cut of cuts) {
-    if (cut?.kind !== 'synthetic-source-boundary') {
-      throw new Error('Missing custom cut source')
-    }
-
-    expect(cut.sourceAssumptions).toBe(admitted)
-  }
-
-  assumptions.cucumberCutSite.fraction = 0.75
-  assumptions.cucumberCutSite.evidence.label = 'Changed caller label'
-  expect(admitted.cucumberCutSite.fraction).toBe(0.25)
-  expect(admitted.cucumberCutSite.evidence.label).toBe(
-    DEFAULT_CROP_SOURCE_ASSUMPTIONS.cucumberCutSite.evidence.label
-  )
-  const defaultCut = models[0].fruits[0].cutSite
-
-  if (defaultCut?.kind !== 'synthetic-source-boundary') {
-    throw new Error('Missing default cut')
-  }
-
-  expect(defaultCut.sourceAssumptions).not.toBe(admitted)
-  expect(defaultCut.position).not.toEqual(first.position)
-  expect(
-    digest(generated.filter((model) => model.species === 'tomato-yu-nu'))
-  ).toBe(digest(models.filter((model) => model.species === 'tomato-yu-nu')))
-  for (const fraction of [0, 1, -1, NaN, Infinity, Number.MIN_VALUE]) {
-    expect(() =>
-      createCropModels(
-        { netTop: 3, netBottom: 0.45 },
-        {
-          ...assumptions,
-          cucumberCutSite: { ...assumptions.cucumberCutSite, fraction }
-        }
-      )
-    ).toThrow()
   }
 })
 
@@ -1119,14 +995,6 @@ it('owns cucumber spines and tomato calyx and distal pedicel with the target', (
       ).toBe(true)
       expect(owned.some((span) => span.part === 'stems')).toBe(true)
       if (model.species === 'tomato-yu-nu') {
-        if (fruit.cutSite?.kind !== 'synthetic-source-boundary') {
-          throw new Error('Missing synthetic source cut boundary')
-        }
-
-        expect(fruit.cutSite.kind).toBe('synthetic-source-boundary')
-        expect(fruit.cutSite.position[1]).toBeCloseTo(
-          fruit.center[1] + fruit.length / 2 + 0.009 * Math.min(1, 3 / 3)
-        )
         const stems = required(model.parts.find((part) => part.id === 'stems'))
         const distal = required(
           stems.partitions.find((span) => span.fruitId === fruit.id)
@@ -1226,7 +1094,6 @@ it('identifies exact botanical roles without changing source triangle ownership'
         expect(
           patches.filter((patch) => patch.role === 'fine-spines')
         ).toHaveLength(84)
-        expect(fruit.cutSite?.kind).toBe('synthetic-source-boundary')
       } else {
         expect(patches.filter((patch) => patch.role === 'calyx')).toHaveLength(
           1
@@ -1234,22 +1101,10 @@ it('identifies exact botanical roles without changing source triangle ownership'
         expect(
           patches.filter((patch) => patch.role === 'retained-pedicel')
         ).toHaveLength(1)
-        const cut = fruit.cutSite
-
-        if (cut?.kind !== 'synthetic-source-boundary') {
-          throw new Error('Missing source boundary')
-        }
-
-        expect(cut.evidence.kind).toBe('synthetic')
-        expect(Math.hypot(...cut.towardPlant)).toBeGreaterThan(0)
-        const stems = required(
-          model.parts.find((part) => part.id === cut.boundary.partId)
-        )
-        const plant = required(
-          patches.find((patch) => patch.id === cut.boundary.plantPatchId)
-        )
+        const stems = required(model.parts.find((part) => part.id === 'stems'))
+        const plant = required(patches.find((p) => p.role === 'plant-pedicel'))
         const retained = required(
-          patches.find((patch) => patch.id === cut.boundary.retainedPatchId)
+          patches.find((p) => p.role === 'retained-pedicel')
         )
 
         expect(plant.role).toBe('plant-pedicel')
@@ -1273,17 +1128,17 @@ it('identifies exact botanical roles without changing source triangle ownership'
           .filter((index) => proximal.has(index))
           .sort((a, b) => a - b)
 
-        expect(cut.boundary.sourceVertexIndices).toEqual(shared)
         expect(shared).toHaveLength(8)
-        for (let axis = 0; axis < 3; axis++) {
-          const midpoint =
-            shared.reduce(
-              (sum, index) => sum + stems.shape.positions[index * 3 + axis],
-              0
-            ) / shared.length
+        const height =
+          shared.reduce(
+            (sum, index) => sum + stems.shape.positions[index * 3 + 1],
+            0
+          ) / shared.length
 
-          expect(midpoint).toBeCloseTo(cut.position[axis], 12)
-        }
+        expect(height).toBeCloseTo(
+          fruit.center[1] + fruit.length / 2 + 0.009,
+          12
+        )
       }
     }
   }

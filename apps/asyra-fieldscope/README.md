@@ -1,8 +1,8 @@
 # Asyra FieldScope
 
-A field modeling, offline simulation and live monitoring workspace for
-harvesting robots. The first release models a four-bay Asyra + Three.js
-greenhouse with steel framing, film, soil beds, drains and perimeter walkways.
+Model a four-bay greenhouse in Asyra and Three.js. Edit the structure, soil
+beds, drains, netting and supports. Inspect cucumber and cherry tomato plants
+at different scales.
 
 Run `yarn workspace @asyra/asyra-fieldscope dev` from the repository root.
 Before the first launch, copy this directory's `.env.example` to `.env`;
@@ -11,27 +11,14 @@ the development server and E2E tests share `APP_URL`.
 [Full dimension contract, modeling assumptions, architecture and follow-up plan](../../docs/ai/apps/asyra-fieldscope/README.md)
 
 Each bay is confirmed at 6.3m of beds/drains plus 0.35m on each side,
-for a 7m total. Interior adjoining margins combine into 0.7m passages;
-post placement affects usable clearance. The workspace models cucumber and
-tomato crops. The greenhouse opens on the four-legged harvester beside the crop row.
-Open the robot console to walk, position each arm and leg, exchange tools and
-operate the gripper and shears. The default tomato has an obstructed approach.
-The console reports the obstruction and leaves the tomato attached. The arm bench isolates the same wrist and tools for
-inspection. All controls operate locally in simulation.
+for a 7m total. The adjoining margins form 0.7m structural strips with steel
+posts. Use the layer controls to inspect plants, covers and supports. Change
+a dimension and press Enter to commit the edit. Undo and redo use Core history.
 
-### Continuous harvest
+The [greenhouse flow](flows/public-greenhouse.flow.json) covers the initial
+50m site, a 30m edit and the public entry points. Crop maturity, fruit identity
+and geometry remain independent of camera and layer visibility.
 
-Open the robot workspace on the default planting and select **Harvest 3 tomatoes**.
-The left pair checks and picks three ripe Yu-Nu tomatoes in one fixed stance.
-The basket view and occupancy diagram show settled fruit. Pause retains the
-current load. Resume rechecks the interrupted movement. Stop preserves the
-visible state until you explicitly end the simulation.
-
-Use **Basket and picking area** before starting to try a nearly full or full
-basket, or the far end of the working area. When no safe deposit remains,
-the console asks for a basket change before cutting. The model assumes a
-single layer of supported fruit. The [installed robot contract](../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance)
-describes the limits of this simulation.
 
 ## Cloudflare Pages deployment
 

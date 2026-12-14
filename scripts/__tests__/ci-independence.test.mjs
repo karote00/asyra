@@ -115,7 +115,8 @@ test('product browser verification has no Inspector readers or writers', () => {
     'scripts/run-e2e.sh',
     'scripts/run-collaboration-e2e.sh',
     'apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs',
-    'apps/asyra-fieldscope/playwright.arm.config.ts',
+    'apps/asyra-fieldscope/scripts/run-e2e-ci.mjs',
+    'apps/asyra-fieldscope/playwright.config.ts',
     'scripts/run-ci-checks.mjs'
   ]) {
     assert.equal(
