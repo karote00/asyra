@@ -1,3 +1,4 @@
+import './ci-precision.cases.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -159,7 +160,9 @@ test('isolated 3D code keeps affected build and render consumers without unrelat
   )
   const deleted = classify(['packages/preset/src/spatial/missing-file.ts'])
 
-  assert.ok(deleted.executionPlan.checks.e2e.selected.includes('functional'))
+  assert.deepEqual(deleted.executionPlan.checks.e2e.selected, [
+    'render-contracts'
+  ])
   const mixed = classify([
     spatial,
     'apps/asyra-design/src/collaboration/publication-outbox.ts'
@@ -168,20 +171,21 @@ test('isolated 3D code keeps affected build and render consumers without unrelat
   assert.ok(mixed.executionPlan.checks.e2e.selected.includes('collaboration'))
 })
 
-test('Design runtime mapping includes interaction proofs in CI and local plan and expands missing coverage', () => {
+test('Design keeps collaboration separate, maps local proofs and blocks unresolved changes', () => {
   const result = classify([
     'apps/asyra-design/src/collaboration/publication-outbox.ts'
   ])
   const checks = result.executionPlan.checks
 
   assert.ok(checks.e2e.selected.includes('collaboration'))
-  assert.ok(checks.e2e.functionalFiles.includes('e2e/delete-element.spec.ts'))
+  assert.deepEqual(checks.e2e.selected, ['collaboration'])
+  assert.deepEqual(checks.e2e.functionalFiles, [])
   const plan = readValidationPlan(result)
-  const args = plan.e2eSuites.find((s) => s.id === 'functional').command.args
 
-  for (const file of checks.e2e.functionalFiles) {
-    assert.ok(args.includes(file))
-  }
+  assert.deepEqual(
+    plan.e2eSuites.map((s) => s.id),
+    ['collaboration']
+  )
 
   const edited = classify(['apps/asyra-design/e2e/fill-patch.spec.ts'])
 
@@ -193,7 +197,8 @@ test('Design runtime mapping includes interaction proofs in CI and local plan an
   const unknown = classify(['apps/asyra-design/src/new-unknown-owner.ts'])
 
   assert.deepEqual(unknown.executionPlan.checks.e2e.functionalFiles, [])
-  assert.ok(unknown.executionPlan.checks.e2e.selected.includes('functional'))
+  assert.deepEqual(unknown.executionPlan.checks.e2e.selected, [])
+  assert.match(unknown.unknownPaths.join(' '), /new-unknown-owner/)
 })
 
 test('daily selects Apps, SDK and Preset and weekly includes Framework and larger contracts', () => {
@@ -312,6 +317,28 @@ test('Taipei daily 05:00, weekly and manual large runs reuse CI without duplicat
     main.on.workflow_dispatch.inputs.cadence.options.includes('release')
   )
   assert.equal(main.on.workflow_call.inputs.cadence.type, 'string')
+  const post = main.jobs['post-merge-integration']
+
+  assert.equal(post.needs, 'scope')
+  assert.match(
+    post.if,
+    /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/
+  )
+  assert.ok(!post.if.includes('||'))
+  assert.equal(post.with.bim_artifact, 'smoke')
+  assert.ok(!main.jobs.validate.needs.includes('post-merge-integration'))
+  assert.match(
+    main.jobs['design-e2e'].with.relationship_map_digest,
+    /needs.scope.outputs.relationship_map_digest/
+  )
+  for (const name of [
+    'workspace-validation',
+    'design-e2e',
+    'production-artifacts'
+  ]) {
+    assert.match(main.jobs[name].if, /needs.scope.result == 'success'/)
+  }
+
   assert.ok(main.jobs.validate.needs.includes('production-artifact-tests'))
 })
 
@@ -553,7 +580,7 @@ test('BIM parallel browser groups preserve every selected file and leave other w
     e2eSelection: { mode: 'related', inputs: files }
   }
   const matrix = [structuredClone(other), owner]
-  const plan = partitionBimBrowser(matrix)
+  const plan = partitionBimBrowser(matrix, 'weekly')
 
   assert.deepEqual(matrix[0], other)
   assert.deepEqual(
@@ -731,12 +758,15 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
     { length: 65 },
     (_, i) => bim + '/e2e/work-' + i + '.spec.ts'
   )
-  const plan = partitionBimBrowser([
-    {
-      directory: bim,
-      e2eSelection: { mode: 'related', inputs: files }
-    }
-  ])
+  const plan = partitionBimBrowser(
+    [
+      {
+        directory: bim,
+        e2eSelection: { mode: 'related', inputs: files }
+      }
+    ],
+    'weekly'
+  )
   const inventory = Array.from({ length: 298 }, (_, index) => ({
     fullModel: index < 15
   }))
@@ -804,4 +834,74 @@ test('BIM parallel browser workers verify presentation before running any select
     verifyDisplay(async () => ({ read: true, shown: false })),
     /WebGPU/
   )
+})
+
+test('reusable workflows never default missing selections to all suites or full cadence', () => {
+  const ci = workflow('main')
+  const e2e = workflow('e2e')
+
+  for (const input of [
+    ci.on.workflow_call.inputs.cadence,
+    e2e.on.workflow_call.inputs.selected_suites
+  ]) {
+    assert.equal(input.required, true)
+    assert.equal(input.default, undefined)
+  }
+
+  for (const job of Object.values(e2e.jobs)) {
+    assert.match(job.if, /fromJSON\(inputs\.selected_suites\)/)
+    assert.doesNotMatch(job.if, /selected_suites \|\|/)
+  }
+
+  assert.match(
+    ci.jobs.scope.env.CI_CADENCE,
+    /github.event_name == 'pull_request'/
+  )
+})
+
+test('pull requests cannot inherit a scheduled cadence and main pushes cannot inherit full PR labels', async () => {
+  const { workflowCadence } = await import('../ci-cadence.mjs')
+  const pr = { GITHUB_EVENT_NAME: 'pull_request', CI_CADENCE: 'change' }
+
+  assert.equal(workflowCadence(pr), 'change')
+  assert.equal(
+    workflowCadence({ ...pr, CI_SCOPE_FULL_VALIDATION: 'true' }),
+    'full'
+  )
+  for (const cadence of ['daily', 'weekly', 'release', 'full']) {
+    for (const event of ['push', 'pull_request']) {
+      assert.throws(() =>
+        workflowCadence({ GITHUB_EVENT_NAME: event, CI_CADENCE: cadence })
+      )
+    }
+
+    assert.equal(
+      workflowCadence({
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        CI_CADENCE: cadence
+      }),
+      cadence
+    )
+  }
+
+  assert.throws(() =>
+    workflowCadence({
+      ...pr,
+      GITHUB_EVENT_NAME: 'push',
+      CI_SCOPE_FULL_VALIDATION: 'true'
+    })
+  )
+  assert.throws(() =>
+    workflowCadence({ GITHUB_EVENT_NAME: 'schedule', CI_CADENCE: '' })
+  )
+})
+
+test('a BIM change cannot promote a stale full selection to scheduled browser shards', async () => {
+  const { partitionBimBrowser } = await import('../ci-cadence.mjs')
+  const matrix = [
+    { directory: bim, e2eSelection: { mode: 'full', inputs: [] } }
+  ]
+
+  assert.throws(() => partitionBimBrowser(matrix, 'change'))
+  assert.throws(() => partitionBimBrowser(matrix))
 })

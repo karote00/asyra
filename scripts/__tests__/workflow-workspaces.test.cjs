@@ -165,7 +165,11 @@ test('selected workspace E2E owners require one passing run and reject zero test
     inputs: [],
     reason: 'affected E2E owner'
   }
-  const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
+  const scope = makeScope({
+    workspaceMatrix: [workspace],
+    e2eSuites: [],
+    cadence: 'daily'
+  })
   const jobs = {
     workspaceValidation: 'success',
     workspaceResults: [
@@ -385,4 +389,48 @@ test('positional supervised file selections preserve exact aggregate evidence', 
     assess([], { workspaceResults: [record] }, scope).status,
     'passed'
   )
+})
+
+test('related browser receipts require the exact observed file inventory and cannot promote a change to full', () => {
+  const workspace = workspaceEntry('@fixture/e2e-owner', 'apps/e2e-owner')
+
+  workspace.e2eTask = 'test:e2e:ci'
+  workspace.e2eSelection = {
+    mode: 'related',
+    inputs: ['apps/e2e-owner/e2e/foo.spec.ts'],
+    runner: { command: 'playwright' },
+    reason: 'source contract'
+  }
+
+  function result(extra) {
+    const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
+    const record = workspaceResult(workspace, scope)
+
+    Object.assign(record.e2eResult, extra)
+
+    return assess(
+      envelopes(),
+      { workspaceValidation: 'success', workspaceResults: [record] },
+      scope
+    ).status
+  }
+
+  const exact = {
+    observed: ['foo.spec.ts'],
+    caseCount: 1,
+    caseDigest: 'a'.repeat(64)
+  }
+
+  assert.equal(result(exact), 'passed')
+  for (const observed of [
+    [],
+    ['bar.spec.ts'],
+    ['foo.spec.ts', 'extra.spec.ts']
+  ]) {
+    assert.notEqual(result({ ...exact, observed }), 'passed')
+  }
+
+  assert.notEqual(result({ ...exact, caseDigest: null }), 'passed')
+  workspace.e2eSelection = { mode: 'full', inputs: [], reason: 'unexpected' }
+  assert.notEqual(result({}), 'passed')
 })

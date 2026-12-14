@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { relativeFile } = require('../ci/browser-policy.cjs')
 const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
@@ -33,6 +34,9 @@ function workspaceEntry(
 
 function makeScope({
   identity: scopeIdentity = identity,
+  cadence = 'change',
+  functionalFiles = ['e2e/delete-element.spec.ts'],
+  functionalCases = [],
   workspaceMatrix = [
     workspaceEntry('@asyra/asyra-design', 'apps/asyra-design')
   ],
@@ -59,7 +63,7 @@ function makeScope({
       )
         ? 'full'
         : 'incremental',
-    cadence: 'change',
+    cadence,
     changedPaths,
     unknownRelations: unknownPaths,
     checks: {
@@ -105,6 +109,13 @@ function makeScope({
       })),
       e2e: {
         selected: e2eSuites,
+        functionalMode: e2eSuites.includes('functional')
+          ? 'related'
+          : 'not-selected',
+        functionalFiles: e2eSuites.includes('functional')
+          ? functionalFiles
+          : [],
+        functionalCases,
         notSelected: ['collaboration', 'functional', 'render-contracts'].filter(
           (suite) => !e2eSuites.includes(suite)
         ),
@@ -289,9 +300,18 @@ function workspaceResult(entry, scope, result = {}) {
           e2eResult: {
             mode: entry.e2eSelection.mode,
             inputs: entry.e2eSelection.inputs,
+            ...(entry.e2eSelection.mode === 'related'
+              ? {
+                  observed: entry.e2eSelection.inputs
+                    .map((f) => relativeFile(f, entry.directory))
+                    .sort(),
+                  caseCount: entry.e2eSelection.inputs.length,
+                  caseDigest: 'a'.repeat(64)
+                }
+              : {}),
             reportDigest: 'a'.repeat(64),
-            testCount: 1,
-            passedCount: 1,
+            testCount: entry.e2eSelection.inputs.length || 1,
+            passedCount: entry.e2eSelection.inputs.length || 1,
             failedCount: 0
           }
         }),

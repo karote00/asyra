@@ -2,6 +2,10 @@
 set -euo pipefail
 
 E2E_SUITE="${E2E_SUITE:-all}"
+if [ "${CI:-}" = "true" ] && [ "$E2E_SUITE" = "all" ]; then
+  echo "An explicit CI suite is required before browser setup" >&2
+  exit 2
+fi
 case "$E2E_SUITE" in
   all|functional|render-contracts) ;;
   *) echo "Unknown E2E_SUITE: $E2E_SUITE" >&2; exit 2 ;;
@@ -48,7 +52,22 @@ if [ "$E2E_SUITE" = "functional" ]; then
     *) E2E_REPORT="$PWD/$E2E_REPORT" ;;
   esac
   export E2E_SUITE E2E_REPORT
-  mkdir -p "$(dirname "$E2E_REPORT")"
+  filter="$(node scripts/ci/design-browser.mjs plan)"
+  # Only a verified full plan may invoke Playwright without file arguments.
+  set --
+  functional_mode=''
+  while IFS= read -r line; do
+    if [ -z "$functional_mode" ]; then
+      functional_mode="$line"
+    elif [ -n "$line" ]; then
+      set -- "$@" "$line"
+    fi
+  done <<< "$filter"
+  case "$functional_mode" in
+    related) [ "$#" -gt 0 ] || exit 2 ;;
+    full) [ "$#" -eq 0 ] || exit 2 ;;
+    *) echo "Invalid functional browser plan" >&2; exit 2 ;;
+  esac
 fi
 
 read -r E2E_HOST E2E_PORT E2E_APP_URL \
@@ -135,21 +154,9 @@ fi
 
 if [ "$E2E_SUITE" = "functional" ] || [ "${CI:-}" = "true" ]; then
   echo "Running functional Playwright tests..."
-  if [ -n "${E2E_REPORT:-}" ]; then
-    filter="$(node --input-type=module -e "
-      import { functionalFilters } from './scripts/ci-cadence.mjs'
-      process.stdout.write(functionalFilters(process.env.E2E_FUNCTIONAL_FILES).join('\\n'))
-    ")"
-    set --
-    while IFS= read -r file; do
-      if [ -n "$file" ]; then set -- "$@" "$file"; fi
-    done <<< "$filter"
+  if [ "$E2E_SUITE" = "functional" ]; then
     E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
-    node --input-type=module -e "
-      import { readFileSync } from 'node:fs'
-      import { verifyFunctionalReport } from './scripts/ci-cadence.mjs'
-      verifyFunctionalReport(process.env.E2E_FUNCTIONAL_FILES, JSON.parse(readFileSync(process.argv[1],'utf8')))
-    " "$E2E_REPORT"
+    node scripts/ci/design-browser.mjs verify
   else
     E2E_SKIP_PERFORMANCE=true yarn test:e2e:asyra-design
   fi
@@ -158,6 +165,9 @@ else
   yarn test:e2e:asyra-design
 fi
 
+if [ "$E2E_SUITE" = "functional" ] && [ "$functional_mode" = "related" ]; then
+  exit 0
+fi
 echo "Final step: Running isolated unavailable-service status toast test..."
 if [ "$E2E_SUITE" = "functional" ]; then
   E2E_STATUS_REPORT="${E2E_REPORT%.json}-status.json"

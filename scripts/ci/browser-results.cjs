@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { relativeFile } = require('./browser-policy.cjs')
 const { createHash } = require('node:crypto')
 const inventory = Object.freeze(
   [
@@ -91,8 +92,9 @@ function collect(report, producer, identity) {
   }
 
   const specs = []
+  const observed = new Map()
 
-  function walk(suites) {
+  function walk(suites, parents = []) {
     if (!Array.isArray(suites)) {
       return
     }
@@ -106,7 +108,36 @@ function collect(report, producer, identity) {
         specs.push(...suite.specs)
       }
 
-      walk(suite.suites)
+      const titles = suite.title ? [...parents, suite.title] : parents
+
+      if (producer === 'design' && Array.isArray(suite.specs)) {
+        for (const spec of suite.specs) {
+          if (typeof spec?.file !== 'string') {
+            continue
+          }
+
+          const file = relativeFile(spec.file, 'apps/asyra-design')
+          const keys = observed.get(file) ?? []
+
+          if (Array.isArray(spec.tests)) {
+            for (const t of spec.tests) {
+              if (
+                t?.expectedStatus === 'passed' &&
+                t.results?.length === 1 &&
+                t.results[0]?.status === 'passed'
+              ) {
+                keys.push(
+                  [t.projectName, ...titles.slice(1), spec.title].join(' ')
+                )
+              }
+            }
+          }
+
+          observed.set(file, keys)
+        }
+      }
+
+      walk(suite.suites, titles)
     }
   }
 
@@ -162,6 +193,17 @@ function collect(report, producer, identity) {
     identity: Object.fromEntries(identityKeys.map((k) => [k, identity[k]])),
     reportDigest: hash(JSON.stringify(report ?? null)),
     reportValid,
+    ...(producer === 'design'
+      ? {
+          observedFiles: [...observed.keys()].sort(),
+          passedCases: Object.fromEntries(
+            [...observed].map(([file, keys]) => [
+              file,
+              hash(JSON.stringify(keys.sort()))
+            ])
+          )
+        }
+      : {}),
     cases
   }
 }

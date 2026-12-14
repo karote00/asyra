@@ -5,7 +5,7 @@ on:
     inputs:
       cadence:
         type: string
-        default: full
+        required: true
   push:
     branches:
       - main
@@ -30,16 +30,16 @@ concurrency:
 jobs:
   scope:
     env:
-      CI_CADENCE: ${{ inputs.cadence || 'change' }}
+      CI_CADENCE: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 'change' || inputs.cadence }}
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:
       fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
+      post_merge_apps: ${{ steps.scope.outputs.post_merge_apps }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
       workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
-      functional_files: ${{ steps.scope.outputs.functional_files }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
       bim_hardware: ${{ steps.scope.outputs.bim_hardware }}
       bim_browser_shards: ${{ steps.scope.outputs.bim_browser_shards }}
@@ -300,6 +300,14 @@ jobs:
       group: remaining
       files: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).remaining) }}
 
+  post-merge-integration:
+    needs: scope
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.scope.result == 'success' && needs.scope.outputs.post_merge_apps != '[]' }}
+    uses: ./.github/workflows/production-artifacts.yml
+    with:
+      apps: ${{ needs.scope.outputs.post_merge_apps }}
+      bim_artifact: smoke
+
   production-artifacts:
     needs: scope
     if: ${{ needs.scope.result == 'success' && needs.scope.outputs.production_apps != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
@@ -330,7 +338,7 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       selected_suites: ${{ needs.scope.outputs.e2e_suites }}
-      functional_files: ${{ needs.scope.outputs.functional_files }}
+      relationship_map_digest: ${{ needs.scope.outputs.relationship_map_digest }}
 
   e2e-tests:
     needs: [scope, design-e2e]

@@ -3,11 +3,12 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { aggregate } = require('../ci/workflow-results.cjs')
+const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
 const {
   identity,
+  report,
   workspaceEntry,
   makeScope,
   envelopes,
@@ -234,8 +235,19 @@ test('formal path owners reach their selected gates through the final aggregate'
     }
 
     assert.deepEqual(scope.unknownPaths, [], changedPath)
+    const records = envelopes()
+    const files = scope.executionPlan.checks.e2e.functionalFiles
+
+    if (files.length) {
+      const actual = report([0])
+      const suite = actual.suites[0].suites[0]
+
+      suite.specs = files.map((file) => ({ ...suite.specs[0], file }))
+      records[0] = collect(actual, 'design', identity)
+    }
+
     const result = aggregate(
-      envelopes(),
+      records,
       identity,
       jobsFor(scope),
       scope,

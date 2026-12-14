@@ -1,8 +1,10 @@
+import { validSelection } from './ci/browser-policy.cjs'
+import { verifyBrowserFiles } from './ci/browser-evidence.mjs'
+export { verifyBrowserFiles }
 import fs from 'node:fs'
 import path from 'node:path'
 import { URL } from 'node:url'
 
-const design = 'apps/asyra-design/'
 const bim = 'apps/asyra-bim'
 export const cadencePolicy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
@@ -18,19 +20,26 @@ export function validationCadence(options) {
   return options.fullValidation ? 'full' : cadence
 }
 
-export function isSpatialChange(files, root) {
-  const sources = files.filter((file) => !file.endsWith('.md'))
+// A reusable workflow input must never widen a PR or push. The label
+// expression is evaluated by the caller against the PR event, before checkout.
+export function workflowCadence(env) {
+  const event = env.GITHUB_EVENT_NAME
+  const cadence = env.CI_CADENCE
+  const fullValidation = env.CI_SCOPE_FULL_VALIDATION === 'true'
 
-  return (
-    sources.length > 0 &&
-    sources.every(
-      (file) =>
-        file.startsWith('packages/preset/src/spatial/') &&
-        file.endsWith('.ts') &&
-        !file.includes('/__tests__/') &&
-        fs.existsSync(path.join(root, file))
-    )
-  )
+  if ((event === 'pull_request' || event === 'push') && cadence !== 'change') {
+    throw new Error('A change event requires change cadence')
+  }
+
+  if (event && fullValidation && event !== 'pull_request') {
+    throw new Error('Only pull requests can request full validation by label')
+  }
+
+  if ((event === 'workflow_dispatch' || event === 'schedule') && !cadence) {
+    throw new Error('An explicit validation cadence is required')
+  }
+
+  return validationCadence({ cadence, fullValidation })
 }
 
 function verifiedFiles(root, files) {
@@ -97,70 +106,53 @@ export function verifyBrowserInventory(cadence, root = process.cwd()) {
   }
 }
 
-export function workspaceBrowserSelection(
-  directory,
-  inputs,
-  selection,
-  cadence,
-  root
-) {
-  if (selection.mode === 'not-selected') {
-    return selection
-  }
-
-  const policy = cadencePolicy
-
-  if (directory === bim) {
-    verifyBrowserInventory(policy, root)
-    if (cadence === 'change') {
-      return {
-        mode: 'not-selected',
-        inputs: [],
-        reason:
-          'Run affected BIM E2E locally before push and on the daily schedule'
-      }
+// BIM has a separate scheduled inventory and never runs in the change matrix.
+export function bimBrowserSelection(cadence, root) {
+  verifyBrowserInventory(cadencePolicy, root)
+  if (cadence === 'change') {
+    return {
+      mode: 'not-selected',
+      inputs: [],
+      reason: 'Dedicated BIM schedule'
     }
   }
 
-  if (!['daily', 'change'].includes(cadence)) {
-    return selection
+  if (cadence === 'daily') {
+    return {
+      mode: 'related',
+      inputs: verifiedFiles(
+        root,
+        [...cadencePolicy.bimDaily, cadencePolicy.bimInstance].map(bimSpec)
+      ),
+      reason: cadence,
+      runner: { command: 'playwright' }
+    }
   }
 
-  let files
+  return { mode: 'full', inputs: [], reason: cadence }
+}
 
-  if (directory === bim) {
-    files = [...policy.bimDaily, policy.bimInstance].map(bimSpec)
-  } else if (
-    isSpatialChange(inputs, root) &&
-    policy.spatialConsumers[directory]
+function scheduledBimOwner(matrix, cadence) {
+  const owner = matrix.find((entry) => entry.directory === bim)
+  const selection = owner?.e2eSelection
+
+  if (
+    selection &&
+    selection.mode !== 'not-selected' &&
+    (!['daily', 'weekly', 'release', 'full'].includes(cadence) ||
+      !validSelection(selection.mode, selection.inputs, cadence) ||
+      (cadence === 'daily' && selection.mode !== 'related'))
   ) {
-    files = policy.spatialConsumers[directory].map(
-      (file) => directory + '/' + file
-    )
-    if (selection.mode === 'related') {
-      files.push(
-        ...selection.inputs.filter(
-          (file) => !file.startsWith(directory + '/e2e/')
-        )
-      )
-    }
-  } else {
-    return selection
+    throw new Error('BIM browser jobs require an explicit scheduled selection')
   }
 
-  return {
-    mode: 'related',
-    inputs: verifiedFiles(root, files),
-    reason: 'affected browser contracts - ' + cadence,
-    runner: { command: 'playwright' }
-  }
+  return { owner, selection }
 }
 
 // Persisted landmark documents have their own producer. Never count them in
 // the ordinary workspace receipt or let an empty filter run all browser files.
-export function partitionLandmarkProofs(matrix) {
-  const owner = matrix.find((entry) => entry.directory === bim)
-  const selection = owner?.e2eSelection
+export function partitionLandmarkProofs(matrix, cadence) {
+  const { owner, selection } = scheduledBimOwner(matrix, cadence)
 
   if (!selection || selection.mode === 'not-selected') {
     return []
@@ -189,9 +181,8 @@ export function partitionLandmarkProofs(matrix) {
 
 // Move the scheduled inventory to its own jobs. An empty workspace filter
 // would run the whole browser suite a second time.
-export function partitionBimBrowser(matrix, cadence = 'full') {
-  const owner = matrix.find((entry) => entry.directory === bim)
-  const selection = owner?.e2eSelection
+export function partitionBimBrowser(matrix, cadence) {
+  const { owner, selection } = scheduledBimOwner(matrix, cadence)
   const empty = { files: [], shards: [] }
 
   if (!selection || selection.mode === 'not-selected') {
@@ -228,72 +219,14 @@ export function bimArtifact(apps, cadence) {
   return cadence === 'change' ? 'smoke' : 'landmarks'
 }
 
-// An empty filter means the entire selected suite. Narrow only with an explicit
-// producer for every changed input. The collaboration suite runs independently.
-export function designFunctionalFiles(files, root, suites, cadence) {
-  if (!suites.includes('functional') || cadence !== 'change') {
-    return []
-  }
-
-  const manifest = path.join(
-    root,
-    design,
-    'playwright-functional-flow-contracts.json'
-  )
-
-  if (!fs.existsSync(manifest)) {
-    return []
-  }
-
-  const flows = JSON.parse(fs.readFileSync(manifest, 'utf8')).flows
-  const cases = flows.flatMap((flow) => flow.cases)
-  const selected = cadencePolicy.designSmoke.map(
-    (name) => design + 'e2e/' + name + '.spec.ts'
-  )
-
-  for (const file of files) {
-    if (file.endsWith('.md')) {
-      continue
-    }
-
-    if (!fs.existsSync(path.join(root, file))) {
-      return []
-    }
-
-    if (
-      suites.includes('collaboration') &&
-      file.startsWith(design + 'src/collaboration/')
-    ) {
-      continue
-    }
-
-    if (file.startsWith(design + 'e2e/') && file.endsWith('.spec.ts')) {
-      if (cases.some((item) => item.testFile === file)) {
-        selected.push(file)
-      } else {
-        return []
-      }
-
-      continue
-    }
-
-    const hits = cases.filter((item) => item.implementationPaths.includes(file))
-
-    if (!hits.length) {
-      return []
-    }
-
-    selected.push(...hits.map((item) => item.testFile))
-  }
-
-  return verifiedFiles(root, selected).map((file) => file.slice(design.length))
-}
-
-export function functionalFilters(raw = '[]') {
+export function functionalFilters(raw, mode = 'related') {
   const files = JSON.parse(raw)
 
   if (
     !Array.isArray(files) ||
+    !['related', 'full'].includes(mode) ||
+    (mode === 'related') !== files.length > 0 ||
+    new Set(files).size !== files.length ||
     files.some(
       (file) =>
         typeof file !== 'string' || !/^e2e\/[a-z0-9_-]+\.spec\.ts$/i.test(file)
@@ -307,35 +240,4 @@ export function functionalFilters(raw = '[]') {
 
 export function verifyFunctionalReport(raw, report) {
   verifyBrowserFiles(functionalFilters(raw), report)
-}
-
-export function verifyBrowserFiles(files, report) {
-  if (!files.length) {
-    return
-  }
-
-  const seen = new Set()
-
-  function visit(suite) {
-    for (const spec of suite.specs ?? []) {
-      if (
-        spec.tests.some((test) =>
-          test.results.some((result) => result.status === 'passed')
-        )
-      ) {
-        seen.add(path.basename(spec.file))
-      }
-    }
-
-    for (const child of suite.suites ?? []) {
-      visit(child)
-    }
-  }
-
-  visit(report)
-  for (const file of files) {
-    if (!seen.has(path.basename(file))) {
-      throw new Error('No executed proof for ' + file)
-    }
-  }
 }

@@ -315,12 +315,15 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
     collaboration.relationshipMap.executionPlan.checks.e2e.selected,
     ['collaboration']
   )
-  assert.deepEqual(
-    classifyChanges(
-      ['apps/asyra-design/e2e/deep/nested-case.spec.ts'],
-      manifests
-    ).relationshipMap.executionPlan.checks.e2e.selected,
-    ['functional']
+  const unregistered = classifyChanges(
+    ['apps/asyra-design/e2e/deep/nested-case.spec.ts'],
+    manifests
+  )
+
+  assert.deepEqual(unregistered.executionPlan.checks.e2e.selected, [])
+  assert.match(
+    unregistered.unknownPaths.join(' '),
+    /Unregistered browser proof/
   )
   assert.deepEqual(
     classifyChanges(
@@ -332,7 +335,7 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
   assert.deepEqual(
     classifyChanges(['scripts/run-e2e.sh'], manifests).relationshipMap
       .executionPlan.checks.e2e.selected,
-    ['collaboration', 'functional', 'render-contracts']
+    ['functional', 'render-contracts']
   )
 
   const source = classifyChanges(['packages/core/src/index.ts'], manifests)
@@ -355,10 +358,12 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
     'full'
   )
   assert.deepEqual(source.relationshipMap.executionPlan.checks.e2e.selected, [
-    'collaboration',
-    'functional',
-    'render-contracts'
+    'functional'
   ])
+  assert.deepEqual(
+    source.relationshipMap.executionPlan.checks.e2e.functionalFiles,
+    ['e2e/basic-api-actions.spec.ts']
+  )
 })
 
 test('workspace manifests own independent lint, test, and standard E2E selections', () => {
@@ -397,14 +402,15 @@ test('workspace manifests own independent lint, test, and standard E2E selection
 
   assert.equal(atlas.lintSelection.mode, 'full')
   assert.equal(atlas.lintTask, 'lint')
-  assert.equal(atlas.e2eSelection.mode, 'full')
+  assert.equal(atlas.e2eSelection.mode, 'not-selected')
+  assert.match(source.unknownPaths.join(' '), /Missing browser inventory/)
   assert.equal(atlas.e2eTask, 'test:e2e:ci')
   assert.equal(atlas.testSelection.mode, 'full')
   assert.equal(
     source.relationshipMap.executionPlan.checks.workspaces.find(
       ({ workspace }) => workspace === '@sample/atlas-console'
     ).e2e.mode,
-    'full'
+    'not-selected'
   )
 })
 
@@ -786,7 +792,8 @@ test('first-level apps, packages, and tools are discovered without named owner l
     assert.equal(atlas.lintTask, 'lint')
     assert.equal(atlas.e2eTask, 'test:e2e:ci')
     assert.equal(atlas.lintSelection.mode, 'full')
-    assert.equal(atlas.e2eSelection.mode, 'full')
+    assert.equal(atlas.e2eSelection.mode, 'not-selected')
+    assert.match(scope.unknownPaths.join(' '), /Missing browser inventory/)
 
     for (const entry of entries) {
       await executeWorkspaceChecks(entry, {
@@ -813,7 +820,7 @@ test('first-level apps, packages, and tools are discovered without named owner l
         `${name}:${lintTask}`,
         `${name}:${buildTask}`,
         `${name}:${testTask}`,
-        ...(e2eTask ? [`${name}:${e2eTask}`] : [])
+        ...(e2eTask && name !== atlas.name ? [`${name}:${e2eTask}`] : [])
       ])
     )
   } finally {
@@ -1221,20 +1228,11 @@ test('development selection does not schedule package publication readiness', ()
   assert.equal('frameworkReleaseRequired' in packageChange, false)
 })
 
-test('unknown paths select all workspaces and remain an aggregate blocker', () => {
+test('unknown paths block planning without selecting all workspaces', () => {
   const result = classifyChanges(['new-unclassified-root/file.txt'], manifests)
 
-  assert.deepEqual(
-    names(result),
-    [...manifests.values()]
-      .filter(
-        (workspace) =>
-          !workspace.contentOnly &&
-          workspace.directory !== 'tools/flow-inspector'
-      )
-      .map((workspace) => workspace.name)
-      .sort()
-  )
+  assert.deepEqual(names(result), [])
+  assert.deepEqual(workflowScheduling(result).workspaceMatrix, [])
   assert.deepEqual(result.unknownPaths, ['new-unclassified-root/file.txt'])
 })
 
@@ -1557,7 +1555,9 @@ test('lock resolution edits select only workspaces that consume the changed reso
   )
 
   assert.deepEqual(names(result), ['@asyra/asyra-framework-site'])
-  assert.equal(result.workspaceMatrix[0].e2eSelection.mode, 'full')
+  assert.deepEqual(result.workspaceMatrix[0].e2eSelection.inputs, [
+    'apps/asyra-framework-site/__tests__/e2e/entry-routing.spec.ts'
+  ])
   assert.deepEqual(result.executionPlan.checks.e2e.selected, [])
 })
 
@@ -1913,7 +1913,12 @@ test('upstream renderer changes retain Asyra FieldScope render consumers without
       file.endsWith('bootstrap.test.ts')
     )
   )
-  assert.equal(owner.e2eSelection.mode, 'full')
+  assert.equal(owner.e2eSelection.mode, 'related')
+  assert.ok(
+    owner.e2eSelection.inputs.includes(
+      'apps/asyra-fieldscope/e2e/panels.spec.ts'
+    )
+  )
 })
 
 test('upstream validation-only inputs do not broaden unrelated runtime consumers', () => {
@@ -1983,7 +1988,12 @@ test('mixed material delivery retains shared spatial consumers without unrelated
       'src/domain/__tests__/crop-models.source.profile.test.ts'
     )
   )
-  assert.equal(owner.e2eSelection.mode, 'full')
+  assert.equal(owner.e2eSelection.mode, 'related')
+  assert.ok(
+    owner.e2eSelection.inputs.includes(
+      'apps/asyra-fieldscope/e2e/panels.spec.ts'
+    )
+  )
 })
 
 test('Asyra FieldScope uses exact supervised selections for ordinary tests and profiles', () => {
@@ -2092,7 +2102,8 @@ test('Render changes keep compatibility checks but select Sim source consumers a
       (entry) => entry.directory === 'apps/asyra-sim'
     )
 
-    assert.equal(entry.e2eSelection.mode, 'full')
+    assert.equal(entry.e2eSelection.mode, 'related')
+    assert.ok(entry.e2eSelection.inputs.length > 0)
   }
 })
 
@@ -2122,7 +2133,7 @@ test('supervised positional selections reach execution without bypassing the own
   )
 })
 
-test('unregistered browser specs stay selected and unknown proof inputs retain coverage', (t) => {
+test('unregistered browser specs block selection and registered isolated proofs follow the source graph', (t) => {
   const parent = path.join(repositoryRoot, 'tmp/browser-routing-fixtures')
 
   fs.mkdirSync(parent, { recursive: true })
@@ -2157,7 +2168,7 @@ test('unregistered browser specs stay selected and unknown proof inputs retain c
       { proofPatterns: ['e2e/math.spec.ts'], sourcePatterns: ['src/math.ts'] }
     ]
   }
-  const fallback = { mode: 'full', inputs: [], reason: 'fallback' }
+  const registered = new Set()
 
   const select = () =>
     selectUpstreamBrowserProofs(
@@ -2165,23 +2176,22 @@ test('unregistered browser specs stay selected and unknown proof inputs retain c
       [input],
       workspaces,
       root,
-      fallback,
+      registered,
       contract
     )
 
-  assert.deepEqual(select().inputs, ['apps/new-owner/e2e/new.spec.ts'])
+  assert.throws(select, /Unregistered browser proof/)
+  registered.add('e2e/new.spec.ts')
+  assert.deepEqual(select().inputs, [])
   fs.writeFileSync(
     path.join(root, directory, 'src/math.ts'),
     'export const x = (p: string) => import(p)'
   )
-  assert.deepEqual(select().inputs, [
-    'apps/new-owner/e2e/math.spec.ts',
-    'apps/new-owner/e2e/new.spec.ts'
-  ])
+  assert.deepEqual(select().inputs, ['apps/new-owner/e2e/math.spec.ts'])
   fs.rmSync(path.join(root, directory, 'src/math.ts'))
-  assert.deepEqual(select(), fallback)
+  assert.throws(select, /Unresolved browser proof mapping/)
   fs.rmSync(path.join(root, input))
-  assert.deepEqual(select(), fallback)
+  assert.throws(select, /Unresolved browser proof mapping/)
 })
 
 test('owners without a separate profile runner retain profile-named tests in their supervised suite', (t) => {
