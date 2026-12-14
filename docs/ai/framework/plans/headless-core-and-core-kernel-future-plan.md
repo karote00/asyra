@@ -79,8 +79,8 @@ optional compilation across the six stages.
 
 ```mermaid
 flowchart TD
-  intent[Human intent] --> agent[AI agent]
-  agent --> model[Declarative product model]
+  intent[Human intent] --> model[Declarative product model]
+  agent[AI agent] --> model
   model --> schema[Domain schema]
   model --> features[Feature definitions]
   model --> rules[Behavior contracts]
