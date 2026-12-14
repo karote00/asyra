@@ -1,8 +1,10 @@
 # Two-mask wafer workbench
 
 Approved 2026-12-14 under [roadmap section 10](../asyra-sim-roadmap.md).
-Base 6e8e72b1f. The coordinating Sim chat retains user acceptance and closeout.
-[Specification](../../specs/wafer-stack.md) and [Inspector](wafer-stack.flow.json).
+Started on 6e8e72b1f and rebased onto 81eee3ed9. The coordinating Sim chat
+retains user acceptance and closeout.
+The [specification](../../specs/wafer-stack.md) and focused Sim tests define
+acceptance. The [earlier Inspector record](wafer-stack.flow.json) is historical.
 
 ## Task contract and design review
 
@@ -30,8 +32,9 @@ Verify exhaustive low-resolution results and invalidation before the view.
 Reuse the spatial projection and camera. Verify endpoints against solver
 columns and handoffs before wiring the inspector. Run the registered browser
 journeys including the original study and editable flow. Review dark desktop
-and phone captures. Finish with scoped lint, type check, build and current
-Inspector evidence. Stop at a running local App pending user testing.
+and phone captures. Finish with scoped lint, type checking, a Sim build
+and the focused unit and browser tests. Leave the local App running for
+user testing.
 Independent reviewer, hardware and release gates remain open.
 
 ## Local review - 2026-12-14
@@ -54,7 +57,7 @@ Changing only the contact etch time recomputed the two off-nominal exposures.
 The selected inspection now retains those fields until a dose or upstream
 input changes. Formal tests cover the two paths.
 
-See the Inspector for current results. Local gates cover the solver, transfer,
+The Sim unit and browser tests cover the solver, transfer,
 spatial continuity, playback, retained evidence and original editor. Dark UI
 review includes 1440 × 960 desktop and 390 × 844 and 360 × 740 mobile layouts.
 The Sim build retains the existing Preset dynamic import and chunk-size warnings.
