@@ -14,6 +14,7 @@ import { replace } from './checks'
 import {
   Action,
   Field,
+  Select,
   Paper,
   Ref,
   download,
@@ -99,7 +100,7 @@ function Files() {
             className="grid grid-cols-2 items-center text-sm font-semibold sm:block"
           >
             {label}
-            <select
+            <Select
               aria-describedby="file-progress"
               value={d.files[i]}
               onChange={(e) =>
@@ -111,7 +112,7 @@ function Files() {
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
       </div>

@@ -17,6 +17,7 @@ import {
   Action,
   Ref,
   Field,
+  Select,
   surface,
   grid,
   SectionName,
@@ -60,7 +61,7 @@ function Topic({
     <div className="min-w-0">
       <label className="block text-sm font-semibold">
         {s('Topic', '主題')}
-        <select
+        <Select
           aria-describedby={hint}
           value={id}
           onChange={(e) => select(Number(e.target.value))}
@@ -70,7 +71,7 @@ function Topic({
               {title}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <p
         className="mt-1.5 text-[0.8125rem] leading-relaxed text-faint"
@@ -102,7 +103,7 @@ function Register() {
       </p>
       <label className="block text-sm font-semibold">
         {s('Sample slip', '模擬票號')}
-        <select
+        <Select
           id="request-slip"
           aria-describedby="slip-help"
           value={slot}
@@ -119,7 +120,7 @@ function Register() {
               {p.seats[i].consent ? s(' - Counted', ' - 已登記') : ''}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {current.consent ? (
         <>

@@ -4,7 +4,15 @@ import { sourceLabel } from './dossier'
 import { axes, createLibrary, floors, limit, type Mode } from './samples'
 import { type Probe, probe, useProbe, useSetting } from './probe'
 import { Structure } from './structure'
-import { Action, Guide, link, segments, segment, SectionName } from './pieces'
+import {
+  Action,
+  Guide,
+  link,
+  segments,
+  segment,
+  SectionName,
+  Select
+} from './pieces'
 import { Icon } from './icons'
 const library = createLibrary()
 const modes: [Mode, string, string][] = [
@@ -143,8 +151,8 @@ function Timeline() {
       </div>
       <label className="text-sm font-semibold">
         <span className="sr-only">{s('Speed', '速度')}</span>
-        <select
-          className="!mt-0 !px-1.5 !text-sm"
+        <Select
+          compact
           value={p.speed}
           onChange={(e) => select({ speed: Number(e.target.value) })}
         >
@@ -153,7 +161,7 @@ function Timeline() {
               {n}×
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </div>
   )

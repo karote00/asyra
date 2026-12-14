@@ -34,6 +34,33 @@ export function Action({
   )
 }
 
+export function Select({
+  compact = false,
+  className = '',
+  ...props
+}: ComponentProps<'select'> & { compact?: boolean }) {
+  return (
+    <span className={'relative block min-w-0' + (compact ? '' : ' mt-1.5')}>
+      <select
+        {...props}
+        className={[
+          'peer mt-0 appearance-none hover:border-tide focus:border-tide forced-colors:appearance-auto',
+          compact ? 'pr-7 pl-2 text-sm' : 'pr-10',
+          className
+        ].join(' ')}
+      />
+      <span
+        className={
+          'pointer-events-none absolute top-1/2 -translate-y-1/2 rotate-90 text-tide peer-[:open]:-rotate-90 forced-colors:hidden ' +
+          (compact ? 'right-2' : 'right-3')
+        }
+      >
+        <Icon name="right" size={compact ? 16 : 20} />
+      </span>
+    </span>
+  )
+}
+
 export function Field({
   label,
   hint,

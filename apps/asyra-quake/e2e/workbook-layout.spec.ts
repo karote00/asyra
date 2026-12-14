@@ -234,3 +234,91 @@ test('two residents can pick an entrance without retyping or losing their backup
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.locator('h1')).toContainText('時鐘')
 })
+
+test.describe('Workbook select controls', () => {
+  test.use({ deviceScaleFactor: 2 })
+
+  for (const width of [1280, 360]) {
+    test(
+      'selection labels and chevrons stay separate at ' + width,
+      async ({ page }, info) => {
+        for (const [route, count] of [
+          ['building', 4],
+          ['community', 3],
+          ['assessment', 1]
+        ] as const) {
+          await visit(page, '#' + route, width, 840)
+          const controls = page.getByRole('combobox')
+
+          await expect(controls).toHaveCount(count)
+          for (const control of await controls.all()) {
+            await control.scrollIntoViewIfNeeded()
+            await expect(control).toHaveCSS('appearance', 'none')
+            const layout = await control.evaluate((el) => {
+              const input = el.getBoundingClientRect()
+              const icon = el.parentElement
+                ?.querySelector('svg[aria-hidden="true"] path')
+                ?.getBoundingClientRect()
+
+              if (!icon) {
+                throw Error('Missing select indicator')
+              }
+
+              const x = icon.x + icon.width / 2
+              const y = icon.y + icon.height / 2
+
+              return {
+                inset: input.right - icon.right,
+                alignment: Math.abs(input.top + input.height / 2 - y),
+                separation:
+                  icon.left -
+                  (input.right - parseFloat(getComputedStyle(el).paddingRight)),
+                clickable: document.elementFromPoint(x, y) === el
+              }
+            })
+
+            expect(layout.inset).toBeGreaterThanOrEqual(10)
+            expect(layout.alignment).toBeLessThan(1)
+            expect(layout.separation).toBeGreaterThanOrEqual(6)
+            expect(layout.clickable).toBe(true)
+          }
+
+          const first = controls.first()
+
+          if (route === 'building') {
+            await expect(first).toHaveValue('0')
+            await first.screenshot({
+              path: info.outputPath('unknown-' + width + '.png')
+            })
+            await first.press('Tab')
+            await expect(controls.nth(1)).toBeFocused()
+            await page.keyboard.press('Shift+Tab')
+            await expect(first).toBeFocused()
+            await first.selectOption('1')
+            await expect(first).toHaveValue('1')
+          } else if (route === 'community') {
+            await first.selectOption('3')
+          } else {
+            await first.press('2')
+            await expect(first).toHaveValue('2')
+            await first.selectOption('0.25')
+            await first.blur()
+          }
+
+          await first
+            .locator('..')
+            .screenshot({ path: info.outputPath(route + '-' + width + '.png') })
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth)
+          ).toBe(width)
+        }
+
+        await page.emulateMedia({ forcedColors: 'active' })
+        const speed = page.getByRole('combobox')
+
+        await expect(speed).toHaveCSS('appearance', 'auto')
+        await expect(speed.locator('..').locator('svg')).toBeHidden()
+      }
+    )
+  }
+})
