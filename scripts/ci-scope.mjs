@@ -3,6 +3,7 @@ import {
   browserTests,
   requireHostedPlan
 } from './ci/pull-request-policy.cjs'
+import { selectDirectTests } from './ci/direct-tests.mjs'
 import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
 import { workspaceCommandInputs } from './ci/workspace-commands.mjs'
 import {
@@ -598,6 +599,8 @@ function classifyChanges(
   const productPaths = changedPaths.filter(
     (file) =>
       !commandInputs.has(file) &&
+      !browserTests.has(file) &&
+      !testCadence.browserChecks.localTests.includes(file) &&
       !contractOwners.some(
         (group) =>
           group.tests.includes(file) ||
@@ -1157,6 +1160,20 @@ function classifyChanges(
         }
       }
 
+      if (
+        cadence === 'change' &&
+        !options.e2eOnly &&
+        testCadence.workspaces.direct[directory]
+      ) {
+        testSelection = selectDirectTests(
+          root,
+          headManifests.get(name),
+          unitPaths,
+          testSelection,
+          sharedOwnerInput
+        )
+      }
+
       const skipBrowser = {
         mode: 'not-selected',
         inputs: [],
@@ -1427,6 +1444,10 @@ function classifyChanges(
       (file.includes('/e2e/') || file.includes('.browser.spec.'))
     ) {
       selectedGroups.add('testInventory')
+    }
+
+    if (testCadence.browserChecks.localTests.includes(file)) {
+      selectedGroups.add('cadenceInventory')
     }
 
     if (manualWorkspaceTests.has(file) || commandInputs.has(file)) {

@@ -46,6 +46,17 @@ function validSupervisedSelection(entry, plan) {
 
   const { mode, inputs } = entry.testSelection ?? {}
 
+  if (entry.testSelection?.runner?.command === 'direct') {
+    return (
+      plan.cadence === 'change' &&
+      plan.changedPaths.every(
+        (file) =>
+          !file.startsWith(entry.directory + '/') ||
+          file.startsWith(entry.directory + '/scripts/__tests__/')
+      )
+    )
+  }
+
   if (mode === 'not-selected') {
     return plan.cadence === 'change' && inputs?.length === 0
   }

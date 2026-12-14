@@ -106,6 +106,14 @@ function readImports(ts, file, erasesTypes) {
   return parsed
 }
 
+// Resolve relative executable inputs using the same syntax facts as the
+// affected-test traversal. Resolution stays local to the current snapshot.
+export function relativeImports(file) {
+  return readImports(require('typescript'), file, false)
+    .specifiers.filter(([name, typeOnly]) => !typeOnly && name.startsWith('.'))
+    .map(([name]) => name.split(/[?#]/)[0])
+}
+
 function discover(directory) {
   if (!fs.existsSync(directory)) {
     return []

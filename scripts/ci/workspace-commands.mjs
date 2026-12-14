@@ -116,6 +116,24 @@ export function workspaceCommandInputs(paths, base, head) {
     const ci = current['test:ci']
     let changed = false
 
+    // Source-only delegates still execute through the real CI entry. A
+    // production or browser caller makes the change a product input.
+    if (
+      ci === 'npm run test:local' &&
+      normalized['test:ci'] === ci &&
+      current['test:local'] &&
+      normalized['test:local'] !== current['test:local'] &&
+      !Object.entries(current).some(
+        ([key, value]) =>
+          !['test', 'test:ci', 'test:local'].includes(key) &&
+          /\btest:(?:ci|local)\b/.test(value)
+      )
+    ) {
+      normalized['test:local'] = current['test:local']
+      groups.add('workspaceAutomation')
+      changed = true
+    }
+
     if (ci && normalized['test:ci'] && ci !== normalized['test:ci']) {
       groups.add('workspaceAutomation')
       if (sameTestInvocation(normalized, current)) {

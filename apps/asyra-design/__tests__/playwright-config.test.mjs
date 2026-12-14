@@ -16,6 +16,10 @@ import './playwright-endpoint-discovery.cases.mjs'
 import './playwright-endpoint-interactions.cases.mjs'
 import './playwright-endpoint-setup.cases.mjs'
 
+if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+  throw new Error('PRs cannot execute Playwright discovery')
+}
+
 test('ordinary and collaboration Playwright suites have separate discovery', () => {
   const ordinary = listTests('playwright.config.ts')
   const ordinaryWithEndpointGuard = listTests(

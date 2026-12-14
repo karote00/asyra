@@ -383,6 +383,30 @@ test('a strict branch update reuses only an identical completed PR selection wit
   }
 
   assert.equal(latestSuccess([run], event, identity.repository).id, 20)
+  const newer = { ...run, id: 21, updated_at: '2026-10-01T00:00:00Z' }
+  const retry = {
+    ...run,
+    run_attempt: 2,
+    updated_at: '2026-10-02T00:00:00Z',
+    conclusion: 'failure'
+  }
+
+  assert.equal(
+    latestSuccess([newer, retry], event, identity.repository),
+    undefined
+  )
+  assert.equal(
+    latestSuccess(
+      [run, { ...run, id: 22, pull_requests: [{ number: 15 }] }],
+      event,
+      identity.repository
+    )?.id,
+    20
+  )
+  assert.equal(
+    latestSuccess([{ ...run, pull_requests: [] }], event, identity.repository),
+    undefined
+  )
   for (const conclusion of ['failure', 'cancelled', null]) {
     assert.equal(
       latestSuccess(

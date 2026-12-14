@@ -894,3 +894,62 @@ test('BIM Playwright config and both CI producers require literal nonempty spec 
     assert.throws(() => selectedBrowserFiles(inputs), /BIM browser selection/)
   }
 })
+
+test('local browser ownership follows helpers, runtime configurations and isolated metadata', () => {
+  for (const [dir, file, proof] of [
+    [
+      'asyra-design',
+      'e2e/gradient-test-utils.ts',
+      'gradient-fill-handles.spec.ts'
+    ],
+    ['asyra-design', 'src/features/pen-tool/index.ts', 'pen-tool.spec.ts'],
+    [
+      'asyra-design',
+      'test-data/knowledge-evaluation/capture-lifecycle.mjs',
+      'local-ai-provider.spec.ts'
+    ],
+    ['asyra-sim', 'e2e/playback-observer.ts', 'playback-continuity.spec.ts'],
+    [
+      'asyra-sim',
+      'e2e/fixtures/missing-method-project.json',
+      'pilot-recovery.spec.ts'
+    ],
+    ['asyra-whiteboard', 'server/rooms.ts', 'collaboration.spec.ts'],
+    ['asyra-fieldscope', 'e2e/panel-test-helper.ts', 'panels.spec.ts'],
+    ['asyra-framework-site', 'tsconfig.json', 'entry-routing.spec.ts']
+  ]) {
+    const owner = 'apps/' + dir
+    const result = classify([owner + '/' + file])
+
+    assert.deepEqual(result.unknownPaths, [], file)
+    const files =
+      dir === 'asyra-design'
+        ? result.executionPlan.checks.e2e.functionalFiles
+        : workspace(result, owner).e2eSelection.inputs
+
+    assert.ok(
+      files.some((f) => f.endsWith('/' + proof)),
+      file
+    )
+    assert.ok(files.length < 5, file)
+  }
+
+  for (const file of [
+    'packages/core/LICENSE',
+    'packages/core/test-setup.ts',
+    'packages/reactive-events/scripts/tsconfig.json',
+    'apps/asyra-design/.gitignore',
+    'apps/asyra-design/tsconfig.ai-source-tests.json'
+  ]) {
+    const result = classify([file])
+
+    assert.deepEqual(result.unknownPaths, [], file)
+    assert.deepEqual(result.executionPlan.checks.e2e.selected, [], file)
+    assert.ok(
+      result.workspaceMatrix.every(
+        (w) => w.e2eSelection.mode === 'not-selected'
+      ),
+      file
+    )
+  }
+})

@@ -1,3 +1,5 @@
+import { validFileSelection, validDirectSelection } from './ci/direct-tests.cjs'
+import { runDirectTests } from './ci/direct-tests.mjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
@@ -49,17 +51,7 @@ function validateWorkspaceEntry(workspace) {
           workspace.testSelection.runner?.command !== 'vitest' ||
           !Array.isArray(workspace.testSelection.runner.args))) ||
       (workspace.testSelection.mode === 'files' &&
-        (!(
-          (workspace.testSelection.runner?.command === 'test:affected' &&
-            !workspace.testSelection.runner.argumentStyle) ||
-          (workspace.testSelection.runner?.command === 'test:ci' &&
-            workspace.testSelection.runner.argumentStyle === 'positional')
-        ) ||
-          !workspace.testSelection.inputs.length ||
-          workspace.testSelection.inputs.some(
-            (f) =>
-              !/^src\/.*\.test\.[jt]sx?$/.test(f) || f.split('/').includes('..')
-          ))))
+        !validFileSelection(workspace.directory, workspace.testSelection)))
   const hasInvalidE2eSelection =
     !hasInvalidIdentity &&
     !hasInvalidLintSelection &&
@@ -325,6 +317,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
     (entry.directory === 'apps/asyra-bim' &&
       selection.mode !== 'not-selected') ||
     plan?.unknownRelations?.length !== 0 ||
+    !validDirectSelection(entry, plan) ||
     !validSupervisedSelection(entry, plan) ||
     !matchesScheduledFiles(entry, plan.cadence) ||
     !validSelection(
@@ -427,7 +420,25 @@ async function main() {
         return { mode: 'full' }
       }
 
+      const additional = task === 'test:ci' && selection.additional
+
+      const receipt = () => ({
+        mode: selection.mode,
+        inputs: selection.inputs,
+        ...(additional ? { additional } : {})
+      })
+
+      if (additional) {
+        runDirectTests(repositoryRoot, workspace.directory, additional)
+      }
+
       if (task === 'test:ci' && selection.mode === 'files') {
+        if (selection.runner.command === 'direct') {
+          runDirectTests(repositoryRoot, workspace.directory, selection.inputs)
+
+          return receipt()
+        }
+
         execFileSync(
           'yarn',
           [
@@ -441,7 +452,7 @@ async function main() {
           { cwd: repositoryRoot, stdio: 'inherit' }
         )
 
-        return { mode: 'files', inputs: selection.inputs }
+        return receipt()
       }
 
       if (task === 'test:ci' && selection.mode === 'related') {
@@ -464,7 +475,7 @@ async function main() {
           { cwd: repositoryRoot, stdio: 'inherit' }
         )
 
-        return { mode: 'related', inputs: selection.inputs }
+        return receipt()
       }
 
       if (task === 'test:e2e:ci') {
@@ -534,9 +545,7 @@ async function main() {
         { cwd: repositoryRoot, stdio: 'inherit' }
       )
 
-      return task === 'test:ci'
-        ? { mode: 'full', inputs: selection.inputs }
-        : { mode: 'full' }
+      return task === 'test:ci' ? receipt() : { mode: 'full' }
     }
   })
 

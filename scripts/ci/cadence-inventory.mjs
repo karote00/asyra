@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
+import { directRunner } from './direct-tests.cjs'
 import selection from './ci-script-selection.cjs'
 import {
   manualWorkspaceTests,
@@ -87,11 +88,10 @@ export function validateSchedule(
       .filter((w) => w.group === 'sdk')
       .map((w) => w.directory)
   )
-  partition(
-    'browser discovery',
-    repositoryTests,
-    policy.repositoryScriptGroups.browserDiscovery.tests
-  )
+  partition('browser discovery', repositoryTests, [
+    ...policy.repositoryScriptGroups.browserDiscovery.tests,
+    ...policy.repositoryScriptGroups.designDiscovery.tests
+  ])
   partition(
     'production',
     [...production.daily, ...production.weekly],
@@ -125,7 +125,10 @@ export function validateSchedule(
   const scheduled = [...manifests.values()].filter(
     (w) => projectInput(w.directory + '/package.json') && w.testTask
   )
-  const optedIn = Object.values(workspaces.manual).flat()
+  const optedIn = [
+    ...Object.values(workspaces.manual).flat(),
+    ...schedule.browserChecks.localTests
+  ]
 
   requireAssignment(
     'explicit environment',
@@ -307,6 +310,10 @@ function workspaceCadence(workspace, file, daily) {
   const relative = file.slice(workspace.directory.length + 1)
   const scripts = workspace.manifest.scripts
 
+  if (testCadence.browserChecks.localTests.includes(file)) {
+    return ['manual', 'Local Chrome', 'none']
+  }
+
   if (manualWorkspaceTests.has(file)) {
     return ['manual', manualWorkspaceTests.get(file), 'none']
   }
@@ -317,7 +324,11 @@ function workspaceCadence(workspace, file, daily) {
         command.split(/\s+/).includes(relative)
       )
 
-      return ['owner-only', owner?.[0] ?? 'Outside Design test:ci']
+      if (directRunner(workspace.directory, relative)) {
+        return ['owner-only', owner?.[0] ?? 'Edited source tests', 'edited']
+      }
+
+      throw new Error('Unassigned Design test - ' + file)
     }
   }
 
@@ -354,7 +365,11 @@ function workspaceCadence(workspace, file, daily) {
     workspace.directory !== design &&
     !scripts['test:ci']?.includes(relative)
   ) {
-    return ['owner-only', 'App script']
+    return [
+      'owner-only',
+      'App script',
+      directRunner(workspace.directory, relative) ? 'edited' : 'none'
+    ]
   }
 
   return [

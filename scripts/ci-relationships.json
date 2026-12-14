@@ -18,7 +18,30 @@
   ],
   "sharedInputPaths": [".yarnrc.yml", "tsconfig.json", "scripts/gen-turbo.js"],
   "sharedInputPatterns": [],
-  "workspaceLocalInputPatterns": ["apps/asyra-design/scripts/*.mjs"],
+  "workspaceLocalInputPatterns": [
+    "apps/asyra-design/scripts/*.mjs",
+    "apps/*/.gitignore",
+    "apps/*/.env.example",
+    "apps/*/vitest.setup.ts",
+    "apps/*/LICENSE",
+    "packages/*/LICENSE",
+    "sdk/*/LICENSE",
+    "packages/*/test-setup.ts",
+    "packages/*/test-global.d.ts",
+    "packages/*/tsconfig.test-types.json",
+    "packages/design-system/.storybook/**",
+    "packages/reactive-events/scripts/add-event.ts",
+    "packages/reactive-events/scripts/tsconfig.json",
+    "apps/asyra-design/licenses/*.txt",
+    "apps/asyra-design/brand/*.jpg",
+    "apps/asyra-design/tsconfig.ai-source-tests.json",
+    "apps/asyra-design/tsconfig.conversation-verification.json",
+    "apps/asyra-design/tsconfig.flow-proof.json",
+    "apps/asyra-design/tsconfig.pen-handoff.json",
+    "apps/asyra-design/tsconfig.typecheck.json",
+    "apps/asyra-sim/evidence/**",
+    "apps/asyra-sim/scripts/notices/**"
+  ],
   "rootDocumentationPaths": [
     "README.md",
     "sdk/README.md",
@@ -69,7 +92,12 @@
       "scripts/ci/supervised-policy.cjs",
       "scripts/ci/run-scheduled-browser.mjs"
     ],
-    "discoveryOwners": ["apps/asyra-framework-site", "apps/starter-app"],
+    "discoveryOwners": [
+      "apps/asyra-framework-site",
+      "apps/starter-app",
+      "apps/asyra-design",
+      "apps/asyra-whiteboard"
+    ],
     "spatialConsumers": {
       "apps/asyra-sim": [
         "e2e/__tests__/viewport-navigation.spec.ts",
@@ -227,7 +255,7 @@
       },
       {
         "reason": "sim-editor",
-        "pattern": "apps/asyra-sim/src/((common-apis|engine|features|presentation)/.+|(init|render-app)/(?!pattern|stack|wafer).+|ui/(?!pattern/|wafer/|etching/|lithography/).+|main\\.tsx)",
+        "pattern": "apps/asyra-sim/src/((common-apis|engine|features|presentation)/.+|(init|render-app)/(?!pattern|stack|wafer).+|ui/(?!pattern/|wafer/|etching/|lithography/).+|main\\.tsx)|sdk/(sdk-components|simulation)/(src/.+|tsconfig\\.json)",
         "proofs": {
           "apps/asyra-sim": [
             "e2e/__tests__/viewport-navigation.spec.ts",
@@ -285,7 +313,7 @@
       },
       {
         "reason": "whiteboard-sync",
-        "pattern": "apps/asyra-whiteboard/src/(collaboration|server)/.+",
+        "pattern": "apps/asyra-whiteboard/src/(collaboration|server)/.+|apps/asyra-whiteboard/server/rooms\\.ts",
         "proofs": {
           "apps/asyra-whiteboard": ["e2e/collaboration.spec.ts"]
         }
@@ -306,7 +334,7 @@
       },
       {
         "reason": "browser-configuration",
-        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))",
+        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))|apps/[^/]+/tsconfig\\.json|packages/[^/]+/tsconfig\\.json|packages/design-system/(tailwind\\.config\\.js|vite\\.config\\.ts)",
         "proofs": {
           "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"],
           "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"],
@@ -343,6 +371,205 @@
         "pattern": "apps/asyra-framework-site/(app/sitemap\\..*|lib/(routes|links|navigation)[^/]*\\..*)",
         "proofs": {
           "apps/asyra-framework-site": ["__tests__/e2e/site-links.spec.ts"]
+        }
+      },
+      {
+        "reason": "design-shell-support",
+        "pattern": "apps/asyra-design/(src/((constants|hooks|contents|properties)/.+|tailwind-size\\.ts|types\\.d\\.ts|utils/vector-icon-path\\.ts)|tailwind\\.config\\.js|public/(_headers|favicon\\.ico|logo192\\.png|robots\\.txt)|tsconfig\\.(ai-server|document-backend)\\.json|vite\\.(document-backend|execution-report)\\.config\\.ts|vtracer-tool-server\\.(d\\.mts|mjs)|e2e/(document-database-middleware\\.mjs|execution-evidence\\.ts|test-utils\\.ts))",
+        "proofs": {
+          "apps/asyra-design": ["e2e/app.spec.ts"]
+        }
+      },
+      {
+        "reason": "layer-actions",
+        "pattern": "apps/asyra-design/(src/(controllers/((element-|group-|layer-).+|hovered-element\\.ts)|features/((selection|create-element|move-elements)/index\\.ts|index\\.ts)))",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/selection.spec.ts",
+            "e2e/group-hierarchy.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "pen-interaction",
+        "pattern": "apps/asyra-design/(src/(features/pen-tool/index\\.ts|testing/(pen-observation|runtime-access)\\.ts)|e2e/pen-before-display-refresh\\.ts)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/pen-tool.spec.ts"]
+        }
+      },
+      {
+        "reason": "gradient-interaction",
+        "pattern": "apps/asyra-design/(src/features/gradient-fill-handles/index\\.ts|e2e/gradient-test-utils\\.ts)",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/gradient-fill-handles.spec.ts",
+            "e2e/gradient-fill-render.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "collaboration-host",
+        "pattern": "apps/asyra-design/(collaboration-server\\.ts|vite\\.collaboration-server\\.config\\.ts|tsconfig\\.collaboration-server\\.json)",
+        "proofs": {
+          "apps/asyra-design": []
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "render-observation",
+        "pattern": "apps/asyra-design/(e2e/render-(contracts\\.mjs|profile\\.(mjs|d\\.mts)))",
+        "proofs": {
+          "apps/asyra-design": []
+        },
+        "designSuites": ["render-contracts"]
+      },
+      {
+        "reason": "hierarchy-observation",
+        "pattern": "apps/asyra-design/(e2e/hierarchy-handoff-probe\\.ts)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/hierarchy-projection-updates.spec.ts"]
+        }
+      },
+      {
+        "reason": "ai-action-replay",
+        "pattern": "apps/asyra-design/(e2e/(json-evidence|ordered-prefix-replay)\\.ts)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/ai-repeated-detail.spec.ts"]
+        }
+      },
+      {
+        "reason": "ai-drawing-input",
+        "pattern": "apps/asyra-design/(e2e/action-batch-interceptor\\.ts|test-data/ai-drawing/(detailed-tabby\\.ts|stop-recorded-drawing\\.mjs))",
+        "proofs": {
+          "apps/asyra-design": ["e2e/ai-conversation-flow.spec.ts"]
+        }
+      },
+      {
+        "reason": "ai-provider-capture",
+        "pattern": "apps/asyra-design/(test-data/knowledge-evaluation/capture-lifecycle\\.mjs)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/local-ai-provider.spec.ts"]
+        }
+      },
+      {
+        "reason": "ai-drawing-frame",
+        "pattern": "apps/asyra-design/(test-data/ai-drawing/drawing-framing\\.mjs)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/drawing-framing.spec.ts"]
+        }
+      },
+      {
+        "reason": "recorded-hierarchy",
+        "pattern": "apps/asyra-design/(test-data/ai-drawing/fixtures/hierarchy-20261110\\.json(\\.gz)?)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/hierarchy-recorded-scene.spec.ts"]
+        }
+      },
+      {
+        "reason": "explicit-experiments",
+        "pattern": "apps/asyra-design/(e2e/((endpoint-interaction-evidence|performance-resource-guard|prepare-server-response-preview|prepared-server-response-artifacts)\\.mjs|(group-render-policy-probe|large-navigation-document|navigation-work-probe)\\.ts)|scripts/generate-crdt-7076-document\\.ts|samples/crdt-7076/.+|test-data/(ai-drawing|knowledge-evaluation|conversation-verification)/.+)",
+        "proofs": {
+          "apps/asyra-design": []
+        }
+      },
+      {
+        "reason": "whiteboard-fill",
+        "pattern": "apps/asyra-whiteboard/(e2e/helpers/fill-paint\\.ts)",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/fill-visibility.spec.ts"]
+        }
+      },
+      {
+        "reason": "whiteboard-routes",
+        "pattern": "apps/asyra-whiteboard/(e2e/route-assertions\\.ts)",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/connectors.spec.ts"]
+        }
+      },
+      {
+        "reason": "whiteboard-selection",
+        "pattern": "apps/asyra-whiteboard/(e2e/(selection-paint|helpers/render-counters)\\.ts)",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/multi-selection.spec.ts"]
+        }
+      },
+      {
+        "reason": "field-layout",
+        "pattern": "apps/asyra-fieldscope/(e2e/locale-layout-test-helper\\.ts)",
+        "proofs": {
+          "apps/asyra-fieldscope": [
+            "e2e/locale-layout-390-en.spec.ts",
+            "e2e/locale-layout-390-zh-tw.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "field-panels",
+        "pattern": "apps/asyra-fieldscope/(e2e/panel-test-helper\\.ts)",
+        "proofs": {
+          "apps/asyra-fieldscope": [
+            "e2e/panels.spec.ts",
+            "e2e/panels-responsive.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "field-renderer",
+        "pattern": "apps/asyra-fieldscope/(e2e/renderer-environment\\.ts|public/_headers)",
+        "proofs": {
+          "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"]
+        }
+      },
+      {
+        "reason": "crop-report",
+        "pattern": "apps/asyra-fieldscope/(scripts/export-crop-review\\.mjs)",
+        "proofs": {
+          "apps/asyra-fieldscope": []
+        }
+      },
+      {
+        "reason": "site-brand",
+        "pattern": "apps/asyra-framework-site/(assets/(brand|illustrations)/.+|turbo\\.json)",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"]
+        }
+      },
+      {
+        "reason": "sim-distribution",
+        "pattern": "apps/asyra-sim/(scripts/(assemble-distribution|build-consumer|consumer-contract|consumer-isolation|distribution-docs|distribution-files|distribution-notices|local-server|verify-files)\\.mjs|public/_headers|samples/.+|e2e/workflow\\.ts)",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"]
+        }
+      },
+      {
+        "reason": "sim-history",
+        "pattern": "apps/asyra-sim/(e2e/history-depth\\.ts)",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/history-editing.spec.ts",
+            "e2e/__tests__/history-shortcuts.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "sim-playback",
+        "pattern": "apps/asyra-sim/(e2e/playback-observer\\.ts)",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/playback-continuity.spec.ts"]
+        }
+      },
+      {
+        "reason": "sim-wafer",
+        "pattern": "apps/asyra-sim/(e2e/wafer-playback\\.ts)",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/wafer-process.spec.ts"]
+        }
+      },
+      {
+        "reason": "sim-recovery",
+        "pattern": "apps/asyra-sim/(e2e/fixtures/missing-method-project\\.json)",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/pilot-recovery.spec.ts"]
         }
       }
     ],
@@ -572,14 +799,17 @@
         ".claude-plugin/marketplace.json",
         "plugins/asyra-skill/**",
         "plugins/asyra-agent/**",
-        ".claude/skills/*/SKILL.md",
+        ".claude/skills/**",
         ".agents/skills/*/SKILL.md",
         ".agents/skills/*/LICENSE.txt",
         "plugins/asyra-developer/**",
         "fixtures/sdk-maintenance/**",
         "docs/ai/tools/developer-agent/*.md",
         "docs/ai/tools/developer-agent/baselines/*.bundle.json",
-        "scripts/developer-agent-bundle.mjs"
+        "scripts/developer-agent-bundle.mjs",
+        ".openskills.json",
+        ".context-rag.config.json",
+        "fixtures/adoption-priority-consumer/**"
       ],
       "tests": [
         "scripts/__tests__/developer-agent-bundle.test.mjs",
@@ -740,10 +970,16 @@
         "eslint.config.*",
         "scripts/eslint-readability.mjs",
         ".prettierignore",
-        "package.json"
+        "package.json",
+        ".prettierrc",
+        ".editorconfig"
       ],
-      "tests": ["scripts/__tests__/eslint-readability.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": [
+        "scripts/__tests__/eslint-readability.test.mjs",
+        "scripts/__tests__/eslint-template-boundary.test.mjs"
+      ],
+      "requiresFrameworkDeclarations": false,
+      "ownsInputs": true
     },
     "workflowDefinition": {
       "patterns": [".github/workflows/**", "package.json"],
@@ -1183,6 +1419,45 @@
       ],
       "contractOnly": true,
       "requiresFrameworkDeclarations": false
+    },
+    "nodeRuntime": {
+      "patterns": [
+        ".nvmrc",
+        ".node-version",
+        ".github/workflows/*.yml",
+        "package.json",
+        "scripts/framework-release-packages.js",
+        "docs/ai/framework/RELEASE_SUPPORT.md",
+        "docs/ai/workflows/package-release-validation.md"
+      ],
+      "tests": ["scripts/__tests__/node-runtime-contract.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "pixiIdentity": {
+      "patterns": [
+        "scripts/pixi-proof-identity.mjs",
+        "packages/render-engine-pixi/package.json"
+      ],
+      "tests": ["scripts/__tests__/pixi-proof-identity.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "runtimeScenarios": {
+      "patterns": [
+        "docs/ai/apps/asyra-design/bdd-features/ai-agent-runtime.feature"
+      ],
+      "tests": [
+        "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs"
+      ],
+      "requiresFrameworkDeclarations": false
+    },
+    "designDiscovery": {
+      "patterns": [
+        "apps/asyra-design/__tests__/playwright-*.mjs",
+        "apps/asyra-design/playwright*.ts",
+        "apps/asyra-design/e2e/**"
+      ],
+      "tests": ["apps/asyra-design/__tests__/playwright-config.test.mjs"],
+      "requiresFrameworkDeclarations": false
     }
   },
   "registeredScriptTests": [
@@ -1265,7 +1540,12 @@
     "apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs",
     "apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs",
     "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs",
-    "apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs"
+    "apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs",
+    "apps/asyra-design/__tests__/playwright-config.test.mjs",
+    "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs",
+    "scripts/__tests__/eslint-template-boundary.test.mjs",
+    "scripts/__tests__/node-runtime-contract.test.mjs",
+    "scripts/__tests__/pixi-proof-identity.test.mjs"
   ],
   "contractOnlyInputs": [],
   "fieldscopeProfilesWorkspaceDirectory": "apps/asyra-fieldscope",
@@ -1290,7 +1570,15 @@
     "docs/ai/**/references/**.jpeg",
     "docs/ai/**/references/**.webp",
     "docs/ai/**/references/**.svg",
-    "docs/ai/**/references/**.pdf"
+    "docs/ai/**/references/**.pdf",
+    "handoff-ai-updates/*.md",
+    "docs/ai/framework/plans/completed/**/visual-evidence/**/*.png",
+    "docs/ai/framework/website/*.png",
+    "docs/ai/framework/website/visual-reimagine/*.png",
+    "docs/ai/framework/website/visual-reimagine/concept-manifest.json",
+    "docs/ai/apps/asyra-sim/release/examples/synthetic-trajectory.csv",
+    "docs/ai/workflows/multi-agent-templates/config.opt-in.example.toml",
+    "tmp/capacity/planar-region-screen.json"
   ],
   "supervisedTestOwners": {
     "apps/asyra-fieldscope": {

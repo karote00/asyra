@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { relativeImports } from '../test-impact.mjs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -83,7 +84,18 @@ export function browserRoots(command, graph) {
       (app) => ARTIFACT_APPS.find((a) => a.id === app)?.root
     )
   } else if (id === 'e2e-discovery') {
-    roots = relationshipPolicy.browserCadence.discoveryOwners
+    const owners = relationshipPolicy.browserCadence.discoveryOwners
+
+    roots = command.args.some(
+      (file) => file.startsWith('scripts/') && file.endsWith('.test.mjs')
+    )
+      ? owners
+      : owners.filter((dir) =>
+          command.args.some((file) => file.startsWith(dir + '/'))
+        )
+    if (!roots.length) {
+      throw new Error('Unresolved discovery inputs')
+    }
   } else if (id.startsWith('e2e-bim-')) {
     roots = ['apps/asyra-bim']
   } else if (relationshipPolicy.e2eSuites.some((s) => 'e2e-' + s.id === id)) {
@@ -180,6 +192,8 @@ export function browserKeys(plan, commands, root, env = process.env) {
   }
 
   const files = snapshot(root).filter(([file]) => projectInput(file))
+
+  const tracked = new Map(files)
 
   const read = (file) => fs.readFileSync(path.join(root, file))
 
@@ -346,6 +360,55 @@ export function browserKeys(plan, commands, root, env = process.env) {
           ? once(file, () => publicSourceDigest(file, read(file)))
           : oid
       ])
+    }
+
+    // Runner wrappers and selected specifications can import helpers outside
+    // their owner or in a normally excluded test directory.
+    const included = new Set(sources.map(([file]) => file))
+    const queue = new Set(
+      sources
+        .map(([file]) => file)
+        .filter(
+          (file) =>
+            command.args.includes(file) ||
+            file.includes('/e2e/') ||
+            /\/playwright[.-]/.test(file) ||
+            file.endsWith('.browser.spec.ts') ||
+            (production && file.startsWith('scripts/production-artifact-'))
+        )
+    )
+
+    for (const file of queue) {
+      if (!/\.[cm]?[jt]sx?$/.test(file)) {
+        continue
+      }
+
+      const imports = once('imports:' + file, () =>
+        relativeImports(path.join(root, file))
+      )
+
+      for (const specifier of imports) {
+        const target = path.join(path.dirname(file), specifier)
+        const base = target.replace(/\.js$/, '')
+        const dependency = [
+          target,
+          ...['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json'].flatMap((ext) => [
+            base + ext,
+            base + '/index' + ext
+          ])
+        ].find((f) => tracked.has(f))
+
+        if (!dependency) {
+          continue
+        }
+
+        if (!included.has(dependency)) {
+          sources.push([dependency, tracked.get(dependency)])
+          included.add(dependency)
+        }
+
+        queue.add(dependency)
+      }
     }
 
     for (const dir of ['', ...owners.keys()]) {

@@ -480,6 +480,12 @@ test('validated browser receipts reuse only matching commands, check original ev
   )
   assert.equal(await run(path.join(root, 'fresh'), plan), 2)
   assert.equal(reusableBrowserChecks(next, commands, record).size, 1)
+  fs.appendFileSync(path.join(root, 'fresh', '1.log'), 'changed')
+  assert.equal(
+    reusableBrowserChecks(next, commands, record).size,
+    0,
+    'a corrupt retry must not authorize an older pass'
+  )
   fs.appendFileSync(path.join(first, '1.log'), 'changed')
   assert.throws(() => readBrowserRun(second), /evidence/)
   assert.throws(() => readBrowserRun(first), /evidence/)

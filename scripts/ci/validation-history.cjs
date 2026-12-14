@@ -9,9 +9,16 @@ function latestSuccess(runs, { before, number }, repository) {
       (r) =>
         r.event === 'pull_request' &&
         r.head_sha === before &&
-        r.repository?.full_name === repository
+        r.repository?.full_name === repository &&
+        (!r.pull_requests?.length ||
+          r.pull_requests.some((p) => p.number === number))
     )
-    .sort((a, b) => b.id - a.id)[0]
+    .sort(
+      (a, b) =>
+        Date.parse(b.updated_at) - Date.parse(a.updated_at) ||
+        b.id - a.id ||
+        b.run_attempt - a.run_attempt
+    )[0]
 
   if (
     latest?.status === 'completed' &&
@@ -20,8 +27,7 @@ function latestSuccess(runs, { before, number }, repository) {
     latest.id > 0 &&
     Number.isSafeInteger(latest.run_attempt) &&
     latest.run_attempt > 0 &&
-    (!latest.pull_requests.length ||
-      latest.pull_requests.some((p) => p.number === number))
+    latest.pull_requests?.some((p) => p.number === number)
   ) {
     return latest
   }

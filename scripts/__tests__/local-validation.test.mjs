@@ -928,6 +928,21 @@ test('browser inputs follow command, source closure and execution environment ac
 
   assert.notEqual(keys({ PLAYWRIGHT_CHANNEL: 'chrome' })[0], current[0])
   assert.notEqual(keys({ APP_URL: 'http://localhost:1000' })[0], current[0])
+  for (const name of ['scripts', 'shared']) {
+    fs.mkdirSync(path.join(root, name), { recursive: true })
+  }
+
+  update('scripts/outer.mjs', "import './inner.mjs'")
+  update('scripts/inner.mjs', "import '../shared/setup.mjs'")
+  update('shared/setup.mjs', 'export const value = 1')
+  commands[0].args.push('scripts/outer.mjs')
+  const nested = keys()
+
+  update('scripts/unused.mjs', 'export const value = 2')
+  assert.deepEqual(keys(), nested)
+  update('shared/setup.mjs', 'export const value = 3')
+  assert.notEqual(keys()[0], nested[0])
+  assert.equal(keys()[1], nested[1])
   commands[0].args.push('--different')
   assert.notEqual(keys()[0], current[0])
 })

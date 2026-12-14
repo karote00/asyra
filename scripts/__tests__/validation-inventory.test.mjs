@@ -138,3 +138,31 @@ test('manual source files have explicit conditions and no unconditional top-leve
 
   assert.deepEqual(mixed.unconditional, [2])
 })
+
+test('conditional Node test aliases have visible controls and case counts', () => {
+  const report = inspectSource(
+    'test.mjs',
+    "const chosen=env.LOCAL==='1'?test:test.skip\nchosen('local',()=>{})\ntest('regular',()=>{})"
+  )
+
+  assert.equal(report.declarations, 2)
+  assert.deepEqual(report.unconditional, [3])
+  assert.equal(report.controls.length, 1)
+})
+
+test('a focused tool install includes the workspace that supplies Pixi evidence', async () => {
+  const { toolWorkspaces } = await import('../ci/ci-script-selection.cjs')
+  const owners = toolWorkspaces({
+    checks: {
+      repositoryScripts: {
+        tests: ['scripts/__tests__/pixi-proof-identity.test.mjs']
+      }
+    }
+  })
+  const manifest = JSON.parse(
+    fs.readFileSync('packages/render-engine-pixi/package.json', 'utf8')
+  )
+
+  assert.ok(manifest.dependencies['pixi.js'])
+  assert.ok(owners.includes(manifest.name))
+})

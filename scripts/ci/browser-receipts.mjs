@@ -36,7 +36,7 @@ export function beginBrowserAttempt(directory, index, key) {
   fs.renameSync(file, path.join(latest, key))
 }
 
-function currentAttempt(root, key, command) {
+function currentAttempt(root, key, command, cache) {
   try {
     const { id, index } = JSON.parse(
       fs.readFileSync(path.join(root, 'latest', key), 'utf8')
@@ -46,9 +46,19 @@ function currentAttempt(root, key, command) {
       return false
     }
 
-    const result = JSON.parse(
-      fs.readFileSync(path.join(root, id, 'result.json'), 'utf8')
+    const { result, plan } = readBrowserRun(
+      path.join(root, id),
+      new Set(),
+      cache
     )
+
+    if (
+      plan.browserKeys[index] !== key ||
+      plan.commands[index].id !== command.id
+    ) {
+      return false
+    }
+
     const check = result.checks[index]
 
     return (
@@ -67,9 +77,16 @@ function currentAttempt(root, key, command) {
 }
 
 export function assertCurrentAttempts(directory, plan, commands) {
+  const cache = new Map()
+
   requireProof(
     commands.every((command, i) =>
-      currentAttempt(path.dirname(directory), plan.browserKeys[i], command)
+      currentAttempt(
+        path.dirname(directory),
+        plan.browserKeys[i],
+        command,
+        cache
+      )
     )
   )
 }
@@ -172,6 +189,7 @@ export function readBrowserRun(directory, seen = new Set(), cache = new Map()) {
 
 export function reusableBrowserChecks(plan, commands, previous) {
   const hits = new Map()
+  const cache = new Map()
 
   for (const [i, command] of commands.entries()) {
     const j = previous.plan.commands.findIndex((c) => c.id === command.id)
@@ -179,7 +197,7 @@ export function reusableBrowserChecks(plan, commands, previous) {
     if (
       j < 0 ||
       plan.browserKeys[i] !== previous.plan.browserKeys[j] ||
-      !currentAttempt(previous.root, plan.browserKeys[i], command)
+      !currentAttempt(previous.root, plan.browserKeys[i], command, cache)
     ) {
       continue
     }

@@ -24,6 +24,9 @@ Fetch again if either ref moves. GitHub requires an up-to-date branch even when 
 ### Reusing local results
 
 A new commit, rebase or changed index alone does not expire browser results.
+The input digest includes relative imports of selected runner and browser
+modules. A retry must have intact results, logs and evidence before an earlier
+pass for the same inputs can be reused.
 For each currently selected command, compare its executable, arguments,
 selectors, runner, relevant configuration, working files, transitive workspace
 and resolved lockfile inputs. Keep the same runtime and browser environment,
@@ -108,10 +111,11 @@ Each command reads its selection from the plan or the same registry.
 | Workspaces | Affected owners and runtime consumers | `workspaces.daily` and consumers first. Weekly adds remaining workspace families. |
 | Repository scripts | Registered input groups and directly edited contracts | `repository.weeklyGroups` adds expensive fixtures to daily coverage once a week. Standalone and release tests stay separate. |
 | Sim supervised proofs | Directly edited numerical proofs. Other source tests follow their consumers. | `supervised` adds the three numerical proofs weekly. Every cadence passes a file list that excludes the manual experiments. |
+| Edited source tests | `workspaces.direct` maps test directories to Node, Vitest with Node or Vitest with jsdom. Test-only changes select the files. Mixed changes retain the normal suite and add files missing from its list. | The scheduled workspace command owns its fixed set. An edited-only file has no implied nightly coverage. |
 | Environment-dependent tests | Edits to `workspaces.manual` files check the registration and its conditions. | The named environment enables the native client or browser probe. A skipped probe provides no coverage. |
 | FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
 | Production artifacts | Local preflight checks direct consumers. Main checks affected direct and transitive consumers once per batch. | Assign each target ID to one of `production.daily` or `production.weekly`. |
-| SDK browser consumers and discovery | Local preflight uses `browserChecks`. PRs keep builds and static contracts. | Daily and weekly cover these consumers. |
+| SDK browser consumers and discovery | Local preflight uses `browserChecks`, including Design discovery. PRs keep builds and static contracts. | Daily and weekly cover the consumers and discovery. `browserChecks.localTests` identifies separate manual Chrome tests. |
 | Browser files | PRs run no E2E. Local preflight uses affected routes or the scheduled owner's `localSmoke` and directly edited specs. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
 
 For example, move one Office spec from `weekly` to `daily` in its App entry.

@@ -218,7 +218,7 @@ test('production proof is reusable per app and rebuilds only a newly required pr
     assert.match(command.id, /^e2e-production-[a-f0-9]{16}$/)
   }
 
-  const { beginBrowserAttempt, reusableBrowserChecks } =
+  const { beginBrowserAttempt, reusableBrowserChecks, sealBrowserRun } =
     await import('../ci/browser-receipts.mjs')
 
   fs.mkdirSync('tmp/local-runner-fixtures', { recursive: true })
@@ -229,11 +229,16 @@ test('production proof is reusable per app and rebuilds only a newly required pr
   const prior = {
     id: 'first',
     root,
-    plan: { commands, browserKeys },
+    plan: { authority: 'local', e2eOnly: true, commands, browserKeys },
     result: {
+      authority: 'local',
+      status: 'passed',
       sourceVerified: true,
       checks: commands.map((c, i) => ({
         id: c.id,
+        executable: c.executable,
+        args: c.args,
+        logPath: root + '/first/' + i + '.log',
         browserKey: browserKeys[i],
         status: 'passed',
         exitCode: 0
@@ -245,6 +250,19 @@ test('production proof is reusable per app and rebuilds only a newly required pr
   browserKeys.forEach((key, index) =>
     beginBrowserAttempt(root + '/first', index, key)
   )
+  const directory = root + '/first'
+
+  for (const [i, c] of commands.entries()) {
+    fs.writeFileSync(prior.result.checks[i].logPath, 'completed')
+    if (['workspace', 'playwright'].includes(c.evidence.type)) {
+      c.evidence.path = directory + '/' + i + '.json'
+      fs.writeFileSync(c.evidence.path, '{}')
+    }
+  }
+
+  fs.writeFileSync(directory + '/plan.json', JSON.stringify(prior.plan))
+  fs.writeFileSync(directory + '/scope-evidence.json', '{}')
+  prior.result.digest = sealBrowserRun(directory, prior.result)
   fs.writeFileSync(root + '/first/result.json', JSON.stringify(prior.result))
   const hits = reusableBrowserChecks(
     {
@@ -419,6 +437,16 @@ test('owner evidence requires every exact command on the same inputs and rejects
 test('PR planning rejects nested browser commands in source tests, lint and builds before dispatch', () => {
   for (const [task, command] of [
     ['test:ci', 'yarn test:e2e:collaboration'],
+    ['test:ci', 'node __tests__/playwright-discovery.mjs'],
+    ['test:ci', 'npm run test:knowledge-evidence'],
+    ['test:ci', 'node --test test-data/ai-drawing/__tests__/*.test.mjs'],
+    ['build', 'npm run missing-task'],
+    ['test:ci', 'npm run nested-browser'],
+    ['test:ci', 'turbo run test:ci'],
+    ['test:ci', 'yarn test:workspaces:ci'],
+    ['lint', 'node ../../scripts/local-validation.mjs --e2e --run'],
+    ['test:ci', 'vitest run || true'],
+    ['test:ci', 'node --test __tests__/playwright-config.test.mjs'],
     ['test:ci', 'yarn workspace @asyra/design test:ci'],
     ['build', 'node ../../scripts/production-artifact-verification.mjs test'],
     ['build', 'yarn playwright test'],
@@ -446,4 +474,227 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
     assert.match(result.unknownPaths.join(' '), /browser/i, command)
     assert.deepEqual(workflowScheduling(result).workspaceMatrix, [])
   }
+})
+
+test('direct changes run exact source tests and never substitute a fixed list or discovery', () => {
+  for (const file of [
+    design + '/__tests__/conversation-contract-docs.test.mjs',
+    design + '/scripts/__tests__/native-client-admission.test.mjs',
+    design + '/server/__tests__/local-knowledge.test.ts',
+    design +
+      '/test-data/knowledge-evaluation/__tests__/native-provider-proxy.test.mjs',
+    'apps/asyra-sim/scripts/__tests__/consumer-isolation.test.mjs'
+  ]) {
+    const result = classify([file])
+
+    assert.deepEqual(result.unknownPaths, [])
+    const owner = result.workspaceMatrix.find((w) =>
+      file.startsWith(w.directory + '/')
+    )
+
+    assert.equal(owner.testSelection.mode, 'files', file)
+    assert.deepEqual(owner.testSelection.inputs, [
+      file.slice(owner.directory.length + 1)
+    ])
+  }
+
+  const file = design + '/__tests__/playwright-config.test.mjs'
+  const source = manifests.get('@asyra/asyra-design').manifest.scripts[
+    'test:local'
+  ]
+
+  assert.ok(!source.includes('playwright-config.test.mjs'))
+  assert.equal(
+    classify([file]).workspaceMatrix.some(
+      (w) => w.testSelection.mode !== 'not-selected'
+    ),
+    false
+  )
+  assert.ok(
+    preview([file]).commands.some(
+      (c) => c.id === 'e2e-discovery' && c.args.includes(file)
+    )
+  )
+})
+
+test('direct edits to environment-only checks cannot become a full workspace run', () => {
+  for (const file of [
+    'apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs',
+    design +
+      '/server/__tests__/native-conversation-handoff.integration.test.ts',
+    design + '/server/__tests__/recorded-bootstrap.test.ts',
+    design + '/test-data/ai-drawing/__tests__/remote-recording.test.mjs',
+    design +
+      '/test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs'
+  ]) {
+    const result = classify([file])
+
+    assert.deepEqual(result.unknownPaths, [])
+    assert.equal(
+      result.workspaceMatrix.some(
+        (w) => w.testSelection.mode !== 'not-selected'
+      ),
+      false,
+      file
+    )
+  }
+})
+
+test('tracked repository inputs outside workspace and asset trees have owners and unknown executables stay blocked', () => {
+  const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+    .split('\x00')
+    .filter(Boolean)
+  const inputs = files.filter(
+    (f) => !/^((packages|apps|sdk|tools|create-app)\/|assets\/)/.test(f)
+  )
+
+  assert.deepEqual(classify(inputs).unknownPaths, [])
+  assert.ok(
+    classify(['docs/ai/framework/website/new-runner.mjs']).unknownPaths.length
+  )
+})
+
+test('a changed source-test delegate runs its owner without SDK or production work unless a product field changes too', () => {
+  const before = structuredClone(manifests)
+  const prior = before.get('@asyra/asyra-design').manifest
+
+  prior.scripts['test:local'] =
+    'node --test __tests__/test-entrypoints.test.mjs'
+
+  const run = () =>
+    classifyChanges(
+      [design + '/package.json'],
+      manifests,
+      before,
+      new Map(),
+      new Map(),
+      undefined,
+      undefined,
+      { local: true, e2eOnly: true }
+    )
+
+  const independent = run().executionPlan.checks
+
+  assert.deepEqual(independent.productionArtifacts.apps, [])
+  assert.deepEqual(independent.e2e.selected, [])
+  assert.ok(
+    independent.workspaces.every((w) => w.tests.mode === 'not-selected')
+  )
+  const pr = classifyChanges([design + '/package.json'], manifests, before)
+
+  assert.equal(
+    pr.workspaceMatrix.find((w) => w.directory === design).testSelection.mode,
+    'full'
+  )
+  prior.dependencies = { ...prior.dependencies, changed: '1.0.0' }
+  assert.ok(
+    run().executionPlan.checks.productionArtifacts.apps.includes('asyra-design')
+  )
+})
+
+test('direct Vitest execution requires a real result per file and isolates output from diagnostics', async () => {
+  const { runDirectTests } = await import('../ci/direct-tests.mjs')
+  const { validDirectSelection } = await import('../ci/direct-tests.cjs')
+  const files = ['server/__tests__/local-knowledge.test.ts']
+  const plan = {
+    cadence: 'change',
+    changedPaths: files.map((f) => design + '/' + f)
+  }
+  const entry = {
+    directory: design,
+    testSelection: {
+      mode: 'files',
+      runner: { command: 'direct' },
+      inputs: files
+    }
+  }
+
+  assert.equal(validDirectSelection(entry, plan), true)
+  assert.equal(
+    validDirectSelection(entry, { ...plan, changedPaths: [] }),
+    false
+  )
+  assert.equal(
+    validDirectSelection(entry, { ...plan, cadence: 'weekly' }),
+    false
+  )
+  const report = {
+    success: true,
+    testResults: [
+      {
+        name: process.cwd() + '/' + design + '/' + files[0],
+        status: 'passed',
+        assertionResults: [{ status: 'passed' }]
+      }
+    ]
+  }
+
+  const execute = (_bin, args) => {
+    const output = args.find((a) => a.startsWith('--outputFile='))
+
+    assert.ok(output)
+    fs.writeFileSync(
+      output.slice('--outputFile='.length),
+      JSON.stringify(report)
+    )
+
+    return '{"measurement":1}\n{"measurement":2}'
+  }
+
+  const run = () => runDirectTests(process.cwd(), design, files, execute)
+
+  run()
+  report.testResults[0].assertionResults[0].status = 'skipped'
+  assert.throws(run, /incomplete/)
+  report.testResults = []
+  assert.throws(run, /incomplete/)
+  for (const file of [
+    '../server/bad.test.ts',
+    '__tests__/playwright-config.test.mjs',
+    'test-data/ai-drawing/__tests__/remote-recording.test.mjs'
+  ]) {
+    assert.throws(
+      () => runDirectTests(process.cwd(), design, [file], execute),
+      /Invalid direct tests/
+    )
+  }
+})
+
+test('mixed edits preserve the ordinary proof and require a receipt for extra source tests', async () => {
+  const { matchesTestResult } = await import('../ci/ci-script-selection.cjs')
+  const file = 'server/__tests__/local-knowledge.test.ts'
+  const result = classify([pen, design + '/' + file])
+  const selection = result.workspaceMatrix.find(
+    (w) => w.directory === design
+  ).testSelection
+
+  assert.equal(selection.mode, 'full')
+  assert.deepEqual(selection.additional, [file])
+  const ordinary = { mode: selection.mode, inputs: selection.inputs }
+
+  assert.equal(matchesTestResult(selection, ordinary), false)
+  assert.equal(
+    matchesTestResult(selection, { ...ordinary, additional: [file] }),
+    true
+  )
+})
+
+test('Design discovery does not depend on unrelated site or whiteboard sources', async () => {
+  const { browserRoots } = await import('../ci/browser-freshness.mjs')
+  const file = design + '/__tests__/playwright-config.test.mjs'
+  const { commands } = preview([file])
+  const command = commands.find((c) => c.id === 'e2e-discovery')
+
+  assert.deepEqual(browserRoots(command, []), [design])
+})
+
+test('npm lifecycle hooks are included in the admission graph', () => {
+  const owners = structuredClone(manifests)
+  const app = owners.get('@asyra/asyra-design')
+
+  app.manifest.scripts['posttest:local'] = 'yarn test:e2e'
+  const result = classifyChanges([design + '/package.json'], owners, manifests)
+
+  assert.match(result.unknownPaths.join(' '), /browser/)
+  assert.deepEqual(workflowScheduling(result).workspaceMatrix, [])
 })
