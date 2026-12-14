@@ -22,6 +22,54 @@ from optional runtime adapters so visual, non-visible, AI-facing, server, worker
 and future domain products can share one owner model without making the
 Framework responsible for app domain knowledge.
 
+## Technology evolution
+
+Headless Core asks which operations can run without a visual interface. A
+related question is how people and AI can change those operations safely as
+products grow. Both depend on explicit ownership and observable behavior.
+The runtime phases below can proceed without a new language or compiler.
+
+Even if AI emits machine code directly, a later edit still needs names for
+domain concepts, rules for valid changes and a way to trace dependencies.
+Together these descriptions form a language for maintaining the system.
+Keep them reviewable and versioned. Treat each binary as a reproducible
+output of a specific model, implementation and toolchain.
+
+Use TypeScript and the existing
+[declarative architecture](../ARCHITECTURE.md#complete-data-driven-contract)
+as the baseline for six proposed stages. Apps define domain rules. The
+Framework owns execution, validation and transaction boundaries.
+
+1. **AI-assisted development.** Have AI propose a Feature, its schema and
+   focused tests through existing extension points. Check that a registered
+   action and the equivalent UI gesture produce the same document change,
+   undo history and rollback behavior on failure.
+2. **Structured behavior and computation.** Describe the inputs, permitted
+   writes, invariants and derived results of that operation. Reuse existing
+   registrations wherever they carry this information. Once a headless
+   lifecycle is proven, run the same cases without visual adapters.
+3. **Derived computation graphs.** Generate dependencies from those
+   declarations. Compare the graph with actual reads and work counts through
+   [normal callers](../rules/computation-ownership-and-reuse.md). Moving a
+   [BIM column](../../../../apps/asyra-bim/e2e/owner-isolation.spec.ts) should
+   reuse its mesh. Changing its geometry must invalidate the affected result.
+4. **Selective compilation.** Profile the remaining work after eliminating
+   redundant computation. Try WebAssembly, native machine code or GPU kernels
+   for a measured bottleneck. Include startup and data transfer in comparisons.
+   Reject speedups that violate the product contract. Under
+   [Sim's method](../../apps/asyra-sim/specs/original-part-method-v1.md),
+   finding a close pair of surfaces must still allow detection of penetration
+   elsewhere in the same parts.
+5. **Automated target selection.** Let AI select an execution target and
+   optimization strategy from verified options. Record the workload, platform,
+   measurements and decision so another build can reproduce the choice.
+   Retain the baseline if there is no end-to-end benefit.
+6. **AI-maintained semantic model and intermediate representation (IR).**
+   Have AI change one rule in a versioned model, derive the IR and regenerate
+   every selected target. Trace a failing case back to the owning rule. Adopt
+   the model as the single source of truth only if reviewers can inspect,
+   reproduce and reverse the change without editing generated instructions.
+
 ## Current Non-Goals
 
 - no `createHeadlessCore()` or `startHeadless()` API in the initial release;
