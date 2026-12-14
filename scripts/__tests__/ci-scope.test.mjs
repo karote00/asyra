@@ -1524,9 +1524,14 @@ test('root script edits select script contracts without product builds', () => {
   assert.ok(
     repositoryScripts.tests.includes('scripts/__tests__/ci-scope.test.mjs')
   )
+  assert.ok(
+    repositoryScripts.tests.includes(
+      'scripts/docs/__tests__/public-source-map.test.mjs'
+    )
+  )
   assert.doesNotMatch(
     repositoryScripts.tests.join(' '),
-    /workspace-graph|security-audit|dependency-consumers/
+    /workspace-graph|security-audit|dependency-consumers|public-documentation\.test/
   )
   assert.equal(result.executionPlan.checks.repositoryScripts.mode, 'files')
   assert.deepEqual(result.executionPlan.checks.e2e.selected, [])

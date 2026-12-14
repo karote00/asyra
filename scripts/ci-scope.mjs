@@ -1265,6 +1265,10 @@ function classifyChanges(
   )
 
   for (const file of changedPaths) {
+    if (publicSources.has(file)) {
+      selectedGroups.add('publicSources')
+    }
+
     if (file === 'package.json' && testInventoryOnly) {
       selectedGroups.add('testInventory')
       continue
@@ -1277,10 +1281,6 @@ function classifyChanges(
     if (relationshipPolicy.registeredScriptTests.includes(file)) {
       directTests.add(file)
       continue
-    }
-
-    if (publicSources.has(file)) {
-      selectedGroups.add('publicSources')
     }
 
     for (const [id, group] of Object.entries(scriptGroups)) {
