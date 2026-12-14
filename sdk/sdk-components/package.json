@@ -28,7 +28,7 @@
     "test:ci": "node --test --test-name-pattern=\"standalone\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.3",
     "typescript": "^5.7.2"
   },
   "peerDependencies": {
