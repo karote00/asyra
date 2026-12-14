@@ -105,19 +105,20 @@ the same selected files sequentially. Each process remains single-worker for
 profiles with unchanged guards. Empty selections are explicit, never empty test
 invocations. Selected profile runs cannot claim full-suite coverage.
 
-Browser spec edits select exact specs within their existing process groups.
-Runtime changes keep the complete browser suite because browser-to-app feature
-relationships are not inferred from TypeScript imports.
+Each changed input contributes its declared browser contracts. The planner
+unions them independently of the affected build graph. A workspace may build
+and run source tests with zero browser cases. A missing browser relationship
+blocks the change before execution.
 
 Workspace-local tests and registered `workspaceLocalInputPatterns` remain inputs
 of their own validation owner. They do not broaden a downstream runtime owner's
 selection when mixed with source changes. Coverage/navigation flow manifests
-use this relationship-map contract; unknown resources still select conservatively.
+use this relationship-map contract. Unknown runtime inputs require classification.
 
 A removed source in a known upstream workspace broadens to all value-import
 consumers of that workspace, including subpaths and transitive re-exports.
 It never assumes that a removed file was unused. Owner-local or unknown-workspace
-deletions still select the full owner. No historical implementation is required.
+deletions still select the full source-test owner. Browser selection stays separate.
 
 ### Browser selection and cadence
 
@@ -125,42 +126,46 @@ Local previews and CI use the same change classification. See
 [validation cadence](package-release-validation.md#validation-cadence) for
 scheduled and manual checks. A local full run keeps its explicit full scope.
 
-- The Design functional manifest maps implementation paths to browser files.
-  A focused selection adds the editor smoke cases, including the required
-  deletion observation. Collaboration has its own producer. An empty filter
-  on a selected suite runs the full suite. An unselected suite never runs.
-- An isolated 3D Preset change retains downstream builds, unit checks and
-  render contracts. Sim and FieldScope use their spatial interaction files.
-  Mixed runtime changes retain the other affected owners. Missing source
-  files cannot authorize spatial narrowing.
-- BIM UI changes exercise creation, selection and mapped controls. The built
-  App must create, undo, redo and reopen a document. Model and shared changes
-  also exercise Taipei and Danjiang. The BIM browser runner splits ordinary
-  interactions and model loads into serial groups with separate hang guards.
-  The full persisted instance cases run as two independent required jobs on
-  selected changes, daily, weekly and full runs. Each owns a 30-minute guard
-  matching the static artifact job. Neither case is charged to the ordinary
-  five-minute browser batches. The local plan runs the same two commands.
-  An independent page reads the edited document from same-origin storage.
-  Hosted functional checks use a 1024 by 480 viewport with both panels and
-  original model data. The independent layout, visual and hardware contracts keep
-  their own viewport settings.
-  The standard CI inventory is recorded in `browserCadence`. Explicitly edited
-  specs are included even outside that inventory. Research and hardware runs
-  are separate from the ordinary browser suite.
-- Review the execution plan and actual reports. A selected browser file with
-  no executed proof fails verification. The standard profile inventory runs
-  daily. Heavy FieldScope profiles run weekly and on affected changes.
+- Inspect `executionPlan.checks.e2e.decisions` for the input, owner, reason
+  and files. `not-selected` contributes no browser command. `related` requires
+  an exact nonempty list. Only an explicit broader cadence can use `full`.
+  Add new browser files to the owner inventory and maintain the matching
+  routes in `scripts/ci-relationships.json`. Remove retired entries together
+  with their files. A deletion needs evidence from the base revision.
+- Design uses registered functional journeys for mapped implementation paths.
+  Direct spec edits retain the file's ordinary cases. Some cases require an
+  explicit environment or recorded document. The deletion check applies when
+  its file is selected. Collaboration and render contracts run independently.
+- A new package subpath leaves unchanged import contracts intact. Changes
+  to existing exports, wildcard conflicts and other manifest changes require
+  the declared package boundary checks. Transitive consumers keep their
+  builds and relevant source tests.
+- Spatial changes select the relevant interaction and rendering consumers.
+  A FieldScope desktop GPU case has a software-renderer companion in CI.
+  The plan records the desktop requirement separately. A passing interaction
+  does not certify GPU performance or pixel equivalence.
+- BIM keeps its dedicated [test schedule](package-release-validation.md#bim-test-selection).
+  Change validation checks inventory membership and keeps the affected
+  source tests and production reopen check. It issues no BIM workspace
+  E2E, sharded browser or landmark commands. Daily, weekly and explicit
+  larger runs use separate jobs for the browser inventory and both models.
+  The local plan preserves those file and model selections.
+- Before a related run, Playwright discovery must match the selected files
+  and any named journeys. The report must contain exactly the discovered
+  identities, each passing once. A missing, additional, duplicated, skipped or
+  retried case fails verification. The standard profile inventory runs daily.
+  Heavy FieldScope profiles run weekly and on affected changes.
 
 ### Isolated browser proofs and supervised consumers
 
 The relationship map may declare an isolated browser proof's source inputs.
 Those inputs describe its tested computation, while ordinary App E2E retain
-startup and rendering integration coverage. Only known upstream source changes
-may narrow these proofs through the shared source graph. Unregistered specs,
-including newly added specs, stay selected. Local edits, configuration, missing
-inputs and unknown source edges retain conservative coverage. No App is excluded
-by name or rendering engine. Workspace lint/build remains complete.
+startup and rendering integration coverage. The shared source graph selects
+isolated browser proofs per input. A domain that supplies its own worker
+proof, such as Sim wafer processing, does not also select general solver
+experiments for that input. Other edits in the same change retain their own
+obligations. Unregistered specs block classification. Workspace lint and
+build obligations remain separate.
 
 Supervised test owners declare their existing task and argument style. Exact
 file selections preserve the supervisor's resource limits and full-file proofs.

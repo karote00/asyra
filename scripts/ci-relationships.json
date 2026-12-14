@@ -36,7 +36,6 @@
     "tsconfig.json"
   ],
   "browserCadence": {
-    "designSmoke": ["app", "delete-element", "undo-redo", "selection"],
     "bimInstance": "instance-editing",
     "bimLandmarks": ["taipei", "bridge"],
     "bimDaily": [
@@ -126,7 +125,11 @@
     ],
     "bimHardwareTimings": ["creation-performance", "landmark-performance"],
     "bimPreview": ["drag-preview"],
-    "bimManual": ["creation-recording", "spatial-sampling", "temporal-sampling"],
+    "bimManual": [
+      "creation-recording",
+      "spatial-sampling",
+      "temporal-sampling"
+    ],
     "spatialConsumers": {
       "apps/asyra-sim": [
         "e2e/__tests__/viewport-navigation.spec.ts",
@@ -142,6 +145,449 @@
         "e2e/camera-touch.spec.ts",
         "e2e/configuration-planted-scene-responsiveness.spec.ts"
       ]
+    },
+    "routes": [
+      {
+        "reason": "public-api",
+        "pattern": "packages/core/src/(core|index)\\.ts",
+        "proofs": {
+          "apps/asyra-design": ["e2e/basic-api-actions.spec.ts"]
+        },
+        "designCase": "functional.document-export.97250a96e367"
+      },
+      {
+        "reason": "agent-actions",
+        "designSource": "apps/asyra-design/src/ai/runtime-input.ts",
+        "pattern": "packages/(ai-agent-runtime/src/.+|preset/src/batch-actions\\.ts)|apps/asyra-design/src/ai/.+",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/basic-api-actions.spec.ts",
+            "e2e/ai-inspection-evidence.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "spatial-rendering",
+        "pattern": "packages/preset/src/spatial/.+",
+        "proofs": {},
+        "designSuites": ["render-contracts"]
+      },
+      {
+        "reason": "renderer",
+        "pattern": "packages/(render(-engine(-pixi)?)?/src/.+|preset/src/render-layers/.+)",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/viewport-navigation.spec.ts"],
+          "apps/asyra-fieldscope": ["e2e/camera-flight.spec.ts"],
+          "apps/asyra-whiteboard": ["e2e/framework-interactions.spec.ts"],
+          "apps/asyra-design": ["e2e/render-state-observer.spec.ts"]
+        },
+        "designSuites": ["render-contracts"]
+      },
+      {
+        "reason": "editor-input",
+        "pattern": "packages/(input-system|selection|factory|scene-tree|feature-system|props-manager|ui-context|system-context|reactive-events|preset)/src/(?!spatial/|batch-actions\\.ts$|render-layers/).+|packages/core/src/(?!core\\.ts$|index\\.ts$).+",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/viewport-navigation.spec.ts",
+            "e2e/__tests__/history-editing.spec.ts"
+          ],
+          "apps/asyra-fieldscope": ["e2e/configuration-canvas-history.spec.ts"],
+          "apps/asyra-whiteboard": ["e2e/interaction.spec.ts"],
+          "apps/asyra-design": [
+            "e2e/selection.spec.ts",
+            "e2e/transaction-history-groups.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "shared-utilities",
+        "pattern": "packages/(utils|design-system)/src/.+",
+        "proofs": {
+          "apps/asyra-design": ["e2e/app.spec.ts"],
+          "apps/asyra-whiteboard": ["e2e/editor-chrome.spec.ts"],
+          "apps/asyra-fieldscope": ["e2e/panels.spec.ts"],
+          "apps/asyra-sim": ["e2e/__tests__/toolbar.spec.ts"]
+        }
+      },
+      {
+        "reason": "document-sync",
+        "pattern": "packages/(collaboration|persistence)/src/.+",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/collaboration.spec.ts"],
+          "apps/asyra-sim": ["e2e/__tests__/automatic-persistence.spec.ts"],
+          "apps/asyra-design": ["e2e/fill-patch.spec.ts"]
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "design-collaboration",
+        "pattern": "apps/asyra-design/(src/collaboration/.*|e2e/collaboration-.+)|scripts/run-collaboration-e2e\\.sh",
+        "proofs": {
+          "apps/asyra-design": []
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "design-render",
+        "pattern": "apps/asyra-design/src/(render-app|render-layers|animation)/.+",
+        "proofs": {
+          "apps/asyra-design": ["e2e/render-state-observer.spec.ts"]
+        },
+        "designSuites": ["render-contracts"]
+      },
+      {
+        "reason": "design-shell",
+        "pattern": "apps/asyra-design/(src/((app|common-apis|init|config|providers|contexts|toolbar|workspace)/.+|(startup|index|main|workspace|workspace-features)\\..+)|index.html|server/.+)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/app.spec.ts"]
+        }
+      },
+      {
+        "reason": "design-shared-runner",
+        "pattern": "scripts/run-e2e\\.sh|apps/asyra-design/(e2e/(helpers|fixtures)/.+|playwright.*\\.ts)",
+        "proofs": {
+          "apps/asyra-design": ["e2e/app.spec.ts", "e2e/selection.spec.ts"]
+        },
+        "designSuites": ["collaboration", "render-contracts"]
+      },
+      {
+        "reason": "wafer-pattern",
+        "pattern": "apps/asyra-sim/src/(analysis/(pattern|stack|wafer)/.+|ui/(pattern|wafer)/.+|(init|render-app)/(pattern|stack|wafer)[^/]+)",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/wafer-process.spec.ts",
+            "e2e/__tests__/wafer-stack.spec.ts",
+            "e2e/__tests__/pattern-studio.spec.ts",
+            "src/analysis/__tests__/pattern-worker.browser.spec.ts"
+          ]
+        },
+        "isolatedProofs": false
+      },
+      {
+        "reason": "etching",
+        "pattern": "apps/asyra-sim/src/.*/etching/.+",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/etching-workbench.spec.ts",
+            "src/analysis/__tests__/etching-feasibility.browser.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "lithography",
+        "pattern": "apps/asyra-sim/src/.*/lithography/.+",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/lithography-workbench.spec.ts",
+            "src/analysis/__tests__/lithography-feasibility.browser.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "sim-runtime",
+        "pattern": "apps/asyra-sim/src/(analysis/(?!pattern/|stack/|wafer/|lithography/|etching/).+|(domain|constants|extensions)/.+)",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/experiments.spec.ts",
+            "e2e/__tests__/manual-seek.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "sim-editor",
+        "pattern": "apps/asyra-sim/src/((common-apis|engine|features|presentation)/.+|(init|render-app)/(?!pattern|stack|wafer).+|ui/(?!pattern/|wafer/|etching/|lithography/).+|main\\.tsx)",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/viewport-navigation.spec.ts",
+            "e2e/__tests__/history-editing.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "sim-storage",
+        "pattern": "apps/asyra-sim/src/storage/.+",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/automatic-persistence.spec.ts",
+            "e2e/__tests__/projects.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "field-model",
+        "pattern": "apps/asyra-fieldscope/src/(domain|simulation)/.+",
+        "proofs": {
+          "apps/asyra-fieldscope": [
+            "e2e/crops.spec.ts",
+            "e2e/greenhouse.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "greenhouse-editor",
+        "pattern": "apps/asyra-fieldscope/src/((runtime|render-app|engine|ui)/.+|main\\.tsx)",
+        "proofs": {
+          "apps/asyra-fieldscope": [
+            "e2e/greenhouse.spec.ts",
+            "e2e/configuration-canvas-history.spec.ts",
+            "e2e/panels.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "field-language",
+        "pattern": "apps/asyra-fieldscope/src/.*(locale|i18n).*",
+        "proofs": {
+          "apps/asyra-fieldscope": ["e2e/locale-state.spec.ts"]
+        }
+      },
+      {
+        "reason": "whiteboard-input",
+        "pattern": "apps/asyra-whiteboard/src/.+",
+        "proofs": {
+          "apps/asyra-whiteboard": [
+            "e2e/editor.spec.ts",
+            "e2e/framework-interactions.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "whiteboard-sync",
+        "pattern": "apps/asyra-whiteboard/src/(collaboration|server)/.+",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/collaboration.spec.ts"]
+        }
+      },
+      {
+        "reason": "site-routing",
+        "pattern": "apps/asyra-framework-site/((app|components|lib|public|content|scripts|workers)/.*|.*\\.config\\..*)|docs/public/(?!generated/).*",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"]
+        }
+      },
+      {
+        "reason": "starter-editor",
+        "pattern": "apps/starter-app/src/.+",
+        "proofs": {
+          "apps/starter-app": ["e2e/starter-app.spec.ts"]
+        }
+      },
+      {
+        "reason": "browser-configuration",
+        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))",
+        "proofs": {
+          "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"],
+          "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"],
+          "apps/asyra-design": ["e2e/app.spec.ts"],
+          "apps/asyra-whiteboard": ["e2e/editor.spec.ts"],
+          "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"],
+          "apps/starter-app": ["e2e/starter-app.spec.ts"]
+        }
+      },
+      {
+        "reason": "group-membership",
+        "pattern": "apps/(asyra-sim|asyra-fieldscope)/scripts/e2e-ci-groups\\.mjs",
+        "proofs": {
+          "apps/asyra-sim": [],
+          "apps/asyra-fieldscope": []
+        }
+      },
+      {
+        "reason": "field-study",
+        "pattern": "apps/asyra-fieldscope/design/.+",
+        "proofs": {
+          "apps/asyra-fieldscope": []
+        }
+      },
+      {
+        "reason": "generated-reference",
+        "pattern": "docs/public/generated/.+",
+        "proofs": {
+          "apps/asyra-framework-site": []
+        }
+      },
+      {
+        "reason": "site-links",
+        "pattern": "apps/asyra-framework-site/(app/sitemap\\..*|lib/(routes|links|navigation)[^/]*\\..*)",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/site-links.spec.ts"]
+        }
+      }
+    ],
+    "browserFiles": {
+      "apps/asyra-sim": [
+        "e2e/__tests__/acceptance-rules.spec.ts",
+        "e2e/__tests__/analysis-cancellation.spec.ts",
+        "e2e/__tests__/automatic-persistence.spec.ts",
+        "e2e/__tests__/candidate-comparison.spec.ts",
+        "e2e/__tests__/etching-workbench.spec.ts",
+        "e2e/__tests__/experiments.spec.ts",
+        "e2e/__tests__/field-observations.spec.ts",
+        "e2e/__tests__/formal-outcomes.spec.ts",
+        "e2e/__tests__/history-editing.spec.ts",
+        "e2e/__tests__/history-shortcuts.spec.ts",
+        "e2e/__tests__/lithography-workbench.spec.ts",
+        "e2e/__tests__/live-playback.spec.ts",
+        "e2e/__tests__/manual-seek.spec.ts",
+        "e2e/__tests__/mechanical-review.spec.ts",
+        "e2e/__tests__/methods.spec.ts",
+        "e2e/__tests__/mixed-pair-feedback.spec.ts",
+        "e2e/__tests__/navigation-performance.spec.ts",
+        "e2e/__tests__/object-fields.spec.ts",
+        "e2e/__tests__/optical-placement.spec.ts",
+        "e2e/__tests__/original-part-admission.spec.ts",
+        "e2e/__tests__/pattern-calibration.spec.ts",
+        "e2e/__tests__/pattern-studio.spec.ts",
+        "e2e/__tests__/pilot-recovery.spec.ts",
+        "e2e/__tests__/playback-continuity.spec.ts",
+        "e2e/__tests__/playback-latency.spec.ts",
+        "e2e/__tests__/playback-notice.spec.ts",
+        "e2e/__tests__/process-editor.spec.ts",
+        "e2e/__tests__/process-transfer.spec.ts",
+        "e2e/__tests__/projects.spec.ts",
+        "e2e/__tests__/resources.spec.ts",
+        "e2e/__tests__/retained-runs.spec.ts",
+        "e2e/__tests__/starter-experiments.spec.ts",
+        "e2e/__tests__/theme.spec.ts",
+        "e2e/__tests__/timeline-target-pose.spec.ts",
+        "e2e/__tests__/toolbar.spec.ts",
+        "e2e/__tests__/trackpad-navigation.spec.ts",
+        "e2e/__tests__/trajectory-import.spec.ts",
+        "e2e/__tests__/viewport-navigation.spec.ts",
+        "e2e/__tests__/visual-references.spec.ts",
+        "e2e/__tests__/wafer-process.spec.ts",
+        "e2e/__tests__/wafer-stack.spec.ts",
+        "e2e/__tests__/workbench-flow.spec.ts",
+        "e2e/__tests__/workbench-review.spec.ts",
+        "e2e/__tests__/workcell.spec.ts",
+        "src/analysis/__tests__/etching-feasibility.browser.spec.ts",
+        "src/analysis/__tests__/lithography-feasibility.browser.spec.ts",
+        "src/analysis/__tests__/pattern-worker.browser.spec.ts"
+      ],
+      "apps/asyra-design": [
+        "e2e/collaboration-ai-agent-video.spec.ts",
+        "e2e/collaboration.spec.ts",
+        "e2e/continuous-navigation.local.spec.ts",
+        "e2e/crdt-7076-render.spec.ts",
+        "e2e/crdt-endpoint-performance.spec.ts",
+        "e2e/document-load.local.spec.ts",
+        "e2e/hierarchy-small-groups.local.spec.ts",
+        "e2e/render-delta-performance.spec.ts",
+        "e2e/status-toast-visual.spec.ts"
+      ],
+      "apps/asyra-fieldscope": [
+        "e2e/camera-flight.spec.ts",
+        "e2e/camera-touch.spec.ts",
+        "e2e/configuration-canvas-history.spec.ts",
+        "e2e/configuration-clearance-history.spec.ts",
+        "e2e/configuration-immediate-edits.spec.ts",
+        "e2e/configuration-planted-scene-responsiveness.spec.ts",
+        "e2e/crops.spec.ts",
+        "e2e/drains.spec.ts",
+        "e2e/greenhouse.spec.ts",
+        "e2e/locale-layout-1440-en.spec.ts",
+        "e2e/locale-layout-1440-zh-tw.spec.ts",
+        "e2e/locale-layout-360-en.spec.ts",
+        "e2e/locale-layout-360-zh-tw.spec.ts",
+        "e2e/locale-layout-390-en.spec.ts",
+        "e2e/locale-layout-390-zh-tw.spec.ts",
+        "e2e/locale-layout-768-en.spec.ts",
+        "e2e/locale-layout-768-zh-tw.spec.ts",
+        "e2e/locale-state.spec.ts",
+        "e2e/panels-responsive.spec.ts",
+        "e2e/panels.spec.ts",
+        "e2e/public-greenhouse.spec.ts",
+        "e2e/reference-dialog.spec.ts",
+        "e2e/soil-history-shortcut.spec.ts"
+      ],
+      "apps/asyra-framework-site": [
+        "__tests__/e2e/action-film.spec.ts",
+        "__tests__/e2e/architecture-story.spec.ts",
+        "__tests__/e2e/brand-story.spec.ts",
+        "__tests__/e2e/development-shell.spec.ts",
+        "__tests__/e2e/docs-syntax-highlighting.spec.ts",
+        "__tests__/e2e/editorial-landing-visual.spec.ts",
+        "__tests__/e2e/entry-routing.spec.ts",
+        "__tests__/e2e/google-services.spec.ts",
+        "__tests__/e2e/header-navigation-visual.spec.ts",
+        "__tests__/e2e/homepage-transfer.spec.ts",
+        "__tests__/e2e/homepage-ux.spec.ts",
+        "__tests__/e2e/install-command-copy.spec.ts",
+        "__tests__/e2e/mobile-image-delivery.spec.ts",
+        "__tests__/e2e/product-evidence.spec.ts",
+        "__tests__/e2e/runtime-atlas-visual.spec.ts",
+        "__tests__/e2e/site-interaction-analytics.spec.ts",
+        "__tests__/e2e/site-links.spec.ts",
+        "__tests__/e2e/spatial-story.spec.ts",
+        "__tests__/e2e/supporting-routes.spec.ts",
+        "__tests__/e2e/update-guides.spec.ts",
+        "__tests__/e2e/wordmark.spec.ts"
+      ],
+      "apps/asyra-whiteboard": [
+        "e2e/arrow-segments.spec.ts",
+        "e2e/assets.spec.ts",
+        "e2e/collaboration.spec.ts",
+        "e2e/connectors.spec.ts",
+        "e2e/editor-chrome.spec.ts",
+        "e2e/editor.spec.ts",
+        "e2e/fill-visibility.spec.ts",
+        "e2e/fit-zoom.spec.ts",
+        "e2e/framework-interactions.spec.ts",
+        "e2e/inline-text.spec.ts",
+        "e2e/interaction-recovery.spec.ts",
+        "e2e/interaction-review.spec.ts",
+        "e2e/interaction.spec.ts",
+        "e2e/labels-shortcuts.spec.ts",
+        "e2e/multi-selection.spec.ts",
+        "e2e/navigation.spec.ts",
+        "e2e/performance.spec.ts",
+        "e2e/route-retracing.spec.ts",
+        "e2e/routing-quality.spec.ts",
+        "e2e/save-status.spec.ts",
+        "e2e/shape-contours.spec.ts",
+        "e2e/shortcuts.spec.ts"
+      ],
+      "apps/starter-app": ["e2e/starter-app.spec.ts"]
+    },
+    "desktopGpuCompanions": {
+      "e2e/configuration-canvas-history.spec.ts": "e2e/configuration-immediate-edits.spec.ts",
+      "e2e/configuration-planted-scene-responsiveness.spec.ts": "e2e/configuration-immediate-edits.spec.ts",
+      "e2e/greenhouse.spec.ts": "e2e/public-greenhouse.spec.ts",
+      "e2e/crops.spec.ts": "e2e/public-greenhouse.spec.ts",
+      "e2e/drains.spec.ts": "e2e/public-greenhouse.spec.ts",
+      "e2e/camera-flight.spec.ts": "e2e/panels.spec.ts",
+      "e2e/camera-touch.spec.ts": "e2e/panels.spec.ts"
+    },
+    "designExplicitFiles": [
+      "e2e/large-document-navigation.spec.ts",
+      "e2e/recorded-document-reload.spec.ts",
+      "e2e/taipei-area-drag-performance.spec.ts",
+      "e2e/ai-drawing-performance.spec.ts"
+    ],
+    "designExplicitTitles": {
+      "e2e/app.spec.ts": [
+        "Asyra Design Tool should refresh a storage-free demo to the empty App",
+        "Asyra Design local-only startup keeps local editing available without server communication"
+      ],
+      "e2e/indexed-design-query.spec.ts": [
+        "indexes the preserved full Taipei 101 without repeated document scans"
+      ],
+      "e2e/basic-api-actions.spec.ts": [
+        "exports and reloads a retained large document without delivering its body as a tool result"
+      ],
+      "e2e/ai-conversation-flow.spec.ts": [
+        "profiles canonical prepared vector application with 16 items",
+        "profiles canonical prepared vector application with 320 items",
+        "profiles canonical prepared vector application with 1280 items"
+      ]
+    },
+    "packageChecks": {
+      "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"],
+      "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"],
+      "apps/asyra-design": ["e2e/app.spec.ts"],
+      "apps/asyra-whiteboard": ["e2e/editor.spec.ts"],
+      "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"],
+      "apps/starter-app": ["e2e/starter-app.spec.ts"]
     }
   },
   "e2eSuites": [
@@ -442,6 +888,7 @@
         "scripts/test-impact.mjs",
         "scripts/test-impact-workspaces.mjs",
         "scripts/ci/**",
+        "scripts/__tests__/ci-precision.cases.mjs",
         "scripts/__tests__/workflow-fixtures.cjs",
         "scripts/__tests__/validation-history.json"
       ],

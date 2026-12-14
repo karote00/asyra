@@ -99,11 +99,20 @@ edits.
 
 | Trigger | Required verification |
 | --- | --- |
-| Ready PR or push to main | Use the change set, base and head workspace graphs, repository guards and relevant browser and production contracts. A Framework change still exercises its owner and affected consumers immediately. |
+| Ready PR or push to main | Use the change set, base and head workspace graphs, repository guards and relevant browser and production contracts. A Framework change keeps affected builds and tests. A change can select zero browser cases. |
 | Daily at 05:00 Taipei time (21:00 UTC on the preceding day) | Run App, SDK and Preset owners, runtime consumers, standard FieldScope profiles, all Design browser suites, production artifacts and both editable BIM models. |
 | Sunday at 00:00 Taipei time (Saturday 16:00 UTC) | Run the full workspace graph, including unchanged Framework packages, heavy profiles, large BIM work-count contracts and repository tests. |
 | Manual | Dispatch Daily or Weekly directly, or select daily, weekly, full or release in CI. Full and release run the complete development inventory for the chosen revision. |
 
+The PR and main aggregate use the same change plan. Direct production
+consumers and changes to the artifact verifier retain required artifact checks.
+A separate main-push job runs production integration for the remaining
+transitive consumers in `productionArtifacts.postMergeApps`. Its results are
+visible on main and never satisfy a required PR check. The lists are disjoint.
+BIM model verification has its own selection.
+
+For the browser decision trail and runner contracts, see
+[browser selection and cadence](local-affected-validation.md#browser-selection-and-cadence).
 The scheduled workflows call the same CI workflow. Each run records its cadence,
 revision, selected files and relationship digest. Review the scope summary and
 the final aggregate together. A skipped check supplies no passing evidence.
@@ -506,7 +515,11 @@ registry proof, then the manually versioned create-app CLI, then root `asyra`.
 The complete authority is
 `docs/ai/framework/rules/release-version-topology.md`.
 
-CI calls the Design workflow with the selected suites and functional files.
+CI calls the Design workflow with the selected suites and relationship digest.
+The functional job reads the run-bound scope artifact and validates the
+digest before resolving its Playwright files and journeys. A missing or
+unresolved plan blocks execution. Only a direct dispatch or an explicitly
+broader validation cadence can authorize unfiltered functional execution.
 Collaboration, rendering and ordinary interactions have separate jobs.
 A direct Design dispatch retains the complete selected suites. Daily and Weekly
 own the schedules, so there is no duplicate Design timer.

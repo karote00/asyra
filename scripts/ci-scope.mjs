@@ -1,12 +1,11 @@
+import { browserPlanner } from './ci/browser-routing.mjs'
 import {
   partitionLandmarkProofs,
-  bimHardwareSelection,
   partitionBimBrowser,
+  bimArtifact,
+  bimHardwareSelection,
   validationCadence,
-  workspaceBrowserSelection,
-  designFunctionalFiles,
-  isSpatialChange,
-  bimArtifact
+  workflowCadence
 } from './ci-cadence.mjs'
 import { bundleInputPaths } from './developer-agent-bundle.mjs'
 import crypto from 'node:crypto'
@@ -43,6 +42,7 @@ function workspaceEntry(group, slug, manifest) {
   const scripts = manifest.scripts ?? {}
 
   return {
+    manifest,
     name: manifest.name,
     directory: slug ? `${group}/${slug}` : group,
     contentOnly: manifest.contentOnly === true,
@@ -132,134 +132,20 @@ function isVitestRelatedInput(changedPath) {
   )
 }
 
-function selectedE2ESuites(changedPaths, options) {
-  const suites = relationshipPolicy.e2eSuites
-
-  if (options.fullValidation || options.selectEveryWorkspace) {
-    return suites.map((suite) => suite.id).sort()
-  }
-
-  if (options.spatialOnly) {
-    return ['render-contracts']
-  }
-
-  const selected = new Set()
-  const design = options.runtimeWorkspaceDirectories.has('apps/asyra-design')
-
-  if (design) {
-    for (const suite of suites) {
-      selected.add(suite.id)
-    }
-  }
-
-  for (const input of changedPaths.filter((file) => !file.endsWith('.md'))) {
-    const exact = suites.filter((suite) =>
-      suite.inputs.some(
-        (pattern) => !pattern.includes('*') && pattern === input
-      )
-    )
-
-    if (exact.length) {
-      for (const suite of exact) {
-        selected.add(suite.id)
-      }
-
-      continue
-    }
-
-    for (const suite of suites) {
-      if (
-        suite.inputs.some((pattern) => matchesPattern(input, pattern).matched)
-      ) {
-        selected.add(suite.id)
-      }
-
-      if (
-        !testFilePattern.test(input) &&
-        suite.supportInputs?.some(
-          (pattern) => matchesPattern(input, pattern).matched
-        )
-      ) {
-        selected.add(suite.id)
-      }
-    }
-  }
-
-  return [...selected].sort()
-}
-
-function e2eOwnerSelection(workspace, ownerPaths, sharedOwnerInput) {
-  if (
-    !workspace.e2eTask ||
-    (!sharedOwnerInput && ownerPaths.length === 0) ||
-    (!sharedOwnerInput &&
-      ownerPaths.length > 0 &&
-      ownerPaths.every(
-        (changedPath) =>
-          changedPath.endsWith('.md') ||
-          (testFilePattern.test(changedPath) &&
-            !changedPath.includes('/e2e/') &&
-            !changedPath.includes('/__tests__/e2e/'))
-      ))
-  ) {
-    return {
-      mode: 'not-selected',
-      inputs: [],
-      reason: workspace.e2eTask ? 'documentation-only' : 'no-e2e-owner'
-    }
-  }
-
-  const relatedInputs = ownerPaths.filter(
-    (changedPath) =>
-      changedPath.startsWith(`${workspace.directory}/e2e/`) &&
-      /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(changedPath) &&
-      fs.existsSync(path.join(process.cwd(), changedPath))
-  )
-
-  if (
-    !sharedOwnerInput &&
-    relatedInputs.length > 0 &&
-    relatedInputs.length === ownerPaths.length
-  ) {
-    return {
-      mode: 'related',
-      inputs: relatedInputs.sort(),
-      reason: 'changed E2E specs owned by workspace',
-      runner: { command: 'playwright' }
-    }
-  }
-
-  return {
-    mode: 'full',
-    inputs: [],
-    reason: sharedOwnerInput ? 'shared-input' : 'affected-e2e-owner'
-  }
-}
-
 function selectUpstreamBrowserProofs(
   directory,
   inputs,
   workspaces,
   root,
-  fallback,
+  registered,
   contract = relationshipPolicy.isolatedBrowserProofs?.[directory]
 ) {
-  if (
-    !contract ||
-    !inputs.length ||
-    inputs.some((input) => {
-      const owner = workspaceForPath(input, workspaces)
+  if (!contract || !inputs.length) {
+    return null
+  }
 
-      return (
-        !owner ||
-        owner.directory === directory ||
-        !input.startsWith(`${owner.directory}/src/`) ||
-        !/\.[cm]?[jt]sx?$/.test(input) ||
-        !fs.existsSync(path.join(root, input))
-      )
-    })
-  ) {
-    return fallback
+  const invalid = (message) => {
+    throw new Error(message + ' - ' + directory)
   }
 
   const inventory = contract.inventoryRoots.flatMap((relative) => {
@@ -296,7 +182,7 @@ function selectUpstreamBrowserProofs(
       )
     )
   ) {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
   const targets = contract.groups.flatMap((group) => {
@@ -324,7 +210,7 @@ function selectUpstreamBrowserProofs(
     targets.some(({ inputs }) => !inputs.length) ||
     new Set(targets.map(({ file }) => file)).size !== targets.length
   ) {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
   const proofs = targets.map(({ file }) => file)
@@ -335,19 +221,21 @@ function selectUpstreamBrowserProofs(
   })
 
   if (impact.reason === 'full-owner-input') {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
-  const selected = new Set([
-    ...specs.filter((file) => !proofs.includes(file)),
-    ...impact.ordinary
-  ])
+  const unknown = specs.filter(
+    (file) => !proofs.includes(file) && !registered.has(file)
+  )
+
+  if (unknown.length) {
+    return invalid('Unregistered browser proof: ' + unknown.join(', '))
+  }
 
   return {
-    mode: selected.size ? 'related' : 'not-selected',
-    inputs: [...selected].map((file) => `${directory}/${file}`).sort(),
-    reason: 'upstream source graph with declared isolated browser proofs',
-    ...(selected.size ? { runner: { command: 'playwright' } } : {})
+    inputs: impact.ordinary.map((file) => directory + '/' + file).sort(),
+    source: inputs.join(', '),
+    reason: 'isolated-browser-dependency'
   }
 }
 
@@ -633,7 +521,7 @@ function projectInput(file) {
   return (
     !file.startsWith('tools/flow-inspector/') &&
     !file.startsWith('docs/ai/tools/flow-inspector/') &&
-    !/(^|\/)(?:conversation-|knowledge-)?flow-inspector\.config\.json$/.test(
+    !/(^|\/)(?:(?:conversation|knowledge)-)?flow-inspector\.config\.json$/.test(
       file
     ) &&
     !file.endsWith('.flow.json') &&
@@ -884,13 +772,6 @@ function classifyChanges(
     }
   }
 
-  if (unknownPaths.length) {
-    for (const name of headManifests.keys()) {
-      affectedNames.add(name)
-      propagatedNames.add(name)
-    }
-  }
-
   const affectedWorkspaces = [...headManifests.values()]
     .filter(({ name }) => affectedNames.has(name))
     .sort((left, right) => left.name.localeCompare(right.name))
@@ -913,6 +794,42 @@ function classifyChanges(
     }
   }
 
+  // Only a path present in the verified base and absent in this checkout
+  // can retire. A missing or unregistered new proof is a planning failure.
+  const missing = changedPaths.filter(
+    (file) => file.includes('/e2e/') && !fs.existsSync(path.join(root, file))
+  )
+  const deletedPaths = new Set(
+    options.deletedPaths ??
+      (missing.length && /^[a-f0-9]{40}$/.test(options.baseRevision ?? '')
+        ? execFileSync(
+            'git',
+            [
+              'ls-tree',
+              '-r',
+              '--name-only',
+              '-z',
+              options.baseRevision,
+              '--',
+              ...missing
+            ],
+            { cwd: root, encoding: 'utf8' }
+          )
+            .split('\0')
+            .filter(Boolean)
+        : [])
+  )
+  const browser = browserPlanner({
+    root,
+    cadence,
+    policy: relationshipPolicy,
+    unknownPaths,
+    head: headManifests,
+    base: baseManifests,
+    changedPaths,
+    deletedPaths,
+    isRuntime
+  })
   const workspaceMatrix = affectedWorkspaces
     .filter((workspace) => workspace.buildTask && workspace.testTask)
     .map(
@@ -992,8 +909,7 @@ function classifyChanges(
           daily ||
           rootImpact.workspaces.has(name) ||
           selectEveryWorkspace ||
-          options.fullValidation ||
-          unknownPaths.length > 0
+          options.fullValidation
         const testRunner = headManifests.get(name)?.testRunner
         const lintSelection =
           !sharedOwnerInput &&
@@ -1069,7 +985,12 @@ function classifyChanges(
             directory,
             !sharedOwnerInput && (e2eOnlyInputs || onlyDocumentation)
               ? []
-              : ownerPaths,
+              : ownerPaths.filter(
+                  (file) =>
+                    !['unchanged-manifest', 'additive-exports'].includes(
+                      browser.manifestChanges.get(file)
+                    ) || file.startsWith(directory + '/')
+                ),
             sharedOwnerInput,
             {
               sourcePaths: upstreamSourcePaths,
@@ -1108,31 +1029,45 @@ function classifyChanges(
           }
         }
 
-        let e2eSelection = e2eOwnerSelection(
-          { directory, e2eTask },
+        let isolated
+
+        if (
+          cadence === 'change' &&
+          relationshipPolicy.isolatedBrowserProofs[directory]
+        ) {
+          const sourceInputs = ownerPaths.filter((input) => {
+            const owner = workspaceForPath(input, headManifests)
+
+            return (
+              owner &&
+              input.startsWith(owner.directory + '/src/') &&
+              isRuntime(input) &&
+              isVitestRelatedInput(input) &&
+              browser.needsIsolatedProofs(input) &&
+              fs.existsSync(path.join(root, input))
+            )
+          })
+
+          try {
+            isolated = selectUpstreamBrowserProofs(
+              directory,
+              sourceInputs,
+              headManifests,
+              root,
+              browser.inventory(directory)
+            )
+          } catch (error) {
+            unknownPaths.push(error.message)
+          }
+        }
+
+        const e2eSelection = browser.workspace(
+          directory,
           ownerPaths,
-          sharedOwnerInput
+          e2eTask,
+          sharedOwnerInput,
+          isolated
         )
-
-        if (!sharedOwnerInput && e2eSelection.mode === 'full') {
-          e2eSelection = selectUpstreamBrowserProofs(
-            directory,
-            ownerPaths,
-            headManifests,
-            options.repositoryRoot ?? process.cwd(),
-            e2eSelection
-          )
-        }
-
-        if (daily || !sharedOwnerInput || directory === 'apps/asyra-bim') {
-          e2eSelection = workspaceBrowserSelection(
-            directory,
-            ownerPaths,
-            e2eSelection,
-            cadence,
-            root
-          )
-        }
 
         return {
           name,
@@ -1176,7 +1111,7 @@ function classifyChanges(
         }
       }
     )
-  const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
+  const bimLandmarks = partitionLandmarkProofs(workspaceMatrix, cadence)
   const bimBrowser = partitionBimBrowser(workspaceMatrix, cadence)
 
   // A workflow-only change must exercise the profile runner even without an app matrix owner.
@@ -1294,17 +1229,8 @@ function classifyChanges(
       })
     )
     .sort((left, right) => left.name.localeCompare(right.name))
-  const e2eSuites = selectedE2ESuites(changedPaths, {
-    ...options,
-    selectEveryWorkspace:
-      selectEveryWorkspace || daily || unknownPaths.length > 0,
-    spatialOnly: isSpatialChange(changedPaths, root),
-    runtimeWorkspaceDirectories: new Set(
-      affectedWorkspaces
-        .filter((workspace) => propagatedNames.has(workspace.name))
-        .map((workspace) => workspace.directory)
-    )
-  })
+  const designPlan = browser.designPlan()
+  const e2eSuites = designPlan.selected
   const scriptGroups = relationshipPolicy.repositoryScriptGroups
   const selectedGroups = new Set()
   const directTests = new Set()
@@ -1545,12 +1471,10 @@ function classifyChanges(
         bimLandmarks,
         ...bimHardwareSelection(changedPaths, cadence),
         bimBrowser,
-        functionalFiles: designFunctionalFiles(
-          changedPaths,
-          root,
-          e2eSuites,
-          cadence
-        ),
+        functionalFiles: designPlan.functionalFiles,
+        functionalMode: designPlan.functionalMode,
+        functionalCases: designPlan.functionalCases,
+        decisions: browser.decisions,
         notSelected: relationshipPolicy.e2eSuites
           .map(({ id }) => id)
           .filter((id) => !e2eSuites.includes(id)),
@@ -1567,22 +1491,36 @@ function classifyChanges(
     }
   }
 
-  const productionApps = ARTIFACT_APPS.filter(
-    (app) =>
-      selectEveryWorkspace ||
-      affectedWorkspaces.some(
-        (workspace) =>
-          workspace.directory === app.root &&
-          propagatedNames.has(workspace.name)
-      ) ||
-      changedPaths.some((file) =>
-        relationshipPolicy.productionArtifactInputs.some(
-          (pattern) => matchesPattern(file, pattern).matched
-        )
-      )
-  ).map((app) => app.id)
+  const sharedArtifactInput = changedPaths.some((file) =>
+    relationshipPolicy.productionArtifactInputs.some(
+      (pattern) => matchesPattern(file, pattern).matched
+    )
+  )
+  const productionApps = []
+  const postMergeApps = []
+
+  for (const app of ARTIFACT_APPS) {
+    const workspace = affectedWorkspaces.find(
+      (w) => w.directory === app.root && propagatedNames.has(w.name)
+    )
+    const direct =
+      workspace &&
+      (daily ||
+        rootImpact.workspaces.has(workspace.name) ||
+        changedPaths.some(
+          (file) =>
+            file.startsWith(workspace.directory + '/') && isRuntime(file)
+        ))
+
+    if (selectEveryWorkspace || sharedArtifactInput || direct) {
+      productionApps.push(app.id)
+    } else if (cadence === 'change' && workspace) {
+      postMergeApps.push(app.id)
+    }
+  }
 
   executionPlan.checks.productionArtifacts = {
+    postMergeApps,
     apps: productionApps,
     bim: bimArtifact(productionApps, cadence),
     inputs: changedPaths.filter(
@@ -1663,12 +1601,14 @@ function workflowScheduling(classification) {
   }
 
   return {
-    workspaceMatrix: classification.workspaceMatrix.map((workspace) => ({
-      name: workspace.name,
-      directory: workspace.directory,
-      artifactId: workspace.artifactId,
-      e2eSelection: { mode: workspace.e2eSelection.mode }
-    })),
+    workspaceMatrix: classification.unknownPaths.length
+      ? []
+      : classification.workspaceMatrix.map((workspace) => ({
+          name: workspace.name,
+          directory: workspace.directory,
+          artifactId: workspace.artifactId,
+          e2eSelection: { mode: workspace.e2eSelection.mode }
+        })),
     executionPlan: { checks }
   }
 }
@@ -1677,6 +1617,7 @@ function main() {
   const root = process.cwd()
   const base = process.env.CI_SCOPE_BASE
   const head = process.env.CI_SCOPE_HEAD
+  const cadence = workflowCadence(process.env)
   const diffBase = process.env.CI_SCOPE_DIFF_BASE ?? base
   // The candidate SHA identifies the author. Both parser and planner see the
   // exact integrated tree that the jobs build, including merge resolutions.
@@ -1711,8 +1652,7 @@ function main() {
     readDocumentationDirectories(root),
     readDocumentationDirectoriesAtCommit(diffBase, root),
     {
-      cadence: process.env.CI_CADENCE || undefined,
-      fullValidation: process.env.CI_SCOPE_FULL_VALIDATION === 'true',
+      cadence,
       baseRevision: diffBase,
       repositoryRoot: root
     }
@@ -1733,9 +1673,10 @@ function main() {
 
   if (summary) {
     const { cadence, checks } = classification.executionPlan
-    const functional = checks.e2e.selected.includes('functional')
-      ? checks.e2e.functionalFiles.length || 'full'
-      : 'not selected'
+    const functional =
+      checks.e2e.functionalMode === 'related'
+        ? checks.e2e.functionalFiles.length
+        : checks.e2e.functionalMode
 
     fs.appendFileSync(
       summary,
@@ -1746,6 +1687,11 @@ function main() {
         'Workspaces - ' + classification.workspaceMatrix.length,
         'Browser suites - ' + (checks.e2e.selected.join(', ') || 'none'),
         'Design functional files - ' + functional,
+        'Design individually selected journeys - ' +
+          checks.e2e.functionalCases.length,
+        'Production integration on main - ' +
+          (checks.productionArtifacts.postMergeApps.join(', ') || 'none'),
+        'Unresolved inputs - ' + classification.unknownPaths.length,
         'BIM instance cases - ' +
           (checks.e2e.bimLandmarks.join(', ') || 'not selected'),
         'BIM changed hardware contracts - ' +
@@ -1781,7 +1727,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
+      `post_merge_apps=${JSON.stringify(classification.executionPlan.checks.productionArtifacts.postMergeApps)}\n` +
+        `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(
       outputPath,
@@ -1797,7 +1744,6 @@ function main() {
       `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
         `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
         `bim_browser_shards=${JSON.stringify(classification.executionPlan.checks.e2e.bimBrowser.shards)}\n` +
-        `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
     )

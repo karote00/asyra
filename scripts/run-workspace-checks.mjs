@@ -1,9 +1,14 @@
+import { validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { cadencePolicy, verifyBrowserFiles } from './ci-cadence.mjs'
+import {
+  discoverBrowserCases,
+  verifyBrowserCases,
+  validateFiles
+} from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
@@ -295,7 +300,35 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
     throw new Error('Scheduled workspace does not match the admitted evidence')
   }
 
-  return validateWorkspaceEntry(matches[0])
+  const entry = validateWorkspaceEntry(matches[0])
+  const selection = entry.e2eSelection
+  const plan = evidence.relationshipMap.executionPlan
+  const scheduled = plan?.checks?.workspaces?.filter(
+    (item) =>
+      item.workspace === entry.name && item.directory === entry.directory
+  )
+
+  if (
+    scheduled?.length !== 1 ||
+    JSON.stringify(scheduled[0].e2e) !== JSON.stringify(selection) ||
+    (entry.directory === 'apps/asyra-bim' &&
+      selection.mode !== 'not-selected') ||
+    plan?.unknownRelations?.length !== 0 ||
+    !validSelection(selection.mode, selection.inputs, plan?.cadence)
+  ) {
+    throw new Error('Unresolved or unauthorized browser scope')
+  }
+
+  if (selection.mode === 'related') {
+    validateFiles(selection.inputs)
+    if (
+      !selection.inputs.every((file) => file.startsWith(entry.directory + '/'))
+    ) {
+      throw new Error('Foreign browser input')
+    }
+  }
+
+  return entry
 }
 
 async function main() {
@@ -418,6 +451,10 @@ async function main() {
           resultDirectory,
           `${e2eContext.artifactId}.playwright.json`
         )
+        const expected =
+          selection.mode === 'related'
+            ? discoverBrowserCases(workspace.directory, selection.inputs)
+            : null
         let reportReadSuccessfully = false
 
         try {
@@ -442,15 +479,14 @@ async function main() {
 
           const observations = playwrightObservations(report)
 
-          if (workspace.directory === 'apps/asyra-bim') {
-            const { bimDaily, bimLarge } = cadencePolicy
-            const files =
-              selection.mode === 'related'
-                ? selection.inputs
-                : [...bimDaily, ...bimLarge].map((item) => item + '.spec.ts')
-
-            verifyBrowserFiles(files, report)
-          }
+          const evidence = expected
+            ? verifyBrowserCases(
+                workspace.directory,
+                selection.inputs,
+                expected,
+                report
+              )
+            : {}
 
           reportReadSuccessfully = true
           const digest = crypto
@@ -461,6 +497,7 @@ async function main() {
           return {
             mode: selection.mode,
             inputs: selection.inputs,
+            ...evidence,
             reportDigest: digest,
             testCount: observations.testCount,
             passedCount: observations.passedCount,

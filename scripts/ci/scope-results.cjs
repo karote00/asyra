@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { validSelection, validObservation } = require('./browser-policy.cjs')
 const { validRepositoryScriptSelection } = require('./ci-script-selection.cjs')
 const {
   identityKeys,
@@ -74,6 +75,22 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     e2eSelection &&
     Array.isArray(e2eSelection.selected) &&
     unique(e2eSelection.selected) &&
+    validSelection(
+      e2eSelection.functionalMode,
+      e2eSelection.functionalFiles,
+      executionPlan.cadence
+    ) &&
+    e2eSelection.selected.includes('functional') ===
+      (e2eSelection.functionalMode !== 'not-selected') &&
+    Array.isArray(e2eSelection.functionalCases) &&
+    unique(e2eSelection.functionalCases.map((c) => c?.id)) &&
+    e2eSelection.functionalCases.every(
+      (c) =>
+        c?.id &&
+        c.title &&
+        c.project &&
+        e2eSelection.functionalFiles.includes(c.file)
+    ) &&
     Array.isArray(e2eSelection.notSelected) &&
     unique(e2eSelection.notSelected) &&
     [...e2eSelection.selected, ...e2eSelection.notSelected].every((name) =>
@@ -178,8 +195,10 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         (entry.hasTestTask ?? null) === (workspace.hasTestTask ?? null) &&
         (entry.e2eTask ?? null) === (workspace.e2eTask ?? null) &&
         ['full', 'not-selected'].includes(entry.lintSelection?.mode) &&
-        ['full', 'related', 'not-selected'].includes(
-          entry.e2eSelection?.mode
+        validSelection(
+          entry.e2eSelection?.mode,
+          entry.e2eSelection?.inputs,
+          executionPlan.cadence
         ) &&
         entry.testTask === workspace.testTask &&
         validWorkspaceTests(entry.testSelection) &&
@@ -478,6 +497,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         ? record.e2eStatus === 'not-selected' && record.e2eResult === undefined
         : record.e2eStatus === 'passed' &&
           record.e2eResult?.mode === entry.e2eSelection.mode &&
+          validObservation(entry, record.e2eResult) &&
           JSON.stringify(record.e2eResult.inputs) ===
             JSON.stringify(entry.e2eSelection.inputs) &&
           /^[a-f0-9]{64}$/.test(record.e2eResult.reportDigest ?? '') &&

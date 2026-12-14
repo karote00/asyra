@@ -5,6 +5,7 @@ const { execFileSync } = require('node:child_process')
 const { addComparison, comparisonSummary } = require('./validation-parity.cjs')
 const { previousRecord } = require('./validation-history.cjs')
 const {
+  hash,
   identityKeys,
   isSameRunEvidence,
   e2eSuiteNames,
@@ -39,10 +40,51 @@ function aggregate(
   const scope = aggregateScope(scopeEvidence, identity, jobs, artifactRegistry)
 
   blockers.push(...scope.blockers)
+  const plan = scopeEvidence?.relationshipMap?.executionPlan?.checks?.e2e
+
+  if (
+    selectedSuites.includes('functional') &&
+    plan.functionalMode === 'related' &&
+    scope.admitted
+  ) {
+    const reports = Array.isArray(envelopes)
+      ? envelopes.filter((e) => e?.producer === 'design')
+      : []
+    const receipt = reports[0]
+    const files = plan.functionalFiles.map((file) => file.slice(4)).sort()
+    const exact =
+      reports.length === 1 &&
+      receipt.version === 1 &&
+      receipt.reportValid === true &&
+      isSameRunEvidence(receipt.identity, identity) &&
+      /^[a-f0-9]{64}$/.test(receipt.reportDigest ?? '') &&
+      JSON.stringify(files) === JSON.stringify(receipt.observedFiles) &&
+      files.every((file) => {
+        const titles = plan.functionalCases
+          .filter((c) => c.file === 'e2e/' + file)
+          .map((c) => c.project + ' ' + c.title)
+          .sort()
+        const digest = receipt.passedCases?.[file]
+
+        return titles.length
+          ? digest === hash(JSON.stringify(titles))
+          : /^[a-f0-9]{64}$/.test(digest ?? '') && digest !== hash('[]')
+      })
+
+    if (!exact) {
+      blockers.push('Design functional evidence differs from the selected plan')
+    }
+  }
+
   const cases = inventory.map((c) => {
     const ownerSuite = c.producer === 'design' ? 'functional' : 'collaboration'
 
-    if (!selectedSuites.includes(ownerSuite)) {
+    if (
+      !selectedSuites.includes(ownerSuite) ||
+      (ownerSuite === 'functional' &&
+        plan.functionalMode === 'related' &&
+        !plan.functionalFiles?.includes('e2e/' + c.file))
+    ) {
       return {
         id: c.id,
         owner: 'apps/asyra-design',

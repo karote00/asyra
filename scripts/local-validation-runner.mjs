@@ -1,3 +1,7 @@
+import {
+  discoverBrowserCases,
+  verifyBrowserCases
+} from './ci/browser-evidence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -137,6 +141,15 @@ function checkEvidence(evidence, logPath) {
 
   if (evidence.type !== 'playwright') {
     throw new Error('Unknown result evidence contract')
+  }
+
+  if (evidence.files) {
+    verifyBrowserCases(
+      'apps/asyra-design',
+      evidence.files,
+      evidence.cases,
+      report
+    )
   }
 
   let executed = 0
@@ -310,6 +323,21 @@ export async function runLocalChecks({
     result.checks.push(record)
     save()
     onProgress?.(`Running ${command.id}`)
+    if (command.evidence?.files) {
+      try {
+        command.evidence.cases = discoverBrowserCases(
+          'apps/asyra-design',
+          command.evidence.files,
+          { env: command.env, cases: command.evidence.cases }
+        )
+      } catch (error) {
+        record.error = error.message
+        record.status = 'failed'
+        result.status = 'failed'
+        break
+      }
+    }
+
     const outcome = await executeOwnedCommand(command, {
       repositoryRoot,
       logPath,

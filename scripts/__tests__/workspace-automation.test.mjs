@@ -405,7 +405,8 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
       const condition = job.if ?? ''
       // An unconditional exclusion joined only by AND also excludes all drafts.
       const excludesPullRequests =
-        condition.startsWith("github.event_name != 'pull_request' &&") &&
+        (condition.startsWith("github.event_name != 'pull_request' &&") ||
+          condition.startsWith("${{ github.event_name == 'push' &&")) &&
         !condition.includes('||')
 
       assert.ok(

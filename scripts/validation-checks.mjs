@@ -1,3 +1,5 @@
+import { designArgs } from './ci/browser-evidence.mjs'
+import { functionalFilters } from './ci-cadence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -21,12 +23,33 @@ export function readValidationPlan(evidence) {
     const command =
       policy.e2eSuites.find((suite) => suite.id === id)?.localCommand ?? null
 
-    if (command && id === 'functional' && selection.functionalFiles?.length) {
+    if (command && id === 'functional') {
+      const files = functionalFilters(
+        JSON.stringify(selection.functionalFiles),
+        selection.functionalMode
+      )
+
+      if (
+        selection.functionalMode === 'full' &&
+        !['daily', 'weekly', 'release', 'full'].includes(
+          map.executionPlan.cadence
+        )
+      ) {
+        throw new Error('Unauthorized full Design selection')
+      }
+
       return {
         id,
         command: {
           ...command,
-          args: [...command.args, ...selection.functionalFiles]
+          args: [
+            ...command.args,
+            ...designArgs(files, selection.functionalCases),
+            ...files
+          ],
+          cases: selection.functionalCases,
+          files,
+          env: { ...command.env, E2E_SKIP_PERFORMANCE: 'true' }
         }
       }
     }
@@ -198,7 +221,13 @@ export function validationCheckCommands(
           ? { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath }
           : {})
       },
-      { type: command.evidence, path: reportPath }
+      {
+        type: command.evidence,
+        path: reportPath,
+        ...(command.files?.length
+          ? { files: command.files, cases: command.cases }
+          : {})
+      }
     )
   }
 
