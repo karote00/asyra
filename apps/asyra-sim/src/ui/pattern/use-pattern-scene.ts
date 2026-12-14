@@ -15,6 +15,7 @@ import {
   type ProcessFrame
 } from '../../render-app/pattern-frame'
 import type { Studio } from './use-study'
+import { optics } from '../../analysis/lithography/model'
 import type { OpticalHead } from '../../analysis/lithography/model'
 import type { SimRuntime } from '../../init/bootstrap'
 
@@ -186,7 +187,7 @@ export function usePatternScene({
   playing: boolean
 }) {
   const { detail, runtime } = t
-  const { stage, fraction, site, cut, liquid, progress } = frame
+  const { stage, fraction, site, cut, liquid, progress, stack } = frame
   const visible = t.view === 'Process' || t.view === 'Section'
   const [manual, setCamera] = useState<SpatialCamera | null>(null)
   const [aspect, resize] = useState(1.4)
@@ -200,12 +201,14 @@ export function usePatternScene({
   const approach = reduceMotion
     ? 0
     : Math.max(0, ((progress?.exposure ?? fraction) - 0.76) / 0.24)
-  const p =
+  const standardFocus =
     stage === 'Expose' ||
     stage === 'Coat' ||
     (progress && progress.exposure < 1)
       ? approach
       : 1
+  const contactFocus = reduceMotion ? Number(stage !== 'Expose') : stack?.focus
+  const p = stack ? (contactFocus ?? 1) : standardFocus
   const automatic = useMemo(
     () =>
       projectSpatialCamera(cameraAt(wide, close, p * p * (3 - 2 * p)), aspect, {
@@ -227,12 +230,16 @@ export function usePatternScene({
     [detail, cut]
   )
   const meshes = useMemo(
-    () => (visible ? project({ stage, fraction, site, liquid, progress }) : []),
-    [project, stage, fraction, site, liquid, visible, progress]
+    () =>
+      visible
+        ? project({ stage, fraction, site, liquid, progress, stack })
+        : [],
+    [project, stage, fraction, site, liquid, visible, progress, stack]
   )
+  const top = stack ? stack.surfaceNm / 1000 + optics.thickness : undefined
   const lights = useMemo(
-    () => emitters(detail, preview ?? detail.recipe.source.heads, cut),
-    [detail, preview, cut]
+    () => emitters(detail, preview ?? detail.recipe.source.heads, cut, top),
+    [detail, preview, cut, top]
   )
   const scene = useMemo(
     () => (stage === 'Expose' && visible ? [...meshes, ...lights] : meshes),

@@ -72,7 +72,10 @@ export function Shape({ shape: s }: { shape: Aperture }) {
 export function Mask({ studio: t }: { studio: Studio }) {
   const { study, edit, runtime, warn } = t
   const { selected, select, subscribeSelection } = runtime.patternView
-  const index = useSyncExternalStore(subscribeSelection, selected)
+  const index = Math.min(
+    study.apertures.length - 1,
+    useSyncExternalStore(subscribeSelection, selected)
+  )
   const { apertures, probe } = study
   const [tool, setTool] = useState<Tool>('Select')
   const [vertices, points] = useState<Point[]>([])
@@ -281,7 +284,10 @@ export function Mask({ studio: t }: { studio: Studio }) {
 export function MaskFields({ studio: t }: { studio: Studio }) {
   const { study, edit, runtime } = t
   const { selected, select, subscribeSelection } = runtime.patternView
-  const index = useSyncExternalStore(subscribeSelection, selected)
+  const index = Math.min(
+    study.apertures.length - 1,
+    useSyncExternalStore(subscribeSelection, selected)
+  )
   const shapes = study.apertures,
     s = shapes[index] ?? shapes[0]
 
@@ -290,7 +296,29 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
 
   return (
     <div className="ps-fields m-0 p-0 border-0 flex flex-col gap-3.5 min-w-0">
+      {study.stack && (
+        <div className="grid grid-cols-2 gap-2">
+          {['Mask A', 'Mask B'].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={t.firstMask === (i === 0)}
+              onClick={() => {
+                select(0)
+                t.setFirstMask(i === 0)
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <h2>Mask openings</h2>
+      {study.stack && !t.firstMask && (
+        <p>
+          Mask B is drawn before the overlay offset. Check its placement in
+          Process.
+        </p>
+      )}
       <p>
         Light passes through colored shapes. The dashed line marks the section.
       </p>

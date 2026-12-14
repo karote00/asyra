@@ -1,3 +1,8 @@
+import {
+  validStack,
+  type StackDesign,
+  type ContactStudy
+} from '../stack/design'
 import { isProgram } from '../program/sequence'
 import { isPlainRecord } from '../../domain/records'
 import type { ProcessProgram } from '../../extensions/process'
@@ -21,6 +26,7 @@ import {
 import { validIllumination, type Illumination } from './image'
 
 export interface PatternStudy {
+  stack?: StackDesign
   program?: ProcessProgram
   method: 'contact-pattern-v1'
   columns: Resolution
@@ -68,6 +74,54 @@ export const defaultStudy: PatternStudy = {
   variationPercent: 2
 }
 
+export function contactStudy(): ContactStudy {
+  const study = structuredClone(defaultStudy)
+
+  study.sources[0].coherent = false
+  const locations = [-1, 1]
+
+  return {
+    ...study,
+    apertures: locations.map((x) => ({
+      kind: 'rectangle',
+      x,
+      y: 0,
+      width: 0.625,
+      height: 1.25
+    })),
+    probe: { x: -1, y: 0 },
+    widthUm: 0.625,
+    toleranceUm: 0.125,
+    lateralLimitNm: 650,
+    variationPercent: 6,
+    exposureSeconds: [6, 5, 7],
+    developmentSeconds: [5],
+    etchSeconds: [160, 145, 180, 200],
+    stack: {
+      method: 'aligned-contact-v1',
+      first: locations.map((x) => ({
+        kind: 'rectangle',
+        x,
+        y: 0,
+        width: 1.125,
+        height: 2
+      })),
+      firstExposure: 6,
+      firstDevelopment: 5,
+      firstEtch: 345,
+      consumedFraction: 0.44,
+      films: [
+        { material: 'Nitride', nm: 80, relativeRate: 0.5 },
+        { material: 'Glass', nm: 180, relativeRate: 2 }
+      ],
+      offset: { x: 0, y: 0 },
+      probes: [{ x: 1, y: 0.25 }],
+      dosePercent: 8,
+      distribution: 'centered'
+    }
+  }
+}
+
 function timings(value: unknown, min: number, max: number): value is number[] {
   return (
     Array.isArray(value) &&
@@ -111,6 +165,7 @@ export function validStudy(value: unknown): value is PatternStudy {
     !isPlainRecord(value) ||
     !hasExactOwnKeys(value, [
       ...Object.keys(defaultStudy),
+      ...(Object.hasOwn(value, 'stack') ? ['stack'] : []),
       ...(Object.hasOwn(value, 'program') ? ['program'] : [])
     ]) ||
     (Object.hasOwn(value, 'program') && !isProgram(value.program)) ||
@@ -150,7 +205,9 @@ export function validStudy(value: unknown): value is PatternStudy {
       value.exposureSeconds.length *
       value.developmentSeconds.length *
       value.etchSeconds.length <=
-      1000
+      1000 &&
+    (!Object.hasOwn(value, 'stack') ||
+      validStack(value.stack, value as unknown as PatternStudy, pitch))
   )
 }
 

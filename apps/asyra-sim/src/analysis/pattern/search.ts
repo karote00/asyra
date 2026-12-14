@@ -1,10 +1,11 @@
-import { validEvidence, type ProcessEvidence } from '../program/evidence'
+import { translateMask, type ContactStudy } from '../stack/design'
+import { prepareWindow, compareScores, type WindowScore } from '../stack/window'
+import type { ProcessEvidence } from '../program/evidence'
 import { baseProgram } from '../program/catalog'
 import { compile } from '../program/sequence'
 import { processModel } from '../program/model'
-import { hasExactOwnKeys } from '../../domain/records'
 import { oxideRemaining } from '../wafer/process'
-import { grid } from './mask'
+export { validTrial, validStudyRun } from './validation'
 import { developedFilm } from './resist'
 import { StudyFields } from './reuse'
 import { imageField, breakthrough, depthSteps } from './image'
@@ -14,9 +15,10 @@ import {
   probeIndex,
   siliconWidth
 } from './material'
-import { trialCount, trialAt, validStudy, type PatternStudy } from './study'
+import { trialAt, validStudy, type PatternStudy } from './study'
 
 export interface Trial {
+  score?: WindowScore
   minWidthUm: number | null
   maxWidthUm: number | null
   remainingNm: number
@@ -205,12 +207,127 @@ function inspect(
   }
 }
 
+type Single = ReturnType<typeof inspect>
+
+function passes(study: ContactStudy) {
+  const { stack, ...common } = study
+
+  return {
+    first: {
+      ...common,
+      apertures: stack.first,
+      exposureSeconds: [stack.firstExposure],
+      developmentSeconds: [stack.firstDevelopment],
+      etchSeconds: [stack.firstEtch]
+    },
+    second: {
+      ...common,
+      apertures: translateMask(common.apertures, stack.offset)
+    }
+  }
+}
+
+function doseSamples(
+  study: ContactStudy,
+  layout: Single['layout'],
+  intensity: Float64Array,
+  exposure: number,
+  cache: StudyFields,
+  key: string,
+  nominal?: Float64Array
+) {
+  const development = study.developmentSeconds[0]
+
+  return [-1, 0, 1].map((dir) => {
+    const seconds = exposure * (1 + (dir * study.stack.dosePercent) / 100)
+
+    if (nominal && seconds === exposure) {
+      return nominal
+    }
+
+    const doseKey = key + ':' + seconds
+
+    return cache.field(doseKey + ':' + development, () =>
+      openingDistance(
+        layout,
+        cache.field(doseKey, () => breakthrough(intensity, seconds)),
+        development
+      )
+    )
+  })
+}
+
 export function inspectTrial(
   study: PatternStudy,
   index: number,
-  previous?: ReturnType<typeof inspect>
+  previous?: Single & {
+    contact?: { first: Single; distances: Float64Array[]; design: ContactStudy }
+  }
 ) {
-  return inspect(study, index, new StudyFields(), previous)
+  const fields = new StudyFields()
+
+  if (!study.stack) {
+    return { ...inspect(study, index, fields, previous), contact: undefined }
+  }
+
+  if (!validStudy(study)) {
+    throw Error('Invalid two-mask design')
+  }
+
+  const design = structuredClone({ ...study, stack: study.stack })
+  const { first, second } = passes(design)
+  const a = inspect(first, 0, new StudyFields(), previous?.contact?.first)
+  const b = inspect(second, index, fields, previous)
+  const retained = previous?.contact
+  const distances =
+    retained &&
+    previous.distance === b.distance &&
+    retained.design.stack.dosePercent === design.stack.dosePercent
+      ? retained.distances
+      : doseSamples(
+          design,
+          b.layout,
+          b.intensity,
+          b.recipe.exposure,
+          fields,
+          'selected',
+          b.distance
+        )
+  const { map, trial, films } = prepareWindow(
+    design,
+    b.layout,
+    a.distance,
+    b.sites
+  )(distances, b.recipe.etch, true)
+
+  return { ...b, trial, contact: { first: a, design, map, distances, films } }
+}
+
+function* enumerateContact(study: ContactStudy, fields: StudyFields) {
+  const { first, second } = passes(study)
+  const a = inspect(first, 0, new StudyFields())
+  const { layout, mask, kernel } = fields.begin(second)
+  const measureWindow = prepareWindow(study, layout, a.distance, a.sites)
+  const source = study.sources[0]
+  const key = JSON.stringify(source)
+  const intensity = fields.field(key, () =>
+    imageField(layout, mask, source, kernel)
+  )
+
+  for (const exposure of study.exposureSeconds) {
+    const distances = doseSamples(
+      study,
+      layout,
+      intensity,
+      exposure,
+      fields,
+      key
+    )
+
+    for (const etch of study.etchSeconds) {
+      yield measureWindow(distances, etch).trial
+    }
+  }
 }
 
 // Inner timings never invalidate an outer field. Cache hits across calls
@@ -220,6 +337,16 @@ export function* enumerate(
   fields = new StudyFields(),
   record?: (evidence: ProcessEvidence) => void
 ): Generator<Trial> {
+  if (study.stack) {
+    if (!validStudy(study)) {
+      throw Error('Invalid two-mask design')
+    }
+
+    yield* enumerateContact({ ...study, stack: study.stack }, fields)
+
+    return
+  }
+
   const prepared = prepare(study, fields)
 
   if (
@@ -298,6 +425,10 @@ export function widthError(trial: Trial, study: PatternStudy) {
 }
 
 export function verdict(trial: Trial, study: PatternStudy) {
+  if (trial.score) {
+    return trial.score.nominal === 1 ? 'Within limits' : 'Nominal die failure'
+  }
+
   if (trial.rejected) {
     return 'Outside validation limit'
   }
@@ -364,114 +495,18 @@ export function rank(run: StudyRun) {
     .map((trial, index) => ({ index, trial }))
     .filter(({ trial }) => verdict(trial, source) === 'Within limits')
     .map(({ index, trial }) => ({ index, score: score(trial) }))
-    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .sort((a, b) => {
+      const left = trials[a.index].score,
+        right = trials[b.index].score
+
+      return left && right
+        ? compareScores(left, right) || a.index - b.index
+        : a.score - b.score || a.index - b.index
+    })
     .map(({ index }) => index)
 
   return {
     feasible,
     best: run.outcome === 'complete' ? (feasible[0] ?? null) : null
   }
-}
-
-export function validTrial(
-  value: unknown,
-  source: PatternStudy
-): value is Trial {
-  if (
-    !hasExactOwnKeys(value, [
-      'minWidthUm',
-      'maxWidthUm',
-      'openCells',
-      'remainingNm',
-      'lateralNm',
-      ...(source.program ? ['activeSeconds'] : []),
-      ...(value && typeof value === 'object' && Object.hasOwn(value, 'rejected')
-        ? ['rejected']
-        : [])
-    ]) ||
-    (Object.hasOwn(value, 'rejected') && value.rejected !== true)
-  ) {
-    return false
-  }
-
-  const layout = grid(source.columns)
-
-  const validWidth = (w: unknown): w is number | null =>
-    w === null ||
-    (typeof w === 'number' &&
-      w >= 0 &&
-      Number.isInteger(w / layout.pitch) &&
-      w / layout.pitch <= layout.columns - 2)
-
-  return (
-    (!source.program ||
-      (typeof value.activeSeconds === 'number' &&
-        value.activeSeconds >= 0 &&
-        value.activeSeconds <= 3620.000001)) &&
-    validWidth(value.minWidthUm) &&
-    validWidth(value.maxWidthUm) &&
-    (value.maxWidthUm === null ||
-      (value.minWidthUm !== null && value.minWidthUm <= value.maxWidthUm)) &&
-    typeof value.openCells === 'number' &&
-    Number.isInteger(value.openCells) &&
-    value.openCells >= 0 &&
-    value.openCells <= layout.size &&
-    typeof value.remainingNm === 'number' &&
-    value.remainingNm >= 0 &&
-    value.remainingNm <= source.substrate.oxideNm &&
-    typeof value.lateralNm === 'number' &&
-    value.lateralNm >= 0 &&
-    Number.isFinite(value.lateralNm)
-  )
-}
-
-export function validStudyRun(value: unknown): value is StudyRun {
-  if (
-    !hasExactOwnKeys(value, [
-      'id',
-      'source',
-      'outcome',
-      'trials',
-      ...(value && typeof value === 'object' && Object.hasOwn(value, 'evidence')
-        ? ['evidence']
-        : [])
-    ]) ||
-    typeof value.id !== 'string' ||
-    !value.id.length ||
-    value.id.length > 128 ||
-    !validStudy(value.source) ||
-    !Array.isArray(value.trials)
-  ) {
-    return false
-  }
-
-  const source = value.source
-  const count = trialCount(source)
-
-  if (source.program && value.outcome === 'complete') {
-    const { evidence } = value
-
-    if (
-      !validEvidence(
-        evidence,
-        source.program,
-        !!source.substrate.measurementMap
-      ) ||
-      !value.trials.every(
-        (t) => !!t?.rejected === (evidence.checks.accepted === false)
-      )
-    ) {
-      return false
-    }
-  } else if (Object.hasOwn(value, 'evidence')) {
-    return false
-  }
-
-  return (
-    (value.outcome === 'complete'
-      ? value.trials.length === count
-      : (value.outcome === 'deadline' || value.outcome === 'cancelled') &&
-        value.trials.length < count) &&
-    Array.from(value.trials).every((trial) => validTrial(trial, source))
-  )
 }

@@ -71,7 +71,18 @@ export function useStudy(
     choice.index < trialCount(current) && (!choice.id || active)
       ? choice.index
       : 0
-  const { detail, issue } = useInspection(current, index)
+  const { detail: inspection, issue } = useInspection(current, index)
+  const [firstMask, setFirstMask] = useState(true)
+  const [selectedProbe, setProbe] = useState(0)
+  const probe =
+    selectedProbe <= (current.stack?.probes.length ?? 0) ? selectedProbe : 0
+  const detail = useMemo(() => {
+    const point = current.stack?.probes[probe - 1]
+
+    return inspection && point
+      ? { ...inspection, source: { ...inspection.source, probe: point } }
+      : inspection
+  }, [inspection, probe, current])
   const site = useMemo(() => {
     if (!detail) {
       return 0
@@ -124,6 +135,7 @@ export function useStudy(
     },
     [runner]
   )
+  const editingFirstMask = view === 'Mask' && firstMask && !!study.stack
   const commitChange = useCallback(
     async (change: Partial<PatternStudy>) => {
       if (request.current) {
@@ -136,7 +148,15 @@ export function useStudy(
         throw Error('The selected study is no longer available.')
       }
 
-      const next = { ...source, ...change }
+      const { apertures, ...patch } = change
+      const next =
+        editingFirstMask && source.stack && apertures
+          ? {
+              ...source,
+              ...patch,
+              stack: { ...source.stack, first: apertures }
+            }
+          : { ...source, ...change }
       const min = grid(next.columns).pitch * 2
 
       if (next.toleranceUm < min || next.widthUm < min) {
@@ -153,9 +173,13 @@ export function useStudy(
         )
       }
 
+      const layered = !!next.stack
+
       if (!validStudy(next)) {
         throw Error(
-          'Change not applied. Check mask boundaries, unique times and equipment limits.'
+          layered
+            ? 'Check both masks after alignment, distinct probes, layer bounds and up to seven unique times per axis. Include dose variation within 8 s.'
+            : 'Change not applied. Check mask boundaries, unique times and equipment limits.'
         )
       }
 
@@ -176,7 +200,7 @@ export function useStudy(
       })
       await runtime.features.edit.editPattern(next)
     },
-    [runtime]
+    [editingFirstMask, runtime]
   )
 
   const edit = useCallback(
@@ -227,8 +251,32 @@ export function useStudy(
     }
   }
 
+  function loadTemplate(next: PatternStudy) {
+    if (request.current) {
+      return
+    }
+
+    warn('')
+    choose({ id: '', index: 0 })
+    setPanel('Recipe')
+    setView('Process')
+    setProbe(0)
+    setFirstMask(true)
+    runtime.patternView.select(0)
+    void runtime.features.edit.editPattern(next).catch((e) => warn(message(e)))
+  }
+
   return {
-    study,
+    study:
+      editingFirstMask && study.stack
+        ? { ...study, apertures: study.stack.first }
+        : study,
+    loadTemplate,
+    probe,
+    setProbe,
+    firstMask,
+    setFirstMask,
+    inspection,
     edit,
     commitChange,
     warn,

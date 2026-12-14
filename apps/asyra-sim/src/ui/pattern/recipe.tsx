@@ -14,7 +14,7 @@ import type { Objective } from '../../extensions/process'
 import { Field, Times } from './controls'
 import type { Studio } from './use-study'
 
-function Equipment({ studio: t }: { studio: Studio }) {
+export function Equipment({ studio: t }: { studio: Studio }) {
   const { study, edit, head, setHead } = t
   const source = trialAt(study, t.index).source
   const index = study.sources.indexOf(source)
@@ -104,46 +104,50 @@ function Equipment({ studio: t }: { studio: Studio }) {
       <p>
         X ±4 µm, height 3–12 µm, angle ±0.1 rad, power 0–12 W/m², phase ±180°.
       </p>
-      <label>
-        Light setting
-        <select
-          value={index}
-          onChange={(e) =>
-            t.choose({
-              id: '',
-              index:
-                (Number(e.target.value) * trialCount(study)) /
-                study.sources.length
-            })
-          }
-        >
-          {study.sources.map((s, i) => (
-            <option key={i} value={i}>
-              Pair {i + 1} - {fmt(s.phase)}°
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="ps-row flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => {
-            const phase =
-              source.phase > 165 ? source.phase - 15 : source.phase + 15
+      {!study.stack && (
+        <>
+          <label>
+            Light setting
+            <select
+              value={index}
+              onChange={(e) =>
+                t.choose({
+                  id: '',
+                  index:
+                    (Number(e.target.value) * trialCount(study)) /
+                    study.sources.length
+                })
+              }
+            >
+              {study.sources.map((s, i) => (
+                <option key={i} value={i}>
+                  Pair {i + 1} - {fmt(s.phase)}°
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="ps-row flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                const phase =
+                  source.phase > 165 ? source.phase - 15 : source.phase + 15
 
-            edit({ sources: [...study.sources, { ...source, phase }] })
-          }}
-        >
-          Add phase variant
-        </button>
-        <button
-          disabled={study.sources.length === 1}
-          onClick={() =>
-            edit({ sources: study.sources.filter((_, i) => i !== index) })
-          }
-        >
-          Remove
-        </button>
-      </div>
+                edit({ sources: [...study.sources, { ...source, phase }] })
+              }}
+            >
+              Add phase variant
+            </button>
+            <button
+              disabled={study.sources.length === 1}
+              onClick={() =>
+                edit({ sources: study.sources.filter((_, i) => i !== index) })
+              }
+            >
+              Remove
+            </button>
+          </div>
+        </>
+      )}
     </details>
   )
 }

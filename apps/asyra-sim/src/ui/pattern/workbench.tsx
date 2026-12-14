@@ -10,6 +10,7 @@ import { MaskFields } from './mask'
 import { Recipe, Search } from './recipe'
 import { Results } from './results'
 import { FlowEditor, Unavailable } from './flow-editor'
+import { StackEditor, Template } from './stack-editor'
 import { Playback } from './playback'
 
 function Inspector({ studio: t }: { studio: Studio }) {
@@ -44,7 +45,7 @@ function Inspector({ studio: t }: { studio: Studio }) {
                 t.setPanel(p)
               }}
             >
-              {p}
+              {t.study.stack && p === 'Flow' ? 'Layers' : p}
             </button>
           ))}
         </div>
@@ -60,7 +61,12 @@ function Inspector({ studio: t }: { studio: Studio }) {
         [&_[role=alert]]:bg-sim-warning [&_[role=alert]]:text-sim-warning-text [&_[role=alert]]:p-3 [&_[role=alert]]:leading-[1.4]"
         key={view === 'Mask' ? 'mask' : panel}
       >
-        <Component studio={t} />
+        {view !== 'Mask' && panel === 'Recipe' && <Template studio={t} />}
+        {t.study.stack && view !== 'Mask' && panel !== 'Results' ? (
+          <StackEditor studio={t} />
+        ) : (
+          <Component studio={t} />
+        )}
       </div>
       {t.warning && (
         <div

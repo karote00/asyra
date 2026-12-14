@@ -471,6 +471,9 @@ clearly; do not invent completion.
 
 ### The standalone experiment
 
+The [two-mask wafer workbench](wafer-stack/plan.md) extends process design
+with spatial sampling, film transfer and a complete aligned contact case.
+
 Use the [lithography and etch cases](process-cases/plan.md) to verify the
 standalone workflow. A user defines equipment and a material stack, edits the
 process sequence, exposes and develops the resist, then passes the resulting

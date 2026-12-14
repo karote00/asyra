@@ -149,6 +149,14 @@ export function siliconWidth(
   const cleared = (i: number) =>
     oxideRemaining(oxideNm, travelNm, distance[i]) === 0
 
+  return connectedWidth(layout, index, cleared)
+}
+
+export function connectedWidth(
+  layout: Grid,
+  index: number,
+  cleared: (i: number) => boolean
+) {
   if (!cleared(index)) {
     return 0
   }

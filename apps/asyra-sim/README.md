@@ -52,6 +52,21 @@ a result. Rates and sample extensions are synthetic unless you supply data.
 See the [process contract](../../docs/ai/apps/asyra-sim/specs/process-design.md)
 and the [local extension guide](../../docs/ai/apps/asyra-sim/specs/process-extensions.md).
 
+Choose **Recipe** → **Two masks** for the aligned contact example. Undo
+restores the previous design. Mask A opens the grown oxide, then one to
+three films follow the relief. Mask B defines contacts through those films.
+Edit the two masks separately, set the second offset and adjust the layers.
+Use **Jump to step** to inspect each coat, exposure, etch and strip.
+
+In **Search**, specify two to six measurement points and the variation in
+exposure and etch rate. A cell in **Results** selects a 3D result. Pin one
+recipe and switch to another to compare. Select a probe for its section.
+**Wafer** maps pass fractions, local rates, opening widths and residual
+thickness across complete dies. The recommendation requires every nominal
+die to pass. Its estimated yield depends on the discrete weights you choose.
+The [model limits](../../docs/ai/apps/asyra-sim/specs/wafer-stack.md) cover
+vertical deposition, synthetic rates, an ideal silicon stop and static fields.
+
 Open **Robot arm example** for the six-axis workcell. The directional section
 benchmark remains available at `?example=etching`. Saved project links reopen
 their original experiment. See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).
