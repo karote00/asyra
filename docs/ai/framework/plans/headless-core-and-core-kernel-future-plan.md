@@ -70,6 +70,38 @@ Framework owns execution, validation and transaction boundaries.
    the model as the single source of truth only if reviewers can inspect,
    reproduce and reverse the change without editing generated instructions.
 
+### Proposed flow from intent to execution
+
+An AI agent can help an author change the product model. The execution
+kernel can then run the accepted definitions without an AI agent or a UI.
+The graph shows the proposed relationship between authoring, execution and
+optional compilation across the six stages.
+
+```mermaid
+flowchart TD
+  intent[Human intent] --> agent[AI agent]
+  agent --> model[Declarative product model]
+  model --> schema[Domain schema]
+  model --> features[Feature definitions]
+  model --> rules[Behavior contracts]
+  model -->|Derive| computation[Computation graph]
+  schema --> kernel[Asyra execution kernel]
+  features --> kernel
+  rules --> kernel
+  computation --> kernel
+  kernel -->|Baseline| js[JavaScript]
+  kernel -->|Selected computations| ir[Intermediate representation]
+  ir --> compiler[Compiler and optimizer]
+  compiler --> wasm[WebAssembly]
+  compiler --> arm[ARM64]
+  compiler --> x86[x86-64]
+  compiler --> gpu[GPU shaders]
+```
+
+The compiler can specialize individual computations. The kernel retains
+ownership of validation, transactions and replay across all targets. Each
+candidate must pass the same behavior tests as the JavaScript baseline.
+
 ## Current Non-Goals
 
 - no `createHeadlessCore()` or `startHeadless()` API in the initial release;
@@ -125,8 +157,8 @@ Activation requires all of the following:
 
 - explicit product-owner authorization and selected capability level;
 - a new branch from the latest accepted main/integration state at that time;
-- a fresh bounded plan and exact Inspector; this future note cannot serve as
-  that Inspector;
+- a bounded implementation plan identifying the affected owners, handoffs,
+  acceptance criteria and tests for each selected capability;
 - executable product cases and failing pre-implementation regressions for the
   chosen startup/isolation claims;
 - package-boundary, transaction-replay, registry, Feature, and compatibility
