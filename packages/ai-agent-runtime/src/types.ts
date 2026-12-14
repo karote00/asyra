@@ -31,6 +31,22 @@ export interface AiExecutionContext {
 
 export type AiActionResult = unknown
 
+export interface AiActionExecutionResult {
+  readonly actionId: string
+  readonly actionName: string
+  readonly result: AiJsonValue
+}
+
+export interface AiActionExecutionBatch {
+  readonly actionResults: readonly AiActionExecutionResult[]
+}
+
+/** The host receives only confirmed, single-use steps. It must await each in order. */
+export type AiActionBatchRunner = (
+  steps: readonly (() => Promise<AiActionExecutionResult>)[],
+  signal: AbortSignal
+) => Promise<readonly AiActionExecutionResult[]>
+
 export interface AiActionDefinition<
   TArgs = unknown,
   TResult = AiActionResult

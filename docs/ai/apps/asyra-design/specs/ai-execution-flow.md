@@ -520,6 +520,11 @@ bind current values; Runtime owns admitted recurring iteration.
 
 ## Preparation and execution
 
+Design injects `executeBatchActions` from `@asyra/preset/batch-actions` for
+ordered dispatch of confirmed browser steps. Runtime validates the complete
+provider batch and preserves each action's original receipt. The App transaction
+runner continues to group mutations across batches in one invocation.
+
 ### Component selection and bounded repetition
 
 Before the first scoped query, existing owner selection explains two independent
@@ -1009,6 +1014,10 @@ Unknown or missing access is exclusive. The provider consumes this declaration;
 it does not maintain a list of parallel tool names. Internal access metadata is
 not exposed as a native tool schema field. A request owns one barrier queue and
 disposes it on Stop or settlement; no cross-request scheduling state is retained.
+
+Design keys the original attachment basis by the root's opaque Core lifetime
+token. When a replacement reuses a root ID, it cannot inherit the earlier
+attachment basis. Continuations read current ancestor geometry through Core.
 
 ### Creation batch UI projection
 

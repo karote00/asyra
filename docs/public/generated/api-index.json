@@ -35,6 +35,7 @@
             "backendFailure",
             "batchFailure",
             "batchId",
+            "batchRunner",
             "big",
             "bindingDepth",
             "bindings",
@@ -341,6 +342,7 @@
             "AiActionBatchPreviewAction",
             "AiActionBatchResolutionError",
             "AiActionBatchResolutionErrorCode",
+            "AiActionBatchRunner",
             "AiActionDefinition",
             "AiActionDescription",
             "AiActionExecutionBatch",
@@ -1300,6 +1302,7 @@
             "drawRect",
             "dynamicReservedKeys",
             "elementId",
+            "elementLifetimeTokens",
             "elementLocalToWorkspace",
             "elementSelection",
             "elementSourceToWorkspace",
@@ -1380,6 +1383,7 @@
             "getElementData",
             "getElementIdAtClientPos",
             "getElementIdsInBounds",
+            "getElementLifetimeToken",
             "getElementMetadata",
             "getElementSelection",
             "getEngineHandle",
@@ -3998,6 +4002,26 @@
         },
         {
           "members": [
+            "actionId",
+            "actionName",
+            "arguments",
+            "get",
+            "id",
+            "name",
+            "result"
+          ],
+          "path": "./batch-actions",
+          "symbols": [
+            "BatchAction",
+            "BatchActionHandler",
+            "BatchActionRegistry",
+            "BatchActionResult",
+            "batchActions",
+            "executeBatchActions"
+          ]
+        },
+        {
+          "members": [
             "height",
             "rotation",
             "scaleX",
@@ -4543,6 +4567,7 @@
       "publicEntries": [
         ".",
         "./agent-activity",
+        "./batch-actions",
         "./group-bounds",
         "./spatial",
         "./spatial-assets",

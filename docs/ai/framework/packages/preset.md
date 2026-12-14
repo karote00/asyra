@@ -525,6 +525,21 @@ rejects future work. Invalid retarget/advance preserves the accepted target.
 Follow supplies the current target pose through this same contract. The owner
 has no clock, timer, document reads/writes, history or mesh publication.
 
+## Optional ordered batches
+
+Import `@asyra/preset/batch-actions` directly. This entry has no dependencies
+on the renderer, Core startup or AI. A host can supply a Map or its own
+`get(name)` registry. `batchActions` requires a nonempty list, unique nonblank
+IDs and nonblank registered names. It binds handlers and captures argument
+references once per item before any handler runs. A later call observes a
+changed registry. Argument validation and authorization belong to the host.
+
+`executeBatchActions` accepts already bound steps. Both paths await one step
+at a time, check cancellation before each dispatch and propagate the first
+failure. The returned list is frozen. Named results also have frozen wrappers,
+with payloads owned by the caller. No retry, rollback or Undo unit is implicit.
+Use host transactions for writes and omit the helper to supply another policy.
+
 ## Shared agent activity contract
 
 `@asyra/preset/agent-activity` exposes version-1 semantic activity admission and

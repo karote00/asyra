@@ -264,6 +264,30 @@ for (const specifier of [
   })
 }
 
+test('the public batch runner loads without Core, rendering or AI Runtime', async () => {
+  const entry = fileURLToPath(
+    import.meta.resolve('@asyra/preset/batch-actions')
+  )
+  const result = await build({
+    configFile: false,
+    logLevel: 'silent',
+    ssr: { noExternal: true },
+    build: { ssr: entry, write: false, minify: false }
+  })
+  const chunks = (Array.isArray(result) ? result : [result])
+    .flatMap((item) => item.output)
+    .filter((item) => item.type === 'chunk')
+
+  assert.deepEqual(
+    chunks.flatMap((chunk) => Object.keys(chunk.modules)),
+    [entry]
+  )
+  assert.deepEqual(
+    chunks.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]),
+    []
+  )
+})
+
 test('the public Group bounds entrypoint loads only its canonical pure geometry dependency', async () => {
   const entry = fileURLToPath(import.meta.resolve('@asyra/preset/group-bounds'))
   const result = await build({

@@ -37,6 +37,11 @@ branch as a public server/headless lifecycle.
 Current visual startup requires the browser/Core host contract and a provider
 for visual output. Registration occurs before the first `core.start(...)`.
 
+For local data that must follow one live element instance, use
+`core.getElementLifetimeToken(id)` as a WeakMap key. It returns `undefined`
+for a missing element. A replacement gets a fresh key even if its ID matches.
+Use document IDs for storage and transport.
+
 ## Lifecycle, inputs, outputs, and failure
 
 Startup closes/validates composition, prepares optional Collaboration,

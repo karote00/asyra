@@ -67,6 +67,16 @@ synchronously after successful canonical publication and before yielding. Keep
 capture failure separate from the completed mutation; never replay a write to
 recover its receipt.
 
+### Choose a batch runner
+
+The runtime executes approved actions in order on its own. To share the Preset
+runner with other App commands, pass `batchRunner: executeBatchActions` to
+`createAiAgentRuntime` and import the function from `@asyra/preset/batch-actions`.
+A custom `AiActionBatchRunner` receives bound steps and an abort signal. Await
+each step once in order, stop on failure and return the original receipts.
+Permission, confirmation and redaction remain in Runtime. The App transaction
+runner still decides which writes share an Undo entry.
+
 ### Diagnostic storage and retry ownership
 
 Diagnostic outbox adapters implement atomic `append(records)` for an ordered, single-request batch partitioned at `recordStorageBatchBytes` (256 KiB), with an individual record still subject to capture and transport bounds. The delivery sink keeps its existing pending-byte bound and streams durable prefixes independently from later storage work. A failed atomic append records the entire enclosing lost range; it never synthesizes completion or replays product operations.

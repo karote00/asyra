@@ -15,8 +15,8 @@
         "./schema"
       ],
       "sourceDigests": {
-        "contract": "6725cbc186717d54b6348529e0a7ac20c41f4215a772742a477412944feea2a3",
-        "guide": "d3055c70289126e85af568ed4ed8e21d895f5a6d95c6b0e6ca986948554dc995",
+        "contract": "fc4a6874fd3031ee02dc7feeae98b9660e34d88542e9f9bbbd8771efa803e182",
+        "guide": "1dc29f985e0a142220ef021964f57393a1678d8db0f9eb8d1505ccf37aa34170",
         "manifest": "74456f7c48563d2a7f3e7de184e3df9e72eeefb90d0afe1e295d738eb2be48c0"
       },
       "version": "0.6.1"
@@ -72,8 +72,8 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe",
-        "guide": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
+        "contract": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57",
+        "guide": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
         "manifest": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
       },
       "version": "0.6.1"
@@ -207,6 +207,7 @@
       "publicEntries": [
         ".",
         "./agent-activity",
+        "./batch-actions",
         "./group-bounds",
         "./spatial",
         "./spatial-assets",
@@ -214,9 +215,9 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "f49d5cb6a3040adbdeb03450eb8c9bc417729aea3a59e318fbb9fba7f7c72f69",
-        "guide": "d0e28b6a0cdbaf3f228822415f6426b3ebe008cb754bd96cb9b264a4884e8aa8",
-        "manifest": "02d02690089f2b5676c21563fb8ed4151a5c424d7e8268b46ccc37f50abe1751"
+        "contract": "93c6327df5c2a3a4e26967ba4bfe9813cc6fa0728ce09f47c38b450b8b9809e1",
+        "guide": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
+        "manifest": "93387d03eefb212b7e29b3c11ee23ad518efb5be49928794b6f68b286fd80320"
       },
       "version": "0.6.1"
     },

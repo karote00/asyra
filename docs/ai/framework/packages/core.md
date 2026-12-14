@@ -471,6 +471,11 @@ hierarchy remains unavailable. This does not add arbitrary container transforms.
 
 ## Bounded document observations
 
+- `getElementLifetimeToken(id)` returns an opaque, frozen weak key scoped to
+  this Core and the current scene instance. A missing element returns
+  `undefined`. A replacement with the same ID receives a different key.
+  The key contains no element data. Keep it local and read it again when
+  resolving a later operation. It never enters history or storage.
 - `getElementMetadata(id)` returns detached scalar identity/type/name/parent,
   visibility/lock and `childCount`; it does not serialize properties or children.
   Count reads consume current canonical container membership without materializing

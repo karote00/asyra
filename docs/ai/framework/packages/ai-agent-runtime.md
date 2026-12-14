@@ -24,6 +24,18 @@ Injected providers and app adapters are borrowed by default. `dispose()` aborts
 and awaits active invocations, disposes the instance-local registry, and
 disposes only resources listed in `ownedResources`.
 
+### Host-selected batch dispatch
+
+`CreateAiAgentRuntimeInput.batchRunner` optionally accepts an `AiActionBatchRunner`.
+After resolution, permission and confirmation, Runtime passes a frozen list of
+single-use steps and the invocation signal. The runner awaits each step in order
+and returns its original receipt. Runtime rejects skipped, overlapping, repeated
+or expired calls and substituted receipts. It waits for admitted work before
+leaving the execution scope. Each step retains progress, redaction, failure
+evidence and the host mutation executor. Direct sequential dispatch remains
+available without installing Preset. Design injects `executeBatchActions` from
+`@asyra/preset/batch-actions`, avoiding a second registry lookup.
+
 ### Synchronous mutation settlement observation
 
 `runAiMutation(context, mutate, settled?)` delegates to the existing
