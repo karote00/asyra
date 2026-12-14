@@ -73,12 +73,12 @@
     "tsconfig.json"
   ],
   "browserCadence": {
+    "testDataRoots": ["apps/asyra-design/test-data/"],
     "runnerInputs": [
       "scripts/local-validation.mjs",
       "scripts/local-validation-inputs.mjs",
       "scripts/local-validation-runner.mjs",
       "scripts/run-workspace-checks.mjs",
-      "scripts/run-repository-tests.mjs",
       "scripts/validation-checks.mjs",
       "scripts/ci-cadence.mjs",
       "scripts/ci/browser-evidence.mjs",
@@ -91,12 +91,6 @@
       "scripts/ci/scope-results.cjs",
       "scripts/ci/supervised-policy.cjs",
       "scripts/ci/run-scheduled-browser.mjs"
-    ],
-    "discoveryOwners": [
-      "apps/asyra-framework-site",
-      "apps/starter-app",
-      "apps/asyra-design",
-      "apps/asyra-whiteboard"
     ],
     "spatialConsumers": {
       "apps/asyra-sim": [
@@ -439,7 +433,7 @@
       },
       {
         "reason": "ai-drawing-input",
-        "pattern": "apps/asyra-design/(e2e/action-batch-interceptor\\.ts|test-data/ai-drawing/(detailed-tabby\\.ts|stop-recorded-drawing\\.mjs))",
+        "pattern": "apps/asyra-design/(e2e/action-batch-interceptor\\.ts|test-data/ai-drawing/(detailed-tabby\\.ts|stop-recorded-drawing\\.mjs|maximum-tabby-polygon\\.svg))",
         "proofs": {
           "apps/asyra-design": ["e2e/ai-conversation-flow.spec.ts"]
         }
@@ -589,6 +583,33 @@
       "apps/asyra-whiteboard": ["e2e/editor.spec.ts"],
       "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"],
       "apps/starter-app": ["e2e/starter-app.spec.ts"]
+    },
+    "discovery": {
+      "scripts/__tests__/browser-discovery.test.mjs": {
+        "patterns": [
+          "apps/asyra-whiteboard/playwright.config.ts",
+          "apps/asyra-whiteboard/e2e/performance.spec.ts",
+          "apps/asyra-design/playwright.collaboration.config.ts",
+          "apps/starter-app/playwright.config.ts",
+          "apps/starter-app/e2e/starter-app.spec.ts",
+          "apps/asyra-framework-site/playwright.config.ts",
+          "apps/asyra-framework-site/__tests__/e2e/site-interaction-analytics.spec.ts"
+        ],
+        "owners": [
+          "apps/asyra-framework-site",
+          "apps/starter-app",
+          "apps/asyra-design",
+          "apps/asyra-whiteboard"
+        ]
+      },
+      "apps/asyra-design/__tests__/playwright-config.test.mjs": {
+        "patterns": [
+          "apps/asyra-design/__tests__/playwright-*.mjs",
+          "apps/asyra-design/playwright*.ts",
+          "apps/asyra-design/e2e/**"
+        ],
+        "owners": ["apps/asyra-design"]
+      }
     }
   },
   "e2eSuites": [
@@ -1254,19 +1275,6 @@
       "tests": ["scripts/__tests__/hosting-retirement.test.mjs"],
       "requiresFrameworkDeclarations": false
     },
-    "browserDiscovery": {
-      "patterns": [
-        "apps/asyra-whiteboard/playwright.config.ts",
-        "apps/asyra-whiteboard/e2e/performance.spec.ts",
-        "apps/asyra-design/playwright.collaboration.config.ts",
-        "apps/starter-app/playwright.config.ts",
-        "apps/starter-app/e2e/starter-app.spec.ts",
-        "apps/asyra-framework-site/playwright.config.ts",
-        "apps/asyra-framework-site/__tests__/e2e/site-interaction-analytics.spec.ts"
-      ],
-      "tests": ["scripts/__tests__/browser-discovery.test.mjs"],
-      "requiresFrameworkDeclarations": false
-    },
     "validationInventory": {
       "patterns": [
         "scripts/ci/validation-inventory.mjs",
@@ -1370,6 +1378,7 @@
       "contractOnly": true,
       "patterns": [
         "apps/asyra-bim/playwright-display.ts",
+        "apps/asyra-bim/scripts/playwright-display.ts",
         "apps/asyra-bim/scripts/run-e2e-ci.mjs",
         "apps/asyra-bim/scripts/modeling-cases.mjs",
         "apps/asyra-bim/scripts/browser-shards.mjs",
@@ -1449,20 +1458,10 @@
         "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs"
       ],
       "requiresFrameworkDeclarations": false
-    },
-    "designDiscovery": {
-      "patterns": [
-        "apps/asyra-design/__tests__/playwright-*.mjs",
-        "apps/asyra-design/playwright*.ts",
-        "apps/asyra-design/e2e/**"
-      ],
-      "tests": ["apps/asyra-design/__tests__/playwright-config.test.mjs"],
-      "requiresFrameworkDeclarations": false
     }
   },
   "registeredScriptTests": [
     "scripts/__tests__/pull-request-browser.test.mjs",
-    "scripts/__tests__/browser-discovery.test.mjs",
     "scripts/__tests__/validation-inventory.test.mjs",
     "scripts/__tests__/bim-display.test.mjs",
     "scripts/__tests__/vitest-config.test.mjs",
@@ -1541,7 +1540,6 @@
     "apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs",
     "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs",
     "apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs",
-    "apps/asyra-design/__tests__/playwright-config.test.mjs",
     "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs",
     "scripts/__tests__/eslint-template-boundary.test.mjs",
     "scripts/__tests__/node-runtime-contract.test.mjs",

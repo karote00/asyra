@@ -130,7 +130,8 @@ not immediate JavaScript heap, RSS or GPU-memory reductions.
   updates, resource translation, application-ticker isolation, explicit
   single-flush rendering, and deterministic cleanup.
 
-Enable native browser proofs with `HIERARCHY_PROBE_BROWSER=1`. Supply
+Ordinary Vitest commands exclude the browser probes. Start those proofs explicitly
+with `HIERARCHY_PROBE_BROWSER=1 yarn workspace @asyra/render-engine-pixi vitest run --config vitest.browser.config.ts`. Supply
 `HIERARCHY_HANDOFF_EVIDENCE_ROOT` as the absolute output directory from the
 verified App hierarchy handoff tests. The retained-hierarchy proof validates
 the recorded production source hashes before consuming those artifacts; it

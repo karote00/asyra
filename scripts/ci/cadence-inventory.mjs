@@ -88,10 +88,11 @@ export function validateSchedule(
       .filter((w) => w.group === 'sdk')
       .map((w) => w.directory)
   )
-  partition('browser discovery', repositoryTests, [
-    ...policy.repositoryScriptGroups.browserDiscovery.tests,
-    ...policy.repositoryScriptGroups.designDiscovery.tests
-  ])
+  partition(
+    'browser discovery',
+    repositoryTests,
+    Object.keys(policy.browserCadence.discovery)
+  )
   partition(
     'production',
     [...production.daily, ...production.weekly],
@@ -105,6 +106,7 @@ export function validateSchedule(
   requireAssignment('profile change policy', profiles.change === 'edited')
   const registered = [
     ...policy.registeredScriptTests,
+    ...repositoryTests,
     ...repository.ownerOnly,
     ...repository.release
   ]
@@ -435,6 +437,10 @@ export function testInventory(paths) {
 
     if (selection.workspaceTests.has(file)) {
       return row('daily', 'Workspace supervisor')
+    }
+
+    if (testCadence.browserChecks.repositoryTests.includes(file)) {
+      return row('daily', 'Browser discovery')
     }
 
     if (scripts.has(file)) {

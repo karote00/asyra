@@ -148,7 +148,7 @@ export function commandInventory(packages) {
 // checked even when a caller uses a workspace-relative path.
 function forbiddenExecution(directory, command, seen = new Set()) {
   if (
-    /\b(?:playwright\s+test|test:e2e\b|test:workspaces:|turbo\s+run\s+test\b)|(?:run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|run-scheduled-browser\.mjs|production-artifact-verification\.mjs|production-artifacts\.browser\.test\.mjs|fixtures\/[^/]+\/__tests__\/consumer\.test\.mjs)|(?:local-validation\.mjs|validate:local)\b[^;&|]*--run/.test(
+    /\b(?:playwright\s+test|test:e2e\b|test:workspaces:|turbo\s+run\s+test\b)|(?:run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|run-(?:scheduled-browser|browser-workspace|browser-discovery)\.mjs|production-artifact-verification\.mjs|production-artifacts\.browser\.test\.mjs|fixtures\/[^/]+\/__tests__\/consumer\.test\.mjs)|(?:local-validation\.mjs|validate:local)\b[^;&|]*--run/.test(
       command
     )
   ) {
@@ -256,7 +256,8 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     visited.add(id)
     if (
       browserCommand(row) ||
-      (browserConsumers.has(row.directory) && id.endsWith('#test:ci')) ||
+      (browserConsumers.has(row.directory) &&
+        id.endsWith('#test:e2e:consumer')) ||
       row.risks.length ||
       forbiddenExecution(row.directory, row.command)
     ) {

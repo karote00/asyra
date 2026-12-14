@@ -327,12 +327,12 @@ test('standard manifest E2E owners use the runner Chrome in CI and locally', () 
   const workflow = readText('.github/workflows/main.yml')
 
   assert.doesNotMatch(workflow, /playwright install --with-deps chromium/)
-  const workspaceRunner = readText('scripts/run-workspace-checks.mjs')
+  const workspaceRunner = readText('scripts/ci/run-browser-workspace.mjs')
 
   assert.match(workspaceRunner, /PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath/)
   assert.match(workspaceRunner, /reportReadSuccessfully = false/)
   const source = ts.createSourceFile(
-    'run-workspace-checks.mjs',
+    'run-browser-workspace.mjs',
     workspaceRunner,
     ts.ScriptTarget.Latest,
     true

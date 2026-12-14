@@ -1,3 +1,4 @@
+import { sourceChecksOnly } from './ci/pull-request-policy.cjs'
 import {
   localBrowserCommands,
   verifyLocalBrowserResult
@@ -63,6 +64,10 @@ export function localCheckCommands(
   outputDirectory,
   repositoryRoot = process.cwd()
 ) {
+  if (!plan.e2eOnly && !sourceChecksOnly(plan.executionPlan)) {
+    throw new Error('Browser work requires explicit local E2E selection')
+  }
+
   const commands = validationCheckCommands(
     plan,
     outputDirectory,

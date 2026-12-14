@@ -286,7 +286,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
             Array.isArray(workspace.dependencies) &&
             workspace.dependencies.length === 0
           : typeof workspace.buildTask === 'string' &&
-            workspace.testTask === 'test:ci') &&
+            workspace.testTask ===
+              (workspace.group === 'sdk' ? 'test:e2e:consumer' : 'test:ci')) &&
         ['lint', 'eslint'].includes(workspace.lintTask) &&
         (workspace.e2eTask === null || workspace.e2eTask === 'test:e2e:ci') &&
         Array.isArray(workspace.dependencies)

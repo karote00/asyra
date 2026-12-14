@@ -166,3 +166,35 @@ test('a focused tool install includes the workspace that supplies Pixi evidence'
   assert.ok(manifest.dependencies['pixi.js'])
   assert.ok(owners.includes(manifest.name))
 })
+
+test('ordinary consultation and display tests have no import path to a browser driver', async () => {
+  const { preProcessFile } = await import('typescript')
+  const queue = new Set([
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs',
+    'scripts/__tests__/bim-display.test.mjs'
+  ])
+  const drivers = []
+
+  for (const file of queue) {
+    const source = fs.readFileSync(file, 'utf8')
+    const { importedFiles } = preProcessFile(source, true, true)
+
+    for (const { fileName } of importedFiles) {
+      if (
+        /^(?:@playwright\/test|playwright(?:-core)?|puppeteer)(?:\/|$)/.test(
+          fileName
+        )
+      ) {
+        drivers.push(file)
+      } else if (fileName.startsWith('.')) {
+        const target = path.join(path.dirname(file), fileName)
+
+        if (!target.endsWith('.json')) {
+          queue.add(target)
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(drivers, [])
+})

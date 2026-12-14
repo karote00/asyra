@@ -1,10 +1,12 @@
 import fs from 'node:fs'
+import { isTestData, testDataProofs } from './browser-routing.mjs'
 import { relativeImports } from '../test-impact.mjs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   matchesPattern,
+  isWorkspaceLocalInput,
   projectInput,
   relationshipPolicy
 } from '../ci-scope.mjs'
@@ -84,15 +86,13 @@ export function browserRoots(command, graph) {
       (app) => ARTIFACT_APPS.find((a) => a.id === app)?.root
     )
   } else if (id === 'e2e-discovery') {
-    const owners = relationshipPolicy.browserCadence.discoveryOwners
-
-    roots = command.args.some(
-      (file) => file.startsWith('scripts/') && file.endsWith('.test.mjs')
-    )
-      ? owners
-      : owners.filter((dir) =>
-          command.args.some((file) => file.startsWith(dir + '/'))
-        )
+    roots = [
+      ...new Set(
+        Object.entries(relationshipPolicy.browserCadence.discovery)
+          .filter(([file]) => command.args.includes(file))
+          .flatMap(([, contract]) => contract.owners)
+      )
+    ]
     if (!roots.length) {
       throw new Error('Unresolved discovery inputs')
     }
@@ -296,6 +296,20 @@ export function browserKeys(plan, commands, root, env = process.env) {
           continue
         }
 
+        if (isWorkspaceLocalInput(file)) {
+          continue
+        }
+
+        if (
+          isTestData(file) &&
+          !testDataProofs(file, dir).some(
+            (proof) =>
+              selected.includes(proof) || selected.includes(dir + '/' + proof)
+          )
+        ) {
+          continue
+        }
+
         const browserInput =
           file.includes('/e2e/') || /\/playwright[.-]/.test(file)
 
@@ -403,7 +417,38 @@ export function browserKeys(plan, commands, root, env = process.env) {
         }
 
         if (!included.has(dependency)) {
-          sources.push([dependency, tracked.get(dependency)])
+          // A workspace runner imports the shared cadence table for admission.
+          // A repository tooling install cannot affect a browser producer.
+          let input = tracked.get(dependency)
+
+          if (dependency === 'scripts/ci-relationships.json') {
+            // The browser validator reads isolated proof groups. The effective
+            // selection is already in the command. Source-only test groups
+            // and unrelated owners do not change browser execution.
+            const policy = once('relationships', () =>
+              JSON.parse(read(dependency))
+            )
+
+            input = digest(
+              [...owners.keys()]
+                .sort()
+                .map((dir) => [dir, policy.isolatedBrowserProofs?.[dir]])
+            )
+          } else if (dependency === 'scripts/ci/test-cadence.json') {
+            const policy = once('cadence', () => JSON.parse(read(dependency)))
+
+            input = digest(
+              [...owners.keys()]
+                .sort()
+                .map((dir) => [
+                  dir,
+                  policy.browser?.[dir],
+                  policy.browserChecks?.consumerWorkspaces?.includes(dir)
+                ])
+            )
+          }
+
+          sources.push([dependency, input])
           included.add(dependency)
         }
 

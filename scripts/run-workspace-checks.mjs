@@ -13,11 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import {
-  discoverBrowserCases,
-  verifyBrowserCases,
-  validateFiles
-} from './ci/browser-evidence.mjs'
+import { validateFiles } from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
@@ -40,7 +36,10 @@ function validateWorkspaceEntry(workspace) {
   const hasInvalidTestSelection =
     !hasInvalidIdentity &&
     !hasInvalidLintSelection &&
-    (workspace.testTask !== 'test:ci' ||
+    (workspace.testTask !==
+      (workspace.directory.startsWith('sdk/')
+        ? 'test:e2e:consumer'
+        : 'test:ci') ||
       !['full', 'related', 'files', 'not-selected'].includes(
         workspace.testSelection?.mode
       ) ||
@@ -342,7 +341,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
   return entry
 }
 
-async function main() {
+export async function runWorkspace(browserRunner) {
   const relationshipMapDigest = process.env.CI_RELATIONSHIP_MAP_DIGEST ?? ''
 
   if (!/^[a-f0-9]{64}$/.test(relationshipMapDigest)) {
@@ -385,6 +384,15 @@ async function main() {
     identity,
     relationshipMapDigest
   )
+  const expectsBrowser =
+    workspace.e2eSelection.mode !== 'not-selected' ||
+    (workspace.testTask === 'test:e2e:consumer' &&
+      workspace.testSelection.mode !== 'not-selected')
+
+  if (Boolean(browserRunner) !== expectsBrowser) {
+    throw new Error('Incorrect workspace command for the admitted selection')
+  }
+
   const record = await executeWorkspaceChecks(workspace, {
     identity,
     relationshipMapDigest,
@@ -478,65 +486,12 @@ async function main() {
         return receipt()
       }
 
-      if (task === 'test:e2e:ci') {
-        const resultDirectory = resolveWorkspaceResultDirectory(
-          repositoryRoot,
-          process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
-        )
-
-        fs.mkdirSync(resultDirectory, { recursive: true })
-        const reportPath = path.join(
-          resultDirectory,
-          `${e2eContext.artifactId}.playwright.json`
-        )
-        const expected = discoverBrowserCases(
-          workspace.directory,
-          selection.inputs
-        )
-        let reportReadSuccessfully = false
-
-        try {
-          execFileSync('yarn', ['workspace', name, task, ...selection.inputs], {
-            cwd: repositoryRoot,
-            stdio: 'inherit',
-            env: {
-              ...process.env,
-              PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
-            }
-          })
-          const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
-
-          const observations = playwrightObservations(report)
-
-          const evidence = verifyBrowserCases(
-            workspace.directory,
-            selection.inputs,
-            expected,
-            report
-          )
-
-          reportReadSuccessfully = true
-          const digest = crypto
-            .createHash('sha256')
-            .update(JSON.stringify(report))
-            .digest('hex')
-
-          return {
-            mode: selection.mode,
-            inputs: selection.inputs,
-            ...evidence,
-            reportDigest: digest,
-            testCount: observations.testCount,
-            passedCount: observations.passedCount,
-            failedCount: observations.failedCount
-          }
-        } finally {
-          if (reportReadSuccessfully) {
-            fs.rmSync(reportPath, { force: true })
-          } else {
-            console.error(`Preserving failed Playwright report: ${reportPath}`)
-          }
+      if (task === workspace.e2eTask || task === 'test:e2e:consumer') {
+        if (!browserRunner) {
+          throw new Error('Explicit browser entry required')
         }
+
+        return browserRunner(workspace, task, selection, e2eContext)
       }
 
       execFileSync(
@@ -556,39 +511,6 @@ async function main() {
   }
 }
 
-function playwrightObservations(report) {
-  let testCount = 0
-  let passedCount = 0
-  let failedCount = 0
-
-  const visit = (suites) => {
-    for (const suite of suites ?? []) {
-      for (const spec of suite.specs ?? []) {
-        for (const test of spec.tests ?? []) {
-          for (const result of test.results ?? []) {
-            if (result.status === 'passed') {
-              testCount++
-              passedCount++
-            } else if (['failed', 'timedOut'].includes(result.status)) {
-              testCount++
-              failedCount++
-            }
-          }
-        }
-      }
-
-      visit(suite.suites)
-    }
-  }
-
-  visit(report?.suites)
-  if (report?.errors?.length) {
-    failedCount += report.errors.length
-  }
-
-  return { testCount, passedCount, failedCount }
-}
-
 export {
   resolveWorkspaceEvidence,
   executeWorkspaceChecks,
@@ -600,7 +522,7 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  main().catch((error) => {
+  runWorkspace().catch((error) => {
     console.error(error.message)
     process.exitCode = 1
   })

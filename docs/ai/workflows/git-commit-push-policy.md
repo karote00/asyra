@@ -70,8 +70,11 @@ Before every commit:
 
 ## Local E2E gate
 
-The task owner must complete affected E2E locally before opening a PR,
-including a draft, pushing a new revision to an open PR or marking it ready.
+The task owner must complete affected E2E locally before every branch push,
+including the first push without a PR, before opening a PR (including a
+draft) and before marking it ready. Test during implementation. PR checks,
+ordinary source tests and their child processes must never launch E2E or
+browser discovery. Explicit E2E commands own that work.
 Fetch the intended target and verify coverage on the clean candidate with
 `yarn validate:local --verify-e2e <run-id>` immediately before the operation.
 For the first run use `yarn validate:local --e2e --run`. After a rebase or edit,

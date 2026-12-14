@@ -35,6 +35,22 @@ These rules apply to every task without requiring additional document reads:
   validated step/stage boundaries. Never push unless the user explicitly
   requests the remote operation. Follow
   `docs/ai/workflows/git-commit-push-policy.md`.
+- **Local E2E before every branch push** applies to the entire repository.
+  The task owner must run and pass affected E2E locally during the task,
+  before the first push, each subsequent push, opening any PR (including a
+  draft), or marking it ready. Use `yarn validate:local --e2e --run` and
+  verify the clean candidate with `yarn validate:local --verify-e2e <run-id>`.
+  Verify additional affected manual or hardware scenarios in their required
+  environment. Missing, failed, skipped, stale or incomplete required evidence
+  blocks handoff. Explain a genuine `not-required` result. Record the commit,
+  run ID, scenarios and results. Follow the local E2E gate in
+  `docs/ai/workflows/git-commit-push-policy.md`.
+- Only explicit E2E commands and dedicated scheduled browser jobs may start
+  browser checks or discovery. PR commands and ordinary checks must remain
+  source-only in every environment, including their aliases, helpers and
+  child processes. Changed files, settings, hooks and environment variables
+  must never promote a source check to E2E. Use affected paths only to select
+  cases within an explicitly requested E2E run.
 - Dependency security audits retain indirect-only advisories without blocking
   delivery. Direct-dependency findings and scanner failures remain blocking.
   Use the shared policy and command in `docs/ai/framework/SECURITY.md`; do not

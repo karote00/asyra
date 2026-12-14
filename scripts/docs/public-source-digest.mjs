@@ -8,7 +8,7 @@ export function publicSourceDigest(file, bytes) {
     const scripts = manifest.scripts
 
     if (scripts && typeof scripts === 'object' && !Array.isArray(scripts)) {
-      for (const name of ['test:ci', 'test:e2e:ci']) {
+      for (const name of ['test:ci', 'test:e2e:ci', 'test:e2e:consumer']) {
         if (
           !Object.entries(scripts).some(
             ([key, command]) => key !== name && String(command).includes(name)

@@ -789,7 +789,7 @@ test('BIM parallel browser workers verify presentation before running any select
 
   assert.match(
     command,
-    /xvfb-run[\s\S]*playwright-display\.ts[\s\S]*browser-shards\.mjs run/
+    /xvfb-run[\s\S]*scripts\/playwright-display\.ts[\s\S]*browser-shards\.mjs run/
   )
   assert.equal(jobs['bim-browser']['timeout-minutes'], 30)
 })

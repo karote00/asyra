@@ -19,3 +19,28 @@ for (const configPath of [
     assert.equal(config.test.hookTimeout, 0)
   })
 }
+
+test('Pixi source discovery excludes browser probes even when a shell enables them', async () => {
+  const { default: source } =
+    await import('../../packages/render-engine-pixi/vitest.config.ts')
+  const { manualWorkspaceTests } = await import('../ci-cadence.mjs')
+  const files = [...manualWorkspaceTests]
+    .filter(([, gate]) => gate === 'HIERARCHY_PROBE_BROWSER')
+    .map(([file]) => file.slice('packages/render-engine-pixi/'.length))
+
+  assert.ok(files.length)
+  for (const file of files) {
+    assert.ok(source.test.exclude?.includes(file), file)
+  }
+
+  const { readFileSync } = await import('node:fs')
+  const browser = readFileSync(
+    new URL(
+      '../../packages/render-engine-pixi/vitest.browser.config.ts',
+      import.meta.url
+    ),
+    'utf8'
+  )
+
+  assert.match(browser, /include:\s*browserFiles/)
+})

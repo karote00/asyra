@@ -22,7 +22,7 @@ const repositoryRoot = path.resolve(
   '../..'
 )
 
-test('full local and CI execution share the complete command inventory and artifact transport', (t) => {
+test('full local source validation shares CI transport without authorizing browser work', (t) => {
   const { root, base } = fixture(t)
   const inputs = { changedPaths: [], baseRevision: null, headRevision: base }
   const plan = selectLocalValidation({ repositoryRoot, inputs, full: true })
@@ -46,7 +46,11 @@ test('full local and CI execution share the complete command inventory and artif
     commands.some(({ id }) => id === 'control-plane-tests'),
     false
   )
-  assert.equal(plan.e2eSuites.length, 3)
+  assert.deepEqual(plan.e2eSuites, [])
+  assert.deepEqual(plan.executionPlan.checks.productionArtifacts.apps, [])
+  assert.ok(
+    plan.workspaceMatrix.every((w) => w.e2eSelection.mode === 'not-selected')
+  )
   assert.ok(plan.workspaceMatrix.length > 20)
   for (const workspace of plan.workspaceMatrix) {
     if (workspace.directory === 'apps/asyra-sim') {
@@ -61,6 +65,8 @@ test('full local and CI execution share the complete command inventory and artif
           f.endsWith('/component-prior-gates.test.ts')
         )
       )
+    } else if (workspace.directory.startsWith('sdk/')) {
+      assert.equal(workspace.testSelection.mode, 'not-selected')
     } else {
       assert.equal(workspace.testSelection.mode, 'full')
     }
@@ -429,7 +435,7 @@ test('local selection reuses CI owner closure for packages, downstream packages,
     new Map(),
     [],
     [],
-    { repositoryRoot: root, baseRevision: base, local: true }
+    { repositoryRoot: root, baseRevision: base, local: true, sourceOnly: true }
   )
 
   assert.deepEqual(plan.executionPlan, expected.relationshipMap.executionPlan)
@@ -943,6 +949,45 @@ test('browser inputs follow command, source closure and execution environment ac
   update('shared/setup.mjs', 'export const value = 3')
   assert.notEqual(keys()[0], nested[0])
   assert.equal(keys()[1], nested[1])
+  fs.mkdirSync(path.join(root, 'scripts/ci'), { recursive: true })
+  update('scripts/outer.mjs', "import './ci/test-cadence.json'")
+
+  const policy = (tool, proof) =>
+    JSON.stringify({
+      repository: { toolWorkspaces: { test: tool } },
+      browser: { 'apps/client': { daily: [proof] } }
+    })
+
+  update('scripts/ci/test-cadence.json', policy('one', 'first.spec.ts'))
+  const beforeTools = keys()
+
+  update('scripts/ci/test-cadence.json', policy('two', 'first.spec.ts'))
+  assert.deepEqual(keys(), beforeTools)
+  update('scripts/ci/test-cadence.json', policy('two', 'second.spec.ts'))
+  assert.notEqual(keys()[0], beforeTools[0])
+  update('scripts/outer.mjs', "import './ci-relationships.json'")
+
+  const relations = (label, proof) =>
+    JSON.stringify({
+      repositoryScriptGroups: { other: { tests: [label] } },
+      isolatedBrowserProofs: {
+        'apps/client': { groups: [{ proofPatterns: [proof] }] }
+      }
+    })
+
+  update('scripts/ci-relationships.json', relations('one', 'first.spec.ts'))
+  const beforeContract = keys()
+
+  update('scripts/ci-relationships.json', relations('two', 'first.spec.ts'))
+  assert.deepEqual(keys(), beforeContract)
+  update('scripts/ci-relationships.json', relations('two', 'second.spec.ts'))
+  assert.notEqual(keys()[0], beforeContract[0])
+  update('apps/client/LICENSE', 'new license')
+  const beforeMetadata = keys()
+
+  update('apps/client/LICENSE', 'updated license')
+  update('apps/client/vitest.config.ts', 'export default {}')
+  assert.deepEqual(keys(), beforeMetadata)
   commands[0].args.push('--different')
   assert.notEqual(keys()[0], current[0])
 })

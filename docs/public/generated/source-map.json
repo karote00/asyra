@@ -826,7 +826,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine-pixi.md",
-          "sha256": "7529263af219e015df33b0a43f010a2e79c5a55e9926f1782c4a748b1758fb7e"
+          "sha256": "c36a066cdb43a5d1ebe58f09f75b133b3a9a704ae40a1f129333c09c54ce454d"
         },
         {
           "path": "packages/render-engine-pixi/package.json",

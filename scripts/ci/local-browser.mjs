@@ -1,12 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
-import { nodeTestArgs } from '../run-repository-tests.mjs'
-import { browserConsumers, browserTests } from './pull-request-policy.cjs'
+import { reporterOptions } from './node-test-reporter.mjs'
+import { browserConsumers } from './pull-request-policy.cjs'
 
 // Reuse the supervised workspace adapter for its build, selection and receipts.
 export function localBrowserCommands(plan, all) {
-  const { e2e, repositoryScripts, productionArtifacts } =
-    plan.executionPlan.checks
+  const { e2e, productionArtifacts } = plan.executionPlan.checks
   const required = new Set()
   const producers = new Map()
 
@@ -55,14 +54,13 @@ export function localBrowserCommands(plan, all) {
   const commands = all.filter((c) =>
     c.evidence.type === 'workspace' ? builds.has(c.id) : c.id.startsWith('e2e-')
   )
-  const tests =
-    repositoryScripts.tests?.filter((file) => browserTests.has(file)) ?? []
+  const tests = e2e.discovery
 
   if (tests.length) {
     commands.push({
       id: 'e2e-discovery',
       executable: process.execPath,
-      args: [...nodeTestArgs, ...tests],
+      args: ['--test', ...reporterOptions('.'), ...tests],
       env: {},
       evidence: { type: 'exit' }
     })

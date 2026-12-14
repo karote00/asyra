@@ -276,7 +276,7 @@ test('local impact - test harness edits avoid product propagation without hiding
   }
 
   const noReporter = (scripts) => {
-    scripts['test:ci'] = scripts['test:ci'].replace(
+    scripts['test:e2e:consumer'] = scripts['test:e2e:consumer'].replace(
       / --test-reporter(?:-destination)?=\S+/g,
       ''
     )
@@ -306,7 +306,7 @@ test('local impact - test harness edits avoid product propagation without hiding
 
   const changedFilter = check('@asyra/design', (s) => {
     noReporter(s)
-    s['test:ci'] = s['test:ci'].replace(
+    s['test:e2e:consumer'] = s['test:e2e:consumer'].replace(
       'packed Design',
       'packed initial selection'
     )
@@ -349,7 +349,7 @@ test('local impact - test harness edits avoid product propagation without hiding
     }),
     check('@asyra/design', (s) => {
       noReporter(s)
-      s['test:ci'] += ' other.test.mjs'
+      s['test:e2e:consumer'] += ' other.test.mjs'
     })
   ]) {
     assert.ok(result.workspaceMatrix.length)

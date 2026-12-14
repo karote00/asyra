@@ -12,16 +12,19 @@ const absent = (selection) =>
   selection?.mode === 'not-selected' && empty(selection.inputs)
 
 function validPullRequestPlan(plan) {
+  return plan?.cadence === 'change' && !plan.localOnly && sourceChecksOnly(plan)
+}
+
+function sourceChecksOnly(plan) {
   const checks = plan?.checks
   const e2e = checks?.e2e
   const scripts = checks?.repositoryScripts
 
   return (
-    plan?.cadence === 'change' &&
-    !plan.localOnly &&
     empty(checks?.productionArtifacts?.apps) &&
     checks.productionArtifacts.bim === 'not-selected' &&
     empty(e2e?.selected) &&
+    (e2e.discovery === undefined || empty(e2e.discovery)) &&
     empty(e2e.workspaces) &&
     e2e.functionalMode === 'not-selected' &&
     empty(e2e.functionalFiles) &&
@@ -30,7 +33,10 @@ function validPullRequestPlan(plan) {
     empty(e2e.bimBrowser.shards) &&
     empty(e2e.bimLandmarks) &&
     empty(e2e.bimHardware) &&
-    ((scripts?.mode === 'not-selected' && scripts.tests === undefined) ||
+    ((plan.cadence === 'full' &&
+      scripts?.mode === 'full' &&
+      scripts.tests === undefined) ||
+      (scripts?.mode === 'not-selected' && scripts.tests === undefined) ||
       (scripts?.mode === 'files' &&
         Array.isArray(scripts.tests) &&
         scripts.tests.every((file) => !browserTests.has(file)))) &&
@@ -58,5 +64,6 @@ module.exports = {
   browserConsumers,
   browserTests,
   validPullRequestPlan,
+  sourceChecksOnly,
   requireHostedPlan
 }

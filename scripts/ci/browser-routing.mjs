@@ -17,6 +17,19 @@ const routes = cadencePolicy.routes.map(({ pattern, ...contract }) => ({
   matches: new RegExp('^(?:' + pattern + ')$')
 }))
 
+export function isTestData(file) {
+  return cadencePolicy.testDataRoots.some((root) => file.startsWith(root))
+}
+
+// Files read by path (including images) have no import edge to their spec.
+export function testDataProofs(file, owner) {
+  return (
+    routes.find((r) => r.matches.test(file) && r.proofs[owner])?.proofs[
+      owner
+    ] ?? []
+  )
+}
+
 // A package entry addition cannot change the meaning of an existing import.
 // Removals and edits to an existing entry still need consumer verification.
 export function packageChange(before, after) {
@@ -318,6 +331,7 @@ export function browserPlanner({
       input.endsWith('.md') ||
       input.endsWith('.mdx') ||
       (!isRuntime(input) &&
+        !isTestData(input) &&
         !input.includes('/e2e/') &&
         !input.includes('/playwright.'))
     ) {

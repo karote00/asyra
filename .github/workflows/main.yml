@@ -454,7 +454,7 @@ jobs:
           APP_URL: http://127.0.0.1:5186
         run: |
           xvfb-run -a -s '-screen 0 1920x1200x24' bash -ec '
-            BIM_DISPLAY=$(node apps/asyra-bim/playwright-display.ts)
+            BIM_DISPLAY=$(node apps/asyra-bim/scripts/playwright-display.ts)
             export BIM_DISPLAY
             echo "Verified BIM WebGPU display - $BIM_DISPLAY"
             exec node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser

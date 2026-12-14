@@ -2,16 +2,16 @@
 
 ## Product contract
 
-`yarn validate:local` previews affected security audit, local lint, tests and E2E. Add `--run`
-to execute the previewed obligations. `--base <ref>` selects an explicit commit;
-otherwise use the merge base of HEAD and origin/main. `--full` selects full
-validation. No fetch, push, remote CI, dependency installation or tool upgrade
-is performed. Existing whole-repository commands remain available.
+Use `yarn validate:local` to preview affected source checks and add `--run` to execute them.
+The default base is the merge base of HEAD and origin/main. Use `--base <ref>`
+for an explicit comparison. Even `--full` covers source checks only.
+Normal commands cannot run E2E or browser discovery through a changed file,
+an alias, an environment variable, a helper or a child process.
 
 ## Local E2E before a PR
 
-The task owner runs affected browser checks locally before opening or updating
-a PR, including a draft. Preview with `yarn validate:local --e2e` and run
+The task owner runs affected browser checks locally before every branch push,
+including the first push, and before opening or updating a PR, including a draft. Preview with `yarn validate:local --e2e` and run
 `yarn validate:local --e2e --run`. Fetch the target and use
 `yarn validate:local --verify-e2e <run-id>` on the clean candidate. This
 recomputes current obligations and also checks the target. Use
@@ -118,6 +118,11 @@ Each command reads its selection from the plan or the same registry.
 | SDK browser consumers and discovery | Local preflight uses `browserChecks`, including Design discovery. PRs keep builds and static contracts. | Daily and weekly cover the consumers and discovery. `browserChecks.localTests` identifies separate manual Chrome tests. |
 | Browser files | PRs run no E2E. Local preflight uses affected routes or the scheduled owner's `localSmoke` and directly edited specs. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
 
+Use `yarn workspace <sdk-name> test:e2e:consumer` for an explicit packed SDK browser
+check after its build. For Design recording or capture work, run `node --test <file>`
+for the affected paths in `browserChecks.localTests`. The knowledge source command
+excludes those files. Scheduled discovery uses `node scripts/ci/run-browser-discovery.mjs`.
+
 For example, move one Office spec from `weekly` to `daily` in its App entry.
 Keep a single copy. A new browser spec needs a group and any applicable local
 routes. Design functional journeys and Sim isolated proofs inherit their
@@ -194,7 +199,7 @@ yarn validate:local --full --run
 The JSON preview includes each CI selection reason and the exact local command.
 Default base uses the existing local origin/main reference; this command never
 refreshes it over the network. A wide branch diff can legitimately select many
-owners. `--full` intentionally selects all local owners. Run from the repository
+owners. `--full` intentionally selects all source owners. Run from the repository
 root. Press Ctrl+C to cancel; the result retains cancellation and completed-check
 evidence. A failed check stops later commands and its numbered log remains in the
 reported evidence directory. Recheck current coverage before handoff.

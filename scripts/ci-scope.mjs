@@ -12,7 +12,11 @@ import {
 } from './ci/supervised-policy.cjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import { sharedGuards } from './ci/shared-guards.mjs'
-import { browserPlanner, selectLocalSmoke } from './ci/browser-routing.mjs'
+import {
+  browserPlanner,
+  isTestData,
+  selectLocalSmoke
+} from './ci/browser-routing.mjs'
 import {
   testCadence,
   manualWorkspaceTests,
@@ -56,19 +60,23 @@ function workspaceEntry(group, slug, manifest) {
   }
 
   const scripts = manifest.scripts ?? {}
+  const directory = slug ? `${group}/${slug}` : group
+  const testTask = browserConsumers.has(directory)
+    ? 'test:e2e:consumer'
+    : 'test:ci'
 
   return {
     manifest,
     name: manifest.name,
-    directory: slug ? `${group}/${slug}` : group,
+    directory,
     contentOnly: manifest.contentOnly === true,
     group,
     buildTask: workspaceBuildTaskCandidates(manifest.name).find(
       (task) => scripts[task]
     ),
     lintTask: scripts.lint ? 'lint' : 'eslint',
-    testTask: scripts['test:ci'] ? 'test:ci' : undefined,
-    testCommand: scripts['test:ci'],
+    testTask: scripts[testTask] ? testTask : undefined,
+    testCommand: scripts[testTask],
     testRunner: vitestRunnerContract(scripts['test:ci']),
     e2eTask: scripts['test:e2e:ci'] ? 'test:e2e:ci' : null,
     dependencySpecs: {
@@ -487,6 +495,17 @@ function patternExpression(pattern) {
   return new RegExp(`^${expression}$`)
 }
 
+export function isWorkspaceLocalInput(file) {
+  return (
+    relationshipPolicy.workspaceLocalInputPatterns.some(
+      (pattern) => matchesPattern(file, pattern).matched
+    ) ||
+    /^(?:apps|packages|sdk)\/[^/]+\/(?:vitest|jest)(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
+      file
+    )
+  )
+}
+
 export function matchesPattern(changedPath, pattern) {
   const match = changedPath.match(patternExpression(pattern))
 
@@ -576,7 +595,12 @@ function classifyChanges(
   const pullRequest =
     cadence === 'change' && !options.local && !options.artifactsOnly
 
-  if (options.e2eOnly && (!options.local || cadence !== 'change')) {
+  const sourceOnly = pullRequest || options.sourceOnly === true
+
+  if (
+    options.e2eOnly &&
+    (sourceOnly || !options.local || cadence !== 'change')
+  ) {
     throw new Error('E2E preflight requires local changes')
   }
 
@@ -654,15 +678,14 @@ function classifyChanges(
 
   const isRuntime = (file) =>
     !changedTestTasks.has(file) &&
-    !relationshipPolicy.workspaceLocalInputPatterns.some(
-      (pattern) => matchesPattern(file, pattern).matched
-    ) &&
+    !isTestData(file) &&
+    !isWorkspaceLocalInput(file) &&
     (!file.endsWith('.md') || isKnowledgeInput(file)) &&
     !testFilePattern.test(file) &&
     !/(?:^|\/)(?:__tests__|e2e|fixtures?|__fixtures__|__mocks__|test-utils)\//.test(
       file
     ) &&
-    !/^(?:apps|packages|sdk)\/[^/]+\/(?:playwright|vitest|jest)(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
+    !/^(?:apps|packages|sdk)\/[^/]+\/playwright(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
       file
     )
 
@@ -856,7 +879,7 @@ function classifyChanges(
         ? testCadence.production.daily.includes(app.id)
         : selectEveryWorkspace || direct
     ) {
-      if (pullRequest) {
+      if (sourceOnly) {
         postMergeApps.push(app.id)
       } else {
         productionApps.push(app.id)
@@ -1180,7 +1203,7 @@ function classifyChanges(
         reason: 'local-before-pr'
       }
 
-      if (pullRequest && browserConsumers.has(directory)) {
+      if (sourceOnly && browserConsumers.has(directory)) {
         testSelection = skipBrowser
       }
 
@@ -1198,7 +1221,7 @@ function classifyChanges(
       let isolated
 
       if (
-        !pullRequest &&
+        !sourceOnly &&
         cadence === 'change' &&
         relationshipPolicy.isolatedBrowserProofs[directory]
       ) {
@@ -1228,7 +1251,7 @@ function classifyChanges(
         }
       }
 
-      const e2eSelection = pullRequest
+      const e2eSelection = sourceOnly
         ? skipBrowser
         : browser.workspace(
             directory,
@@ -1279,7 +1302,7 @@ function classifyChanges(
       }
     })
 
-  if (pullRequest && workspaceMatrix.length) {
+  if (sourceOnly && workspaceMatrix.length) {
     const rootFile = path.join(root, 'package.json')
     const rootManifest = fs.existsSync(rootFile)
       ? JSON.parse(fs.readFileSync(rootFile, 'utf8'))
@@ -1290,8 +1313,12 @@ function classifyChanges(
     )
   }
 
-  const bimLandmarks = partitionLandmarkProofs(workspaceMatrix, cadence)
-  const bimBrowser = partitionBimBrowser(workspaceMatrix, cadence)
+  const bimLandmarks = sourceOnly
+    ? []
+    : partitionLandmarkProofs(workspaceMatrix, cadence)
+  const bimBrowser = sourceOnly
+    ? { files: [], shards: [] }
+    : partitionBimBrowser(workspaceMatrix, cadence)
 
   if (options.e2eOnly) {
     selectLocalSmoke(workspaceMatrix, bimBrowser, bimLandmarks, isRuntime)
@@ -1405,7 +1432,14 @@ function classifyChanges(
       })
     )
     .sort((left, right) => left.name.localeCompare(right.name))
-  const designPlan = browser.designPlan()
+  const designPlan = sourceOnly
+    ? {
+        selected: [],
+        functionalFiles: [],
+        functionalCases: [],
+        functionalMode: 'not-selected'
+      }
+    : browser.designPlan()
   const e2eSuites = designPlan.selected
   const commandGroups = Object.entries(scriptGroups).filter(
     ([, group]) => group.commands
@@ -1549,7 +1583,7 @@ function classifyChanges(
       ]
         .filter(
           (file) =>
-            (!pullRequest || !browserTests.has(file)) &&
+            !browserTests.has(file) &&
             !relationshipPolicy.namingTests.includes(file) &&
             !testingWorkspaces.has(scriptSelection.workspaceTests.get(file))
         )
@@ -1600,7 +1634,9 @@ function classifyChanges(
   })
   const executionPlan = {
     cadence,
-    ...(options.local && cadence === 'change' ? { localOnly: true } : {}),
+    ...(options.local && (cadence === 'change' || options.sourceOnly)
+      ? { localOnly: true }
+      : {}),
     version: 1,
     mode: complete ? 'full' : 'incremental',
     changedPaths: [...changedPaths].sort(),
@@ -1651,6 +1687,22 @@ function classifyChanges(
       ),
       e2e: {
         selected: e2eSuites,
+        discovery: sourceOnly
+          ? []
+          : Object.entries(relationshipPolicy.browserCadence.discovery)
+              .filter(
+                ([test, rule]) =>
+                  cadence !== 'change' ||
+                  changedPaths.some(
+                    (file) =>
+                      file === test ||
+                      rule.patterns.some(
+                        (pattern) => matchesPattern(file, pattern).matched
+                      )
+                  )
+              )
+              .map(([test]) => test)
+              .sort(),
         bimLandmarks,
         ...bimHardwareSelection(changedPaths, cadence),
         bimBrowser,

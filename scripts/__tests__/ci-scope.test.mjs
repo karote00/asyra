@@ -2608,7 +2608,7 @@ test('local impact - Whiteboard installed consumers select the SDK package verif
   )
 
   assert.equal(sdk.buildTask, 'build:whiteboard')
-  assert.equal(sdk.testTask, 'test:ci')
+  assert.equal(sdk.testTask, 'test:e2e:consumer')
   assert.equal(sdk.testSelection.mode, 'full')
 })
 

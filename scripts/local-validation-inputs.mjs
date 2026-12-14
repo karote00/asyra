@@ -142,6 +142,7 @@ export function selectLocalValidation({
     readDocumentationDirectoriesAtCommit(inputs.baseRevision, repositoryRoot),
     {
       local: true,
+      sourceOnly: !e2e,
       e2eOnly: e2e,
       cadence: full ? 'full' : 'change',
       baseRevision: inputs.baseRevision,

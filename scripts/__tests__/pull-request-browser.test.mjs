@@ -175,8 +175,8 @@ test('daily and weekly still own browser suites, SDK consumers and production ve
     assert.equal(plan.executionPlan.checks.e2e.selected.length, 3)
     assert.ok(plan.executionPlan.checks.productionArtifacts.apps.length)
     assert.ok(
-      plan.executionPlan.checks.repositoryScripts.mode === 'full' ||
-        plan.executionPlan.checks.repositoryScripts.tests.includes(discovery)
+      plan.executionPlan.checks.e2e.discovery.includes(discovery) &&
+        !plan.executionPlan.checks.repositoryScripts.tests?.includes(discovery)
     )
     for (const owner of sdk) {
       assert.equal(
@@ -438,7 +438,10 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
   for (const [task, command] of [
     ['test:ci', 'yarn test:e2e:collaboration'],
     ['test:ci', 'node __tests__/playwright-discovery.mjs'],
-    ['test:ci', 'npm run test:knowledge-evidence'],
+    [
+      'test:ci',
+      'node --test test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs'
+    ],
     ['test:ci', 'node --test test-data/ai-drawing/__tests__/*.test.mjs'],
     ['build', 'npm run missing-task'],
     ['test:ci', 'npm run nested-browser'],
@@ -697,4 +700,207 @@ test('npm lifecycle hooks are included in the admission graph', () => {
 
   assert.match(result.unknownPaths.join(' '), /browser/)
   assert.deepEqual(workflowScheduling(result).workspaceMatrix, [])
+})
+
+test('ordinary local validation never gains browser work from edited paths', () => {
+  for (const file of [
+    pen,
+    discovery,
+    'apps/asyra-design/__tests__/playwright-config.test.mjs',
+    'apps/asyra-framework-site/lib/content.mjs',
+    'sdk/design/package.json',
+    'apps/asyra-sim/e2e/__tests__/projects.spec.ts'
+  ]) {
+    const inputs = {
+      baseRevision: head,
+      headRevision: head,
+      changedPaths: [file]
+    }
+    const plan = selectLocalValidation({ inputs })
+    const checks = plan.executionPlan.checks
+
+    assert.deepEqual(checks.e2e.selected, [], file)
+    assert.deepEqual(checks.productionArtifacts.apps, [], file)
+    assert.ok(
+      !checks.repositoryScripts.tests?.some((f) =>
+        testCadence.browserChecks.repositoryTests.includes(f)
+      ),
+      file
+    )
+    assert.ok(
+      plan.workspaceMatrix.every(
+        (w) =>
+          w.e2eSelection.mode === 'not-selected' &&
+          (!w.directory.startsWith('sdk/') ||
+            w.testSelection.mode === 'not-selected')
+      ),
+      file
+    )
+    assert.ok(
+      !localCheckCommands(plan, 'unused').some(
+        (c) =>
+          c.id.startsWith('e2e-') ||
+          c.args.some((arg) => arg.includes('browser-workspace'))
+      ),
+      file
+    )
+  }
+})
+
+test('ordinary repository runners cannot dispatch browser discovery in any environment', async () => {
+  const { repositoryTests, runTestFiles } =
+    await import('../run-repository-tests.mjs')
+
+  for (const file of testCadence.browserChecks.repositoryTests) {
+    for (const mode of ['all', 'hosted', 'daily', 'builds']) {
+      assert.ok(!repositoryTests(mode).includes(file), mode)
+    }
+
+    let executions = 0
+
+    assert.throws(() => runTestFiles([file], () => executions++))
+    assert.equal(executions, 0)
+  }
+
+  for (const w of sdk) {
+    assert.equal(w.manifest.scripts['test:ci'], undefined)
+    assert.match(w.manifest.scripts['test:e2e:consumer'], /consumer\.test\.mjs/)
+  }
+})
+test('the source worker cannot start Playwright or execute a combined browser workspace', () => {
+  const source = fs.readFileSync('scripts/run-workspace-checks.mjs', 'utf8')
+
+  assert.doesNotMatch(
+    source,
+    /discoverBrowserCases|verifyBrowserCases|PLAYWRIGHT_JSON_OUTPUT_FILE/
+  )
+  const { commands } = preview(['apps/asyra-framework-site/lib/content.mjs'])
+
+  assert.ok(
+    commands.some((c) =>
+      c.args.includes('scripts/ci/run-browser-workspace.mjs')
+    )
+  )
+})
+test('repository rules require current local proof before every branch push', () => {
+  for (const file of [
+    'AGENTS.md',
+    'docs/ai/workflows/git-commit-push-policy.md'
+  ]) {
+    const text = fs.readFileSync(file, 'utf8')
+
+    assert.match(text, /before every branch push/i)
+    assert.match(text, /validate:local --verify-e2e/)
+  }
+})
+
+test('knowledge source checks cannot start local Chrome tests', () => {
+  const command = manifests.get('@asyra/asyra-design').manifest.scripts[
+    'test:knowledge-evidence'
+  ]
+
+  assert.ok(command.includes('assessment.test.mjs'))
+  for (const file of testCadence.browserChecks.localTests) {
+    assert.ok(!command.includes(file.slice(design.length + 1)), file)
+  }
+})
+
+test('local browser commands cannot be dispatched by dropping the explicit flag', () => {
+  const { plan } = preview([pen])
+
+  assert.throws(
+    () => localCheckCommands({ ...plan, e2eOnly: false }, 'unused'),
+    /explicit/i
+  )
+})
+test('full local source plans are valid in the source worker without scheduled browser files', () => {
+  const inputs = { baseRevision: head, headRevision: head, changedPaths: [] }
+  const plan = selectLocalValidation({ inputs, full: true })
+  const identity = { repository: 'local' }
+  const evidence = { ...plan, version: 2, identity }
+  const w = plan.workspaceMatrix.find(
+    (w) => w.directory === 'apps/asyra-framework-site'
+  )
+
+  assert.equal(w.e2eSelection.mode, 'not-selected')
+  resolveWorkspaceEvidence(w, evidence, identity, plan.relationshipMapDigest)
+})
+
+test('Design experiment inputs stay local to their owner while selected fixture consumers still run explicitly', () => {
+  const data = design + '/test-data/'
+  const files = [
+    'knowledge-evaluation/run-consultation.mjs',
+    'knowledge-evaluation/architecture-101.json',
+    'ai-drawing/taipei-101-live-contract.mjs'
+  ].map((file) => data + file)
+  const pr = classify(files)
+
+  assert.deepEqual(pr.unknownPaths, [])
+  assert.deepEqual(
+    pr.executionPlan.checks.productionArtifacts.postMergeApps,
+    []
+  )
+  assert.deepEqual(
+    preview(files).commands.map((c) => c.id),
+    []
+  )
+  for (const file of [
+    'ai-drawing/maximum-tabby-polygon.svg',
+    'knowledge-evaluation/capture-lifecycle.mjs'
+  ]) {
+    const { commands } = preview([...files, data + file])
+
+    assert.ok(
+      commands.some((c) => c.id.startsWith('e2e-')),
+      file
+    )
+    assert.ok(
+      !commands.some((c) => c.env.ARTIFACT_APPS || c.id === '@asyra/design')
+    )
+  }
+})
+
+test('script ownership follows the registered runner and its inputs across command names', async () => {
+  const { workspaceCommandInputs } =
+    await import('../ci/workspace-commands.mjs')
+  const source = 'node --test __tests__/source.test.mjs'
+  const local =
+    'test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs'
+
+  const check = (owner, before, after) => {
+    const entry = manifests.get(owner)
+    const file = entry.directory + '/package.json'
+
+    const view = (scripts) =>
+      new Map([[owner, { ...entry, manifest: { scripts } }]])
+
+    return workspaceCommandInputs(
+      [file],
+      view(before),
+      view(after)
+    ).commandInputs.has(file)
+  }
+
+  const before = { 'test:evidence': source + ' ' + local }
+  const after = { 'test:evidence': source }
+
+  assert.ok(check('@asyra/asyra-design', before, after))
+  assert.ok(!check('@asyra/asyra-design', before, { ...after, build: source }))
+  const command =
+    manifests.get('@asyra/design').manifest.scripts['test:e2e:consumer']
+
+  assert.ok(
+    check(
+      '@asyra/design',
+      { 'test:packed': command },
+      { 'test:e2e:consumer': command }
+    )
+  )
+  assert.ok(
+    !check(
+      '@asyra/design',
+      { 'test:packed': source },
+      { 'test:e2e:consumer': command }
+    )
+  )
 })
