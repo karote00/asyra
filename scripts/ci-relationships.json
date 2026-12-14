@@ -27,8 +27,13 @@
     "docs/ai/framework/**",
     "docs/ai/workflows/**"
   ],
+  "namingTests": [
+    "scripts/__tests__/brand-neutral-code.test.mjs",
+    "scripts/__tests__/display-name-separators.test.mjs"
+  ],
   "lintFullInputPaths": [
     "scripts/eslint-readability.mjs",
+    "eslint.config.cjs",
     "eslint.config.js",
     "eslint.config.mjs",
     ".prettierignore",
@@ -754,6 +759,7 @@
     },
     {
       "pattern": ".github/workflows/fieldscope-profile.yml",
+      "profileOnly": true,
       "workspaceDirectory": "apps/asyra-fieldscope"
     },
     {
@@ -817,6 +823,19 @@
       ],
       "requiresFrameworkDeclarations": false
     },
+    "workflowContracts": {
+      "patterns": [
+        "docs/ai/workflows/local-affected-validation.md",
+        "docs/ai/workflows/package-release-validation.md"
+      ],
+      "tests": [
+        "scripts/__tests__/ci-scope.test.mjs",
+        "scripts/__tests__/ci-cadence.test.mjs",
+        "scripts/__tests__/workflow-definition.test.mjs",
+        "scripts/__tests__/validation-parity.test.cjs"
+      ],
+      "requiresFrameworkDeclarations": false
+    },
     "workflows": {
       "patterns": [
         "docs/ai/workflows/**",
@@ -829,7 +848,7 @@
         "scripts/__tests__/task-context.test.mjs",
         "scripts/__tests__/ci-scope.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
-        "scripts/__tests__/workspace-automation.test.mjs",
+        "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/docs/__tests__/release-update-guidance.test.mjs"
       ],
       "requiresFrameworkDeclarations": false
@@ -880,6 +899,7 @@
       "requiresFrameworkDeclarations": false
     },
     "ci": {
+      "dependencies": ["typescript", "js-yaml"],
       "patterns": [
         "scripts/ci-*",
         "scripts/run-ci-checks.mjs",
@@ -897,6 +917,7 @@
         "scripts/test-impact.mjs",
         "scripts/test-impact-workspaces.mjs",
         "scripts/ci/**",
+        "scripts/__tests__/shared-validation.cases.mjs",
         "scripts/__tests__/ci-precision.cases.mjs",
         "scripts/__tests__/workflow-fixtures.cjs",
         "scripts/__tests__/validation-history.json"
@@ -904,9 +925,7 @@
       "tests": [
         "scripts/__tests__/ci-scope.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
-        "scripts/__tests__/workspace-automation.test.mjs",
-        "scripts/__tests__/release-automation.test.mjs",
-        "scripts/__tests__/security-audit.test.mjs",
+        "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/__tests__/local-validation.test.mjs",
         "scripts/__tests__/local-validation-runner.test.mjs",
         "scripts/__tests__/test-impact.test.mjs",
@@ -921,6 +940,51 @@
       ],
       "requiresFrameworkDeclarations": false
     },
+    "securityAudit": {
+      "patterns": ["scripts/security-audit.mjs", "package.json"],
+      "tests": ["scripts/__tests__/security-audit.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "lintRules": {
+      "patterns": [
+        "eslint.config.*",
+        "scripts/eslint-readability.mjs",
+        ".prettierignore",
+        "package.json"
+      ],
+      "tests": ["scripts/__tests__/eslint-readability.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "workflowDefinition": {
+      "patterns": [".github/workflows/**", "package.json"],
+      "tests": ["scripts/__tests__/workflow-definition.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "testInventory": {
+      "patterns": [],
+      "commands": ["test:scripts", "test:workspace-builds"],
+      "tests": [
+        "scripts/__tests__/ci-scope.test.mjs",
+        "scripts/__tests__/workspace-automation.test.mjs",
+        "scripts/__tests__/eslint-readability.test.mjs"
+      ],
+      "requiresFrameworkDeclarations": false
+    },
+    "workspaceGraph": {
+      "dependencies": ["turbo"],
+      "patterns": [
+        "turbo*.json",
+        "scripts/gen-turbo.js",
+        "package.json",
+        "apps/*/package.json",
+        "packages/*/package.json",
+        "sdk/*/package.json",
+        "tools/*/package.json",
+        "create-app/*/package.json"
+      ],
+      "tests": ["scripts/__tests__/workspace-graph.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
     "workspaceAutomation": {
       "patterns": [
         "scripts/__tests__/fixtures/retained-app-update-evidence.json",
@@ -932,7 +996,7 @@
         "turbo*.json",
         "scripts/gen-turbo.js",
         "scripts/check-test-exists.js",
-        ".github/**",
+        ".github/dependabot.yml",
         "eslint.config.*",
         "scripts/eslint-readability.mjs",
         ".prettierignore",
@@ -943,11 +1007,7 @@
         "apps/**/postcss.config.*",
         "packages/**/postcss.config.*"
       ],
-      "tests": [
-        "scripts/__tests__/workspace-automation.test.mjs",
-        "scripts/__tests__/eslint-readability.test.mjs",
-        "scripts/__tests__/deps-validate.test.mjs"
-      ],
+      "tests": ["scripts/__tests__/workspace-automation.test.mjs"],
       "requiresFrameworkDeclarations": false
     },
     "buildExecution": {
@@ -993,10 +1053,7 @@
         "scripts/__tests__/framework-release-publisher.test.mjs",
         "scripts/__tests__/framework-release-artifacts.test.mjs",
         "scripts/__tests__/release-guidance.test.mjs",
-        "scripts/__tests__/release-guidance-squash.test.mjs",
-        "scripts/__tests__/app-cloudflare.test.mjs",
-        ".github/__tests__/app-cloudflare.test.mjs",
-        ".github/__tests__/site-cloudflare.test.mjs"
+        "scripts/__tests__/release-guidance-squash.test.mjs"
       ],
       "requiresFrameworkDeclarations": false
     },
@@ -1030,6 +1087,8 @@
       "tests": [
         "scripts/__tests__/production-artifact-verification.test.mjs",
         "scripts/__tests__/production-artifact-resource-evidence.test.mjs",
+        ".github/__tests__/app-cloudflare.test.mjs",
+        ".github/__tests__/site-cloudflare.test.mjs",
         "scripts/__tests__/app-cloudflare.test.mjs",
         "scripts/__tests__/cloudflare-headers.test.mjs",
         "scripts/__tests__/hosting-retirement.test.mjs"
@@ -1037,6 +1096,7 @@
       "requiresFrameworkDeclarations": false
     },
     "changesets": {
+      "dependencies": ["@changesets/cli"],
       "patterns": [".changeset/**", "scripts/changeset-*"],
       "tests": ["scripts/__tests__/changeset-all-patch.test.mjs"],
       "requiresFrameworkDeclarations": false
@@ -1053,10 +1113,7 @@
       ],
       "tests": [
         "scripts/__tests__/agent-safety-hook.test.mjs",
-        "scripts/agent-evals/__tests__/engine.test.mjs",
-        "scripts/agent-coordination/__tests__/guard-core.test.cjs",
-        "scripts/__tests__/agent-hook-adapter.test.mjs",
-        "scripts/__tests__/merge-agent-subpr.test.mjs"
+        "scripts/agent-evals/__tests__/engine.test.mjs"
       ],
       "requiresFrameworkDeclarations": false
     },
@@ -1099,6 +1156,7 @@
       "requiresFrameworkDeclarations": false
     },
     "dependencies": {
+      "dependencies": ["glob", "typescript"],
       "patterns": [
         "scripts/deps-*",
         "package.json",
@@ -1183,7 +1241,6 @@
     "scripts/__tests__/app-update-fixtures.test.mjs",
     "apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs",
     "apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs",
-    "scripts/__tests__/agent-hook-adapter.test.mjs",
     "scripts/__tests__/agent-safety-hook.test.mjs",
     "scripts/__tests__/production-artifact-verification.test.mjs",
     "scripts/__tests__/brand-neutral-code.test.mjs",
@@ -1200,7 +1257,6 @@
     "scripts/__tests__/framework-release-artifacts.test.mjs",
     "scripts/__tests__/release-sdk.test.mjs",
     "scripts/__tests__/framework-release-publisher.test.mjs",
-    "scripts/__tests__/merge-agent-subpr.test.mjs",
     "scripts/__tests__/plan-closeout.test.mjs",
     "scripts/__tests__/production-artifact-resource-evidence.test.mjs",
     "scripts/__tests__/release-automation.test.mjs",
@@ -1210,11 +1266,12 @@
     "scripts/__tests__/test-file-placement.test.mjs",
     "scripts/__tests__/wait-for-http.test.mjs",
     "scripts/__tests__/workspace-automation.test.mjs",
+    "scripts/__tests__/workspace-graph.test.mjs",
+    "scripts/__tests__/workflow-definition.test.mjs",
     "scripts/__tests__/workspace-build-direct-ci.test.mjs",
     "scripts/__tests__/workspace-build-direct-local.test.mjs",
     "scripts/__tests__/workspace-build-turbo-ci.test.mjs",
     "scripts/__tests__/workspace-build-turbo-local.test.mjs",
-    "scripts/agent-coordination/__tests__/guard-core.test.cjs",
     "scripts/agent-evals/__tests__/engine.test.mjs",
     "scripts/docs/__tests__/public-content-contract.test.mjs",
     "scripts/docs/__tests__/public-documentation-inputs.test.mjs",

@@ -1,3 +1,4 @@
+import './shared-validation.cases.mjs'
 import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
 import { rootInputImpact } from '../ci-input-impact.mjs'
@@ -347,9 +348,9 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
     ['packages/core/src/index.ts']
   )
   assert.deepEqual(source.relationshipMap.executionPlan.checks.lint, {
-    mode: 'full',
-    inputs: [],
-    reason: 'repository-wide-lint-required'
+    mode: 'files',
+    inputs: ['packages/core/src/index.ts'],
+    reason: 'changed-files'
   })
   assert.equal(
     source.relationshipMap.executionPlan.checks.workspaces.find(
@@ -499,11 +500,6 @@ test('transitive package sources select the consumer owner suite, not Vitest rel
   assert.deepEqual(runnerCalls, [
     {
       workspace: '@asyra/core',
-      task: 'eslint',
-      selection: coreWorkspace.lintSelection
-    },
-    {
-      workspace: '@asyra/core',
       task: coreWorkspace.buildTask,
       selection: undefined
     },
@@ -585,7 +581,7 @@ test('internal workflow documentation selects contract tests without public API 
   assert.equal(checks.repositoryScripts.mode, 'files')
   assert.ok(
     checks.repositoryScripts.tests.includes(
-      'scripts/__tests__/workspace-automation.test.mjs'
+      'scripts/__tests__/workflow-definition.test.mjs'
     )
   )
   assert.ok(
@@ -597,7 +593,7 @@ test('internal workflow documentation selects contract tests without public API 
     checks.repositoryScripts.tests.filter((file) =>
       file.startsWith('scripts/docs/')
     ),
-    ['scripts/docs/__tests__/release-update-guidance.test.mjs']
+    []
   )
   assert.equal(checks.frameworkDeclarations.mode, 'not-selected')
 })
@@ -791,7 +787,7 @@ test('first-level apps, packages, and tools are discovered without named owner l
 
     assert.equal(atlas.lintTask, 'lint')
     assert.equal(atlas.e2eTask, 'test:e2e:ci')
-    assert.equal(atlas.lintSelection.mode, 'full')
+    assert.equal(atlas.lintSelection.mode, 'not-selected')
     assert.equal(atlas.e2eSelection.mode, 'not-selected')
     assert.match(scope.unknownPaths.join(' '), /Missing browser inventory/)
 
@@ -816,8 +812,7 @@ test('first-level apps, packages, and tools are discovered without named owner l
 
     assert.deepEqual(
       commands,
-      entries.flatMap(({ name, lintTask, buildTask, testTask, e2eTask }) => [
-        `${name}:${lintTask}`,
+      entries.flatMap(({ name, buildTask, testTask, e2eTask }) => [
         `${name}:${buildTask}`,
         `${name}:${testTask}`,
         ...(e2eTask && name !== atlas.name ? [`${name}:${e2eTask}`] : [])
@@ -1523,6 +1518,16 @@ test('root script edits select script contracts without product builds', () => {
   )
 
   assert.deepEqual(names(result), [])
+  const { repositoryScripts, turboValidation } = result.executionPlan.checks
+
+  assert.equal(turboValidation.mode, 'not-selected')
+  assert.ok(
+    repositoryScripts.tests.includes('scripts/__tests__/ci-scope.test.mjs')
+  )
+  assert.doesNotMatch(
+    repositoryScripts.tests.join(' '),
+    /workspace-graph|security-audit|dependency-consumers/
+  )
   assert.equal(result.executionPlan.checks.repositoryScripts.mode, 'files')
   assert.deepEqual(result.executionPlan.checks.e2e.selected, [])
 })
@@ -1687,6 +1692,10 @@ test('full script command covers every registered contract exactly once and seri
 
   assert.equal(new Set(all).size, all.length)
   assert.deepEqual(all.sort(), [...policy.registeredScriptTests].sort())
+  assert.deepEqual(
+    all.filter((file) => !fs.existsSync(path.join(repositoryRoot, file))),
+    []
+  )
 })
 
 test('release artifact inputs select tooling contracts without running generated artifact checks', () => {
@@ -2042,8 +2051,26 @@ test('profile workflow changes retain full profiles even when accompanied by UI-
     manifests
   )
 
+  const ui = classifyChanges(
+    ['apps/asyra-fieldscope/src/ui/configuration-editor.tsx'],
+    manifests
+  )
+
+  const owner = (scope) =>
+    scope.relationshipMap.workspaceMatrix.find(
+      (entry) => entry.directory === 'apps/asyra-fieldscope'
+    )
+
+  assert.deepEqual(mixed.unknownPaths, [])
+  assert.ok(workflow.relationshipMap.fieldscopeProfileFiles.length > 0)
   assert.deepEqual(
     mixed.relationshipMap.fieldscopeProfileFiles,
+    workflow.relationshipMap.fieldscopeProfileFiles
+  )
+  assert.deepEqual(owner(mixed).testSelection, owner(ui).testSelection)
+  assert.deepEqual(owner(mixed).e2eSelection, owner(ui).e2eSelection)
+  assert.deepEqual(
+    owner(mixed).profileSelection.files,
     workflow.relationshipMap.fieldscopeProfileFiles
   )
 })
@@ -2054,9 +2081,21 @@ test('profile workflow ownership supplies local build prerequisites', () => {
     manifests
   )
 
+  const owner = scope.relationshipMap.workspaceMatrix.find(
+    (w) => w.directory === 'apps/asyra-fieldscope'
+  )
+
+  assert.deepEqual(scope.unknownPaths, [])
+  assert.ok(owner.buildTask)
+  assert.equal(owner.testSelection.mode, 'not-selected')
+  assert.equal(owner.e2eSelection.mode, 'not-selected')
+  assert.deepEqual(
+    owner.profileSelection.files,
+    scope.relationshipMap.fieldscopeProfileFiles
+  )
   assert.ok(
-    scope.relationshipMap.workspaceMatrix.some(
-      (w) => w.directory === 'apps/asyra-fieldscope'
+    scope.executionPlan.checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/workflow-definition.test.mjs'
     )
   )
 })
@@ -2070,7 +2109,7 @@ test('Render changes keep compatibility checks but select Sim source consumers a
     (entry) => entry.directory === 'apps/asyra-sim'
   )
 
-  assert.equal(sim.lintSelection.mode, 'full')
+  assert.equal(sim.lintSelection.mode, 'not-selected')
   assert.equal(sim.testSelection.mode, 'files')
   assert.ok(
     sim.testSelection.inputs.some((file) => file.includes('spatial-layer'))
@@ -2319,13 +2358,18 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
   const directory = fs.mkdtempSync(path.join(parent, 'large-ci-plan-'))
 
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }))
-  const scope = classifyChanges(['docs/ai/framework/PLANS.md'], manifests)
+  const scope = classifyChanges(['CHANGELOG.md'], manifests)
   const plan = scope.executionPlan
 
   plan.changedPaths = Array.from(
     { length: 5000 },
     (_, index) => `docs/large-workspace-rename/reference-${index}.md`
   )
+  plan.changedPaths.push('CHANGELOG.md')
+  plan.checks.naming.inputs = [...plan.changedPaths].sort()
+  scope.relationshipMapDigest = createHash('sha256')
+    .update(JSON.stringify(scope.relationshipMap))
+    .digest('hex')
   assert.ok(Buffer.byteLength(JSON.stringify(plan)) > 131072)
   const identity = {
     repository: 'local',
@@ -2339,6 +2383,7 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
     version: 2,
     identity,
     relationshipMapDigest: scope.relationshipMapDigest,
+    relationshipMap: scope.relationshipMap,
     executionPlan: plan
   }
   const evidenceFile = path.join(directory, 'scope.json')
@@ -2376,7 +2421,7 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
   const result = run()
 
   assert.equal(result.status, 0, result.stderr || result.stdout)
-  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint\n')
+  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
   const receipt = JSON.parse(fs.readFileSync(output, 'utf8'))
 
   assert.equal(
@@ -2388,7 +2433,14 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
   fs.rmSync(trace)
   for (const stale of [
     { ...evidence, identity: { ...identity, head: 'c'.repeat(40) } },
-    { ...evidence, relationshipMapDigest: '0'.repeat(64) }
+    { ...evidence, relationshipMapDigest: '0'.repeat(64) },
+    {
+      ...evidence,
+      executionPlan: {
+        ...plan,
+        checks: { ...plan.checks, lint: { mode: 'full', inputs: [] } }
+      }
+    }
   ]) {
     fs.writeFileSync(evidenceFile, JSON.stringify(stale))
     const rejected = run()

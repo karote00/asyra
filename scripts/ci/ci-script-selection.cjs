@@ -1,4 +1,15 @@
-function validRepositoryScriptSelection(selection, registeredTests) {
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS workflow result collector.
+const policy = require('../ci-relationships.json')
+const registeredTests = new Set(
+  policy.registeredScriptTests.filter(
+    (file) => !policy.namingTests.includes(file)
+  )
+)
+const serialBuildTests = new Set(
+  policy.repositoryScriptGroups.buildExecution.tests
+)
+
+function validRepositoryScriptSelection(selection) {
   if (
     !selection ||
     selection.command !== 'test:scripts' ||
@@ -21,7 +32,7 @@ function validRepositoryScriptSelection(selection, registeredTests) {
             /^docs\/ai\/(?:[a-zA-Z0-9_-]+\/)+plans\/__tests__\/[a-zA-Z0-9_-]+\.contract\.test\.cjs$/.test(
               file
             )) &&
-          (!registeredTests || registeredTests.has(file))
+          registeredTests.has(file)
       )
     )
   }
@@ -32,4 +43,119 @@ function validRepositoryScriptSelection(selection, registeredTests) {
   )
 }
 
-module.exports = { validRepositoryScriptSelection }
+function validRepositoryScriptPlan(plan) {
+  const scripts = plan.checks.repositoryScripts
+
+  if (!validRepositoryScriptSelection(scripts)) {
+    return false
+  }
+
+  const graph = plan.checks.turboValidation?.mode === 'full'
+
+  if (scripts.mode === 'full') {
+    return (
+      graph && ['daily', 'weekly', 'release', 'full'].includes(plan.cadence)
+    )
+  }
+
+  return (
+    graph ||
+    !policy.repositoryScriptGroups.workspaceGraph.tests.some((file) =>
+      scripts.tests?.includes(file)
+    )
+  )
+}
+
+function validFiles(files) {
+  return (
+    Array.isArray(files) &&
+    files.length > 0 &&
+    new Set(files).size === files.length &&
+    files.every(
+      (file) =>
+        typeof file === 'string' &&
+        !/[\\\0]/.test(file) &&
+        !file.split('/').some((segment) => ['', '.', '..'].includes(segment))
+    )
+  )
+}
+
+function matchesFileResults(selection, result) {
+  const { executedFiles, excludedFiles = [] } = result
+
+  if (selection.mode === 'full') {
+    return (
+      result.status === 'passed' &&
+      JSON.stringify(executedFiles) === '["."]' &&
+      Array.isArray(excludedFiles) &&
+      excludedFiles.length === 0
+    )
+  }
+
+  if (
+    !validFiles(selection.inputs) ||
+    !Array.isArray(executedFiles) ||
+    !Array.isArray(excludedFiles)
+  ) {
+    return false
+  }
+
+  if (
+    executedFiles.length === 0
+      ? result.status !== 'not-selected' ||
+        result.reason !== 'no-applicable-files'
+      : result.status !== 'passed'
+  ) {
+    return false
+  }
+
+  return (
+    JSON.stringify([...executedFiles, ...excludedFiles].sort()) ===
+    JSON.stringify([...selection.inputs].sort())
+  )
+}
+
+// The same root manifest declares direct workspaces and wildcard families.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector.
+const { workspaces } = require('../../package.json')
+
+function validDependencyWorkspaces(selection) {
+  if (
+    selection?.mode !== 'workspaces' ||
+    !validFiles(selection.inputs) ||
+    !validFiles(selection.directories)
+  ) {
+    return false
+  }
+
+  const directories = new Set(selection.directories)
+  const owners = new Set()
+
+  for (const file of selection.inputs) {
+    const segments = file.split('/')
+    const root = segments[0]
+    const length = workspaces.includes(root) ? 1 : 2
+    const owner = segments.slice(0, length).join('/')
+
+    if (
+      segments.length <= length ||
+      !directories.has(owner) ||
+      (length === 2 && !workspaces.includes(root + '/*'))
+    ) {
+      return false
+    }
+
+    owners.add(owner)
+  }
+
+  return owners.size === directories.size
+}
+
+module.exports = {
+  serialBuildTests,
+  validRepositoryScriptPlan,
+  validRepositoryScriptSelection,
+  validFiles,
+  matchesFileResults,
+  validDependencyWorkspaces
+}

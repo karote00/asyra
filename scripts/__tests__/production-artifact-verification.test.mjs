@@ -43,17 +43,16 @@ for (let mask = 1; mask < 16; mask++) {
     const input = JSON.stringify(selected)
     const builds = capture('build', input)
 
-    assert.deepEqual(builds[0], ['yarn', 'gen:turbo:check'])
-    assert.deepEqual(builds[1], [
+    assert.deepEqual(builds[0], [
       'yarn',
       'turbo',
       'run',
       ...tasks.filter((_, index) => mask & (1 << index)),
       '--concurrency=2'
     ])
-    assert.equal(builds.length, selected.includes('asyra-design') ? 3 : 2)
+    assert.equal(builds.length, selected.includes('asyra-design') ? 2 : 1)
     if (selected.includes('asyra-design')) {
-      assert.deepEqual(builds[2], [
+      assert.deepEqual(builds[1], [
         'yarn',
         'workspace',
         '@asyra/asyra-design',
@@ -97,16 +96,16 @@ for (let mask = 1; mask < 16; mask++) {
   })
 }
 
-test('PR defaults retain all registered artifact proofs', () => {
+test('standalone artifact builds keep their graph check outside shared CI', () => {
   for (const mode of ['build', 'test']) {
-    assert.deepEqual(
-      capture(mode, ''),
-      capture(mode, JSON.stringify(identities))
-    )
-    assert.deepEqual(
-      capture(mode, undefined),
-      capture(mode, JSON.stringify(identities))
-    )
+    const commands = capture(mode, JSON.stringify(identities))
+
+    if (mode === 'build') {
+      commands.unshift(['yarn', 'gen:turbo:check'])
+    }
+
+    assert.deepEqual(capture(mode, ''), commands)
+    assert.deepEqual(capture(mode, undefined), commands)
   }
 })
 
@@ -141,11 +140,11 @@ test('a failed build stops typecheck and any later command', () => {
   assert.throws(
     () =>
       runVerification('build', '["asyra-design"]', () => ({
-        status: ++calls === 2 ? 1 : 0
+        status: ++calls === 1 ? 1 : 0
       })),
     /Verification failed/
   )
-  assert.equal(calls, 2)
+  assert.equal(calls, 1)
   assert.throws(
     () =>
       runVerification('test', '', () => ({ status: null, signal: 'SIGTERM' })),

@@ -73,7 +73,8 @@ function makeScope({
       turboValidation: { mode: 'not-selected', inputs: [] },
       lint: { mode: 'full', inputs: [], reason: 'test fixture' },
       repositoryScripts: {
-        mode: 'full',
+        mode: 'files',
+        tests: ['scripts/__tests__/ci-scope.test.mjs'],
         command: 'test:scripts',
         inputs: [],
         reason: 'test fixture'
@@ -231,11 +232,12 @@ function checkResultsFor(scope) {
             ...(name === 'repositoryScripts' && selection.mode === 'files'
               ? { executedTests: selection.tests }
               : {}),
-            ...(name === 'lint' && selection.mode !== 'not-selected'
+            ...((name === 'lint' && selection.mode !== 'not-selected') ||
+            (name === 'naming' && selection.mode === 'files')
               ? {
                   executedFiles: selection.inputs.length
                     ? selection.inputs
-                    : ['scripts/ci-scope.mjs']
+                    : ['.']
                 }
               : {})
           }
@@ -346,11 +348,12 @@ function assess(
           ...(name === 'repositoryScripts' && selection.mode === 'files'
             ? { executedTests: selection.tests }
             : {}),
-          ...(name === 'lint' && selection.mode !== 'not-selected'
+          ...((name === 'lint' && selection.mode !== 'not-selected') ||
+          (name === 'naming' && selection.mode === 'files')
             ? {
                 executedFiles: selection.inputs.length
                   ? selection.inputs
-                  : ['scripts/ci-scope.mjs']
+                  : ['.']
               }
             : {})
         }

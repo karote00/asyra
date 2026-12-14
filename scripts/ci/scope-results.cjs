@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { validSelection, validObservation } = require('./browser-policy.cjs')
-const { validRepositoryScriptSelection } = require('./ci-script-selection.cjs')
+const {
+  validRepositoryScriptPlan,
+  validDependencyWorkspaces,
+  matchesFileResults
+} = require('./ci-script-selection.cjs')
 const {
   identityKeys,
   isSameRunEvidence,
@@ -64,9 +68,9 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     ['full', 'files', 'not-selected'].includes(lintSelection.mode) &&
     Array.isArray(lintSelection.inputs) &&
     repositoryScriptSelection &&
-    validRepositoryScriptSelection(repositoryScriptSelection) &&
+    validRepositoryScriptPlan(executionPlan) &&
     namingSelection &&
-    ['full', 'not-selected'].includes(namingSelection.mode) &&
+    ['full', 'files', 'not-selected'].includes(namingSelection.mode) &&
     namingSelection.command === 'lint:naming' &&
     Array.isArray(namingSelection.inputs) &&
     frameworkDeclarationSelection &&
@@ -316,7 +320,11 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
       }
 
       if (selection.mode === 'not-selected') {
-        return result.status === 'not-selected'
+        return (
+          result.status === 'not-selected' &&
+          result.executedTests === undefined &&
+          result.executedFiles === undefined
+        )
       }
 
       if (name === 'repositoryScripts' && selection.mode === 'files') {
@@ -327,27 +335,11 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         )
       }
 
-      if (name === 'lint') {
-        if (
-          result.status === 'not-selected' &&
-          selection.mode === 'files' &&
-          result.reason === 'no-applicable-files'
-        ) {
-          return (
-            Array.isArray(result.executedFiles) &&
-            result.executedFiles.length === 0
-          )
-        }
-
-        return (
-          result.status === 'passed' &&
-          Array.isArray(result.executedFiles) &&
-          result.executedFiles.length > 0 &&
-          (selection.mode !== 'files' ||
-            result.executedFiles.every((file) =>
-              selection.inputs.includes(file)
-            ))
-        )
+      if (
+        name === 'lint' ||
+        (name === 'naming' && selection.mode === 'files')
+      ) {
+        return matchesFileResults(selection, result)
       }
 
       return result.status === 'passed'
@@ -367,9 +359,12 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     const guard = executionPlan?.checks?.[name]
 
     if (
-      !['full', 'not-selected'].includes(guard?.mode) ||
+      !(
+        ['full', 'not-selected'].includes(guard?.mode) ||
+        (name === 'dependencyValidation' && validDependencyWorkspaces(guard))
+      ) ||
       !Array.isArray(guard?.inputs) ||
-      jobs[name] !== (guard.mode === 'full' ? 'success' : 'skipped')
+      jobs[name] !== (guard.mode === 'not-selected' ? 'skipped' : 'success')
     ) {
       blockers.push(`${name}: missing, failed or unexpected selected guard`)
     }

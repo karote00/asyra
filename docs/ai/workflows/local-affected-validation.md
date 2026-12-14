@@ -26,6 +26,25 @@ without an E2E contract report not-defined. Existing separately-owned E2E groups
 use local command contracts in the same relationship map. Unknown relationships
 or missing command contracts block execution rather than silently skipping work.
 
+## Shared validation
+
+Local and hosted runs use the same plan and check catalog. File ESLint runs
+without glob expansion. It reports checked files and explicitly accounts for
+deleted or ignored inputs. A skipped check never implies a full command.
+Naming checks read scoped inputs from the digest-verified plan file, including
+documentation for the home-path rule. Identity resolution still reads the
+manifest index. The aggregate requires exact coverage of selected inputs.
+
+Dependency validation discovers all manifests for import resolution and scans
+source only in selected workspaces. Changes to the dependency validator or the
+workspace inventory require full scans. Repository tests use isolated dependency
+fixtures. Workflow edits do not implicitly invoke deployment, release, dependency
+or Turbo graph checks. The normal audit and Turbo checks retain their independent
+input guards. The shared plan owns graph validation for PR jobs. Design,
+FieldScope and selected production artifact builds call Turbo directly.
+Standalone artifact builds and Pages publication retain the graph precheck.
+Daily, weekly, release and explicit full runs retain full shared coverage.
+
 ## Owned execution
 
 Run selected checks and their declared build prerequisites sequentially through
@@ -87,7 +106,7 @@ changes resolve discovered workspace exports and subpaths through the compiler's
 source-to-output mapping, including when dist artifacts do not exist. Runtime
 imports and re-exports propagate upstream changes; explicit type-only declarations
 do not execute the imported module. Owner-local edits retain type and value edges,
-and owner lint/build remains complete. Each reached source is parsed once and
+and owner builds remain complete. Shared validation owns changed-file ESLint. Each reached source is parsed once and
 workspace output maps live only for that classifier invocation.
 
 Missing or unsupported package entry mappings retain their importing consumers.

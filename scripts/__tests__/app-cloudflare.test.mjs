@@ -338,6 +338,7 @@ test('each Pages target stages only its own static files and dispatches its exac
       })
     }
 
+    assert.deepEqual(calls[0], ['yarn', 'gen:turbo:check'])
     assert.deepEqual(calls[1], [
       'yarn',
       'turbo',

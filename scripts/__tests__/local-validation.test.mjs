@@ -611,7 +611,7 @@ test('local validation CLI writes evidence only on execution and completes share
   assert.equal(result.status, 'passed')
   assert.equal(result.sourceVerified, true)
   assert.equal(result.checks.find(({ id }) => id === 'shared').status, 'passed')
-  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint\n')
+  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 
 test('existing separately owned E2E groups declare local argv and result evidence', () => {

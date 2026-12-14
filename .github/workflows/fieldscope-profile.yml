@@ -37,7 +37,6 @@ jobs:
           node-version: 24
           cache: yarn
       - run: yarn install --immutable
-      - run: yarn gen:turbo:check
       - name: Build Asyra FieldScope dependencies and app
         run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
       - name: Verify profile supervision contracts
