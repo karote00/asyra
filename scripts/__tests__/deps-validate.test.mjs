@@ -5,6 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  discoverDependencies,
   extractInternalImports,
   resolveWorkspaceImport,
   validateDependencies,
@@ -58,7 +59,7 @@ test('extracts source imports without treating comments as dependencies', () => 
 })
 
 test('discovers every workspace family declared by the root manifest', async () => {
-  const result = await validateDependencies({ rootDir: repositoryRoot })
+  const result = await discoverDependencies(repositoryRoot)
   const discoveredWorkspaceNames = new Set(
     result.workspaces.map((workspace) => workspace.name)
   )
@@ -83,19 +84,69 @@ test('requires production imports in dependencies', () => {
   )
 })
 
-test('validates SDK peer types and private build inputs from their packed owners', async () => {
-  const { missingDependencies } = await validateDependencies({
-    rootDir: repositoryRoot
-  })
+test('dependency scans visit just selected owners and still resolve peer types and private SDK inputs', async (t) => {
+  const parent = path.join(repositoryRoot, 'tmp/dependency-fixtures')
 
-  for (const owner of [
-    '@asyra/design',
-    '@asyra/sdk-components',
-    '@asyra/simulation',
-    '@asyra/whiteboard'
-  ]) {
-    assert.deepEqual([...(missingDependencies.get(owner) ?? [])], [])
+  fs.mkdirSync(parent, { recursive: true })
+  const rootDir = fs.mkdtempSync(path.join(parent, 'owners-'))
+
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }))
+
+  const write = (file, contents) => {
+    const target = path.join(rootDir, file)
+
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(
+      target,
+      typeof contents === 'string' ? contents : JSON.stringify(contents)
+    )
   }
+
+  write('package.json', { workspaces: ['sdk/*', 'packages/*'] })
+  write('packages/types/package.json', { name: '@asyra/types' })
+  write('packages/types/index.ts', "import { broken } from '@asyra/missing'")
+  write('sdk/editor/package.json', {
+    name: '@asyra/editor',
+    peerDependencies: { '@asyra/types': '*' },
+    devDependencies: { '@asyra/utils': '*' },
+    files: ['dist']
+  })
+  write('packages/utils/package.json', { name: '@asyra/utils' })
+  write('sdk/editor/src/index.ts', "import type { Input } from '@asyra/types'")
+  write(
+    'sdk/editor/build-inputs/init.ts',
+    "import { build } from '@asyra/utils'"
+  )
+  const options = { rootDir, directories: ['sdk/editor'] }
+  const result = await validateDependencies(options)
+
+  assert.deepEqual(
+    result.workspaces.map((w) => w.name),
+    ['@asyra/editor']
+  )
+  assert.equal(result.missingDependencies.size, 0)
+  write('sdk/editor/src/index.ts', "import { build } from '@asyra/utils'")
+  assert.ok(
+    (await validateDependencies(options)).missingDependencies.has(
+      '@asyra/editor'
+    )
+  )
+  const full = await validateDependencies({ rootDir })
+
+  assert.ok(full.missingDependencies.has('@asyra/types'))
+  for (const directories of [[], ['unknown'], ['sdk/editor', 'sdk/editor']]) {
+    await assert.rejects(
+      validateDependencies({ rootDir, directories }),
+      /workspace/
+    )
+  }
+})
+
+test('repository tests cannot indirectly start a full real dependency scan', async () => {
+  await assert.rejects(
+    validateDependencies({ rootDir: repositoryRoot }),
+    /standalone/
+  )
 })
 
 test('allows test imports declared in devDependencies', () => {

@@ -10,7 +10,7 @@
 import fs from 'fs'
 import path from 'path'
 import process from 'process'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, URL } from 'url'
 import { glob } from 'glob'
 import ts from 'typescript'
 
@@ -218,10 +218,7 @@ function addMissingDependency(
   dependencies.get(dependency).add(file)
 }
 
-export async function validateDependencies({
-  rootDir = process.cwd(),
-  verbose = false
-} = {}) {
+export async function discoverDependencies(rootDir) {
   const rootManifestPath = path.join(rootDir, 'package.json')
 
   if (!fs.existsSync(rootManifestPath)) {
@@ -273,7 +270,49 @@ export async function validateDependencies({
       devDependencies: Object.keys(manifest.devDependencies || {})
     }
   })
-  const workspaceNames = new Set(workspaces.map(({ name }) => name))
+
+  return { workspaces }
+}
+
+export async function validateDependencies({
+  rootDir = process.cwd(),
+  verbose = false,
+  directories
+} = {}) {
+  const root = fs.realpathSync(rootDir)
+
+  if (
+    (process.env.NODE_TEST_CONTEXT || process.env.CI_SHARED_EVIDENCE) &&
+    root === fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)))
+  ) {
+    throw new Error(
+      'Repository scans belong to the standalone dependency check'
+    )
+  }
+
+  const inventory = await discoverDependencies(root)
+
+  if (inventory.setupError) {
+    return inventory
+  }
+
+  const workspaceNames = new Set(inventory.workspaces.map(({ name }) => name))
+  const workspaces =
+    directories === undefined
+      ? inventory.workspaces
+      : inventory.workspaces.filter((w) =>
+          directories.includes(path.relative(root, w.directory))
+        )
+
+  if (
+    directories !== undefined &&
+    (!Array.isArray(directories) ||
+      !directories.length ||
+      directories.length !== workspaces.length)
+  ) {
+    throw new Error('Invalid dependency workspace selection')
+  }
+
   const selfDependencies = workspaces
     .filter(
       ({ name, dependencies, devDependencies }) =>
@@ -383,9 +422,31 @@ function reportValidation(result) {
 }
 
 export async function main(args = process.argv.slice(2)) {
+  const directories = []
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--verbose') {
+      continue
+    }
+
+    if (args[i] !== '--workspace' || !args[i + 1]) {
+      throw new Error('Invalid workspace arguments')
+    }
+
+    directories.push(args[++i])
+  }
+
   const result = await validateDependencies({
+    directories: directories.length ? directories : undefined,
     verbose: args.includes('--verbose')
   })
+
+  if (!result.setupError) {
+    console.log(
+      'Dependency validation owners',
+      JSON.stringify(result.workspaces.map((w) => w.name))
+    )
+  }
 
   return reportValidation(result) ? 0 : 1
 }

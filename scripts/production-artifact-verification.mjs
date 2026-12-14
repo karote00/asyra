@@ -40,11 +40,17 @@ export function runVerification(mode, input, execute = spawnSync) {
   // Canonical order makes one Turbo graph share dependency work across Apps.
   const selected = ARTIFACT_APPS.filter((app) => apps.includes(app.id))
 
-  runArtifactTasks(mode, selected, execute)
+  // A scoped workflow delegates graph validation to the shared plan.
+  runArtifactTasks(mode, selected, execute, { checkGraph: !input })
 }
 
 // The CI selector and Pages publication have separate admission registries.
-export function runArtifactTasks(mode, selected, execute = spawnSync) {
+export function runArtifactTasks(
+  mode,
+  selected,
+  execute = spawnSync,
+  { checkGraph = true } = {}
+) {
   assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
   assert.ok(
     selected.length &&
@@ -54,7 +60,7 @@ export function runArtifactTasks(mode, selected, execute = spawnSync) {
   const commands =
     mode === 'build'
       ? [
-          ['yarn', ['gen:turbo:check']],
+          ...(checkGraph ? [['yarn', ['gen:turbo:check']]] : []),
           [
             'yarn',
             [

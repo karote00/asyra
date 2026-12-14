@@ -179,8 +179,8 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      - name: Build workspace
-        run: yarn react:build
+      - name: Build Design for collaboration
+        run: yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2
 
       - name: Run Collaboration E2E Tests
         env:

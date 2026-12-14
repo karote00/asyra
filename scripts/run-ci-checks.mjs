@@ -1,18 +1,12 @@
+import { presentFiles } from './ci/authored-files.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import scriptSelection from './ci/ci-script-selection.cjs'
 
-const relationshipPolicy = JSON.parse(
-  fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
-)
-const registeredTests = new Set(relationshipPolicy.registeredScriptTests)
-const serialBuildTests = new Set(
-  relationshipPolicy.repositoryScriptGroups.buildExecution.tests
-)
-
+const { serialBuildTests } = scriptSelection
 const checkNames = ['lint', 'repositoryScripts', 'naming']
 
 function validateExecutionPlan(plan) {
@@ -35,6 +29,20 @@ function validateExecutionPlan(plan) {
     throw new Error('CI execution plan contains unknown relationships')
   }
 
+  const changed = new Set(plan.changedPaths)
+
+  for (const name of ['lint', 'naming']) {
+    const selection = plan.checks[name]
+
+    if (
+      selection.mode === 'files' &&
+      (!scriptSelection.validFiles(selection.inputs) ||
+        selection.inputs.some((file) => !changed.has(file)))
+    ) {
+      throw new Error('Invalid shared file inputs for ' + name)
+    }
+  }
+
   const lint = plan.checks.lint
 
   if (
@@ -44,20 +52,17 @@ function validateExecutionPlan(plan) {
     throw new Error('CI lint selection is missing or malformed')
   }
 
-  if (
-    !scriptSelection.validRepositoryScriptSelection(
-      plan.checks.repositoryScripts,
-      registeredTests
+  if (!scriptSelection.validRepositoryScriptPlan(plan)) {
+    throw new Error(
+      'Invalid repository script selection or graph authorization'
     )
-  ) {
-    throw new Error('CI repository script selection is missing or malformed')
   }
 
   for (const name of ['naming']) {
     const selection = plan.checks[name]
 
     if (
-      !['full', 'not-selected'].includes(selection.mode) ||
+      !['files', 'full', 'not-selected'].includes(selection.mode) ||
       !Array.isArray(selection.inputs)
     ) {
       throw new Error(`CI ${name} selection is missing or malformed`)
@@ -85,12 +90,8 @@ async function resolveLintFiles(selection, repositoryRoot, eslint) {
 
   const selected = []
 
-  for (const relativePath of selection.inputs) {
+  for (const relativePath of presentFiles(selection.inputs, repositoryRoot)) {
     const absolutePath = path.resolve(repositoryRoot, relativePath)
-
-    if (!fs.existsSync(absolutePath)) {
-      continue
-    }
 
     if (await eslint.isPathIgnored(absolutePath)) {
       continue
@@ -104,6 +105,53 @@ async function resolveLintFiles(selection, repositoryRoot, eslint) {
   return [...new Set(selected)].sort()
 }
 
+function fileReceipt(inputs, executedFiles) {
+  const included = new Set(executedFiles)
+
+  return {
+    ...(executedFiles.length
+      ? { status: 'passed' }
+      : { status: 'not-selected', reason: 'no-applicable-files' }),
+    executedFiles,
+    excludedFiles: inputs.filter((file) => !included.has(file)).sort()
+  }
+}
+
+export async function runFileLint(selection, engine) {
+  if (selection.mode !== 'files') {
+    throw new Error('Expected file lint selection')
+  }
+
+  const eslint =
+    engine ?? new (await import('eslint')).ESLint({ globInputPaths: false })
+  const root = process.cwd()
+  const targets = await resolveLintFiles(selection, root, eslint)
+
+  if (!targets.length) {
+    return fileReceipt(selection.inputs, [])
+  }
+
+  const results = await eslint.lintFiles(targets)
+  const files = results.map((result) => result.filePath).sort()
+
+  if (JSON.stringify(files) !== JSON.stringify(targets)) {
+    throw new Error('Incomplete or unexpected ESLint file coverage')
+  }
+
+  if (results.some((result) => result.errorCount || result.warningCount)) {
+    console.log((await eslint.loadFormatter('stylish')).format(results))
+  }
+
+  if (results.some((result) => result.errorCount)) {
+    throw new Error('ESLint failed on selected files')
+  }
+
+  return fileReceipt(
+    selection.inputs,
+    files.map((file) => path.relative(root, file))
+  )
+}
+
 function runYarnScript(script, execute = execFileSync) {
   execute('yarn', [script], { stdio: 'inherit' })
 
@@ -115,7 +163,8 @@ function runYarnScript(script, execute = execFileSync) {
 
 function runRepositoryScripts(selection, execute = execFileSync) {
   if (
-    !scriptSelection.validRepositoryScriptSelection(selection, registeredTests)
+    selection?.mode === 'not-selected' ||
+    !scriptSelection.validRepositoryScriptSelection(selection)
   ) {
     throw new Error('CI repository script selection is missing or malformed')
   }
@@ -216,6 +265,13 @@ async function main() {
 
   if (
     evidence.version !== 2 ||
+    !evidence.relationshipMap ||
+    crypto
+      .createHash('sha256')
+      .update(JSON.stringify(evidence.relationshipMap))
+      .digest('hex') !== relationshipMapDigest ||
+    JSON.stringify(evidence.executionPlan) !==
+      JSON.stringify(evidence.relationshipMap.executionPlan) ||
     evidence.relationshipMapDigest !== relationshipMapDigest ||
     Object.entries(identity).some(
       ([key, value]) => evidence.identity?.[key] !== value
@@ -228,15 +284,39 @@ async function main() {
 
   const plan = evidence.executionPlan
 
+  const execute = (command, args, options) =>
+    execFileSync(command, args, {
+      ...options,
+      env: {
+        ...process.env,
+        CI_SHARED_EVIDENCE: path.resolve(process.env.CI_SCOPE_EVIDENCE_FILE)
+      }
+    })
+
   const result = await executeSelectedChecks(plan, {
     identity,
     relationshipMapDigest,
 
-    lint: () => runYarnScript('lint'),
+    lint: (selection) =>
+      selection.mode === 'full'
+        ? runYarnScript('lint')
+        : runFileLint(selection),
 
-    repositoryScripts: (selection) => runRepositoryScripts(selection),
+    repositoryScripts: (selection) => runRepositoryScripts(selection, execute),
 
-    naming: (selection) => runYarnScript(selection.command)
+    naming: (selection) => {
+      if (selection.mode === 'full') {
+        return runYarnScript(selection.command, execute)
+      }
+
+      const files = presentFiles(selection.inputs, process.cwd())
+
+      if (files.length) {
+        runYarnScript(selection.command, execute)
+      }
+
+      return fileReceipt(selection.inputs, files)
+    }
   })
 
   result.identity = identity

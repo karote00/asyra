@@ -172,7 +172,7 @@ test('formal path owners reach their selected gates through the final aggregate'
       ...['securityAudit', 'dependencyValidation', 'turboValidation'].map(
         (name) => [
           name,
-          plan.checks[name].mode === 'full' ? 'success' : 'skipped'
+          plan.checks[name].mode === 'not-selected' ? 'skipped' : 'success'
         ]
       ),
       ['validate', 'success'],
@@ -359,6 +359,24 @@ test('selected lint cannot pass without at least one executed-file result', () =
     assess(envelopes(), { selectedCheckResults: null }, scope).status,
     'passed'
   )
+})
+
+test('matching receipts cannot authorize skipped graph work or duplicate the naming owner', () => {
+  for (const file of [
+    'workspace-graph',
+    'brand-neutral-code',
+    'unregistered'
+  ]) {
+    const scope = makeScope()
+
+    scope.executionPlan.checks.repositoryScripts.tests = [
+      'scripts/__tests__/' + file + '.test.mjs'
+    ]
+    scope.relationshipMapDigest = createHash('sha256')
+      .update(JSON.stringify(scope.relationshipMap))
+      .digest('hex')
+    assert.notEqual(assess(envelopes(), {}, scope).status, 'passed', file)
+  }
 })
 
 test('root lint producer evidence survives aggregation and rejects execution failure', async () => {

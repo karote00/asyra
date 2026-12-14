@@ -1,3 +1,4 @@
+import { sharedGuards } from './ci/shared-guards.mjs'
 import { browserPlanner } from './ci/browser-routing.mjs'
 import {
   partitionLandmarkProofs,
@@ -561,6 +562,7 @@ function classifyChanges(
     fullValidation: ['weekly', 'release', 'full'].includes(cadence)
   }
   const unknownPaths = []
+  const profileInputs = new Set()
   const changedWorkspaceNames = new Set()
   const runtimeNames = new Set()
   const changedCreateAppDirectories = new Set()
@@ -689,7 +691,11 @@ function classifyChanges(
         )
       } else {
         changedWorkspaceNames.add(owner.name)
-        runtimeNames.add(owner.name)
+        if (rule.profileOnly) {
+          profileInputs.add(changedPath)
+        } else {
+          runtimeNames.add(owner.name)
+        }
       }
 
       matched = true
@@ -859,7 +865,7 @@ function classifyChanges(
           }
         }
 
-        const ownerPaths = changedPaths.filter((changedPath) => {
+        const inputPaths = changedPaths.filter((changedPath) => {
           const pathOwner = allManifestViews
             .map((manifests) => workspaceForPath(changedPath, manifests))
             .find(Boolean)
@@ -881,6 +887,8 @@ function classifyChanges(
             )
           })
         })
+        const ownerPaths = inputPaths.filter((file) => !profileInputs.has(file))
+        const allProfiles = ownerPaths.length !== inputPaths.length
         const relatedInputs = ownerPaths.filter(
           (changedPath) =>
             isVitestRelatedInput(changedPath) &&
@@ -912,22 +920,33 @@ function classifyChanges(
           selectEveryWorkspace ||
           options.fullValidation
         const testRunner = headManifests.get(name)?.testRunner
-        const lintSelection =
-          !sharedOwnerInput &&
-          ownerPaths.length > 0 &&
-          ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
-            ? {
-                mode: 'not-selected',
-                inputs: [],
-                reason: 'documentation-only'
-              }
-            : {
-                mode: 'full',
-                inputs: [],
-                reason: sharedOwnerInput
-                  ? 'shared-input'
-                  : 'affected-workspace-owner'
-              }
+        const lintCommand = headManifests.get(name)?.manifest?.scripts?.lint
+        // Keep independent commands. On changes the shared check owns ESLint.
+        const sharedLint =
+          lintTask === 'eslint' ||
+          /^(?:eslint|node [^ ]*eslint\/bin\/eslint\.js|yarn --cwd \.\.\/\.\. eslint)(?: [\w*./-]+)*$/.test(
+            lintCommand
+          )
+        let lintSelection = {
+          mode: 'full',
+          inputs: [],
+          reason: sharedOwnerInput ? 'shared-input' : 'affected-workspace-owner'
+        }
+
+        if (!sharedOwnerInput && onlyDocumentation) {
+          lintSelection = {
+            mode: 'not-selected',
+            inputs: [],
+            reason: 'documentation-only'
+          }
+        } else if (cadence === 'change' && sharedLint) {
+          lintSelection = {
+            mode: 'not-selected',
+            inputs: [],
+            reason: 'shared-file-lint'
+          }
+        }
+
         let testSelection
 
         if (sharedOwnerInput) {
@@ -994,6 +1013,7 @@ function classifyChanges(
                 ),
             sharedOwnerInput,
             {
+              allProfiles,
               sourcePaths: upstreamSourcePaths,
               workspaces: headManifests
             }
@@ -1002,7 +1022,7 @@ function classifyChanges(
           if (supervised.profileCommand) {
             profileSelection = {
               files: impact.profiles,
-              reason: impact.reason,
+              reason: allProfiles ? 'profile-workflow' : impact.reason,
               command: supervised.profileCommand
             }
           }
@@ -1075,7 +1095,7 @@ function classifyChanges(
           directory,
           inputPaths: [
             ...new Set([
-              ...ownerPaths,
+              ...inputPaths,
               ...(rootImpact.workspaces.has(name)
                 ? changedPaths.filter(
                     (file) =>
@@ -1115,22 +1135,13 @@ function classifyChanges(
   const bimLandmarks = partitionLandmarkProofs(workspaceMatrix, cadence)
   const bimBrowser = partitionBimBrowser(workspaceMatrix, cadence)
 
-  // A workflow-only change must exercise the profile runner even without an app matrix owner.
   const profileDirectory =
     relationshipPolicy.fieldscopeProfilesWorkspaceDirectory
   const fieldscopeProfileCommand =
     relationshipPolicy.supervisedTestOwners[profileDirectory].profileCommand
-  let fieldscopeProfileFiles = changedPaths.includes(
-    '.github/workflows/fieldscope-profile.yml'
-  )
-    ? selectTestImpact(
-        options.repositoryRoot ?? process.cwd(),
-        profileDirectory,
-        [],
-        true
-      ).profiles
-    : (workspaceMatrix.find((w) => w.directory === profileDirectory)
-        ?.profileSelection?.files ?? [])
+  let fieldscopeProfileFiles =
+    workspaceMatrix.find((w) => w.directory === profileDirectory)
+      ?.profileSelection?.files ?? []
   const fieldscopeProfileGroups = { heavy: [], source: [], remaining: [] }
 
   if (fieldscopeProfileFiles.length) {
@@ -1233,6 +1244,12 @@ function classifyChanges(
   const designPlan = browser.designPlan()
   const e2eSuites = designPlan.selected
   const scriptGroups = relationshipPolicy.repositoryScriptGroups
+  const testInventoryOnly =
+    rootImpact.onlyScripts &&
+    rootImpact.changedScripts.every((command) =>
+      scriptGroups.testInventory.commands.includes(command)
+    )
+  const graphInputs = new Set()
   const selectedGroups = new Set()
   const directTests = new Set()
   const publicSources = new Set(
@@ -1248,6 +1265,15 @@ function classifyChanges(
   )
 
   for (const file of changedPaths) {
+    if (publicSources.has(file)) {
+      selectedGroups.add('publicSources')
+    }
+
+    if (file === 'package.json' && testInventoryOnly) {
+      selectedGroups.add('testInventory')
+      continue
+    }
+
     if (skillSources.has(file)) {
       selectedGroups.add('developerAgent')
     }
@@ -1255,10 +1281,6 @@ function classifyChanges(
     if (relationshipPolicy.registeredScriptTests.includes(file)) {
       directTests.add(file)
       continue
-    }
-
-    if (publicSources.has(file)) {
-      selectedGroups.add('publicSources')
     }
 
     for (const [id, group] of Object.entries(scriptGroups)) {
@@ -1273,6 +1295,10 @@ function classifyChanges(
       }
 
       selectedGroups.add(id)
+      if (id === 'workspaceGraph') {
+        graphInputs.add(file)
+      }
+
       if (
         (file.endsWith('.md') &&
           !relationshipPolicy.contractOnlyInputs.includes(file)) ||
@@ -1283,23 +1309,29 @@ function classifyChanges(
     }
   }
 
-  const repositoryScriptsInputs = [...new Set(changedPaths)].sort()
+  const uniquePaths = [...new Set(changedPaths)].sort()
   const repositoryScriptsRequired = Boolean(
-    options.fullValidation ||
-    unknownPaths.length ||
-    rootImpact.rootDependencies.some(
-      (name) =>
-        !['eslint', 'prettier'].includes(name) &&
-        !name.startsWith('@eslint/') &&
-        !name.startsWith('eslint-')
-    )
+    daily || options.fullValidation || unknownPaths.length
   )
+
+  for (const [id, group] of Object.entries(scriptGroups)) {
+    if (
+      group.dependencies?.some((name) =>
+        rootImpact.rootDependencies.includes(name)
+      )
+    ) {
+      selectedGroups.add(id)
+    }
+  }
+
   const repositoryScriptTests = [
     ...new Set([
       ...directTests,
       ...[...selectedGroups].flatMap((id) => scriptGroups[id].tests)
     ])
-  ].sort()
+  ]
+    .filter((file) => !relationshipPolicy.namingTests.includes(file))
+    .sort()
   let repositoryScriptsMode = 'not-selected'
   let repositoryScriptsReason = 'no-script-owner-inputs'
 
@@ -1310,7 +1342,7 @@ function classifyChanges(
 
   if (repositoryScriptsRequired) {
     repositoryScriptsMode = 'full'
-    repositoryScriptsReason = 'full-validation-or-root-test-runtime'
+    repositoryScriptsReason = 'scheduled-or-full-validation'
   }
 
   const frameworkDeclarationsRequired =
@@ -1323,70 +1355,23 @@ function classifyChanges(
       ({ group }) => frameworkDeclarationsRequired && group === 'packages'
     )
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
-  const namingInputs = [...new Set(changedPaths)]
-    .filter(
-      (changedPath) =>
-        sourceExtensions.has(path.extname(changedPath)) ||
-        /^(?:apps|packages|tools|sdk|create-app)\/[^/]+\/package\.json$/.test(
-          changedPath
-        )
-    )
-    .sort()
-  const manifestInputs = changedPaths.filter((file) =>
-    /^(?:apps|packages|tools|sdk|create-app)\/[^/]+\/package\.json$/.test(file)
-  )
-  const dependencyManifestInputs = manifestInputs.filter((file) => {
-    const before =
-      workspaceForPath(file, baseManifests) ??
-      workspaceForPath(file, baseCreateAppManifests)
-    const after =
+  const guards = sharedGuards({
+    graphInputs,
+    uniquePaths,
+    complete: daily || options.fullValidation,
+    rootImpact,
+    relationshipPolicy,
+
+    afterOwner: (file) =>
       workspaceForPath(file, headManifests) ??
-      workspaceForPath(file, createAppManifests)
+      workspaceForPath(file, createAppManifests),
 
-    return (
-      JSON.stringify(before?.dependencySpecs) !==
-      JSON.stringify(after?.dependencySpecs)
-    )
+    beforeOwner: (file) =>
+      workspaceForPath(file, baseManifests) ??
+      workspaceForPath(file, baseCreateAppManifests),
+
+    isSource: (file) => sourceExtensions.has(path.extname(file))
   })
-  const securityInputs = changedPaths
-    .filter(
-      (file) =>
-        file === 'yarn.lock' ||
-        file === '.yarnrc.yml' ||
-        file.startsWith('.yarn/patches/')
-    )
-    .concat(dependencyManifestInputs)
-
-  if (rootImpact.rootDependencies.length) {
-    securityInputs.push('package.json')
-  }
-
-  const dependencyInputs = changedPaths.filter(
-    (file) =>
-      (/^(?:apps|packages|tools|sdk|create-app)\//.test(file) &&
-        (sourceExtensions.has(path.extname(file)) ||
-          file.endsWith('/package.json'))) ||
-      file === 'scripts/deps-validate.js'
-  )
-  const turboInputs = changedPaths
-    .filter((file) =>
-      [
-        'package.json',
-        'turbo.json',
-        'turbo.base.json',
-        'scripts/gen-turbo.js'
-      ].includes(file)
-    )
-    .concat(manifestInputs)
-
-  const guard = (inputs) => ({
-    mode:
-      daily || options.fullValidation || inputs.length
-        ? 'full'
-        : 'not-selected',
-    inputs: [...new Set(inputs)].sort()
-  })
-
   const executionPlan = {
     cadence,
     version: 1,
@@ -1394,43 +1379,15 @@ function classifyChanges(
     changedPaths: [...changedPaths].sort(),
     unknownRelations: [...new Set(unknownPaths)].sort(),
     checks: {
-      securityAudit: guard(securityInputs),
-      dependencyValidation: guard(dependencyInputs),
-      turboValidation: guard(turboInputs),
-      lint: {
-        mode: 'full',
-        inputs: [],
-        reason: 'repository-wide-lint-required'
-      },
+      ...guards,
       repositoryScripts: {
         mode: repositoryScriptsMode,
         command: 'test:scripts',
         ...(repositoryScriptsMode === 'files'
           ? { tests: repositoryScriptTests }
           : {}),
-        inputs: unknownPaths.length
-          ? [...new Set([...repositoryScriptsInputs, ...changedPaths])].sort()
-          : [
-              ...new Set([
-                ...repositoryScriptsInputs,
-                ...changedPaths.filter(
-                  (file) =>
-                    /\.(?:md|mdx)$/.test(file) || file.startsWith('docs/')
-                )
-              ])
-            ].sort(),
+        inputs: uniquePaths,
         reason: repositoryScriptsReason
-      },
-      naming: {
-        mode:
-          options.fullValidation || namingInputs.length
-            ? 'full'
-            : 'not-selected',
-        command: 'lint:naming',
-        inputs: namingInputs,
-        reason: namingInputs.length
-          ? 'cross-file-name-and-persisted-identity-contract'
-          : 'full-validation-entry-or-no-identifier-source-inputs'
       },
       frameworkDeclarations: {
         mode: frameworkDeclarationsRequired ? 'full' : 'not-selected',

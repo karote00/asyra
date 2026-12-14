@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { authoredInputs, trackedFiles } from '../ci/authored-files.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -95,16 +95,7 @@ test('display-name guard allows hyphens, actual paths, runtime user text and sta
 })
 
 test('project-authored display surfaces do not introduce middle-dot separators', () => {
-  const files = execFileSync(
-    'git',
-    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8'
-    }
-  )
-    .split('\0')
-    .filter(Boolean)
+  const files = authoredInputs() ?? trackedFiles()
   const violations = []
 
   for (const file of new Set(files)) {

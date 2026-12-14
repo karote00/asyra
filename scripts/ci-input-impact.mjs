@@ -193,6 +193,15 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
   }
 
   if (changedPaths.includes('package.json')) {
+    const { scripts: beforeScripts = {}, ...baseFields } = baseRoot
+    const { scripts: afterScripts = {}, ...headFields } = headRoot
+
+    result.changedScripts = [
+      ...new Set([...Object.keys(beforeScripts), ...Object.keys(afterScripts)])
+    ].filter((key) => beforeScripts[key] !== afterScripts[key])
+    result.onlyScripts =
+      result.changedScripts.length > 0 &&
+      JSON.stringify(baseFields) === JSON.stringify(headFields)
     if (
       baseRoot.scripts?.['react:build'] !== headRoot.scripts?.['react:build']
     ) {

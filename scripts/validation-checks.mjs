@@ -1,3 +1,4 @@
+import scriptSelection from './ci/ci-script-selection.cjs'
 import { designArgs } from './ci/browser-evidence.mjs'
 import { functionalFilters } from './ci-cadence.mjs'
 import fs from 'node:fs'
@@ -109,8 +110,23 @@ export function validationCheckCommands(
     ['dependencyValidation', 'dependencies', 'deps:validate'],
     ['turboValidation', 'build-graph', 'gen:turbo:check']
   ]) {
-    if (checks[name].mode !== 'not-selected') {
+    const selection = checks[name]
+
+    if (name === 'dependencyValidation' && selection.mode === 'workspaces') {
+      const dirs = selection.directories
+
+      if (!scriptSelection.validDependencyWorkspaces(selection)) {
+        throw new Error('Missing or invalid dependency workspace selection')
+      }
+
+      add(id, process.execPath, [
+        'scripts/deps-validate.js',
+        ...dirs.flatMap((dir) => ['--workspace', dir])
+      ])
+    } else if (selection.mode === 'full') {
       add(id, 'yarn', [command])
+    } else if (selection.mode !== 'not-selected') {
+      throw new Error('Invalid validation selection for ' + name)
     }
   }
 
@@ -127,6 +143,7 @@ export function validationCheckCommands(
   }
 
   if (
+    plan.executionPlan.cadence === 'change' ||
     ['lint', 'repositoryScripts', 'naming'].some(
       (name) => checks[name].mode !== 'not-selected'
     )

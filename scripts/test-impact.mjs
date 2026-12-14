@@ -74,7 +74,7 @@ export function selectTestImpact(
       .filter((file) => !profileFile.test(file))
       .map(relative)
       .sort(),
-    profiles: selected
+    profiles: (upstream.allProfiles ? tests : selected)
       .filter((file) => profileFile.test(file))
       .map(relative)
       .sort(),
