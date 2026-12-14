@@ -1,6 +1,9 @@
 import { executionCadence } from './ci-cadence.mjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
-import { validSupervisedSelection } from './ci/supervised-policy.cjs'
+import {
+  validSupervisedSelection,
+  matchesScheduledFiles
+} from './ci/supervised-policy.cjs'
 import { validObservation, validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -64,7 +67,6 @@ function validateWorkspaceEntry(workspace) {
       workspace.e2eTask !== undefined &&
       workspace.e2eTask !== 'test:e2e:ci') ||
       !['related', 'not-selected'].includes(workspace.e2eSelection?.mode) ||
-      ![null, 'has:test'].includes(workspace.hasTestTask ?? null) ||
       typeof workspace.e2eSelection?.reason !== 'string' ||
       !Array.isArray(workspace.e2eSelection?.inputs) ||
       (workspace.e2eTask &&
@@ -127,7 +129,6 @@ async function executeWorkspaceChecks(
     lintSelection: workspace.lintSelection,
     buildTask: workspace.buildTask,
     testTask: workspace.testTask,
-    hasTestTask: workspace.hasTestTask ?? null,
     testSelection: workspace.testSelection,
     buildStatus: 'pending',
     testStatus: 'pending',
@@ -181,20 +182,6 @@ async function executeWorkspaceChecks(
     if (workspace.testSelection.mode === 'not-selected') {
       record.testStatus = 'not-selected'
     } else {
-      if (workspace.hasTestTask === 'has:test') {
-        record.taskSequence.push('has:test')
-        try {
-          await runTask(workspace.name, 'has:test')
-        } catch {
-          record.testStatus = 'zero-tests'
-          record.testResult = { status: 'zero-tests' }
-          record.e2eStatus = 'skipped'
-          record.status = 'failed'
-
-          return record
-        }
-      }
-
       record.taskSequence.push(workspace.testTask)
       record.testResult = await runTask(
         workspace.name,
@@ -333,6 +320,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
       selection.mode !== 'not-selected') ||
     plan?.unknownRelations?.length !== 0 ||
     !validSupervisedSelection(entry, plan) ||
+    !matchesScheduledFiles(entry, plan.cadence) ||
     !validSelection(
       selection.mode,
       selection.inputs,
@@ -424,15 +412,6 @@ async function main() {
         })
 
         return { mode: 'full' }
-      }
-
-      if (task === 'has:test') {
-        execFileSync('yarn', ['workspace', name, 'has:test'], {
-          cwd: repositoryRoot,
-          stdio: 'ignore'
-        })
-
-        return { mode: 'preflight' }
       }
 
       if (task === 'test:ci' && selection.mode === 'files') {

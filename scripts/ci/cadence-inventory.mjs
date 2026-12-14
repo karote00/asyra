@@ -6,7 +6,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
 import selection from './ci-script-selection.cjs'
-import { testCadence, verifyBrowserInventory } from '../ci-cadence.mjs'
+import {
+  manualWorkspaceTests,
+  testCadence,
+  verifyBrowserInventory
+} from '../ci-cadence.mjs'
 import {
   classifyChanges,
   matchesPattern,
@@ -24,7 +28,7 @@ const browserPath = (file) =>
   file.startsWith('apps/') &&
   (file.includes('/e2e/') || file.includes('.browser.spec.'))
 
-function testFiles() {
+export function repositoryFiles() {
   return execFileSync(
     'git',
     ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
@@ -35,13 +39,16 @@ function testFiles() {
     }
   )
     .split('\0')
-    .filter(
-      (file) =>
-        (testPath.test(file) ||
-          /^(?:assets|fixtures)\/.*\/test[-_][^/]+\.py$/.test(file)) &&
-        fs.existsSync(file)
-    )
+    .filter((file) => file && fs.existsSync(file))
     .sort()
+}
+
+function testFiles(files = repositoryFiles()) {
+  return files.filter(
+    (file) =>
+      testPath.test(file) ||
+      /^(?:assets|fixtures)\/.*\/test[-_][^/]+\.py$/.test(file)
+  )
 }
 
 function invalid(file, reason) {
@@ -103,6 +110,22 @@ export function validateSchedule(
   const scheduled = [...manifests.values()].filter(
     (w) => w.directory !== 'tools/flow-inspector' && w.testTask
   )
+  const optedIn = Object.values(workspaces.manual).flat()
+
+  requireAssignment(
+    'explicit environment',
+    new Set(optedIn).size === optedIn.length &&
+      optedIn.every(
+        (file) =>
+          discovered.has(file) &&
+          !browserPath(file) &&
+          scheduled.some(
+            (w) =>
+              file.startsWith(w.directory + '/') &&
+              !schedule.supervised[w.directory]
+          )
+      )
+  )
   const patterns = [...workspaces.daily, ...workspaces.weekly]
 
   requireAssignment(
@@ -141,7 +164,7 @@ export function validateSchedule(
   }
 
   for (const [directory, entry] of Object.entries(schedule.supervised)) {
-    const proofs = [...entry.daily, ...entry.weekly]
+    const proofs = [...entry.daily, ...entry.weekly, ...entry.manual]
 
     requireAssignment(
       directory,
@@ -189,13 +212,13 @@ export function browserInventory(registry = testCadence, files = testFiles()) {
     const directory = family + '/' + app
     let change = registry.browser[directory].change
 
-    if (['manual', 'hardware'].includes(cadence)) {
-      change = 'none'
-    } else if (
+    if (
       directory === policy.fieldscopeProfilesWorkspaceDirectory &&
       policy.browserCadence.desktopGpuCompanions[parts.join('/')]
     ) {
       change = 'companion'
+    } else if (['manual', 'hardware'].includes(cadence)) {
+      change = 'none'
     }
 
     entries.set(file, { file, change, cadence, owner })
@@ -255,6 +278,10 @@ function workspaceCadence(workspace, file, daily) {
   const relative = file.slice(workspace.directory.length + 1)
   const scripts = workspace.manifest.scripts
 
+  if (manualWorkspaceTests.has(file)) {
+    return ['manual', manualWorkspaceTests.get(file), 'none']
+  }
+
   if (workspace.directory === design) {
     if (!scripts['test:local'].split(/\s+/).includes(relative)) {
       const owner = Object.entries(scripts).find(([, command]) =>
@@ -295,6 +322,7 @@ function workspaceCadence(workspace, file, daily) {
 
   if (
     relative.startsWith('scripts/') &&
+    workspace.directory !== design &&
     !scripts['test:ci']?.includes(relative)
   ) {
     return ['owner-only', 'App script']
@@ -308,8 +336,8 @@ function workspaceCadence(workspace, file, daily) {
 
 // The baseline is the first scheduled owner, not evidence that a file ran.
 // PR selection is conditional on actual changed inputs and their consumers.
-export function testInventory() {
-  const files = testFiles()
+export function testInventory(paths) {
+  const files = testFiles(paths)
   const manifests = readWorkspaceManifests(root)
 
   validateSchedule(testCadence, files, manifests)

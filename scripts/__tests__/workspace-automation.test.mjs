@@ -98,6 +98,117 @@ test('the committed lockfile retains canonical descriptor order after workspace 
   }
 })
 
+test('each shared Canvas consumer case belongs to exactly one SDK check', async () => {
+  const { default: ts } = await import('typescript')
+  const fixture = 'fixtures/canvas/__tests__/consumer.test.mjs'
+  const cases = ts.createSourceFile(
+    fixture,
+    readText(fixture),
+    ts.ScriptTarget.Latest
+  )
+  const filters = fs
+    .globSync('sdk/*/package.json', { cwd: repositoryRoot })
+    .flatMap((path) => {
+      const command = readJSON(path).scripts?.['test:ci'] ?? ''
+
+      if (!command.includes(fixture)) {
+        return []
+      }
+
+      const match = command.match(/--test-name-pattern="([^"]+)"/)
+
+      assert.ok(match, path)
+
+      return [new RegExp(match[1])]
+    })
+
+  assert.ok(filters.length)
+  const titles = []
+
+  const visit = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'test'
+    ) {
+      assert.ok(
+        ts.isStringLiteralLike(node.arguments[0]),
+        'Each SDK case needs a statically verifiable title'
+      )
+      titles.push(node.arguments[0].text)
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  visit(cases)
+  assert.ok(titles.length)
+  assert.deepEqual(
+    titles.filter(
+      (title) => filters.filter((filter) => filter.test(title)).length !== 1
+    ),
+    []
+  )
+  for (const filter of filters) {
+    assert.ok(titles.some((title) => filter.test(title)))
+  }
+})
+
+test('filtered SDK commands reject a successful Node invocation with zero matched cases', () => {
+  const checked = []
+
+  for (const file of fs.globSync('sdk/*/package.json', {
+    cwd: repositoryRoot
+  })) {
+    const command = readJSON(file).scripts?.['test:ci'] ?? ''
+
+    if (!command.includes('--test-name-pattern=')) {
+      continue
+    }
+
+    const options = command
+      .split(' ')
+      .filter((s) => s.startsWith('--test-reporter'))
+    const env = { ...process.env }
+
+    delete env.NODE_TEST_CONTEXT
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--test',
+        ...options,
+        '--test-name-pattern=^no such SDK proof$',
+        '../../scripts/__tests__/main-integration.test.mjs'
+      ],
+      {
+        cwd: path.dirname(path.join(repositoryRoot, file)),
+        env,
+        encoding: 'utf8',
+        timeout: 30000
+      }
+    )
+
+    assert.equal(result.status, 1, file)
+    assert.match(result.stderr, /No executed tests/)
+    checked.push(file)
+  }
+
+  assert.ok(checked.length)
+})
+
+test('workspace test gates never use a directory listing as evidence of a Vitest run', () => {
+  for (const pattern of readJSON('package.json').workspaces) {
+    for (const file of fs.globSync(pattern + '/package.json', {
+      cwd: repositoryRoot
+    })) {
+      const { scripts = {} } = readJSON(file)
+
+      assert.equal(scripts['has:test'], undefined, file)
+      assert.doesNotMatch(scripts['test:ci'] ?? '', /\bhas:test\b/, file)
+    }
+  }
+})
+
 test('repository and workspace test commands must propagate runner failures', () => {
   const root = readJSON('package.json')
   const paths = root.workspaces.flatMap((pattern) =>

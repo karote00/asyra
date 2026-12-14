@@ -1,7 +1,20 @@
 {
   "workspaces": {
     "daily": ["apps/*", "sdk/*", "packages/preset"],
-    "weekly": ["packages/*"]
+    "weekly": ["packages/*"],
+    "manual": {
+      "NATIVE_DELIVERY_CODEX": [
+        "apps/asyra-design/server/__tests__/native-output-observation.integration.test.ts",
+        "apps/asyra-design/server/__tests__/native-provider-handoff.integration.test.ts",
+        "packages/ai-agent-runtime/src/__tests__/native-inventory-journey.test.mjs",
+        "packages/ai-agent-runtime/src/__tests__/native-provider.test.mjs",
+        "packages/ai-agent-runtime/src/__tests__/native-session-feasibility.test.mjs"
+      ],
+      "HIERARCHY_PROBE_BROWSER": [
+        "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
+        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
+      ]
+    }
   },
   "repository": {
     "workspaceGroups": {
@@ -11,6 +24,7 @@
     "rootToolGroups": [
       "ci",
       "testInventory",
+      "validationInventory",
       "publicSourceMap",
       "artifactVerification",
       "fieldscopeBrowserRunner",
@@ -53,6 +67,33 @@
         "src/analysis/methods/__tests__/fresh-witness-source-work.test.ts",
         "src/analysis/methods/__tests__/representative-work.test.ts",
         "src/analysis/methods/__tests__/witnessed-zero-source-work.test.ts"
+      ],
+      "manual": [
+        "src/analysis/methods/__tests__/actual-frontier-profile.test.ts",
+        "src/analysis/methods/__tests__/capacity-owner-profile.test.ts",
+        "src/analysis/methods/__tests__/component-preparation-profile.test.ts",
+        "src/analysis/methods/__tests__/component-prior-gates.test.ts",
+        "src/analysis/methods/__tests__/component-seed-profile.test.ts",
+        "src/analysis/methods/__tests__/component-transfer-profile.test.ts",
+        "src/analysis/methods/__tests__/endpoint-preflight-profile.test.ts",
+        "src/analysis/methods/__tests__/euclidean-bounds-profile.test.ts",
+        "src/analysis/methods/__tests__/interval-census-profile.test.ts",
+        "src/analysis/methods/__tests__/interval-separation-profile.test.ts",
+        "src/analysis/methods/__tests__/lazy-hierarchy.test.ts",
+        "src/analysis/methods/__tests__/node-bounds-profile.test.ts",
+        "src/analysis/methods/__tests__/node-source-bound-profile.test.ts",
+        "src/analysis/methods/__tests__/projection-reuse-profile.test.ts",
+        "src/analysis/methods/__tests__/rotation-preparation-profile.test.ts",
+        "src/analysis/methods/__tests__/sah-preparation-profile.test.ts",
+        "src/analysis/methods/__tests__/segment-repetition-profile.test.ts",
+        "src/analysis/methods/__tests__/source-bounds-profile.test.ts",
+        "src/analysis/methods/__tests__/source-query-cost.test.ts",
+        "src/analysis/methods/__tests__/static-projection-profile.test.ts",
+        "src/analysis/methods/__tests__/traversal-order-profile.test.ts",
+        "src/analysis/methods/__tests__/triangle-bound-profile.test.ts",
+        "src/analysis/methods/__tests__/triangle-projection-policy-profile.test.ts",
+        "src/analysis/methods/__tests__/triangle-projection-prior-gates.test.ts",
+        "src/analysis/methods/__tests__/warning-separation-profile.test.ts"
       ]
     }
   },
@@ -167,7 +208,6 @@
       "runner": "design",
       "change": "affected",
       "daily": [
-        "e2e/collaboration-ai-agent-video.spec.ts",
         "e2e/collaboration.spec.ts",
         "e2e/render-delta-performance.spec.ts"
       ],
@@ -175,6 +215,7 @@
       "hardware": [],
       "manual": [
         "e2e/ai-drawing-performance.spec.ts",
+        "e2e/collaboration-ai-agent-video.spec.ts",
         "e2e/continuous-navigation.local.spec.ts",
         "e2e/crdt-7076-render.spec.ts",
         "e2e/crdt-endpoint-performance.spec.ts",
@@ -207,15 +248,8 @@
       "runner": "workspace",
       "change": "affected",
       "daily": [
-        "e2e/camera-flight.spec.ts",
-        "e2e/camera-touch.spec.ts",
-        "e2e/configuration-canvas-history.spec.ts",
         "e2e/configuration-clearance-history.spec.ts",
         "e2e/configuration-immediate-edits.spec.ts",
-        "e2e/configuration-planted-scene-responsiveness.spec.ts",
-        "e2e/crops.spec.ts",
-        "e2e/drains.spec.ts",
-        "e2e/greenhouse.spec.ts",
         "e2e/locale-layout-1440-en.spec.ts",
         "e2e/locale-layout-1440-zh-tw.spec.ts",
         "e2e/locale-layout-360-en.spec.ts",
@@ -232,7 +266,15 @@
         "e2e/soil-history-shortcut.spec.ts"
       ],
       "weekly": [],
-      "hardware": [],
+      "hardware": [
+        "e2e/camera-flight.spec.ts",
+        "e2e/camera-touch.spec.ts",
+        "e2e/configuration-canvas-history.spec.ts",
+        "e2e/configuration-planted-scene-responsiveness.spec.ts",
+        "e2e/crops.spec.ts",
+        "e2e/drains.spec.ts",
+        "e2e/greenhouse.spec.ts"
+      ],
       "manual": []
     },
     "apps/asyra-framework-site": {

@@ -166,7 +166,7 @@ test('selected workspace E2E owners require one passing run and reject zero test
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
+    inputs: ['apps/asyra-fieldscope/e2e/panels.spec.ts'],
     runner: { command: 'playwright' },
     reason: 'affected E2E owner'
   }
@@ -365,7 +365,7 @@ test('related browser receipts require the exact observed file inventory and can
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
+    inputs: ['apps/asyra-fieldscope/e2e/panels.spec.ts'],
     runner: { command: 'playwright' },
     reason: 'source contract'
   }
@@ -384,7 +384,7 @@ test('related browser receipts require the exact observed file inventory and can
   }
 
   const exact = {
-    observed: ['camera-flight.spec.ts'],
+    observed: ['panels.spec.ts'],
     caseCount: 1,
     caseDigest: 'a'.repeat(64)
   }
@@ -394,12 +394,19 @@ test('related browser receipts require the exact observed file inventory and can
   for (const observed of [
     [],
     ['bar.spec.ts'],
-    ['camera-flight.spec.ts', 'extra.spec.ts']
+    ['panels.spec.ts', 'extra.spec.ts']
   ]) {
     assert.notEqual(result({ ...exact, observed }), 'passed')
   }
 
   assert.notEqual(result({ ...exact, caseDigest: null }), 'passed')
+  workspace.e2eSelection.inputs = [
+    'apps/asyra-fieldscope/e2e/camera-flight.spec.ts'
+  ]
+  assert.notEqual(
+    result({ ...exact, observed: ['camera-flight.spec.ts'] }),
+    'passed'
+  )
   workspace.e2eSelection = { mode: 'full', inputs: [], reason: 'unexpected' }
   assert.notEqual(result({}), 'passed')
 })

@@ -4,7 +4,7 @@ import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
 import { rootInputImpact } from '../ci-input-impact.mjs'
 import test from 'node:test'
-import { repositoryTests } from '../run-repository-tests.mjs'
+import { nodeTestArgs, repositoryTests } from '../run-repository-tests.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -535,11 +535,6 @@ test('transitive package sources select the consumer owner suite, not Vitest rel
     },
     {
       workspace: '@asyra/core',
-      task: 'has:test',
-      selection: undefined
-    },
-    {
-      workspace: '@asyra/core',
       task: 'test:ci',
       selection: coreWorkspace.testSelection
     }
@@ -976,7 +971,6 @@ test('a failed workspace build prevents its test task from running', async () =>
     lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     buildTask: 'build:failed-build',
     testTask: 'test:ci',
-    hasTestTask: null,
     testSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     e2eTask: null,
     e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no-e2e-owner' },
@@ -1007,23 +1001,11 @@ test('a failed workspace build prevents its test task from running', async () =>
   assert.equal(record.status, 'failed')
 })
 
-test('a selected guarded workspace with no tests is recorded as zero-tests', async () => {
-  const entry = {
-    name: '@sample/empty-tests',
-    directory: 'packages/empty-tests',
-    lintTask: 'eslint',
-    lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
-    buildTask: 'build:empty-tests',
-    testTask: 'test:ci',
-    hasTestTask: 'has:test',
-    testSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
-    testRunner: { command: 'vitest', args: [], hasTestGuard: true },
-    e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no E2E owner' },
-    artifactId: createHash('sha256')
-      .update('@sample/empty-tests')
-      .digest('hex')
-      .slice(0, 16)
-  }
+test('Vitest owns zero-test failure and no directory scan can certify a workspace', async () => {
+  const entry = classifyChanges(
+    ['packages/core/package.json'],
+    manifests
+  ).workspaceMatrix.find((w) => w.name === '@asyra/core')
   const calls = []
   const record = await executeWorkspaceChecks(entry, {
     relationshipMapDigest: 'a'.repeat(64),
@@ -1031,21 +1013,14 @@ test('a selected guarded workspace with no tests is recorded as zero-tests', asy
 
     runTask: async (_workspace, task) => {
       calls.push(task)
-      if (task === 'eslint') {
-        return {
-          mode: 'full',
-          executedFiles: ['packages/empty-tests/src/index.ts']
-        }
-      }
-
-      if (task === 'has:test') {
+      if (task === 'test:ci') {
         throw new Error('No test files found')
       }
     }
   })
 
-  assert.deepEqual(calls, ['eslint', 'build:empty-tests', 'has:test'])
-  assert.equal(record.testStatus, 'zero-tests')
+  assert.deepEqual(calls, [entry.buildTask, 'test:ci'])
+  assert.equal(record.testStatus, 'failure')
   assert.equal(record.status, 'failed')
 })
 
@@ -1117,12 +1092,11 @@ test('workspace execution preserves the selected Vitest related inputs', async (
     lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     buildTask: 'build:related-workspace',
     testTask: 'test:ci',
-    hasTestTask: null,
     testSelection: {
       mode: 'related',
       inputs: ['packages/related-workspace/src/index.ts'],
       reason: 'Vitest related-file graph',
-      runner: { command: 'vitest', args: [], hasTestGuard: false }
+      runner: { command: 'vitest', args: [] }
     },
     e2eTask: null,
     e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no-e2e-owner' },
@@ -1392,7 +1366,7 @@ test('registered plan contracts run as tests and unknown executable documents st
   runRepositoryScripts(selection, (command, args) =>
     calls.push([command, args])
   )
-  assert.deepEqual(calls, [[process.execPath, ['--test', file]]])
+  assert.deepEqual(calls, [[process.execPath, [...nodeTestArgs, file]]])
   const unknown = file.replace('ai-agent-runtime-readiness', 'unregistered')
 
   assert.deepEqual(classifyChanges([unknown], manifests).unknownPaths, [
@@ -1434,7 +1408,10 @@ test('document check execution runs the selected formal files and retains exact 
   )
 
   assert.deepEqual(calls, [
-    { command: process.execPath, args: ['--test', ...repositoryScripts.tests] }
+    {
+      command: process.execPath,
+      args: [...nodeTestArgs, ...repositoryScripts.tests]
+    }
   ])
   assert.deepEqual(result.executedTests, repositoryScripts.tests)
   assert.throws(() =>
@@ -1494,7 +1471,10 @@ test('Cloudflare workflow selections execute registered GitHub tests and reject 
 
   assert.deepEqual(result.executedTests, repositoryScripts.tests)
   assert.deepEqual(calls, [
-    { command: process.execPath, args: ['--test', ...repositoryScripts.tests] }
+    {
+      command: process.execPath,
+      args: [...nodeTestArgs, ...repositoryScripts.tests]
+    }
   ])
   for (const file of [
     '.github/__tests__/unknown.test.mjs',
@@ -1933,7 +1913,7 @@ test('selected build regression files retain the serial resource boundary', () =
   assert.ok(builds.length > 0)
   assert.deepEqual(calls.at(-1), {
     command: process.execPath,
-    args: ['--test', '--test-concurrency=1', ...builds]
+    args: [...nodeTestArgs, '--test-concurrency=1', ...builds]
   })
   assert.ok(calls[0].args.every((value) => !builds.includes(value)))
   assert.deepEqual(result.executedTests, selection.tests)

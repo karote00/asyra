@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { validArtifactPartition } = require('../production-artifact-targets.mjs')
-const { validSupervisedSelection } = require('./supervised-policy.cjs')
+const {
+  validSupervisedSelection,
+  requiresSupervisedFiles
+} = require('./supervised-policy.cjs')
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
   validRepositoryScriptPlan,
@@ -86,7 +89,6 @@ function validWorkspaceResult(evidence, identity, entry, record) {
     JSON.stringify(record.e2eSelection) ===
       JSON.stringify(entry.e2eSelection) &&
     record.testTask === entry.testTask &&
-    (record.hasTestTask ?? null) === (entry.hasTestTask ?? null) &&
     JSON.stringify(record.testSelection) ===
       JSON.stringify(entry.testSelection) &&
     record.status === 'success' &&
@@ -107,10 +109,7 @@ function validWorkspaceResult(evidence, identity, entry, record) {
         entry.buildTask,
         ...(entry.testSelection.mode === 'not-selected'
           ? []
-          : [
-              ...(entry.hasTestTask ? [entry.hasTestTask] : []),
-              entry.testTask
-            ]),
+          : [entry.testTask]),
         ...(entry.e2eSelection.mode === 'not-selected' ? [] : [entry.e2eTask])
       ]) &&
     record.e2eStatus ===
@@ -225,7 +224,11 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         namingSelection.mode === 'full' &&
         frameworkDeclarationSelection.mode === 'full' &&
         executionPlan.checks.workspaces.every(
-          (workspace) => workspace.tests?.mode === 'full'
+          (workspace) =>
+            workspace.tests?.mode ===
+            (requiresSupervisedFiles(workspace.directory, executionPlan.cadence)
+              ? 'files'
+              : 'full')
         ) &&
         e2eSelection.selected.length === e2eSuiteNames.length))
   const validMap =
@@ -288,7 +291,6 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
           : typeof workspace.buildTask === 'string' &&
             workspace.testTask === 'test:ci') &&
         ['lint', 'eslint'].includes(workspace.lintTask) &&
-        [null, 'has:test'].includes(workspace.hasTestTask ?? null) &&
         (workspace.e2eTask === null || workspace.e2eTask === 'test:e2e:ci') &&
         Array.isArray(workspace.dependencies)
     ) &&
@@ -308,7 +310,6 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         entry.directory === workspace.directory &&
         entry.buildTask === workspace.buildTask &&
         entry.lintTask === workspace.lintTask &&
-        (entry.hasTestTask ?? null) === (workspace.hasTestTask ?? null) &&
         (entry.e2eTask ?? null) === (workspace.e2eTask ?? null) &&
         ['full', 'not-selected'].includes(entry.lintSelection?.mode) &&
         validSelection(

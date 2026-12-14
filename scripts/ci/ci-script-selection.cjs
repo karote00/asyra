@@ -142,7 +142,6 @@ function matchesWorkspacePlan(entry, planned) {
     planned.buildTask === entry.buildTask &&
     planned.lintTask === entry.lintTask &&
     planned.testTask === entry.testTask &&
-    planned.hasTestTask === (entry.hasTestTask ?? null) &&
     planned.e2eTask === (entry.e2eTask ?? null) &&
     isDeepStrictEqual(planned.lint, entry.lintSelection) &&
     isDeepStrictEqual(planned.tests, entry.testSelection) &&

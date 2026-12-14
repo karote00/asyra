@@ -41,10 +41,9 @@
     "dev": "tsc --watch --preserveWatchOutput",
     "build:utils": "tsc",
     "clean": "rm -rf dist",
-    "has:test": "find . -type f \\( -name \"*.test.ts\" -o -name \"*.test.tsx\" \\) | grep -q .",
     "test": "vitest",
     "test:local": "yarn test:types && vitest run",
-    "test:ci": "yarn test:types && yarn has:test && vitest run --coverage --reporter=default --reporter=junit",
+    "test:ci": "yarn test:types && vitest run --coverage --reporter=default --reporter=junit",
     "test:types": "tsc -p tsconfig.test-types.json"
   },
   "devDependencies": {

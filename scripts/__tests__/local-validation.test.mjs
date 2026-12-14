@@ -49,7 +49,22 @@ test('full local and CI execution share the complete command inventory and artif
   assert.equal(plan.e2eSuites.length, 3)
   assert.ok(plan.workspaceMatrix.length > 20)
   for (const workspace of plan.workspaceMatrix) {
-    assert.equal(workspace.testSelection.mode, 'full')
+    if (workspace.directory === 'apps/asyra-sim') {
+      assert.equal(workspace.testSelection.mode, 'files')
+      assert.ok(
+        workspace.testSelection.inputs.some((f) =>
+          f.endsWith('/representative-work.test.ts')
+        )
+      )
+      assert.ok(
+        !workspace.testSelection.inputs.some((f) =>
+          f.endsWith('/component-prior-gates.test.ts')
+        )
+      )
+    } else {
+      assert.equal(workspace.testSelection.mode, 'full')
+    }
+
     const command = commands.find(({ id }) => id === workspace.name)
 
     assert.equal(

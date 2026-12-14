@@ -49,6 +49,12 @@ owns its two tests. Each selected supervisor runs its own command fixtures.
 The shared runner skips those fixtures when the workspace runs them. A
 supervisor-only edit selects the fixtures directly.
 
+Compare all fields in both workspace manifests. Independent test command changes
+in a single file retain each command's contract checks. Adding result reporting
+or removing a redundant file probe preserves the actual invocation. A change to
+case selection still runs the owning workspace tests. A simultaneous build,
+dependency or export change retains product propagation and graph validation.
+
 ## Adjusting the test schedule
 
 Edit [test-cadence.json](../../../scripts/ci/test-cadence.json) to change
@@ -60,7 +66,8 @@ Each command reads its selection from the plan or the same registry.
 | --- | --- | --- |
 | Workspaces | Affected owners and runtime consumers | `workspaces.daily` and consumers first. Weekly adds remaining workspace families. |
 | Repository scripts | Registered input groups and directly edited contracts | `repository.weeklyGroups` adds expensive fixtures to daily coverage once a week. Standalone and release tests stay separate. |
-| Sim supervised proofs | Directly edited proofs. Other source tests follow their consumers. | `supervised` schedules the three numerical proofs weekly. Daily sends an explicit ordinary file list. |
+| Sim supervised proofs | Directly edited numerical proofs. Other source tests follow their consumers. | `supervised` adds the three numerical proofs weekly. Every cadence passes a file list that excludes the manual experiments. |
+| Environment-dependent tests | Edits to `workspaces.manual` files check the registration and its conditions. | The named environment enables the native client or browser probe. A skipped probe provides no coverage. |
 | FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
 | Production artifacts | Direct product consumers. Main also checks remaining transitive consumers. | Assign each target ID to one of `production.daily` or `production.weekly`. |
 | Browser files | `change: affected` uses proof routes. `change: scheduled` skips browser execution on changes. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
@@ -86,6 +93,28 @@ entry. Template archives and excluded Inspector tests stay outside CI.
 Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
 assignments and rejection of malformed selections. Preview the actual PR
 with `yarn validate:local` before running affected checks.
+
+### Auditing CI entry points
+
+Run `node scripts/ci/validation-inventory.mjs` from the repository root for a
+read-only JSON report. It enumerates package commands, direct script calls,
+workflow triggers, jobs, steps, test assignments, tool sources and configuration
+paths. Follow the `calls` identifiers to check indirect commands. The risks of a
+nested command propagate to its callers. Fixture and template manifests cannot
+replace a workspace with the same name.
+
+An inspection marked `syntax` records JavaScript or TypeScript declarations,
+assertion calls, conditional test controls and child-process call sites. A
+`path` entry records presence and classification only. Dynamic commands,
+generated cases and assertion quality require separate review. Use the report
+to locate controls and compare them with run evidence. The report never starts
+a product test, browser or build.
+
+Keep files with unconditional cases in the ordinary schedule. List only
+environment-dependent files in `workspaces.manual` or the supervisor's
+`manual` list. A change to these files selects the inventory test. The Sim
+worker independently checks scheduled file lists against the checkout before
+starting the supervisor. A missing ordinary file fails validation.
 
 ## Owned execution
 
@@ -162,8 +191,8 @@ for every query so that additions, deletions and changed exports take effect.
 
 Missing or unsupported package entry mappings retain their importing consumers.
 Owner-local or unknown-workspace deletions, shared configuration and unknown
-non-code resources retain complete owner coverage. No workspace names or numerical-test filenames are allowlisted. The
-classifier never executes app modules or reuses a graph across source revisions.
+non-code resources retain complete owner coverage. The schedule owns the
+explicit proof and experiment lists. The classifier never executes app modules or reuses a graph across source revisions.
 CI installs the declared parser before classification when a discovered local or
 upstream workspace source path needs parsing. Other PRs skip this install.
 Source-only plans can focus Yarn on the root workspace. Scheduled runs,
@@ -218,7 +247,8 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   the declared package boundary checks. Transitive consumers keep their
   builds and relevant source tests.
 - Spatial changes select the relevant interaction and rendering consumers.
-  A FieldScope desktop GPU case has a software-renderer companion in CI.
+  FieldScope desktop GPU files stay in the hardware group. A direct edit
+  selects their software-renderer companion in CI.
   The plan records the desktop requirement separately. A passing interaction
   does not certify GPU performance or pixel equivalence.
 - BIM keeps its dedicated [test schedule](package-release-validation.md#bim-test-selection).
@@ -227,6 +257,11 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   E2E, sharded browser or landmark commands. Daily, weekly and explicit
   larger runs use separate jobs for the browser inventory and both models.
   The local plan preserves those file and model selections.
+- A site browser spec under `__tests__/e2e/` and a named Playwright config
+  select their browser owners independently from source tests and production
+  artifacts. Site analytics registers only the configured mode. Starter touch
+  cases run on the narrow viewport. Design collaboration recordings require
+  their explicit opt-in flags.
 - Before a related run, Playwright discovery must match the selected files
   and any named journeys. The report must contain exactly the discovered
   identities, each passing once. A missing, additional, duplicated, skipped or

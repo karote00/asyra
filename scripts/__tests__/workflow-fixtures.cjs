@@ -22,7 +22,6 @@ function workspaceEntry(
     directory,
     buildTask,
     lintTask: 'eslint',
-    hasTestTask: null,
     e2eTask: null,
     lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no-e2e-owner' },
@@ -90,7 +89,6 @@ function makeScope({
         directory: entry.directory,
         buildTask: entry.buildTask,
         testTask: entry.testTask,
-        hasTestTask: entry.hasTestTask ?? null,
         lintTask: entry.lintTask,
         e2eTask: entry.e2eTask,
         lint: entry.lintSelection,
@@ -248,7 +246,6 @@ function workspaceResult(entry, scope, result = {}) {
     directory: entry.directory,
     buildTask: entry.buildTask,
     testTask: entry.testTask,
-    hasTestTask: entry.hasTestTask,
     testSelection: entry.testSelection,
     lintTask: entry.lintTask,
     lintSelection: entry.lintSelection,
@@ -286,10 +283,7 @@ function workspaceResult(entry, scope, result = {}) {
             entry.buildTask,
             ...(entry.testSelection.mode === 'not-selected'
               ? []
-              : [
-                  ...(entry.hasTestTask ? [entry.hasTestTask] : []),
-                  entry.testTask
-                ]),
+              : [entry.testTask]),
             ...(entry.e2eSelection.mode === 'not-selected'
               ? []
               : [entry.e2eTask])

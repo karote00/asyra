@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { testCadence } from '../ci-cadence.mjs'
-import { repositoryTests, runTestFiles } from '../run-repository-tests.mjs'
+import { spawnSync } from 'node:child_process'
+import {
+  nodeTestArgs,
+  repositoryTests,
+  runTestFiles
+} from '../run-repository-tests.mjs'
 import fs from 'node:fs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
 import {
@@ -241,6 +246,104 @@ test('isolated developer test commands select the command contract and preserve 
   assert.ok(classifyChanges([path], manifests, base).workspaceMatrix.length)
 })
 
+test('test harness edits avoid product propagation without hiding changed tests or builds', () => {
+  const check = (id, revise) => {
+    const owner = manifests.get(id)
+    const prior = structuredClone(owner)
+    const base = new Map(manifests)
+
+    revise(prior.manifest.scripts)
+    base.set(owner.name, prior)
+
+    return classifyChanges([owner.directory + '/package.json'], manifests, base)
+  }
+
+  const withScan = (scripts) => {
+    scripts['has:test'] = 'find . -type f -name "*.test.ts" | grep -q .'
+    scripts['test:ci'] = 'yarn has:test && ' + scripts['test:ci']
+  }
+
+  const noReporter = (scripts) => {
+    scripts['test:ci'] = scripts['test:ci'].replace(
+      / --test-reporter(?:-destination)?=\S+/g,
+      ''
+    )
+  }
+
+  for (const result of [
+    check('@asyra/core', withScan),
+    check('@asyra/core', (s) => {
+      withScan(s)
+      s.test = 'vitest --watch'
+    }),
+    check('@asyra/design', noReporter)
+  ]) {
+    const checks = result.executionPlan.checks
+
+    assert.equal(result.workspaceMatrix.length, 0)
+    assert.deepEqual(checks.e2e.selected, [])
+    assert.deepEqual(checks.productionArtifacts.apps, [])
+    assert.deepEqual(checks.productionArtifacts.postMergeApps, [])
+    assert.equal(checks.turboValidation.mode, 'not-selected')
+    assert.ok(
+      checks.repositoryScripts.tests.includes(
+        'scripts/__tests__/workspace-automation.test.mjs'
+      )
+    )
+  }
+
+  const changedFilter = check('@asyra/design', (s) => {
+    noReporter(s)
+    s['test:ci'] = s['test:ci'].replace(
+      'packed Design',
+      'packed initial selection'
+    )
+  })
+
+  assert.deepEqual(
+    changedFilter.workspaceMatrix.map((w) => [
+      w.directory,
+      w.testSelection.mode
+    ]),
+    [['sdk/design', 'full']]
+  )
+  const guards = changedFilter.executionPlan.checks
+
+  assert.equal(guards.turboValidation.mode, 'not-selected')
+  assert.equal(guards.dependencyValidation.mode, 'not-selected')
+  assert.ok(
+    !guards.repositoryScripts.tests.includes(
+      'scripts/__tests__/workspace-graph.test.mjs'
+    )
+  )
+  assert.ok(
+    guards.repositoryScripts.tests.includes(
+      'scripts/__tests__/workspace-automation.test.mjs'
+    )
+  )
+
+  for (const result of [
+    check('@asyra/core', (s) => {
+      withScan(s)
+      s['test:ci'] += ' --changed'
+    }),
+    check('@asyra/core', (s) => {
+      withScan(s)
+      s['build:core'] = 'yarn other'
+    }),
+    check('@asyra/core', (s) => {
+      withScan(s)
+      s['has:test'] = 'yarn test:types'
+    }),
+    check('@asyra/design', (s) => {
+      noReporter(s)
+      s['test:ci'] += ' other.test.mjs'
+    })
+  ]) {
+    assert.ok(result.workspaceMatrix.length)
+  }
+})
+
 test('a scheduled command edit is not a product manifest or build graph change', () => {
   const owner = [...manifests.values()].find(
     (w) => w.directory === 'apps/asyra-office'
@@ -256,10 +359,31 @@ test('a scheduled command edit is not a product manifest or build graph change',
   assert.deepEqual(result.unknownPaths, [])
   assert.equal(result.workspaceMatrix.length, 0)
   assert.deepEqual(result.executionPlan.checks.repositoryScripts.tests, [
-    'scripts/__tests__/cadence-inventory.test.mjs'
+    'scripts/__tests__/cadence-inventory.test.mjs',
+    'scripts/__tests__/validation-inventory.test.mjs'
   ])
   for (const guard of ['turboValidation', 'dependencyValidation']) {
     assert.equal(result.executionPlan.checks[guard].mode, 'not-selected')
+  }
+
+  const starter = manifests.get('@asyra/starter-app')
+  const both = structuredClone(starter)
+
+  both.manifest.scripts.test = 'watch'
+  delete both.manifest.scripts['test:e2e:ci']
+  const combined = classifyChanges(
+    [starter.directory + '/package.json'],
+    manifests,
+    new Map(manifests).set(starter.name, both)
+  )
+
+  assert.equal(combined.workspaceMatrix.length, 0)
+  for (const name of ['cadence-inventory', 'workspace-automation']) {
+    assert.ok(
+      combined.executionPlan.checks.repositoryScripts.tests.includes(
+        'scripts/__tests__/' + name + '.test.mjs'
+      )
+    )
   }
 
   prior.manifest.scripts.build = 'different build'
@@ -332,6 +456,34 @@ test('the repository inventory distinguishes scheduled work from release, manual
 
   assert.equal(records.length, assigned.size)
   const change = new Map(records.map((entry) => [entry.file, entry.change]))
+
+  assert.equal(
+    assigned.get(
+      'apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs'
+    ),
+    'daily'
+  )
+  for (const file of [
+    'packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts',
+    'packages/ai-agent-runtime/src/__tests__/native-provider.test.mjs',
+    'apps/asyra-design/server/__tests__/native-output-observation.integration.test.ts'
+  ]) {
+    assert.equal(assigned.get(file), 'manual', file)
+    assert.equal(change.get(file), 'none')
+    const plan = scope([file])
+
+    assert.deepEqual(plan.unknownPaths, [])
+    assert.ok(
+      plan.executionPlan.checks.repositoryScripts.tests?.includes(
+        'scripts/__tests__/validation-inventory.test.mjs'
+      )
+    )
+    assert.deepEqual(plan.executionPlan.checks.e2e.selected, [])
+    assert.deepEqual(
+      plan.workspaceMatrix.map((w) => w.testSelection.mode),
+      ['not-selected']
+    )
+  }
 
   assert.equal(change.get(profile), 'edited')
   assert.equal(change.get(bim + '/e2e/move-completion.spec.ts'), 'scheduled')
@@ -480,9 +632,37 @@ test('the script runner passes only selected files and serializes build fixtures
 
   runTestFiles([daily[0], ...builds], execute)
   assert.deepEqual(calls, [
-    ['--test', daily[0]],
-    ['--test', '--test-concurrency=1', ...builds]
+    [...nodeTestArgs, daily[0]],
+    [...nodeTestArgs, '--test-concurrency=1', ...builds]
   ])
+})
+
+test('a passing sibling cannot hide an empty Node test file', () => {
+  const files = [
+    'scripts/__tests__/main-integration.test.mjs',
+    'scripts/__tests__/workspace-automation.test.mjs'
+  ]
+  const env = { ...process.env }
+
+  delete env.NODE_TEST_CONTEXT
+  let observed = false
+
+  runTestFiles(files, (command, args) => {
+    const result = spawnSync(
+      command,
+      [
+        ...args.slice(0, -files.length),
+        '--test-name-pattern=^main cannot enter change CI',
+        ...files
+      ],
+      { env, encoding: 'utf8', timeout: 30000 }
+    )
+
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, /No executed tests.*workspace-automation/)
+    observed = true
+  })
+  assert.ok(observed)
 })
 
 test('the scheduled Playwright command rejects missing or expanded inputs before spawning a browser', async () => {
@@ -534,6 +714,12 @@ test('the schedule rejects duplicate or unassigned owners and unknown policy val
     (s) => s.repository.weeklyGroups.push('missing'),
     (s) => s.repository.ownerOnly.push(s.repository.release[0]),
     (s) => s.workspaces.weekly.pop(),
+    (s) =>
+      s.workspaces.manual.NATIVE_DELIVERY_CODEX.push('apps/missing.test.ts'),
+    (s) =>
+      s.workspaces.manual.NATIVE_DELIVERY_CODEX.push(
+        s.workspaces.manual.HIERARCHY_PROBE_BROWSER[0]
+      ),
     (s) => (s.browser['apps/asyra-bim'].change = 'affected'),
     (s) => (s.browser['apps/asyra-office'].weeky = [])
   ]) {
@@ -567,6 +753,117 @@ test('changing a schedule alone selects routing contracts without unrelated scri
   )
 })
 
+test('named runner configurations stay with the relevant checks without selecting release artifacts', () => {
+  const directory = 'apps/asyra-design'
+  const config = directory + '/playwright.collaboration.config.ts'
+  const single = scope([config])
+
+  assert.deepEqual(single.executionPlan.checks.productionArtifacts.apps, [])
+  assert.deepEqual(
+    single.executionPlan.checks.productionArtifacts.postMergeApps,
+    []
+  )
+  assert.deepEqual(single.executionPlan.checks.e2e.selected, ['collaboration'])
+  assert.deepEqual(
+    single.workspaceMatrix.map((w) => w.directory),
+    [directory]
+  )
+  assert.equal(single.workspaceMatrix[0].testSelection.mode, 'not-selected')
+  const mixed = scope([config, directory + '/src/main.ts'])
+
+  assert.ok(
+    mixed.executionPlan.checks.productionArtifacts.apps.includes('asyra-design')
+  )
+})
+
+test('nested website browser specs cannot select the entire site unit suite', () => {
+  const directory = 'apps/asyra-framework-site'
+  const spec = directory + '/__tests__/e2e/site-interaction-analytics.spec.ts'
+  const config = directory + '/playwright.config.ts'
+
+  const site = (paths) =>
+    scope(paths).workspaceMatrix.find((w) => w.directory === directory)
+
+  for (const paths of [[spec], [config], [spec, config]]) {
+    const actual = site(paths)
+
+    assert.equal(actual.testSelection.mode, 'not-selected')
+    assert.equal(actual.e2eSelection.mode, 'related')
+    assert.ok(actual.e2eSelection.inputs.length)
+    if (paths.includes(spec)) {
+      assert.ok(actual.e2eSelection.inputs.includes(spec))
+    }
+  }
+
+  assert.equal(
+    site([spec, directory + '/app/page.tsx']).testSelection.mode,
+    'full'
+  )
+})
+
+test('experiment-only Sim files are never automatically admitted and mixed files keep their ordinary cases', async () => {
+  const { testInventory } = await import('../ci/cadence-inventory.mjs')
+  const { validSupervisedSelection, matchesScheduledFiles } =
+    await import('../ci/supervised-policy.cjs')
+  const directory = 'apps/asyra-sim'
+  const prefix = 'src/analysis/methods/__tests__/'
+  const file = prefix + 'component-prior-gates.test.ts'
+  const path = directory + '/' + file
+  const manual = testInventory().filter(
+    (r) => r.file.startsWith(directory + '/src/') && r.cadence === 'manual'
+  )
+
+  assert.ok(manual.some((r) => r.file === path))
+
+  const selected = (paths, cadence) =>
+    scope(paths, cadence).workspaceMatrix.find((w) => w.directory === directory)
+      .testSelection
+
+  assert.equal(selected([path], 'change').mode, 'not-selected')
+  assert.ok(
+    scope([path]).executionPlan.checks.repositoryScripts.tests?.includes(
+      'scripts/__tests__/validation-inventory.test.mjs'
+    )
+  )
+  for (const cadence of ['change', 'daily', 'weekly', 'full', 'release']) {
+    const selection = selected([directory + '/vite.config.ts'], cadence)
+
+    assert.equal(selection.mode, 'files')
+    if (cadence !== 'change') {
+      assert.ok(
+        matchesScheduledFiles({ directory, testSelection: selection }, cadence)
+      )
+      const incomplete = { ...selection, inputs: selection.inputs.slice(1) }
+
+      assert.equal(
+        matchesScheduledFiles(
+          { directory, testSelection: incomplete },
+          cadence
+        ),
+        false
+      )
+    }
+
+    assert.ok(
+      selection.inputs.includes(prefix + 'nonwarning-boundary-profile.test.ts')
+    )
+    for (const row of manual) {
+      assert.ok(
+        !selection.inputs.includes(row.file.slice(directory.length + 1)),
+        row.file
+      )
+    }
+
+    assert.equal(
+      validSupervisedSelection(
+        { directory, testSelection: { mode: 'files', inputs: [file] } },
+        { cadence, changedPaths: [path] }
+      ),
+      false
+    )
+  }
+})
+
 test('Sim supervised heavy proofs stay out of broad change and daily commands but retain explicit coverage', () => {
   const dir = 'apps/asyra-sim'
   const heavy =
@@ -589,7 +886,7 @@ test('Sim supervised heavy proofs stay out of broad change and daily commands bu
     assert.ok(!plan.inputs.includes(heavy))
   }
 
-  assert.equal(selection([], 'weekly').mode, 'full')
+  assert.ok(selection([], 'weekly').inputs.includes(heavy))
 })
 
 test('supervised schedules match the Python phase owner and reject any wider receipt', async () => {
@@ -690,6 +987,30 @@ test('manual Design specs stay classified on direct edits without scheduling fun
       checks.e2e.decisions.some((d) => d.reason === 'explicit-environment'),
       file
     )
+  }
+})
+
+test('every desktop GPU proof has a real software companion and never enters hosted runs', () => {
+  const peers = policy.browserCadence.desktopGpuCompanions
+  const owner = testCadence.browser[field]
+
+  assert.ok(Object.keys(peers).length)
+  assert.deepEqual(owner.hardware.toSorted(), Object.keys(peers).sort())
+  for (const [file, companion] of Object.entries(peers)) {
+    const proof = field + '/' + file
+    const companionFile = field + '/' + companion
+    const plan = scope([proof])
+    const selected = plan.workspaceMatrix.find((w) => w.directory === field)
+
+    assert.ok(owner.daily.includes(companion))
+    assert.deepEqual(selected.e2eSelection.inputs, [companionFile])
+    for (const cadence of ['daily', 'weekly', 'release', 'full']) {
+      const scheduled = scope([], cadence).workspaceMatrix.find(
+        (w) => w.directory === field
+      )
+
+      assert.ok(!scheduled.e2eSelection.inputs.includes(proof))
+    }
   }
 })
 

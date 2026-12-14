@@ -1,0 +1,125 @@
+import { isDeepStrictEqual } from 'node:util'
+import { reporterOptions } from './node-test-reporter.mjs'
+import { testCadence } from '../ci-cadence.mjs'
+
+// Compare the actual runner and selectors across the two snapshots. Only a
+// stronger reporter or the removal of a redundant file probe is metadata.
+function sameTestInvocation(before, after) {
+  const command = before?.['test:ci']
+  const next = after['test:ci']
+
+  const previous = { ...before }
+  const reporter = reporterOptions('../..').join(' ')
+
+  if (
+    command.startsWith('node --test ') &&
+    !command.includes('--test-reporter')
+  ) {
+    previous['test:ci'] = command.replace(
+      'node --test ',
+      'node --test ' + reporter + ' '
+    )
+  } else if (next.includes('vitest run')) {
+    for (const [name, probe] of Object.entries(before)) {
+      if (
+        !/^[\w:-]+$/u.test(name) ||
+        Object.hasOwn(after, name) ||
+        !/^find \. -type f [()\\\w\s"*.-]+ \| grep -q \.$/u.test(probe)
+      ) {
+        continue
+      }
+
+      const invocation = 'yarn ' + name + ' && '
+
+      if (
+        !command.includes(invocation) ||
+        !probe.includes('-name ') ||
+        !probe.includes('.test.') ||
+        Object.values(after).some((s) => s.includes(name))
+      ) {
+        continue
+      }
+
+      previous['test:ci'] = command.replace(invocation, '')
+      Reflect.deleteProperty(previous, name)
+    }
+  }
+
+  return isDeepStrictEqual(previous, after)
+}
+
+// Changed test commands run on their owner. Build and dependency edits keep
+// product propagation and the graph checks.
+export function workspaceCommandInputs(paths, base, head) {
+  const inputs = new Map()
+  const changedTestTasks = new Set()
+
+  for (const { name, directory, manifest } of head.values()) {
+    const file = directory + '/package.json'
+    const previous = base.get(name)?.manifest
+
+    if (!paths.includes(file) || !previous || !manifest?.scripts) {
+      continue
+    }
+
+    const current = manifest.scripts
+
+    if (
+      !previous.scripts ||
+      !isDeepStrictEqual({ ...previous, scripts: current }, manifest)
+    ) {
+      continue
+    }
+
+    const normalized = { ...previous.scripts }
+    const groups = new Set()
+    const { test, ...other } = current
+
+    if (
+      normalized.test &&
+      normalized.test !== test &&
+      /^vitest(?: run)?$/u.test(test) &&
+      !Object.values(other).some((command) =>
+        /\b(?:yarn|npm|pnpm)\s+(?:run\s+)?test(?:\s|$)/u.test(command)
+      )
+    ) {
+      normalized.test = test
+      groups.add('workspaceAutomation')
+    }
+
+    const browser = current['test:e2e:ci']
+
+    if (
+      browser &&
+      browser !== normalized['test:e2e:ci'] &&
+      testCadence.browser[directory]?.runner === 'workspace'
+    ) {
+      normalized['test:e2e:ci'] = browser
+      groups.add('cadenceInventory')
+    }
+
+    const ci = current['test:ci']
+    let changed = false
+
+    if (ci && normalized['test:ci'] && ci !== normalized['test:ci']) {
+      groups.add('workspaceAutomation')
+      if (sameTestInvocation(normalized, current)) {
+        inputs.set(file, groups)
+        continue
+      }
+
+      normalized['test:ci'] = ci
+      changed = true
+    }
+
+    // Consume the manifest only when every changed field has a proven owner.
+    if (groups.size && isDeepStrictEqual(normalized, current)) {
+      inputs.set(file, groups)
+      if (changed) {
+        changedTestTasks.add(file)
+      }
+    }
+  }
+
+  return { commandInputs: inputs, changedTestTasks }
+}

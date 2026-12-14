@@ -337,74 +337,72 @@ test('preserves rejected input across Save and canvas actions until correction o
   await expect(title).toHaveValue('Corrected draft')
 })
 
-test('touch drag commits once and pointer cancellation restores the last position', async ({
-  page
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'narrow',
-    'touch path uses the narrow viewport'
-  )
-  await page.goto('/')
-  await expect(page.getByText('Ready')).toBeVisible()
-  await page.getByRole('button', { name: 'Add item' }).click()
-  const item = page.getByRole('button', { name: 'Item 1', exact: true })
-  const start = await item.boundingBox()
+test(
+  'touch drag commits once and pointer cancellation restores the last position',
+  { tag: '@narrow' },
+  async ({ page }, testInfo) => {
+    await page.goto('/')
+    await expect(page.getByText('Ready')).toBeVisible()
+    await page.getByRole('button', { name: 'Add item' }).click()
+    const item = page.getByRole('button', { name: 'Item 1', exact: true })
+    const start = await item.boundingBox()
 
-  expect(start).not.toBeNull()
-  const session = await page.context().newCDPSession(page)
+    expect(start).not.toBeNull()
+    const session = await page.context().newCDPSession(page)
 
-  const point = (x: number, y: number) => ({ x, y, id: 1 })
+    const point = (x: number, y: number) => ({ x, y, id: 1 })
 
-  const x = (start?.x ?? 0) + 40
-  const y = (start?.y ?? 0) + 40
+    const x = (start?.x ?? 0) + 40
+    const y = (start?.y ?? 0) + 40
 
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [point(x, y)]
-  })
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [point(x + 45, y + 50)]
-  })
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: []
-  })
-  await expect(page.getByText(/^Position accepted/)).toBeVisible()
-  const moved = await item.boundingBox()
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [point(x, y)]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [point(x + 45, y + 50)]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    })
+    await expect(page.getByText(/^Position accepted/)).toBeVisible()
+    const moved = await item.boundingBox()
 
-  expect(Math.abs((moved?.x ?? 0) - (start?.x ?? 0))).toBeGreaterThan(10)
+    expect(Math.abs((moved?.x ?? 0) - (start?.x ?? 0))).toBeGreaterThan(10)
 
-  const movedX = (moved?.x ?? 0) + 40
-  const movedY = (moved?.y ?? 0) + 40
+    const movedX = (moved?.x ?? 0) + 40
+    const movedY = (moved?.y ?? 0) + 40
 
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [point(movedX, movedY)]
-  })
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [point(movedX - 35, movedY + 35)]
-  })
-  await expect
-    .poll(async () => (await item.boundingBox())?.x)
-    .not.toBeCloseTo(moved?.x ?? 0, 0)
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: []
-  })
-  await expect
-    .poll(async () => (await item.boundingBox())?.x)
-    .toBeCloseTo(moved?.x ?? 0, 0)
-  await page.screenshot({
-    path: testInfo.outputPath('starter-touch-cancel-narrow.png'),
-    fullPage: true
-  })
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect
-    .poll(async () => (await item.boundingBox())?.x)
-    .toBeCloseTo(start?.x ?? 0, 0)
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(item).toHaveCount(0)
-})
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [point(movedX, movedY)]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [point(movedX - 35, movedY + 35)]
+    })
+    await expect
+      .poll(async () => (await item.boundingBox())?.x)
+      .not.toBeCloseTo(moved?.x ?? 0, 0)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: []
+    })
+    await expect
+      .poll(async () => (await item.boundingBox())?.x)
+      .toBeCloseTo(moved?.x ?? 0, 0)
+    await page.screenshot({
+      path: testInfo.outputPath('starter-touch-cancel-narrow.png'),
+      fullPage: true
+    })
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect
+      .poll(async () => (await item.boundingBox())?.x)
+      .toBeCloseTo(start?.x ?? 0, 0)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(item).toHaveCount(0)
+  }
+)

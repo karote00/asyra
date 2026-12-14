@@ -3,11 +3,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import selection from './ci/ci-script-selection.cjs'
+import { reporterOptions } from './ci/node-test-reporter.mjs'
 
 const policy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
 )
 const registered = new Set(policy.registeredScriptTests)
+export const nodeTestArgs = Object.freeze(['--test', ...reporterOptions('.')])
 
 export function repositoryTests(mode) {
   switch (mode) {
@@ -38,13 +40,19 @@ export function runTestFiles(files, execute = execFileSync) {
   const serial = files.filter((file) => selection.serialBuildTests.has(file))
 
   if (parallel.length) {
-    execute(process.execPath, ['--test', ...parallel], { stdio: 'inherit' })
+    execute(process.execPath, [...nodeTestArgs, ...parallel], {
+      stdio: 'inherit'
+    })
   }
 
   if (serial.length) {
-    execute(process.execPath, ['--test', '--test-concurrency=1', ...serial], {
-      stdio: 'inherit'
-    })
+    execute(
+      process.execPath,
+      [...nodeTestArgs, '--test-concurrency=1', ...serial],
+      {
+        stdio: 'inherit'
+      }
+    )
   }
 }
 

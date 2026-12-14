@@ -9,6 +9,18 @@ const bim = 'apps/asyra-bim'
 export const testCadence = JSON.parse(
   fs.readFileSync(new URL('./ci/test-cadence.json', import.meta.url), 'utf8')
 )
+export const manualWorkspaceTests = new Map(
+  Object.entries(testCadence.workspaces.manual).flatMap(([variable, files]) =>
+    files.map((file) => [file, variable])
+  )
+)
+
+for (const [directory, group] of Object.entries(testCadence.supervised)) {
+  for (const file of group.manual) {
+    manualWorkspaceTests.set(directory + '/' + file, 'Opt-in experiment')
+  }
+}
+
 const bimSchedule = testCadence.browser[bim]
 export const cadencePolicy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')

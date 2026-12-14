@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createRequire } from 'node:module'
+import { URL } from 'node:url'
+import { spawnSync } from 'node:child_process'
+
+test('hosted browser discovery separates mutually exclusive analytics and narrow viewport cases', () => {
+  const site = 'apps/asyra-framework-site'
+  const starter = 'apps/starter-app'
+
+  const discover = (directory, file, env = {}) => {
+    const cli = createRequire(
+      new URL('../../' + directory + '/package.json', import.meta.url)
+    ).resolve('@playwright/test/cli')
+    const child = spawnSync(
+      process.execPath,
+      [cli, 'test', '--list', '--reporter=json', file],
+      {
+        cwd: directory,
+        env: {
+          ...process.env,
+          PLAYWRIGHT_JSON_OUTPUT_FILE: '',
+          PLAYWRIGHT_JSON_OUTPUT_NAME: '',
+          PLAYWRIGHT_JSON_OUTPUT_DIR: '',
+          ...env
+        },
+        encoding: 'utf8',
+        timeout: 30000
+      }
+    )
+
+    assert.equal(child.status, 0, child.stderr + child.stdout.slice(0, 250))
+    const report = JSON.parse(child.stdout)
+
+    assert.deepEqual(report.errors, [])
+
+    return report.suites
+      .flatMap((s) => s.specs)
+      .flatMap((s) => s.tests.map((t) => [s.title, t.projectName]))
+  }
+
+  const analytics = 'site-interaction-analytics.spec.ts'
+  const disabled = discover(site, analytics, {
+    GOOGLE_SERVICES_TEST_ENABLED: '0'
+  })
+  const enabled = discover(site, analytics, {
+    GOOGLE_SERVICES_TEST_ENABLED: '1'
+  })
+  const touch = discover(starter, 'starter-app.spec.ts').filter(([title]) =>
+    title.startsWith('touch drag')
+  )
+
+  assert.deepEqual(disabled, [
+    ['unconfigured deployments have no interaction collector', 'chromium']
+  ])
+  assert.equal(enabled.length, 4)
+  assert.ok(enabled.every(([title]) => !title.includes('unconfigured')))
+  assert.deepEqual(
+    touch.map(([, project]) => project),
+    ['narrow']
+  )
+})
+
+test('Design collaboration discovers only scheduled cases unless a recording or experiment is explicitly requested', () => {
+  const directory = 'apps/asyra-design'
+  const cli = createRequire(
+    new URL('../../' + directory + '/package.json', import.meta.url)
+  ).resolve('@playwright/test/cli')
+
+  const discover = (enabled) => {
+    const child = spawnSync(
+      process.execPath,
+      [
+        cli,
+        'test',
+        '--list',
+        '--config',
+        'playwright.collaboration.config.ts',
+        '--reporter=json'
+      ],
+      {
+        cwd: directory,
+        encoding: 'utf8',
+        timeout: 30000,
+        env: {
+          ...process.env,
+          PLAYWRIGHT_JSON_OUTPUT_NAME: '',
+          PLAYWRIGHT_JSON_OUTPUT_FILE: '',
+          RUN_HIGH_DETAIL_UNDO_REPRO: '0',
+          RUN_HIGH_DETAIL_AI_CRDT: enabled,
+          RUN_AI_CRDT_VIDEO: '0'
+        }
+      }
+    )
+
+    assert.equal(child.status, 0, child.stderr + child.stdout.slice(0, 270))
+    const report = JSON.parse(child.stdout)
+
+    assert.deepEqual(report.errors, [])
+
+    return report.suites.map((s) => s.file).sort()
+  }
+
+  assert.deepEqual(discover('0'), ['collaboration.spec.ts'])
+  assert.deepEqual(discover('1'), [
+    'collaboration-ai-agent-video.spec.ts',
+    'collaboration.spec.ts'
+  ])
+})

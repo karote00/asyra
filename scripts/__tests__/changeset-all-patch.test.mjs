@@ -22,9 +22,6 @@ const changesetConfig = JSON.parse(
 )
 const scriptPath = path.join(repositoryRoot, 'scripts/changeset-all-patch.js')
 const scriptSource = fs.readFileSync(scriptPath, 'utf8')
-const hasImportSafeContract =
-  scriptSource.includes('export const parseReleaseType') &&
-  scriptSource.includes('const isDirectInvocation')
 
 test('exceptional Changeset generator declares the fixed allowlist and explicit type contract', () => {
   assert.match(
@@ -56,13 +53,7 @@ test('Changesets never versions or tags private workspaces', () => {
   assert.equal(changesetConfig.privatePackages, false)
 })
 
-test('release type is required and accepts only Changesets semver types', async (t) => {
-  if (!hasImportSafeContract) {
-    t.skip('implementation is not import-safe yet')
-
-    return
-  }
-
+test('release type is required and accepts only Changesets semver types', async () => {
   const moduleUrl = `${pathToFileURL(scriptPath).href}?test=parse-type`
   const { parseReleaseType } = await import(moduleUrl)
 
@@ -79,12 +70,6 @@ test('release type is required and accepts only Changesets semver types', async 
 })
 
 test('minor plan contains exactly the fixed 19 Framework packages and performs no write', async (t) => {
-  if (!hasImportSafeContract) {
-    t.skip('implementation is not import-safe yet')
-
-    return
-  }
-
   const originalReaddirSync = fs.readdirSync
 
   t.mock.method(fs, 'readdirSync', (directoryPath, options) => {
@@ -124,12 +109,6 @@ test('minor plan contains exactly the fixed 19 Framework packages and performs n
 })
 
 test('exceptional generator rejects a pending Changeset before planning', async (t) => {
-  if (!hasImportSafeContract) {
-    t.skip('implementation is not import-safe yet')
-
-    return
-  }
-
   const originalReaddirSync = fs.readdirSync
 
   t.mock.method(fs, 'readdirSync', (directoryPath, options) => {

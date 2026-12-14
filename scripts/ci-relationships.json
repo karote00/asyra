@@ -338,14 +338,8 @@
   "e2eSuites": [
     {
       "id": "collaboration",
-      "specs": [
-        "collaboration.spec.ts",
-        "collaboration-ai-agent-video.spec.ts"
-      ],
-      "inputs": [
-        "apps/asyra-design/e2e/collaboration.spec.ts",
-        "apps/asyra-design/e2e/collaboration-ai-agent-video.spec.ts"
-      ],
+      "specs": ["collaboration.spec.ts"],
+      "inputs": ["apps/asyra-design/e2e/collaboration.spec.ts"],
       "supportInputs": [
         "apps/asyra-design/e2e/helpers/**",
         "apps/asyra-design/e2e/fixtures/**",
@@ -764,7 +758,9 @@
         "create-app/**/package.json",
         "turbo*.json",
         "scripts/gen-turbo.js",
-        "scripts/check-test-exists.js",
+        "scripts/ci/node-test-reporter.mjs",
+        "sdk/*/package.json",
+        "fixtures/canvas/__tests__/consumer.test.mjs",
         ".github/dependabot.yml",
         "eslint.config.*",
         "scripts/eslint-readability.mjs",
@@ -937,11 +933,7 @@
       "requiresFrameworkDeclarations": false
     },
     "planImplementation": {
-      "patterns": [
-        "scripts/task-context.mjs",
-        "scripts/plan-closeout.mjs",
-        ".github/workflows/plan-workflow-tests.yml"
-      ],
+      "patterns": ["scripts/task-context.mjs", "scripts/plan-closeout.mjs"],
       "tests": [
         "scripts/__tests__/plan-closeout.test.mjs",
         "scripts/__tests__/task-context.test.mjs"
@@ -984,9 +976,37 @@
       "tests": ["scripts/__tests__/hosting-retirement.test.mjs"],
       "requiresFrameworkDeclarations": false
     },
+    "browserDiscovery": {
+      "patterns": [
+        "apps/asyra-design/playwright.collaboration.config.ts",
+        "apps/starter-app/playwright.config.ts",
+        "apps/starter-app/e2e/starter-app.spec.ts",
+        "apps/asyra-framework-site/playwright.config.ts",
+        "apps/asyra-framework-site/__tests__/e2e/site-interaction-analytics.spec.ts"
+      ],
+      "tests": ["scripts/__tests__/browser-discovery.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
+    "validationInventory": {
+      "patterns": [
+        "scripts/ci/validation-inventory.mjs",
+        "scripts/ci/cadence-inventory.mjs",
+        "scripts/ci/test-cadence.json",
+        "package.json",
+        "apps/*/package.json",
+        "packages/*/package.json",
+        "sdk/*/package.json",
+        "tools/*/package.json"
+      ],
+      "tests": ["scripts/__tests__/validation-inventory.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
     "cadenceInventory": {
       "patterns": [
         "scripts/ci/cadence-inventory.mjs",
+        "scripts/ci/node-test-reporter.mjs",
+        "scripts/ci/workspace-commands.mjs",
+        "scripts/ci/validation-inventory.mjs",
         "scripts/ci-cadence.mjs",
         "scripts/ci-scope.mjs",
         "scripts/ci-relationships.json",
@@ -1120,6 +1140,8 @@
     }
   },
   "registeredScriptTests": [
+    "scripts/__tests__/browser-discovery.test.mjs",
+    "scripts/__tests__/validation-inventory.test.mjs",
     "scripts/__tests__/bim-display.test.mjs",
     "scripts/__tests__/vitest-config.test.mjs",
     "docs/ai/framework/plans/__tests__/ai-agent-runtime-readiness.contract.test.cjs",

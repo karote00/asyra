@@ -71,10 +71,9 @@
     "dev": "tsc --watch --preserveWatchOutput",
     "build:preset": "tsc",
     "clean": "rm -rf dist",
-    "has:test": "find . -type f \\( -name \"*.test.ts\" -o -name \"*.test.tsx\" \\) | grep -q .",
     "test": "vitest",
     "test:local": "vitest run --no-file-parallelism",
-    "test:ci": "yarn has:test && vitest run --coverage --reporter=default --reporter=junit"
+    "test:ci": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
     "@asyra/factory": "workspace:*",

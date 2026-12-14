@@ -255,8 +255,9 @@ tests, full checks, declarations, package archives and scheduled plans use the
 project installation. Setup cannot remove a selected check or supply its result.
 
 The workflow schedules selected workspaces through a dynamic matrix. Each
-matrix entry executes its manifest-defined canonical build to completion and
-then `test:ci` sequentially. It uploads a run-bound result record; the `validate`
+matrix entry completes its canonical build before any selected tests. A
+browser-only change can omit the source-test command. Each entry uploads a
+run-bound result record. The `validate`
 aggregate checks the exact selected matrix, relationship-map digest, execution
 identity, task order, and every required job outcome. A missing matrix result,
 omitted workspace, failed task, or skipped selected gate cannot satisfy the
@@ -272,9 +273,16 @@ Internal `bdd-features/*.feature` specifications and supported reference images
 under `docs/ai/**/references/` are document inputs. This does not admit executable
 files in those directories or turn them into App runtime changes.
 
-CI runs each selected workspace's canonical build task and dependency closure
-to completion before invoking `test:ci`. The test task has no build dependency,
-so it must not be scheduled alongside the build task in a single Turbo run.
+Keep the build and test commands sequential because the test task has no build
+dependency. Vitest owns test discovery and the empty-run failure. A directory
+scan cannot prove that a case executed. Repository script runs and SDK CI
+commands require a successful Node summary for every file. An empty filter
+match, duplicate file, cancellation, skipped case or pending test fails the run.
+Each Canvas consumer case must match exactly one SDK title filter.
+
+Use the [validation inventory](local-affected-validation.md#auditing-ci-entry-points)
+to trace command aliases and review conditional test coverage before changing a
+schedule.
 
 Commands:
 
