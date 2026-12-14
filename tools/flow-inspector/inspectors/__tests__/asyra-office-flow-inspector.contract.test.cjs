@@ -89,11 +89,14 @@ test('Office technical evidence follows the actual app and verification inputs',
     wall: [
       'src/assets/wall.ts',
       'src/preview/runtime.ts',
+      'src/spatial/host.ts',
       'e2e/office.spec.ts'
     ],
     scene: [
       'src/scene/__tests__/structure-circulation.test.ts',
       'server/scene-plugin.ts',
+      'src/spatial/host.ts',
+      'src/scene/navigation.ts',
       'e2e/scene.spec.ts',
       'e2e/camera.spec.ts'
     ],

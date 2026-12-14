@@ -6,8 +6,8 @@ tracks five technical checks and three independent owner decisions.
 
 | Check | Current handoff | Focused verification |
 | --- | --- | --- |
-| Wall | Asset construction → preview session → spatial provider | Wall geometry, controller and runtime tests, then desktop and narrow wall review in `office.spec.ts`. |
-| Scene | Constructed assets → prepared scene → camera and renderer | Near and distant structural openings, scene data and lifetime, keyboard and navigation tests, then `scene.spec.ts`, `camera.spec.ts` and room inspection. |
+| Wall | Asset construction → preview session → spatial provider | Wall geometry, appearance reuse, shared host and runtime tests, then desktop and narrow wall review in `office.spec.ts`. |
+| Scene | Constructed assets → prepared scene → camera and renderer | Near and distant structural openings, scene data and lifetime, held input, shared host, mouse, wheel and touch tests, then `scene.spec.ts`, `camera.spec.ts` and room inspection. |
 | Source control | Local connection → loaded threads and exact turns | Run `scripts/verify-control.mjs` against its disposable source. Verify refusal, readback and sibling isolation. |
 | Work review | Source snapshot → host projection, durable intent and shared feed | Host, lab and operations tests cover permission, stale revisions, recovery and coalesced reads. |
 | Operator | Shared feed → launchers, review and history | Startup and queue tests plus all cases in `operations.spec.ts` with the [isolated lab](../../../../apps/asyra-office/README.md#local-work-queue). |

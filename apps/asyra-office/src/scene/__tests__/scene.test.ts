@@ -1,3 +1,5 @@
+import core from '@asyra/core'
+import { afterEach } from 'vitest'
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
 import { requiredSpecValue } from '../../assets/specification'
 import { OFFICE_STRUCTURE } from '../office-layout'
@@ -316,4 +318,8 @@ it('uses outdoor-sized pots rather than desktop-sized vessels along the terrace'
 
     expect(Math.max(...p) - Math.min(...p)).toBeGreaterThanOrEqual(0.24)
   }
+})
+
+afterEach(async () => {
+  await core.resetRuntime()
 })

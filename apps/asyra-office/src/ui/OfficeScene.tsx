@@ -39,7 +39,6 @@ export function OfficeScene({ attention }: { attention: ReactNode }) {
     [filter, setFilter] = useState('All'),
     [query, setQuery] = useState(''),
     [drawer, setDrawer] = useState<'left' | 'right' | null>(null)
-  const drag = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const container = host.current
@@ -243,36 +242,6 @@ export function OfficeScene({ attention }: { attention: ReactNode }) {
             ref={host}
             className="world-viewport"
             aria-label="Office 3D scene"
-            onPointerDown={(e) => {
-              if (e.button !== 0) {
-                return
-              }
-
-              drag.current = { x: e.clientX, y: e.clientY }
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }}
-            onPointerMove={(e) => {
-              if (!drag.current || !runtime) {
-                return
-              }
-
-              const p = drag.current
-
-              runtime.orbit(
-                (p.x - e.clientX) * 0.005,
-                (p.y - e.clientY) * 0.005
-              )
-              drag.current = { x: e.clientX, y: e.clientY }
-            }}
-            onPointerUp={() => {
-              drag.current = null
-            }}
-            onPointerCancel={() => {
-              drag.current = null
-            }}
-            onWheel={(e) => {
-              runtime?.zoom(Math.exp(e.deltaY * 0.001))
-            }}
           />
           {!runtime && !error && (
             <div className="loading-scene">

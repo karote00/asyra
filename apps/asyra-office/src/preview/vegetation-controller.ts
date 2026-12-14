@@ -20,13 +20,15 @@ import { chalkboard } from '../assets/chalkboard'
 import { manhole } from '../assets/manhole'
 import {
   SpatialBoundsOwner,
+  dollySpatialCamera,
+  spatialCameraDistance,
   fitSpatialCameraBounds,
   readSpatialCamera,
   type SpatialLayer
 } from '@asyra/preset/spatial'
 import type { SpatialVector } from '@asyra/preset/spatial-contract'
 import { buildSpatialMeshes } from '../scene/reference-scene'
-import { vec } from '../assets/geometry'
+import { presentReview, reviewMesh } from './presentation'
 import { leaf, tree } from '../assets/vegetation'
 import { planter } from '../assets/plants'
 import { catalogAsset } from '../assets/catalog'
@@ -40,7 +42,7 @@ import {
 } from '../assets/furnishings'
 import { puppet } from '../assets/puppets'
 import { part, type AssetPart } from '../assets/catalog'
-import type { ReviewSnapshot, ReviewView } from './controller'
+import type { ReviewView } from './controller'
 
 export const REVIEW_ASSETS = {
   'sugar-jar': 'Sugar jar - ceramic, leaning lid and spoon',
@@ -221,7 +223,7 @@ export function createAssetReviewController(
   // Inspection retains the master. Runtime LoD remains on the office path.
   const master = meshes.map((m) => ({
     ...m,
-    descriptor: { ...m.descriptor, distant: undefined }
+    descriptor: reviewMesh(m.descriptor, { distant: undefined })
   }))
   const owner = new SpatialBoundsOwner()
   const bounds = owner.measure(master.map((m) => m.descriptor))
@@ -231,14 +233,9 @@ export function createAssetReviewController(
     (n, p) => n + (p.mesh.indices.length / 3) * (p.instances?.length ?? 1),
     0
   )
-  let snapshot: ReviewSnapshot = Object.freeze({
-    view: 'Three-quarter',
-    neutral: false,
-    detail: 'near',
-    triangles
-  })
-  const listeners = new Set<() => void>()
-  let disposed = false
+  const radius = bounds
+    ? Math.hypot(...bounds.max.map((n, i) => n - bounds.min[i])) * 0.55
+    : 1
   const directions: Record<ReviewView, SpatialVector> = {
     Front: [0, 0, 1],
     Right: [1, 0, 0],
@@ -278,11 +275,7 @@ export function createAssetReviewController(
     ]
   }
 
-  const update = (view: ReviewView, neutral: boolean, initial = false) => {
-    if (disposed) {
-      throw new Error('Asset preview is disposed')
-    }
-
+  const cameraForView = (view: ReviewView) => {
     if (!Object.hasOwn(directions, view)) {
       throw new Error('Unknown review view')
     }
@@ -320,73 +313,44 @@ export function createAssetReviewController(
     )
 
     if (view === 'Cap detail') {
-      camera = readSpatialCamera({
-        ...camera,
-        position: vec(
-          camera.position.map(
-            (n, i) => camera.target[i] + (n - camera.target[i]) * 0.45
-          )
-        )
-      })
+      camera = dollySpatialCamera(camera, spatialCameraDistance(camera) * 0.45)
     }
 
-    const distance = Math.hypot(
-      ...camera.position.map((n, i) => n - camera.target[i])
-    )
-    const radius = bounds
-      ? Math.hypot(...bounds.max.map((n, i) => n - bounds.min[i])) * 0.55
-      : 1
+    const distance = spatialCameraDistance(camera)
 
-    camera = readSpatialCamera({
+    return readSpatialCamera({
       ...camera,
       near: Math.max(0.000001, distance - radius),
       far: distance + radius
     })
-    if (initial || neutral !== snapshot.neutral) {
-      layer.submit({
-        camera,
-        meshes: master.map((m) => ({
-          ...m,
-          descriptor: {
-            ...m.descriptor,
-            color: neutral ? 0xb9b9b9 : m.descriptor.color,
-            surface: neutral ? undefined : m.descriptor.surface
-          }
-        }))
-      })
-    } else {
-      layer.submitCamera(camera)
-    }
-
-    snapshot = Object.freeze({ ...snapshot, view, neutral })
-    listeners.forEach((fn) => fn())
   }
 
-  update(snapshot.view, snapshot.neutral, true)
+  return presentReview(layer, {
+    camera: cameraForView,
 
-  return {
-    getSnapshot: () => snapshot,
+    detail: () => 'near',
 
-    subscribe: (fn: () => void) => {
-      listeners.add(fn)
+    triangles: () => triangles,
 
-      return () => {
-        listeners.delete(fn)
+    resize(height, _ratio, width = dimensions.width) {
+      if (width === dimensions.width && height === dimensions.height) {
+        return false
       }
-    },
 
-    setView: (view: ReviewView) => update(view, snapshot.neutral),
-
-    setNeutral: (neutral: boolean) => update(snapshot.view, neutral),
-
-    resize: (height: number, _pixelRatio: number, width = dimensions.width) => {
       dimensions = { width, height }
-      update(snapshot.view, snapshot.neutral)
+
+      return true
     },
 
-    dispose: () => {
-      disposed = true
-      listeners.clear()
-    }
-  }
+    meshes: (_, neutral) =>
+      neutral
+        ? master.map((m) => ({
+            ...m,
+            descriptor: reviewMesh(m.descriptor, {
+              color: 0xb9b9b9,
+              surface: undefined
+            })
+          }))
+        : master
+  })
 }

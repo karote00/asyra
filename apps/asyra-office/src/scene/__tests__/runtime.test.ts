@@ -1,55 +1,7 @@
-import type { RawInputEvent } from '@asyra/utils'
+import { mocks } from '../../spatial/__tests__/host-fixture'
 import { InputType, DefaultPointerEventData } from '@asyra/utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => {
-  const unregisterInput = vi.fn()
-  const owner = {
-    registerInputKeyCombinations: vi.fn(
-      (
-        _config: Record<
-          string,
-          { callback?: (raw: RawInputEvent) => unknown }[]
-        >
-      ) => unregisterInput
-    ),
-    defineSystemProperty: vi.fn(),
-    setSystemProperty: vi.fn(),
-    registerRenderLayer: vi.fn(),
-    unregisterRenderLayer: vi.fn(),
-    defineFeature: vi.fn((_id, _events, options) => ({ api: options.api })),
-    load: vi.fn(),
-    start: vi.fn().mockResolvedValue(undefined),
-    resizeRenderer: vi.fn(),
-    resetRuntime: vi.fn()
-  }
-
-  owner.resetRuntime.mockResolvedValue(owner)
-
-  return { owner, preset: vi.fn(), unregisterInput }
-})
-
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-
-  default: mocks.owner,
-  keyMap: {
-    keys: {
-      KeyW: 'W',
-      KeyA: 'A',
-      KeyS: 'S',
-      KeyD: 'D',
-      ArrowUp: 'ArrowUp',
-      ArrowDown: 'ArrowDown',
-      ArrowLeft: 'ArrowLeft',
-      ArrowRight: 'ArrowRight'
-    }
-  }
-}))
-vi.mock('@asyra/preset', () => ({
-  applyPreset: mocks.preset,
-  PresetProfiles: { '3D': '3D' }
-}))
 vi.mock('../load-scene', async () => {
   const { box } = await import('../../assets/geometry')
   const { part } = await import('../../assets/catalog')
@@ -71,6 +23,7 @@ vi.mock('../load-scene', async () => {
 })
 import { loadScene } from '../load-scene'
 import { startReferenceScene } from '../runtime'
+import { startAssetPreview } from '../../preview/runtime'
 
 describe('reference scene session lifetime', () => {
   const cleanup: (() => void)[] = []
@@ -98,20 +51,39 @@ describe('reference scene session lifetime', () => {
         disconnect = disconnect
       }
     )
-    const preview = await startReferenceScene(document.createElement('div'))
+    const host = document.createElement('div')
+    const preview = await startReferenceScene(host)
 
     await expect(
       startReferenceScene(document.createElement('div'))
     ).rejects.toThrow('already active')
+    await expect(startAssetPreview(host)).rejects.toThrow('already active')
+    expect(mocks.preset).toHaveBeenCalledOnce()
     expect(mocks.preset).toHaveBeenCalledWith(
-      mocks.owner,
+      expect.objectContaining(mocks.owner),
       expect.objectContaining({
+        defaults: ['input'],
         spatial: expect.objectContaining({
           bloom: { strength: 0.315, radius: 8 }
         })
       })
     )
     expect(loadScene).toHaveBeenCalledOnce()
+    const { update, shouldUpdate } =
+      mocks.owner.registerRenderLayer.mock.calls[0][0]
+    const viewChanged = vi.fn()
+    const unsubscribe = preview.subscribe(viewChanged)
+
+    expect(mocks.owner.requestRender).toHaveBeenCalledOnce()
+    update()
+    expect(shouldUpdate()).toBe(false)
+    preview.move(1, 0)
+    preview.move(1, 0)
+    expect(viewChanged).toHaveBeenCalledOnce()
+    expect(shouldUpdate()).toBe(true)
+    expect(mocks.owner.requestRender).toHaveBeenCalledTimes(2)
+    unsubscribe()
+    update()
     for (let i = 0; i < 20; i++) {
       preview.focusPlace('tea')
       preview.follow('mina')
@@ -120,6 +92,8 @@ describe('reference scene session lifetime', () => {
       preview.move(0, 1, true)
     }
 
+    expect(viewChanged).toHaveBeenCalledOnce()
+    expect(mocks.owner.requestRender).toHaveBeenCalledTimes(3)
     const frames = new Map<number, FrameRequestCallback>()
     let frameId = 0
     const requestFrame = vi
@@ -139,7 +113,7 @@ describe('reference scene session lifetime', () => {
       () => requestFrame.mockRestore(),
       () => cancelFrame.mockRestore()
     )
-    expect(mocks.owner.registerInputKeyCombinations).toHaveBeenCalledOnce()
+    expect(mocks.owner.registerInputKeyCombinations).toHaveBeenCalledTimes(2)
     const [registration] = Object.values(
       mocks.owner.registerInputKeyCombinations.mock.calls[0][0]
     )
@@ -173,11 +147,18 @@ describe('reference scene session lifetime', () => {
 
     expect(frames.size).toBe(1)
     expect(loadScene).toHaveBeenCalledOnce()
+    expect(mocks.owner.defineSystemProperty).not.toHaveBeenCalled()
+    expect(mocks.owner.setSystemProperty).not.toHaveBeenCalled()
+    expect(mocks.owner.requestRender).toHaveBeenCalled()
+    callbacks[0]()
+    expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
+    Object.defineProperty(host, 'clientWidth', { value: 900 })
+    callbacks[0]()
     callbacks[0]()
     expect(mocks.owner.resizeRenderer).toHaveBeenCalledOnce()
     await Promise.all([preview.dispose(), preview.dispose()])
     expect(disconnect).toHaveBeenCalledOnce()
-    expect(mocks.unregisterInput).toHaveBeenCalledOnce()
+    expect(mocks.unregisterInput).toHaveBeenCalledTimes(2)
     expect(frames.size).toBe(0)
     expect(mocks.owner.unregisterRenderLayer).toHaveBeenCalledOnce()
     expect(mocks.owner.resetRuntime).toHaveBeenCalledOnce()
@@ -188,7 +169,7 @@ describe('reference scene session lifetime', () => {
     expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
     expect(() => preview.overview()).toThrow('disposed')
     callbacks[1]()
-    expect(mocks.owner.resizeRenderer).toHaveBeenCalledOnce()
+    expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
     await successor.dispose()
   })
   it('cleans a failed startup before permitting a subsequent session', async () => {

@@ -1,31 +1,5 @@
+import { mocks } from '../../spatial/__tests__/host-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-const mocks = vi.hoisted(() => {
-  const owner = {
-    defineSystemProperty: vi.fn(),
-    setSystemProperty: vi.fn(),
-    registerRenderLayer: vi.fn(),
-    unregisterRenderLayer: vi.fn(),
-    defineFeature: vi.fn((_id, _events, options) => ({ api: options.api })),
-    load: vi.fn(),
-    start: vi.fn().mockResolvedValue(undefined),
-    resizeRenderer: vi.fn(),
-    resetRuntime: vi.fn()
-  }
-
-  owner.resetRuntime.mockResolvedValue(owner)
-
-  return { owner, preset: vi.fn() }
-})
-
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  default: mocks.owner
-}))
-vi.mock('@asyra/preset', () => ({
-  applyPreset: mocks.preset,
-  PresetProfiles: { '3D': '3D' }
-}))
 import { startAssetPreview } from '../runtime'
 
 describe('asset preview session lifetime', () => {
@@ -51,11 +25,19 @@ describe('asset preview session lifetime', () => {
         disconnect = disconnect
       }
     )
-    const preview = await startAssetPreview(document.createElement('div'))
+    const host = document.createElement('div')
+    const preview = await startAssetPreview(host)
 
     await expect(
       startAssetPreview(document.createElement('div'))
     ).rejects.toThrow('already active')
+    expect(mocks.owner.defineSystemProperty).not.toHaveBeenCalled()
+    expect(mocks.owner.setSystemProperty).not.toHaveBeenCalled()
+    expect(mocks.owner.requestRender).toHaveBeenCalled()
+    callbacks[0]()
+    expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
+    Object.defineProperty(host, 'clientWidth', { value: 900 })
+    callbacks[0]()
     callbacks[0]()
     expect(mocks.owner.resizeRenderer).toHaveBeenCalledOnce()
     await Promise.all([preview.dispose(), preview.dispose()])
@@ -69,7 +51,7 @@ describe('asset preview session lifetime', () => {
     expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
     expect(() => preview.setView('Front')).toThrow('disposed')
     callbacks[1]()
-    expect(mocks.owner.resizeRenderer).toHaveBeenCalledOnce()
+    expect(mocks.owner.resizeRenderer).not.toHaveBeenCalled()
     await successor.dispose()
   })
   it('cleans a failed startup before permitting a subsequent session', async () => {

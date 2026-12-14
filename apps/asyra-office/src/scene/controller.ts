@@ -1,3 +1,4 @@
+import { definePresentation } from '../spatial/presentation'
 import { OFFICE_STRUCTURE } from './office-layout'
 import {
   readSpatialCamera,
@@ -69,26 +70,30 @@ export function overviewCamera(aspect = 1): SpatialCamera {
   const target = renderPosition(OFFICE_STRUCTURE.camera.target as Vec)
   const position = renderPosition(OFFICE_STRUCTURE.camera.position as Vec)
 
-  return readSpatialCamera({
+  const camera = readSpatialCamera({
     kind: 'camera',
-    position: position.map(
-      (v, i) => target[i] + (v - target[i]) * framing
-    ) as Vec,
+    position,
     target,
     fov: OFFICE_STRUCTURE.camera.fov,
     near: 0.2,
     far: Math.max(90, OFFICE_STRUCTURE.parameters.distance * 2)
   })
+
+  return framing === 1
+    ? camera
+    : dollySpatialCamera(camera, spatialCameraDistance(camera) * framing)
 }
 
 export function createSceneController(
   layer: Pick<SpatialLayer, 'submitCamera'>,
   aspect = 1
 ) {
-  let camera = overviewCamera(aspect),
-    snapshot: Readonly<{ view: string }> = Object.freeze({ view: 'Overview' }),
-    disposed = false
-  const listeners = new Set<() => void>()
+  let camera = overviewCamera(aspect)
+  let disposed = false
+  const viewState = definePresentation<Readonly<{ view: string }>>(
+    'reference-scene.view',
+    Object.freeze({ view: 'Overview' })
+  )
 
   const publish = (next: SpatialCamera, view: string) => {
     if (disposed) {
@@ -97,24 +102,17 @@ export function createSceneController(
 
     camera = next
     layer.submitCamera(camera)
-    if (view !== snapshot.view) {
-      snapshot = Object.freeze({ view })
-      listeners.forEach((fn) => fn())
+    if (view !== viewState.getSnapshot().view) {
+      viewState.publish(Object.freeze({ view }))
     }
   }
 
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: viewState.getSnapshot,
 
     getCamera: () => camera,
 
-    subscribe: (fn: () => void) => {
-      listeners.add(fn)
-
-      return () => {
-        listeners.delete(fn)
-      }
-    },
+    subscribe: viewState.subscribe,
 
     overview: () => publish(overviewCamera(aspect), 'Overview'),
 
@@ -221,15 +219,18 @@ export function createSceneController(
       ),
 
     resize: (nextAspect: number) => {
+      if (aspect === nextAspect) {
+        return
+      }
+
       aspect = nextAspect
-      if (snapshot.view === 'Overview') {
+      if (viewState.getSnapshot().view === 'Overview') {
         publish(overviewCamera(aspect), 'Overview')
       }
     },
 
     dispose: () => {
       disposed = true
-      listeners.clear()
     }
   }
 }

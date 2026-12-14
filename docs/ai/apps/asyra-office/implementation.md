@@ -22,6 +22,26 @@ performance budget permits simplifying or replacing visible details. A clean
 build and passing geometry tests cannot close a visual mismatch. Inspect the
 source angle and enlarged item crops and explicitly retain unresolved differences.
 
+## Spatial runtime ownership
+
+Office starts one Core generation for either the furnished scene or asset review.
+The shared host composes the official 3D profile, registers one SpatialLayer
+and connects its invalidation to Render's requestRender. Camera changes use
+submitCamera without resubmitting geometry. The host observes real changes to
+the viewport and releases inputs, observers, the layer and the generation on
+retirement or failure. Core UI properties publish view changes independently
+of camera motion and the local work feed.
+
+The scene uses normalized input and an exclusive orbit Feature. The browser
+supplies pointer capture and touch or pen coordinates that mouse combinations
+cannot express. Preset owns camera admission, movement, orbit, dolly, bounds
+and descriptor updates. Office retains its ground-plane travel and inspection
+policy, calibrated poses, asset preparation and static multi-color mesh packing.
+The latter combines dissimilar authored shapes at build time. Renderer instancing
+of repeated geometry is a separate responsibility. Review retains only the
+session's finite detail and appearance variants. No Office UI action rebuilds
+the scene to move the camera or review a local run.
+
 ## Foundation
 
 Use the maintained [custom composition guide](../../../public/start/custom-composition.md)
@@ -703,15 +723,14 @@ slice must additionally pass its runtime gates below.
 ## Review and remaining obligations
 
 The [Office Inspector](../../../../tools/flow-inspector/inspectors/asyra-office-flow-inspector.data.cjs)
-now describes the rebuild's asset, source, membership, life, layout, persistence,
-reward and rendering ownership. The retired source is not an authority. Its
-static contract test checks structure and links, not runtime correctness.
-
-The [current public flow document](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
-covers wall and scene work. Direct intervention awaits its own admission.
-Full-office integration remains unaccepted. The supported flow-file admission
-path is available; no Factory-specific dynamic evidence is claimed. Before each
-later slice, review its exact owner boundary and executable product cases.
+maps the asset, review, scene, spatial presentation, local source, work review
+and operator boundaries. The [current flow](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
+records five technical checks and separate wall, scene and product decisions.
+The [accepted scope](flow-inspector.md#accepted-scope) is limited to the delivered
+preview and local queue. Further furniture, characters, membership, rewards and
+other proposed capabilities remain in the plan. Current results must be renewed
+when their actual inputs change. The static contract test checks structure and
+links. It does not validate runtime behavior.
 
 The principal unresolved proofs are textured/skinned asset delivery, profile
 fit/rigging, bounded durable source history and full task feed, exact persistence
@@ -759,7 +778,7 @@ Owner segment `preview-asset`: consume admitted wall descriptors once per
 preview session; publish them to SpatialLayer and submit camera changes through
 its camera-only API. Core owns official 3D startup, renderer resize and disposal.
 View buttons use one registered Feature/API route; no direct engine imports.
-Core's supported runtime system-property invalidation requests rendering. No
+SpatialLayer requests rendering directly through the Core Render dependency. No
 per-frame canonical reads, topology rebuilds or React frame broadcasts. This
 slice has no document mutations, so save, Undo and rewards are inapplicable.
 Dispose the observer, layer and Core even after startup failure; retired
@@ -806,7 +825,7 @@ completed assets. Materials/text artwork are independently replaceable surfaces.
 
 Step `compose-office`: input completed assets and a frozen synthetic reference scene
 with named rooms, actors and tasks; output the complete SpatialFrame and subscribed
-UI selection state. Files: src/scene/, src/ui/, src/main.tsx. Static preview data
+UI selection state. Files include src/spatial/, src/scene/, src/ui/ and src/main.tsx. Static preview data
 does not enter live membership, rewards or activity archives. Camera-only changes
 reuse mesh artifacts; UI filters cannot rebuild geometry. Source/destination units
 are explicit; local asset Z-up converts once to renderer Y-up. The existing official

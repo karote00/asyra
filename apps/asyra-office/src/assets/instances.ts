@@ -1,5 +1,5 @@
 import { renderPosition, type Vec } from './geometry'
-import type { SpatialInstance } from '@asyra/render-engine'
+import type { SpatialInstance } from '@asyra/preset/spatial-contract'
 export interface GeometryInstance {
   id: string
   position: Vec
