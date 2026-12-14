@@ -1685,6 +1685,9 @@ function workflowScheduling(classification) {
   }
 
   return {
+    sharedInstall: classification.createAppPackages.length
+      ? 'project'
+      : scriptSelection.sharedInstall(classification.executionPlan),
     workspaceMatrix: classification.unknownPaths.length
       ? []
       : classification.workspaceMatrix.map((workspace) => ({
@@ -1695,6 +1698,40 @@ function workflowScheduling(classification) {
         })),
     executionPlan: { checks }
   }
+}
+
+export function parserInstall(paths, cadence, directories, manifest) {
+  if (cadence !== 'change') {
+    return 'project'
+  }
+
+  if (
+    !requiresTestParser(
+      paths.filter(projectInput),
+      Object.keys(relationshipPolicy.supervisedTestOwners),
+      directories
+    )
+  ) {
+    return 'none'
+  }
+
+  // Focus can execute workspace lifecycle scripts. Use the immutable skip-build
+  // install for changes to resolution inputs or a root lifecycle hook.
+  if (
+    paths.some(
+      (file) =>
+        /(^|\/)package\.json$/.test(file) ||
+        ['yarn.lock', '.yarnrc.yml'].includes(file) ||
+        file.startsWith('.yarn/')
+    ) ||
+    ['preinstall', 'install', 'postinstall'].some(
+      (hook) => manifest.scripts?.[hook]
+    )
+  ) {
+    return 'project'
+  }
+
+  return 'tools'
 }
 
 function main() {
@@ -1710,17 +1747,15 @@ function main() {
   }).trim()
   const changedPaths = loadChangedPaths(diffBase, integration)
 
-  if (process.argv.includes('--needs-parser')) {
+  if (process.argv.includes('--parser-install')) {
     process.stdout.write(
-      String(
-        cadence === 'change' &&
-          requiresTestParser(
-            changedPaths.filter(projectInput),
-            Object.keys(relationshipPolicy.supervisedTestOwners),
-            [...readWorkspaceManifests(root).values()].map(
-              (owner) => owner.directory
-            )
-          )
+      parserInstall(
+        changedPaths,
+        cadence,
+        [...readWorkspaceManifests(root).values()].map(
+          (owner) => owner.directory
+        ),
+        JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
       )
     )
 
@@ -1811,7 +1846,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
+      `shared_install=${scheduling.sharedInstall}\n` +
+        `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(
       outputPath,

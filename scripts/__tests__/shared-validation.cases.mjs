@@ -57,6 +57,64 @@ test('shared routing keeps workflow edits away from broad validators, release an
   )
 })
 
+test('test inventory checks the Agent registration without running the Agent evaluation suite', () => {
+  const checks = planFor(['scripts/run-repository-tests.mjs']).checks
+
+  assert.ok(
+    checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/workflow-definition.test.mjs'
+    )
+  )
+  assert.ok(
+    !checks.repositoryScripts.tests.some((file) => file.includes('agent-evals'))
+  )
+  assert.ok(
+    planFor([
+      'scripts/agent-evals/catalog.mjs'
+    ]).checks.repositoryScripts.tests.includes(
+      'scripts/agent-evals/__tests__/engine.test.mjs'
+    )
+  )
+})
+
+test('shared installation follows selected tools, products, unknown tests and cadence', async () => {
+  const { sharedInstall } = await import('../ci/ci-script-selection.cjs')
+  const plan = planFor([
+    '.github/workflows/main.yml',
+    'scripts/run-ci-checks.mjs'
+  ])
+
+  assert.equal(sharedInstall(plan), 'tools')
+  const scripts = plan.checks.repositoryScripts
+
+  scripts.tests.push('scripts/__tests__/unregistered.test.mjs')
+  assert.equal(sharedInstall(plan), 'project')
+  scripts.tests.pop()
+  for (const guard of [
+    'securityAudit',
+    'dependencyValidation',
+    'turboValidation',
+    'frameworkDeclarations',
+    'lint'
+  ]) {
+    const changed = structuredClone(plan)
+
+    changed.checks[guard].mode = 'full'
+    assert.equal(sharedInstall(changed), 'project', guard)
+  }
+
+  assert.equal(
+    sharedInstall(planFor(['apps/asyra-design/src/main.tsx'])),
+    'tools'
+  )
+  const sourcePlan = planFor(['apps/asyra-design/src/main.tsx'])
+
+  sourcePlan.checks.dependencyValidation.directories = []
+  assert.equal(sharedInstall(sourcePlan), 'project')
+  assert.equal(sharedInstall(planFor([], 'weekly')), 'project')
+  assert.equal(sharedInstall(planFor([])), 'none')
+})
+
 test('shared routing sends only the changed workspace to the dependency validator', () => {
   const plan = planFor(['apps/asyra-design/src/main.tsx'])
   const selection = plan.checks.dependencyValidation

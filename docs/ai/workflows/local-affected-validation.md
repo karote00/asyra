@@ -148,16 +148,21 @@ changes resolve discovered workspace exports and subpaths through the compiler's
 source-to-output mapping, including when dist artifacts do not exist. Runtime
 imports and re-exports propagate upstream changes; explicit type-only declarations
 do not execute the imported module. Owner-local edits retain type and value edges,
-and owner builds remain complete. Shared validation owns changed-file ESLint. Each reached source is parsed once and
-workspace output maps live only for that classifier invocation.
+and owner builds remain complete. Shared validation owns changed-file ESLint.
+The parser retains import syntax for up to 4,096 files per process. Reuse
+requires the same absolute path, source digest and type-erasure policy.
+Rebuild resolution, workspace output maps, uncertainty and test selection
+for every query so that additions, deletions and changed exports take effect.
 
 Missing or unsupported package entry mappings retain their importing consumers.
 Owner-local or unknown-workspace deletions, shared configuration and unknown
 non-code resources retain complete owner coverage. No workspace names or numerical-test filenames are allowlisted. The
 classifier never executes app modules or reuses a graph across source revisions.
 CI installs the declared parser before classification when a discovered local or
-upstream workspace source path needs parsing; unrelated PRs retain pre-install
-selection.
+upstream workspace source path needs parsing. Other PRs skip this install.
+Source-only plans can focus Yarn on the root workspace. Scheduled runs,
+resolution changes and root install hooks use the immutable parser installation
+with lifecycle builds disabled.
 
 Asyra FieldScope's ordinary files run through `test:affected` and its existing
 supervisor. Profile selection is partitioned by the existing profile owner;

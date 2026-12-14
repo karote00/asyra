@@ -8,6 +8,19 @@
       "apps/asyra-fieldscope": "fieldscopeSupervisor",
       "apps/asyra-sim": "simSupervisor"
     },
+    "rootToolGroups": [
+      "ci",
+      "testInventory",
+      "publicSourceMap",
+      "artifactVerification",
+      "fieldscopeBrowserRunner",
+      "simBrowserRunner",
+      "bimBrowserRunner"
+    ],
+    "rootToolTests": [
+      "scripts/__tests__/release-automation.test.mjs",
+      "scripts/agent-evals/__tests__/engine.test.mjs"
+    ],
     "weeklyGroups": ["buildExecution"],
     "release": [
       "scripts/__tests__/framework-release-packages.test.mjs",

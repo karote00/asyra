@@ -26,6 +26,42 @@ const hostedTests = [...registeredTests].filter(
 )
 const dailyTests = hostedTests.filter((file) => !weeklyTests.has(file)).sort()
 
+const rootToolTests = new Set([
+  ...repository.rootToolGroups.flatMap(
+    (id) => policy.repositoryScriptGroups[id].tests
+  ),
+  ...repository.rootToolTests
+])
+
+// Only known root-tool tests may use the focused install. Product builds,
+// manifest checks and new test owners retain the project installation.
+function sharedInstall(plan) {
+  const { checks, cadence } = plan
+  const { lint, naming, repositoryScripts: scripts } = checks
+
+  if (
+    cadence !== 'change' ||
+    ['securityAudit', 'turboValidation', 'frameworkDeclarations'].some(
+      (k) => checks[k]?.mode !== 'not-selected'
+    ) ||
+    (checks.dependencyValidation?.mode !== 'not-selected' &&
+      !validDependencyWorkspaces(checks.dependencyValidation)) ||
+    lint.mode === 'full' ||
+    naming.mode === 'full' ||
+    !validRepositoryScriptSelection(scripts) ||
+    scripts.mode === 'full' ||
+    scripts.tests?.some((file) => !rootToolTests.has(file))
+  ) {
+    return 'project'
+  }
+
+  return [lint, naming, scripts, checks.dependencyValidation].every(
+    (item) => item.mode === 'not-selected'
+  )
+    ? 'none'
+    : 'tools'
+}
+
 function validRepositoryScriptSelection(selection) {
   if (
     !selection ||
@@ -175,6 +211,7 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
+  sharedInstall,
   workspaceTests,
   hostedTests,
   serialBuildTests,

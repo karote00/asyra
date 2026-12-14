@@ -31,6 +31,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:
+      shared_install: ${{ steps.scope.outputs.shared_install }}
       fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
@@ -48,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -59,9 +60,17 @@ jobs:
           CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: echo "required=$(node scripts/ci-scope.mjs --needs-parser)" >> "$GITHUB_OUTPUT"
+        run: |
+          install=$(node scripts/ci-scope.mjs --parser-install)
+          echo "install=$install" >> "$GITHUB_OUTPUT"
+      - name: Install root parser tools
+        if: steps.parser.outputs.install == 'tools'
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
+          YARN_ENABLE_SCRIPTS: 'false'
+        run: corepack enable && yarn workspaces focus
       - name: Install declared parser dependencies
-        if: steps.parser.outputs.required == 'true' || inputs.cadence != ''
+        if: steps.parser.outputs.install == 'project'
         run: corepack enable && yarn install --immutable --mode=skip-build
       - name: Classify changed workspaces and consumers
         id: scope
@@ -110,22 +119,36 @@ jobs:
           echo "TEST_CLEANUP_MS=$TEST_CLEANUP_MS" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Initialize test execution envelope
         run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
 
-      - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+      - name: Enable the pinned package manager before cache lookup
+        if: needs.scope.outputs.shared_install == 'project'
+        run: corepack enable
 
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-          cache: 'yarn'
+          cache: ${{ needs.scope.outputs.shared_install == 'project' && 'yarn' || '' }}
+          package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Select the repository package manager
+        if: needs.scope.outputs.shared_install != 'none'
+        run: corepack enable
+
+      - name: Install root tools for selected contracts
+        if: needs.scope.outputs.shared_install == 'tools'
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
+          YARN_ENABLE_SCRIPTS: 'false'
+        run: yarn workspaces focus
+
+      - name: Install project dependencies
+        if: needs.scope.outputs.shared_install == 'project'
         run: yarn install --immutable
 
       - name: Download CI scope evidence for shared checks
@@ -509,6 +532,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            apps/asyra-bim/scripts
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24

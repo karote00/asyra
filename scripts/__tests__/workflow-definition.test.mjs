@@ -99,6 +99,49 @@ test('scope parser install executes with pinned Yarn and skips lifecycle builds'
   assert.equal(fs.readFileSync(path.join(fixture, 'build-ran'), 'utf8'), 'yes')
 })
 
+test('source-only PR classification needs just root tooling and cannot inherit lifecycle builds', async () => {
+  const { parserInstall } = await import('../ci-scope.mjs')
+  const workspaces = ['apps/asyra-design']
+  const source = 'apps/asyra-design/src/main.tsx'
+
+  const select = (
+    paths,
+    cadence = 'change',
+    manifest = readJSON('package.json')
+  ) => parserInstall(paths, cadence, workspaces, manifest)
+
+  assert.equal(select([source]), 'tools')
+  assert.equal(select(['scripts/ci-scope.mjs']), 'none')
+  assert.equal(select([], 'daily'), 'project')
+  for (const input of [
+    'package.json',
+    'apps/asyra-design/package.json',
+    'yarn.lock',
+    '.yarnrc.yml',
+    '.yarn/patches/patch.patch'
+  ]) {
+    assert.equal(select([input, source]), 'project')
+  }
+
+  for (const hook of ['preinstall', 'install', 'postinstall']) {
+    assert.equal(
+      select([source], 'change', { scripts: { [hook]: 'node task' } }),
+      'project'
+    )
+  }
+
+  const scope = yaml.load(readText('.github/workflows/main.yml')).jobs.scope
+  const tools = scope.steps.find((s) => s.run?.includes('workspaces focus'))
+
+  assert.match(tools.if, /parser.outputs.install == 'tools'/)
+  assert.equal(tools.env.YARN_ENABLE_SCRIPTS, 'false')
+  assert.match(
+    scope.steps.find((s) => s.name === 'Install declared parser dependencies')
+      .if,
+    /parser.outputs.install == 'project'/
+  )
+})
+
 test('GitHub Actions use least privilege and immutable action revisions', () => {
   const workflowPaths = [
     '.github/workflows/main.yml',
@@ -725,13 +768,50 @@ test('Design functional E2E reserves job time for setup and evidence upload', ()
   assert.equal(job['timeout-minutes'] - run['timeout-minutes'], 5)
 })
 
-test('scope discovery checkout includes the accepted Git base required by CI evidence', () => {
-  const workflow = readText('.github/workflows/main.yml')
-  const scopeJob = workflow
-    .split('\n  scope:\n')[1]
-    .split('\n  shared-validation:\n')[0]
+test('formal eval suite is part of the existing repository CI test entry', () => {
+  const { scripts } = readJSON('package.json')
 
-  assert.match(scopeJob, /fetch-depth: 0/)
+  assert.equal(
+    scripts['test:agent-evals'],
+    'node --test scripts/agent-evals/__tests__/engine.test.mjs'
+  )
+  assert.ok(
+    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
+      'scripts/agent-evals/__tests__/engine.test.mjs'
+    )
+  )
+  assert.ok(scripts['test:workspaces:ci'].includes('yarn test:scripts:ci'))
+})
+
+test('PR jobs fetch only the integration and base, aggregate reads only its owned sources', () => {
+  const {
+    scope,
+    validate,
+    'shared-validation': shared
+  } = yaml.load(readText('.github/workflows/main.yml')).jobs
+
+  const checkout = (job) =>
+    job.steps.find((s) => s.uses?.startsWith('actions/checkout@')).with
+
+  assert.equal(checkout(scope)['fetch-depth'], 2)
+  assert.equal(checkout(shared)['fetch-depth'], 2)
+  assert.equal(checkout(validate)['persist-credentials'], false)
+  assert.deepEqual(checkout(validate)['sparse-checkout'].trim().split('\n'), [
+    'scripts',
+    'apps/asyra-bim/scripts'
+  ])
+  const setup = shared.steps.find((s) =>
+    s.uses?.startsWith('actions/setup-node@')
+  )
+
+  assert.match(setup.with.cache, /shared_install/)
+  const focus = shared.steps.find((s) => s.run === 'yarn workspaces focus')
+  const project = shared.steps.find((s) => s.run === 'yarn install --immutable')
+
+  assert.match(focus.if, /shared_install == 'tools'/)
+  assert.match(project.if, /shared_install == 'project'/)
+  assert.equal(focus.env.YARN_ENABLE_SCRIPTS, 'false')
+  assert.equal(focus.env.YARN_ENABLE_IMMUTABLE_INSTALLS, 'true')
 })
 
 test('shared CI builds Framework declarations before public documentation checks', () => {

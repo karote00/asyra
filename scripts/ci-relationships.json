@@ -722,7 +722,7 @@
         "scripts/__tests__/eslint-readability.test.mjs",
         "scripts/__tests__/cadence-inventory.test.mjs",
         "scripts/__tests__/changeset-all-patch.test.mjs",
-        "scripts/agent-evals/__tests__/engine.test.mjs"
+        "scripts/__tests__/workflow-definition.test.mjs"
       ],
       "requiresFrameworkDeclarations": false
     },
