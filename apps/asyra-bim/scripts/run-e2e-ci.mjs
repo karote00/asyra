@@ -1,6 +1,12 @@
 import process from 'node:process'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -13,9 +19,42 @@ const { browserCadence: policy } = JSON.parse(
   )
 )
 
-// Each ordinary group has a five-minute guard and one owned server.
-// Cold starts for a complete landmark use the separate artifact job budget.
+// Validate even a spec-only PR without starting the scheduled browser cases.
+export function verifyBrowserInventory(cadence) {
+  const assigned = [
+    ...cadence.bimSmoke,
+    ...cadence.bimDaily,
+    ...cadence.bimLarge,
+    cadence.bimInstance,
+    ...cadence.bimHardware,
+    ...cadence.bimPreview,
+    ...cadence.bimManual
+  ]
+  const files = readdirSync(path.join(app, 'e2e'), { recursive: true })
+    .filter((file) => file.endsWith('.spec.ts'))
+    .map((file) => file.slice(0, -'.spec.ts'.length))
+
+  const unassigned = new Set(files)
+  const invalid = assigned.filter((name) => !unassigned.delete(name))
+  const unknown = [...unassigned]
+  const timings = new Set(cadence.bimLarge)
+
+  for (const name of cadence.bimHardwareTimings) {
+    if (!timings.delete(name)) {
+      invalid.push(name)
+    }
+  }
+
+  if (unknown.length || invalid.length) {
+    throw new Error(
+      'Unclassified, missing or duplicate BIM browser specs - ' +
+        [...unknown, ...invalid].join(', ')
+    )
+  }
+}
+
 export function browserBatches(inputs) {
+  verifyBrowserInventory(policy)
   const files = inputs.length
     ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
     : [...policy.bimSmoke, ...policy.bimDaily, ...policy.bimLarge].map(
@@ -26,8 +65,6 @@ export function browserBatches(inputs) {
     throw new Error('Empty or duplicate BIM browser selection')
   }
 
-  const groups = new Map()
-
   for (const file of files) {
     if (
       !/^e2e\/[a-z0-9-]+\.spec\.ts$/.test(file) ||
@@ -35,28 +72,9 @@ export function browserBatches(inputs) {
     ) {
       throw new Error('Invalid BIM browser selection ' + file)
     }
-
-    const name = path.basename(file, '.spec.ts')
-    let key = name
-
-    // Creation and selection each need their own cold-start budget.
-    if (
-      policy.bimDaily.includes(name) &&
-      !['group-disclosure', 'landmark-group-hover', 'tree-pointer'].includes(
-        name
-      )
-    ) {
-      key = 'editor'
-    }
-
-    if (!groups.has(key)) {
-      groups.set(key, [])
-    }
-
-    groups.get(key).push(file)
   }
 
-  return [...groups.values()]
+  return files.map((file) => [file])
 }
 
 export function browserInvocations(inputs) {

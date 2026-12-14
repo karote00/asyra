@@ -120,27 +120,27 @@ can explain a difference on main but cannot replace a current result.
 A changed selection for the same integrated tree, base and cadence fails.
 Inspector status, tool tests and stored Flow documents have no vote.
 
-BIM runs creation and selection smoke files in separate workspace batches.
-When more than four additional browser files are selected, CI distributes them
-across up to twenty jobs, with four running at once. Ordinary Playwright batches
-retain the five-minute guard. Each tagged full-model case runs alone under the
-existing 30-minute model job guard. The aggregate matches every discovered test ID and file
-to a single passing result from the same revision and run attempt. Missing,
-skipped, duplicate or failed cases block validation. The two model checks stay
-independent. Ordinary runners cover the drag handoff and comparison scenarios.
-The trusted GPU job also runs the production drag case against Vite preview.
+### BIM test selection
 
-Hardware presentation is a separate measurement. To enable it on trusted main
-runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
-WebGPU, runner Chrome and the supported toolchain, then set the repository
-variable `BIM_GPU_CI` to `true`. Daily, weekly and release runs then require the
-hardware drag contract and native GPU frame measurements. Each instrumented
-spec has its own serial job and artifact. The scope records changed hardware
-contracts and the scheduled inventory separately. Ordinary changes validate
-rendering work counts and editing on both complete models. Manual BIM creation
-recording changes select the automated default-creation browser cases. A
-disabled hardware runner is reported as skipped.
-Software browser results cannot certify the 60 FPS target. No PR runs on that runner.
+The `browserCadence` section of [ci-relationships.json](../../../scripts/ci-relationships.json)
+assigns each BIM browser file to one group. The workspace checks the file inventory
+even on a test-only PR. New, missing and multiply assigned specs fail that check.
+The PR time goal guides selection without imposing a five-minute delivery deadline.
+
+| Run | BIM coverage |
+| --- | --- |
+| PR and push to main | Keep affected builds, lint and unit tests under the workspace impact rules. A selected browser job runs `move-completion` against a small scene for single and multiple selection. A selected production artifact verifies startup, creation, Undo, Redo, persistence and reopen on a small document. Direct edits to an expensive spec and shared changes use this same budget. |
+| Daily at 05:00 Taipei time | Run all BIM unit tests and the PR checks. Add `bimDaily` for input, creation, resizing, selection, panels, history and lifecycle in 12 browser groups. Check instance edits, sparse uploads and reopening separately for Taipei 101 and Danjiang Bridge. The production artifact opens both models. |
+| Weekly, manual full and release | Include daily coverage and `bimLarge` in one browser inventory of up to 40 groups. It includes full-scene interaction, storage, precision, sampling, visual comparisons, work counts and large drag handoffs. Keep both independent model checks. |
+| Trusted hardware | Daily, weekly and release on main can run `bimHardware` on a dedicated `bim-gpu` runner with hardware WebGPU and Chrome when `BIM_GPU_CI` is true. The two files in `bimHardwareTimings` repeat the weekly creation and navigation checks with hardware-only timing assertions enabled. The multi-drag job also runs `drag-preview` against the production build. PR and manual full runs do not use trusted hardware. A skip supplies no FPS evidence. |
+| Manual evidence and experiments | `creation-recording` needs an explicit recording session with `MODEL_RECORD_CREATION=1`. The automated default creation proof runs in the large inventory. `spatial-sampling` and `temporal-sampling` evaluate experimental alternatives. The shipped renderer retains its scheduled sampling and depth checks. |
+
+The scheduled browser matrix runs up to four workers concurrently. Every
+discovered case must have exactly one passing result on the selected revision
+and run attempt. Each tagged full-model case gets an isolated process under
+the 30-minute job guard. Ordinary browser processes keep their five-minute
+hang guard. Missing, skipped, duplicate, retried or failed cases block validation.
+A green PR does not certify scheduled visuals or the 60 FPS hardware target.
 
 ### Input ownership
 

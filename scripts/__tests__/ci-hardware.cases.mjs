@@ -17,7 +17,13 @@ export function checkHardwareRouting({
     )
     .map((file) => file.slice(0, -8))
 
-  proofs.push('multi-drag-performance')
+  // Some files check structural costs on software and timing only on a GPU.
+  proofs.push(
+    'creation-performance',
+    'landmark-edit-performance',
+    'landmark-performance',
+    'multi-drag-performance'
+  )
   proofs.sort()
   assert.ok(proofs.includes('landmark-admission'))
   const paths = proofs.map((name) => prefix + name + '.spec.ts')
@@ -38,16 +44,18 @@ export function checkHardwareRouting({
       inputs.filter((file) => paths.includes(file)),
       []
     )
-    assert.ok(inputs.includes(prefix + 'renderer-detail-work.spec.ts'))
-    assert.ok(inputs.includes(ordinary))
-    assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [
-      'taipei',
-      'bridge'
-    ])
+    assert.deepEqual(inputs, [prefix + 'move-completion.spec.ts'])
+    assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [])
     assert.deepEqual(result.executionPlan.checks.e2e.bimHardware, [])
   }
 
   assert.deepEqual(mixed.executionPlan.checks.e2e.bimHardwareChanges, proofs)
+  const large = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser.files
+
+  for (const name of ['creation-performance', 'landmark-performance']) {
+    assert.ok(large.includes(prefix + name + '.spec.ts'))
+  }
+
   for (const cadence of ['daily', 'weekly', 'release']) {
     assert.deepEqual(
       classify([], cadence).executionPlan.checks.e2e.bimHardware,

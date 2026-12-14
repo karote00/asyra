@@ -1124,7 +1124,7 @@ function classifyChanges(
           )
         }
 
-        if (daily || !sharedOwnerInput) {
+        if (daily || !sharedOwnerInput || directory === 'apps/asyra-bim') {
           e2eSelection = workspaceBrowserSelection(
             directory,
             ownerPaths,
@@ -1177,7 +1177,7 @@ function classifyChanges(
       }
     )
   const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
-  const bimBrowser = partitionBimBrowser(workspaceMatrix)
+  const bimBrowser = partitionBimBrowser(workspaceMatrix, cadence)
 
   // A workflow-only change must exercise the profile runner even without an app matrix owner.
   const profileDirectory =
@@ -1584,7 +1584,7 @@ function classifyChanges(
 
   executionPlan.checks.productionArtifacts = {
     apps: productionApps,
-    bim: bimArtifact(productionApps, changedPaths, cadence),
+    bim: bimArtifact(productionApps, cadence),
     inputs: changedPaths.filter(
       (file) => !file.endsWith('.md') || file.startsWith('docs/public/')
     )

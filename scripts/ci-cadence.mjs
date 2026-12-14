@@ -45,39 +45,14 @@ function verifiedFiles(root, files) {
   return selected
 }
 
-// Video capture needs an explicit hardware session. Its automated companion
-// checks both pointer actions, each tool, the camera, geometry and Undo.
-const recordingProofs = new Map([
-  [bim + '/e2e/drag-preview.spec.ts', bim + '/e2e/drag-comparison.spec.ts'],
-  [
-    bim + '/e2e/creation-recording.spec.ts',
-    bim + '/e2e/default-creation.spec.ts'
-  ]
-])
-
-// Fixed frame targets need the trusted physical adapter. Ordinary CI owns
-// renderer work counts and both model editing proofs for those same changes.
-const hardwareProofs = [
-  'coverage-candidate',
-  'landmark-admission',
-  'landmark-navigation',
-  'multi-drag-performance',
-  'renderer-handoff',
-  'source-boundaries',
-  'storage-envelope',
-  'storage-face',
-  'storage-footprint',
-  'storage-query',
-  'storage-region',
-  'storage-subdivision',
-  'visibility-hierarchy'
-]
-
 const bimSpec = (name) => bim + '/e2e/' + name + '.spec.ts'
 
-const hardwareFiles = new Set(hardwareProofs.map(bimSpec))
-
 export function bimHardwareSelection(changes, cadence) {
+  const hardwareProofs = [
+    ...cadencePolicy.bimHardware,
+    ...cadencePolicy.bimHardwareTimings
+  ].sort()
+
   return {
     bimHardware: ['daily', 'weekly', 'release'].includes(cadence)
       ? [...hardwareProofs]
@@ -86,25 +61,6 @@ export function bimHardwareSelection(changes, cadence) {
       changes.includes(bimSpec(name))
     )
   }
-}
-
-function browserProofFiles(root, files) {
-  if (files.some((file) => hardwareFiles.has(file))) {
-    files = [
-      ...files.filter((file) => !hardwareFiles.has(file)),
-      ...cadencePolicy.bimSmoke.map(bimSpec),
-      ...(files.includes(bimSpec('multi-drag-performance'))
-        ? [bimSpec('position-handoff-work')]
-        : []),
-      bimSpec('renderer-detail-work'),
-      bimSpec(cadencePolicy.bimInstance)
-    ]
-  }
-
-  return verifiedFiles(
-    root,
-    files.map((file) => recordingProofs.get(file) ?? file)
-  )
 }
 
 export function workspaceBrowserSelection(
@@ -125,56 +81,14 @@ export function workspaceBrowserSelection(
   let files
 
   if (directory === bim) {
-    if (selection.mode === 'related') {
-      if (
-        !selection.inputs.some(
-          (file) => recordingProofs.has(file) || hardwareFiles.has(file)
-        )
-      ) {
-        return selection
-      }
+    // The PR runs one real editor gesture file even for shared inputs and
+    // direct changes to a scheduled spec. Large suites keep their own cadence.
+    const names =
+      cadence === 'daily'
+        ? [...policy.bimSmoke, ...policy.bimDaily, policy.bimInstance]
+        : policy.bimSmoke
 
-      return {
-        ...selection,
-        inputs: browserProofFiles(root, selection.inputs),
-        reason: 'Changed browser specs and automated functional proofs'
-      }
-    }
-
-    const names = [...policy.bimSmoke]
-
-    if (cadence === 'daily') {
-      names.push(...policy.bimDaily, policy.bimInstance)
-    }
-
-    for (const input of inputs) {
-      if (
-        input.endsWith('.md') ||
-        (input.startsWith(bim + '/e2e/') && input.endsWith('.spec.ts'))
-      ) {
-        continue
-      }
-
-      const mapped =
-        input.startsWith(bim + '/src/ui/') &&
-        policy.bimUi[path.parse(input).name]
-
-      if (mapped) {
-        names.push(...mapped)
-      } else {
-        names.push(...policy.bimDaily, ...policy.bimLarge, policy.bimInstance)
-      }
-    }
-
-    files = names.map((name) => bim + '/e2e/' + name + '.spec.ts')
-    files.push(
-      ...inputs.filter(
-        (file) =>
-          file.startsWith(bim + '/e2e/') &&
-          file.endsWith('.spec.ts') &&
-          fs.existsSync(path.join(root, file))
-      )
-    )
+    files = names.map(bimSpec)
   } else if (
     isSpatialChange(inputs, root) &&
     policy.spatialConsumers[directory]
@@ -195,7 +109,7 @@ export function workspaceBrowserSelection(
 
   return {
     mode: 'related',
-    inputs: browserProofFiles(root, files),
+    inputs: verifiedFiles(root, files),
     reason: 'affected browser contracts - ' + cadence,
     runner: { command: 'playwright' }
   }
@@ -234,7 +148,7 @@ export function partitionLandmarkProofs(matrix) {
 
 // Keep small changes on the workspace job. Split only the additional
 // browser files so the existing smoke and dedicated model producers stay disjoint.
-export function partitionBimBrowser(matrix) {
+export function partitionBimBrowser(matrix, cadence = 'full') {
   const owner = matrix.find((entry) => entry.directory === bim)
   const selection = owner?.e2eSelection
   const empty = { files: [], shards: [] }
@@ -243,15 +157,13 @@ export function partitionBimBrowser(matrix) {
     return empty
   }
 
-  const file = (name) => bim + '/e2e/' + name + '.spec.ts'
-
-  const smoke = new Set(cadencePolicy.bimSmoke.map(file))
+  const smoke = new Set(cadencePolicy.bimSmoke.map(bimSpec))
   const inputs =
     selection.mode === 'related'
       ? selection.inputs
       : [
           ...smoke,
-          ...[...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(file)
+          ...[...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(bimSpec)
         ]
   const files = inputs.filter((input) => !smoke.has(input))
 
@@ -277,27 +189,20 @@ export function partitionBimBrowser(matrix) {
   return {
     files,
     shards: Array.from(
-      // The maintained PR inventory needs 15 dedicated model workers and
-      // at most 12 isolated editor invocations per remaining worker. The
-      // workflow limits concurrent jobs separately from this partition.
-      { length: Math.min(30, files.length) },
+      // Daily has no full-model cases. Larger runs reserve separate slots
+      // for the model cases before spreading the ordinary work.
+      { length: Math.min(cadence === 'daily' ? 12 : 40, files.length) },
       (_, i) => i + 1
     )
   }
 }
 
-export function bimArtifact(apps, files, cadence) {
+export function bimArtifact(apps, cadence) {
   if (!apps.includes('asyra-bim')) {
     return 'not-selected'
   }
 
-  const inputs = files.filter((file) => !file.endsWith('.md'))
-
-  return cadence === 'change' &&
-    inputs.length &&
-    inputs.every((file) => /^apps\/asyra-bim\/(?:src\/ui\/|e2e\/)/.test(file))
-    ? 'smoke'
-    : 'landmarks'
+  return cadence === 'change' ? 'smoke' : 'landmarks'
 }
 
 // An empty filter means the entire selected suite. Narrow only with an explicit

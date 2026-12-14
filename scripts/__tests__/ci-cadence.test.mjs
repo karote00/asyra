@@ -33,34 +33,97 @@ const spatial = 'packages/preset/src/spatial/three-engine.ts'
 const workflow = (name) =>
   yaml.load(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
 
-test('a BIM UI change requires browser smoke and static reopen without unrelated workspaces', () => {
+test('BIM changes run only the small editor gesture and production reopen on PRs', () => {
   const result = classify([bim + '/src/ui/studio.ts'])
 
   assert.equal(result.workspaceMatrix.length, 1)
-  const item = workspace(result, bim)
-
-  assert.equal(item.e2eTask, 'test:e2e:ci')
-  assert.equal(item.e2eSelection.mode, 'related')
-  assert.ok(
-    item.e2eSelection.inputs.includes(bim + '/e2e/component-creation.spec.ts')
-  )
+  assert.equal(workspace(result, bim).e2eTask, 'test:e2e:ci')
   assert.deepEqual(result.relationshipMap.productionApps, ['asyra-bim'])
-  assert.equal(result.executionPlan.checks.productionArtifacts.bim, 'smoke')
-  const tree = classify([bim + '/src/ui/tree-pointer.ts'])
 
-  assert.ok(
-    workspace(tree, bim).e2eSelection.inputs.includes(
-      bim + '/e2e/tree-pointer.spec.ts'
-    )
-  )
-  const spec = bim + '/e2e/selection.spec.ts'
+  for (const inputs of [
+    [bim + '/src/ui/studio.ts'],
+    [bim + '/src/ui/tree-pointer.ts'],
+    [bim + '/src/demos/landmarks.ts'],
+    [bim + '/src/domain/tools.ts'],
+    [bim + '/package.json'],
+    ['tsconfig.json'],
+    [spatial],
+    [bim + '/e2e/studio.spec.ts', bim + '/e2e/instance-editing.spec.ts'],
+    [bim + '/e2e/creation-recording.spec.ts'],
+    [bim + '/e2e/depth.spec.ts', bim + '/src/ui/studio.ts', spatial]
+  ]) {
+    const plan = classify(inputs)
+    const { e2e, productionArtifacts } = plan.executionPlan.checks
+    const selection = workspace(plan, bim).e2eSelection
 
-  assert.deepEqual(workspace(classify([spec]), bim).e2eSelection.inputs, [spec])
-  assert.equal(
-    classify([bim + '/src/demos/landmarks.ts']).executionPlan.checks
-      .productionArtifacts.bim,
-    'landmarks'
+    assert.equal(selection.mode, 'related')
+    assert.deepEqual(selection.inputs, [bim + '/e2e/move-completion.spec.ts'])
+    assert.deepEqual(e2e.bimBrowser, { files: [], shards: [] })
+    assert.deepEqual(e2e.bimLandmarks, [])
+    assert.deepEqual(e2e.bimHardware, [])
+    if (plan.relationshipMap.productionApps.includes('asyra-bim')) {
+      assert.equal(productionArtifacts.bim, 'smoke')
+    }
+  }
+
+  assert.equal(workspace(classify([bim + '/README.md']), bim), undefined)
+})
+
+test('BIM browser inventory assigns every file to one explicit cadence or special runner', async () => {
+  const { verifyBrowserInventory } =
+    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+  const policy = JSON.parse(
+    readFileSync('scripts/ci-relationships.json', 'utf8')
+  ).browserCadence
+
+  verifyBrowserInventory(policy)
+  for (const bimDaily of [
+    policy.bimDaily.slice(1),
+    [...policy.bimDaily, ...policy.bimSmoke],
+    [...policy.bimDaily, 'missing-contract']
+  ]) {
+    assert.throws(() => verifyBrowserInventory({ ...policy, bimDaily }))
+  }
+
+  assert.throws(() =>
+    verifyBrowserInventory({ ...policy, bimHardwareTimings: policy.bimSmoke })
   )
+  assert.deepEqual(policy.bimSmoke, ['move-completion'])
+  assert.deepEqual(policy.bimManual, [
+    'creation-recording',
+    'spatial-sampling',
+    'temporal-sampling'
+  ])
+  assert.deepEqual(policy.bimPreview, ['drag-preview'])
+  for (const name of ['selection', 'component-creation', 'group-commands']) {
+    assert.ok(policy.bimDaily.includes(name))
+  }
+
+  for (const name of [
+    'studio',
+    'drag-comparison',
+    'depth',
+    'surface-sampling'
+  ]) {
+    assert.ok(policy.bimLarge.includes(name))
+  }
+})
+
+test('BIM schedules keep all unit tests and limit repeated setup while retaining both model jobs', () => {
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser
+
+  for (const cadence of ['daily', 'weekly', 'full', 'release']) {
+    const result = classify([], cadence)
+    const { e2e, productionArtifacts } = result.executionPlan.checks
+
+    assert.equal(workspace(result, bim).testSelection.mode, 'full')
+    assert.equal(productionArtifacts.bim, 'landmarks')
+    assert.deepEqual(e2e.bimLandmarks, ['taipei', 'bridge'])
+    assert.equal(e2e.bimBrowser.shards.length, cadence === 'daily' ? 12 : 40)
+    if (cadence !== 'daily') {
+      assert.deepEqual(e2e.bimBrowser, weekly)
+    }
+  }
 })
 
 test('isolated 3D code keeps affected build and render consumers without unrelated Design journeys', () => {
@@ -269,37 +332,29 @@ test('functional filters reject command flags and missing or unexecuted selectio
   assert.throws(() => verifyFunctionalReport(filter, report))
 })
 
-test('BIM drag changes keep presentation on hardware and exercise movement in ordinary CI', () => {
+test('BIM drag changes keep presentation on hardware and full-model handoffs on the weekly schedule', () => {
   const hardware = bim + '/e2e/multi-drag-performance.spec.ts'
   const handoff = bim + '/e2e/position-handoff-work.spec.ts'
   const preview = bim + '/e2e/drag-preview.spec.ts'
   const comparison = bim + '/e2e/drag-comparison.spec.ts'
+  const changes = [hardware, handoff, preview, comparison]
 
-  for (const inputs of [[preview], [preview, comparison]]) {
-    assert.deepEqual(workspace(classify(inputs), bim).e2eSelection.inputs, [
-      comparison
+  for (const files of [[hardware], [preview], changes]) {
+    const result = classify(files)
+
+    assert.deepEqual(workspace(result, bim).e2eSelection.inputs, [
+      bim + '/e2e/move-completion.spec.ts'
     ])
+    assert.deepEqual(result.executionPlan.checks.e2e.bimBrowser.files, [])
   }
 
-  const other = bim + '/e2e/depth.spec.ts'
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e
 
-  for (const inputs of [
-    [hardware],
-    [other, hardware, handoff],
-    [hardware, bim + '/src/ui/studio.ts']
-  ]) {
-    const selection = workspace(classify(inputs), bim).e2eSelection
-
-    assert.equal(selection.mode, 'related')
-    assert.equal(selection.inputs.includes(hardware), false)
-    assert.deepEqual(
-      selection.inputs.filter((file) => file === handoff),
-      [handoff]
-    )
-    if (inputs.includes(other)) {
-      assert.ok(selection.inputs.includes(other))
-    }
-  }
+  assert.deepEqual(
+    weekly.bimBrowser.files.filter((file) => changes.includes(file)).sort(),
+    [comparison, handoff].sort()
+  )
+  assert.ok(weekly.bimHardware.includes('multi-drag-performance'))
 })
 
 test('hardware performance proofs run only on a configured trusted main runner', () => {
@@ -423,18 +478,18 @@ test('independent landmark jobs run exactly once per selected model and never in
   const { browserInvocations } =
     await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
   const file = bim + '/e2e/instance-editing.spec.ts'
-  const own = classify([file])
+  const own = classify([], 'daily')
   const mixed = classify([file, bim + '/src/ui/studio.ts'])
 
   assert.deepEqual(own.executionPlan.checks.e2e.bimLandmarks, [
     'taipei',
     'bridge'
   ])
-  assert.equal(workspace(own, bim).e2eSelection.mode, 'not-selected')
+  assert.ok(!own.executionPlan.checks.e2e.bimBrowser.files.includes(file))
   assert.ok(!workspace(mixed, bim).e2eSelection.inputs.includes(file))
   assert.ok(
     workspace(mixed, bim).e2eSelection.inputs.includes(
-      bim + '/e2e/selection.spec.ts'
+      bim + '/e2e/move-completion.spec.ts'
     )
   )
   assert.deepEqual(
@@ -444,7 +499,7 @@ test('independent landmark jobs run exactly once per selected model and never in
   assert.deepEqual(
     classify([bim + '/src/demos/landmarks.ts']).executionPlan.checks.e2e
       .bimLandmarks,
-    ['taipei', 'bridge']
+    []
   )
   const commands = validationCheckCommands(
     readValidationPlan(own),
@@ -481,38 +536,22 @@ test('independent landmark jobs run exactly once per selected model and never in
   )
 })
 
-test('manual BIM video changes select the automated creation proof once and retain other browser work', () => {
+test('manual BIM video remains opt-in and default creation stays covered by scheduled cases', () => {
   const manual = bim + '/e2e/creation-recording.spec.ts'
   const proof = bim + '/e2e/default-creation.spec.ts'
-  const other = bim + '/e2e/selection.spec.ts'
 
   assert.match(readFileSync(manual, 'utf8'), /MODEL_RECORD_CREATION/)
-  assert.deepEqual(workspace(classify([manual]), bim).e2eSelection.inputs, [
-    proof
-  ])
-  for (const files of [
-    [manual, proof, other],
-    [manual, bim + '/playwright.config.ts', other]
-  ]) {
-    const result = classify(files)
-    const selection = workspace(result, bim).e2eSelection
-    const inputs = [
-      ...selection.inputs,
-      ...result.executionPlan.checks.e2e.bimBrowser.files
-    ]
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser
 
-    assert.equal(selection.mode, 'related')
-    assert.equal(inputs.filter((file) => file === proof).length, 1)
-    assert.ok(inputs.includes(other))
-    assert.ok(!inputs.includes(manual))
-  }
+  assert.equal(weekly.files.filter((file) => file === proof).length, 1)
+  assert.ok(!weekly.files.includes(manual))
 })
 
 test('BIM parallel browser groups preserve every selected file and leave other workspaces intact', async () => {
   const { partitionBimBrowser } = await import('../ci-cadence.mjs')
   const files = [
     'depth',
-    'selection',
+    'move-completion',
     'studio',
     'data-flow',
     'properties',
@@ -536,7 +575,7 @@ test('BIM parallel browser groups preserve every selected file and leave other w
     [...plan.files, ...owner.e2eSelection.inputs].sort(),
     [...files].sort()
   )
-  assert.deepEqual(owner.e2eSelection.inputs, [files[1], files[7]])
+  assert.deepEqual(owner.e2eSelection.inputs, [files[1]])
   assert.ok(plan.shards.length >= 2)
   assert.deepEqual(partitionBimBrowser(matrix).shards, [])
   assert.deepEqual(partitionBimBrowser([]).shards, [])
@@ -703,7 +742,7 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
   const { browserParts } =
     await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
   const files = Array.from(
-    { length: 40 },
+    { length: 64 },
     (_, i) => bim + '/e2e/work-' + i + '.spec.ts'
   )
   const plan = partitionBimBrowser([
@@ -712,7 +751,7 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
       e2eSelection: { mode: 'related', inputs: files }
     }
   ])
-  const inventory = Array.from({ length: 187 }, (_, index) => ({
+  const inventory = Array.from({ length: 296 }, (_, index) => ({
     fullModel: index < 15
   }))
   const workers = plan.shards.map((shard) =>
@@ -720,8 +759,8 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
   )
   const individual = workers.flat().filter((p) => !p.fullModel)
 
-  assert.equal(individual.length, 172)
-  assert.ok(individual.every((part) => part.total === 172))
+  assert.equal(individual.length, 281)
+  assert.ok(individual.every((part) => part.total === 281))
   assert.ok(workers.every((worker) => worker.length <= 12))
   assert.ok(
     workers.every(
