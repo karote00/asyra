@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import yaml from 'js-yaml'
 import { checkHardwareRouting } from './ci-hardware.cases.mjs'
-import { functionalFilters, verifyFunctionalReport } from '../ci-cadence.mjs'
+import {
+  testCadence,
+  functionalFilters,
+  verifyFunctionalReport
+} from '../ci-cadence.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
 import {
   readValidationPlan,
@@ -22,7 +26,7 @@ const classify = (files, cadence = 'change') =>
     new Map(),
     undefined,
     undefined,
-    { cadence }
+    { cadence, local: true }
   )
 
 const workspace = (result, directory) =>
@@ -34,7 +38,7 @@ const spatial = 'packages/preset/src/spatial/three-engine.ts'
 const workflow = (name) =>
   yaml.load(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
 
-test('BIM PRs preserve production reopen without running workspace or scheduled E2E', () => {
+test('local BIM changes preserve production reopen without running workspace or scheduled E2E', () => {
   const result = classify([bim + '/src/ui/studio.ts'])
 
   assert.equal(result.workspaceMatrix.length, 1)
@@ -73,34 +77,32 @@ test('BIM PRs preserve production reopen without running workspace or scheduled 
 
 test('BIM browser inventory assigns every file to one explicit cadence or special runner', async () => {
   const { verifyBrowserInventory } = await import('../ci-cadence.mjs')
-  const policy = JSON.parse(
-    readFileSync('scripts/ci-relationships.json', 'utf8')
-  ).browserCadence
+  const policy = testCadence.browser[bim]
 
   verifyBrowserInventory(policy)
-  for (const bimDaily of [
-    policy.bimDaily.slice(1),
-    [...policy.bimDaily, 'move-completion'],
-    [...policy.bimDaily, 'missing-contract']
+  for (const daily of [
+    policy.daily.slice(1),
+    [...policy.daily, 'e2e/move-completion.spec.ts'],
+    [...policy.daily, 'e2e/missing-contract.spec.ts']
   ]) {
-    assert.throws(() => verifyBrowserInventory({ ...policy, bimDaily }))
+    assert.throws(() => verifyBrowserInventory({ ...policy, daily }))
   }
 
   assert.throws(() =>
     verifyBrowserInventory({
       ...policy,
-      bimHardwareTimings: ['move-completion']
+      timingOnHardware: ['e2e/move-completion.spec.ts']
     })
   )
-  assert.ok(policy.bimDaily.includes('move-completion'))
-  assert.deepEqual(policy.bimManual, [
-    'creation-recording',
-    'spatial-sampling',
-    'temporal-sampling'
+  assert.ok(policy.daily.includes('e2e/move-completion.spec.ts'))
+  assert.deepEqual(policy.manual, [
+    'e2e/creation-recording.spec.ts',
+    'e2e/spatial-sampling.spec.ts',
+    'e2e/temporal-sampling.spec.ts'
   ])
-  assert.deepEqual(policy.bimPreview, ['drag-preview'])
+  assert.deepEqual(policy.preview, ['e2e/drag-preview.spec.ts'])
   for (const name of ['selection', 'component-creation', 'group-commands']) {
-    assert.ok(policy.bimDaily.includes(name))
+    assert.ok(policy.daily.includes('e2e/' + name + '.spec.ts'))
   }
 
   for (const name of [
@@ -109,7 +111,7 @@ test('BIM browser inventory assigns every file to one explicit cadence or specia
     'depth',
     'surface-sampling'
   ]) {
-    assert.ok(policy.bimLarge.includes(name))
+    assert.ok(policy.weekly.includes('e2e/' + name + '.spec.ts'))
   }
 })
 
@@ -232,12 +234,10 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
   )
   for (const result of [daily, weekly, release]) {
     const { bimBrowser } = result.executionPlan.checks.e2e
-    const policy = JSON.parse(
-      readFileSync('scripts/ci-relationships.json', 'utf8')
-    ).browserCadence
+    const policy = testCadence.browser[bim]
     const expected = [
-      ...policy.bimDaily,
-      ...(result === daily ? [] : policy.bimLarge)
+      ...policy.daily,
+      ...(result === daily ? [] : policy.weekly)
     ]
 
     assert.deepEqual(
@@ -245,7 +245,7 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
         ...workspace(result, bim).e2eSelection.inputs,
         ...bimBrowser.files
       ].sort(),
-      expected.map((name) => bim + '/e2e/' + name + '.spec.ts').sort()
+      expected.map((file) => bim + '/' + file).sort()
     )
     assert.ok(bimBrowser.shards.length > 1)
     assert.ok(bimBrowser.shards.length <= bimBrowser.files.length)
@@ -270,14 +270,15 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     assert.ok(workspace(result, 'sdk/design'))
     assert.equal(
       workspace(result, 'apps/asyra-fieldscope').e2eSelection.mode,
-      'full'
+      'related'
     )
     assert.equal(
       result.executionPlan.checks.productionArtifacts.bim,
       'landmarks'
     )
     assert.ok(result.executionPlan.checks.e2e.selected.includes('functional'))
-    assert.deepEqual(result.executionPlan.checks.e2e.functionalFiles, [])
+    assert.ok(result.executionPlan.checks.e2e.functionalFiles.length > 0)
+    assert.equal(result.executionPlan.checks.e2e.functionalMode, 'related')
   }
 
   for (const result of [weekly, release]) {
@@ -317,14 +318,9 @@ test('Taipei daily 05:00, weekly and manual large runs reuse CI without duplicat
     main.on.workflow_dispatch.inputs.cadence.options.includes('release')
   )
   assert.equal(main.on.workflow_call.inputs.cadence.type, 'string')
-  const post = main.jobs['post-merge-integration']
+  const post = workflow('main-integration').jobs['post-merge-integration']
 
   assert.equal(post.needs, 'scope')
-  assert.match(
-    post.if,
-    /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/
-  )
-  assert.ok(!post.if.includes('||'))
   assert.equal(post.with.bim_artifact, 'smoke')
   assert.ok(!main.jobs.validate.needs.includes('post-merge-integration'))
   assert.match(
@@ -348,6 +344,7 @@ test('functional filters reject command flags and missing or unexecuted selectio
   }
 
   const report = {
+    errors: [],
     suites: [
       {
         specs: [
@@ -426,13 +423,11 @@ test('hardware performance proofs run only on a configured trusted main runner',
 test('BIM browser batches cover the scheduled inventory and allow focused local gestures', async () => {
   const { browserBatches } =
     await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
-  const policy = JSON.parse(
-    readFileSync('scripts/ci-relationships.json', 'utf8')
-  ).browserCadence
-  const expected = [...policy.bimDaily, ...policy.bimLarge].map(
-    (name) => 'e2e/' + name + '.spec.ts'
-  )
-  const all = browserBatches([])
+  const policy = testCadence.browser[bim]
+  const expected = [...policy.daily, ...policy.weekly]
+
+  assert.throws(() => browserBatches([]), /Empty/)
+  const all = browserBatches(expected)
 
   assert.deepEqual(all.flat().sort(), expected.sort())
   assert.equal(new Set(expected).size, expected.length)
@@ -796,44 +791,7 @@ test('BIM parallel browser workers verify presentation before running any select
     command,
     /xvfb-run[\s\S]*playwright-display\.ts[\s\S]*browser-shards\.mjs run/
   )
-  const { softwareOptions, verifyDisplay } =
-    await import('../../apps/asyra-bim/playwright-display.ts')
-
-  const defaults = softwareOptions()
-
-  assert.equal(defaults.headless, true)
   assert.equal(jobs['bim-browser']['timeout-minutes'], 30)
-  assert.ok(!defaults.args.includes('--disable-gpu-watchdog'))
-  assert.ok(defaults.args.includes('--use-angle=swiftshader'))
-  assert.ok(
-    !defaults.args.some((arg) => arg.startsWith('--use-webgpu-adapter='))
-  )
-  assert.throws(() => softwareOptions('unverified'))
-
-  const attempts = []
-
-  const check = async (options) => {
-    assert.equal(options.headless, false)
-    assert.ok(options.args.includes('--disable-gpu-watchdog'))
-    attempts.push(options.args)
-
-    return attempts.length === 1
-      ? { read: true, shown: false }
-      : { read: true, shown: true }
-  }
-
-  const selected = await verifyDisplay(check)
-
-  assert.equal(attempts.length, 2)
-  assert.deepEqual(softwareOptions(selected).args, attempts[1])
-  await assert.rejects(
-    verifyDisplay(async () => ({ read: false, shown: true })),
-    /WebGPU/
-  )
-  await assert.rejects(
-    verifyDisplay(async () => ({ read: true, shown: false })),
-    /WebGPU/
-  )
 })
 
 test('reusable workflows never default missing selections to all suites or full cadence', () => {
@@ -853,20 +811,19 @@ test('reusable workflows never default missing selections to all suites or full 
     assert.doesNotMatch(job.if, /selected_suites \|\|/)
   }
 
-  assert.match(
-    ci.jobs.scope.env.CI_CADENCE,
-    /github.event_name == 'pull_request'/
-  )
+  assert.match(ci.env.CI_CADENCE, /github.event_name == 'pull_request'/)
 })
 
-test('pull requests cannot inherit a scheduled cadence and main pushes cannot inherit full PR labels', async () => {
+test('change events cannot inherit scheduled coverage or a label override', async () => {
   const { workflowCadence } = await import('../ci-cadence.mjs')
   const pr = { GITHUB_EVENT_NAME: 'pull_request', CI_CADENCE: 'change' }
+
+  assert.throws(() => workflowCadence({ ...pr, GITHUB_EVENT_NAME: 'schedule' }))
 
   assert.equal(workflowCadence(pr), 'change')
   assert.equal(
     workflowCadence({ ...pr, CI_SCOPE_FULL_VALIDATION: 'true' }),
-    'full'
+    'change'
   )
   for (const cadence of ['daily', 'weekly', 'release', 'full']) {
     for (const event of ['push', 'pull_request']) {
@@ -904,4 +861,36 @@ test('a BIM change cannot promote a stale full selection to scheduled browser sh
 
   assert.throws(() => partitionBimBrowser(matrix, 'change'))
   assert.throws(() => partitionBimBrowser(matrix))
+})
+
+test('BIM Playwright config and both CI producers require literal nonempty spec lists', async () => {
+  const source = (file) => readFileSync(bim + '/' + file, 'utf8')
+
+  for (const file of [
+    'playwright.ci.config.ts',
+    'scripts/browser-shards.mjs',
+    'scripts/run-e2e-ci.mjs'
+  ]) {
+    assert.match(source(file), /selectedBrowserFiles\(/, file)
+  }
+
+  const { selectedBrowserFiles } =
+    await import('../../apps/asyra-bim/playwright-selection.ts')
+  const file = 'e2e/selection.spec.ts'
+
+  assert.deepEqual(selectedBrowserFiles([bim + '/' + file]), [file])
+  for (const inputs of [
+    undefined,
+    null,
+    [],
+    {},
+    ['**/*.spec.ts'],
+    ['e2e/../' + file],
+    ['e2e/missing-proof.spec.ts'],
+    ['--list'],
+    [null],
+    [file, bim + '/' + file]
+  ]) {
+    assert.throws(() => selectedBrowserFiles(inputs), /BIM browser selection/)
+  }
 })

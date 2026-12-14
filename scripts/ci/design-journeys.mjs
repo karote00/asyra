@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { cadencePolicy } from '../ci-cadence.mjs'
+import { testCadence } from '../ci-cadence.mjs'
 
 export const design = 'apps/asyra-design'
+const schedule = testCadence.browser[design]
 
 // Index the existing contracts once per change. A direct file selection
 // takes precedence over a subset from implementation paths in either order.
@@ -62,13 +63,10 @@ export function designJourneySelection(root, issue, decisions) {
       ? [byId.get(focus)]
       : bySource.get(focus)?.filter((c) => c.testFile === proof)
     const eligible = hits?.filter(
-      (c) => !cadencePolicy.designExplicitTitles[file]?.includes(c.testName)
+      (c) => !schedule.manualTitles[file]?.includes(c.testName)
     )
 
-    if (
-      cadencePolicy.designExplicitFiles.includes(file) ||
-      (hits?.length && !eligible.length)
-    ) {
+    if (schedule.manual.includes(file) || (hits?.length && !eligible.length)) {
       decisions.push({
         owner,
         input,
@@ -100,5 +98,22 @@ export function designJourneySelection(root, issue, decisions) {
       .filter((c) => !wholeFiles.has(c.file))
       .sort((a, b) => a.id.localeCompare(b.id))
 
-  return { byFile, byId, designIndex, include, selection }
+  function scheduledFiles(manual = schedule.manual) {
+    designIndex()
+    const files = [
+      ...new Set(
+        [...byId.values()].map((item) => item.testFile.slice(design.length + 1))
+      )
+    ]
+      .filter((file) => !manual.includes(file))
+      .sort()
+
+    if (!files.length) {
+      issue(design, 'Empty Design functional inventory')
+    }
+
+    return files
+  }
+
+  return { byFile, byId, designIndex, include, selection, scheduledFiles }
 }

@@ -1,3 +1,7 @@
+import {
+  localBrowserCommands,
+  verifyLocalBrowserResult
+} from './ci/local-browser.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -116,6 +120,7 @@ export function collectLocalInputs({
   // Index contents can change while the working files and path set stay equal.
   const indexDigest = fingerprint(git('ls-files', '--stage', '-z'))
   const inputs = {
+    clean: sources.slice(1).every((s) => !s),
     baseRevision,
     headRevision,
     indexDigest,
@@ -129,8 +134,13 @@ export function collectLocalInputs({
 export function selectLocalValidation({
   repositoryRoot = process.cwd(),
   inputs,
-  full = false
+  full = false,
+  e2e = false
 }) {
+  if (e2e && full) {
+    throw new Error('Cannot combine --e2e with --full')
+  }
+
   const scope = classifyChanges(
     inputs.changedPaths,
     readWorkspaceManifests(repositoryRoot),
@@ -139,12 +149,19 @@ export function selectLocalValidation({
     readCreateAppManifestsAtCommit(inputs.baseRevision, repositoryRoot),
     readDocumentationDirectories(repositoryRoot),
     readDocumentationDirectoriesAtCommit(inputs.baseRevision, repositoryRoot),
-    { fullValidation: full, baseRevision: inputs.baseRevision, repositoryRoot }
+    {
+      local: true,
+      e2eOnly: e2e,
+      cadence: full ? 'full' : 'change',
+      baseRevision: inputs.baseRevision,
+      repositoryRoot
+    }
   )
   const selected = readValidationPlan(scope)
 
   return {
     ...selected,
+    e2eOnly: e2e,
     version: 1,
     authority: 'local',
     inputs,
@@ -197,16 +214,24 @@ export function localCheckCommands(
   outputDirectory,
   repositoryRoot = process.cwd()
 ) {
-  return validationCheckCommands(
+  const commands = validationCheckCommands(
     plan,
     outputDirectory,
     repositoryRoot,
     localExecutionIdentity(plan, outputDirectory)
   )
+
+  return plan.e2eOnly ? localBrowserCommands(plan, commands) : commands
 }
 
 async function main() {
-  const options = { run: false, full: false, json: false, base: undefined }
+  const options = {
+    e2e: false,
+    run: false,
+    full: false,
+    json: false,
+    base: undefined
+  }
   const args = process.argv.slice(2)
 
   for (let index = 0; index < args.length; index++) {
@@ -214,13 +239,22 @@ async function main() {
 
     if (argument === '--help') {
       console.log(
-        'yarn validate:local [--base <ref>] [--full] [--json] [--run]\nPreview local affected checks; --run executes them and records evidence under tmp/local-validation/.'
+        'yarn validate:local [--base <ref>] [--full | --e2e | --verify-e2e <run-id>] [--json] [--run]\nPreview local affected checks; --run executes them and records evidence under tmp/local-validation/.'
       )
 
       return
     }
 
-    if (['--run', '--full', '--json'].includes(argument)) {
+    if (argument === '--verify-e2e') {
+      const id = args[++index]
+
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) {
+        throw new Error('Expected a local E2E run ID')
+      }
+
+      options.verify = id
+      options.e2e = true
+    } else if (['--run', '--full', '--json', '--e2e'].includes(argument)) {
       options[argument.slice(2)] = true
     } else if (
       argument === '--base' &&
@@ -238,14 +272,45 @@ async function main() {
   const plan = selectLocalValidation({
     repositoryRoot,
     inputs,
+    e2e: options.e2e,
     full: options.full
   })
   const outputDirectory = path.join(
     repositoryRoot,
     'tmp/local-validation',
-    randomUUID()
+    options.verify ?? randomUUID()
   )
   const commands = localCheckCommands(plan, outputDirectory, repositoryRoot)
+
+  const verify = () => {
+    const read = (name) =>
+      JSON.parse(
+        fs.readFileSync(path.join(outputDirectory, name + '.json'), 'utf8')
+      )
+
+    return verifyLocalBrowserResult(
+      plan,
+      commands,
+      read('plan'),
+      read('result')
+    )
+  }
+
+  if (options.verify) {
+    if (options.run) {
+      throw new Error('Cannot run while verifying E2E evidence')
+    }
+
+    if (!inputs.clean) {
+      throw new Error(
+        'Dirty candidate has stale E2E evidence. Commit and recheck it.'
+      )
+    }
+
+    console.log('Local E2E ' + verify() + ' - ' + inputs.headRevision)
+
+    return
+  }
 
   if (options.json) {
     console.log(JSON.stringify({ ...plan, commands }, null, 2))
@@ -260,16 +325,50 @@ async function main() {
     }
 
     for (const owner of plan.e2eOwners) {
+      if (options.e2e && owner.status !== 'related') {
+        continue
+      }
+
       console.log(`  ${owner.workspace} E2E: ${owner.status}`)
     }
 
+    if (options.e2e) {
+      for (const w of plan.workspaceMatrix) {
+        if (w.e2eSelection.inputs.length) {
+          console.log('  ' + w.e2eSelection.inputs.join(', '))
+        }
+      }
+
+      if (plan.executionPlan.checks.productionArtifacts.apps.length) {
+        console.log(
+          '  Production - ' +
+            plan.executionPlan.checks.productionArtifacts.apps.join(', ')
+        )
+      }
+
+      if (!commands.length) {
+        console.log(
+          'No automatic E2E selected. Review task-specific scenarios before handoff.'
+        )
+      }
+    }
+
     console.log(
-      'Local lint/tests/E2E only; remote CI, release and publication evidence remain separate.'
+      'Local evidence only. Remote CI, release and publication evidence remain separate.'
     )
   }
 
   if (!options.run) {
     return
+  }
+
+  if (
+    process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+    commands.some(
+      (c) => c.id.startsWith('e2e-') || c.evidence.type === 'workspace'
+    )
+  ) {
+    throw new Error('PR workflows cannot run local browser checks')
   }
 
   writeLocalValidationEvidence(plan, commands, outputDirectory)
@@ -286,6 +385,7 @@ async function main() {
       repositoryRoot,
       outputDirectory,
       commands,
+      emptyIsNotRequired: options.e2e,
       signal: controller.signal,
 
       onProgress: (message) => console.log(message),
@@ -300,6 +400,20 @@ async function main() {
   }
 
   console.log(`Local validation ${result.status}. Evidence: ${outputDirectory}`)
+  if (options.e2e && ['passed', 'not-required'].includes(result.status)) {
+    verify()
+    console.log(
+      'Local E2E ' +
+        result.status +
+        ' - ' +
+        inputs.headRevision +
+        ' - ' +
+        path.basename(outputDirectory)
+    )
+
+    return
+  }
+
   if (result.status !== 'passed') {
     process.exitCode = result.status === 'cancelled' ? 130 : 1
   }

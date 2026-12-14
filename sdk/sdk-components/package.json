@@ -25,7 +25,7 @@
   },
   "scripts": {
     "build:sdk-components": "tsc -p tsconfig.json",
-    "test:ci": "node --test --test-name-pattern=\"standalone\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
+    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/ci/node-test-reporter.mjs --test-reporter-destination=stderr --test-name-pattern=\"standalone\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",

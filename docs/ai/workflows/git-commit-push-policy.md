@@ -68,6 +68,23 @@ Before every commit:
 6. create one cohesive commit;
 7. report the commit hash and remaining worktree state.
 
+## Local E2E gate
+
+The task owner must complete affected E2E locally before opening a PR,
+including a draft, pushing a new revision to an open PR or marking it ready.
+Use the intended target's merge base. Run `yarn validate:local --e2e --run`
+on the candidate commit and `yarn validate:local --verify-e2e <run-id>`
+before the remote operation. Recompute after a rebase, target change or edit.
+Record the commit, run ID, scenarios, commands and results in the PR.
+
+A failed, incomplete, stale or unavailable check blocks handoff. A
+`not-required` result requires an explanation and a review of task-specific
+coverage. Run any additional affected scenarios, including manual or hardware
+contracts in their required environment. Never substitute discovery for a
+behavior test or use PR CI to finish E2E. See
+[local affected validation](local-affected-validation.md#local-e2e-before-a-pr).
+Remote authorization and the limits on unrelated local testing still apply.
+
 ## Push Authority
 
 - A local commit never implies permission to push.

@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   render-contracts:
-    if: ${{ contains(fromJSON(inputs.selected_suites), 'render-contracts') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'render-contracts') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -75,7 +75,7 @@ jobs:
       CI_RESULT_INTEGRATION: ${{ github.sha }}
       CI_RESULT_RUN: ${{ github.run_id }}
       CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ contains(fromJSON(inputs.selected_suites), 'functional') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'functional') }}
     runs-on: ubuntu-latest
     # Setup and evidence export also need time when the serial suite uses its budget.
     timeout-minutes: 50
@@ -157,7 +157,7 @@ jobs:
       CI_RESULT_INTEGRATION: ${{ github.sha }}
       CI_RESULT_RUN: ${{ github.run_id }}
       CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ contains(fromJSON(inputs.selected_suites), 'collaboration') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'collaboration') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

@@ -8,7 +8,8 @@ const verification = {
   'asyra-bim': { task: '@asyra/asyra-bim#build:asyra-bim', title: 'BIM' },
   'asyra-sim': {
     task: '@asyra/asyra-sim#react:build',
-    title: 'Sim'
+    title: 'Sim',
+    cases: 2
   },
   'asyra-design': {
     task: '@asyra/asyra-design#react:build',
@@ -24,9 +25,30 @@ const verification = {
   }
 }
 
-export function runVerification(mode, input, execute = spawnSync) {
+export function expectedArtifactCases(ids) {
+  assert.ok(
+    Array.isArray(ids) && ids.length && new Set(ids).size === ids.length
+  )
+
+  return new Map(
+    ids.map((id) => {
+      assert.ok(Object.hasOwn(verification, id), 'Unknown artifact owner')
+      const { title, cases = 1 } = verification[id]
+
+      return [title, cases]
+    })
+  )
+}
+
+export function runVerification(
+  mode,
+  input,
+  execute = spawnSync,
+  { checkGraph = false, integration = false } = {}
+) {
+  assert.ok(input, 'Expected selected Apps')
   assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
-  const apps = input ? JSON.parse(input) : ARTIFACT_APPS.map((app) => app.id)
+  const apps = JSON.parse(input)
 
   assert.ok(Array.isArray(apps) && apps.length > 0, 'Expected selected Apps')
   assert.equal(new Set(apps).size, apps.length, 'Duplicate App selection')
@@ -41,7 +63,7 @@ export function runVerification(mode, input, execute = spawnSync) {
   const selected = ARTIFACT_APPS.filter((app) => apps.includes(app.id))
 
   // A scoped workflow delegates graph validation to the shared plan.
-  runArtifactTasks(mode, selected, execute, { checkGraph: !input })
+  runArtifactTasks(mode, selected, execute, { checkGraph, integration })
 }
 
 // The CI selector and Pages publication have separate admission registries.
@@ -49,7 +71,7 @@ export function runArtifactTasks(
   mode,
   selected,
   execute = spawnSync,
-  { checkGraph = true } = {}
+  { checkGraph = true, integration = false } = {}
 ) {
   assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
   assert.ok(
@@ -70,7 +92,7 @@ export function runArtifactTasks(
               '--concurrency=2'
             ]
           ],
-          ...(selected.some(({ id }) => id === 'asyra-design')
+          ...(!integration && selected.some(({ id }) => id === 'asyra-design')
             ? [['yarn', ['workspace', '@asyra/asyra-design', 'typecheck']]]
             : [])
         ]
@@ -80,6 +102,10 @@ export function runArtifactTasks(
             [
               '--test',
               '--test-concurrency=1',
+              '--test-reporter=spec',
+              '--test-reporter-destination=stdout',
+              '--test-reporter=./scripts/production-artifact-reporter.mjs',
+              '--test-reporter-destination=stderr',
               `--test-name-pattern=^(${selected.map((app) => verification[app.id].title).join('|')}) production `,
               'scripts/__tests__/production-artifacts.browser.test.mjs'
             ]
@@ -87,7 +113,16 @@ export function runArtifactTasks(
         ]
 
   for (const [command, args] of commands) {
-    const result = execute(command, args, { stdio: 'inherit' })
+    const options = { stdio: 'inherit' }
+
+    if (mode === 'test') {
+      options.env = {
+        ...process.env,
+        ARTIFACT_APPS: JSON.stringify(selected.map(({ id }) => id))
+      }
+    }
+
+    const result = execute(command, args, options)
 
     assert.equal(
       result.status,
@@ -101,5 +136,20 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  runVerification(process.argv[2], process.env.ARTIFACT_APPS)
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    throw new Error('Pull requests cannot execute browser checks')
+  }
+
+  if (process.env.GITHUB_EVENT_NAME === 'push') {
+    assert.equal(
+      process.env.BIM_ARTIFACT,
+      'smoke',
+      'Main integration requires smoke mode'
+    )
+  }
+
+  runVerification(process.argv[2], process.env.ARTIFACT_APPS, spawnSync, {
+    integration: process.env.GITHUB_EVENT_NAME === 'push',
+    checkGraph: process.env.GITHUB_ACTIONS !== 'true'
+  })
 }

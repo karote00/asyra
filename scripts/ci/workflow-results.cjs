@@ -2,8 +2,10 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { addComparison, comparisonSummary } = require('./validation-parity.cjs')
-const { previousRecord } = require('./validation-history.cjs')
+const {
+  validationRecord,
+  validationSummary
+} = require('./validation-parity.cjs')
 const {
   hash,
   identityKeys,
@@ -118,6 +120,9 @@ function aggregate(
       observed.observations.every((o) => o && Array.isArray(o.results))
     ) {
       status = classify(observed.observations, e.reportValid)
+      if (observed.status !== status) {
+        blockers.push(c.id + ': contradictory producer status')
+      }
     }
 
     if (!admitted) {
@@ -230,7 +235,7 @@ function summary(result) {
   return [
     '## CI - ' + result.status,
     '',
-    ...comparisonSummary(result),
+    ...validationSummary(result),
     '### Selected validation producers',
     '',
     '| Producer | Result |',
@@ -308,7 +313,17 @@ if (require.main === module) {
       /* Missing scope evidence remains unverified. */
     }
 
+    const { workflowCadence } = require('../ci-cadence.mjs')
+    let cadence = null
+
+    try {
+      cadence = workflowCadence(process.env)
+    } catch {
+      // Preserve the failed result and job summary for invalid workflow inputs.
+    }
+
     const jobs = {
+      cadence,
       validate: process.env.CI_VALIDATE_RESULT,
       diffBase: process.env.CI_DIFF_BASE,
       e2e: process.env.CI_E2E_RESULT,
@@ -384,10 +399,9 @@ if (require.main === module) {
         encoding: 'utf8'
       }).trim()
 
-      addComparison(
-        result,
+      result.validation = validationRecord(
         { ...scope, source: { base: jobs.diffBase, tree } },
-        previousRecord()
+        result
       )
     }
 

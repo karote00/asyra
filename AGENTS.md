@@ -150,6 +150,11 @@ These rules apply to every task without requiring additional document reads:
   fail-fast, CPU, time, process-ownership and cleanup guards. Test authorization
   does not authorize dependencies, upgrades, publishing, tagging, merging or
   deployment.
+- Before opening a PR (including a draft), updating its branch or requesting
+  ready-for-review CI, the task owner must complete affected E2E locally on
+  the candidate commit. Follow the local E2E gate in
+  `docs/ai/workflows/git-commit-push-policy.md`. PR workflows must never
+  execute browser suites, SDK browser consumers or production browser checks.
 - Freeze a bounded task contract before editing. Reading may expand to resolve
   risk, but rules and discoveries must not independently expand mutation scope.
   Task prompts may reference an existing plan's explicit task contract instead

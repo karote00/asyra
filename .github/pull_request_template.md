@@ -11,6 +11,14 @@ handoff. Follow `docs/ai/workflows/task-context.md`. Explicitly select
 standalone. Keep the plan path, exact task heading and closeout owner for
 plan-related work. Do not mark a partial task as whole-plan completion.
 
+## Local E2E
+
+Before opening or updating this PR, run `yarn validate:local --e2e --run`
+and verify the run with `yarn validate:local --verify-e2e <run-id>`.
+Record the candidate commit, run ID, affected scenarios, commands and outcomes.
+For `not-required`, explain why the task has no applicable E2E. Include any
+task-specific, manual or hardware evidence. Keep logs and secrets local.
+
 ## Flow design and verification
 
 For plan-driven development, reference the flow design reviewed before

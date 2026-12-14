@@ -1,3 +1,4 @@
+import { selectedBrowserFiles } from '../playwright-selection.ts'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -156,7 +157,7 @@ export function verifyShards(plan, identity, results) {
 
 function run(plan, identity, shard, directory) {
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
-  const files = plan.files.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
+  const files = selectedBrowserFiles(plan.files)
   const total = plan.shards.length
 
   const runPart = (index, args) => {

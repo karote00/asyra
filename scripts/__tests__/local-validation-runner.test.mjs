@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
+import fixtures from './workflow-fixtures.cjs'
 import { runLocalChecks } from '../local-validation-runner.mjs'
 import { resolveWorkspaceResultDirectory } from '../run-workspace-checks.mjs'
 
@@ -210,22 +211,29 @@ test('missing and zero-test E2E reports fail even when the command exits zero', 
   }
 })
 
-test('Playwright expected failures and successful retries retain their meaning without accepting unexpected outcomes', async (t) => {
+test('local Playwright evidence requires every case to pass on its only attempt', async (t) => {
   const root = directory(t)
   const cases = [
+    {
+      id: 'completed',
+      expectedStatus: 'passed',
+      status: 'expected',
+      results: [{ status: 'passed' }],
+      outcome: 'passed'
+    },
     {
       id: 'expected-failure',
       expectedStatus: 'failed',
       status: 'expected',
       results: [{ status: 'failed' }],
-      outcome: 'passed'
+      outcome: 'failed'
     },
     {
       id: 'retry',
       expectedStatus: 'passed',
       status: 'flaky',
       results: [{ status: 'failed' }, { status: 'passed' }],
-      outcome: 'passed'
+      outcome: 'failed'
     },
     {
       id: 'unexpected-pass',
@@ -248,7 +256,16 @@ test('Playwright expected failures and successful retries retain their meaning w
 
     fs.writeFileSync(
       reportPath,
-      JSON.stringify({ suites: [{ specs: [{ tests: [item] }] }], errors: [] })
+      JSON.stringify({
+        suites: [
+          {
+            specs: [
+              { file: 'journey.spec.ts', title: 'journey', tests: [item] }
+            ]
+          }
+        ],
+        errors: []
+      })
     )
     const result = await runLocalChecks({
       repositoryRoot,
@@ -303,35 +320,83 @@ test('workspace result directory retains the CI default and rejects paths outsid
   )
 })
 
-test('workspace evidence preserves the existing owner verdict for expected or retried failures', async (t) => {
+test('local workspace and shared evidence must match the same successful plan as CI', async (t) => {
   const root = directory(t)
-  const reportPath = path.join(root, 'workspace.json')
-
-  fs.writeFileSync(
-    reportPath,
-    JSON.stringify({
-      status: 'success',
-      workspace: '@fixture/app',
-      buildStatus: 'success',
-      lintStatus: 'success',
-      testStatus: 'success',
-      e2eStatus: 'passed',
-      e2eResult: { testCount: 2, passedCount: 1, failedCount: 1 }
-    })
+  const entry = fixtures.workspaceEntry(
+    '@asyra/asyra-fieldscope',
+    'apps/asyra-fieldscope'
   )
-  const result = await runLocalChecks({
-    repositoryRoot,
-    outputDirectory: path.join(root, 'result'),
-    commands: [
-      command('workspace', '', {
-        type: 'workspace',
-        path: reportPath,
-        workspace: '@fixture/app'
-      })
+
+  entry.e2eTask = 'test:e2e:ci'
+  entry.e2eSelection = {
+    mode: 'related',
+    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
+    reason: 'affected owner'
+  }
+  const scope = fixtures.makeScope({ workspaceMatrix: [entry], e2eSuites: [] })
+  const scopePath = path.join(root, 'scope.json')
+
+  fs.writeFileSync(scopePath, JSON.stringify(scope))
+  const workspace = fixtures.workspaceResult(entry, scope)
+  const shared = fixtures.checkResultsFor(scope)
+
+  for (const [id, type, report, outcome] of [
+    ['workspace-pass', 'workspace', workspace, 'passed'],
+    [
+      'workspace-failed',
+      'workspace',
+      {
+        ...workspace,
+        e2eResult: {
+          ...workspace.e2eResult,
+          testCount: 2,
+          passedCount: 1,
+          failedCount: 1
+        }
+      },
+      'failed'
     ],
+    [
+      'workspace-stale',
+      'workspace',
+      { ...workspace, relationshipMapDigest: '0'.repeat(64) },
+      'failed'
+    ],
+    ['shared-pass', 'shared', shared, 'passed'],
+    [
+      'shared-stale',
+      'shared',
+      { ...shared, executionPlanDigest: '0'.repeat(64) },
+      'failed'
+    ]
+  ]) {
+    const reportPath = path.join(root, id + '.json')
 
-    verifyInputs: () => true
-  })
+    fs.writeFileSync(reportPath, JSON.stringify(report))
+    const check = command(id, '', {
+      type,
+      path: reportPath,
+      workspace: entry.name
+    })
 
-  assert.equal(result.status, 'passed')
+    check.env = {
+      CI_SCOPE_EVIDENCE_FILE: scopePath,
+      CI_RELATIONSHIP_MAP_DIGEST: scope.relationshipMapDigest,
+      ...Object.fromEntries(
+        Object.entries(scope.identity).map(([key, value]) => [
+          'CI_SCOPE_' + key.toUpperCase(),
+          value
+        ])
+      )
+    }
+    const result = await runLocalChecks({
+      repositoryRoot,
+      outputDirectory: path.join(root, id),
+      commands: [check],
+
+      verifyInputs: () => true
+    })
+
+    assert.equal(result.status, outcome, id)
+  }
 })

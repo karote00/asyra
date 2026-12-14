@@ -22,7 +22,7 @@ const select = (paths, options = {}) =>
     new Map(),
     undefined,
     undefined,
-    options
+    { local: true, ...options }
   )
 
 test('Preset exports, shared Core and Design AI edits keep targeted proofs without unrelated experiments (439)', () => {
@@ -162,7 +162,10 @@ test('browser reports reject surplus, duplicate and missing files and never acce
     tests: [{ results: [{ status: 'passed' }] }]
   })
 
-  const report = (...files) => ({ suites: [{ specs: files.map(spec) }] })
+  const report = (...files) => ({
+    errors: [],
+    suites: [{ specs: files.map(spec) }]
+  })
 
   const expected = ['e2e/app.spec.ts']
 
@@ -208,13 +211,20 @@ test('selection validates case identity within the same file, including default 
   const { verifyBrowserCases } = await import('../ci/browser-evidence.mjs')
 
   const report = (...ids) => ({
+    errors: [],
     suites: [
       {
         specs: ids.map((id) => ({
           id,
           title: id,
           file: 'crops.spec.ts',
-          tests: [{ projectName: '', results: [{ status: 'passed' }] }]
+          tests: [
+            {
+              projectName: '',
+              expectedStatus: 'passed',
+              results: [{ status: 'passed' }]
+            }
+          ]
         }))
       }
     ]
@@ -233,6 +243,23 @@ test('selection validates case identity within the same file, including default 
     )
 
   assert.equal(verify('two', 'one').caseCount, 2)
+  for (const invalidate of [
+    (r) => delete r.errors,
+    (r) => delete r.suites[0].specs[0].tests[0].expectedStatus
+  ]) {
+    const incomplete = report('one', 'two')
+
+    invalidate(incomplete)
+    assert.throws(() =>
+      verifyBrowserCases(
+        field,
+        [field + '/e2e/crops.spec.ts'],
+        keys,
+        incomplete
+      )
+    )
+  }
+
   for (const cases of [
     ['one'],
     ['one', 'two', 'three'],
@@ -305,6 +332,7 @@ test('a skipped journey beside a passing sibling cannot prove the selected cases
     tests: [
       {
         projectName: '',
+        expectedStatus: 'passed',
         results: [{ status: id === 'first' ? 'passed' : 'skipped' }]
       }
     ]
@@ -314,6 +342,7 @@ test('a skipped journey beside a passing sibling cannot prove the selected cases
   assert.throws(
     () =>
       verifyBrowserCases(field, [field + '/e2e/crops.spec.ts'], keys, {
+        errors: [],
         suites: [{ specs: cases }]
       }),
     /pass/
@@ -365,6 +394,7 @@ test('shared test factories keep the Playwright entry file as the owner', () => 
   const helper =
     'src/analysis/methods/__tests__/representative-resource.browser-test.ts'
   const report = {
+    errors: [],
     suites: [
       {
         file,
@@ -384,7 +414,7 @@ test('a malformed change cannot start any browser producer, even alongside an ex
   ])
 
   assert.ok(invalid.unknownPaths.length)
-  assert.deepEqual(workflowScheduling(invalid).workspaceMatrix, [])
+  assert.throws(() => workflowScheduling(invalid), /local/)
 })
 
 test('Design rejects unresolved or broadened change plans before starting a browser', async () => {
@@ -393,7 +423,7 @@ test('Design rejects unresolved or broadened change plans before starting a brow
   assert.throws(() => functionalPlan('full', '[]', [], 'change'), /scope/)
   assert.throws(() => functionalPlan('related', '[]', [], 'change'))
   for (const cadence of ['daily', 'weekly', 'full', 'release']) {
-    assert.equal(functionalPlan('full', '[]', [], cadence).mode, 'full')
+    assert.throws(() => functionalPlan('full', '[]', [], cadence))
   }
 })
 
@@ -404,13 +434,9 @@ test('the policy covers every browser entry and routes only to registered proofs
   const policy = JSON.parse(
     readFileSync('scripts/ci-relationships.json', 'utf8')
   )
-  const {
-    browserFiles,
-    routes,
-    packageChecks,
-    spatialConsumers,
-    desktopGpuCompanions
-  } = policy.browserCadence
+  const { testCadence } = await import('../ci-cadence.mjs')
+  const { routes, packageChecks, spatialConsumers, desktopGpuCompanions } =
+    policy.browserCadence
   const unknownPaths = []
   const planner = browserPlanner({
     root: process.cwd(),
@@ -419,7 +445,11 @@ test('the policy covers every browser entry and routes only to registered proofs
     unknownPaths
   })
 
-  for (const owner of Object.keys(browserFiles)) {
+  for (const [owner, schedule] of Object.entries(testCadence.browser)) {
+    if (schedule.change !== 'affected') {
+      continue
+    }
+
     const entries = planner.inventory(owner)
     const files = execFileSync(
       'git',
@@ -470,7 +500,7 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
   const evidence = {
     version: 2,
     identity,
-    ...select([design + '/src/ai/runtime-input.ts'])
+    ...select([], { cadence: 'daily' })
   }
   const digest = evidence.relationshipMapDigest
 
@@ -484,7 +514,7 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
   assert.throws(() => admittedDesignPlan(evidence, identity, '0'.repeat(64)))
   const removed = structuredClone(evidence)
 
-  removed.relationshipMap.executionPlan.checks.e2e.functionalCases = []
+  removed.relationshipMap.executionPlan.checks.e2e.functionalFiles = []
   assert.throws(() => admittedDesignPlan(removed, identity, digest))
   for (const file of ['README.md', design + '/src/unmapped-source.ts']) {
     const invalid = { version: 2, identity, ...select([file]) }
@@ -516,7 +546,7 @@ test('workspace dispatch blocks a validly hashed matrix that disagrees with the 
   const { digest } = await import('../ci-scope.mjs')
   const evidence = {
     version: 2,
-    identity: { run: 'local' },
+    identity: { run: 'local', repository: 'local' },
     ...select([field + '/e2e/panels.spec.ts'])
   }
   const entry = evidence.relationshipMap.workspaceMatrix.find(
@@ -548,16 +578,19 @@ test('Design runner changes select only actual consumers and union independent s
   const all = ['collaboration', 'functional', 'render-contracts']
 
   for (const [inputs, expected] of [
-    [[functional], ['functional', 'render-contracts']],
+    [[functional], []],
     [[ordinary], ['functional', 'render-contracts']],
     [
       [design + '/playwright-runtime-policy.mjs'],
       ['functional', 'render-contracts']
     ],
     [[multi], ['collaboration']],
-    [[collaboration], ['collaboration']],
-    [[functional, multi], all],
-    [[collaboration, ordinary], all],
+    [[collaboration], []],
+    [[functional, multi], ['collaboration']],
+    [
+      [collaboration, ordinary],
+      ['functional', 'render-contracts']
+    ],
     [[design + '/app-environment.mjs'], all]
   ]) {
     const plan = select(inputs)

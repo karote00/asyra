@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: './__tests__/e2e',
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   workers: 1,
   reporter: 'line',
   outputDir: path.join(siteRoot, 'test-results', 'platform'),

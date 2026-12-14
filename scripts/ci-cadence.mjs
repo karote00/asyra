@@ -6,6 +6,22 @@ import path from 'node:path'
 import { URL } from 'node:url'
 
 const bim = 'apps/asyra-bim'
+export const testCadence = JSON.parse(
+  fs.readFileSync(new URL('./ci/test-cadence.json', import.meta.url), 'utf8')
+)
+export const manualWorkspaceTests = new Map(
+  Object.entries(testCadence.workspaces.manual).flatMap(([variable, files]) =>
+    files.map((file) => [file, variable])
+  )
+)
+
+for (const [directory, group] of Object.entries(testCadence.supervised)) {
+  for (const file of group.manual) {
+    manualWorkspaceTests.set(directory + '/' + file, 'Opt-in experiment')
+  }
+}
+
+const bimSchedule = testCadence.browser[bim]
 export const cadencePolicy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
 ).browserCadence
@@ -17,29 +33,44 @@ export function validationCadence(options) {
     throw new Error('Unknown CI cadence ' + cadence)
   }
 
-  return options.fullValidation ? 'full' : cadence
+  return cadence
 }
 
-// A reusable workflow input must never widen a PR or push. The label
-// expression is evaluated by the caller against the PR event, before checkout.
+// Local checks may run inside a workflow test. Keep the host event intact.
+export function executionCadence(env) {
+  if (env.CI_SCOPE_REPOSITORY === 'local') {
+    if (!env.CI_CADENCE) {
+      throw new Error('Missing local validation cadence')
+    }
+
+    return validationCadence({ cadence: env.CI_CADENCE })
+  }
+
+  return workflowCadence(env)
+}
+
+// Push events belong exclusively to the main integration planner.
 export function workflowCadence(env) {
   const event = env.GITHUB_EVENT_NAME
   const cadence = env.CI_CADENCE
-  const fullValidation = env.CI_SCOPE_FULL_VALIDATION === 'true'
 
-  if ((event === 'pull_request' || event === 'push') && cadence !== 'change') {
+  if (event === 'push') {
+    throw new Error('Push events cannot run PR or scheduled validation')
+  }
+
+  if (event === 'pull_request' && cadence !== 'change') {
     throw new Error('A change event requires change cadence')
   }
 
-  if (event && fullValidation && event !== 'pull_request') {
-    throw new Error('Only pull requests can request full validation by label')
+  if (event === 'schedule' && !['daily', 'weekly'].includes(cadence)) {
+    throw new Error('Schedules require daily or weekly validation')
   }
 
-  if ((event === 'workflow_dispatch' || event === 'schedule') && !cadence) {
+  if (event === 'workflow_dispatch' && (!cadence || cadence === 'change')) {
     throw new Error('An explicit validation cadence is required')
   }
 
-  return validationCadence({ cadence, fullValidation })
+  return validationCadence({ cadence })
 }
 
 function verifiedFiles(root, files) {
@@ -54,20 +85,22 @@ function verifiedFiles(root, files) {
   return selected
 }
 
-const bimSpec = (name) => bim + '/e2e/' + name + '.spec.ts'
+const bimSpec = (file) => bim + '/' + file
 
 export function bimHardwareSelection(changes, cadence) {
   const hardwareProofs = [
-    ...cadencePolicy.bimHardware,
-    ...cadencePolicy.bimHardwareTimings
-  ].sort()
+    ...bimSchedule.hardware,
+    ...bimSchedule.timingOnHardware
+  ]
+    .map((file) => path.basename(file, '.spec.ts'))
+    .sort()
 
   return {
     bimHardware: ['daily', 'weekly', 'release'].includes(cadence)
       ? [...hardwareProofs]
       : [],
     bimHardwareChanges: hardwareProofs.filter((name) =>
-      changes.includes(bimSpec(name))
+      changes.includes(bimSpec('e2e/' + name + '.spec.ts'))
     )
   }
 }
@@ -75,24 +108,24 @@ export function bimHardwareSelection(changes, cadence) {
 // Validate even a spec-only PR without starting the scheduled browser cases.
 export function verifyBrowserInventory(cadence, root = process.cwd()) {
   const assigned = [
-    ...cadence.bimDaily,
-    ...cadence.bimLarge,
-    cadence.bimInstance,
-    ...cadence.bimHardware,
-    ...cadence.bimPreview,
-    ...cadence.bimManual
+    ...cadence.daily,
+    ...cadence.weekly,
+    cadence.landmarkFile,
+    ...cadence.hardware,
+    ...cadence.preview,
+    ...cadence.manual
   ]
   const files = fs
     .readdirSync(path.join(root, bim, 'e2e'), { recursive: true })
-    .filter((file) => file.endsWith('.spec.ts'))
-    .map((file) => file.slice(0, -'.spec.ts'.length))
+    .filter((file) => /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(file))
+    .map((file) => 'e2e/' + file)
 
   const unassigned = new Set(files)
   const invalid = assigned.filter((name) => !unassigned.delete(name))
   const unknown = [...unassigned]
-  const timings = new Set(cadence.bimLarge)
+  const timings = new Set(cadence.weekly)
 
-  for (const name of cadence.bimHardwareTimings) {
+  for (const name of cadence.timingOnHardware) {
     if (!timings.delete(name)) {
       invalid.push(name)
     }
@@ -108,7 +141,7 @@ export function verifyBrowserInventory(cadence, root = process.cwd()) {
 
 // BIM has a separate scheduled inventory and never runs in the change matrix.
 export function bimBrowserSelection(cadence, root) {
-  verifyBrowserInventory(cadencePolicy, root)
+  verifyBrowserInventory(bimSchedule, root)
   if (cadence === 'change') {
     return {
       mode: 'not-selected',
@@ -117,19 +150,18 @@ export function bimBrowserSelection(cadence, root) {
     }
   }
 
-  if (cadence === 'daily') {
-    return {
-      mode: 'related',
-      inputs: verifiedFiles(
-        root,
-        [...cadencePolicy.bimDaily, cadencePolicy.bimInstance].map(bimSpec)
-      ),
-      reason: cadence,
-      runner: { command: 'playwright' }
-    }
-  }
+  const files = [
+    ...bimSchedule.daily,
+    bimSchedule.landmarkFile,
+    ...(cadence === 'daily' ? [] : bimSchedule.weekly)
+  ]
 
-  return { mode: 'full', inputs: [], reason: cadence }
+  return {
+    mode: 'related',
+    inputs: verifiedFiles(root, files.map(bimSpec)),
+    reason: cadence,
+    runner: { command: 'playwright' }
+  }
 }
 
 function scheduledBimOwner(matrix, cadence) {
@@ -140,8 +172,7 @@ function scheduledBimOwner(matrix, cadence) {
     selection &&
     selection.mode !== 'not-selected' &&
     (!['daily', 'weekly', 'release', 'full'].includes(cadence) ||
-      !validSelection(selection.mode, selection.inputs, cadence) ||
-      (cadence === 'daily' && selection.mode !== 'related'))
+      !validSelection(selection.mode, selection.inputs, cadence))
   ) {
     throw new Error('BIM browser jobs require an explicit scheduled selection')
   }
@@ -158,25 +189,23 @@ export function partitionLandmarkProofs(matrix, cadence) {
     return []
   }
 
-  const file = bim + '/e2e/' + cadencePolicy.bimInstance + '.spec.ts'
+  const file = bimSpec(bimSchedule.landmarkFile)
 
-  if (selection.mode === 'related') {
-    if (!selection.inputs.includes(file)) {
-      return []
-    }
-
-    const inputs = selection.inputs.filter((input) => input !== file)
-
-    owner.e2eSelection = inputs.length
-      ? { ...selection, inputs }
-      : {
-          mode: 'not-selected',
-          inputs: [],
-          reason: 'dedicated landmark verification'
-        }
+  if (!selection.inputs.includes(file)) {
+    return []
   }
 
-  return cadencePolicy.bimLandmarks
+  const inputs = selection.inputs.filter((input) => input !== file)
+
+  owner.e2eSelection = inputs.length
+    ? { ...selection, inputs }
+    : {
+        mode: 'not-selected',
+        inputs: [],
+        reason: 'dedicated landmark verification'
+      }
+
+  return bimSchedule.landmarks
 }
 
 // Move the scheduled inventory to its own jobs. An empty workspace filter
@@ -189,10 +218,7 @@ export function partitionBimBrowser(matrix, cadence) {
     return empty
   }
 
-  const files =
-    selection.mode === 'related'
-      ? selection.inputs
-      : [...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(bimSpec)
+  const files = selection.inputs
 
   owner.e2eSelection = {
     mode: 'not-selected',
@@ -224,8 +250,8 @@ export function functionalFilters(raw, mode = 'related') {
 
   if (
     !Array.isArray(files) ||
-    !['related', 'full'].includes(mode) ||
-    (mode === 'related') !== files.length > 0 ||
+    mode !== 'related' ||
+    !files.length ||
     new Set(files).size !== files.length ||
     files.some(
       (file) =>

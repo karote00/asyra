@@ -1,5 +1,9 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS workflow result collector.
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS workflow result collector. */
+const { browserTests } = require('./pull-request-policy.cjs')
+const { isDeepStrictEqual } = require('node:util')
 const policy = require('../ci-relationships.json')
+const { repository } = require('./test-cadence.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
 const registeredTests = new Set(
   policy.registeredScriptTests.filter(
     (file) => !policy.namingTests.includes(file)
@@ -9,10 +13,62 @@ const serialBuildTests = new Set(
   policy.repositoryScriptGroups.buildExecution.tests
 )
 
+const weeklyTests = new Set(
+  repository.weeklyGroups.flatMap(
+    (id) => policy.repositoryScriptGroups[id].tests
+  )
+)
+const workspaceTests = new Map(
+  Object.entries(repository.workspaceGroups).flatMap(([directory, group]) =>
+    policy.repositoryScriptGroups[group].tests.map((file) => [file, directory])
+  )
+)
+const hostedTests = [...registeredTests].filter(
+  (file) => !workspaceTests.has(file)
+)
+const dailyTests = hostedTests.filter((file) => !weeklyTests.has(file)).sort()
+
+const rootToolTests = new Set([
+  ...repository.rootToolGroups.flatMap(
+    (id) => policy.repositoryScriptGroups[id].tests
+  ),
+  ...Object.keys(repository.toolWorkspaces),
+  ...repository.rootToolTests
+])
+
+// Only known root-tool tests may use the focused install. Product builds,
+// manifest checks and new test owners retain the project installation.
+function sharedInstall(plan) {
+  const { checks, cadence } = plan
+  const { lint, naming, repositoryScripts: scripts } = checks
+
+  if (
+    cadence !== 'change' ||
+    ['securityAudit', 'turboValidation', 'frameworkDeclarations'].some(
+      (k) => checks[k]?.mode !== 'not-selected'
+    ) ||
+    (checks.dependencyValidation?.mode !== 'not-selected' &&
+      !validDependencyWorkspaces(checks.dependencyValidation)) ||
+    lint.mode === 'full' ||
+    naming.mode === 'full' ||
+    !validRepositoryScriptSelection(scripts) ||
+    scripts.mode === 'full' ||
+    scripts.tests?.some((file) => !rootToolTests.has(file))
+  ) {
+    return 'project'
+  }
+
+  return [lint, naming, scripts, checks.dependencyValidation].every(
+    (item) => item.mode === 'not-selected'
+  )
+    ? 'none'
+    : 'tools'
+}
+
 function validRepositoryScriptSelection(selection) {
   if (
     !selection ||
-    selection.command !== 'test:scripts' ||
+    selection.command !== 'test:scripts:ci' ||
     !Array.isArray(selection.inputs)
   ) {
     return false
@@ -52,10 +108,27 @@ function validRepositoryScriptPlan(plan) {
 
   const graph = plan.checks.turboValidation?.mode === 'full'
 
-  if (scripts.mode === 'full') {
+  if (['weekly', 'release', 'full'].includes(plan.cadence)) {
+    return plan.mode === 'full' && graph && scripts.mode === 'full'
+  }
+
+  if (plan.mode !== 'incremental' || scripts.mode === 'full') {
+    return false
+  }
+
+  if (plan.cadence === 'daily') {
     return (
-      graph && ['daily', 'weekly', 'release', 'full'].includes(plan.cadence)
+      graph &&
+      scripts.mode === 'files' &&
+      JSON.stringify(scripts.tests) === JSON.stringify(dailyTests)
     )
+  }
+
+  if (
+    plan.cadence !== 'change' ||
+    (!plan.localOnly && scripts.tests?.some((file) => browserTests.has(file)))
+  ) {
+    return false
   }
 
   return (
@@ -64,6 +137,49 @@ function validRepositoryScriptPlan(plan) {
       scripts.tests?.includes(file)
     )
   )
+}
+
+function matchesWorkspacePlan(entry, planned) {
+  return (
+    planned?.workspace === entry.name &&
+    planned.directory === entry.directory &&
+    planned.buildTask === entry.buildTask &&
+    planned.lintTask === entry.lintTask &&
+    planned.testTask === entry.testTask &&
+    planned.e2eTask === (entry.e2eTask ?? null) &&
+    isDeepStrictEqual(planned.lint, entry.lintSelection) &&
+    isDeepStrictEqual(planned.tests, entry.testSelection) &&
+    isDeepStrictEqual(planned.e2e, entry.e2eSelection)
+  )
+}
+
+function matchesLintResult(entry, result) {
+  if (entry.lintSelection.mode === 'not-selected') {
+    return result === undefined
+  }
+
+  if (entry.lintTask === 'eslint') {
+    return (
+      validFiles(result?.executedFiles) &&
+      isDeepStrictEqual(result, {
+        mode: 'full',
+        executedFiles: result.executedFiles
+      })
+    )
+  }
+
+  return (
+    entry.lintTask === 'lint' && isDeepStrictEqual(result, { mode: 'full' })
+  )
+}
+
+function matchesTestResult(selection, result) {
+  return selection.mode === 'not-selected'
+    ? result === undefined
+    : isDeepStrictEqual(result, {
+        mode: selection.mode,
+        inputs: selection.inputs
+      })
 }
 
 function validFiles(files) {
@@ -117,7 +233,27 @@ function matchesFileResults(selection, result) {
 
 // The same root manifest declares direct workspaces and wildcard families.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector.
-const { workspaces } = require('../../package.json')
+const { workspaces, name: rootName } = require('../../package.json')
+
+function toolWorkspaces(plan) {
+  const owners = new Set()
+
+  for (const test of plan.checks.repositoryScripts.tests ?? []) {
+    if (Object.hasOwn(repository.toolWorkspaces, test)) {
+      owners.add(repository.toolWorkspaces[test])
+    }
+  }
+
+  const names = [rootName, ...[...owners].sort()]
+
+  if (
+    !names.every((name) => /^(?:@[a-z0-9-]+\/)?[a-z0-9][a-z0-9-]*$/.test(name))
+  ) {
+    throw new Error('Invalid test tool workspace')
+  }
+
+  return names
+}
 
 function validDependencyWorkspaces(selection) {
   if (
@@ -152,8 +288,17 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
+  sharedInstall,
+  toolWorkspaces,
+  workspaceTests,
+  hostedTests,
   serialBuildTests,
+  dailyTests,
+  weeklyTests,
   validRepositoryScriptPlan,
+  matchesWorkspacePlan,
+  matchesTestResult,
+  matchesLintResult,
   validRepositoryScriptSelection,
   validFiles,
   matchesFileResults,

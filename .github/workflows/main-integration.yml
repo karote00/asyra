@@ -1,0 +1,46 @@
+name: Main integration
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A replacement pending run covers every first-parent change since success.
+concurrency:
+  group: main-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      post_merge_apps: ${{ steps.plan.outputs.post_merge_apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select pending production consumers
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/main-integration.mjs
+
+  post-merge-integration:
+    needs: scope
+    if: ${{ needs.scope.outputs.post_merge_apps != '[]' }}
+    uses: ./.github/workflows/production-artifacts.yml
+    with:
+      apps: ${{ needs.scope.outputs.post_merge_apps }}
+      bim_artifact: smoke

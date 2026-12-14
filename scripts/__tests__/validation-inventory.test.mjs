@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { commandInventory, inspectSource } from '../ci/validation-inventory.mjs'
+import { manualWorkspaceTests } from '../ci-cadence.mjs'
+
+test('validation inventory resolves nested commands and reports cycles, missing tasks and masked failures', () => {
+  const rows = commandInventory([
+    {
+      directory: '.',
+      name: 'root',
+      scripts: { ci: 'yarn workspace app test:ci', loop: 'npm run loop' }
+    },
+    {
+      directory: 'apps/app',
+      name: 'app',
+      scripts: {
+        'test:ci': 'npm run check && npm run missing',
+        check: 'node --test --test-name-pattern=demo a.test.mjs || true'
+      }
+    }
+  ])
+
+  const calls = commandInventory([
+    {
+      directory: '.',
+      name: 'root',
+      scripts: {
+        check: 'yarn workspace app test && yarn workspace app exec vitest run'
+      }
+    },
+    {
+      directory: 'apps/app',
+      name: 'app',
+      workspace: true,
+      scripts: { test: 'vitest run' }
+    },
+    { directory: 'fixtures/app', name: 'app', workspace: false, scripts: {} }
+  ])[0]
+
+  assert.deepEqual(calls.calls, ['apps/app#test'])
+  assert.deepEqual(calls.risks, [])
+  assert.deepEqual(rows[0].calls, ['apps/app#test:ci'])
+  assert.deepEqual(rows[0].risks.sort(), [
+    'masked failure',
+    'missing task',
+    'unchecked filter'
+  ])
+  assert.deepEqual(rows[1].risks, ['cycle'])
+  const source = inspectSource(
+    'example.test.ts',
+    "const fake = 'it.skip()'\ndescribe.runIf(enabled)('suite', () => { it.only('case', () => expect(1).toBe(1)) })"
+  )
+
+  assert.deepEqual(
+    source.controls.map((c) => c.expression),
+    ['describe.runIf', 'it.only']
+  )
+  assert.equal(source.assertions, 1)
+})
+
+test('a workspace CI command cannot hide a global test alias, a browser suite or an empty task behind a helper', () => {
+  const rows = commandInventory([
+    {
+      directory: '.',
+      name: 'root',
+      scripts: {
+        'test:workspaces:ci': 'turbo run test:ci',
+        'test:e2e': 'playwright test'
+      }
+    },
+    {
+      directory: 'apps/a',
+      name: 'a',
+      scripts: {
+        'test:ci': 'yarn helper',
+        helper: 'yarn test:workspaces:ci && yarn test:e2e && yarn empty',
+        empty: 'true'
+      }
+    },
+    {
+      directory: 'fixtures/a',
+      workspace: false,
+      name: 'a',
+      scripts: { 'test:workspaces:ci': 'test' }
+    }
+  ])
+  const ci = rows.find((r) => r.id === 'apps/a#test:ci')
+
+  assert.deepEqual(ci.risks.sort(), [
+    'browser suite',
+    'empty command',
+    'workspace fan-out'
+  ])
+})
+
+test('active CI scripts cannot inherit hidden failures or workspace-wide test commands', () => {
+  const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
+
+  const root = read('package.json')
+  const workspaces = root.workspaces
+    .flatMap((pattern) => fs.globSync(pattern + '/package.json'))
+    .map((file) => ({ ...read(file), directory: path.dirname(file) }))
+  const commands = commandInventory([
+    { ...root, directory: '.' },
+    ...workspaces
+  ])
+  const active = commands.filter(({ id }) =>
+    /#(?:test(?::e2e)?:ci|test:scripts:(?:ci|daily))$/.test(id)
+  )
+
+  assert.ok(active.length)
+  assert.deepEqual(
+    active
+      .filter(({ risks }) => risks.length)
+      .map(({ id, risks }) => ({ id, risks })),
+    []
+  )
+})
+
+test('manual source files have explicit conditions and no unconditional top-level suites', () => {
+  const files = [...manualWorkspaceTests.keys()]
+
+  assert.ok(files.length)
+  for (const file of files) {
+    const analysis = inspectSource(file, fs.readFileSync(file, 'utf8'))
+
+    assert.equal(analysis.parseErrors, 0, file)
+    assert.ok(analysis.controls.length, file)
+    assert.deepEqual(analysis.unconditional, [], file)
+  }
+
+  const mixed = inspectSource(
+    'mixed.test.ts',
+    "describe.runIf(ready)('manual', () => it('conditional',work))\nit.each([1,2])('ordinary', work)"
+  )
+
+  assert.deepEqual(mixed.unconditional, [2])
+})

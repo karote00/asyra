@@ -32,7 +32,7 @@
         },
         {
           "path": "sdk/design/package.json",
-          "sha256": "3be9ccc73dc2545675038cf9c6067254a2044bff8b8d5661d76cffff58937ff0"
+          "sha256": "0640f8c05c0acc93a31217c47a4062624436054dd53d7f502abf25c0e6a2c6bf"
         },
         {
           "path": "sdk/whiteboard/README.md",
@@ -494,11 +494,11 @@
       "sources": [
         {
           "path": "packages/core/package.json",
-          "sha256": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
+          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "93387d03eefb212b7e29b3c11ee23ad518efb5be49928794b6f68b286fd80320"
+          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -540,11 +540,11 @@
         },
         {
           "path": "packages/core/package.json",
-          "sha256": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
+          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "93387d03eefb212b7e29b3c11ee23ad518efb5be49928794b6f68b286fd80320"
+          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -676,7 +676,7 @@
         },
         {
           "path": "packages/core/package.json",
-          "sha256": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
+          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
         }
       ]
     },
@@ -704,7 +704,7 @@
         },
         {
           "path": "packages/factory/package.json",
-          "sha256": "bb85a7cfc116e1c99c4c1763b2aaab0dccbfedd943afe65f4d8ee9b43a6a01cd"
+          "sha256": "ebf32cafcd01a68793ae2e3318d91024aa1fe380908da91ee48a1c8a840b3258"
         }
       ]
     },
@@ -718,7 +718,7 @@
         },
         {
           "path": "packages/feature-system/package.json",
-          "sha256": "409af4c3f2fb92ff5bb8f9e035b8170837b7a76a98fb047a97697b0735e4d471"
+          "sha256": "497d5b2313a0dbbcb70bae0a7700e570e182714197e065654ef054332f9898d9"
         }
       ]
     },
@@ -732,7 +732,7 @@
         },
         {
           "path": "packages/input-system/package.json",
-          "sha256": "083895a1cc15f24f42d0bb9bcddb55b746103e75e25edc3dd17e7a4f78a8d2b9"
+          "sha256": "e0accf4dd31dda9099a1e1d6dfb2fc7ece05d7f19936992f99bf9b247c757355"
         }
       ]
     },
@@ -760,7 +760,7 @@
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "93387d03eefb212b7e29b3c11ee23ad518efb5be49928794b6f68b286fd80320"
+          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
         }
       ]
     },
@@ -774,7 +774,7 @@
         },
         {
           "path": "packages/props-manager/package.json",
-          "sha256": "580004a6458b54f0531d761b99e77141e11724f0cfdbfd95356dcc7a75033007"
+          "sha256": "85ad2e5851f755b145b8ba6f0322248afb4edfd82abf92119bdbedff8515c440"
         }
       ]
     },
@@ -788,7 +788,7 @@
         },
         {
           "path": "packages/reactive-events/package.json",
-          "sha256": "21f367144e4ddf5868d1b5ba81ece3fd59c88d4a7fdd086be02759006b92f25a"
+          "sha256": "cf4b2159706f049ea3c9a1cc025fdad63844ed24642076b6ee50b7437b6ad335"
         }
       ]
     },
@@ -802,7 +802,7 @@
         },
         {
           "path": "packages/render/package.json",
-          "sha256": "3212326382ef92fc0518119eda2a5e414962edcfc46f7eb6a9860e1b551a91cc"
+          "sha256": "ceb8c64d43768d62209364cc5ea87f43d3aa81ab2cb6d54ac8c4296aad04a35c"
         }
       ]
     },
@@ -816,7 +816,7 @@
         },
         {
           "path": "packages/render-engine/package.json",
-          "sha256": "a618fb756c296c1f647532572bf908959430afd4a7bf26c3afcedaf58e13f042"
+          "sha256": "644f61ed5ff222cadd8e4e3fde2e7cb8b877535a8a779fab0787e61c4ac90938"
         }
       ]
     },
@@ -830,7 +830,7 @@
         },
         {
           "path": "packages/render-engine-pixi/package.json",
-          "sha256": "0a95c4fc8924a05e8876b9a0f8505afb5c3286659cdc17ba87507744140b5c98"
+          "sha256": "b19fb64ab9a72be5d7ba74d61ef6db0e63d4c46cfb63a796db4488f9a7a78f9d"
         }
       ]
     },
@@ -844,7 +844,7 @@
         },
         {
           "path": "packages/scene-tree/package.json",
-          "sha256": "4ee1aa236737d3f97dabf284008045bbee37f79b4f793124bb69b89084f021f9"
+          "sha256": "e38013e15067cdd76726b1da68928a11c81e42adf92373de1a8cb3141177ced9"
         }
       ]
     },
@@ -858,7 +858,7 @@
         },
         {
           "path": "packages/selection/package.json",
-          "sha256": "88a29d680af8b40cf095e3c9ce88810d938098bddb1047abcd8f805be08dd254"
+          "sha256": "c291d8ae53f8d5b2bdc1ef6492f7125ccf3edaf44157e3239161fa1413c057ed"
         }
       ]
     },
@@ -872,7 +872,7 @@
         },
         {
           "path": "packages/system-context/package.json",
-          "sha256": "63eb8bb4e986fcdbceb1f70ba7389d91e47fb6493dc7ffc3b5d1acb0994e1b59"
+          "sha256": "8e02aa5fc6f1b27829e609ec274e996af346d28462e98c35ca9bdc3df277bd51"
         }
       ]
     },
@@ -886,7 +886,7 @@
         },
         {
           "path": "packages/ui-context/package.json",
-          "sha256": "1f4036616b7f73d078276d2bd0def993017575957d11fc56daf24221192dab6c"
+          "sha256": "f7f693d94eb0bae1ef7f9d9fe6e03f96b3444ab5fe05b3f1c16580d791cfc164"
         }
       ]
     },
@@ -900,7 +900,7 @@
         },
         {
           "path": "packages/utils/package.json",
-          "sha256": "dd2d4c35bdc2f0a50fec3a7b63e1dca7fdb3f9a8aa63f5b6d6b26a6afda10b71"
+          "sha256": "fb38611df24ad39b8077fc6b43b7386d6f25dd1934b3598ddaf2c2f817e34d88"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "ebc4252d2449f5edda83d2b8eb62cfb40725351e24ecbe41336aecdef6dd0548"
+          "sha256": "25cc58df5131db0bebba80454861e920bd0b7fb8924493dd26fe1b3e9e435773"
         }
       ]
     },

@@ -22,7 +22,6 @@ function workspaceEntry(
     directory,
     buildTask,
     lintTask: 'eslint',
-    hasTestTask: null,
     e2eTask: null,
     lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no-e2e-owner' },
@@ -34,7 +33,7 @@ function workspaceEntry(
 
 function makeScope({
   identity: scopeIdentity = identity,
-  cadence = 'change',
+  cadence: requestedCadence,
   functionalFiles = ['e2e/delete-element.spec.ts'],
   functionalCases = [],
   workspaceMatrix = [
@@ -44,8 +43,16 @@ function makeScope({
   createAppPackages = [],
   changedPaths = [],
   productionApps = [],
+  postMergeApps = [],
   unknownPaths = []
 } = {}) {
+  const cadence =
+    requestedCadence ??
+    (e2eSuites.length ||
+    productionApps.length ||
+    workspaceMatrix.some((w) => w.e2eSelection.mode !== 'not-selected')
+      ? 'daily'
+      : 'change')
   const graph = workspaceMatrix.map((entry) => ({
     ...entry,
     group: entry.directory.split('/')[0],
@@ -56,26 +63,31 @@ function makeScope({
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
   const executionPlan = {
     version: 1,
-    mode:
-      e2eSuites.length === 4 &&
-      workspaceMatrix.every(
-        ({ testSelection }) => testSelection.mode === 'full'
-      )
-        ? 'full'
-        : 'incremental',
+    mode: 'incremental',
     cadence,
     changedPaths,
     unknownRelations: unknownPaths,
     checks: {
-      productionArtifacts: { apps: productionApps, inputs: [] },
+      productionArtifacts: {
+        bim: 'not-selected',
+        apps: productionApps,
+        postMergeApps,
+        inputs: []
+      },
       securityAudit: { mode: 'not-selected', inputs: [] },
       dependencyValidation: { mode: 'not-selected', inputs: [] },
-      turboValidation: { mode: 'not-selected', inputs: [] },
+      turboValidation: {
+        mode: cadence === 'daily' ? 'full' : 'not-selected',
+        inputs: []
+      },
       lint: { mode: 'full', inputs: [], reason: 'test fixture' },
       repositoryScripts: {
         mode: 'files',
-        tests: ['scripts/__tests__/ci-scope.test.mjs'],
-        command: 'test:scripts',
+        tests:
+          cadence === 'daily'
+            ? require('../ci/ci-script-selection.cjs').dailyTests
+            : ['scripts/__tests__/ci-scope.test.mjs'],
+        command: 'test:scripts:ci',
         inputs: [],
         reason: 'test fixture'
       },
@@ -86,13 +98,7 @@ function makeScope({
         reason: 'test fixture'
       },
       frameworkDeclarations: {
-        mode:
-          e2eSuites.length === 4 &&
-          workspaceMatrix.every(
-            ({ testSelection }) => testSelection.mode === 'full'
-          )
-            ? 'full'
-            : 'not-selected',
+        mode: 'not-selected',
         tasks: frameworkDeclarationTasks,
         reason: 'test fixture'
       },
@@ -110,6 +116,10 @@ function makeScope({
       })),
       e2e: {
         selected: e2eSuites,
+        bimBrowser: { files: [], shards: [] },
+        bimHardware: [],
+        bimLandmarks: [],
+        workspaces: [],
         functionalMode: e2eSuites.includes('functional')
           ? 'related'
           : 'not-selected',
@@ -258,10 +268,20 @@ function workspaceResult(entry, scope, result = {}) {
     directory: entry.directory,
     buildTask: entry.buildTask,
     testTask: entry.testTask,
-    hasTestTask: entry.hasTestTask,
     testSelection: entry.testSelection,
     lintTask: entry.lintTask,
     lintSelection: entry.lintSelection,
+    ...(entry.lintSelection.mode === 'not-selected'
+      ? {}
+      : {
+          lintResult:
+            entry.lintTask === 'eslint'
+              ? {
+                  mode: 'full',
+                  executedFiles: [entry.directory + '/src/index.ts']
+                }
+              : { mode: 'full' }
+        }),
     lintStatus:
       entry.lintSelection.mode === 'not-selected' ? 'not-selected' : 'success',
     e2eTask: entry.e2eTask ?? null,
@@ -285,10 +305,7 @@ function workspaceResult(entry, scope, result = {}) {
             entry.buildTask,
             ...(entry.testSelection.mode === 'not-selected'
               ? []
-              : [
-                  ...(entry.hasTestTask ? [entry.hasTestTask] : []),
-                  entry.testTask
-                ]),
+              : [entry.testTask]),
             ...(entry.e2eSelection.mode === 'not-selected'
               ? []
               : [entry.e2eTask])
@@ -371,6 +388,7 @@ function assess(
     records,
     currentIdentity,
     {
+      cadence: plan.cadence,
       validate: 'success',
       e2e: selectedSuites.length ? 'success' : 'skipped',
       designSelected: selectedScope.relationshipMap.designE2ERequired
@@ -396,7 +414,8 @@ function assess(
       productionArtifacts: 'skipped',
       securityAudit: 'skipped',
       dependencyValidation: 'skipped',
-      turboValidation: 'skipped',
+      turboValidation:
+        plan.checks.turboValidation.mode === 'full' ? 'success' : 'skipped',
       designForwarder: 'success',
       collaborationForwarder: 'success',
       createAppReadiness: 'skipped',

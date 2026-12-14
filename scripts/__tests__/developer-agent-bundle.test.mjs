@@ -699,12 +699,8 @@ test('Skill export refuses overwrites, traversal, symlinks and missing sources',
   assert.ok(!fs.existsSync(path.join(root, 'new-skill')))
 })
 
-test(
-  'real Skill installers preserve public installs and changed-source updates',
-  {
-    skip: process.env.RUN_SKILL_INSTALLER_TESTS !== '1'
-  },
-  () => {
+if (process.env.RUN_SKILL_INSTALLER_TESTS === '1') {
+  test('real Skill installers preserve public installs and changed-source updates', () => {
     const root = fs.mkdtempSync(path.join(scratch, 'installers-'))
     const toolsRoot = path.join(ROOT, 'tmp/skill-installers/tools/node_modules')
     const preload = path.join(root, 'installer-home.cjs')
@@ -1039,8 +1035,8 @@ syncBuiltinESMExports()
     )
     saveJson(root, 'report.json', report)
     console.log(`Installer evidence: ${root}/report.json`)
-  }
-)
+  })
+}
 
 test('public Skill distribution advertises only maintained installer routes', () => {
   for (const file of [

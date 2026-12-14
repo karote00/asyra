@@ -13,6 +13,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { repositoryTests } from '../run-repository-tests.mjs'
 import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from '../framework-release-packages.js'
 
 const repositoryRoot = path.resolve(
@@ -40,7 +41,10 @@ test('development and release artifact checks have separate entrypoints', () => 
     scripts['test:release-artifacts'],
     'node --test scripts/__tests__/release-template-artifacts.test.mjs'
   )
-  assert.doesNotMatch(scripts['test:scripts'], /release-template-artifacts/)
+  assert.doesNotMatch(
+    repositoryTests('all').join(' '),
+    /release-template-artifacts/
+  )
   const plan = readPlan('scripts/release-validate.js', ['--prod=asyra-design'])
 
   assert.ok(plan.includes('yarn test:release-artifacts'))

@@ -49,7 +49,22 @@ test('full local and CI execution share the complete command inventory and artif
   assert.equal(plan.e2eSuites.length, 3)
   assert.ok(plan.workspaceMatrix.length > 20)
   for (const workspace of plan.workspaceMatrix) {
-    assert.equal(workspace.testSelection.mode, 'full')
+    if (workspace.directory === 'apps/asyra-sim') {
+      assert.equal(workspace.testSelection.mode, 'files')
+      assert.ok(
+        workspace.testSelection.inputs.some((f) =>
+          f.endsWith('/representative-work.test.ts')
+        )
+      )
+      assert.ok(
+        !workspace.testSelection.inputs.some((f) =>
+          f.endsWith('/component-prior-gates.test.ts')
+        )
+      )
+    } else {
+      assert.equal(workspace.testSelection.mode, 'full')
+    }
+
     const command = commands.find(({ id }) => id === workspace.name)
 
     assert.equal(
@@ -68,22 +83,17 @@ test('full local and CI execution share the complete command inventory and artif
   )
 })
 
-test('PR full mode is label-selected on push without adding a manual trigger', () => {
+test('pull requests select changes and cannot widen scope through labels', () => {
   const workflow = fs.readFileSync(
     path.join(repositoryRoot, '.github/workflows/main.yml'),
     'utf8'
   )
-  const selections = [
-    ...workflow.matchAll(/CI_SCOPE_FULL_VALIDATION: (.+)/g)
-  ].map((match) => match[1])
 
-  assert.equal(selections.length, 2)
-  for (const selection of selections) {
-    assert.match(
-      selection,
-      /contains\(github.event.pull_request.labels\.\*\.name, 'ci:full'\)/
-    )
-  }
+  assert.doesNotMatch(
+    workflow,
+    /CI_SCOPE_FULL_VALIDATION|ci:full|pull_request\.labels/
+  )
+  assert.match(workflow, /CI_CADENCE: .*'change'/)
 
   assert.match(
     workflow,
@@ -136,6 +146,8 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
     ...process.env,
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
     RECEIPT: receipt,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    CI_CADENCE: 'full',
     CI_SCOPE_EVIDENCE_FILE: evidenceFile,
     CI_RELATIONSHIP_MAP_DIGEST: evidence.relationshipMapDigest,
     ...Object.fromEntries(
@@ -153,6 +165,8 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
       { cwd: repositoryRoot, env: { ...env, ...overrides }, encoding: 'utf8' }
     )
 
+  assert.notEqual(run('dependencies', { CI_CADENCE: 'weekly' }).status, 0)
+  assert.equal(fs.existsSync(receipt), false)
   const successful = run('dependencies')
 
   assert.equal(successful.status, 0, successful.stderr)
@@ -344,7 +358,7 @@ test('fingerprinting a symlink does not read its target', (t) => {
   assert.match(result.files[0].digest, /^[a-f0-9]{64}$/)
 })
 
-function workspaceFixture(t) {
+function workspaceFixture(t, { withDesign = false } = {}) {
   const repo = fixture(t)
 
   const addWorkspace = (directory, name, dependencies = {}) => {
@@ -358,6 +372,22 @@ function workspaceFixture(t) {
       })
     )
     repo.write(`${directory}/src/index.ts`, 'export const initial = 1')
+  }
+
+  if (withDesign) {
+    const directory = 'apps/asyra-design'
+
+    addWorkspace(directory, '@fixture/design')
+    const testFile = directory + '/e2e/app.spec.ts'
+
+    fs.mkdirSync(path.join(repo.root, directory, 'e2e'))
+    repo.write(testFile, 'export {}')
+    repo.write(
+      directory + '/playwright-functional-flow-contracts.json',
+      JSON.stringify({
+        flows: [{ cases: [{ id: 'app', testFile, implementationPaths: [] }] }]
+      })
+    )
   }
 
   addWorkspace('packages/example', '@fixture/example')
@@ -391,7 +421,7 @@ test('local selection reuses CI owner closure for packages, downstream packages,
     new Map(),
     [],
     [],
-    { repositoryRoot: root, baseRevision: base }
+    { repositoryRoot: root, baseRevision: base, local: true }
   )
 
   assert.deepEqual(plan.executionPlan, expected.relationshipMap.executionPlan)
@@ -444,7 +474,7 @@ test('documentation-only selection does not run application E2E', (t) => {
 })
 
 test('full validation resolves declaration task records to executable task names', (t) => {
-  const { root, base } = workspaceFixture(t)
+  const { root, base } = workspaceFixture(t, { withDesign: true })
   const plan = selectLocalValidation({
     repositoryRoot: root,
     inputs: collectLocalInputs({ repositoryRoot: root, base }),
@@ -465,7 +495,7 @@ test('full validation resolves declaration task records to executable task names
 })
 
 test('local shared checks consume file evidence and reject a mismatched execution identity', (t) => {
-  const { root, base } = workspaceFixture(t)
+  const { root, base } = workspaceFixture(t, { withDesign: true })
   const plan = selectLocalValidation({
     repositoryRoot: root,
     inputs: collectLocalInputs({ repositoryRoot: root, base }),
@@ -476,6 +506,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   const commands = localCheckCommands(plan, outputDirectory, root)
   const shared = commands.find(({ id }) => id === 'shared')
 
+  assert.equal(shared.env.CI_CADENCE, 'full')
   assert.equal(typeof shared.env.CI_SCOPE_EVIDENCE_FILE, 'string')
   assert.equal(fs.existsSync(outputDirectory), false)
   assert.equal('CI_EXECUTION_PLAN' in shared.env, false)
@@ -492,6 +523,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   )
   const env = {
     ...process.env,
+    GITHUB_EVENT_NAME: 'pull_request',
     ...shared.env,
     PATH: bin + path.delimiter + process.env.PATH,
     CHECK_TRACE: trace
@@ -510,7 +542,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), [
     'lint',
-    'test:scripts',
+    'test:scripts:ci',
     'lint:naming'
   ])
   const report = JSON.parse(fs.readFileSync(shared.evidence.path, 'utf8'))
@@ -526,6 +558,9 @@ test('local shared checks consume file evidence and reject a mismatched executio
     fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
   )
 
+  env.CI_CADENCE = 'change'
+  assert.notEqual(run().status, 0)
+  env.CI_CADENCE = 'full'
   evidence.identity.head = '0'.repeat(40)
   fs.writeFileSync(env.CI_SCOPE_EVIDENCE_FILE, JSON.stringify(evidence))
   fs.unlinkSync(trace)
@@ -611,6 +646,23 @@ test('local validation CLI writes evidence only on execution and completes share
   assert.equal(result.status, 'passed')
   assert.equal(result.sourceVerified, true)
   assert.equal(result.checks.find(({ id }) => id === 'shared').status, 'passed')
+  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
+  git('add', 'apps/client/README.md')
+  git('commit', '-qm', 'Document the client')
+  const owner = run(['--e2e', '--run'])
+
+  assert.equal(owner.status, 0, owner.stderr)
+  const id = owner.stdout.match(
+    /Local E2E not-required - [a-f0-9]+ - ([a-f0-9-]+)/
+  )?.[1]
+
+  assert.ok(id, owner.stdout)
+  assert.equal(run(['--verify-e2e', id]).status, 0)
+  write('apps/client/README.md', '# Updated documentation')
+  const stale = run(['--verify-e2e', id])
+
+  assert.notEqual(stale.status, 0)
+  assert.match(stale.stderr, /stale/)
   assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 

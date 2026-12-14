@@ -131,13 +131,17 @@ test('merged reports preserve every outcome and bind each run command to identit
 test('exact browser selection preserves process groups and rejects invalid inputs', async () => {
   const { selectBrowserGroups } = await import('../e2e-ci-groups.mjs')
 
+  assert.throws(() => selectBrowserGroups([]), /Empty/)
+  const allFiles = CI_E2E_GROUPS.flatMap((group) => group.files)
+
+  assert.deepEqual(selectBrowserGroups(allFiles), CI_E2E_GROUPS)
+
   assert.equal(typeof selectBrowserGroups, 'function')
   const file = 'e2e/__tests__/viewport-navigation.spec.ts'
 
   assert.deepEqual(selectBrowserGroups([`apps/asyra-sim/${file}`]), [
     { name: 'browser-navigation', files: [file] }
   ])
-  assert.deepEqual(selectBrowserGroups([]), CI_E2E_GROUPS)
   assert.throws(() => selectBrowserGroups([file, file]), /Duplicate/)
   assert.throws(() => selectBrowserGroups(['unknown.spec.ts']), /Unknown/)
   const source = fs.readFileSync(

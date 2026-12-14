@@ -23,6 +23,7 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
+      grepInvert: /@narrow\b/,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',

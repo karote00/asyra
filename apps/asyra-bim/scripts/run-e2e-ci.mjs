@@ -1,46 +1,32 @@
 import process from 'node:process'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { selectedBrowserFiles } from '../playwright-selection.ts'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const { browserCadence: policy } = JSON.parse(
+const { browser } = JSON.parse(
   readFileSync(
-    new URL('../../../scripts/ci-relationships.json', import.meta.url),
+    new URL('../../../scripts/ci/test-cadence.json', import.meta.url),
     'utf8'
   )
 )
 
+const policy = browser['apps/asyra-bim']
+
 export function browserBatches(inputs) {
-  const files = inputs.length
-    ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
-    : [...policy.bimDaily, ...policy.bimLarge].map(
-        (name) => 'e2e/' + name + '.spec.ts'
-      )
-
-  if (!files.length || new Set(files).size !== files.length) {
-    throw new Error('Empty or duplicate BIM browser selection')
-  }
-
-  for (const file of files) {
-    if (
-      !/^e2e\/[a-z0-9-]+\.spec\.ts$/.test(file) ||
-      !existsSync(path.join(app, file))
-    ) {
-      throw new Error('Invalid BIM browser selection ' + file)
-    }
-  }
+  const files = selectedBrowserFiles(inputs)
 
   return files.map((file) => [file])
 }
 
 export function browserInvocations(inputs) {
-  const file = 'e2e/' + policy.bimInstance + '.spec.ts'
+  const file = policy.landmarkFile
 
   if (inputs[0] === '--landmark') {
-    if (inputs.length !== 2 || !policy.bimLandmarks.includes(inputs[1])) {
+    if (inputs.length !== 2 || !policy.landmarks.includes(inputs[1])) {
       throw new Error('Unknown BIM landmark')
     }
 
@@ -49,7 +35,7 @@ export function browserInvocations(inputs) {
 
   return browserBatches(inputs).flatMap((files) =>
     files.length === 1 && files[0] === file
-      ? policy.bimLandmarks.map((model) => ({ files, model }))
+      ? policy.landmarks.map((model) => ({ files, model }))
       : [{ files }]
   )
 }

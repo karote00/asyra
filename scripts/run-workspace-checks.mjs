@@ -1,4 +1,11 @@
-import { validSelection } from './ci/browser-policy.cjs'
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
+import { executionCadence } from './ci-cadence.mjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
+import {
+  validSupervisedSelection,
+  matchesScheduledFiles
+} from './ci/supervised-policy.cjs'
+import { validObservation, validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -60,14 +67,10 @@ function validateWorkspaceEntry(workspace) {
     ((workspace.e2eTask !== null &&
       workspace.e2eTask !== undefined &&
       workspace.e2eTask !== 'test:e2e:ci') ||
-      !['full', 'related', 'not-selected'].includes(
-        workspace.e2eSelection?.mode
-      ) ||
-      ![null, 'has:test'].includes(workspace.hasTestTask ?? null) ||
+      !['related', 'not-selected'].includes(workspace.e2eSelection?.mode) ||
       typeof workspace.e2eSelection?.reason !== 'string' ||
       !Array.isArray(workspace.e2eSelection?.inputs) ||
       (workspace.e2eTask &&
-        workspace.e2eSelection.mode !== 'not-selected' &&
         workspace.e2eSelection.mode === 'related' &&
         (workspace.e2eSelection.inputs.length === 0 ||
           workspace.e2eSelection.runner?.command !== 'playwright')) ||
@@ -127,7 +130,6 @@ async function executeWorkspaceChecks(
     lintSelection: workspace.lintSelection,
     buildTask: workspace.buildTask,
     testTask: workspace.testTask,
-    hasTestTask: workspace.hasTestTask ?? null,
     testSelection: workspace.testSelection,
     buildStatus: 'pending',
     testStatus: 'pending',
@@ -148,6 +150,10 @@ async function executeWorkspaceChecks(
         workspace.lintTask,
         workspace.lintSelection
       )
+      if (!scriptSelection.matchesLintResult(workspace, record.lintResult)) {
+        throw new Error('Missing or invalid lint evidence')
+      }
+
       record.lintStatus = 'success'
     }
   } catch {
@@ -177,26 +183,23 @@ async function executeWorkspaceChecks(
     if (workspace.testSelection.mode === 'not-selected') {
       record.testStatus = 'not-selected'
     } else {
-      if (workspace.hasTestTask === 'has:test') {
-        record.taskSequence.push('has:test')
-        try {
-          await runTask(workspace.name, 'has:test')
-        } catch {
-          record.testStatus = 'zero-tests'
-          record.testResult = { status: 'zero-tests' }
-          record.e2eStatus = 'skipped'
-          record.status = 'failed'
-
-          return record
-        }
-      }
-
       record.taskSequence.push(workspace.testTask)
       record.testResult = await runTask(
         workspace.name,
         workspace.testTask,
         workspace.testSelection
       )
+      if (
+        !scriptSelection.matchesTestResult(
+          workspace.testSelection,
+          record.testResult
+        )
+      ) {
+        throw new Error(
+          'Workspace test result does not match the selected inputs'
+        )
+      }
+
       record.testStatus = 'success'
     }
   } catch {
@@ -224,8 +227,10 @@ async function executeWorkspaceChecks(
       )
 
       record.e2eResult = result
-      record.e2eStatus = result?.testCount > 0 ? 'passed' : 'zero-tests'
-      if (record.e2eStatus === 'zero-tests') {
+      if (validObservation(workspace, result)) {
+        record.e2eStatus = 'passed'
+      } else {
+        record.e2eStatus = result?.testCount > 0 ? 'failure' : 'zero-tests'
         record.status = 'failed'
       }
     }
@@ -303,6 +308,11 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
   const entry = validateWorkspaceEntry(matches[0])
   const selection = entry.e2eSelection
   const plan = evidence.relationshipMap.executionPlan
+
+  if (identity.repository !== 'local') {
+    requireHostedPlan(plan)
+  }
+
   const scheduled = plan?.checks?.workspaces?.filter(
     (item) =>
       item.workspace === entry.name && item.directory === entry.directory
@@ -310,13 +320,21 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
 
   if (
     scheduled?.length !== 1 ||
-    JSON.stringify(scheduled[0].e2e) !== JSON.stringify(selection) ||
+    !scriptSelection.validRepositoryScriptPlan(plan) ||
+    !scriptSelection.matchesWorkspacePlan(entry, scheduled[0]) ||
     (entry.directory === 'apps/asyra-bim' &&
       selection.mode !== 'not-selected') ||
     plan?.unknownRelations?.length !== 0 ||
-    !validSelection(selection.mode, selection.inputs, plan?.cadence)
+    !validSupervisedSelection(entry, plan) ||
+    !matchesScheduledFiles(entry, plan.cadence) ||
+    !validSelection(
+      selection.mode,
+      selection.inputs,
+      plan?.localOnly ? 'local' : plan?.cadence,
+      entry.directory
+    )
   ) {
-    throw new Error('Unresolved or unauthorized browser scope')
+    throw new Error('Unresolved or unauthorized workspace scope')
   }
 
   if (selection.mode === 'related') {
@@ -340,6 +358,13 @@ async function main() {
 
   const identity = runtimeIdentity(process.env)
 
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    process.env.HIERARCHY_PROBE_BROWSER = '0'
+    if (identity.repository === 'local') {
+      throw new Error('Pull requests cannot execute local workspaces')
+    }
+  }
+
   if (
     Object.values(identity).some((value) => !value) ||
     !['base', 'head', 'integration'].every((key) =>
@@ -350,9 +375,20 @@ async function main() {
   }
 
   const repositoryRoot = process.cwd()
+  const evidence = JSON.parse(
+    fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
+  )
+
+  if (
+    evidence.relationshipMap?.executionPlan?.cadence !==
+    executionCadence(process.env)
+  ) {
+    throw new Error('Workspace cadence does not match this workflow')
+  }
+
   const workspace = resolveWorkspaceEvidence(
     JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? ''),
-    JSON.parse(fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')),
+    evidence,
     identity,
     relationshipMapDigest
   )
@@ -389,15 +425,6 @@ async function main() {
         })
 
         return { mode: 'full' }
-      }
-
-      if (task === 'has:test') {
-        execFileSync('yarn', ['workspace', name, 'has:test'], {
-          cwd: repositoryRoot,
-          stdio: 'ignore'
-        })
-
-        return { mode: 'preflight' }
       }
 
       if (task === 'test:ci' && selection.mode === 'files') {
@@ -451,42 +478,31 @@ async function main() {
           resultDirectory,
           `${e2eContext.artifactId}.playwright.json`
         )
-        const expected =
-          selection.mode === 'related'
-            ? discoverBrowserCases(workspace.directory, selection.inputs)
-            : null
+        const expected = discoverBrowserCases(
+          workspace.directory,
+          selection.inputs
+        )
         let reportReadSuccessfully = false
 
         try {
-          execFileSync(
-            'yarn',
-            [
-              'workspace',
-              name,
-              task,
-              ...(selection.mode === 'related' ? selection.inputs : [])
-            ],
-            {
-              cwd: repositoryRoot,
-              stdio: 'inherit',
-              env: {
-                ...process.env,
-                PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
-              }
+          execFileSync('yarn', ['workspace', name, task, ...selection.inputs], {
+            cwd: repositoryRoot,
+            stdio: 'inherit',
+            env: {
+              ...process.env,
+              PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
             }
-          )
+          })
           const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
 
           const observations = playwrightObservations(report)
 
-          const evidence = expected
-            ? verifyBrowserCases(
-                workspace.directory,
-                selection.inputs,
-                expected,
-                report
-              )
-            : {}
+          const evidence = verifyBrowserCases(
+            workspace.directory,
+            selection.inputs,
+            expected,
+            report
+          )
 
           reportReadSuccessfully = true
           const digest = crypto
@@ -518,7 +534,9 @@ async function main() {
         { cwd: repositoryRoot, stdio: 'inherit' }
       )
 
-      return { mode: 'full' }
+      return task === 'test:ci'
+        ? { mode: 'full', inputs: selection.inputs }
+        : { mode: 'full' }
     }
   })
 

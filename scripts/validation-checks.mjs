@@ -1,6 +1,7 @@
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import { designArgs } from './ci/browser-evidence.mjs'
-import { functionalFilters } from './ci-cadence.mjs'
+import { functionalFilters, executionCadence } from './ci-cadence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -29,15 +30,6 @@ export function readValidationPlan(evidence) {
         JSON.stringify(selection.functionalFiles),
         selection.functionalMode
       )
-
-      if (
-        selection.functionalMode === 'full' &&
-        !['daily', 'weekly', 'release', 'full'].includes(
-          map.executionPlan.cadence
-        )
-      ) {
-        throw new Error('Unauthorized full Design selection')
-      }
 
       return {
         id,
@@ -89,6 +81,10 @@ export function validationCheckCommands(
     )
   }
 
+  if (executionIdentity.repository !== 'local') {
+    requireHostedPlan(plan.executionPlan)
+  }
+
   const checks = plan.executionPlan.checks
   const commands = []
 
@@ -102,6 +98,9 @@ export function validationCheckCommands(
         value
       ])
     ),
+    ...(executionIdentity.repository === 'local'
+      ? { CI_CADENCE: plan.executionPlan.cadence }
+      : {}),
     CI_RELATIONSHIP_MAP_DIGEST: plan.relationshipMapDigest
   }
 
@@ -208,7 +207,12 @@ export function validationCheckCommands(
       'yarn',
       ['workspace', '@asyra/asyra-bim', 'test:e2e:ci', ...browser.files],
       { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
-      { type: 'playwright', path: reportPath }
+      {
+        type: 'playwright',
+        path: reportPath,
+        files: browser.files,
+        directory: 'apps/asyra-bim'
+      }
     )
   }
 
@@ -258,6 +262,8 @@ function main() {
 
   if (
     evidence.version !== 2 ||
+    evidence.relationshipMap?.executionPlan?.cadence !==
+      executionCadence(process.env) ||
     keys.some(
       (key) =>
         !process.env[`CI_SCOPE_${key.toUpperCase()}`] ||

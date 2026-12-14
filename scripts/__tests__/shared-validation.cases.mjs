@@ -57,6 +57,95 @@ test('shared routing keeps workflow edits away from broad validators, release an
   )
 })
 
+test('test inventory checks the Agent registration without running the Agent evaluation suite', () => {
+  const checks = planFor(['scripts/run-repository-tests.mjs']).checks
+
+  assert.ok(
+    checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/workflow-definition.test.mjs'
+    )
+  )
+  assert.ok(
+    !checks.repositoryScripts.tests.some((file) => file.includes('agent-evals'))
+  )
+  assert.ok(
+    planFor([
+      'scripts/agent-evals/catalog.mjs'
+    ]).checks.repositoryScripts.tests.includes(
+      'scripts/agent-evals/__tests__/engine.test.mjs'
+    )
+  )
+})
+
+test('shared installation follows selected tools, products, unknown tests and cadence', async () => {
+  const { sharedInstall } = await import('../ci/ci-script-selection.cjs')
+  const plan = planFor([
+    '.github/workflows/main.yml',
+    'scripts/run-ci-checks.mjs'
+  ])
+
+  assert.equal(sharedInstall(plan), 'tools')
+  const scripts = plan.checks.repositoryScripts
+
+  scripts.tests.push('scripts/__tests__/unregistered.test.mjs')
+  assert.equal(sharedInstall(plan), 'project')
+  scripts.tests.pop()
+  for (const guard of [
+    'securityAudit',
+    'dependencyValidation',
+    'turboValidation',
+    'frameworkDeclarations',
+    'lint'
+  ]) {
+    const changed = structuredClone(plan)
+
+    changed.checks[guard].mode = 'full'
+    assert.equal(sharedInstall(changed), 'project', guard)
+  }
+
+  assert.equal(
+    sharedInstall(planFor(['apps/asyra-design/src/main.tsx'])),
+    'tools'
+  )
+  const sourcePlan = planFor(['apps/asyra-design/src/main.tsx'])
+
+  sourcePlan.checks.dependencyValidation.directories = []
+  assert.equal(sharedInstall(sourcePlan), 'project')
+  assert.equal(sharedInstall(planFor([], 'weekly')), 'project')
+  assert.equal(sharedInstall(planFor([])), 'none')
+})
+
+test('only selected runner configuration tests request their runtime workspaces', async () => {
+  const { sharedInstall, toolWorkspaces } =
+    await import('../ci/ci-script-selection.cjs')
+  const rootName = JSON.parse(fs.readFileSync('package.json', 'utf8')).name
+  const runner = 'scripts/__tests__/vitest-config.test.mjs'
+  const display = 'scripts/__tests__/bim-display.test.mjs'
+  const ordinary = planFor(['.github/workflows/main.yml'])
+  const selected = ordinary.checks.repositoryScripts.tests
+
+  assert.ok(!selected.includes(runner) && !selected.includes(display))
+  assert.deepEqual(toolWorkspaces(ordinary), [rootName])
+  const bim = planFor(['apps/asyra-bim/playwright.ci.config.ts'])
+
+  assert.equal(sharedInstall(bim), 'tools')
+  assert.ok(bim.checks.repositoryScripts.tests.includes(display))
+  assert.deepEqual(toolWorkspaces(bim), [rootName, '@asyra/asyra-bim'])
+  const both = planFor([display, runner])
+
+  assert.equal(sharedInstall(both), 'tools')
+  assert.deepEqual(toolWorkspaces(both), [
+    rootName,
+    '@asyra/asyra-bim',
+    '@asyra/factory'
+  ])
+  assert.ok(
+    planFor([
+      'apps/asyra-office/vitest.config.ts'
+    ]).checks.repositoryScripts.tests.includes(runner)
+  )
+})
+
 test('shared routing sends only the changed workspace to the dependency validator', () => {
   const plan = planFor(['apps/asyra-design/src/main.tsx'])
   const selection = plan.checks.dependencyValidation
@@ -92,7 +181,10 @@ test('shared routing preserves complete scheduled checks and explicit rule owner
       'turboValidation',
       'securityAudit'
     ]) {
-      assert.equal(checks[name].mode, 'full', cadence + ' ' + name)
+      const expected =
+        cadence === 'daily' && name === 'repositoryScripts' ? 'files' : 'full'
+
+      assert.equal(checks[name].mode, expected, cadence + ' ' + name)
     }
   }
 
@@ -134,7 +226,7 @@ test('shared routing rejects implicit full commands when selection was skipped',
   assert.throws(
     () =>
       runRepositoryScripts(
-        { mode: 'not-selected', inputs: [], command: 'test:scripts' },
+        { mode: 'not-selected', inputs: [], command: 'test:scripts:ci' },
         () => assert.fail('Unexpected test command')
       ),
     /selection|selected/
