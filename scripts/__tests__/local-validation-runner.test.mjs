@@ -450,6 +450,36 @@ test('validated browser receipts reuse only matching commands, check original ev
     1
   )
   assert.equal(readBrowserRun(second).result.checks[0].reusedFrom, 'first')
+  // Run the same command and inputs again. While it is executing or if its
+  // result fails validation, an earlier green result cannot hide it.
+  const retry = path.join(root, 'retry')
+
+  writeLocalValidationEvidence(plan, commands, retry)
+  let blocked = false
+  const failed = await runLocalChecks({
+    repositoryRoot,
+    outputDirectory: retry,
+    commands,
+    emptyIsNotRequired: true,
+
+    onStarted: () => {
+      blocked ||= !reusableBrowserChecks(next, commands, record).has('one')
+    },
+
+    verifyInputs: () => false
+  })
+
+  assert.equal(failed.status, 'unverified')
+  assert.equal(blocked, true)
+  assert.equal(reusableBrowserChecks(next, commands, record).size, 0)
+  const newer = readBrowserRun(second)
+
+  assert.deepEqual(
+    [...reusableBrowserChecks(next, commands, newer).keys()],
+    ['two']
+  )
+  assert.equal(await run(path.join(root, 'fresh'), plan), 2)
+  assert.equal(reusableBrowserChecks(next, commands, record).size, 1)
   fs.appendFileSync(path.join(first, '1.log'), 'changed')
   assert.throws(() => readBrowserRun(second), /evidence/)
   assert.throws(() => readBrowserRun(first), /evidence/)

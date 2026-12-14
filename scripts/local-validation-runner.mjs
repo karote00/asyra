@@ -8,7 +8,7 @@ import {
   discoverBrowserCases,
   verifyBrowserCases
 } from './ci/browser-evidence.mjs'
-import { sealBrowserRun } from './ci/browser-receipts.mjs'
+import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -277,6 +277,12 @@ export async function runLocalChecks({
 }) {
   fs.mkdirSync(outputDirectory, { recursive: true, mode: 0o700 })
   const result = { authority: 'local', status: 'running', checks: [] }
+  const keys =
+    emptyIsNotRequired && commands.length
+      ? JSON.parse(
+          fs.readFileSync(path.join(outputDirectory, 'plan.json'), 'utf8')
+        ).browserKeys
+      : null
 
   const save = () =>
     fs.writeFileSync(
@@ -307,6 +313,11 @@ export async function runLocalChecks({
       logPath,
       executable: command.executable,
       args: command.args
+    }
+
+    if (keys) {
+      record.browserKey = keys[index]
+      beginBrowserAttempt(outputDirectory, index, keys[index])
     }
 
     result.checks.push(record)

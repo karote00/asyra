@@ -58,10 +58,6 @@ These rules apply to every task without requiring additional document reads:
   closeout records completed plans; publishers validate artifacts and deliveries;
   project release updates use owner `unreleased.md` streams. Follow
   `docs/ai/framework/rules/release-update-guidance.md`.
-- Flow Inspector is optional and dormant across all projects. Project work,
-  review, CI, closeout and delivery require no Inspector files, actions,
-  reports or acceptance. This overrides older Inspector instructions in
-  plans, tool guides, workflows and skills. Preserve existing tool data.
 - Follow the project-wide no-unrequested-compatibility rule: implement the
   current contract and remove superseded behavior; add compatibility handling
   only when the owner is explicitly a compatibility/migration path or the task
@@ -128,7 +124,7 @@ These rules apply to every task without requiring additional document reads:
   `docs/ai/framework/rules/naming-and-persisted-identities.md`.
 - Join project-authored display names and appended metadata only with `-`
   (ASCII hyphen), never a middle dot or a slash. This includes objects,
-  experiments, methods/versions, runs, reports, and Inspector labels. Preserve
+  experiments, methods/versions, runs, and reports. Preserve
   user-authored names and immutable saved evidence; do not normalize them on load.
 - Follow main branch protection before making code or documentation changes.
 - Obtain explicit user approval before adding any third-party package,
@@ -241,7 +237,7 @@ Required context:
 Examples:
 
 - Change event contracts, package boundaries, or public APIs.
-- Change rendering, persistence, transactions, inspectors, active plans, or workflow behavior.
+- Change rendering, persistence, transactions, active plans, or workflow behavior.
 - Fix bugs that could be hidden by fallback output or patch-specific logic.
 
 Required context:
@@ -302,8 +298,8 @@ Diagnostics must stay narrow and accountable:
   filenames only unless the user explicitly asks to audit deleted content.
 - Deleted diff content is not source-of-truth. Do not use deleted code,
   historical diff hunks, or removed tests as behavior authority. Current files,
-  active specs, inspector flow, and formal tests are the authority.
-- When active specs or inspector flow exist, they override historical diff
+  active specifications and formal tests are the authority.
+- When active specifications exist, they override historical diff
   content. Do not resurrect removed behavior from deleted files or old tests.
 - Full stdout is opt-in, not the default.
 - Long gate failures must be summarized first: failing test name, assertion
@@ -417,7 +413,7 @@ yarn workspace @package/name build  # Package-specific build
 - **🚨 MAIN BRANCH PROTECTION**: NEVER work on main branch - use feature branches only (see `docs/ai/project/rules/main-branch-protection.md`)
 - **Product verification** - Identify the owner and formal tests before implementation. Run focused checks and verify changed handoffs.
 - **🚨 TASK ITERATION REPLAN RULE**: If the current plan has multiple failed implementation iterations, or exceeds a user-provided time limit when one exists, stop local patching and perform a task iteration inside the frozen task contract: re-audit the relevant contracts, owner boundary, tests, and implementation state, then write and self-review a bounded revised plan before starting the next implementation iteration (see `docs/ai/framework/rules/task-iteration-replan.md`). This applies whether or not an explicit goal or plan tool is being used.
-- **🚨 NO PATCH FIXES RULE**: NEVER hide a product bug with patch geometry, patch state, patch routing, fallback product output, fixture-specific exceptions, or app-specific visual output. Identify and fix the first incorrect canonical owner step instead (see `docs/ai/framework/rules/no-patch-fixes.md`). This applies to framework code, preset defaults, all apps, visual review, export, hit testing, and inspectors.
+- **🚨 NO PATCH FIXES RULE**: NEVER hide a product bug with patch geometry, patch state, patch routing, fallback product output, fixture-specific exceptions, or app-specific visual output. Identify and fix the first incorrect canonical owner step instead (see `docs/ai/framework/rules/no-patch-fixes.md`). This applies to framework code, preset defaults, all apps, visual review, export, hit testing.
 - **🚨 VISUAL REVIEW MICROSCOPE RULE**: For visual/rendering closure, follow `docs/ai/framework/rules/visual-review-microscope.md`. Do not claim correctness from low zoom, one overview screenshot, one endpoint, or pixel-existence checks. User-reported exact geometry must become a formal source-space oracle first whenever possible; E2E screenshots are later-step evidence, not stroke semantics authority.
 - **Context Priority**: Use `docs/ai/framework/*` and `docs/ai/apps/*` first; treat `docs/ai/project/*` as legacy reference
 - **External APIs**: Use Context7 MCP server for libraries/frameworks/APIs (see `.antigravity/rules.md`)

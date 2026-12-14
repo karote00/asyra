@@ -382,10 +382,18 @@ function workspaceFixture(t, { withDesign = false } = {}) {
 
     fs.mkdirSync(path.join(repo.root, directory, 'e2e'))
     repo.write(testFile, 'export {}')
+    fs.mkdirSync(path.join(repo.root, 'scripts/ci'), { recursive: true })
     repo.write(
-      directory + '/playwright-functional-flow-contracts.json',
+      'scripts/ci/design-journeys.json',
       JSON.stringify({
-        flows: [{ cases: [{ id: 'app', testFile, implementationPaths: [] }] }]
+        [testFile]: [
+          {
+            id: 'app',
+            testName: 'app',
+            projectName: 'chromium',
+            implementationPaths: [directory + '/src/index.ts']
+          }
+        ]
       })
     )
   }

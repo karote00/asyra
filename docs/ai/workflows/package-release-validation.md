@@ -154,11 +154,18 @@ manual run and require passing evidence for the candidate revision before
 releasing affected deliverables. The release selection neither publishes
 anything nor replaces the publisher's artifact checks.
 
-Flow Inspector is outside the validation path for every project and cadence.
 CI verifies the selected tests, builds and artifacts directly. The required
 `validate` job uses `scripts/ci/workflow-results.cjs` to check the plan,
 workspace receipts and Playwright reports. Only a successful main integration run can clear pending smoke.
-Inspector status, tool tests and stored Flow documents have no vote.
+GitHub requires the current main branch before merging. A same-repository
+branch update with the previous PR head and current base as its two parents
+can reuse the latest successful attempt for that PR head. The scope job checks
+the previous integrated tree, exact selection, environment, original artifact
+and disjoint inputs. The required aggregate verifies the current tree, run,
+attempt, job outcomes and evidence digest. A missing proof selects normal
+affected validation. A damaged proof after dispatch fails the aggregate.
+Security audits and selected profiles stay on the ordinary path. No branch
+update authorizes browser checks on a PR or clears pending main smoke.
 
 ### BIM test selection
 
@@ -214,7 +221,7 @@ rejects browser selections and local plans even when a producer claims success.
 | Turbo task configuration                                                         | Changed qualified task owners; shared build/test task or global configuration selects its consumers                                        |
 | CI implementation/workflow                                                       | CI execution and aggregation contracts; no blanket all-App selection                                                                       |
 | Production artifact verifier/workflow                                            | Verifier, registry and command contracts only. Scheduled validation covers the supported artifacts                                               |
-| Changeset metadata                                                               | Changeset admission/contracts; no Flow Inspector board or unrelated App work                                                               |
+| Changeset metadata                                                               | Changeset admission/contracts; no unrelated App work                                                               |
 | Public content or generated indexes | Website checks for public content. A source map or package reference alone selects its own consistency checks. |
 
 `scripts/ci-relationships.json` declares registered repository tests and their

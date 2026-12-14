@@ -4,6 +4,7 @@ import {
 } from './ci/local-browser.mjs'
 import { browserKeys } from './ci/browser-freshness.mjs'
 import {
+  assertCurrentAttempts,
   readBrowserRun,
   reusableBrowserChecks
 } from './ci/browser-receipts.mjs'
@@ -224,6 +225,8 @@ async function main() {
 
   const verify = () => {
     const { plan: record, result } = readBrowserRun(outputDirectory)
+
+    assertCurrentAttempts(outputDirectory, plan, commands)
 
     return verifyLocalBrowserResult(plan, commands, record, result)
   }

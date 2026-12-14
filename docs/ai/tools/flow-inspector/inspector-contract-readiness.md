@@ -3,7 +3,7 @@
 ## Scope
 
 Apply this rule when changing a flow's behavior or contract. Use the task scope
-and [developer Agent scope](../../workflows/task-context.md#asyra-developer-agent-scope-exception)
+and [task context](../../workflows/task-context.md)
 to select applicable work.
 
 ## Contract

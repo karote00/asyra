@@ -2,7 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { matchesPattern, relationshipPolicy } from '../ci-scope.mjs'
+import {
+  matchesPattern,
+  projectInput,
+  relationshipPolicy
+} from '../ci-scope.mjs'
 import { workspaceLockInputs } from '../ci-input-impact.mjs'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
 import { browserConsumers } from './pull-request-policy.cjs'
@@ -175,7 +179,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
     return []
   }
 
-  const files = snapshot(root)
+  const files = snapshot(root).filter(([file]) => projectInput(file))
 
   const read = (file) => fs.readFileSync(path.join(root, file))
 

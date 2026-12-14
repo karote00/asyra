@@ -10,10 +10,6 @@ app templates.
 
 - Framework Changeset entries target public packages under `packages/*` listed
   by the fixed Framework release allowlist.
-- `@asyra/flow-inspector` is an independently versioned public tool under
-  `tools/flow-inspector`. Its scoped Changesets record future release intent;
-  it is excluded from Framework bulk-release and family-alignment scripts.
-  Creating a record does not apply versions or authorize publication.
 - The root data workspace `@asyra/domain-knowledge` owns its version and
   publishes independently through `yarn release:knowledge`.
 - The `create-app/` directory has no version. Each CLI package under

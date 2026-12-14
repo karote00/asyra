@@ -23,5 +23,5 @@ local. Follow [local validation](../docs/ai/workflows/local-affected-validation.
 
 Summarize the affected owners, acceptance cases and preserved behavior.
 Before merging, fetch both branches and run `yarn validate:local --check-target`
-on the exact PR head. Resolve any overlap and verify the updated candidate
-before relying on the required checks.
+on the exact PR head. Synchronize with the latest target, resolve any overlap
+and verify the updated candidate. Wait for all required checks on that head.

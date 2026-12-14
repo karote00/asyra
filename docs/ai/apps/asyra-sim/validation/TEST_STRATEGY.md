@@ -394,7 +394,6 @@ APP_URL=http://127.0.0.1:3020 yarn workspace @asyra/asyra-sim test:e2e e2e/__tes
 yarn workspace @asyra/asyra-sim build
 yarn workspace @asyra/asyra-sim lint
 yarn lint:naming
-yarn workspace @asyra/flow-inspector test:contracts
 node --test scripts/__tests__/test-file-placement.test.mjs
 ```
 

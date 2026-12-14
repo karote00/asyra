@@ -527,7 +527,7 @@ test('the repository inventory distinguishes scheduled work from release, manual
     'release'
   )
   assert.equal(
-    assigned.get('scripts/__tests__/plan-flow-documents.test.mjs'),
+    assigned.get('tools/flow-inspector/__tests__/plan-flow-documents.test.mjs'),
     'excluded'
   )
 })

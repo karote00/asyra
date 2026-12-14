@@ -19,6 +19,61 @@ function fileHash(directory, file) {
   return hash(fs.readFileSync(file))
 }
 
+// A newer attempt supersedes an older pass only for its own exact inputs.
+// Publish before starting the producer. Only that run can finish its record.
+export function beginBrowserAttempt(directory, index, key) {
+  requireProof(/^[a-f0-9]{64}$/.test(key))
+  const latest = path.join(path.dirname(directory), 'latest')
+
+  fs.mkdirSync(latest, { recursive: true, mode: 0o700 })
+  const file = path.join(directory, 'attempt-' + index)
+
+  fs.writeFileSync(
+    file,
+    JSON.stringify({ id: path.basename(directory), index }),
+    { mode: 0o600 }
+  )
+  fs.renameSync(file, path.join(latest, key))
+}
+
+function currentAttempt(root, key, command) {
+  try {
+    const { id, index } = JSON.parse(
+      fs.readFileSync(path.join(root, 'latest', key), 'utf8')
+    )
+
+    if (!/^[a-z0-9-]+$/.test(id) || !Number.isSafeInteger(index) || index < 0) {
+      return false
+    }
+
+    const result = JSON.parse(
+      fs.readFileSync(path.join(root, id, 'result.json'), 'utf8')
+    )
+    const check = result.checks[index]
+
+    return (
+      result.sourceVerified === true &&
+      check.id === command.id &&
+      check.browserKey === key &&
+      check.status === 'passed' &&
+      check.exitCode === 0 &&
+      !check.error &&
+      !check.exitSignal &&
+      !check.reusedFrom
+    )
+  } catch {
+    return false
+  }
+}
+
+export function assertCurrentAttempts(directory, plan, commands) {
+  requireProof(
+    commands.every((command, i) =>
+      currentAttempt(path.dirname(directory), plan.browserKeys[i], command)
+    )
+  )
+}
+
 export function sealBrowserRun(directory, result) {
   const bytes = fs.readFileSync(path.join(directory, 'plan.json'))
   const { commands } = JSON.parse(bytes)
@@ -94,7 +149,12 @@ export function readBrowserRun(directory, seen = new Set(), cache = new Map()) {
       )
     }
 
-    const run = { plan, result, id: path.basename(directory) }
+    const run = {
+      plan,
+      result,
+      id: path.basename(directory),
+      root: path.dirname(directory)
+    }
 
     cache.set(directory, run)
 
@@ -116,7 +176,11 @@ export function reusableBrowserChecks(plan, commands, previous) {
   for (const [i, command] of commands.entries()) {
     const j = previous.plan.commands.findIndex((c) => c.id === command.id)
 
-    if (j < 0 || plan.browserKeys[i] !== previous.plan.browserKeys[j]) {
+    if (
+      j < 0 ||
+      plan.browserKeys[i] !== previous.plan.browserKeys[j] ||
+      !currentAttempt(previous.root, plan.browserKeys[i], command)
+    ) {
       continue
     }
 

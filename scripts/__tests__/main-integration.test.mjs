@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
 import { runVerification } from '../production-artifact-verification.mjs'
@@ -254,6 +255,7 @@ test('only a validated receipt supplies pending work, unavailable evidence canno
     run_attempt: 1,
     repository: { full_name: repository },
     event: 'pull_request',
+    status: 'completed',
     conclusion: 'success',
     head_sha: head,
     pull_requests: [{ number: 14 }]
@@ -315,4 +317,247 @@ test('only a validated receipt supplies pending work, unavailable evidence canno
       }),
     /API offline/
   )
+})
+
+test('a strict branch update reuses only an identical completed PR selection with disjoint target inputs', async () => {
+  const { latestSuccess } = await import('../ci/validation-history.cjs')
+  const { admitSynchronization, independentChanges } =
+    await import('../ci/target-sync.mjs')
+  const previous = receipt()
+  const prior = { ...expected }
+  const current = {
+    ...structuredClone(previous.validation),
+    run: '30',
+    tree: 'e'.repeat(40),
+    base: 'f'.repeat(40)
+  }
+  const event = {
+    number: 14,
+    before: identity.head,
+    after: '1'.repeat(40),
+    action: 'synchronize',
+    pull_request: {
+      base: { ref: 'main', sha: current.base },
+      head: { sha: '1'.repeat(40), repo: { full_name: identity.repository } }
+    }
+  }
+  const run = {
+    id: 20,
+    run_attempt: 1,
+    event: 'pull_request',
+    status: 'completed',
+    conclusion: 'success',
+    head_sha: identity.head,
+    repository: { full_name: identity.repository },
+    pull_requests: [{ number: 14 }]
+  }
+  const args = {
+    previous,
+    prior,
+    current,
+    event,
+    parents: [event.before, current.base],
+    repository: identity.repository
+  }
+
+  assert.equal(admitSynchronization(args), true)
+  for (const mutate of [
+    (a) => (a.previous.status = 'failed'),
+    (a) => a.previous.blockers.push('failed'),
+    (a) => (a.previous.selectionValid = false),
+    (a) => (a.previous.identity.attempt = '2'),
+    (a) => (a.previous.identity.head = tree),
+    (a) => (a.previous.validation.pullRequest = 15),
+    (a) => (a.prior.tree = base),
+    (a) => (a.current.environment.node = 'old'),
+    (a) => (a.current.selection.paths = 'aliased'),
+    (a) => (a.event.action = 'opened'),
+    (a) => (a.event.pull_request.head.repo.full_name = 'another/repo'),
+    (a) => a.parents.reverse(),
+    (a) => a.parents.push(tree)
+  ]) {
+    const bad = structuredClone(args)
+
+    mutate(bad)
+    assert.equal(admitSynchronization(bad), false)
+  }
+
+  assert.equal(latestSuccess([run], event, identity.repository).id, 20)
+  for (const conclusion of ['failure', 'cancelled', null]) {
+    assert.equal(
+      latestSuccess(
+        [run, { ...run, id: 21, conclusion }],
+        event,
+        identity.repository
+      ),
+      undefined
+    )
+  }
+
+  const impact = (paths) => classifyChanges(paths, manifests)
+
+  const design = impact(['apps/asyra-design/src/index.ts'])
+
+  assert.equal(
+    independentChanges(
+      impact(['scripts/ci-scope.mjs']),
+      impact(['apps/asyra-bim/src/index.ts'])
+    ),
+    false
+  )
+  assert.equal(
+    independentChanges(
+      impact([
+        'docs/ai/workflows/multi-agent-templates/agents/product_architect.toml'
+      ]),
+      design
+    ),
+    false
+  )
+
+  assert.equal(
+    independentChanges(design, impact(['apps/asyra-bim/src/index.ts'])),
+    true
+  )
+  assert.equal(
+    independentChanges(design, impact(['docs/ai/framework/plans/parallel.md'])),
+    true
+  )
+  for (const file of [
+    'apps/asyra-design/src/feature.ts',
+    'packages/core/src/index.ts',
+    'scripts/ci-scope.mjs',
+    'yarn.lock',
+    '.github/workflows/main.yml'
+  ]) {
+    assert.equal(independentChanges(design, impact([file])), false, file)
+  }
+})
+test('web merge safeguards retain a required aggregate even when the branch update qualifies', () => {
+  const jobs = workflow('main').jobs
+
+  assert.equal(jobs.scope.permissions.actions, 'read')
+  assert.equal(jobs.scope.permissions.contents, 'read')
+  assert.match(jobs.scope.outputs.sync_proof, /steps\.sync/)
+  for (const job of ['workspace-validation', 'shared-validation']) {
+    assert.match(jobs[job].if, /sync_proof/)
+  }
+
+  assert.doesNotMatch(jobs.validate.if, /sync_proof/)
+  const step = jobs.validate.steps.find((s) =>
+    s.run?.includes('target-sync.mjs verify')
+  )
+
+  assert.ok(step?.env.CI_SYNC_PROOF)
+  assert.ok(
+    jobs.validate.steps.some(
+      (s) =>
+        s.run?.includes('workflow-results.cjs aggregate') &&
+        s.if?.includes('sync_proof')
+    )
+  )
+})
+
+test('synchronized validation is bound to this checkout, job outcomes, attempt and PR', async () => {
+  const { verifyProof } = await import('../ci/target-sync.mjs')
+
+  const git = (ref) =>
+    execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim()
+
+  const integration = git('HEAD')
+  const event = {
+    action: 'synchronize',
+    before: identity.head,
+    after: '1'.repeat(40),
+    number: 14,
+    pull_request: {
+      draft: false,
+      base: { ref: 'main', sha: '2'.repeat(40) },
+      head: { sha: '1'.repeat(40), repo: { full_name: identity.repository } }
+    }
+  }
+  const env = {
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_REPOSITORY: identity.repository,
+    GITHUB_RUN_ID: '21',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_SHA: integration,
+    CI_PULL_REQUEST: '14',
+    ImageVersion: '20261215'
+  }
+  const selection = classifyChanges(
+    ['apps/asyra-design/src/index.ts'],
+    manifests
+  )
+  const previous = receipt()
+
+  previous.validation = parity.validationRecord(
+    { ...selection, identity, source: { base, tree } },
+    previous,
+    env
+  )
+  const scope = {
+    version: 2,
+    ...selection,
+    identity: {
+      ...identity,
+      head: event.after,
+      base: event.pull_request.base.sha,
+      run: '21',
+      integration
+    },
+    synchronization: {
+      previous,
+      prior: expected,
+      parents: [identity.head, event.pull_request.base.sha],
+      delta: ['apps/asyra-bim/src/index.ts'],
+      tree: git('HEAD^{tree}')
+    }
+  }
+  const jobs = workflow('main').jobs
+  const step = jobs.validate.steps.find((s) => s.env?.CI_SYNC_JOBS)
+  const required = [
+    'scope',
+    'e2e-tests',
+    'collaboration-e2e-tests',
+    'production-artifact-tests'
+  ]
+  const outcomes = Array.from(
+    step.env.CI_SYNC_JOBS.matchAll(/needs\.([\w-]+)\.result/g),
+    (m) => m[1]
+  )
+
+  assert.deepEqual([...outcomes].sort(), [...jobs.validate.needs].sort())
+  env.CI_SYNC_JOBS = outcomes
+    .map((j) => (required.includes(j) ? 'success' : 'skipped'))
+    .join(' ')
+  env.CI_SYNC_PROOF = parity.digestSelection(scope)
+  const result = verifyProof(scope, event, env)
+
+  assert.equal(result.status, 'passed')
+  assert.equal(result.reusedFrom.run, '20')
+  assert.equal(result.validation.tree, git('HEAD^{tree}'))
+  for (const key of [
+    'CI_SYNC_PROOF',
+    'GITHUB_SHA',
+    'GITHUB_RUN_ATTEMPT',
+    'ImageVersion',
+    'GITHUB_REPOSITORY'
+  ]) {
+    assert.throws(() =>
+      verifyProof(scope, event, { ...env, [key]: 'different' })
+    )
+  }
+
+  for (const [index] of outcomes.entries()) {
+    const states = env.CI_SYNC_JOBS.split(' ')
+
+    states[index] = 'failure'
+    assert.throws(() =>
+      verifyProof(scope, event, { ...env, CI_SYNC_JOBS: states.join(' ') })
+    )
+  }
+
+  event.pull_request.draft = true
+  assert.throws(() => verifyProof(scope, event, env))
 })

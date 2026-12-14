@@ -1,6 +1,6 @@
 # Workflow
 
-Use a feature worktree based on current `origin/main`. Freeze the task boundary and read the relevant specification before editing. Plans with an Inspector flow execute one owner step at a time.
+Use a feature worktree based on current `origin/main`. Freeze the task boundary and read the relevant specification before editing. Execute one owner step at a time.
 
 ## Local validation
 

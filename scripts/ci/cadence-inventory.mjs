@@ -14,6 +14,7 @@ import {
 import {
   classifyChanges,
   matchesPattern,
+  projectInput,
   readWorkspaceManifests
 } from '../ci-scope.mjs'
 import { design, designJourneySelection } from './design-journeys.mjs'
@@ -122,7 +123,7 @@ export function validateSchedule(
       groups.every((id) => policy.repositoryScriptGroups[id]?.tests.length)
   )
   const scheduled = [...manifests.values()].filter(
-    (w) => w.directory !== 'tools/flow-inspector' && w.testTask
+    (w) => projectInput(w.directory + '/package.json') && w.testTask
   )
   const optedIn = Object.values(workspaces.manual).flat()
 
@@ -428,11 +429,8 @@ export function testInventory(paths) {
       )
     }
 
-    if (
-      file.startsWith('tools/flow-inspector/') ||
-      file.endsWith('/plan-flow-documents.test.mjs')
-    ) {
-      return row('excluded', 'Flow Inspector')
+    if (!projectInput(file)) {
+      return row('excluded', 'Standalone tool')
     }
 
     if (file.startsWith('create-app/')) {

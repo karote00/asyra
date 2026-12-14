@@ -202,7 +202,7 @@ const preview = (changedPaths) => {
   return { plan, commands: localCheckCommands(plan, 'unused') }
 }
 
-test('production proof is reusable per app and rebuilds only a newly required producer', async () => {
+test('production proof is reusable per app and rebuilds only a newly required producer', async (t) => {
   const { plan, commands } = preview([
     pen,
     'apps/asyra-framework-site/lib/content.mjs'
@@ -218,16 +218,40 @@ test('production proof is reusable per app and rebuilds only a newly required pr
     assert.match(command.id, /^e2e-production-[a-f0-9]{16}$/)
   }
 
-  const { reusableBrowserChecks } = await import('../ci/browser-receipts.mjs')
+  const { beginBrowserAttempt, reusableBrowserChecks } =
+    await import('../ci/browser-receipts.mjs')
+
+  fs.mkdirSync('tmp/local-runner-fixtures', { recursive: true })
+  const root = fs.mkdtempSync('tmp/local-runner-fixtures/production-')
+
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const browserKeys = commands.map((_, i) => i.toString(16).padStart(64, '0'))
   const prior = {
     id: 'first',
-    plan: { commands, browserKeys: commands.map((c) => c.id) },
-    result: { checks: commands.map((c) => ({ id: c.id })) }
+    root,
+    plan: { commands, browserKeys },
+    result: {
+      sourceVerified: true,
+      checks: commands.map((c, i) => ({
+        id: c.id,
+        browserKey: browserKeys[i],
+        status: 'passed',
+        exitCode: 0
+      }))
+    }
   }
+
+  fs.mkdirSync(root + '/first')
+  browserKeys.forEach((key, index) =>
+    beginBrowserAttempt(root + '/first', index, key)
+  )
+  fs.writeFileSync(root + '/first/result.json', JSON.stringify(prior.result))
   const hits = reusableBrowserChecks(
     {
       ...plan,
-      browserKeys: commands.map((c) => (c === apps[1] ? 'changed' : c.id))
+      browserKeys: commands.map((c, i) =>
+        c === apps[1] ? 'f'.repeat(64) : browserKeys[i]
+      )
     },
     commands,
     prior

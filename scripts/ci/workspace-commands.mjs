@@ -76,6 +76,18 @@ export function workspaceCommandInputs(paths, base, head) {
 
     const normalized = { ...previous.scripts }
     const groups = new Set()
+
+    for (const key of Object.keys(normalized)) {
+      if (
+        (key.startsWith('verify:') || key === 'test:contracts') &&
+        !Object.hasOwn(current, key) &&
+        !Object.values(current).some((value) => value.includes(key))
+      ) {
+        Reflect.deleteProperty(normalized, key)
+        groups.add('ownerVerification')
+      }
+    }
+
     const { test, ...other } = current
 
     if (

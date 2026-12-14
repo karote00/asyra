@@ -5,7 +5,7 @@ Use this workflow's checks for its own outputs. Project release updates follow
 
 Task context: standalone continuation of Cloudflare static delivery. This contract
 covers App hosting, deployment verification and the later website entry update.
-It does not change App runtime, backend, AI or Inspector behavior.
+It does not change App runtime, backend or AI behavior.
 
 ## Public frontend demos
 

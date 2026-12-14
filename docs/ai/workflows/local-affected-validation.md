@@ -19,7 +19,7 @@ recomputes current obligations and also checks the target. Use
 local exploration and must match the main merge base for handoff. Run
 `yarn validate:local --check-target` before merging. It compares paths,
 shared validation inputs, workspace consumers and repository contracts.
-Fetch again if either ref moves. See [source synchronization](git-commit-push-policy.md#source-synchronization).
+Fetch again if either ref moves. GitHub requires an up-to-date branch even when the target changes are independent. See [source synchronization](git-commit-push-policy.md#source-synchronization).
 
 ### Reusing local results
 
@@ -35,7 +35,9 @@ If only some commands still match, run
 `yarn validate:local --e2e --run --reuse <run-id>`. This explicitly selects
 one previous successful local run. The runner records each original producer,
 executes missing or changed checks and rebuilds prerequisites for fresh tests.
-Keep the original directories intact. Missing, failed, partial, cancelled,
+Each real attempt supersedes earlier success for the same command and input
+key while pending or unsuccessful. It leaves other keys usable. Keep the
+original directories and the local attempt index intact. Missing, failed, partial, cancelled,
 altered or unverifiable evidence cannot supply a passing result. Run without
 `--reuse` to start fresh. Logs and hashes are local integrity checks, not
 signed attestations. Hosted CI, release and publication receipts stay separate.
@@ -129,7 +131,7 @@ A scheduled owner's registered smoke also runs locally for runtime changes.
 The report describes
 selection policy. Actual execution requires the corresponding runner evidence.
 `owner-only` files have a separate command or sit outside the default test
-entry. Template archives and excluded Inspector tests stay outside CI.
+entry. Template archives have a separate release check.
 Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
 assignments and rejection of malformed selections. Preview local browser work
 with `yarn validate:local --e2e` before running affected checks.
@@ -324,9 +326,3 @@ Without a separate profile runner, profile-named tests remain in that owner's
 supervised selection.
 Grouped browser runners must consume the exact selected files, reject duplicate
 or unknown paths, and retain their process isolation and result checks.
-
-### Optional tooling
-
-Local and remote validation use the same product selections. Inspector files
-and reports do not select tests or require admission. The standalone tool
-and its historical data remain available outside the development workflow.

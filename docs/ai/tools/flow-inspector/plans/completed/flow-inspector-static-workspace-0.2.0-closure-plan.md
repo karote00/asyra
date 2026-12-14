@@ -249,4 +249,4 @@ Estimates are planning ranges, not delivery commitments.
 - [Workflow Control Plane Roadmap](../flow-inspector-workflow-control-plane-roadmap.md)
 - [Flow Inspector contract](../../FLOW_INSPECTOR.md)
 - [Framework Workflow](../../../../framework/WORKFLOW.md)
-- [Inspector contract readiness](../../../../framework/rules/inspector-contract-readiness.md)
+- [Inspector contract readiness](../../inspector-contract-readiness.md)

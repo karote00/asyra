@@ -44,7 +44,7 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "b94f38285e4e5679dbd283532583c0496ab397996791e5cad16bc9313584cbee"
+          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -90,7 +90,7 @@
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "05a37a1cc9c4a786bb56b430d3067f4618b0b48c6615653df37503d574a51861"
+          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
         }
       ]
     },
@@ -136,11 +136,11 @@
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
-          "sha256": "b15f6732e07cfaf24ec28a0aafabcef4a48794c6d030eccfc5bb897c110201df"
+          "sha256": "e003347c03ffb704b84badc2e460a73248d686ceda76a88f0f77c7d2ab4663ba"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "05a37a1cc9c4a786bb56b430d3067f4618b0b48c6615653df37503d574a51861"
+          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
         },
         {
           "path": "docs/ai/framework/packages/ui-context.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "b94f38285e4e5679dbd283532583c0496ab397996791e5cad16bc9313584cbee"
+          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -258,7 +258,7 @@
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
-          "sha256": "931f63eba00b303ef56f20d6baec6f107631edf7c8b0815b57dfb434cfbb40a4"
+          "sha256": "4f2674cdc19dc2c665baca515cb5bf994b9c5489d9d4a58538a322b252070b16"
         },
         {
           "path": "docs/ai/framework/research/headless-core-and-core-kernel-architecture-research.md",
@@ -410,7 +410,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -420,7 +420,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -430,7 +430,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -454,7 +454,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -464,7 +464,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "4da345c94552bdc138837c659e23b675e2172062db7482fa7c63a76db36ea2fa"
+          "sha256": "df0296259a0459ff56d0fe63bb6a21f13ac75e6277753698ff6089af6abaab6a"
         }
       ]
     },

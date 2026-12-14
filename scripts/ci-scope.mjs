@@ -463,7 +463,7 @@ function workspaceForPath(changedPath, manifests) {
     .sort((left, right) => right.directory.length - left.directory.length)[0]
 }
 
-export function matchesPattern(changedPath, pattern) {
+function patternExpression(pattern) {
   const expression = pattern
     .split(/(\*\*|\*|\{slug\})/)
     .map((part) => {
@@ -482,7 +482,12 @@ export function matchesPattern(changedPath, pattern) {
       return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     })
     .join('')
-  const match = changedPath.match(new RegExp(`^${expression}$`))
+
+  return new RegExp(`^${expression}$`)
+}
+
+export function matchesPattern(changedPath, pattern) {
+  const match = changedPath.match(patternExpression(pattern))
 
   return match ? { matched: true, slug: match[1] } : { matched: false }
 }
@@ -526,25 +531,17 @@ function digest(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
-function projectInput(file) {
-  return (
-    !file.startsWith('tools/flow-inspector/') &&
-    !file.startsWith('docs/ai/tools/flow-inspector/') &&
-    !/(^|\/)(?:(?:conversation|knowledge)-)?flow-inspector\.config\.json$/.test(
-      file
-    ) &&
-    !file.endsWith('.flow.json') &&
-    !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
-      file
-    ) &&
-    file !== 'scripts/__tests__/plan-flow-documents.test.mjs'
-  )
+const standalonePatterns =
+  relationshipPolicy.standaloneInputs.map(patternExpression)
+
+export function projectInput(file) {
+  return !standalonePatterns.some((pattern) => pattern.test(file))
 }
 
 const projectManifests = (manifests) =>
   new Map(
-    [...manifests].filter(
-      ([, owner]) => owner.directory !== 'tools/flow-inspector'
+    [...manifests].filter(([, owner]) =>
+      projectInput(owner.directory + '/package.json')
     )
   )
 

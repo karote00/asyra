@@ -4,12 +4,21 @@
   "excludedRoots": {
     "create-app": "archive-readiness"
   },
+  "standaloneInputs": [
+    "tools/flow-inspector/**",
+    "docs/ai/tools/flow-inspector/**",
+    "conversation-flow-inspector.config.json",
+    "knowledge-flow-inspector.config.json",
+    "apps/asyra-fieldscope/flow-inspector.config.json",
+    "**/*.flow.json",
+    "apps/*/flow-contracts.json",
+    "apps/*/*-flow-contracts.json",
+    "packages/*/flow-contracts.json",
+    "packages/*/*-flow-contracts.json"
+  ],
   "sharedInputPaths": [".yarnrc.yml", "tsconfig.json", "scripts/gen-turbo.js"],
   "sharedInputPatterns": [],
-  "workspaceLocalInputPatterns": [
-    "**/coverage-flow-contracts.json",
-    "**/navigation-flow-contracts.json"
-  ],
+  "workspaceLocalInputPatterns": ["apps/asyra-design/scripts/*.mjs"],
   "rootDocumentationPaths": [
     "README.md",
     "sdk/README.md",
@@ -621,6 +630,12 @@
       ],
       "requiresFrameworkDeclarations": false
     },
+    "ownerVerification": {
+      "patterns": ["fixtures/canvas/verify.mjs"],
+      "tests": ["scripts/__tests__/ci-independence.test.mjs"],
+      "requiresFrameworkDeclarations": false,
+      "contractOnly": true
+    },
     "publicSourceMap": {
       "patterns": ["docs/public/generated/source-map.json"],
       "tests": ["scripts/docs/__tests__/public-source-map.test.mjs"],
@@ -1054,6 +1069,7 @@
         "apps/asyra-sim/scripts/supervise-tests.py",
         "scripts/ci/browser-policy.cjs",
         "scripts/ci/design-journeys.mjs",
+        "scripts/ci/design-journeys.json",
         "scripts/ci/browser-evidence.mjs"
       ],
       "tests": ["scripts/__tests__/cadence-inventory.test.mjs"],
@@ -1131,6 +1147,7 @@
       ],
       "tests": [
         "scripts/__tests__/bim-display.test.mjs",
+        "scripts/__tests__/ci-independence.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
       ],
@@ -1253,6 +1270,7 @@
   "contractOnlyInputs": [],
   "fieldscopeProfilesWorkspaceDirectory": "apps/asyra-fieldscope",
   "internalDocumentationAssetPatterns": [
+    "docs/ai/workflows/multi-agent-templates/agents/*.toml",
     "assets/{slug}/models/**.md",
     "assets/{slug}/models/**.png",
     "assets/{slug}/models/**.jpg",

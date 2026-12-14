@@ -17,7 +17,6 @@
     "test:e2e:ai-crdt-attribution:320",
     "test:e2e:ai-crdt-video",
     "test:live:taipei-101",
-    "verify:conversation",
     "test:knowledge-evidence"
   ],
   "removeScriptArguments": {
@@ -100,10 +99,6 @@
     "server/__tests__/execution-flow.config.ts",
     "server/__tests__/execution-flow-proof.test.ts",
     "__tests__/taipei-101-live-contract.test.mjs",
-    "scripts/conversation-*.mjs",
-    "scripts/verify-conversation.mjs",
-    "scripts/__tests__/conversation-*.test.mjs",
-    "scripts/__tests__/fixtures/conversation-process.mjs",
     "scripts/__tests__/native-client-admission.test.mjs",
     "__tests__/current-feature-contracts.test.mjs",
     "__tests__/test-entrypoints.test.mjs",

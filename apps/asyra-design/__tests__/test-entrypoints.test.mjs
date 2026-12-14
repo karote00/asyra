@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { conversationGroups } from '../scripts/conversation-scope.mjs'
 
-const root = resolve(import.meta.dirname, '../../..')
 const { scripts } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')
 )
@@ -68,7 +66,7 @@ test('ordinary verification selects the repaired hover, overlay and hierarchy ha
 })
 
 for (const file of [...appCases, ...serverCases]) {
-  test(`ordinary and conversation entry points select ${file}`, () => {
+  test(`product entry points select ${file}`, () => {
     assert.ok(
       selected(
         scripts['test:local'],
@@ -84,12 +82,6 @@ for (const file of [...appCases, ...serverCases]) {
         `server harness omits ${file}`
       )
     }
-
-    assert.ok(
-      conversationGroups(root).some((group) =>
-        group.files.includes('apps/asyra-design/' + file)
-      )
-    )
   })
 }
 

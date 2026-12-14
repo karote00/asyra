@@ -112,4 +112,3 @@ documentation, and clean-consumer acceptance criteria.
 - [Framework Architecture](../ARCHITECTURE.md)
 - [Framework Workflow](../WORKFLOW.md)
 - [Bounded task scope and closure](../rules/bounded-task-scope-and-closure.md)
-- [Inspector contract readiness](../rules/inspector-contract-readiness.md)

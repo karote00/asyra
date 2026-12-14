@@ -2,6 +2,31 @@ const positive = (value) => /^[1-9][0-9]*$/.test(String(value))
 
 const sha = (value) => /^[a-f0-9]{40}$/.test(value)
 
+// Never search past a failure or pending rerun for an older green attempt.
+function latestSuccess(runs, { before, number }, repository) {
+  const latest = runs
+    .filter(
+      (r) =>
+        r.event === 'pull_request' &&
+        r.head_sha === before &&
+        r.repository?.full_name === repository
+    )
+    .sort((a, b) => b.id - a.id)[0]
+
+  if (
+    latest?.status === 'completed' &&
+    latest.conclusion === 'success' &&
+    Number.isSafeInteger(latest.id) &&
+    latest.id > 0 &&
+    Number.isSafeInteger(latest.run_attempt) &&
+    latest.run_attempt > 0 &&
+    (!latest.pull_requests.length ||
+      latest.pull_requests.some((p) => p.number === number))
+  ) {
+    return latest
+  }
+}
+
 function findRun({ repository, commit }, lookup) {
   if (!sha(commit) || !/^[-\w.]+\/[-\w.]+$/.test(repository)) {
     throw new Error('Invalid main source')
@@ -26,20 +51,17 @@ function findRun({ repository, commit }, lookup) {
 
   const head = merged[0].head.sha
   const number = merged[0].number
-  const { workflow_runs: runs } = lookup(
+  const { workflow_runs: runs, total_count: count } = lookup(
     'actions/workflows/main.yml/runs?event=pull_request&head_sha=' +
       head +
       '&per_page=100'
   )
-  const match = runs.find(
-    (run) =>
-      run.event === 'pull_request' &&
-      run.head_sha === head &&
-      run.repository.full_name === repository &&
-      run.conclusion === 'success' &&
-      (!run.pull_requests.length ||
-        run.pull_requests.some((pr) => pr.number === number))
-  )
+
+  if (count !== undefined && count !== runs.length) {
+    return
+  }
+
+  const match = latestSuccess(runs, { before: head, number }, repository)
 
   if (!match || !positive(match.id) || !positive(match.run_attempt)) {
     return
@@ -53,4 +75,4 @@ function findRun({ repository, commit }, lookup) {
   }
 }
 
-module.exports = { findRun }
+module.exports = { findRun, latestSuccess }

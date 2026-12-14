@@ -241,8 +241,16 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
       result.reasons.push('package.json:scripts.react:build')
     }
 
+    const removedTools =
+      Array.isArray(baseRoot.workspaces) &&
+      baseRoot.workspaces.includes('tools/*') &&
+      JSON.stringify(
+        baseRoot.workspaces.filter((pattern) => pattern !== 'tools/*')
+      ) === JSON.stringify(headRoot.workspaces) &&
+      ![...manifests.values()].some((w) => w.directory.startsWith('tools/'))
+
     for (const key of [
-      'workspaces',
+      ...(removedTools ? [] : ['workspaces']),
       'engines',
       'packageManager',
       'installConfig'

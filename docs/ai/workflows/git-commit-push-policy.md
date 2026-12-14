@@ -46,7 +46,7 @@ An agent may create local commits without requesting separate approval for each
 commit when all of the following are true:
 
 - the work is on a non-main feature branch;
-- the commit closes one bounded implementation step, Inspector owner step,
+- the commit closes one bounded implementation step,
   stage, or independently reviewable documentation stage;
 - the scoped validation required by that step or stage has passed;
 - the staged diff has been reviewed and contains only files belonging to that
@@ -130,16 +130,20 @@ the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
 to all three local operations. Check for conflicts and confirm both remote
 SHAs are still the ones reviewed immediately before the operation.
 
-Independent target commits do not require a rebase. For conflicts, shared
-inputs or overlapping consumers, rebase onto the fetched target, resolve the
-overlap, verify affected coverage and obtain passing CI on the updated head.
-An unresolved target or scope blocks handoff. Necessary source-branch history
-updates follow Push Authority. Use the inspected remote commit as the exact
-lease.
-
-The main ruleset retains required checks with strict up-to-date enforcement
-disabled. A green GitHub status alone cannot establish target independence.
-The local preflight is required even when the merge button is available.
+The main ruleset requires an up-to-date branch and all four required checks.
+For independent target changes, synchronize with GitHub's Update branch action
+or merge the exact target into the PR branch. Keep the previous PR head as
+the first parent. CI can reuse a successful check set for a clean two-parent
+sync when source or internal documentation paths, consumers and tests are
+independent. It verifies the run, attempt, environment, selection and merge
+tree. Unresolved evidence falls back to affected checks. The required
+aggregate rejects inconsistent evidence. Only ready PR runs publish the
+required check names. Local browser evidence stays on the author's machine.
+A rebase also works but may require fresh CI. For overlapping changes, resolve
+the overlap, verify local coverage on the updated branch and wait for normal
+affected CI. Recheck both SHAs before merging. An unresolved target or scope
+blocks handoff. Use the inspected remote commit as the exact lease for any
+authorized source-branch history update.
 
 After pushing, inspect CI for the exact head. Pending, skipped required, or
 failed checks are not completed validation. Passing checks do not grant merge,
