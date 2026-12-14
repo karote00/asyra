@@ -125,7 +125,7 @@ export function pendingCommits(head, successes, command = git) {
   return lineage.slice(start, index + 1).reverse()
 }
 
-function readResult(repository, { run, attempt }) {
+export function readResult(repository, { run, attempt }) {
   const root = path.resolve('tmp/ci-results')
 
   fs.mkdirSync(root, { recursive: true })

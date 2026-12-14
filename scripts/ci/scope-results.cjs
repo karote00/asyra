@@ -1,4 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const {
+  validFileSelection,
+  validDirectSelection
+} = require('./direct-tests.cjs')
 const { validPullRequestPlan } = require('./pull-request-policy.cjs')
 const { validArtifactPartition } = require('../production-artifact-targets.mjs')
 const {
@@ -139,23 +143,13 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
   const unique = (values) => new Set(values).size === values.length
 
-  const validWorkspaceTests = (selection) =>
+  const validWorkspaceTests = (selection, directory) =>
     selection &&
     ['full', 'related', 'files', 'not-selected'].includes(selection.mode) &&
     Array.isArray(selection.inputs) &&
     selection.inputs.every((file) => typeof file === 'string') &&
     typeof selection.reason === 'string' &&
-    (selection.mode !== 'files' ||
-      (selection.inputs.length > 0 &&
-        ((selection.runner?.command === 'test:affected' &&
-          !selection.runner.argumentStyle) ||
-          (selection.runner?.command === 'test:ci' &&
-            selection.runner.argumentStyle === 'positional')) &&
-        selection.inputs.every(
-          (file) =>
-            /^src\/.*\.test\.[jt]sx?$/.test(file) &&
-            !file.split('/').includes('..')
-        ))) &&
+    (selection.mode !== 'files' || validFileSelection(directory, selection)) &&
     (selection.mode !== 'related' ||
       (selection.inputs.length > 0 &&
         selection.runner?.command === 'vitest' &&
@@ -292,7 +286,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
             Array.isArray(workspace.dependencies) &&
             workspace.dependencies.length === 0
           : typeof workspace.buildTask === 'string' &&
-            workspace.testTask === 'test:ci') &&
+            workspace.testTask ===
+              (workspace.group === 'sdk' ? 'test:e2e:consumer' : 'test:ci')) &&
         ['lint', 'eslint'].includes(workspace.lintTask) &&
         (workspace.e2eTask === null || workspace.e2eTask === 'test:e2e:ci') &&
         Array.isArray(workspace.dependencies)
@@ -322,7 +317,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
           entry.directory
         ) &&
         entry.testTask === workspace.testTask &&
-        validWorkspaceTests(entry.testSelection) &&
+        validWorkspaceTests(entry.testSelection, entry.directory) &&
+        validDirectSelection(entry, executionPlan) &&
         validSupervisedSelection(entry, executionPlan) &&
         /^[a-f0-9]{16}$/.test(entry.artifactId ?? '') &&
         hash(entry.name).startsWith(entry.artifactId)

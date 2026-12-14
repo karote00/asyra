@@ -17,14 +17,13 @@ otherwise.
 | Layer        | Repository owner                                                                                                                  | Observable result                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Skills       | Existing `docs/ai/skills/`, workflow commands, and the task routing guide                                                         | The agent selects a procedure and the minimum applicable source contracts from the requested outcome         |
-| Architecture | Framework/App ownership contracts, bounded task scope, type/lint boundaries, existing safety hooks and applicable Flow Inspectors | Changes stay at the canonical owner and inside authorized scope; enforcement claims identify the actual gate |
-| Verification | Formal tests, naming/lint/build gates, Inspector obligations and visual-review contracts                                          | The completion claim cites applicable executed evidence and preserves unresolved limits                      |
+| Architecture | Framework/App ownership contracts, bounded task scope, type/lint boundaries, existing safety hooks and product contracts | Changes stay at the canonical owner and inside authorized scope; enforcement claims identify the actual gate |
+| Verification | Formal tests, naming/lint/build gates and visual-review contracts                                          | The completion claim cites applicable executed evidence and preserves unresolved limits                      |
 | Evals        | [Agent eval tool](../tools/agent-evals/README.md), permanent cases, retained attempts and exact-source reviews                    | Repeated task failures can be reproduced, classified, corrected at the owning layer, and compared            |
 
 Rules describe obligations; architecture and executable checks enforce the
 subset they own. A rule document or a passing adapter test does not prove a
-native hook ran. Existing Flow Inspector execution remains limited by its own
-contracts and accepted capabilities. This development loop adds no new provider,
+native hook ran. This development loop adds no new provider,
 agent dispatch, runtime dependency, or product authority.
 
 ## First Working Evaluation Loop

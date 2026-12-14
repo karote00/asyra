@@ -4,10 +4,8 @@ import {
   inspectBrowserReport
 } from './ci/browser-results.cjs'
 import { validSharedResult, validWorkspaceResult } from './ci/scope-results.cjs'
-import {
-  discoverBrowserCases,
-  verifyBrowserCases
-} from './ci/browser-evidence.mjs'
+import { verifyBrowserCases } from './ci/browser-evidence.mjs'
+import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -268,6 +266,8 @@ export async function runLocalChecks({
   outputDirectory,
   commands,
   emptyIsNotRequired = false,
+  discoverBrowserCases,
+  reuse,
   signal,
   verifyInputs,
   onStarted,
@@ -275,6 +275,12 @@ export async function runLocalChecks({
 }) {
   fs.mkdirSync(outputDirectory, { recursive: true, mode: 0o700 })
   const result = { authority: 'local', status: 'running', checks: [] }
+  const keys =
+    emptyIsNotRequired && commands.length
+      ? JSON.parse(
+          fs.readFileSync(path.join(outputDirectory, 'plan.json'), 'utf8')
+        ).browserKeys
+      : null
 
   const save = () =>
     fs.writeFileSync(
@@ -289,6 +295,15 @@ export async function runLocalChecks({
       break
     }
 
+    if (reuse?.has(command.id)) {
+      const check = reuse.get(command.id)
+
+      result.checks.push(check)
+      onProgress?.('Reusing ' + command.id + ' from ' + check.reusedFrom)
+      save()
+      continue
+    }
+
     const logPath = path.join(outputDirectory, `${index + 1}.log`)
     const record = {
       id: command.id,
@@ -298,11 +313,22 @@ export async function runLocalChecks({
       args: command.args
     }
 
+    if (keys) {
+      record.browserKey = keys[index]
+      beginBrowserAttempt(outputDirectory, index, keys[index])
+    }
+
     result.checks.push(record)
     save()
     onProgress?.(`Running ${command.id}`)
     if (command.evidence?.files) {
       try {
+        if (!keys || !discoverBrowserCases) {
+          throw new Error(
+            'Local browser discovery requires explicit E2E execution'
+          )
+        }
+
         command.evidence.cases = discoverBrowserCases(
           command.evidence.directory ?? 'apps/asyra-design',
           command.evidence.files,
@@ -362,6 +388,13 @@ export async function runLocalChecks({
     if (result.sourceVerified && emptyIsNotRequired && !commands.length) {
       result.status = 'not-required'
     }
+  }
+
+  if (
+    emptyIsNotRequired &&
+    ['passed', 'not-required'].includes(result.status)
+  ) {
+    result.digest = sealBrowserRun(outputDirectory, result)
   }
 
   save()

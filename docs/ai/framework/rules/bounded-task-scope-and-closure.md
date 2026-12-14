@@ -44,7 +44,7 @@ Once editing begins, the contract is frozen. It may change only when:
 - a project hard rule blocks the current approach.
 
 When a material expansion is required, stop and request direction. Do not treat
-replanning, a failing gate, an Inspector boundary, documentation sync, or a
+replanning, a failing gate, a component boundary, documentation sync, or a
 newly discovered candidate as implicit authorization.
 
 ## Contract Placement and Short Task Prompts
@@ -101,17 +101,12 @@ contracts.
 
 Apply a specialized rule only to the behavior or contract it governs.
 
-- A file mentioned by an Inspector does not make every internal edit to that
-  file an Inspector semantic change.
-- Inspector execution rules apply when the task changes or proves the governed
-  step, route, owner, input, output, condition, bypass, artifact, contributor,
-  failure owner, product case, or DoD.
 - Documentation sync applies only to current authorities whose public behavior,
   owner, API, path, configuration, or lifecycle contract changed.
 - Similar syntax, naming, or structure is a review candidate, not proof that a
   deduplication or refactor rule applies.
 
-Never expand an Inspector, specification, architecture document, package API,
+Never expand a specification, architecture document, package API,
 or shared utility merely to make an unrelated edit appear authorized.
 
 ## Discovery Freeze
@@ -191,7 +186,7 @@ that the fixed scope and fixed evidence set have no remaining concrete finding.
 
 ## Forbidden Patterns
 
-- Adding files to an Inspector boundary only to authorize an unrelated edit.
+- Adding files to a task boundary only to authorize an unrelated edit.
 - Updating unrelated docs because a general sync rule exists.
 - Switching search heuristics after implementation and treating new candidates
   as proof that the completed task was incomplete.

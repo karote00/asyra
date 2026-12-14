@@ -109,7 +109,7 @@ test('each shared Canvas consumer case belongs to exactly one SDK check', async 
   const filters = fs
     .globSync('sdk/*/package.json', { cwd: repositoryRoot })
     .flatMap((path) => {
-      const command = readJSON(path).scripts?.['test:ci'] ?? ''
+      const command = readJSON(path).scripts?.['test:e2e:consumer'] ?? ''
 
       if (!command.includes(fixture)) {
         return []
@@ -160,7 +160,7 @@ test('filtered SDK commands reject a successful Node invocation with zero matche
   for (const file of fs.globSync('sdk/*/package.json', {
     cwd: repositoryRoot
   })) {
-    const command = readJSON(file).scripts?.['test:ci'] ?? ''
+    const command = readJSON(file).scripts?.['test:e2e:consumer'] ?? ''
 
     if (!command.includes('--test-name-pattern=')) {
       continue

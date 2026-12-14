@@ -33,9 +33,7 @@ single robot workcell**, not a complete factory simulator.
   notes.
 - [Framework documentation](../../framework/README.md) remains authoritative for
   Framework contracts.
-- Implementation follows the dedicated
-  [R0 Inspector definition](../../../../tools/flow-inspector/inspectors/asyra-sim-r0-flow-inspector.data.cjs)
-  and each bounded owner contract. The [CUSTOM engine contract](specs/custom-engine-v0.md)
+- Implementation follows each bounded owner contract. The [CUSTOM engine contract](specs/custom-engine-v0.md)
   defines the current adapter boundary. The
   [runtime profile](specs/runtime-profile-v0.md) freezes initial environment,
   distribution, and resource choices. A working viewport does not establish
@@ -118,12 +116,8 @@ real-world accuracy claim.
 Inherit the
 [bounded-scope](../../framework/rules/bounded-task-scope-and-closure.md),
 [test-first](../../framework/rules/bugfix-test-first.md),
-[no-patch](../../framework/rules/no-patch-fixes.md),
-[Inspector readiness](../../framework/rules/inspector-contract-readiness.md), and
-[Inspector step execution](../../framework/rules/inspector-step-execution.md)
-rules.
+and [no-patch](../../framework/rules/no-patch-fixes.md) rules.
 
-Initial planning does not modify existing Inspectors or Framework contracts.
 Freeze a new mutation scope before M0 or implementation. Any general-purpose
 Framework change needs its own owner, contract, and tests; this plan does not
 authorize broader changes.

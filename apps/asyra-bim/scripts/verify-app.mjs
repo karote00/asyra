@@ -10,7 +10,6 @@ import process from 'node:process'
 import console from 'node:console'
 import { fileURLToPath, URL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { createRequire } from 'node:module'
 import { spawnSync, execFileSync } from 'node:child_process'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const app = path.join(root, 'apps/asyra-bim')
@@ -24,12 +23,6 @@ const output = path.join(
 )
 
 fs.mkdirSync(output, { recursive: true })
-const require = createRequire(import.meta.url)
-const store = require(
-  path.join(root, 'tools/flow-inspector/flow-files/api.cjs')
-).openProject(
-  path.join(root, 'docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling')
-)
 
 const fingerprint = () => {
   const hash = createHash('sha256')
@@ -83,20 +76,10 @@ const fingerprint = () => {
     hash.update(file).update(fs.readFileSync(path.join(root, file)))
   }
 
-  hash.update(JSON.stringify(store.snapshot().documents[0].definition))
-
   return hash.digest('hex')
 }
 
 const revision = fingerprint()
-
-for (const nodeId of Object.keys(scopes)) {
-  store.update('modeling', {
-    expectedRevision: store.snapshot().documents[0].revision,
-    kind: 'source',
-    value: { nodeId, revision }
-  })
-}
 
 const unitPath = path.join(output, 'app-unit-report.json'),
   browserPath = path.join(output, 'app-browser-report.json')
@@ -242,41 +225,11 @@ const current = revision === fingerprint()
 let all = unitPassed && current && rendererPassed && browserPassed
 
 for (const nodeId of Object.keys(scopes)) {
-  const { selected, passed: observed } = inspectCases(nodeId, specs)
+  const { passed: observed } = inspectCases(nodeId, specs)
   const passed =
     current && observed && (nodeId === 'renderer' ? rendererPassed : unitPassed)
 
   all &&= passed
-  const snapshot = store.snapshot(),
-    node = snapshot.evaluation.flows[0].nodes.find((n) => n.id === nodeId)
-
-  store.update('modeling', {
-    expectedRevision: snapshot.documents[0].revision,
-    kind: 'observation',
-    value: {
-      nodeId,
-      criterionId: 'verified',
-      kind: 'automated',
-      status: passed ? 'passed' : 'failed',
-      binding: node.criteria[0].binding,
-      actor: 'app-verifier',
-      executionId: `app-${browserRuns.map(({ pid }) => pid).join('-')}-${Date.now()}`,
-      caseId: nodeId,
-      summary: `${cases.length} unit cases; ${selected.length} selected browser cases; source ${current ? 'current' : 'changed'}`,
-      at: new Date().toISOString(),
-      details: [
-        ...(nodeId === 'renderer'
-          ? frameworkResults.map(
-              (result) =>
-                `${result.name}: ${result.count} cases - ${result.passed ? 'passed' : 'failed'}`
-            )
-          : []),
-        ...selected.map(
-          (spec) => `${spec.ok ? 'passed' : 'failed'}: ${spec.title}`
-        )
-      ]
-    }
-  })
   console.log(`${nodeId}: ${passed ? 'passed' : 'failed'}`)
 }
 

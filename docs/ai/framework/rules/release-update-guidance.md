@@ -62,8 +62,6 @@ Each workflow validates its own inputs and outputs:
 
 Changesets calculate package versions during release preparation.
 `release-configs/<app>.json` configures template generation.
-Flow Inspector evaluates the required criteria of the current contract from
-current test results. All required criteria must pass for completion.
 
 ## Plan closeout
 

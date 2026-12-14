@@ -17,7 +17,7 @@ from the user's request and current source, not keyword matching alone.
 | ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Correct wrong behavior         | [bugfix](bugfix.md)                             | Formal failing regression before implementation; geometry routes to [geometry-clipping-bugfix](geometry-clipping-bugfix.md)                   |
 | Add behavior                   | [feature](feature.md)                           | App work routes to [app-feature](app-feature.md); Feature/session work uses `docs/ai/skills/feature-authoring-guard/`                         |
-| Change ownership or public API | [framework-api-change](framework-api-change.md) | Exact affected owner and applicable Inspector contract                                                                                        |
+| Change ownership or public API | [framework-api-change](framework-api-change.md) | Exact affected owner and executable product contracts                                                                                        |
 | Reorganize implementation      | [refactor](refactor.md)                         | Import boundaries use `docs/ai/skills/framework-import-boundary-auditor/`; runtime ownership uses [runtime-refactor](runtime-refactor.md)     |
 | Change documentation           | [docs](docs.md)                                 | Behavior drift uses [docs-reality-check](docs-reality-check.md); implementation/doc synchronization uses `docs/ai/skills/docs-contract-sync/` |
 
@@ -36,7 +36,7 @@ other agents or authorize additional tasks.
    [task context](task-context.md). For plan-driven development, complete the
    plan-to-flow design and review of steps, handoffs, whole-flow feasibility and
    accepted-behavior preservation before production implementation. Hand off the
-   reviewed contract and use Flow Inspector's supported admission/evidence paths.
+   reviewed contract, test selectors and required results.
 3. Select gates from the changed behavior and its direct consumers. Apply the
    naming, test-first, computation, and visual rules only where their
    applicability conditions hold. Record necessary unavailable checks accurately.

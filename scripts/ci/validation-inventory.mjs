@@ -64,11 +64,34 @@ function unconditionalSuites(tree) {
 export function inspectSource(file, text) {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
   const controls = []
+  const conditional = new Set()
   const launches = []
   let declarations = 0
   let assertions = 0
 
   const visit = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.initializer &&
+      ts.isConditionalExpression(node.initializer)
+    ) {
+      const options = [
+        node.initializer.whenTrue,
+        node.initializer.whenFalse
+      ].map((x) => x.getText(tree))
+
+      if (options.includes('test') && options.includes('test.skip')) {
+        const expression = node.name.getText(tree)
+
+        conditional.add(expression)
+        controls.push({
+          line:
+            tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1,
+          expression
+        })
+      }
+    }
+
     if (ts.isCallExpression(node)) {
       const callee = node.expression
       const expression =
@@ -79,7 +102,10 @@ export function inspectSource(file, text) {
       const line = () =>
         tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1
 
-      if (/^(?:it|test|describe|suite)(?:\.|$)/.test(expression)) {
+      if (
+        conditional.has(expression) ||
+        /^(?:it|test|describe|suite)(?:\.|$)/.test(expression)
+      ) {
         declarations++
       }
 

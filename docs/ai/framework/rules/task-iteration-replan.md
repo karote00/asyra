@@ -19,13 +19,13 @@ candidate class, or broader mutation scope.
 
 A task iteration means:
 
-1. Re-audit the active contracts, specs, inspector flow, tests, and current
+1. Re-audit the active contracts, specs, tests, and current
    implementation state.
 2. Identify the first unresolved owner boundary or evidence gap.
 3. Write a revised plan that explains which owner step will be handled next,
    which files are in scope, and which gates will prove the result.
 4. Map the revised plan to the affected thin product-contract clauses,
-   Inspector step/route, executable product cases, and bounded DoD gates.
+   owner and route, executable product cases, and bounded DoD gates.
 5. Self-review the revised plan against those authorities and the latest formal
    test evidence.
 6. Continue only after the revised plan replaces the stale local patching plan
@@ -51,10 +51,7 @@ is being used.
   or stale assumptions. Revise and review again until no concrete issue remains.
 - Limit that review to the failed owner boundary, its direct consumers, the
   evidence that invalidated the prior plan, and the revised fixed gates.
-- If the affected work is inspector-backed, apply
-  `inspector-contract-readiness.md`: do not resume implementation until the
-  active slice has explicit product behavior, public inputs/outputs, owner
-  boundaries, executable cases, and DoD gates.
+- Confirm the active product behavior, owner boundaries and executable cases.
 
 ## Forbidden Patterns
 
@@ -86,5 +83,4 @@ Before continuing after a task iteration, verify:
 - [ ] the old failed plan is replaced by the revised plan
 - [ ] the revised plan has been self-reviewed, updated for every concrete issue
       found, and reviewed again until no concrete issue remains
-- [ ] for inspector-backed work, the active product clauses, Inspector
-      step/route, executable cases, and DoD gates agree
+- [ ] the active product clauses, owner boundaries, executable cases, and DoD gates agree

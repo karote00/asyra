@@ -130,7 +130,8 @@ test('prior lookup matches the merged commit, head and successful Actions attemp
     repository: { full_name: repository },
     pull_requests: [{ number }],
     event: 'pull_request',
-    id,
+    id: Number(id),
+    status: 'completed',
     run_attempt: 2,
     conclusion: 'success'
   }
@@ -147,6 +148,13 @@ test('prior lookup matches the merged commit, head and successful Actions attemp
     attempt: '2'
   })
   assert.equal(select([pull, pull], [run]), undefined)
+  for (const conclusion of ['failure', 'cancelled', null]) {
+    assert.equal(
+      select([pull], [run, { ...run, id: run.id + 1, conclusion }]),
+      undefined
+    )
+  }
+
   for (const update of [
     { conclusion: 'failure' },
     { head_sha: commit },

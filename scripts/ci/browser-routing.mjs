@@ -17,6 +17,19 @@ const routes = cadencePolicy.routes.map(({ pattern, ...contract }) => ({
   matches: new RegExp('^(?:' + pattern + ')$')
 }))
 
+export function isTestData(file) {
+  return cadencePolicy.testDataRoots.some((root) => file.startsWith(root))
+}
+
+// Files read by path (including images) have no import edge to their spec.
+export function testDataProofs(file, owner) {
+  return (
+    routes.find((r) => r.matches.test(file) && r.proofs[owner])?.proofs[
+      owner
+    ] ?? []
+  )
+}
+
 // A package entry addition cannot change the meaning of an existing import.
 // Removals and edits to an existing entry still need consumer verification.
 export function packageChange(before, after) {
@@ -27,11 +40,15 @@ export function packageChange(before, after) {
   const { exports: oldEntries, ...oldFields } = before
   const { exports: newEntries, ...newFields } = after
 
-  if (!isDeepStrictEqual(oldFields, newFields)) {
+  if (
+    !isDeepStrictEqual(oldFields, newFields) ||
+    JSON.stringify(before.imports) !== JSON.stringify(after.imports) ||
+    JSON.stringify(before.typesVersions) !== JSON.stringify(after.typesVersions)
+  ) {
     return 'package-boundary'
   }
 
-  if (isDeepStrictEqual(oldEntries, newEntries)) {
+  if (JSON.stringify(oldEntries) === JSON.stringify(newEntries)) {
     return 'unchanged-manifest'
   }
 
@@ -42,7 +59,7 @@ export function packageChange(before, after) {
       (key) =>
         key.startsWith('.') &&
         !key.includes('*') &&
-        isDeepStrictEqual(oldEntries[key], newEntries[key])
+        JSON.stringify(oldEntries[key]) === JSON.stringify(newEntries[key])
     ) &&
     Object.keys(newEntries).every(
       (key) => /^\.\/[\w/-]+$/.test(key) || Object.hasOwn(oldEntries, key)
@@ -314,6 +331,7 @@ export function browserPlanner({
       input.endsWith('.md') ||
       input.endsWith('.mdx') ||
       (!isRuntime(input) &&
+        !isTestData(input) &&
         !input.includes('/e2e/') &&
         !input.includes('/playwright.'))
     ) {

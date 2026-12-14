@@ -108,6 +108,38 @@ function closure(graph, starts) {
   return result
 }
 
+// Resolve once per source snapshot. Only records reachable by this consumer
+// and the shared build tools can change its installed code.
+export function workspaceLockInputs(text, root) {
+  const graph = applyResolutions(readLockGraph(text), root)
+  const tools =
+    graph
+      .get(root.name + '@workspace:.')
+      ?.dependencies.filter((key) =>
+        /^(typescript|turbo|@playwright\/test|playwright)@/.test(key)
+      ) ?? []
+  const cache = new Map()
+
+  return ({ name, directory }) => {
+    const start = name + '@workspace:' + directory
+
+    if (!cache.has(start)) {
+      if (!graph.has(start)) {
+        throw new Error('Missing workspace lock input: ' + name)
+      }
+
+      const keys = [...closure(graph, [start, ...tools])].sort()
+
+      cache.set(
+        start,
+        keys.map((key) => [key, graph.get(key).body])
+      )
+    }
+
+    return cache.get(start)
+  }
+}
+
 export function rootInputImpact(changedPaths, manifests, options = {}) {
   const result = {
     workspaces: new Set(),
@@ -149,8 +181,11 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
       continue
     }
 
+    let detachedOnly = file === 'turbo.json'
+    let removedTask = false
     const before = JSON.parse(readBase(file))
     const after = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+    const currentGraph = JSON.stringify(after)
 
     for (const key of new Set([
       ...Object.keys(before),
@@ -163,6 +198,7 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
         continue
       }
 
+      detachedOnly = false
       result.all = true
       result.reasons.push(`${file}:${key}`)
     }
@@ -184,11 +220,27 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
           [workspace.buildTask, workspace.testTask].includes(task)
       )
 
+      // Keep the build probes for unknown edits, global tasks and active
+      // owners on either side of the diff. Deleted generated entries that
+      // no remaining task consumes need only the graph and generator guards.
+      const removed =
+        task.indexOf('#') > 0 &&
+        !task.startsWith('//') &&
+        !Object.hasOwn(after.tasks ?? {}, task) &&
+        !relevant.length &&
+        !currentGraph.includes(task)
+
+      detachedOnly &&= removed
+      removedTask ||= removed
       for (const workspace of relevant) {
         result.workspaces.add(workspace.name)
       }
 
       result.reasons.push(`${file}:tasks.${task}`)
+    }
+
+    if (detachedOnly && removedTask) {
+      result.detachedTurboOnly = true
     }
   }
 
@@ -209,8 +261,16 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
       result.reasons.push('package.json:scripts.react:build')
     }
 
+    const removedTools =
+      Array.isArray(baseRoot.workspaces) &&
+      baseRoot.workspaces.includes('tools/*') &&
+      JSON.stringify(
+        baseRoot.workspaces.filter((pattern) => pattern !== 'tools/*')
+      ) === JSON.stringify(headRoot.workspaces) &&
+      ![...manifests.values()].some((w) => w.directory.startsWith('tools/'))
+
     for (const key of [
-      'workspaces',
+      ...(removedTools ? [] : ['workspaces']),
       'engines',
       'packageManager',
       'installConfig'

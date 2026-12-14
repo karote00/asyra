@@ -311,7 +311,6 @@ test('Asyra Design excludes repository-only fixtures and live benchmarks from th
     'test:e2e:ai-crdt-attribution:320',
     'test:e2e:ai-crdt-video',
     'test:live:taipei-101',
-    'verify:conversation',
     'test:knowledge-evidence'
   ])
   const generated = JSON.parse(

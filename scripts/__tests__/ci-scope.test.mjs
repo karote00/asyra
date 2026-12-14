@@ -696,6 +696,28 @@ test('plans referenced by public pages check source hashes without invoking API 
   }
 })
 
+test('generated package receipts select the owner contract without a site build or API analysis', () => {
+  const receipt = 'docs/public/generated/package-reference.json'
+  const { checks } = classifyChanges([receipt], manifests).executionPlan
+
+  assert.ok(
+    checks.repositoryScripts.tests.includes(
+      'scripts/docs/__tests__/public-package-reference.test.mjs'
+    )
+  )
+  assert.equal(checks.frameworkDeclarations.mode, 'not-selected')
+  assert.deepEqual(checks.productionArtifacts.postMergeApps, [])
+  const mixed = classifyChanges(
+    [receipt, 'packages/core/src/index.ts'],
+    manifests
+  )
+
+  assert.notEqual(
+    mixed.executionPlan.checks.frameworkDeclarations.mode,
+    'not-selected'
+  )
+})
+
 test('unclassified executable plans block scheduling without requesting full validation', () => {
   for (const input of [
     'docs/ai/framework/plans/example/flow.cjs',
@@ -2586,7 +2608,7 @@ test('local impact - Whiteboard installed consumers select the SDK package verif
   )
 
   assert.equal(sdk.buildTask, 'build:whiteboard')
-  assert.equal(sdk.testTask, 'test:ci')
+  assert.equal(sdk.testTask, 'test:e2e:consumer')
   assert.equal(sdk.testSelection.mode, 'full')
 })
 

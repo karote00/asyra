@@ -422,7 +422,7 @@ test('hardware performance proofs run only on a configured trusted main runner',
 
 test('BIM browser batches cover the scheduled inventory and allow focused local gestures', async () => {
   const { browserBatches } =
-    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
   const policy = testCadence.browser[bim]
   const expected = [...policy.daily, ...policy.weekly]
 
@@ -450,7 +450,7 @@ test('BIM browser batches cover the scheduled inventory and allow focused local 
 
 test('each model receives an independent functional process and must supply its own passing observation', async () => {
   const { browserInvocations, requireModelResult } =
-    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
   const file = 'e2e/instance-editing.spec.ts'
   const invocations = browserInvocations([file])
 
@@ -487,7 +487,7 @@ test('each model receives an independent functional process and must supply its 
 
 test('independent landmark jobs run exactly once per selected model and never in ordinary browser batches', async () => {
   const { browserInvocations } =
-    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
   const file = bim + '/e2e/instance-editing.spec.ts'
   const own = classify([], 'daily')
   const mixed = classify([file, bim + '/src/ui/studio.ts'])
@@ -601,7 +601,7 @@ test('BIM parallel browser groups preserve every selected file and leave other w
 
 test('BIM parallel reports require each case exactly once on the selected revision', async () => {
   const { verifyShards, casesIn } =
-    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-reports.mjs')
 
   const spec = (id) => ({
     id,
@@ -688,7 +688,7 @@ test('BIM parallel reports require each case exactly once on the selected revisi
 
 test('BIM parallel batches give full-model work its own process without losing ordinary cases', async () => {
   const { browserParts } =
-    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-reports.mjs')
   const cases = Array.from({ length: 17 }, (_, i) => ({
     fullModel: i % 6 === 0
   }))
@@ -716,7 +716,7 @@ test('BIM parallel batches give full-model work its own process without losing o
 
 test('BIM parallel subsets schedule every model exactly once when cases outnumber workers', async () => {
   const { browserParts } =
-    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-reports.mjs')
 
   for (let models = 0; models <= 6; models++) {
     const cases = Array.from({ length: 6 }, (_, i) => ({
@@ -748,7 +748,7 @@ test('BIM parallel subsets schedule every model exactly once when cases outnumbe
 test('BIM parallel jobs isolate adjacent creation workloads within the worker budget', async () => {
   const { partitionBimBrowser } = await import('../ci-cadence.mjs')
   const { browserParts } =
-    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-reports.mjs')
   const files = Array.from(
     { length: 65 },
     (_, i) => bim + '/e2e/work-' + i + '.spec.ts'
@@ -789,7 +789,7 @@ test('BIM parallel browser workers verify presentation before running any select
 
   assert.match(
     command,
-    /xvfb-run[\s\S]*playwright-display\.ts[\s\S]*browser-shards\.mjs run/
+    /xvfb-run[\s\S]*scripts\/playwright-display\.ts[\s\S]*browser-shards\.mjs run/
   )
   assert.equal(jobs['bim-browser']['timeout-minutes'], 30)
 })
@@ -869,11 +869,15 @@ test('BIM Playwright config and both CI producers require literal nonempty spec 
   for (const file of [
     'playwright.ci.config.ts',
     'scripts/browser-shards.mjs',
-    'scripts/run-e2e-ci.mjs'
+    'scripts/browser-batches.mjs'
   ]) {
     assert.match(source(file), /selectedBrowserFiles\(/, file)
   }
 
+  assert.match(
+    source('scripts/run-e2e-ci.mjs'),
+    /browserInvocations\(process\.argv/
+  )
   const { selectedBrowserFiles } =
     await import('../../apps/asyra-bim/playwright-selection.ts')
   const file = 'e2e/selection.spec.ts'
@@ -892,5 +896,64 @@ test('BIM Playwright config and both CI producers require literal nonempty spec 
     [file, bim + '/' + file]
   ]) {
     assert.throws(() => selectedBrowserFiles(inputs), /BIM browser selection/)
+  }
+})
+
+test('local browser ownership follows helpers, runtime configurations and isolated metadata', () => {
+  for (const [dir, file, proof] of [
+    [
+      'asyra-design',
+      'e2e/gradient-test-utils.ts',
+      'gradient-fill-handles.spec.ts'
+    ],
+    ['asyra-design', 'src/features/pen-tool/index.ts', 'pen-tool.spec.ts'],
+    [
+      'asyra-design',
+      'test-data/knowledge-evaluation/capture-lifecycle.mjs',
+      'local-ai-provider.spec.ts'
+    ],
+    ['asyra-sim', 'e2e/playback-observer.ts', 'playback-continuity.spec.ts'],
+    [
+      'asyra-sim',
+      'e2e/fixtures/missing-method-project.json',
+      'pilot-recovery.spec.ts'
+    ],
+    ['asyra-whiteboard', 'server/rooms.ts', 'collaboration.spec.ts'],
+    ['asyra-fieldscope', 'e2e/panel-test-helper.ts', 'panels.spec.ts'],
+    ['asyra-framework-site', 'tsconfig.json', 'entry-routing.spec.ts']
+  ]) {
+    const owner = 'apps/' + dir
+    const result = classify([owner + '/' + file])
+
+    assert.deepEqual(result.unknownPaths, [], file)
+    const files =
+      dir === 'asyra-design'
+        ? result.executionPlan.checks.e2e.functionalFiles
+        : workspace(result, owner).e2eSelection.inputs
+
+    assert.ok(
+      files.some((f) => f.endsWith('/' + proof)),
+      file
+    )
+    assert.ok(files.length < 5, file)
+  }
+
+  for (const file of [
+    'packages/core/LICENSE',
+    'packages/core/test-setup.ts',
+    'packages/reactive-events/scripts/tsconfig.json',
+    'apps/asyra-design/.gitignore',
+    'apps/asyra-design/tsconfig.ai-source-tests.json'
+  ]) {
+    const result = classify([file])
+
+    assert.deepEqual(result.unknownPaths, [], file)
+    assert.deepEqual(result.executionPlan.checks.e2e.selected, [], file)
+    assert.ok(
+      result.workspaceMatrix.every(
+        (w) => w.e2eSelection.mode === 'not-selected'
+      ),
+      file
+    )
   }
 })

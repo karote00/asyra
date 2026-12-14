@@ -2155,17 +2155,10 @@ Keep source metadata and required dependency links; retrieval still resolves nec
 constraints outside the chosen catalog. No automatic descendant-body reads, higher
 limits, mandatory Knowledge step or additional preliminary request.
 
-The repository-local `verify:conversation` entry verifies current Runtime, App,
-server, Knowledge and browser consumers through formal runner evidence. Required
-specification cases, selected files, independently collected case identities and
-actual execution results are separate inputs. Every selected file and collected
-case must execute successfully; missing or extra identities, collection errors and
-source drift prevent acceptance. Vitest and Playwright collect without execution;
-Node separately executes declaration collection because dynamic subtests require
-running their parents. The subsequent Node execution is reconciled against those
-registrations, not against its own totals. Standalone Inspector proves only its
-mapped cases. The independent clause review remains required and is never accepted
-by the command. No CI request, live model or 101 benchmark is part of this gate.
+Verify Runtime, App, server, Knowledge and browser consumers through formal
+runner evidence. Compare selected cases with the actual execution results.
+Missing, skipped or failed required cases and source drift prevent acceptance.
+Keep the independent clause review separate from the executable results.
 
 Discovery exposes selectable child IDs, descriptions and revisions through the
 existing metadata catalog. `children` means optional navigation, never automatic

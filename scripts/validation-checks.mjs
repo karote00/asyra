@@ -171,7 +171,13 @@ export function validationCheckCommands(
     add(
       workspace.name,
       process.execPath,
-      ['scripts/run-workspace-checks.mjs'],
+      [
+        workspace.e2eSelection.mode !== 'not-selected' ||
+        (workspace.testTask === 'test:e2e:consumer' &&
+          workspace.testSelection.mode !== 'not-selected')
+          ? 'scripts/ci/run-browser-workspace.mjs'
+          : 'scripts/run-workspace-checks.mjs'
+      ],
       {
         ...identity,
         CI_SCOPE_EVIDENCE_FILE: path.join(

@@ -46,8 +46,7 @@ Before dispatching production implementation from a plan, the coordinating owner
 completes the plan-to-flow design and pre-implementation review in that workflow:
 each step, inter-step handoffs, whole-flow feasibility and preservation of accepted
 behavior. Resolve blocking design findings before work starts; do not leave
-whole-flow design to individual workers. Use Flow Inspector's supported admission
-paths and hand off the reviewed contract, selected owner step, prerequisites,
+whole-flow design to individual workers. Hand off the reviewed contract, selected owner step, prerequisites,
 required cases and source-bound evidence references. Workers implement that
 contract and return current evidence. The integrating owner requires passing
 work, prerequisites, whole-target integration and accepted-behavior preservation

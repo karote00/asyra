@@ -113,6 +113,7 @@ test('Inspector-only changes cannot schedule product owners or affect product se
 
 test('product browser verification has no Inspector readers or writers', () => {
   for (const file of [
+    'scripts/ci/design-journeys.mjs',
     'scripts/run-e2e.sh',
     'scripts/run-collaboration-e2e.sh',
     'apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs',
@@ -121,9 +122,168 @@ test('product browser verification has no Inspector readers or writers', () => {
     'scripts/run-ci-checks.mjs'
   ]) {
     assert.equal(
-      /tools\/flow-inspector|\.flow\.json|FLOW_OBSERVATION/.test(read(file)),
+      /tools\/flow-inspector|\.flow\.json|FLOW_OBSERVATION|flow-contracts/.test(
+        read(file)
+      ),
       false,
       file
     )
+  }
+})
+
+test('project commands, owner verification and contributor workflows have no dormant tool handoffs', () => {
+  const roles = 'docs/ai/workflows/multi-agent-templates/agents/'
+  const inputs = readdirSync(roles)
+    .filter((file) => file.endsWith('.toml'))
+    .map((file) => roles + file)
+  const result = plan(inputs, 'change')
+
+  assert.deepEqual(result.unknownPaths, [])
+  assert.ok(
+    result.executionPlan.checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/task-context.test.mjs'
+    )
+  )
+  for (const file of [
+    ...inputs,
+    'package.json',
+    'apps/asyra-framework-site/package.json',
+    'apps/asyra-design/package.json',
+    'apps/asyra-design/__tests__/test-entrypoints.test.mjs',
+    'apps/asyra-bim/scripts/verify-app.mjs',
+    'apps/asyra-bim/scripts/verify-creation.mjs',
+    'apps/asyra-bim/scripts/verify-geometry.mjs',
+    'fixtures/canvas/verify.mjs',
+    'AGENTS.md',
+    '.github/pull_request_template.md',
+    ...readdirSync('docs/ai/workflows')
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => 'docs/ai/workflows/' + name)
+  ]) {
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /flow[-_ ]?inspector|inspector[-_ ]flow|conversation-scope\.mjs|verify-conversation\.mjs|plan-flow-documents/i,
+      file
+    )
+  }
+})
+
+test('workspace-wide test and build shortcuts cannot start standalone development tools', () => {
+  assert.deepEqual(
+    readdirSync('apps/asyra-design/scripts').filter((file) =>
+      file.endsWith('.mjs')
+    ),
+    ['native-client-admission.mjs'],
+    'Assign any new command to its owning checks before adding it here'
+  )
+  const native = plan(
+    ['apps/asyra-design/scripts/native-client-admission.mjs'],
+    'change'
+  )
+
+  assert.deepEqual(
+    native.workspaceMatrix.map((w) => w.name),
+    ['@asyra/asyra-design']
+  )
+  assert.notEqual(native.workspaceMatrix[0].testSelection.mode, 'not-selected')
+  assert.equal(native.workspaceMatrix[0].e2eSelection.mode, 'not-selected')
+  const pkg = JSON.parse(read('package.json'))
+
+  assert.ok(!pkg.workspaces.includes('tools/*'))
+  assert.ok(
+    !Object.keys(JSON.parse(read('turbo.json')).tasks).some((task) =>
+      task.includes('flow-inspector')
+    )
+  )
+  for (const name of ['verify-app', 'verify-creation', 'verify-geometry']) {
+    const script = read('apps/asyra-bim/scripts/' + name + '.mjs')
+
+    assert.match(script, /process.exitCode/)
+    assert.ok(
+      script.indexOf('fs.rmSync(') >= 0 &&
+        script.indexOf('fs.rmSync(') < script.indexOf('spawnSync('),
+      name + ' must discard stale reports before invoking its runner'
+    )
+    assert.match(script, /fingerprint\(\)/)
+    assert.doesNotMatch(script, /store\.update|openProject\(/)
+  }
+
+  const canvas = read('fixtures/canvas/verify.mjs')
+
+  for (const suite of ['consumer', 'mixed-workspaces', 'customization']) {
+    assert.ok(canvas.includes('/' + suite + '.test.mjs'))
+  }
+})
+
+test('retiring detached tools and manual verification commands does not widen product validation', () => {
+  const pkg = JSON.parse(read('package.json'))
+  const root = { ...pkg, workspaces: ['apps/*', 'packages/*'] }
+
+  const scope = (before, after) =>
+    classifyChanges(
+      ['package.json'],
+      manifests,
+      manifests,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { inputChanges: { baseRoot: before, headRoot: after } }
+    )
+
+  const retired = scope(
+    { ...root, workspaces: [...root.workspaces, 'tools/*'] },
+    root
+  )
+
+  assert.deepEqual(
+    retired.workspaceMatrix.map((w) => w.name),
+    []
+  )
+  assert.ok(
+    scope({ ...root, workspaces: [...root.workspaces, 'sdk/*'] }, root)
+      .workspaceMatrix.length
+  )
+  const base = structuredClone(manifests)
+  const app = base.get('@asyra/asyra-design')
+
+  app.manifest.scripts['verify:manual'] = 'node standalone.mjs'
+  const paths = [
+    app.directory + '/package.json',
+    'apps/asyra-bim/scripts/verify-geometry.mjs',
+    'fixtures/canvas/verify.mjs'
+  ]
+  const checks = classifyChanges(paths, manifests, base)
+
+  assert.deepEqual(checks.unknownPaths, [])
+  assert.deepEqual(
+    checks.workspaceMatrix.map((w) => w.name),
+    []
+  )
+  assert.ok(
+    checks.executionPlan.checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/ci-independence.test.mjs'
+    )
+  )
+  app.manifest.scripts.build = 'yarn verify:manual'
+  assert.ok(classifyChanges(paths, manifests, base).workspaceMatrix.length)
+})
+
+test('Design browser journeys require a complete independent selector for each case', async () => {
+  const { readJourneys } = await import('../ci/design-journeys.mjs')
+  const input = JSON.parse(read('scripts/ci/design-journeys.json'))
+  const entries = readJourneys(input)
+  const [file] = Object.keys(input)
+  const [row] = input[file]
+
+  assert.ok(entries.length > 0)
+  for (const invalid of [
+    {},
+    { [file]: [] },
+    { [file]: [row, row] },
+    { 'outside.spec.ts': [row] },
+    ...Object.keys(row).map((key) => ({ [file]: [{ ...row, [key]: null }] }))
+  ]) {
+    assert.throws(() => readJourneys(invalid))
   }
 })

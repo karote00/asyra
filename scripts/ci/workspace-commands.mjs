@@ -4,9 +4,9 @@ import { testCadence } from '../ci-cadence.mjs'
 
 // Compare the actual runner and selectors across the two snapshots. Only a
 // stronger reporter or the removal of a redundant file probe is metadata.
-function sameTestInvocation(before, after) {
-  const command = before?.['test:ci']
-  const next = after['test:ci']
+function sameTestInvocation(before, after, task) {
+  const command = before?.[task]
+  const next = after[task]
 
   const previous = { ...before }
   const reporter = reporterOptions('../..').join(' ')
@@ -15,7 +15,7 @@ function sameTestInvocation(before, after) {
     command.startsWith('node --test ') &&
     !command.includes('--test-reporter')
   ) {
-    previous['test:ci'] = command.replace(
+    previous[task] = command.replace(
       'node --test ',
       'node --test ' + reporter + ' '
     )
@@ -40,7 +40,7 @@ function sameTestInvocation(before, after) {
         continue
       }
 
-      previous['test:ci'] = command.replace(invocation, '')
+      previous[task] = command.replace(invocation, '')
       Reflect.deleteProperty(previous, name)
     }
   }
@@ -54,7 +54,7 @@ export function workspaceCommandInputs(paths, base, head) {
   const inputs = new Map()
   const changedTestTasks = new Set()
 
-  for (const { name, directory, manifest } of head.values()) {
+  for (const { name, directory, manifest, testTask } of head.values()) {
     const file = directory + '/package.json'
     const previous = base.get(name)?.manifest
 
@@ -66,6 +66,9 @@ export function workspaceCommandInputs(paths, base, head) {
 
     if (
       !previous.scripts ||
+      ['exports', 'imports', 'typesVersions'].some(
+        (key) => JSON.stringify(previous[key]) !== JSON.stringify(manifest[key])
+      ) ||
       !isDeepStrictEqual({ ...previous, scripts: current }, manifest)
     ) {
       continue
@@ -73,6 +76,18 @@ export function workspaceCommandInputs(paths, base, head) {
 
     const normalized = { ...previous.scripts }
     const groups = new Set()
+
+    for (const key of Object.keys(normalized)) {
+      if (
+        (key.startsWith('verify:') || key === 'test:contracts') &&
+        !Object.hasOwn(current, key) &&
+        !Object.values(current).some((value) => value.includes(key))
+      ) {
+        Reflect.deleteProperty(normalized, key)
+        groups.add('ownerVerification')
+      }
+    }
+
     const { test, ...other } = current
 
     if (
@@ -98,17 +113,85 @@ export function workspaceCommandInputs(paths, base, head) {
       groups.add('cadenceInventory')
     }
 
-    const ci = current['test:ci']
+    const task = testTask ?? 'test:ci'
+    const ci = current[task]
     let changed = false
 
-    if (ci && normalized['test:ci'] && ci !== normalized['test:ci']) {
+    for (const [key, prior] of Object.entries(normalized)) {
+      if (
+        !key.startsWith('test:') ||
+        key === task ||
+        Object.entries(current).some(
+          ([name, command]) => name !== key && command.includes(key)
+        )
+      ) {
+        continue
+      }
+
+      // Renaming a registered consumer keeps its execution local. A changed
+      // command or an additional field still needs independent classification.
+      if (
+        task === 'test:e2e:consumer' &&
+        ci &&
+        !normalized[task] &&
+        !Object.hasOwn(current, key) &&
+        prior === ci
+      ) {
+        Reflect.deleteProperty(normalized, key)
+        normalized[task] = ci
+        changed = true
+        groups.add('workspaceAutomation')
+        continue
+      }
+
+      if (
+        current[key] &&
+        current[key] !== prior &&
+        prior.startsWith('node --test ')
+      ) {
+        const ordinary = prior
+          .split(' ')
+          .filter(
+            (file) =>
+              !testCadence.browserChecks.localTests.includes(
+                directory + '/' + file
+              )
+          )
+          .join(' ')
+
+        if (ordinary === current[key] && ordinary.startsWith('node --test ')) {
+          normalized[key] = ordinary
+          groups.add('workspaceAutomation')
+        }
+      }
+    }
+
+    // Source-only delegates still execute through the real CI entry. A
+    // production or browser caller makes the change a product input.
+    if (
+      ci === 'npm run test:local' &&
+      normalized['test:ci'] === ci &&
+      current['test:local'] &&
+      normalized['test:local'] !== current['test:local'] &&
+      !Object.entries(current).some(
+        ([key, value]) =>
+          !['test', 'test:ci', 'test:local'].includes(key) &&
+          /\btest:(?:ci|local)\b/.test(value)
+      )
+    ) {
+      normalized['test:local'] = current['test:local']
       groups.add('workspaceAutomation')
-      if (sameTestInvocation(normalized, current)) {
+      changed = true
+    }
+
+    if (ci && normalized[task] && ci !== normalized[task]) {
+      groups.add('workspaceAutomation')
+      if (sameTestInvocation(normalized, current, task)) {
         inputs.set(file, groups)
         continue
       }
 
-      normalized['test:ci'] = ci
+      normalized[task] = ci
       changed = true
     }
 

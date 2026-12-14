@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { browserTests } from './ci/pull-request-policy.cjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -66,13 +65,6 @@ if (
   }
 
   const files = repositoryTests(process.argv[2])
-
-  if (
-    process.env.GITHUB_EVENT_NAME === 'pull_request' &&
-    files.some((file) => browserTests.has(file))
-  ) {
-    throw new Error('PR cannot execute browser discovery')
-  }
 
   runTestFiles(files)
 }

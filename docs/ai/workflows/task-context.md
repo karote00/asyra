@@ -86,18 +86,6 @@ human review before editing. Carry that scope through implementation and
 closeout. Record the test commands, source revision, observed outcome and
 remaining gaps. A failed or missing required product check must be resolved.
 
-Flow Inspector is paused for every project. Project plans, development,
-handoffs, PRs and delivery require no Flow admission, status, board, reports,
-actions, repair tasks or sign-off. Existing files and historical evidence
-remain available. The same rule applies when an older plan or guide says
-otherwise. Run the standalone tool only when specifically requested.
-
-### Asyra developer Agent scope exception
-
-Developer Agent adoption, including Skills, Codex Plugin packaging, installation,
-updates and onboarding, remains exempt. Framework runtime and embedded App
-features still require ordinary plan and product verification.
-
 ## Closeout Verification Contract
 
 Partial plan tasks keep the active plan. A final task selects `plan-closeout`

@@ -138,3 +138,124 @@ test('manual source files have explicit conditions and no unconditional top-leve
 
   assert.deepEqual(mixed.unconditional, [2])
 })
+
+test('conditional Node test aliases have visible controls and case counts', () => {
+  const report = inspectSource(
+    'test.mjs',
+    "const chosen=env.LOCAL==='1'?test:test.skip\nchosen('local',()=>{})\ntest('regular',()=>{})"
+  )
+
+  assert.equal(report.declarations, 2)
+  assert.deepEqual(report.unconditional, [3])
+  assert.equal(report.controls.length, 1)
+})
+
+test('a focused tool install includes the workspace that supplies Pixi evidence', async () => {
+  const { toolWorkspaces } = await import('../ci/ci-script-selection.cjs')
+  const owners = toolWorkspaces({
+    checks: {
+      repositoryScripts: {
+        tests: ['scripts/__tests__/pixi-proof-identity.test.mjs']
+      }
+    }
+  })
+  const manifest = JSON.parse(
+    fs.readFileSync('packages/render-engine-pixi/package.json', 'utf8')
+  )
+
+  assert.ok(manifest.dependencies['pixi.js'])
+  assert.ok(owners.includes(manifest.name))
+})
+
+test('ordinary consultation and display tests have no import path to a browser driver', async () => {
+  const { preProcessFile } = await import('typescript')
+  const queue = new Set([
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs',
+    'scripts/__tests__/bim-display.test.mjs'
+  ])
+  const drivers = []
+
+  for (const file of queue) {
+    const source = fs.readFileSync(file, 'utf8')
+    const { importedFiles } = preProcessFile(source, true, true)
+
+    for (const { fileName } of importedFiles) {
+      if (
+        /^(?:@playwright\/test|playwright(?:-core)?|puppeteer)(?:\/|$)/.test(
+          fileName
+        )
+      ) {
+        drivers.push(file)
+      } else if (fileName.startsWith('.')) {
+        const target = path.join(path.dirname(file), fileName)
+
+        if (!target.endsWith('.json')) {
+          queue.add(target)
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(drivers, [])
+})
+
+test('source planners, validators and their contract tests cannot reach browser CLI launchers', async () => {
+  const ts = await import('typescript')
+  const { relativeImports } = await import('../test-impact.mjs')
+  const queue = new Set([
+    'scripts/run-workspace-checks.mjs',
+    'scripts/validation-checks.mjs',
+    'scripts/local-validation-runner.mjs',
+    'scripts/__tests__/ci-cadence.test.mjs',
+    'scripts/__tests__/cadence-inventory.test.mjs',
+    'scripts/__tests__/local-validation.test.mjs',
+    'scripts/__tests__/pull-request-browser.test.mjs',
+    'apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs',
+    'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
+  ])
+  const violations = new Set()
+
+  for (const file of queue) {
+    const source = fs.readFileSync(file, 'utf8')
+    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest)
+
+    const inspect = (node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression.getText(tree).split('.').at(-1)
+
+        if (
+          (callee === 'resolve' || callee === 'require') &&
+          node.arguments.some(
+            (arg) =>
+              ts.isStringLiteralLike(arg) &&
+              /^(?:@playwright\/test|playwright)\/cli/.test(arg.text)
+          )
+        ) {
+          violations.add(file)
+        }
+
+        if (
+          /^(?:execFile|exec|spawn|fork)(?:Sync)?$/.test(callee) &&
+          /run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|['"]playwright['"]\s*,\s*['"]test['"]/.test(
+            node.getText(tree)
+          )
+        ) {
+          violations.add(file)
+        }
+      }
+
+      ts.forEachChild(node, inspect)
+    }
+
+    inspect(tree)
+    for (const specifier of relativeImports(file)) {
+      const target = path.join(path.dirname(file), specifier)
+
+      if (/\.[cm]?[jt]sx?$/.test(target)) {
+        queue.add(target)
+      }
+    }
+  }
+
+  assert.deepEqual([...violations].sort(), [])
+})

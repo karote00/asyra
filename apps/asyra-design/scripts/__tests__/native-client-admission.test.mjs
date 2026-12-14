@@ -69,28 +69,3 @@ for (const [name, executable, message] of [
     assert.match(result.stdout + result.stderr, new RegExp(message))
   })
 }
-
-test('complete verification rejects missing native evidence before launching gates', () => {
-  const env = { ...process.env }
-
-  delete env.NATIVE_DELIVERY_CODEX
-  const result = spawnSync(
-    process.execPath,
-    ['scripts/verify-conversation.mjs'],
-    {
-      cwd: app,
-      env,
-      encoding: 'utf8',
-      timeout: 10000,
-      maxBuffer: 1024 * 1024
-    }
-  )
-
-  assert.ifError(result.error)
-  assert.notEqual(result.status, 0)
-  assert.match(
-    result.stderr,
-    /Complete conversation verification requires NATIVE_DELIVERY_CODEX/
-  )
-  assert.doesNotMatch(result.stdout, /Verifying /)
-})

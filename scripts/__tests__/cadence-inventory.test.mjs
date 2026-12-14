@@ -57,6 +57,7 @@ for (const [file, contract] of [
   [bim + '/playwright.ci.config.ts', 'ci-cadence'],
   [bim + '/playwright-selection.ts', 'ci-cadence'],
   ['docs/public/generated/source-map.json', 'public-source-map'],
+  ['docs/public/generated/package-reference.json', 'public-package-reference'],
   [artifactRunner, 'production-artifact-verification'],
   [
     'scripts/production-artifact-reporter.mjs',
@@ -275,7 +276,7 @@ test('local impact - test harness edits avoid product propagation without hiding
   }
 
   const noReporter = (scripts) => {
-    scripts['test:ci'] = scripts['test:ci'].replace(
+    scripts['test:e2e:consumer'] = scripts['test:e2e:consumer'].replace(
       / --test-reporter(?:-destination)?=\S+/g,
       ''
     )
@@ -305,7 +306,7 @@ test('local impact - test harness edits avoid product propagation without hiding
 
   const changedFilter = check('@asyra/design', (s) => {
     noReporter(s)
-    s['test:ci'] = s['test:ci'].replace(
+    s['test:e2e:consumer'] = s['test:e2e:consumer'].replace(
       'packed Design',
       'packed initial selection'
     )
@@ -348,7 +349,7 @@ test('local impact - test harness edits avoid product propagation without hiding
     }),
     check('@asyra/design', (s) => {
       noReporter(s)
-      s['test:ci'] += ' other.test.mjs'
+      s['test:e2e:consumer'] += ' other.test.mjs'
     })
   ]) {
     assert.ok(result.workspaceMatrix.length)
@@ -526,14 +527,14 @@ test('the repository inventory distinguishes scheduled work from release, manual
     'release'
   )
   assert.equal(
-    assigned.get('scripts/__tests__/plan-flow-documents.test.mjs'),
+    assigned.get('tools/flow-inspector/__tests__/plan-flow-documents.test.mjs'),
     'excluded'
   )
 })
 
 test('BIM CI never interprets empty input as the combined daily and weekly suite', async () => {
   const { browserInvocations } =
-    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
 
   assert.throws(() => browserInvocations([]), /Empty/)
 })
@@ -682,8 +683,7 @@ test('a passing sibling cannot hide an empty Node test file', () => {
 })
 
 test('the scheduled Playwright command rejects missing or expanded inputs before spawning a browser', async () => {
-  const { scheduledBrowserArgs } =
-    await import('../ci/run-scheduled-browser.mjs')
+  const { scheduledBrowserArgs } = await import('../ci/browser-policy.cjs')
 
   for (const [directory, groups] of Object.entries(testCadence.browser)) {
     if (groups.runner !== 'workspace' || groups.change !== 'scheduled') {

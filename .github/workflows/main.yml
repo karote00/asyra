@@ -37,7 +37,11 @@ jobs:
   scope:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      sync_proof: ${{ steps.sync.outputs.proof }}
       source_checkout: ${{ steps.scope.outputs.source_checkout }}
       tool_workspaces: ${{ steps.scope.outputs.tool_workspaces }}
       shared_install: ${{ steps.scope.outputs.shared_install }}
@@ -58,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
           # Retain the previous manifests and lockfile even after credentials are removed.
           filter: blob:limit=1m
@@ -92,6 +96,12 @@ jobs:
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node scripts/ci-scope.mjs
+      - name: Check synchronized target against previous PR evidence
+        id: sync
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/target-sync.mjs prepare
       - name: Upload CI scope evidence
         if: steps.scope.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -101,7 +111,7 @@ jobs:
           if-no-files-found: error
 
   shared-validation:
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     needs: scope
     runs-on: ubuntu-latest
     env:
@@ -231,7 +241,7 @@ jobs:
   workspace-validation:
     name: ${{ matrix.workspace.directory }}
     needs: scope
-    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     runs-on: ubuntu-latest
     # Full Simulation needs ~6 min setup and ~27 min serial browser tests plus runner variance.
     timeout-minutes: ${{ fromJSON(vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && inputs.cadence != '' && '40') || '30') }}
@@ -341,8 +351,10 @@ jobs:
       apps: ${{ needs.scope.outputs.production_apps }}
       bim_artifact: ${{ needs.scope.outputs.bim_artifact }}
 
-  # Branch rules require this exact check name; the reusable producer has a prefix.
+  # Only ready PRs publish required check names. A skipped draft or manual run
+  # on the same SHA must never satisfy a branch rule.
   production-artifact-tests:
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'production-artifact-tests' || 'non-pr-production-artifact-tests' }}
     needs: [scope, production-artifacts]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
@@ -366,6 +378,7 @@ jobs:
       relationship_map_digest: ${{ needs.scope.outputs.relationship_map_digest }}
 
   e2e-tests:
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'e2e-tests' || 'non-pr-e2e-tests' }}
     needs: [scope, design-e2e]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
@@ -389,6 +402,7 @@ jobs:
           fi
 
   collaboration-e2e-tests:
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'collaboration-e2e-tests' || 'non-pr-collaboration-e2e-tests' }}
     needs: [scope, design-e2e]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
@@ -440,7 +454,7 @@ jobs:
           APP_URL: http://127.0.0.1:5186
         run: |
           xvfb-run -a -s '-screen 0 1920x1200x24' bash -ec '
-            BIM_DISPLAY=$(node apps/asyra-bim/playwright-display.ts)
+            BIM_DISPLAY=$(node apps/asyra-bim/scripts/playwright-display.ts)
             export BIM_DISPLAY
             echo "Verified BIM WebGPU display - $BIM_DISPLAY"
             exec node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser
@@ -544,6 +558,7 @@ jobs:
         e2e-tests,
         collaboration-e2e-tests
       ]
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'validate' || 'non-pr-validate' }}
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -560,7 +575,7 @@ jobs:
         with:
           node-version: 24
       - name: Download workspace matrix results
-        if: always() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]'
+        if: always() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && needs.scope.outputs.sync_proof == ''
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -619,7 +634,28 @@ jobs:
           PROFILE_RESULT: ${{ needs.fieldscope-profile-remaining.result }}
         run: |
           if [ "$PROFILE_FILES" = '[]' ]; then test "$PROFILE_RESULT" = skipped; else test -n "$PROFILE_FILES" && test "$PROFILE_RESULT" = success; fi
+      - name: Require current synchronization evidence and skipped producers
+        if: needs.scope.outputs.sync_proof != ''
+        env:
+          CI_SYNC_PROOF: ${{ needs.scope.outputs.sync_proof }}
+          CI_SYNC_JOBS: >-
+            ${{ needs.scope.result }}
+            ${{ needs.shared-validation.result }}
+            ${{ needs.workspace-validation.result }}
+            ${{ needs.e2e-tests.result }}
+            ${{ needs.collaboration-e2e-tests.result }}
+            ${{ needs.production-artifact-tests.result }}
+            ${{ needs.fieldscope-profile-heavy.result }}
+            ${{ needs.fieldscope-profile-source.result }}
+            ${{ needs.fieldscope-profile-remaining.result }}
+            ${{ needs.production-artifacts.result }}
+            ${{ needs.bim-browser.result }}
+            ${{ needs.bim-landmarks.result }}
+            ${{ needs.bim-performance.result }}
+            ${{ needs.design-e2e.result }}
+        run: node scripts/ci/target-sync.mjs verify
       - name: Verify the selected CI jobs and browser results
+        if: needs.scope.outputs.sync_proof == ''
         env:
           CI_RESULT_REPOSITORY: ${{ github.repository }}
           CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}

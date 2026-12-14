@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import { testCadence } from '../ci-cadence.mjs'
 import path from 'node:path'
 import { browserConsumers, browserTests } from './pull-request-policy.cjs'
 const task =
@@ -70,7 +72,16 @@ function commandGraph(packages) {
       const id = (directory ?? workspace) + '#' + name
 
       if (byId.has(id)) {
+        const hook = (prefix) => directory + '#' + prefix + name
+
+        if (npm && byId.has(hook('pre'))) {
+          row.calls.push(hook('pre'))
+        }
+
         row.calls.push(id)
+        if (npm && byId.has(hook('post'))) {
+          row.calls.push(hook('post'))
+        }
       } else if (
         !npm &&
         !workspace &&
@@ -132,6 +143,90 @@ export function commandInventory(packages) {
   }))
 }
 
+// Follow executable wrappers without importing project code. Treat arguments
+// of lint and source tests as data. Scripts with explicit browser owners are
+// checked even when a caller uses a workspace-relative path.
+function forbiddenExecution(directory, command, seen = new Set()) {
+  if (
+    /\b(?:playwright\s+test|test:e2e\b|test:workspaces:|turbo\s+run\s+test\b)|(?:run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|run-(?:scheduled-browser|browser-workspace|browser-discovery)\.mjs|production-artifact-verification\.mjs|production-artifacts\.browser\.test\.mjs|fixtures\/[^/]+\/__tests__\/consumer\.test\.mjs)|(?:local-validation\.mjs|validate:local)\b[^;&|]*--run/.test(
+      command
+    )
+  ) {
+    return true
+  }
+
+  const patterns = command
+    .split(/\s+/)
+    .filter((token) => token.includes('*') && token.includes('.test.'))
+    .map((token) => token.replace(/^['"]|['"]$/g, ''))
+
+  for (const file of [
+    ...browserTests,
+    ...testCadence.browserChecks.localTests
+  ]) {
+    if (
+      command.includes(file) ||
+      command.includes(path.relative(directory, file)) ||
+      patterns.some((pattern) =>
+        path.matchesGlob(path.relative(directory, file), pattern)
+      )
+    ) {
+      return true
+    }
+  }
+
+  for (const [, arg] of command.matchAll(
+    /(?:^|[\s;&|])(?:node|sh|bash|python3?)\s+['"]?([\w./-]+\.(?:[mc]?js|sh|py))\b/g
+  )) {
+    const file = path.normalize(path.join(directory, arg))
+
+    if (
+      file.startsWith('../') ||
+      file.includes('node_modules/') ||
+      seen.has(file) ||
+      !fs.existsSync(file)
+    ) {
+      continue
+    }
+
+    seen.add(file)
+    const source = fs.readFileSync(file, 'utf8')
+
+    if (
+      /\.(?:sh|py)$/.test(file) &&
+      forbiddenExecution(directory, source, seen)
+    ) {
+      return true
+    }
+
+    if (
+      /\b(?:chromium|webkit|firefox)\.(?:launch|launchServer)\s*\(/.test(
+        source
+      ) ||
+      /\b(?:spawn(?:Sync)?|exec(?:File)?(?:Sync)?|subprocess\.\w+)\s*\([^)]*(?:['"]playwright['"]\s*,\s*['"]test['"]|['"]test:e2e\b|playwright test|run-(?:collaboration-)?e2e\.)/.test(
+        source
+      )
+    ) {
+      return true
+    }
+
+    for (const [, specifier] of source.matchAll(
+      /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\(\s*)['"](\.[\w./-]+\.[cm]?js)['"]/g
+    )) {
+      const nested = path.relative(
+        directory,
+        path.join(path.dirname(file), specifier)
+      )
+
+      if (forbiddenExecution(directory, 'node ' + nested, seen)) {
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
 // Inspect only reachable package scripts. This runs in scope before the
 // project install, so it cannot depend on TypeScript or the YAML parser.
 export function forbiddenBrowserCommands(manifests, matrix, root) {
@@ -139,7 +234,7 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     return []
   }
 
-  const { byId } = commandGraph([
+  const rows = commandInventory([
     { ...root, directory: '.' },
     ...[...manifests.values()].map((w) => ({
       directory: w.directory,
@@ -147,6 +242,7 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
       scripts: w.manifest?.scripts
     }))
   ])
+  const byId = new Map(rows.map((row) => [row.id, row]))
   const visited = new Set()
   const blocked = []
 
@@ -160,13 +256,17 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     visited.add(id)
     if (
       browserCommand(row) ||
-      (browserConsumers.has(row.directory) && id.endsWith('#test:ci')) ||
-      [...browserTests].some((file) => row.command.includes(file)) ||
-      /(?:run-e2e(?:-ci)?\.(?:sh|mjs)|run-scheduled-browser\.mjs|production-artifact-verification\.mjs|production-artifacts\.browser\.test\.mjs|fixtures\/[^/]+\/__tests__\/consumer\.test\.mjs)/.test(
-        row.command
-      )
+      (browserConsumers.has(row.directory) &&
+        id.endsWith('#test:e2e:consumer')) ||
+      row.risks.length ||
+      forbiddenExecution(row.directory, row.command)
     ) {
-      blocked.push('Forbidden PR browser command - ' + id)
+      blocked.push(
+        'Forbidden PR browser or unsafe command - ' +
+          id +
+          ' ' +
+          row.risks.join(', ')
+      )
     }
 
     row.calls.forEach(visit)

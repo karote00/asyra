@@ -16,6 +16,10 @@ import './playwright-endpoint-discovery.cases.mjs'
 import './playwright-endpoint-interactions.cases.mjs'
 import './playwright-endpoint-setup.cases.mjs'
 
+if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+  throw new Error('PRs cannot execute Playwright discovery')
+}
+
 test('ordinary and collaboration Playwright suites have separate discovery', () => {
   const ordinary = listTests('playwright.config.ts')
   const ordinaryWithEndpointGuard = listTests(
@@ -25,7 +29,16 @@ test('ordinary and collaboration Playwright suites have separate discovery', () 
   const crdt7076 = listTests('playwright.config.ts', {
     E2E_CRDT_7076: 'true'
   })
-  const collaboration = listTests('playwright.collaboration.config.ts')
+  const collaboration = listTests('playwright.collaboration.config.ts', {
+    RUN_HIGH_DETAIL_AI_CRDT: '0',
+    RUN_HIGH_DETAIL_UNDO_REPRO: '0',
+    RUN_AI_CRDT_VIDEO: '0'
+  })
+  const recording = listTests('playwright.collaboration.config.ts', {
+    RUN_HIGH_DETAIL_AI_CRDT: '0',
+    RUN_HIGH_DETAIL_UNDO_REPRO: '0',
+    RUN_AI_CRDT_VIDEO: '1'
+  })
   const statusToast = listTests('playwright.status-toast.config.ts')
 
   assert.doesNotMatch(ordinary, /collaboration\.spec\.ts/)
@@ -38,8 +51,10 @@ test('ordinary and collaboration Playwright suites have separate discovery', () 
     /crdt-endpoint-performance\.spec\.ts/
   )
   assert.match(collaboration, /collaboration\.spec\.ts/)
-  assert.match(collaboration, /collaboration-ai-agent-video\.spec\.ts/)
-  assert.match(collaboration, /Total: [1-9]\d* tests? in 2 files/)
+  assert.doesNotMatch(collaboration, /collaboration-ai-agent-video\.spec\.ts/)
+  assert.match(collaboration, /Total: [1-9]\d* tests? in 1 file\b/)
+  assert.match(recording, /collaboration-ai-agent-video\.spec\.ts/)
+  assert.match(recording, /Total: [1-9]\d* tests? in 2 files/)
   assert.match(statusToast, /status-toast-visual\.spec\.ts/)
 })
 
@@ -178,10 +193,31 @@ test('Playwright routes the formal backend through the same document-session flo
     )
     assert.match(ciScript, /document:backend:start/)
     assert.match(ciScript, /DOCUMENT_PERSISTENCE_BACKEND_URL=/)
-    assert.match(
+    assert.doesNotMatch(
       ciScript,
-      /yarn workspace @asyra\/asyra-design test:e2e:status-toast/
+      /test:e2e:status-toast|status-toast-visual\.spec|playwright\.status-toast\.config/
     )
+    const { scripts } = JSON.parse(
+      await readFile(new URL('../package.json', import.meta.url), 'utf8')
+    )
+
+    assert.match(
+      scripts['test:e2e:status-toast'],
+      /playwright test --config playwright\.status-toast\.config\.ts/
+    )
+    const { browser } = JSON.parse(
+      await readFile(
+        new URL('../../../scripts/ci/test-cadence.json', import.meta.url),
+        'utf8'
+      )
+    )
+
+    for (const file of [
+      'e2e/status-toast-visual.spec.ts',
+      'e2e/collaboration-ai-agent-video.spec.ts'
+    ]) {
+      assert.ok(browser['apps/asyra-design'].manual.includes(file), file)
+    }
   }
 
   assert.doesNotMatch(
@@ -430,4 +466,21 @@ test('high-detail endpoint observes active tool switching without destructive hi
   assert.match(body, /duringCreation/)
   assert.match(body, /keyboardActiveState/)
   assert.match(body, /pointerActiveState/)
+})
+
+test('the CI shell rejects an absent suite or an implicit all before setup', () => {
+  for (const suite of ['', 'all']) {
+    const result = spawnSync(
+      '/bin/bash',
+      [fileURLToPath(new URL('../../../scripts/run-e2e.sh', import.meta.url))],
+      {
+        encoding: 'utf8',
+        env: { CI: 'true', E2E_SUITE: suite, PATH: '' }
+      }
+    )
+
+    assert.equal(result.status, 2)
+    assert.match(result.stderr, /explicit CI suite/)
+    assert.doesNotMatch(result.stdout, /Building project/)
+  }
 })

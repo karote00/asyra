@@ -9,9 +9,9 @@ import {
   collectLocalInputs,
   selectLocalValidation,
   localCheckCommands
-} from '../local-validation.mjs'
+} from '../local-validation-inputs.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
-import * as localValidation from '../local-validation.mjs'
+import * as localValidation from '../local-validation-inputs.mjs'
 import {
   validationCheckCommands,
   readValidationPlan
@@ -22,7 +22,7 @@ const repositoryRoot = path.resolve(
   '../..'
 )
 
-test('full local and CI execution share the complete command inventory and artifact transport', (t) => {
+test('full local source validation shares CI transport without authorizing browser work', (t) => {
   const { root, base } = fixture(t)
   const inputs = { changedPaths: [], baseRevision: null, headRevision: base }
   const plan = selectLocalValidation({ repositoryRoot, inputs, full: true })
@@ -46,7 +46,11 @@ test('full local and CI execution share the complete command inventory and artif
     commands.some(({ id }) => id === 'control-plane-tests'),
     false
   )
-  assert.equal(plan.e2eSuites.length, 3)
+  assert.deepEqual(plan.e2eSuites, [])
+  assert.deepEqual(plan.executionPlan.checks.productionArtifacts.apps, [])
+  assert.ok(
+    plan.workspaceMatrix.every((w) => w.e2eSelection.mode === 'not-selected')
+  )
   assert.ok(plan.workspaceMatrix.length > 20)
   for (const workspace of plan.workspaceMatrix) {
     if (workspace.directory === 'apps/asyra-sim') {
@@ -61,6 +65,8 @@ test('full local and CI execution share the complete command inventory and artif
           f.endsWith('/component-prior-gates.test.ts')
         )
       )
+    } else if (workspace.directory.startsWith('sdk/')) {
+      assert.equal(workspace.testSelection.mode, 'not-selected')
     } else {
       assert.equal(workspace.testSelection.mode, 'full')
     }
@@ -382,10 +388,18 @@ function workspaceFixture(t, { withDesign = false } = {}) {
 
     fs.mkdirSync(path.join(repo.root, directory, 'e2e'))
     repo.write(testFile, 'export {}')
+    fs.mkdirSync(path.join(repo.root, 'scripts/ci'), { recursive: true })
     repo.write(
-      directory + '/playwright-functional-flow-contracts.json',
+      'scripts/ci/design-journeys.json',
       JSON.stringify({
-        flows: [{ cases: [{ id: 'app', testFile, implementationPaths: [] }] }]
+        [testFile]: [
+          {
+            id: 'app',
+            testName: 'app',
+            projectName: 'chromium',
+            implementationPaths: [directory + '/src/index.ts']
+          }
+        ]
       })
     )
   }
@@ -421,7 +435,7 @@ test('local selection reuses CI owner closure for packages, downstream packages,
     new Map(),
     [],
     [],
-    { repositoryRoot: root, baseRevision: base, local: true }
+    { repositoryRoot: root, baseRevision: base, local: true, sourceOnly: true }
   )
 
   assert.deepEqual(plan.executionPlan, expected.relationshipMap.executionPlan)
@@ -589,6 +603,8 @@ test('local validation CLI writes evidence only on execution and completes share
   git('commit', '-qm', 'local runner fixture')
   const base = git('rev-parse', 'HEAD')
 
+  git('update-ref', 'refs/remotes/origin/main', base)
+
   write('apps/client/README.md', '# Client documentation')
   const bin = path.join(root, 'tmp/bin')
   const trace = path.join(root, 'tmp/commands.log')
@@ -663,6 +679,23 @@ test('local validation CLI writes evidence only on execution and completes share
 
   assert.notEqual(stale.status, 0)
   assert.match(stale.stderr, /stale/)
+  git('add', 'apps/client/README.md')
+  git('commit', '-qm', 'Clarify documentation')
+  const reused = run(['--verify-e2e', id])
+
+  assert.equal(reused.status, 0, reused.stderr)
+  const bypass = run(['--verify-e2e', id, '--base', 'HEAD'])
+
+  assert.notEqual(bypass.status, 0)
+  assert.match(bypass.stderr, /merge base/)
+  assert.notEqual(run(['--reuse', id, '--run']).status, 0)
+  assert.equal(run(['--e2e', '--run', '--reuse', id]).status, 0)
+  const evidence = path.join(root, 'tmp/local-validation', id, 'plan.json')
+  const altered = JSON.parse(fs.readFileSync(evidence))
+
+  altered.inputs.identity = 'rewritten'
+  fs.writeFileSync(evidence, JSON.stringify(altered))
+  assert.notEqual(run(['--verify-e2e', id]).status, 0)
   assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 
@@ -805,4 +838,204 @@ test('local validation ignores Inspector data just like CI', () => {
     ).some((command) => command.id === 'control-plane-tests'),
     false
   )
+})
+
+test('target drift follows shared consumers and direct paths, not the distance from main', (t) => {
+  const { root, git, write, base } = workspaceFixture(t)
+
+  const change = (file, text) => {
+    write(file, text)
+    git('add', file)
+    git('commit', '-qm', 'Update fixture')
+  }
+
+  change('apps/client/src/index.ts', 'export const client=1')
+  const branch = git('rev-parse', 'HEAD')
+
+  git('checkout', '-q', '--detach', base)
+  change('tools/helper/src/index.ts', 'export const helper=1')
+  const independent = git('rev-parse', 'HEAD')
+
+  change('packages/example/src/index.ts', 'export const upstream=1')
+  const related = git('rev-parse', 'HEAD')
+
+  change('apps/client/src/index.ts', 'export const client=2')
+  const direct = git('rev-parse', 'HEAD')
+
+  git('checkout', '-q', '--detach', branch)
+  const inputs = collectLocalInputs({ repositoryRoot: root, base })
+
+  const check = (target) => localValidation.checkTarget(root, inputs, target)
+
+  assert.doesNotThrow(() => check(independent))
+  assert.throws(() => check(related), /rebase/i)
+  assert.throws(() => check(direct), /rebase/i)
+  assert.throws(() => check('missing'), /Git input/)
+})
+
+test('browser inputs follow command, source closure and execution environment across commits', async (t) => {
+  const { browserKeys } = await import('../ci/browser-freshness.mjs')
+  const { root, git, write, base } = workspaceFixture(t)
+
+  const update = (file, text) => {
+    write(file, text)
+    git('add', file)
+    git('commit', '-qm', 'Update fixture')
+  }
+
+  const commands = ['@fixture/client', '@fixture/helper'].map((id) => ({
+    id,
+    executable: 'yarn',
+    args: ['build'],
+    env: {},
+    evidence: { type: 'workspace' }
+  }))
+
+  const keys = (env = {}) => {
+    const inputs = collectLocalInputs({ repositoryRoot: root, base })
+    const plan = selectLocalValidation({
+      repositoryRoot: root,
+      inputs,
+      e2e: true
+    })
+
+    return browserKeys(plan, commands, root, env)
+  }
+
+  const initial = keys()
+  const manifestFile = 'packages/example/package.json'
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, manifestFile)))
+
+  manifest.scripts['test:ci'] = 'vitest run --coverage'
+  update(manifestFile, JSON.stringify(manifest))
+  assert.deepEqual(keys(), initial)
+  update('apps/client/README.md', 'documentation')
+  update('apps/client/src/index.test.ts', 'unit only')
+  assert.deepEqual(keys(), initial)
+  update('tools/helper/src/index.ts', 'export const changed=1')
+  const after = keys()
+
+  assert.equal(after[0], initial[0])
+  assert.notEqual(after[1], initial[1])
+  update('packages/example/src/index.ts', 'export const upstream=1')
+  const shared = keys()
+
+  assert.ok(shared.every((key, i) => key !== after[i]))
+  write('apps/client/src/index.ts', 'export const dirty=1')
+  const dirty = keys()
+
+  assert.notEqual(dirty[0], shared[0])
+  assert.equal(dirty[1], shared[1])
+  update('apps/client/src/index.ts', 'export const dirty=1')
+  assert.deepEqual(keys(), dirty)
+  write('.env', 'PLAYWRIGHT_CHANNEL=chrome')
+  assert.notEqual(keys()[0], dirty[0])
+  const current = keys()
+
+  assert.notEqual(keys({ PLAYWRIGHT_CHANNEL: 'chrome' })[0], current[0])
+  assert.notEqual(keys({ APP_URL: 'http://localhost:1000' })[0], current[0])
+  for (const name of ['scripts', 'shared']) {
+    fs.mkdirSync(path.join(root, name), { recursive: true })
+  }
+
+  update('scripts/outer.mjs', "import './inner.mjs'")
+  update('scripts/inner.mjs', "import '../shared/setup.mjs'")
+  update('shared/setup.mjs', 'export const value = 1')
+  commands[0].args.push('scripts/outer.mjs')
+  const nested = keys()
+
+  update('scripts/unused.mjs', 'export const value = 2')
+  assert.deepEqual(keys(), nested)
+  update('shared/setup.mjs', 'export const value = 3')
+  assert.notEqual(keys()[0], nested[0])
+  assert.equal(keys()[1], nested[1])
+  fs.mkdirSync(path.join(root, 'scripts/ci'), { recursive: true })
+  update('scripts/outer.mjs', "import './ci/test-cadence.json'")
+
+  const policy = (tool, proof) =>
+    JSON.stringify({
+      repository: { toolWorkspaces: { test: tool } },
+      browser: { 'apps/client': { daily: [proof] } }
+    })
+
+  update('scripts/ci/test-cadence.json', policy('one', 'first.spec.ts'))
+  const beforeTools = keys()
+
+  update('scripts/ci/test-cadence.json', policy('two', 'first.spec.ts'))
+  assert.deepEqual(keys(), beforeTools)
+  update('scripts/ci/test-cadence.json', policy('two', 'second.spec.ts'))
+  assert.notEqual(keys()[0], beforeTools[0])
+  update('scripts/outer.mjs', "import './ci-relationships.json'")
+
+  const relations = (label, proof) =>
+    JSON.stringify({
+      repositoryScriptGroups: { other: { tests: [label] } },
+      isolatedBrowserProofs: {
+        'apps/client': { groups: [{ proofPatterns: [proof] }] }
+      }
+    })
+
+  update('scripts/ci-relationships.json', relations('one', 'first.spec.ts'))
+  const beforeContract = keys()
+
+  update('scripts/ci-relationships.json', relations('two', 'first.spec.ts'))
+  assert.deepEqual(keys(), beforeContract)
+  update('scripts/ci-relationships.json', relations('two', 'second.spec.ts'))
+  assert.notEqual(keys()[0], beforeContract[0])
+  update('apps/client/LICENSE', 'new license')
+  const beforeMetadata = keys()
+
+  update('apps/client/LICENSE', 'updated license')
+  update('apps/client/vitest.config.ts', 'export default {}')
+  assert.deepEqual(keys(), beforeMetadata)
+  commands[0].args.push('--different')
+  assert.notEqual(keys()[0], current[0])
+})
+
+test('removing an unreferenced detached Turbo task retains graph checks without four Starter builds', (t) => {
+  const { root, git, write } = workspaceFixture(t)
+  const live = '@fixture/example#build'
+  const retired = '@fixture/retired#react:build'
+  const before = { tasks: { [live]: {}, [retired]: {}, '//#build': {} } }
+
+  write('package.json', '{}')
+  write('turbo.json', JSON.stringify(before))
+  git('add', 'package.json', 'turbo.json')
+  git('commit', '-qm', 'Record generated tasks')
+  const baseRevision = git('rev-parse', 'HEAD')
+  const manifests = readWorkspaceManifests(root)
+
+  const checks = (after) => {
+    write('turbo.json', JSON.stringify(after))
+    const s = classifyChanges(
+      ['turbo.json'],
+      manifests,
+      manifests,
+      new Map(),
+      new Map(),
+      [],
+      [],
+      { repositoryRoot: root, baseRevision }
+    )
+
+    assert.deepEqual(s.unknownPaths, [])
+    assert.equal(s.executionPlan.checks.turboValidation.mode, 'full')
+    const files = s.executionPlan.checks.repositoryScripts.tests
+
+    assert.ok(files.includes('scripts/__tests__/workspace-graph.test.mjs'))
+
+    return files.filter((f) => f.includes('/workspace-build-')).length
+  }
+
+  assert.equal(checks({ tasks: { [live]: {}, '//#build': {} } }), 0)
+  for (const changed of [
+    { tasks: { [live]: {} } },
+    { tasks: {} },
+    { tasks: { '//#build': {}, [live]: { cache: false } } },
+    { tasks: { '//#build': {}, [live]: { dependsOn: [retired] } } },
+    { tasks: { '//#build': {}, [live]: {}, 'other#build': {} } },
+    { tasks: { '//#build': {}, [live]: {} }, globalEnv: ['NEW_GLOBAL'] }
+  ]) {
+    assert.equal(checks(changed), 4)
+  }
 })

@@ -6,7 +6,15 @@
       "sdk/simulation",
       "sdk/whiteboard"
     ],
-    "repositoryTests": ["scripts/__tests__/browser-discovery.test.mjs"]
+    "repositoryTests": [
+      "scripts/__tests__/browser-discovery.test.mjs",
+      "apps/asyra-fieldscope/scripts/__tests__/browser-runner.test.mjs",
+      "apps/asyra-design/__tests__/playwright-config.test.mjs"
+    ],
+    "localTests": [
+      "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs",
+      "apps/asyra-design/test-data/ai-drawing/__tests__/remote-recording.test.mjs"
+    ]
   },
   "workspaces": {
     "daily": ["apps/*", "sdk/*", "packages/preset"],
@@ -17,12 +25,29 @@
         "apps/asyra-design/server/__tests__/native-provider-handoff.integration.test.ts",
         "packages/ai-agent-runtime/src/__tests__/native-inventory-journey.test.mjs",
         "packages/ai-agent-runtime/src/__tests__/native-provider.test.mjs",
-        "packages/ai-agent-runtime/src/__tests__/native-session-feasibility.test.mjs"
+        "packages/ai-agent-runtime/src/__tests__/native-session-feasibility.test.mjs",
+        "apps/asyra-design/server/__tests__/native-conversation-handoff.integration.test.ts"
       ],
       "HIERARCHY_PROBE_BROWSER": [
         "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
         "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
+      ],
+      "LOCAL_ARTWORK_TESTS": [
+        "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs"
+      ],
+      "E2E_LARGE_DOCUMENT": [
+        "apps/asyra-design/server/__tests__/recorded-bootstrap.test.ts"
       ]
+    },
+    "direct": {
+      "apps/asyra-design": {
+        "node": ["__tests__", "scripts/__tests__", "src", "test-data"],
+        "vitestNode": ["server", "test-data"],
+        "vitestDom": ["src"]
+      },
+      "apps/asyra-sim": {
+        "node": ["scripts/__tests__"]
+      }
     }
   },
   "repository": {
@@ -35,6 +60,7 @@
       "testInventory",
       "validationInventory",
       "publicSourceMap",
+      "publicPackageReference",
       "artifactVerification",
       "fieldscopeBrowserRunner",
       "simBrowserRunner",
@@ -42,11 +68,14 @@
     ],
     "toolWorkspaces": {
       "scripts/__tests__/vitest-config.test.mjs": "@asyra/factory",
-      "scripts/__tests__/bim-display.test.mjs": "@asyra/asyra-bim"
+      "scripts/__tests__/bim-display.test.mjs": "@asyra/asyra-bim",
+      "scripts/__tests__/pixi-proof-identity.test.mjs": "@asyra/render-engine-pixi"
     },
     "rootToolTests": [
       "scripts/__tests__/release-automation.test.mjs",
-      "scripts/agent-evals/__tests__/engine.test.mjs"
+      "scripts/agent-evals/__tests__/engine.test.mjs",
+      "scripts/__tests__/eslint-template-boundary.test.mjs",
+      "scripts/__tests__/node-runtime-contract.test.mjs"
     ],
     "weeklyGroups": ["buildExecution"],
     "release": [
@@ -57,12 +86,7 @@
       "scripts/__tests__/release-template-artifacts.test.mjs",
       "scripts/__tests__/release-template-readiness.test.mjs"
     ],
-    "ownerOnly": [
-      "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs",
-      "scripts/__tests__/eslint-template-boundary.test.mjs",
-      "scripts/__tests__/node-runtime-contract.test.mjs",
-      "scripts/__tests__/pixi-proof-identity.test.mjs"
-    ]
+    "ownerOnly": []
   },
   "production": {
     "daily": ["asyra-bim", "asyra-sim", "asyra-design", "asyra-framework"],

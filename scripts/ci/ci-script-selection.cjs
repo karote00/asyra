@@ -178,7 +178,8 @@ function matchesTestResult(selection, result) {
     ? result === undefined
     : isDeepStrictEqual(result, {
         mode: selection.mode,
-        inputs: selection.inputs
+        inputs: selection.inputs,
+        ...(selection.additional ? { additional: selection.additional } : {})
       })
 }
 

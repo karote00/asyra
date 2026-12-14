@@ -30,8 +30,7 @@ For those operations, identify:
 - the expected work count or bounded work growth over a representative sequence,
   and the permanent test that will check it.
 
-Record this briefly in the existing bounded task contract, design/spec, or
-applicable Inspector Step Execution Card. Do not create a separate matrix,
+Record this briefly in the existing bounded task contract, design or specification. Do not create a separate matrix,
 ledger, or plan just for this rule. An unresolved dependency, owner, or lifetime
 must be resolved before wiring consumers; adding a cache is not a substitute.
 
@@ -103,10 +102,7 @@ correct integration.
   Never satisfy a reuse count by serving stale, lower-fidelity, incomplete, or
   silently repaired output.
 
-For Inspector-governed work,
-[Inspector step execution](inspector-step-execution.md#performance-and-cache-work)
-still controls owner boundaries, profiling, equivalence, and cache dimensions.
-This rule grants no new cache owner or Inspector semantics. UI component
+UI component
 memoization remains prohibited by
 [App Optimization and Maintainability](app-optimization-and-maintainability.md).
 

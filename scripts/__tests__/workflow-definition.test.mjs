@@ -327,12 +327,12 @@ test('standard manifest E2E owners use the runner Chrome in CI and locally', () 
   const workflow = readText('.github/workflows/main.yml')
 
   assert.doesNotMatch(workflow, /playwright install --with-deps chromium/)
-  const workspaceRunner = readText('scripts/run-workspace-checks.mjs')
+  const workspaceRunner = readText('scripts/ci/run-browser-workspace.mjs')
 
   assert.match(workspaceRunner, /PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath/)
   assert.match(workspaceRunner, /reportReadSuccessfully = false/)
   const source = ts.createSourceFile(
-    'run-workspace-checks.mjs',
+    'run-browser-workspace.mjs',
     workspaceRunner,
     ts.ScriptTarget.Latest,
     true
@@ -497,6 +497,26 @@ test('CI aggregates still report failed or skipped dependencies but stop on canc
     'collaboration-e2e-tests',
     'validate'
   ]) {
+    const check =
+      workflow.jobs[name].name?.replace(/^\$\{\{\s*|\s*\}\}$/gu, '') ??
+      JSON.stringify(name)
+
+    for (const [event_name, draft] of [
+      ['pull_request', true],
+      ['pull_request', false],
+      ['workflow_dispatch', false]
+    ]) {
+      const label = runInNewContext(check, {
+        github: { event_name, event: { pull_request: { draft } } }
+      })
+
+      assert.equal(
+        label === name,
+        event_name === 'pull_request' && !draft,
+        name
+      )
+    }
+
     const expression = workflow.jobs[name].if.replace(
       /^\$\{\{\s*|\s*\}\}$/gu,
       ''
@@ -795,7 +815,7 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
   const checkout = (job) =>
     job.steps.find((s) => s.uses?.startsWith('actions/checkout@')).with
 
-  assert.equal(checkout(scope)['fetch-depth'], 2)
+  assert.equal(checkout(scope)['fetch-depth'], 3)
   assert.equal(checkout(shared)['fetch-depth'], 2)
   assert.equal(checkout(validate)['persist-credentials'], false)
   assert.deepEqual(checkout(validate)['sparse-checkout'].trim().split('\n'), [

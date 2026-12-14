@@ -59,6 +59,10 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      - name: Check browser suite discovery
+        if: github.event_name != 'workflow_dispatch'
+        run: node scripts/ci/run-browser-discovery.mjs
+
       - name: Run render contracts and collect timing observations
         env:
           E2E_SUITE: render-contracts

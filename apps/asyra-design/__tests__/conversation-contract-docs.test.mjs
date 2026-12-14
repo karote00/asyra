@@ -33,18 +33,6 @@ test('continuity rules distinguish saved snapshots from expiring request authori
   )
 })
 
-test('request architecture allows saved snapshots without extending request authority', () => {
-  const inspector = read(
-    'tools/flow-inspector/inspectors/ai-execution-flow-inspector.data.cjs'
-  )
-
-  assert.doesNotMatch(inspector, /'cross-request geometry cache'/)
-  assert.match(
-    inspector,
-    /request-owned geometry handles as cross-request authority/
-  )
-})
-
 test('current discovery specification has one explicit wrapper acquisition rule', () => {
   const spec = read('docs/ai/apps/asyra-design/specs/ai-execution-flow.md')
 

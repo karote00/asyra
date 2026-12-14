@@ -7,13 +7,9 @@ import { fileURLToPath, URL } from 'node:url'
 import test from 'node:test'
 
 const require = createRequire(import.meta.url)
-const {
-  assessCurrentFlows
-} = require('../../tools/flow-inspector/control-plane/current-flows.cjs')
-const {
-  admitProject
-} = require('../../tools/flow-inspector/flow-files/api.cjs')
-const root = fileURLToPath(new URL('../../docs/ai/', import.meta.url))
+const { assessCurrentFlows } = require('../control-plane/current-flows.cjs')
+const { admitProject } = require('../flow-files/api.cjs')
+const root = fileURLToPath(new URL('../../../docs/ai/', import.meta.url))
 const projects = new Map()
 
 for (const file of fs.readdirSync(root, { recursive: true })) {
@@ -451,12 +447,8 @@ test('architecture specification changes select the direct owners even outside n
 })
 
 test('FieldScope farm and camera changes invalidate their own stages and shared spatial evidence', () => {
-  const {
-    checkoutInputs
-  } = require('../../tools/flow-inspector/flow-files/source-inputs.cjs')
-  const {
-    nodeBinding
-  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  const { checkoutInputs } = require('../flow-files/source-inputs.cjs')
+  const { nodeBinding } = require('../flow-files/api.cjs')
   const app = 'apps/asyra-fieldscope'
   const cache = new Map()
 
@@ -529,10 +521,7 @@ test('FieldScope farm and camera changes invalidate their own stages and shared 
 })
 
 test('Design knowledge binds every owner integration to a distinct executable case', () => {
-  const {
-    capture,
-    resolveProject
-  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  const { capture, resolveProject } = require('../flow-files/api.cjs')
   const directory = path.resolve(root, '../..')
   const project = resolveProject(
     'knowledge-flow-inspector.config.json',
@@ -587,7 +576,7 @@ test('Design knowledge rejects missing and failed owner executions and stale sou
     resolveProject,
     openProject,
     evaluateProject
-  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  } = require('../flow-files/api.cjs')
   const project = resolveProject(
     'knowledge-flow-inspector.config.json',
     path.resolve(root, '../..')
@@ -603,7 +592,7 @@ test('Design knowledge rejects missing and failed owner executions and stale sou
 
     assert.ok(integration, id)
     for (const fault of ['missing', 'failed', 'source']) {
-      const [doc] = structuredClone(documents)
+      const [doc] = globalThis.structuredClone(documents)
 
       doc.current.observations = doc.current.observations.filter(
         (o) => o.nodeId !== id || o.criterionId !== 'integration'
@@ -659,7 +648,7 @@ test('BIM modeling verifier fingerprints only existing Framework inputs', () => 
 
 test('BIM modeling fails the responsible owner for absent or failed current browser evidence', async () => {
   const { scopes, inspectCases } =
-    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+    await import('../../../apps/asyra-bim/scripts/modeling-cases.mjs')
   const probes = {
     commands: 'interruption preserves current geometry',
     renderer: 'requested render resolution reaches the live canvas',
@@ -700,7 +689,7 @@ test('BIM modeling fails the responsible owner for absent or failed current brow
 
 test('BIM modeling rejects missing landmark views and incomplete phase sweeps', async () => {
   const { scopes, inspectCases } =
-    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+    await import('../../../apps/asyra-bim/scripts/modeling-cases.mjs')
   const visual = scopes.visual.filter(
     (pattern) =>
       !pattern.includes('landmark visual precision') &&
@@ -736,7 +725,7 @@ test('BIM modeling rejects missing landmark views and incomplete phase sweeps', 
 
 test('BIM modeling requires the 3D handoff and exact resolution cases independently of Pixi', async () => {
   const { frameworkChecks, inspectFramework } =
-    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+    await import('../../../apps/asyra-bim/scripts/modeling-cases.mjs')
 
   assert.deepEqual(
     frameworkChecks.map((c) => c.name),

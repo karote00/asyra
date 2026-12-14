@@ -44,7 +44,7 @@
   },
   "scripts": {
     "build:design": "node build.mjs",
-    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/ci/node-test-reporter.mjs --test-reporter-destination=stderr --test-name-pattern=\"opt-in design|packed Design|headless playground|packed Position\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
+    "test:e2e:consumer": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/ci/node-test-reporter.mjs --test-reporter-destination=stderr --test-name-pattern=\"opt-in design|packed Design|headless playground|packed Position\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
   },
   "devDependencies": {
     "@asyra/asyra-design": "workspace:*",

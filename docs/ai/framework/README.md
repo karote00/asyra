@@ -36,20 +36,19 @@ needs. Starter provides a flexible starting point, not a substitute App standard
 5. `API_SURFACES.md`
 6. `design-principles/*`
 7. `WORKFLOW.md`
-8. `../tools/flow-inspector/FLOW_INSPECTOR.md`
-9. `REQUEST_ROUTING.md`
-10. `RUNTIME_MATRICES.md`
-11. `SECURITY.md`
-12. `RELEASE_SUPPORT.md`
-13. `CONSTRAINTS.md`
-14. `rules/*`
-15. `packages/*`
-16. `golden-paths/*`
-17. `BEST_PRACTICES.md`
-18. `PLANS.md`
-19. `plans/completed/*` (historical completed-plan archive)
-20. `decisions/releases/*` (framework decision history; global rules in `../decisions/README.md`)
-21. `audits/*` (historical point-in-time diagnostics; never current authority)
+8. `REQUEST_ROUTING.md`
+9. `RUNTIME_MATRICES.md`
+10. `SECURITY.md`
+11. `RELEASE_SUPPORT.md`
+12. `CONSTRAINTS.md`
+13. `rules/*`
+14. `packages/*`
+15. `golden-paths/*`
+16. `BEST_PRACTICES.md`
+17. `PLANS.md`
+18. `plans/completed/*` (historical completed-plan archive)
+19. `decisions/releases/*` (framework decision history; global rules in `../decisions/README.md`)
+20. `audits/*` (historical point-in-time diagnostics; never current authority)
 
 ## Interpretation Priority
 

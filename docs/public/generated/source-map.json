@@ -32,7 +32,7 @@
         },
         {
           "path": "sdk/design/package.json",
-          "sha256": "0640f8c05c0acc93a31217c47a4062624436054dd53d7f502abf25c0e6a2c6bf"
+          "sha256": "b3c7d755a1c4f4d2f5664154cdb1a26d8c843e62708341265d428fe6460d5bac"
         },
         {
           "path": "sdk/whiteboard/README.md",
@@ -44,7 +44,7 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "b94f38285e4e5679dbd283532583c0496ab397996791e5cad16bc9313584cbee"
+          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -58,7 +58,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
+          "sha256": "df581dbd7441e2b867146d1184d1d9fb360a10b6026067c39adb76af35c3c576"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -90,7 +90,7 @@
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "05a37a1cc9c4a786bb56b430d3067f4618b0b48c6615653df37503d574a51861"
+          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
         }
       ]
     },
@@ -136,11 +136,11 @@
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
-          "sha256": "b15f6732e07cfaf24ec28a0aafabcef4a48794c6d030eccfc5bb897c110201df"
+          "sha256": "e003347c03ffb704b84badc2e460a73248d686ceda76a88f0f77c7d2ab4663ba"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "05a37a1cc9c4a786bb56b430d3067f4618b0b48c6615653df37503d574a51861"
+          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
         },
         {
           "path": "docs/ai/framework/packages/ui-context.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "b94f38285e4e5679dbd283532583c0496ab397996791e5cad16bc9313584cbee"
+          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -258,7 +258,7 @@
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
-          "sha256": "931f63eba00b303ef56f20d6baec6f107631edf7c8b0815b57dfb434cfbb40a4"
+          "sha256": "4f2674cdc19dc2c665baca515cb5bf994b9c5489d9d4a58538a322b252070b16"
         },
         {
           "path": "docs/ai/framework/research/headless-core-and-core-kernel-architecture-research.md",
@@ -410,7 +410,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -420,7 +420,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -430,7 +430,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -440,7 +440,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
+          "sha256": "df581dbd7441e2b867146d1184d1d9fb360a10b6026067c39adb76af35c3c576"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -454,7 +454,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -464,7 +464,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "482952914d6b33337f2a5a5cd0aa260a1854605d4f052c17e3e684c8d3c6d1bc"
+          "sha256": "ede021db4312927bd17e321ca7f465162dd9fa054f576f79e79914a58ffc78d4"
         }
       ]
     },
@@ -494,11 +494,11 @@
       "sources": [
         {
           "path": "packages/core/package.json",
-          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
+          "sha256": "aa26dbe74df9b7d0a3e3248e5cb3a4d05d16d3812922f9504a42c1c727ef2552"
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
+          "sha256": "2300750ee63349a342f325d25280fa0daa6e22c8fe5e75fa47a80f89a0fc5603"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -540,11 +540,11 @@
         },
         {
           "path": "packages/core/package.json",
-          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
+          "sha256": "aa26dbe74df9b7d0a3e3248e5cb3a4d05d16d3812922f9504a42c1c727ef2552"
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
+          "sha256": "2300750ee63349a342f325d25280fa0daa6e22c8fe5e75fa47a80f89a0fc5603"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -648,7 +648,7 @@
         },
         {
           "path": "packages/ai-agent-runtime/package.json",
-          "sha256": "74456f7c48563d2a7f3e7de184e3df9e72eeefb90d0afe1e295d738eb2be48c0"
+          "sha256": "48fedf0a190c24dfb1e5a90f35506294c144420bd691c99c4ddd2dcd9c78b302"
         }
       ]
     },
@@ -662,7 +662,7 @@
         },
         {
           "path": "packages/collaboration/package.json",
-          "sha256": "ba1e6f33ecac211f92a6ef73615ef23cd716cbe459f5b3d2e5bae5115c8f9790"
+          "sha256": "6cd44960787bd7491bb226fbc114f3cbdbd84597f1e008f4f6c80a29e1c4ca1f"
         }
       ]
     },
@@ -676,7 +676,7 @@
         },
         {
           "path": "packages/core/package.json",
-          "sha256": "0251c45abb3a839c294fdb2db6bb40ea3bf3d45f11415858569448f2ef705f77"
+          "sha256": "aa26dbe74df9b7d0a3e3248e5cb3a4d05d16d3812922f9504a42c1c727ef2552"
         }
       ]
     },
@@ -690,7 +690,7 @@
         },
         {
           "path": "packages/design-system/package.json",
-          "sha256": "aa048dacc51dadfe970fe6c238650f7d81b381d467ac7a3060c64c2bd2c16336"
+          "sha256": "7e5de2c9df44586ef3db209af109c378a8ef24c1515c370859a22ba8b0e9e427"
         }
       ]
     },
@@ -704,7 +704,7 @@
         },
         {
           "path": "packages/factory/package.json",
-          "sha256": "ebf32cafcd01a68793ae2e3318d91024aa1fe380908da91ee48a1c8a840b3258"
+          "sha256": "cfd7712e569eff1183a4f2b303b474d148283711e34b8f02208319dad964973e"
         }
       ]
     },
@@ -718,7 +718,7 @@
         },
         {
           "path": "packages/feature-system/package.json",
-          "sha256": "497d5b2313a0dbbcb70bae0a7700e570e182714197e065654ef054332f9898d9"
+          "sha256": "863a066acd93f8ed3955fc2182248f9d03cc88d147b41e8d0f89cf93733c8645"
         }
       ]
     },
@@ -732,7 +732,7 @@
         },
         {
           "path": "packages/input-system/package.json",
-          "sha256": "e0accf4dd31dda9099a1e1d6dfb2fc7ece05d7f19936992f99bf9b247c757355"
+          "sha256": "c6b5b4602a8d79784c5219d2108d9518c9f36483c4881036ea3ab5a18749d804"
         }
       ]
     },
@@ -746,7 +746,7 @@
         },
         {
           "path": "packages/persistence/package.json",
-          "sha256": "f2d1e9650f16d10485c07edf6782bc8075423c6f97bec0d10c368a02c7ff6165"
+          "sha256": "114155239e82743b623e20b2fcca602d795503def4cf32fee838b72379ccc87d"
         }
       ]
     },
@@ -760,7 +760,7 @@
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "8289c637471912faafa82aa93d97aa9750d1ad3cd1e2316c2e0369281c54cd05"
+          "sha256": "2300750ee63349a342f325d25280fa0daa6e22c8fe5e75fa47a80f89a0fc5603"
         }
       ]
     },
@@ -774,7 +774,7 @@
         },
         {
           "path": "packages/props-manager/package.json",
-          "sha256": "85ad2e5851f755b145b8ba6f0322248afb4edfd82abf92119bdbedff8515c440"
+          "sha256": "91e486ce7b5577e2a16b3539bd4c64ec5c9809e973dfddc52ca66fa2311656b9"
         }
       ]
     },
@@ -788,7 +788,7 @@
         },
         {
           "path": "packages/reactive-events/package.json",
-          "sha256": "cf4b2159706f049ea3c9a1cc025fdad63844ed24642076b6ee50b7437b6ad335"
+          "sha256": "e5ca7a186bca43813e613eddfd85b5ec85a0bc866519ac91d698638d66cb7b55"
         }
       ]
     },
@@ -802,7 +802,7 @@
         },
         {
           "path": "packages/render/package.json",
-          "sha256": "ceb8c64d43768d62209364cc5ea87f43d3aa81ab2cb6d54ac8c4296aad04a35c"
+          "sha256": "5235036f4d6d56d493fd80feeecfb27c0b7e46c7c5cc532801e2fd1cbd2c5a85"
         }
       ]
     },
@@ -816,7 +816,7 @@
         },
         {
           "path": "packages/render-engine/package.json",
-          "sha256": "644f61ed5ff222cadd8e4e3fde2e7cb8b877535a8a779fab0787e61c4ac90938"
+          "sha256": "0f535f8e07323044f5b4f360181e0de0a9187572983cd2d21f75a6bad82e0009"
         }
       ]
     },
@@ -826,11 +826,11 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine-pixi.md",
-          "sha256": "7529263af219e015df33b0a43f010a2e79c5a55e9926f1782c4a748b1758fb7e"
+          "sha256": "c36a066cdb43a5d1ebe58f09f75b133b3a9a704ae40a1f129333c09c54ce454d"
         },
         {
           "path": "packages/render-engine-pixi/package.json",
-          "sha256": "b19fb64ab9a72be5d7ba74d61ef6db0e63d4c46cfb63a796db4488f9a7a78f9d"
+          "sha256": "aa0772121409ad91cfb5835cbd215b63b461af74e550e2a6017b411f428a83f0"
         }
       ]
     },
@@ -844,7 +844,7 @@
         },
         {
           "path": "packages/scene-tree/package.json",
-          "sha256": "e38013e15067cdd76726b1da68928a11c81e42adf92373de1a8cb3141177ced9"
+          "sha256": "b29ecfd667aac81c086e8616108bcac4843fa52be7f276781cce40a2cbfa3680"
         }
       ]
     },
@@ -858,7 +858,7 @@
         },
         {
           "path": "packages/selection/package.json",
-          "sha256": "c291d8ae53f8d5b2bdc1ef6492f7125ccf3edaf44157e3239161fa1413c057ed"
+          "sha256": "96f87bbb2c69b946fa390713a677868b473af9fa612bb42b2e5a15b765a35fb0"
         }
       ]
     },
@@ -872,7 +872,7 @@
         },
         {
           "path": "packages/system-context/package.json",
-          "sha256": "8e02aa5fc6f1b27829e609ec274e996af346d28462e98c35ca9bdc3df277bd51"
+          "sha256": "65800324afddf2f562db436447ac44cc6afdb6da33e9c4179b59a6cc81ec2505"
         }
       ]
     },
@@ -886,7 +886,7 @@
         },
         {
           "path": "packages/ui-context/package.json",
-          "sha256": "f7f693d94eb0bae1ef7f9d9fe6e03f96b3444ab5fe05b3f1c16580d791cfc164"
+          "sha256": "e06ae7ca18d17d79215ed2acc56bbcff6bc6b073f67b76537ed071fa08d95617"
         }
       ]
     },
@@ -900,7 +900,7 @@
         },
         {
           "path": "packages/utils/package.json",
-          "sha256": "fb38611df24ad39b8077fc6b43b7386d6f25dd1934b3598ddaf2c2f817e34d88"
+          "sha256": "a2f523be45d2c3de9b7ebc108b27b0a626bbab8f9be672211ace1c10ecaa8d61"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "25cc58df5131db0bebba80454861e920bd0b7fb8924493dd26fe1b3e9e435773"
+          "sha256": "df0296259a0459ff56d0fe63bb6a21f13ac75e6277753698ff6089af6abaab6a"
         }
       ]
     },

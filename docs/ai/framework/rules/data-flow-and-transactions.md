@@ -211,8 +211,7 @@
   `../plans/completed/network-collaboration-transport-plan.md`.
 
 See `../plans/completed/transaction-atomicity-and-rollback-plan.md` for the
-product cases and `../plans/transaction-flow-inspector.data.cjs` for the
-executable Transaction Flow Inspector contract.
+product cases.
 
 ## Validation Rule
 

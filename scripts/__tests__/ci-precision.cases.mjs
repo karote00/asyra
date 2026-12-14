@@ -290,6 +290,29 @@ test('only explicitly additive package exports are safe when matching existing c
   const before = { exports: { '.': './index.js' } }
   const added = { exports: { ...before.exports, './batch': './batch.js' } }
 
+  const conditional = {
+    exports: { '.': { import: './import.js', default: './fallback.js' } },
+    scripts: { 'test:ci': 'unit' }
+  }
+  const reordered = {
+    exports: { '.': { default: './fallback.js', import: './import.js' } },
+    scripts: conditional.scripts
+  }
+
+  assert.equal(packageChange(conditional, reordered), 'package-boundary')
+  const { workspaceCommandInputs } =
+    await import('../ci/workspace-commands.mjs')
+
+  const snapshot = (manifest) =>
+    new Map([['core', { name: 'core', directory: 'packages/core', manifest }]])
+
+  const mixed = workspaceCommandInputs(
+    ['packages/core/package.json'],
+    snapshot(conditional),
+    snapshot({ ...reordered, scripts: { 'test:ci': 'different' } })
+  )
+
+  assert.equal(mixed.commandInputs.size, 0)
   assert.equal(packageChange(before, added), 'additive-exports')
   assert.equal(packageChange(added, before), 'package-boundary')
   const wildcard = { exports: { './*': './src/*.js' } }
@@ -418,7 +441,7 @@ test('a malformed change cannot start any browser producer, even alongside an ex
 })
 
 test('Design rejects unresolved or broadened change plans before starting a browser', async () => {
-  const { functionalPlan } = await import('../ci/design-browser.mjs')
+  const { functionalPlan } = await import('../ci/design-admission.mjs')
 
   assert.throws(() => functionalPlan('full', '[]', [], 'change'), /scope/)
   assert.throws(() => functionalPlan('related', '[]', [], 'change'))
@@ -488,7 +511,7 @@ test('the policy covers every browser entry and routes only to registered proofs
 })
 
 test('Design reads the exact run-bound plan and rejects stale or incomplete handoffs', async () => {
-  const { admittedDesignPlan } = await import('../ci/design-browser.mjs')
+  const { admittedDesignPlan } = await import('../ci/design-admission.mjs')
   const identity = {
     repository: 'example/project',
     base: 'a'.repeat(40),
@@ -522,21 +545,6 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
     assert.throws(() =>
       admittedDesignPlan(invalid, identity, invalid.relationshipMapDigest)
     )
-  }
-})
-
-test('the CI shell rejects an absent suite or an implicit all before setup', async () => {
-  const { spawnSync } = await import('node:child_process')
-
-  for (const suite of ['', 'all']) {
-    const result = spawnSync('/bin/bash', ['scripts/run-e2e.sh'], {
-      encoding: 'utf8',
-      env: { CI: 'true', E2E_SUITE: suite, PATH: '' }
-    })
-
-    assert.equal(result.status, 2)
-    assert.match(result.stderr, /explicit CI suite/)
-    assert.doesNotMatch(result.stdout, /Building project/)
   }
 })
 
@@ -610,4 +618,26 @@ test('Design runner changes select only actual consumers and union independent s
       expected
     )
   }
+})
+
+test('Next owns its generated type reference and removing it keeps the website entry proof', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const dir = 'apps/asyra-framework-site'
+  const file = dir + '/next-env.d.ts'
+  const plan = select([file])
+
+  assert.deepEqual(plan.unknownPaths, [])
+  assert.deepEqual(browser(plan, dir).inputs, [
+    dir + '/__tests__/e2e/entry-routing.spec.ts'
+  ])
+  assert.equal(
+    execFileSync('git', ['ls-files', '--', file], { encoding: 'utf8' }),
+    ''
+  )
+  assert.equal(
+    execFileSync('git', ['check-ignore', '--no-index', file], {
+      encoding: 'utf8'
+    }).trim(),
+    file
+  )
 })

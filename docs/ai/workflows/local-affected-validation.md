@@ -2,23 +2,48 @@
 
 ## Product contract
 
-`yarn validate:local` previews affected security audit, local lint, tests and E2E. Add `--run`
-to execute the previewed obligations. `--base <ref>` selects an explicit commit;
-otherwise use the merge base of HEAD and origin/main. `--full` selects full
-validation. No fetch, push, remote CI, dependency installation or tool upgrade
-is performed. Existing whole-repository commands remain available.
+Use `yarn validate:local` to preview affected source checks and add `--run` to execute them.
+The default base is the merge base of HEAD and origin/main. Use `--base <ref>`
+for an explicit comparison. Even `--full` covers source checks only.
+Normal commands cannot run E2E or browser discovery through a changed file,
+an alias, an environment variable, a helper or a child process.
 
 ## Local E2E before a PR
 
-The task owner runs affected browser checks locally before opening or updating
-a PR, including a draft. Preview with `yarn validate:local --e2e` and run
-`yarn validate:local --e2e --run` on the candidate commit. Use
-`yarn validate:local --verify-e2e <run-id>` against the same base to recheck
-the source identity, ordered commands and completed results. Use the default
-merge base for main. For a different target, supply its merge base with
-`--base` to both commands. The preflight excludes unrelated source tests and
-lint. It keeps prerequisite builds, affected App and SDK browser checks,
-browser discovery contracts and direct production browser checks.
+The task owner runs affected browser checks locally before every branch push,
+including the first push, and before opening or updating a PR, including a draft. Preview with `yarn validate:local --e2e` and run
+`yarn validate:local --e2e --run`. Fetch the target and use
+`yarn validate:local --verify-e2e <run-id>` on the clean candidate. This
+recomputes current obligations and also checks the target. Use
+`--target origin/<branch>` for another target. An explicit `--base` is for
+local exploration and must match the main merge base for handoff. Run
+`yarn validate:local --check-target` before merging. It compares paths,
+shared validation inputs, workspace consumers and repository contracts.
+Fetch again if either ref moves. GitHub requires an up-to-date branch even when the target changes are independent. See [source synchronization](git-commit-push-policy.md#source-synchronization).
+
+### Reusing local results
+
+A new commit, rebase or changed index alone does not expire browser results.
+The input digest includes relative imports of selected runner and browser
+modules. A retry must have intact results, logs and evidence before an earlier
+pass for the same inputs can be reused.
+For each currently selected command, compare its executable, arguments,
+selectors, runner, relevant configuration, working files, transitive workspace
+and resolved lockfile inputs. Keep the same runtime and browser environment,
+including `CI` and `PLAYWRIGHT_CHANNEL`. Changes to external services, browser
+installations, hardware or test accounts require a fresh run when they can
+affect the scenario. No elapsed-time shortcut certifies those inputs.
+
+If only some commands still match, run
+`yarn validate:local --e2e --run --reuse <run-id>`. This explicitly selects
+one previous successful local run. The runner records each original producer,
+executes missing or changed checks and rebuilds prerequisites for fresh tests.
+Each real attempt supersedes earlier success for the same command and input
+key while pending or unsuccessful. It leaves other keys usable. Keep the
+original directories and the local attempt index intact. Missing, failed, partial, cancelled,
+altered or unverifiable evidence cannot supply a passing result. Run without
+`--reuse` to start fresh. Logs and hashes are local integrity checks, not
+signed attestations. Hosted CI, release and publication receipts stay separate.
 
 An empty selection records `not-required`. Explain it in the PR and check the
 task's acceptance scenarios. Discovery, skipped cases and software companions
@@ -86,11 +111,17 @@ Each command reads its selection from the plan or the same registry.
 | Workspaces | Affected owners and runtime consumers | `workspaces.daily` and consumers first. Weekly adds remaining workspace families. |
 | Repository scripts | Registered input groups and directly edited contracts | `repository.weeklyGroups` adds expensive fixtures to daily coverage once a week. Standalone and release tests stay separate. |
 | Sim supervised proofs | Directly edited numerical proofs. Other source tests follow their consumers. | `supervised` adds the three numerical proofs weekly. Every cadence passes a file list that excludes the manual experiments. |
+| Edited source tests | `workspaces.direct` maps test directories to Node, Vitest with Node or Vitest with jsdom. Test-only changes select the files. Mixed changes retain the normal suite and add files missing from its list. | The scheduled workspace command owns its fixed set. An edited-only file has no implied nightly coverage. |
 | Environment-dependent tests | Edits to `workspaces.manual` files check the registration and its conditions. | The named environment enables the native client or browser probe. A skipped probe provides no coverage. |
 | FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
 | Production artifacts | Local preflight checks direct consumers. Main checks affected direct and transitive consumers once per batch. | Assign each target ID to one of `production.daily` or `production.weekly`. |
-| SDK browser consumers and discovery | Local preflight uses `browserChecks`. PRs keep builds and static contracts. | Daily and weekly cover these consumers. |
+| SDK browser consumers and discovery | Local preflight uses `browserChecks`, including Design discovery. PRs keep builds and static contracts. | Daily and weekly cover the consumers and discovery. `browserChecks.localTests` identifies separate manual Chrome tests. |
 | Browser files | PRs run no E2E. Local preflight uses affected routes or the scheduled owner's `localSmoke` and directly edited specs. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
+
+Use `yarn workspace <sdk-name> test:e2e:consumer` for an explicit packed SDK browser
+check after its build. For Design recording or capture work, run `node --test <file>`
+for the affected paths in `browserChecks.localTests`. The knowledge source command
+excludes those files. Scheduled discovery uses `node scripts/ci/run-browser-discovery.mjs`.
 
 For example, move one Office spec from `weekly` to `daily` in its App entry.
 Keep a single copy. A new browser spec needs a group and any applicable local
@@ -109,7 +140,7 @@ A scheduled owner's registered smoke also runs locally for runtime changes.
 The report describes
 selection policy. Actual execution requires the corresponding runner evidence.
 `owner-only` files have a separate command or sit outside the default test
-entry. Template archives and excluded Inspector tests stay outside CI.
+entry. Template archives have a separate release check.
 Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
 assignments and rejection of malformed selections. Preview local browser work
 with `yarn validate:local --e2e` before running affected checks.
@@ -168,10 +199,10 @@ yarn validate:local --full --run
 The JSON preview includes each CI selection reason and the exact local command.
 Default base uses the existing local origin/main reference; this command never
 refreshes it over the network. A wide branch diff can legitimately select many
-owners. `--full` intentionally selects all local owners. Run from the repository
+owners. `--full` intentionally selects all source owners. Run from the repository
 root. Press Ctrl+C to cancel; the result retains cancellation and completed-check
 evidence. A failed check stops later commands and its numbered log remains in the
-reported evidence directory. Changing code during a run requires a fresh run.
+reported evidence directory. Recheck current coverage before handoff.
 
 Existing CI runner identity fields
 are used only as an adapter format with repository authority `local`; no GitHub
@@ -180,8 +211,9 @@ check, artifact upload or successful remote run is created.
 Each run stores the plan, command logs, child process IDs and results under
 `tmp/local-validation/`. Cancellation stops only the owned process groups, waits
 for cleanup and prevents subsequent commands. No global process/port cleanup.
-Recheck input identity after execution; edits during validation make the result
-unverified. Logs are evidence files; terminal output stays concise. Local results
+Recheck the input identity after execution. For browser-only runs, recompute
+the affected commands and their input digests. A change to required coverage
+or consumed inputs makes the result unverified. Logs are evidence files; terminal output stays concise. Local results
 are never represented as GitHub CI evidence.
 
 ## Acceptance
@@ -303,9 +335,3 @@ Without a separate profile runner, profile-named tests remain in that owner's
 supervised selection.
 Grouped browser runners must consume the exact selected files, reject duplicate
 or unknown paths, and retain their process isolation and result checks.
-
-### Optional tooling
-
-Local and remote validation use the same product selections. Inspector files
-and reports do not select tests or require admission. The standalone tool
-and its historical data remain available outside the development workflow.
