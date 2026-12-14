@@ -1,8 +1,12 @@
 /* global URL */
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { runVerification } from '../production-artifact-verification.mjs'
+import {
+  expectedArtifactCases,
+  runVerification
+} from '../production-artifact-verification.mjs'
 
 const identities = ['asyra-bim', 'asyra-sim', 'asyra-design', 'asyra-framework']
 const tasks = [
@@ -78,6 +82,7 @@ for (let mask = 1; mask < 16; mask++) {
     }
 
     const coveredOwners = new Set()
+    const counts = expectedArtifactCases(Object.values(owners))
 
     for (const title of titles) {
       const owner = Object.entries(owners).find(([label]) =>
@@ -88,13 +93,82 @@ for (let mask = 1; mask < 16; mask++) {
         owner,
         'Every browser case must have an explicit selection owner'
       )
+      const label = title.split(' production ')[0]
+
+      counts.set(label, counts.get(label) - 1)
       coveredOwners.add(owner)
       assert.equal(pattern.test(title), selected.includes(owner), title)
     }
 
     assert.deepEqual([...coveredOwners].sort(), Object.values(owners).sort())
+    assert.ok([...counts.values()].every((count) => count === 0))
   })
 }
+
+test('artifact evidence requires each selected owner and rejects failed, skipped and duplicate cases', async () => {
+  const { verifyArtifactCases } =
+    await import('../production-artifact-reporter.mjs')
+
+  const pass = (name) => ({ type: 'test:pass', data: { name } })
+
+  const design = pass('Design production editing')
+  const field = pass('Asyra FieldScope production editing')
+  const selected = ['asyra-design', 'asyra-fieldscope']
+
+  await verifyArtifactCases([design, field], selected)
+  for (const events of [
+    [],
+    [design],
+    [design, design, field],
+    [design, field, pass('BIM production unexpected')],
+    [design, { ...field, type: 'test:fail' }],
+    [design, { ...field, data: { ...field.data, skip: true } }],
+    [design, { ...field, data: { ...field.data, todo: true } }]
+  ]) {
+    await assert.rejects(verifyArtifactCases(events, selected))
+  }
+})
+
+test('Design production verification selects the direct application build', () => {
+  assert.equal(
+    capture('build', '["asyra-design"]')[0][3],
+    '@asyra/asyra-design#react:build'
+  )
+})
+
+test('the artifact runner requires actual passing cases and rejects an empty match', () => {
+  const run = (file) =>
+    runVerification('test', '["asyra-design"]', (command, args, options) => {
+      const env = { ...process.env, ...options.env }
+
+      delete env.NODE_TEST_CONTEXT
+      assert.equal(
+        args.at(-1),
+        'scripts/__tests__/production-artifacts.browser.test.mjs'
+      )
+      // Formal non-browser tests exercise both real Node reporter paths.
+      const execution = spawnSync(command, [...args.slice(0, -1), file], {
+        env,
+        encoding: 'utf8',
+        timeout: 30000
+      })
+
+      if (execution.status !== 0) {
+        assert.match(
+          execution.stderr,
+          /Missing production artifact evidence for Design/
+        )
+      }
+
+      return execution
+    })
+
+  assert.throws(
+    () => run('scripts/__tests__/main-integration.test.mjs'),
+    /Verification failed/
+  )
+  run('scripts/__tests__/production-artifact-verification.test.mjs')
+})
 
 test('empty artifact input never selects every build or browser suite', () => {
   for (const mode of ['build', 'test']) {

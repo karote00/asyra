@@ -57,13 +57,7 @@ function makeScope({
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
   const executionPlan = {
     version: 1,
-    mode:
-      e2eSuites.length === 4 &&
-      workspaceMatrix.every(
-        ({ testSelection }) => testSelection.mode === 'full'
-      )
-        ? 'full'
-        : 'incremental',
+    mode: 'incremental',
     cadence,
     changedPaths,
     unknownRelations: unknownPaths,
@@ -87,13 +81,7 @@ function makeScope({
         reason: 'test fixture'
       },
       frameworkDeclarations: {
-        mode:
-          e2eSuites.length === 4 &&
-          workspaceMatrix.every(
-            ({ testSelection }) => testSelection.mode === 'full'
-          )
-            ? 'full'
-            : 'not-selected',
+        mode: 'not-selected',
         tasks: frameworkDeclarationTasks,
         reason: 'test fixture'
       },
@@ -102,6 +90,7 @@ function makeScope({
         directory: entry.directory,
         buildTask: entry.buildTask,
         testTask: entry.testTask,
+        hasTestTask: entry.hasTestTask ?? null,
         lintTask: entry.lintTask,
         e2eTask: entry.e2eTask,
         lint: entry.lintSelection,
@@ -263,6 +252,17 @@ function workspaceResult(entry, scope, result = {}) {
     testSelection: entry.testSelection,
     lintTask: entry.lintTask,
     lintSelection: entry.lintSelection,
+    ...(entry.lintSelection.mode === 'not-selected'
+      ? {}
+      : {
+          lintResult:
+            entry.lintTask === 'eslint'
+              ? {
+                  mode: 'full',
+                  executedFiles: [entry.directory + '/src/index.ts']
+                }
+              : { mode: 'full' }
+        }),
     lintStatus:
       entry.lintSelection.mode === 'not-selected' ? 'not-selected' : 'success',
     e2eTask: entry.e2eTask ?? null,
@@ -372,6 +372,7 @@ function assess(
     records,
     currentIdentity,
     {
+      cadence: plan.cadence,
       validate: 'success',
       e2e: selectedSuites.length ? 'success' : 'skipped',
       designSelected: selectedScope.relationshipMap.designE2ERequired

@@ -21,6 +21,7 @@ permissions:
 
 # Keep Office binary paths in the Git index for scope classification.
 env:
+  CI_CADENCE: ${{ github.event_name == 'pull_request' && 'change' || inputs.cadence }}
   SOURCE_CHECKOUT: |
     /*
     !/assets/**/*.png
@@ -34,8 +35,6 @@ concurrency:
 
 jobs:
   scope:
-    env:
-      CI_CADENCE: ${{ github.event_name == 'pull_request' && 'change' || inputs.cadence }}
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:

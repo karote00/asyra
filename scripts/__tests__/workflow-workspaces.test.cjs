@@ -35,6 +35,7 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
     })
 
   const jobs = {
+    cadence: 'change',
     validate: 'success',
     e2e: 'skipped',
     designSelected: 'false',
@@ -157,12 +158,15 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
 })
 
 test('selected workspace E2E owners require one passing run and reject zero tests', () => {
-  const workspace = workspaceEntry('@fixture/e2e-owner', 'apps/e2e-owner')
+  const workspace = workspaceEntry(
+    '@asyra/asyra-fieldscope',
+    'apps/asyra-fieldscope'
+  )
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/e2e-owner/e2e/selected.spec.ts'],
+    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
     runner: { command: 'playwright' },
     reason: 'affected E2E owner'
   }
@@ -353,12 +357,15 @@ test('positional supervised file selections preserve exact aggregate evidence', 
 })
 
 test('related browser receipts require the exact observed file inventory and cannot promote a change to full', () => {
-  const workspace = workspaceEntry('@fixture/e2e-owner', 'apps/e2e-owner')
+  const workspace = workspaceEntry(
+    '@asyra/asyra-fieldscope',
+    'apps/asyra-fieldscope'
+  )
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/e2e-owner/e2e/foo.spec.ts'],
+    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
     runner: { command: 'playwright' },
     reason: 'source contract'
   }
@@ -377,16 +384,17 @@ test('related browser receipts require the exact observed file inventory and can
   }
 
   const exact = {
-    observed: ['foo.spec.ts'],
+    observed: ['camera-flight.spec.ts'],
     caseCount: 1,
     caseDigest: 'a'.repeat(64)
   }
 
   assert.equal(result(exact), 'passed')
+  assert.notEqual(result({ ...exact, status: 'failed' }), 'passed')
   for (const observed of [
     [],
     ['bar.spec.ts'],
-    ['foo.spec.ts', 'extra.spec.ts']
+    ['camera-flight.spec.ts', 'extra.spec.ts']
   ]) {
     assert.notEqual(result({ ...exact, observed }), 'passed')
   }

@@ -8,7 +8,8 @@ const verification = {
   'asyra-bim': { task: '@asyra/asyra-bim#build:asyra-bim', title: 'BIM' },
   'asyra-sim': {
     task: '@asyra/asyra-sim#react:build',
-    title: 'Sim'
+    title: 'Sim',
+    cases: 2
   },
   'asyra-design': {
     task: '@asyra/asyra-design#react:build',
@@ -22,6 +23,21 @@ const verification = {
     task: '@asyra/asyra-framework-site#build:asyra-framework-site',
     title: 'Website'
   }
+}
+
+export function expectedArtifactCases(ids) {
+  assert.ok(
+    Array.isArray(ids) && ids.length && new Set(ids).size === ids.length
+  )
+
+  return new Map(
+    ids.map((id) => {
+      assert.ok(Object.hasOwn(verification, id), 'Unknown artifact owner')
+      const { title, cases = 1 } = verification[id]
+
+      return [title, cases]
+    })
+  )
 }
 
 export function runVerification(
@@ -86,6 +102,10 @@ export function runArtifactTasks(
             [
               '--test',
               '--test-concurrency=1',
+              '--test-reporter=spec',
+              '--test-reporter-destination=stdout',
+              '--test-reporter=./scripts/production-artifact-reporter.mjs',
+              '--test-reporter-destination=stderr',
               `--test-name-pattern=^(${selected.map((app) => verification[app.id].title).join('|')}) production `,
               'scripts/__tests__/production-artifacts.browser.test.mjs'
             ]
@@ -93,7 +113,16 @@ export function runArtifactTasks(
         ]
 
   for (const [command, args] of commands) {
-    const result = execute(command, args, { stdio: 'inherit' })
+    const options = { stdio: 'inherit' }
+
+    if (mode === 'test') {
+      options.env = {
+        ...process.env,
+        ARTIFACT_APPS: JSON.stringify(selected.map(({ id }) => id))
+      }
+    }
+
+    const result = execute(command, args, options)
 
     assert.equal(
       result.status,

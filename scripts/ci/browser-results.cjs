@@ -86,6 +86,70 @@ function classify(observations, reportValid) {
     : 'unverified'
 }
 
+function passedOnce(test) {
+  return (
+    test?.expectedStatus === 'passed' &&
+    (test.status === undefined || test.status === 'expected') &&
+    Array.isArray(test.results) &&
+    test.results.length === 1 &&
+    test.results[0]?.status === 'passed'
+  )
+}
+
+function inspectBrowserReport(report, observe) {
+  let complete = Array.isArray(report?.errors) && report.errors.length === 0
+  let executed = 0
+
+  function walk(suites, parents = []) {
+    if (!Array.isArray(suites)) {
+      complete = false
+
+      return
+    }
+
+    for (const suite of suites) {
+      if (
+        !suite ||
+        (!Array.isArray(suite.specs) && !Array.isArray(suite.suites)) ||
+        (suite.specs !== undefined && !Array.isArray(suite.specs))
+      ) {
+        complete = false
+        continue
+      }
+
+      const titles = suite.title ? [...parents, suite.title] : parents
+
+      for (const spec of suite.specs ?? []) {
+        if (
+          typeof spec?.file !== 'string' ||
+          !spec.file ||
+          !spec.title ||
+          !Array.isArray(spec.tests) ||
+          !spec.tests.length
+        ) {
+          complete = false
+          continue
+        }
+
+        if (spec.ok === false || !spec.tests.every(passedOnce)) {
+          complete = false
+        }
+
+        executed += spec.tests.length
+        observe?.(spec, titles)
+      }
+
+      if (suite.suites !== undefined) {
+        walk(suite.suites, titles)
+      }
+    }
+  }
+
+  walk(report?.suites)
+
+  return { executed, reportValid: complete && executed > 0 }
+}
+
 function collect(report, producer, identity) {
   if (!['design', 'collaboration'].includes(producer)) {
     throw new Error('Unknown workflow producer')
@@ -93,61 +157,19 @@ function collect(report, producer, identity) {
 
   const specs = []
   const observed = new Map()
+  const { reportValid } = inspectBrowserReport(report, (spec, titles) => {
+    specs.push(spec)
+    if (producer === 'design') {
+      const file = relativeFile(spec.file, 'apps/asyra-design')
+      const keys = observed.get(file) ?? []
 
-  function walk(suites, parents = []) {
-    if (!Array.isArray(suites)) {
-      return
+      for (const t of spec.tests.filter(passedOnce)) {
+        keys.push([t.projectName, ...titles.slice(1), spec.title].join(' '))
+      }
+
+      observed.set(file, keys)
     }
-
-    for (const suite of suites) {
-      if (!suite || typeof suite !== 'object') {
-        continue
-      }
-
-      if (Array.isArray(suite.specs)) {
-        specs.push(...suite.specs)
-      }
-
-      const titles = suite.title ? [...parents, suite.title] : parents
-
-      if (producer === 'design' && Array.isArray(suite.specs)) {
-        for (const spec of suite.specs) {
-          if (typeof spec?.file !== 'string') {
-            continue
-          }
-
-          const file = relativeFile(spec.file, 'apps/asyra-design')
-          const keys = observed.get(file) ?? []
-
-          if (Array.isArray(spec.tests)) {
-            for (const t of spec.tests) {
-              if (
-                t?.expectedStatus === 'passed' &&
-                t.results?.length === 1 &&
-                t.results[0]?.status === 'passed'
-              ) {
-                keys.push(
-                  [t.projectName, ...titles.slice(1), spec.title].join(' ')
-                )
-              }
-            }
-          }
-
-          observed.set(file, keys)
-        }
-      }
-
-      walk(suite.suites, titles)
-    }
-  }
-
-  walk(report?.suites)
-  const reportValid = Boolean(
-    report &&
-    Array.isArray(report.suites) &&
-    Array.isArray(report.errors) &&
-    report.errors.length === 0
-  )
+  })
   const cases = inventory
     .filter((c) => c.producer === producer)
     .map((c) => {
@@ -160,9 +182,9 @@ function collect(report, producer, identity) {
         )
         .flatMap((s) => (Array.isArray(s.tests) ? s.tests : []))
         .map((t) => ({
-          project: t.projectName === 'chromium' ? 'chromium' : 'unknown',
-          expected: t.expectedStatus === 'passed' ? 'passed' : 'unknown',
-          results: Array.isArray(t.results)
+          project: t?.projectName === 'chromium' ? 'chromium' : 'unknown',
+          expected: t?.expectedStatus === 'passed' ? 'passed' : 'unknown',
+          results: Array.isArray(t?.results)
             ? t.results
                 .map((r) =>
                   [
@@ -214,6 +236,8 @@ module.exports = {
   e2eSuiteNames,
   hash,
   classify,
+  passedOnce,
+  inspectBrowserReport,
   collect,
   inventory
 }

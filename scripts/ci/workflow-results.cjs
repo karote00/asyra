@@ -120,6 +120,9 @@ function aggregate(
       observed.observations.every((o) => o && Array.isArray(o.results))
     ) {
       status = classify(observed.observations, e.reportValid)
+      if (observed.status !== status) {
+        blockers.push(c.id + ': contradictory producer status')
+      }
     }
 
     if (!admitted) {
@@ -310,7 +313,17 @@ if (require.main === module) {
       /* Missing scope evidence remains unverified. */
     }
 
+    const { workflowCadence } = require('../ci-cadence.mjs')
+    let cadence = null
+
+    try {
+      cadence = workflowCadence(process.env)
+    } catch {
+      // Preserve the failed result and job summary for invalid workflow inputs.
+    }
+
     const jobs = {
+      cadence,
       validate: process.env.CI_VALIDATE_RESULT,
       diffBase: process.env.CI_DIFF_BASE,
       e2e: process.env.CI_E2E_RESULT,

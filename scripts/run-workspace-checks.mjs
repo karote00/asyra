@@ -1,5 +1,7 @@
+import { executionCadence } from './ci-cadence.mjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
 import { validSupervisedSelection } from './ci/supervised-policy.cjs'
-import { validSelection } from './ci/browser-policy.cjs'
+import { validObservation, validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -146,6 +148,10 @@ async function executeWorkspaceChecks(
         workspace.lintTask,
         workspace.lintSelection
       )
+      if (!scriptSelection.matchesLintResult(workspace, record.lintResult)) {
+        throw new Error('Missing or invalid lint evidence')
+      }
+
       record.lintStatus = 'success'
     }
   } catch {
@@ -195,6 +201,17 @@ async function executeWorkspaceChecks(
         workspace.testTask,
         workspace.testSelection
       )
+      if (
+        !scriptSelection.matchesTestResult(
+          workspace.testSelection,
+          record.testResult
+        )
+      ) {
+        throw new Error(
+          'Workspace test result does not match the selected inputs'
+        )
+      }
+
       record.testStatus = 'success'
     }
   } catch {
@@ -222,8 +239,10 @@ async function executeWorkspaceChecks(
       )
 
       record.e2eResult = result
-      record.e2eStatus = result?.testCount > 0 ? 'passed' : 'zero-tests'
-      if (record.e2eStatus === 'zero-tests') {
+      if (validObservation(workspace, result)) {
+        record.e2eStatus = 'passed'
+      } else {
+        record.e2eStatus = result?.testCount > 0 ? 'failure' : 'zero-tests'
         record.status = 'failed'
       }
     }
@@ -308,7 +327,8 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
 
   if (
     scheduled?.length !== 1 ||
-    JSON.stringify(scheduled[0].e2e) !== JSON.stringify(selection) ||
+    !scriptSelection.validRepositoryScriptPlan(plan) ||
+    !scriptSelection.matchesWorkspacePlan(entry, scheduled[0]) ||
     (entry.directory === 'apps/asyra-bim' &&
       selection.mode !== 'not-selected') ||
     plan?.unknownRelations?.length !== 0 ||
@@ -320,7 +340,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
       entry.directory
     )
   ) {
-    throw new Error('Unresolved or unauthorized browser scope')
+    throw new Error('Unresolved or unauthorized workspace scope')
   }
 
   if (selection.mode === 'related') {
@@ -354,9 +374,20 @@ async function main() {
   }
 
   const repositoryRoot = process.cwd()
+  const evidence = JSON.parse(
+    fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
+  )
+
+  if (
+    evidence.relationshipMap?.executionPlan?.cadence !==
+    executionCadence(process.env)
+  ) {
+    throw new Error('Workspace cadence does not match this workflow')
+  }
+
   const workspace = resolveWorkspaceEvidence(
     JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? ''),
-    JSON.parse(fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')),
+    evidence,
     identity,
     relationshipMapDigest
   )
@@ -511,7 +542,9 @@ async function main() {
         { cwd: repositoryRoot, stdio: 'inherit' }
       )
 
-      return { mode: 'full' }
+      return task === 'test:ci'
+        ? { mode: 'full', inputs: selection.inputs }
+        : { mode: 'full' }
     }
   })
 

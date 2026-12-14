@@ -344,6 +344,7 @@ test('functional filters reject command flags and missing or unexecuted selectio
   }
 
   const report = {
+    errors: [],
     suites: [
       {
         specs: [
@@ -810,15 +811,14 @@ test('reusable workflows never default missing selections to all suites or full 
     assert.doesNotMatch(job.if, /selected_suites \|\|/)
   }
 
-  assert.match(
-    ci.jobs.scope.env.CI_CADENCE,
-    /github.event_name == 'pull_request'/
-  )
+  assert.match(ci.env.CI_CADENCE, /github.event_name == 'pull_request'/)
 })
 
 test('change events cannot inherit scheduled coverage or a label override', async () => {
   const { workflowCadence } = await import('../ci-cadence.mjs')
   const pr = { GITHUB_EVENT_NAME: 'pull_request', CI_CADENCE: 'change' }
+
+  assert.throws(() => workflowCadence({ ...pr, GITHUB_EVENT_NAME: 'schedule' }))
 
   assert.equal(workflowCadence(pr), 'change')
   assert.equal(

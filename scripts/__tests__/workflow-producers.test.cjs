@@ -175,6 +175,7 @@ test('formal path owners reach their selected gates through the final aggregate'
           plan.checks[name].mode === 'not-selected' ? 'skipped' : 'success'
         ]
       ),
+      ['cadence', plan.cadence],
       ['validate', 'success'],
       ['e2e', selectedE2E.length ? 'success' : 'skipped'],
       ['designSelected', designSelected ? 'true' : 'false'],
@@ -211,7 +212,7 @@ test('formal path owners reach their selected gates through the final aggregate'
     ])
   }
 
-  for (const changedPath of [
+  const paths = [
     'domain-knowledge/components.button.md',
     '.changeset/example.md',
     '.github/dependabot.yml',
@@ -222,19 +223,33 @@ test('formal path owners reach their selected gates through the final aggregate'
     'turbo.base.json',
     'docs/ai/apps/asyra-fieldscope/PLANS.md',
     'docs/public/index.md'
-  ]) {
+  ]
+  const scenarios = [
+    ...paths.map((file) => ({ changes: [file], cadence: 'change' })),
+    ...['daily', 'weekly', 'release', 'full'].map((cadence) => ({
+      changes: [],
+      cadence
+    }))
+  ]
+
+  for (const { changes, cadence } of scenarios) {
+    const label = changes[0] ?? cadence
     const scope = {
       version: 2,
       identity,
       ...classifyChanges(
-        [changedPath],
+        changes,
         manifests,
         manifests,
-        createAppManifests
+        createAppManifests,
+        createAppManifests,
+        undefined,
+        undefined,
+        { cadence }
       )
     }
 
-    assert.deepEqual(scope.unknownPaths, [], changedPath)
+    assert.deepEqual(scope.unknownPaths, [], label)
     const records = envelopes()
     const files = scope.executionPlan.checks.e2e.functionalFiles
 
@@ -257,9 +272,18 @@ test('formal path owners reach their selected gates through the final aggregate'
     assert.equal(
       result.status,
       'passed',
-      `${changedPath}: ${result.blockers.join('; ')}`
+      `${label}: ${result.blockers.join('; ')}`
     )
-    assert.equal(result.producerResults.validate, 'success', changedPath)
+    assert.equal(result.producerResults.validate, 'success', label)
+    if (cadence !== 'change') {
+      const jobs = { ...jobsFor(scope), cadence: 'change' }
+
+      assert.notEqual(
+        aggregate(records, identity, jobs, scope, ARTIFACT_APPS).status,
+        'passed'
+      )
+    }
+
     for (const invalid of [
       { buildTask: 'build:knowledge' },
       { dependencies: ['@asyra/ai-agent-runtime'] },
@@ -300,7 +324,7 @@ test('formal path owners reach their selected gates through the final aggregate'
           aggregate(envelopes(), identity, incomplete, scope, ARTIFACT_APPS)
             .status,
           'passed',
-          changedPath + ' mismatched script receipt'
+          label + ' mismatched script receipt'
         )
       }
     }
@@ -321,14 +345,14 @@ test('formal path owners reach their selected gates through the final aggregate'
           ARTIFACT_APPS
         ).status,
         'passed',
-        changedPath + ' missing declarations'
+        label + ' missing declarations'
       )
     }
 
     assert.equal(
       result.producerResults.workspaceValidation,
       scope.workspaceMatrix.length > 0 ? 'success' : 'skipped',
-      changedPath
+      label
     )
     if (scope.createAppPackages.length > 0) {
       assert.equal(
@@ -340,7 +364,7 @@ test('formal path owners reach their selected gates through the final aggregate'
           ARTIFACT_APPS
         ).status,
         'unverified',
-        changedPath + ' missing selected owner gate'
+        label + ' missing selected owner gate'
       )
     }
   }
@@ -502,6 +526,7 @@ test('missing, unknown, duplicate, or future-attempt scope evidence cannot pass'
       envelopes(),
       identity,
       {
+        cadence: 'change',
         validate: 'success',
         e2e: 'success',
         designSelected: 'true',

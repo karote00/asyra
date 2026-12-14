@@ -1,3 +1,4 @@
+import { executionCadence } from './ci-cadence.mjs'
 import { presentFiles } from './ci/authored-files.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -249,6 +250,7 @@ async function main() {
 
   if (
     evidence.version !== 2 ||
+    evidence.executionPlan?.cadence !== executionCadence(process.env) ||
     !evidence.relationshipMap ||
     crypto
       .createHash('sha256')

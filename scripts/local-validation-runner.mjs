@@ -1,4 +1,10 @@
 import {
+  hash,
+  identityKeys,
+  inspectBrowserReport
+} from './ci/browser-results.cjs'
+import { validSharedResult, validWorkspaceResult } from './ci/scope-results.cjs'
+import {
   discoverBrowserCases,
   verifyBrowserCases
 } from './ci/browser-evidence.mjs'
@@ -88,7 +94,7 @@ function signalOwnedGroups(groups, signal) {
   }
 }
 
-function checkEvidence(evidence, logPath) {
+function checkEvidence({ evidence, env }, logPath) {
   if (evidence.type === 'exit') {
     return
   }
@@ -110,30 +116,38 @@ function checkEvidence(evidence, logPath) {
 
   const report = JSON.parse(fs.readFileSync(evidence.path, 'utf8'))
 
-  if (evidence.type === 'shared') {
+  if (evidence.type === 'shared' || evidence.type === 'workspace') {
+    const scope = JSON.parse(
+      fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
+    )
+    const map = scope.relationshipMap
+    const identity = scope.identity
+
     if (
-      !report.checks ||
-      !['lint', 'repositoryScripts', 'naming'].every((name) =>
-        ['passed', 'not-selected'].includes(report.checks[name]?.status)
-      )
+      scope.version !== 2 ||
+      !identityKeys.every(
+        (key) =>
+          identity[key] &&
+          identity[key] === env['CI_SCOPE_' + key.toUpperCase()]
+      ) ||
+      scope.relationshipMapDigest !== env.CI_RELATIONSHIP_MAP_DIGEST ||
+      hash(JSON.stringify(map)) !== scope.relationshipMapDigest
     ) {
-      throw new Error('Shared checks are missing or failed')
+      throw new Error('Local validation scope does not match this execution')
     }
 
-    return
-  }
+    if (evidence.type === 'shared') {
+      if (!validSharedResult(scope, identity, report)) {
+        throw new Error('Shared checks are missing or failed')
+      }
+    } else {
+      const entry = map.workspaceMatrix.find(
+        (item) => item.name === evidence.workspace
+      )
 
-  if (evidence.type === 'workspace') {
-    if (
-      report.status !== 'success' ||
-      report.workspace !== evidence.workspace ||
-      report.buildStatus !== 'success' ||
-      !['success', 'not-selected'].includes(report.lintStatus) ||
-      !['success', 'not-selected'].includes(report.testStatus) ||
-      !['passed', 'not-selected'].includes(report.e2eStatus) ||
-      (report.e2eStatus === 'passed' && !(report.e2eResult?.testCount > 0))
-    ) {
-      throw new Error('Workspace checks are missing or failed')
+      if (!entry || !validWorkspaceResult(scope, identity, entry, report)) {
+        throw new Error('Workspace checks are missing or failed')
+      }
     }
 
     return
@@ -152,50 +166,13 @@ function checkEvidence(evidence, logPath) {
     )
   }
 
-  let executed = 0
-  let expectedFailures = 0
-  let flaky = 0
-  let failed = report.errors?.length ?? 0
+  const { executed, reportValid } = inspectBrowserReport(report)
 
-  const visit = (suites) => {
-    for (const suite of suites ?? []) {
-      for (const spec of suite.specs ?? []) {
-        for (const test of spec.tests ?? []) {
-          const result = test.results?.at(-1)
-
-          if (!result || result.status === 'skipped') {
-            continue
-          }
-
-          executed++
-          const expectedStatus = test.expectedStatus ?? 'passed'
-
-          if (
-            !['passed', 'failed'].includes(result.status) ||
-            result.status !== expectedStatus ||
-            test.status === 'unexpected'
-          ) {
-            failed++
-          } else if (expectedStatus === 'failed') {
-            expectedFailures++
-          }
-
-          if (test.status === 'flaky') {
-            flaky++
-          }
-        }
-      }
-
-      visit(suite.suites)
-    }
+  if (!reportValid) {
+    throw new Error('E2E has zero executed tests or incomplete results')
   }
 
-  visit(report.suites)
-  if (executed === 0 || failed > 0) {
-    throw new Error('E2E has zero executed tests or unexpected results')
-  }
-
-  return { executed, expectedFailures, flaky }
+  return { executed }
 }
 
 function executeOwnedCommand(
@@ -357,7 +334,7 @@ export async function runLocalChecks({
       record.status = 'failed'
     } else {
       try {
-        record.evidenceSummary = checkEvidence(command.evidence, logPath)
+        record.evidenceSummary = checkEvidence(command, logPath)
         record.status = 'passed'
       } catch (error) {
         record.status = 'failed'

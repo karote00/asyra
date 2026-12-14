@@ -32,6 +32,7 @@ function receipt() {
     source: { base, tree }
   }
   const result = {
+    version: 1,
     identity,
     selectionValid: true,
     status: 'passed',
@@ -136,6 +137,9 @@ test('only the exact merged PR can retire its direct artifact checks', async () 
   }
 
   for (const mutate of [
+    (r) => (r.version = 0),
+    (r) => (r.blockers = ''),
+    (r) => (r.validation.failures = ''),
     (r) => (r.selectionValid = false),
     (r) => (r.status = 'failed'),
     (r) => r.blockers.push('failed'),
@@ -223,7 +227,7 @@ test('the checkpoint spans replaced pushes and prior failures, including bootstr
 })
 
 test('only a validated receipt retires pending work, unavailable evidence cannot open PR jobs', async () => {
-  const { planCommit } = await integration()
+  const { planCommit, pendingApps } = await integration()
   const { repository, head } = identity
   const commit = 'f'.repeat(40)
   const pull = {
@@ -274,7 +278,13 @@ test('only a validated receipt retires pending work, unavailable evidence cannot
     const fallback = planCommit(input, lookup, read, select)
 
     assert.deepEqual(fallback.apps, [])
-    assert.deepEqual(fallback.postMergeApps, ['asyra-sim'])
+    assert.deepEqual(fallback.postMergeApps, ['asyra-design', 'asyra-sim'])
+    const directOnly = planCommit(input, lookup, read, () => ({
+      apps: ['asyra-design'],
+      postMergeApps: []
+    }))
+
+    assert.deepEqual(pendingApps([directOnly]), ['asyra-design'])
   }
 
   const direct = planCommit(

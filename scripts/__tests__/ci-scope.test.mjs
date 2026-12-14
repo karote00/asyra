@@ -1,4 +1,5 @@
 import './shared-validation.cases.mjs'
+import { workspaceResult } from './workflow-fixtures.cjs'
 import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
 import { rootInputImpact } from '../ci-input-impact.mjs'
@@ -122,6 +123,31 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
     identity,
     mapDigest
   )
+
+  for (const changed of [
+    { tests: { mode: 'not-selected', inputs: [] } },
+    { lint: { mode: 'not-selected', inputs: [] } },
+    { testTask: 'other' },
+    { buildTask: 'other' }
+  ]) {
+    const other = structuredClone(evidence)
+    const planned = other.relationshipMap.executionPlan.checks.workspaces.find(
+      (item) => item.workspace === selected.name
+    )
+
+    Object.assign(planned, changed)
+    other.relationshipMapDigest = createHash('sha256')
+      .update(JSON.stringify(other.relationshipMap))
+      .digest('hex')
+    assert.throws(() =>
+      resolveWorkspaceEvidence(
+        selected,
+        other,
+        identity,
+        other.relationshipMapDigest
+      )
+    )
+  }
 
   assert.deepEqual(resolved.testSelection.inputs, inputs)
   assert.deepEqual(resolved, scope.relationshipMap.workspaceMatrix[0])
@@ -496,6 +522,9 @@ test('transitive package sources select the consumer owner suite, not Vitest rel
 
     runTask: async (workspace, task, selection) => {
       runnerCalls.push({ workspace, task, selection })
+      if (task === 'test:ci') {
+        return { mode: selection.mode, inputs: selection.inputs }
+      }
     }
   })
   assert.deepEqual(runnerCalls, [
@@ -805,10 +834,14 @@ test('first-level apps, packages, and tools are discovered without named owner l
           attempt: '1'
         },
 
-        runTask: async (workspace, task) => (
-          commands.push(`${workspace}:${task}`),
-          task === 'test:e2e:ci' ? { testCount: 1 } : undefined
-        )
+        runTask: async (workspace, task, selection) => {
+          commands.push(`${workspace}:${task}`)
+          if (task === 'test:ci') {
+            return { mode: selection.mode, inputs: selection.inputs }
+          }
+
+          return task === 'test:e2e:ci' ? { testCount: 1 } : undefined
+        }
       })
     }
 
@@ -955,6 +988,13 @@ test('a failed workspace build prevents its test task from running', async () =>
 
     runTask: async (_workspace, task) => {
       commands.push(task)
+      if (task === 'eslint') {
+        return {
+          mode: 'full',
+          executedFiles: ['packages/failed-build/src/index.ts']
+        }
+      }
+
       if (task === entry.buildTask) {
         throw new Error('build failed')
       }
@@ -991,6 +1031,13 @@ test('a selected guarded workspace with no tests is recorded as zero-tests', asy
 
     runTask: async (_workspace, task) => {
       calls.push(task)
+      if (task === 'eslint') {
+        return {
+          mode: 'full',
+          executedFiles: ['packages/empty-tests/src/index.ts']
+        }
+      }
+
       if (task === 'has:test') {
         throw new Error('No test files found')
       }
@@ -1000,6 +1047,66 @@ test('a selected guarded workspace with no tests is recorded as zero-tests', asy
   assert.deepEqual(calls, ['eslint', 'build:empty-tests', 'has:test'])
   assert.equal(record.testStatus, 'zero-tests')
   assert.equal(record.status, 'failed')
+})
+
+test('workspace execution rejects a nonempty failed browser result', async () => {
+  const scope = classifyChanges(
+    ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
+    manifests
+  )
+  const entry = scope.workspaceMatrix.find(
+    (w) => w.directory === 'apps/asyra-fieldscope'
+  )
+  const record = await executeWorkspaceChecks(entry, {
+    relationshipMapDigest: 'a'.repeat(64),
+    identity: {},
+
+    runTask: async (_name, task, selection) => {
+      if (task === 'test:ci') {
+        return { mode: selection.mode, inputs: selection.inputs }
+      }
+
+      if (task === 'test:e2e:ci') {
+        return { testCount: 1, passedCount: 0, failedCount: 1 }
+      }
+    }
+  })
+
+  assert.equal(record.e2eStatus, 'failure')
+  assert.equal(record.status, 'failed')
+})
+
+test('workspace execution stops before E2E on failed or missing test receipts', async () => {
+  const scope = classifyChanges(
+    ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
+    manifests
+  )
+  const entry = scope.workspaceMatrix.find(
+    (w) => w.directory === 'apps/asyra-fieldscope'
+  )
+
+  assert.equal(entry.e2eSelection.mode, 'related')
+  entry.testSelection = { mode: 'full', inputs: [], reason: 'affected owner' }
+  for (const result of [
+    undefined,
+    { mode: 'full', inputs: [], status: 'failed' }
+  ]) {
+    const calls = []
+    const record = await executeWorkspaceChecks(entry, {
+      relationshipMapDigest: 'a'.repeat(64),
+      identity: {},
+
+      runTask: async (_name, task) => {
+        calls.push(task)
+
+        return result
+      }
+    })
+
+    assert.equal(record.testStatus, 'failure')
+    assert.equal(record.status, 'failed')
+    assert.equal(calls.includes(entry.e2eTask), false)
+  }
 })
 
 test('workspace execution preserves the selected Vitest related inputs', async () => {
@@ -1031,6 +1138,16 @@ test('workspace execution preserves the selected Vitest related inputs', async (
 
     runTask: async (workspace, task, selection) => {
       executed.push({ workspace, task, selection })
+      if (task === 'eslint') {
+        return {
+          mode: 'full',
+          executedFiles: ['packages/related-workspace/src/index.ts']
+        }
+      }
+
+      if (task === 'test:ci') {
+        return { mode: selection.mode, inputs: selection.inputs }
+      }
     }
   })
 
@@ -1046,6 +1163,7 @@ test('selected CI checks run only planned owners and record declared skips', asy
     {
       version: 1,
       mode: 'incremental',
+      cadence: 'change',
       changedPaths: ['apps/asyra-fieldscope/src/main.tsx'],
       unknownRelations: [],
       checks: {
@@ -2147,8 +2265,11 @@ test('supervised positional selections reach execution without bypassing the own
 
     runTask: async (_name, task, selection) => {
       calls.push({ task, selection })
+      if (task === 'test:ci') {
+        return { mode: selection.mode, inputs: selection.inputs }
+      }
 
-      return { testCount: 1, passedCount: 1, failedCount: 0 }
+      return workspaceResult(entry, {}).e2eResult
     }
   })
 
@@ -2390,6 +2511,7 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
     ...process.env,
     PATH: directory + path.delimiter + process.env.PATH,
     CHECK_TRACE: trace,
+    CI_CADENCE: plan.cadence,
     CI_SCOPE_EVIDENCE_FILE: evidenceFile,
     CI_CHECK_RESULTS_FILE: output,
     CI_RELATIONSHIP_MAP_DIGEST: scope.relationshipMapDigest

@@ -162,7 +162,10 @@ test('browser reports reject surplus, duplicate and missing files and never acce
     tests: [{ results: [{ status: 'passed' }] }]
   })
 
-  const report = (...files) => ({ suites: [{ specs: files.map(spec) }] })
+  const report = (...files) => ({
+    errors: [],
+    suites: [{ specs: files.map(spec) }]
+  })
 
   const expected = ['e2e/app.spec.ts']
 
@@ -208,13 +211,20 @@ test('selection validates case identity within the same file, including default 
   const { verifyBrowserCases } = await import('../ci/browser-evidence.mjs')
 
   const report = (...ids) => ({
+    errors: [],
     suites: [
       {
         specs: ids.map((id) => ({
           id,
           title: id,
           file: 'crops.spec.ts',
-          tests: [{ projectName: '', results: [{ status: 'passed' }] }]
+          tests: [
+            {
+              projectName: '',
+              expectedStatus: 'passed',
+              results: [{ status: 'passed' }]
+            }
+          ]
         }))
       }
     ]
@@ -233,6 +243,23 @@ test('selection validates case identity within the same file, including default 
     )
 
   assert.equal(verify('two', 'one').caseCount, 2)
+  for (const invalidate of [
+    (r) => delete r.errors,
+    (r) => delete r.suites[0].specs[0].tests[0].expectedStatus
+  ]) {
+    const incomplete = report('one', 'two')
+
+    invalidate(incomplete)
+    assert.throws(() =>
+      verifyBrowserCases(
+        field,
+        [field + '/e2e/crops.spec.ts'],
+        keys,
+        incomplete
+      )
+    )
+  }
+
   for (const cases of [
     ['one'],
     ['one', 'two', 'three'],
@@ -305,6 +332,7 @@ test('a skipped journey beside a passing sibling cannot prove the selected cases
     tests: [
       {
         projectName: '',
+        expectedStatus: 'passed',
         results: [{ status: id === 'first' ? 'passed' : 'skipped' }]
       }
     ]
@@ -314,6 +342,7 @@ test('a skipped journey beside a passing sibling cannot prove the selected cases
   assert.throws(
     () =>
       verifyBrowserCases(field, [field + '/e2e/crops.spec.ts'], keys, {
+        errors: [],
         suites: [{ specs: cases }]
       }),
     /pass/
@@ -365,6 +394,7 @@ test('shared test factories keep the Playwright entry file as the owner', () => 
   const helper =
     'src/analysis/methods/__tests__/representative-resource.browser-test.ts'
   const report = {
+    errors: [],
     suites: [
       {
         file,

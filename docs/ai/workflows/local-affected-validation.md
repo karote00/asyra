@@ -89,6 +89,12 @@ with `yarn validate:local` before running affected checks.
 
 ## Owned execution
 
+Local and hosted checks validate shared and workspace receipts against the same
+plan, run identity, selected tasks and exact inputs. Local commands carry their
+own cadence, including an explicit full run. Every selected Playwright case
+must pass on its only attempt. A skipped, retried, expected-failure or incomplete
+case invalidates the report even when the process exits successfully.
+
 Run selected checks and their declared build prerequisites sequentially through
 existing CI runners or the E2E owner's local command. Keep owner resource guards
 and zero-test checks. Selected failure, missing result, zero tests or cancellation

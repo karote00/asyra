@@ -1,3 +1,4 @@
+import { passedOnce } from './browser-results.cjs'
 import { validSelection, relativeFile } from './browser-policy.cjs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -15,7 +16,11 @@ export function validateFiles(files) {
 }
 
 function specs(report) {
-  if (!Array.isArray(report?.suites) || report.errors?.length) {
+  if (
+    !Array.isArray(report?.suites) ||
+    !Array.isArray(report.errors) ||
+    report.errors.length
+  ) {
     throw new Error('Invalid Playwright report')
   }
 
@@ -165,11 +170,7 @@ export function verifyBrowserCases(directory, files, expected, report) {
 
   for (const s of specs(report)) {
     for (const t of s.tests) {
-      if (
-        (t.expectedStatus ?? 'passed') !== 'passed' ||
-        t.results?.length !== 1 ||
-        t.results[0].status !== 'passed'
-      ) {
+      if (s.ok === false || !passedOnce(t)) {
         throw new Error(
           'Selected browser case did not pass exactly once: ' + s.title
         )

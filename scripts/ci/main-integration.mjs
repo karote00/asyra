@@ -41,9 +41,11 @@ export function verifiedArtifacts(result, expected) {
   }
 
   if (
-    result?.status !== 'passed' ||
+    result.version !== 1 ||
+    result.status !== 'passed' ||
     result.selectionValid !== true ||
-    result.blockers?.length !== 0 ||
+    !Array.isArray(result.blockers) ||
+    result.blockers.length !== 0 ||
     !sha(identity?.integration) ||
     !['repository', 'head', 'base', 'run', 'attempt'].every(
       (key) => identity[key] === expected[key]
@@ -54,7 +56,8 @@ export function verifiedArtifacts(result, expected) {
     record.tree !== expected.tree ||
     record.cadence !== 'change' ||
     record.outcome !== 'passed' ||
-    record.failures?.length !== 0 ||
+    !Array.isArray(record.failures) ||
+    record.failures.length !== 0 ||
     !validArtifactPartition(record.artifacts) ||
     parity.digestSelection(record.artifacts) !==
       record.selection?.productionArtifacts
@@ -204,15 +207,14 @@ export function planCommit(
     }
   }
 
-  // A PR with an unmatched receipt cannot cancel pending work or authorize a
-  // PR rerun. Direct changes have no PR owner for the affected artifact smoke.
+  // A successful run without a matching receipt cannot retire direct smoke.
   const { apps, postMergeApps } = select(base, commit)
 
   return {
     apps: [],
-    postMergeApps: match ? postMergeApps : [...apps, ...postMergeApps],
+    postMergeApps: [...apps, ...postMergeApps],
     reason: match
-      ? 'Unverified PR - transitive consumers only'
+      ? 'Unverified PR - affected artifacts only'
       : 'No successful PR - affected artifacts only'
   }
 }

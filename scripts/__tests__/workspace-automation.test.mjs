@@ -98,40 +98,31 @@ test('the committed lockfile retains canonical descriptor order after workspace 
   }
 })
 
-test('workspace test:ci contracts cannot turn test failures into successful skips', () => {
-  for (const root of ['apps', 'packages', 'tools']) {
-    for (const entry of fs.readdirSync(path.join(repositoryRoot, root), {
-      withFileTypes: true
-    })) {
-      if (!entry.isDirectory()) {
-        continue
+test('repository and workspace test commands must propagate runner failures', () => {
+  const root = readJSON('package.json')
+  const paths = root.workspaces.flatMap((pattern) =>
+    fs.globSync(pattern + '/package.json', { cwd: repositoryRoot })
+  )
+
+  assert.ok(paths.includes('packages/core/package.json'))
+  const unsafe = []
+
+  for (const file of ['package.json', ...paths]) {
+    for (const [task, command] of Object.entries(
+      readJSON(file).scripts ?? {}
+    )) {
+      if (
+        /^test(?::|$)/u.test(task) &&
+        /\|\|\s*(?:echo\b|true\b|:|exit\s+0\b)|;\s*exit\s+0\b|--passWithNoTests(?:=true)?(?:\s|$)/u.test(
+          command
+        )
+      ) {
+        unsafe.push(file + ' ' + task)
       }
-
-      const manifestPath = path.join(
-        repositoryRoot,
-        root,
-        entry.name,
-        'package.json'
-      )
-
-      if (!fs.existsSync(manifestPath)) {
-        continue
-      }
-
-      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-      const task = manifest.scripts?.['test:ci']
-
-      if (!task) {
-        continue
-      }
-
-      assert.doesNotMatch(
-        task,
-        /\|\|\s*echo\s+['"]No test files found/u,
-        `${manifestPath} must preserve test:ci failures`
-      )
     }
   }
+
+  assert.deepEqual(unsafe, [])
 })
 
 test('Asyra FieldScope E2E CI command supplies its portable local app URL', () => {

@@ -1,5 +1,8 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS workflow result collector.
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS workflow result collector. */
+const { isDeepStrictEqual } = require('node:util')
 const policy = require('../ci-relationships.json')
+const { repository } = require('./test-cadence.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
 const registeredTests = new Set(
   policy.registeredScriptTests.filter(
     (file) => !policy.namingTests.includes(file)
@@ -9,8 +12,6 @@ const serialBuildTests = new Set(
   policy.repositoryScriptGroups.buildExecution.tests
 )
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS workflow result collector.
-const { repository } = require('./test-cadence.json')
 const weeklyTests = new Set(
   repository.weeklyGroups.flatMap(
     (id) => policy.repositoryScriptGroups[id].tests
@@ -106,6 +107,14 @@ function validRepositoryScriptPlan(plan) {
 
   const graph = plan.checks.turboValidation?.mode === 'full'
 
+  if (['weekly', 'release', 'full'].includes(plan.cadence)) {
+    return plan.mode === 'full' && graph && scripts.mode === 'full'
+  }
+
+  if (plan.mode !== 'incremental' || scripts.mode === 'full') {
+    return false
+  }
+
   if (plan.cadence === 'daily') {
     return (
       graph &&
@@ -114,8 +123,8 @@ function validRepositoryScriptPlan(plan) {
     )
   }
 
-  if (scripts.mode === 'full') {
-    return graph && ['weekly', 'release', 'full'].includes(plan.cadence)
+  if (plan.cadence !== 'change') {
+    return false
   }
 
   return (
@@ -124,6 +133,50 @@ function validRepositoryScriptPlan(plan) {
       scripts.tests?.includes(file)
     )
   )
+}
+
+function matchesWorkspacePlan(entry, planned) {
+  return (
+    planned?.workspace === entry.name &&
+    planned.directory === entry.directory &&
+    planned.buildTask === entry.buildTask &&
+    planned.lintTask === entry.lintTask &&
+    planned.testTask === entry.testTask &&
+    planned.hasTestTask === (entry.hasTestTask ?? null) &&
+    planned.e2eTask === (entry.e2eTask ?? null) &&
+    isDeepStrictEqual(planned.lint, entry.lintSelection) &&
+    isDeepStrictEqual(planned.tests, entry.testSelection) &&
+    isDeepStrictEqual(planned.e2e, entry.e2eSelection)
+  )
+}
+
+function matchesLintResult(entry, result) {
+  if (entry.lintSelection.mode === 'not-selected') {
+    return result === undefined
+  }
+
+  if (entry.lintTask === 'eslint') {
+    return (
+      validFiles(result?.executedFiles) &&
+      isDeepStrictEqual(result, {
+        mode: 'full',
+        executedFiles: result.executedFiles
+      })
+    )
+  }
+
+  return (
+    entry.lintTask === 'lint' && isDeepStrictEqual(result, { mode: 'full' })
+  )
+}
+
+function matchesTestResult(selection, result) {
+  return selection.mode === 'not-selected'
+    ? result === undefined
+    : isDeepStrictEqual(result, {
+        mode: selection.mode,
+        inputs: selection.inputs
+      })
 }
 
 function validFiles(files) {
@@ -240,6 +293,9 @@ module.exports = {
   dailyTests,
   weeklyTests,
   validRepositoryScriptPlan,
+  matchesWorkspacePlan,
+  matchesTestResult,
+  matchesLintResult,
   validRepositoryScriptSelection,
   validFiles,
   matchesFileResults,

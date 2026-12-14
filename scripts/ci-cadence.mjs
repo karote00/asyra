@@ -24,6 +24,19 @@ export function validationCadence(options) {
   return cadence
 }
 
+// Local checks may run inside a workflow test. Keep the host event intact.
+export function executionCadence(env) {
+  if (env.CI_SCOPE_REPOSITORY === 'local') {
+    if (!env.CI_CADENCE) {
+      throw new Error('Missing local validation cadence')
+    }
+
+    return validationCadence({ cadence: env.CI_CADENCE })
+  }
+
+  return workflowCadence(env)
+}
+
 // Push events belong exclusively to the main integration planner.
 export function workflowCadence(env) {
   const event = env.GITHUB_EVENT_NAME
@@ -37,7 +50,11 @@ export function workflowCadence(env) {
     throw new Error('A change event requires change cadence')
   }
 
-  if ((event === 'workflow_dispatch' || event === 'schedule') && !cadence) {
+  if (event === 'schedule' && !['daily', 'weekly'].includes(cadence)) {
+    throw new Error('Schedules require daily or weekly validation')
+  }
+
+  if (event === 'workflow_dispatch' && (!cadence || cadence === 'change')) {
     throw new Error('An explicit validation cadence is required')
   }
 

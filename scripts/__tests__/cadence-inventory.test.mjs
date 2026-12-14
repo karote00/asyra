@@ -52,6 +52,10 @@ for (const [file, contract] of [
   ['docs/public/generated/source-map.json', 'public-source-map'],
   [artifactRunner, 'production-artifact-verification'],
   [
+    'scripts/production-artifact-reporter.mjs',
+    'production-artifact-verification'
+  ],
+  [
     'scripts/production-artifact-targets.mjs',
     'production-artifact-verification'
   ],
@@ -210,6 +214,33 @@ test('scheduled browser owners keep dedicated hardware and lab proofs out of ord
   }
 })
 
+test('isolated developer test commands select the command contract and preserve mixed impacts', () => {
+  const owner = manifests.get('@asyra/core')
+  const prior = structuredClone(owner)
+  const base = new Map(manifests)
+  const path = owner.directory + '/package.json'
+
+  prior.manifest.scripts.test = 'vitest --watch'
+  base.set(owner.name, prior)
+  const result = classifyChanges([path], manifests, base)
+
+  assert.deepEqual(result.workspaceMatrix, [])
+  assert.deepEqual(result.unknownPaths, [])
+  assert.ok(
+    result.executionPlan.checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/workspace-automation.test.mjs'
+    )
+  )
+  assert.deepEqual(result.executionPlan.checks.productionArtifacts.apps, [])
+  assert.deepEqual(
+    result.executionPlan.checks.productionArtifacts.postMergeApps,
+    []
+  )
+
+  prior.manifest.scripts['test:ci'] = 'vitest run --changed'
+  assert.ok(classifyChanges([path], manifests, base).workspaceMatrix.length)
+})
+
 test('a scheduled command edit is not a product manifest or build graph change', () => {
   const owner = [...manifests.values()].find(
     (w) => w.directory === 'apps/asyra-office'
@@ -240,6 +271,13 @@ test('a scheduled command edit is not a product manifest or build graph change',
 
 test('browser schedules reject omissions, duplication, manual work and widening even with a valid digest', async () => {
   const { validSelection } = await import('../ci/browser-policy.cjs')
+
+  for (const dir of ['apps/asyra-bim', 'apps/unknown']) {
+    assert.equal(
+      validSelection('related', [dir + '/e2e/run.spec.ts'], 'change', dir),
+      false
+    )
+  }
 
   for (const [dir, groups] of Object.entries(testCadence.browser)) {
     if (groups.change !== 'scheduled' || groups.runner !== 'workspace') {

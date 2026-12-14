@@ -68,7 +68,11 @@ function validSelection(mode, files, cadence, directory) {
     return false
   }
 
-  if (cadence === 'change' && browser[directory]?.runner === 'workspace') {
+  if (directory !== undefined && browser[directory]?.runner !== 'workspace') {
+    return false
+  }
+
+  if (cadence === 'change' && directory !== undefined) {
     const allowed = new Set(scheduledFiles(directory, 'weekly'))
 
     return files.every((file) => allowed.has(file))
@@ -95,7 +99,7 @@ function relativeFile(file, directory) {
 
 function validObservation(entry, result) {
   if (entry.e2eSelection.mode !== 'related') {
-    return true
+    return entry.e2eSelection.mode === 'not-selected' && result === undefined
   }
 
   const expected = entry.e2eSelection.inputs
@@ -103,7 +107,15 @@ function validObservation(entry, result) {
     .sort()
 
   return (
-    JSON.stringify(result?.observed) === JSON.stringify(expected) &&
+    result?.mode === 'related' &&
+    result.status === undefined &&
+    JSON.stringify(result.inputs) ===
+      JSON.stringify(entry.e2eSelection.inputs) &&
+    JSON.stringify(result.observed) === JSON.stringify(expected) &&
+    /^[a-f0-9]{64}$/.test(result.reportDigest ?? '') &&
+    result.testCount > 0 &&
+    result.passedCount === result.testCount &&
+    result.failedCount === 0 &&
     Number.isInteger(result.caseCount) &&
     result.caseCount >= expected.length &&
     result.caseCount === result.testCount &&

@@ -1,6 +1,6 @@
 import scriptSelection from './ci/ci-script-selection.cjs'
 import { designArgs } from './ci/browser-evidence.mjs'
-import { functionalFilters } from './ci-cadence.mjs'
+import { functionalFilters, executionCadence } from './ci-cadence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -93,6 +93,9 @@ export function validationCheckCommands(
         value
       ])
     ),
+    ...(executionIdentity.repository === 'local'
+      ? { CI_CADENCE: plan.executionPlan.cadence }
+      : {}),
     CI_RELATIONSHIP_MAP_DIGEST: plan.relationshipMapDigest
   }
 
@@ -249,6 +252,8 @@ function main() {
 
   if (
     evidence.version !== 2 ||
+    evidence.relationshipMap?.executionPlan?.cadence !==
+      executionCadence(process.env) ||
     keys.some(
       (key) =>
         !process.env[`CI_SCOPE_${key.toUpperCase()}`] ||

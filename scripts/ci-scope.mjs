@@ -547,35 +547,49 @@ const projectManifests = (manifests) =>
     )
   )
 
-// A change confined to a CI browser command has no product build
-// effect. Missing manifests, removed commands and other edits retain the owner.
-function scheduledCommandInputs(paths, base, head) {
-  const inputs = new Set()
+// Only isolated commands have a narrower owner than the product manifest.
+// A removed command, a caller or any other manifest edit retains product checks.
+function workspaceCommandInputs(paths, base, head) {
+  const inputs = new Map()
 
   for (const { name, directory, manifest } of head.values()) {
     const file = directory + '/package.json'
     const previous = base.get(name)?.manifest
 
-    if (
-      !paths.includes(file) ||
-      !previous ||
-      !manifest?.scripts?.['test:e2e:ci'] ||
-      testCadence.browser[directory]?.runner !== 'workspace'
-    ) {
+    if (!paths.includes(file) || !previous || !manifest?.scripts) {
       continue
     }
 
-    const { 'test:e2e:ci': before, ...baseScripts } = previous.scripts ?? {}
-    const { 'test:e2e:ci': after, ...headScripts } = manifest.scripts
-
-    if (
-      before !== after &&
-      isDeepStrictEqual(
-        { ...previous, scripts: baseScripts },
-        { ...manifest, scripts: headScripts }
+    const { test, ...other } = manifest.scripts
+    const developerTest =
+      previous.scripts?.test &&
+      /^vitest(?: run)?$/u.test(test) &&
+      !Object.values(other).some((command) =>
+        /\b(?:yarn|npm|pnpm)\s+(?:run\s+)?test(?:\s|$)/u.test(command)
       )
-    ) {
-      inputs.add(file)
+    const owners = [
+      ['test', developerTest && 'workspaceAutomation'],
+      [
+        'test:e2e:ci',
+        testCadence.browser[directory]?.runner === 'workspace' &&
+          'cadenceInventory'
+      ]
+    ]
+
+    for (const [command, group] of owners) {
+      const after = manifest.scripts[command]
+
+      if (
+        group &&
+        after &&
+        after !== previous.scripts?.[command] &&
+        isDeepStrictEqual(
+          { ...previous, scripts: { ...previous.scripts, [command]: after } },
+          manifest
+        )
+      ) {
+        inputs.set(file, group)
+      }
     }
   }
 
@@ -615,7 +629,7 @@ function classifyChanges(
   const complete = ['weekly', 'release', 'full'].includes(cadence)
   const unknownPaths = []
   const scriptGroups = relationshipPolicy.repositoryScriptGroups
-  const commandInputs = scheduledCommandInputs(
+  const commandInputs = workspaceCommandInputs(
     changedPaths,
     baseManifests,
     headManifests
@@ -1395,7 +1409,7 @@ function classifyChanges(
     }
 
     if (commandInputs.has(file)) {
-      selectedGroups.add('cadenceInventory')
+      selectedGroups.add(commandInputs.get(file))
       continue
     }
 

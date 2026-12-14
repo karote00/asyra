@@ -120,6 +120,13 @@ edits.
 Direct production consumers retain required PR artifact checks. Verifier,
 registry and workflow edits select their command and evidence tests. Product
 changes in the same diff retain their independent artifact selection.
+The artifact reporter counts actual passing cases per selected App. A successful
+runner exit with an empty filter match, missing owner, duplicated case, skipped
+case or failed assertion cannot certify an artifact.
+
+The workflow passes its trigger cadence to selection, execution and aggregation.
+Weekly, full and release require a full plan. Daily requires its registered script
+inventory. PRs require a change plan. A mismatched plan fails before execution.
 
 `main-integration.yml` selects outstanding `productionArtifacts.postMergeApps`.
 It follows first parents since the last successful integration, starting at the
@@ -131,8 +138,8 @@ A subsequent dependency change can select the App again.
 The receipt must identify the merged PR, repository, head, successful CI run
 and attempt, base and integrated tree. Validate the change cadence, selection
 digest and disjoint registry IDs. Missing or mismatched evidence on a successful
-PR cannot clear pending work. Recompute only transitive artifact consumers in
-that case. Without a successful PR, include affected direct artifacts as well.
+PR cannot clear pending work. Without an exact successful receipt, recompute
+both direct and transitive artifact consumers and run only their smoke tests.
 A failed history lookup or unresolved change fails selection. A main result
 does not attest to PR checks or replace release evidence.
 

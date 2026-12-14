@@ -4,6 +4,9 @@ const { validSupervisedSelection } = require('./supervised-policy.cjs')
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
   validRepositoryScriptPlan,
+  matchesWorkspacePlan,
+  matchesTestResult,
+  matchesLintResult,
   validDependencyWorkspaces,
   matchesFileResults
 } = require('./ci-script-selection.cjs')
@@ -13,6 +16,112 @@ const {
   e2eSuiteNames,
   hash
 } = require('./browser-results.cjs')
+
+function validSharedResult(evidence, identity, selectedCheckResults) {
+  const executionPlan = evidence.relationshipMap.executionPlan
+  const expectedCheckNames = ['lint', 'repositoryScripts', 'naming']
+  const expectedExecutionPlanDigest = hash(JSON.stringify(executionPlan))
+
+  return (
+    selectedCheckResults?.version === 1 &&
+    isSameRunEvidence(selectedCheckResults.identity, identity) &&
+    selectedCheckResults.relationshipMapDigest ===
+      evidence.relationshipMapDigest &&
+    selectedCheckResults.executionPlanDigest === expectedExecutionPlanDigest &&
+    selectedCheckResults.checks &&
+    JSON.stringify(Object.keys(selectedCheckResults.checks).sort()) ===
+      JSON.stringify(expectedCheckNames.slice().sort()) &&
+    expectedCheckNames.every((name) => {
+      const selection = executionPlan.checks[name]
+      const result = selectedCheckResults.checks[name]
+
+      if (
+        !result ||
+        result.mode !== selection.mode ||
+        JSON.stringify(result.inputs) !== JSON.stringify(selection.inputs)
+      ) {
+        return false
+      }
+
+      if (selection.mode === 'not-selected') {
+        return (
+          result.status === 'not-selected' &&
+          result.executedTests === undefined &&
+          result.executedFiles === undefined
+        )
+      }
+
+      if (name === 'repositoryScripts' && selection.mode === 'files') {
+        return (
+          result.status === 'passed' &&
+          JSON.stringify(result.executedTests) ===
+            JSON.stringify(selection.tests)
+        )
+      }
+
+      if (
+        name === 'lint' ||
+        (name === 'naming' && selection.mode === 'files')
+      ) {
+        return matchesFileResults(selection, result)
+      }
+
+      return result.status === 'passed'
+    })
+  )
+}
+
+function validWorkspaceResult(evidence, identity, entry, record) {
+  return (
+    record?.workspace === entry.name &&
+    record.version === 1 &&
+    isSameRunEvidence(record.identity, identity) &&
+    record.relationshipMapDigest === evidence.relationshipMapDigest &&
+    record.directory === entry.directory &&
+    record.buildTask === entry.buildTask &&
+    record.lintTask === entry.lintTask &&
+    JSON.stringify(record.lintSelection) ===
+      JSON.stringify(entry.lintSelection) &&
+    (record.e2eTask ?? null) === (entry.e2eTask ?? null) &&
+    JSON.stringify(record.e2eSelection) ===
+      JSON.stringify(entry.e2eSelection) &&
+    record.testTask === entry.testTask &&
+    (record.hasTestTask ?? null) === (entry.hasTestTask ?? null) &&
+    JSON.stringify(record.testSelection) ===
+      JSON.stringify(entry.testSelection) &&
+    record.status === 'success' &&
+    record.lintStatus ===
+      (entry.lintSelection.mode === 'not-selected'
+        ? 'not-selected'
+        : 'success') &&
+    record.buildStatus === 'success' &&
+    record.testStatus ===
+      (entry.testSelection.mode === 'not-selected'
+        ? 'not-selected'
+        : 'success') &&
+    JSON.stringify(record.taskSequence) ===
+      JSON.stringify([
+        ...(entry.lintSelection.mode === 'not-selected'
+          ? []
+          : [entry.lintTask]),
+        entry.buildTask,
+        ...(entry.testSelection.mode === 'not-selected'
+          ? []
+          : [
+              ...(entry.hasTestTask ? [entry.hasTestTask] : []),
+              entry.testTask
+            ]),
+        ...(entry.e2eSelection.mode === 'not-selected' ? [] : [entry.e2eTask])
+      ]) &&
+    record.e2eStatus ===
+      (entry.e2eSelection.mode === 'not-selected'
+        ? 'not-selected'
+        : 'passed') &&
+    validObservation(entry, record.e2eResult) &&
+    matchesLintResult(entry, record.lintResult) &&
+    matchesTestResult(entry.testSelection, record.testResult)
+  )
+}
 
 function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const blockers = []
@@ -61,6 +170,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const e2eSelection = executionPlan?.checks?.e2e
   const validExecutionPlan =
     executionPlan?.version === 1 &&
+    executionPlan.cadence === jobs.cadence &&
     ['full', 'incremental'].includes(executionPlan.mode) &&
     Array.isArray(executionPlan.changedPaths) &&
     executionPlan.changedPaths.every((file) => typeof file === 'string') &&
@@ -235,42 +345,19 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const expectedFrameworkDeclarationTasks = validExecutionPlan
     ? frameworkDeclarationSelection.tasks
     : []
-  const expectedWorkspacePlan = validMatrix
-    ? matrix.map((entry) => {
-        const planned = executionPlan.checks.workspaces.find(
-          ({ workspace }) => workspace === entry.name
-        )
-
-        return (
-          planned &&
-          planned.directory === entry.directory &&
-          planned.buildTask === entry.buildTask &&
-          planned.lintTask === entry.lintTask &&
-          planned.e2eTask === (entry.e2eTask ?? null) &&
-          JSON.stringify(planned.lint) ===
-            JSON.stringify(entry.lintSelection) &&
-          JSON.stringify(planned.e2e) === JSON.stringify(entry.e2eSelection) &&
-          planned.testTask === entry.testTask &&
-          JSON.stringify(planned.tests) === JSON.stringify(entry.testSelection)
-        )
-      })
-    : []
+  const matchesPlan =
+    validMatrix &&
+    executionPlan.checks.workspaces.length === matrix.length &&
+    matrix.every((entry, index) =>
+      matchesWorkspacePlan(entry, executionPlan.checks.workspaces[index])
+    )
   const admitted =
     validIdentity &&
     evidence?.version === 2 &&
     isSameRunEvidence(evidence.identity, identity) &&
     validMap &&
     validMatrix &&
-    expectedWorkspacePlan.length === matrix.length &&
-    expectedWorkspacePlan.every(Boolean) &&
-    JSON.stringify(executionPlan.checks.workspaces) ===
-      JSON.stringify(
-        matrix.map((entry) =>
-          executionPlan.checks.workspaces.find(
-            ({ workspace }) => workspace === entry.name
-          )
-        )
-      ) &&
+    matchesPlan &&
     JSON.stringify(frameworkDeclarationSelection.tasks) ===
       JSON.stringify(relationshipMap.frameworkDeclarationTasks) &&
     evidence.relationshipMapDigest === hash(JSON.stringify(relationshipMap)) &&
@@ -297,57 +384,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   }
 
   const selectedCheckResults = jobs.selectedCheckResults
-  const expectedCheckNames = ['lint', 'repositoryScripts', 'naming']
-  const expectedExecutionPlanDigest = validExecutionPlan
-    ? hash(JSON.stringify(executionPlan))
-    : ''
   const checkResultsValid =
-    admitted &&
-    selectedCheckResults?.version === 1 &&
-    isSameRunEvidence(selectedCheckResults.identity, identity) &&
-    selectedCheckResults.relationshipMapDigest ===
-      evidence.relationshipMapDigest &&
-    selectedCheckResults.executionPlanDigest === expectedExecutionPlanDigest &&
-    selectedCheckResults.checks &&
-    JSON.stringify(Object.keys(selectedCheckResults.checks).sort()) ===
-      JSON.stringify(expectedCheckNames.slice().sort()) &&
-    expectedCheckNames.every((name) => {
-      const selection = executionPlan.checks[name]
-      const result = selectedCheckResults.checks[name]
-
-      if (
-        !result ||
-        result.mode !== selection.mode ||
-        JSON.stringify(result.inputs) !== JSON.stringify(selection.inputs)
-      ) {
-        return false
-      }
-
-      if (selection.mode === 'not-selected') {
-        return (
-          result.status === 'not-selected' &&
-          result.executedTests === undefined &&
-          result.executedFiles === undefined
-        )
-      }
-
-      if (name === 'repositoryScripts' && selection.mode === 'files') {
-        return (
-          result.status === 'passed' &&
-          JSON.stringify(result.executedTests) ===
-            JSON.stringify(selection.tests)
-        )
-      }
-
-      if (
-        name === 'lint' ||
-        (name === 'naming' && selection.mode === 'files')
-      ) {
-        return matchesFileResults(selection, result)
-      }
-
-      return result.status === 'passed'
-    })
+    admitted && validSharedResult(evidence, identity, selectedCheckResults)
 
   if (!checkResultsValid) {
     blockers.push(
@@ -447,64 +485,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
     const record = records[0]
     const recordValid =
-      admitted &&
-      record.version === 1 &&
-      isSameRunEvidence(record.identity, identity) &&
-      record.relationshipMapDigest === evidence.relationshipMapDigest &&
-      record.directory === entry.directory &&
-      record.buildTask === entry.buildTask &&
-      record.lintTask === entry.lintTask &&
-      JSON.stringify(record.lintSelection) ===
-        JSON.stringify(entry.lintSelection) &&
-      (record.e2eTask ?? null) === (entry.e2eTask ?? null) &&
-      JSON.stringify(record.e2eSelection) ===
-        JSON.stringify(entry.e2eSelection) &&
-      record.testTask === entry.testTask &&
-      (record.hasTestTask ?? null) === (entry.hasTestTask ?? null) &&
-      JSON.stringify(record.testSelection) ===
-        JSON.stringify(entry.testSelection) &&
-      record.status === 'success' &&
-      record.lintStatus ===
-        (entry.lintSelection.mode === 'not-selected'
-          ? 'not-selected'
-          : 'success') &&
-      record.buildStatus === 'success' &&
-      record.testStatus ===
-        (entry.testSelection.mode === 'not-selected'
-          ? 'not-selected'
-          : 'success') &&
-      JSON.stringify(record.taskSequence) ===
-        JSON.stringify([
-          ...(entry.lintSelection.mode === 'not-selected'
-            ? []
-            : [entry.lintTask]),
-          entry.buildTask,
-          ...(entry.testSelection.mode === 'not-selected'
-            ? []
-            : [
-                ...(entry.hasTestTask ? [entry.hasTestTask] : []),
-                entry.testTask
-              ]),
-          ...(entry.e2eSelection.mode === 'not-selected' ? [] : [entry.e2eTask])
-        ]) &&
-      (entry.e2eSelection.mode === 'not-selected'
-        ? record.e2eStatus === 'not-selected' && record.e2eResult === undefined
-        : record.e2eStatus === 'passed' &&
-          record.e2eResult?.mode === entry.e2eSelection.mode &&
-          validObservation(entry, record.e2eResult) &&
-          JSON.stringify(record.e2eResult.inputs) ===
-            JSON.stringify(entry.e2eSelection.inputs) &&
-          /^[a-f0-9]{64}$/.test(record.e2eResult.reportDigest ?? '') &&
-          Number.isInteger(record.e2eResult.testCount) &&
-          record.e2eResult.testCount > 0 &&
-          record.e2eResult.passedCount === record.e2eResult.testCount &&
-          record.e2eResult.failedCount === 0) &&
-      (entry.testSelection.mode === 'not-selected'
-        ? record.testResult === undefined
-        : record.testResult?.mode === entry.testSelection.mode &&
-          (!['related', 'files'].includes(entry.testSelection.mode) ||
-            JSON.stringify(record.testResult.inputs) ===
-              JSON.stringify(entry.testSelection.inputs)))
+      admitted && validWorkspaceResult(evidence, identity, entry, record)
 
     if (!recordValid) {
       blockers.push(entry.name + ': invalid or unsuccessful matrix result')
@@ -589,4 +570,4 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   }
 }
 
-module.exports = { aggregateScope }
+module.exports = { aggregateScope, validSharedResult, validWorkspaceResult }

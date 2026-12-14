@@ -47,6 +47,7 @@ test('the workflow CLI needs only the integrated source and successful product j
   const env = {
     PATH: process.env.PATH,
     GITHUB_EVENT_NAME: 'pull_request',
+    CI_CADENCE: 'change',
     GITHUB_STEP_SUMMARY: path.join(cwd, 'summary.md'),
     ...Object.fromEntries(
       Object.entries(current).map(([k, v]) => [
@@ -105,7 +106,7 @@ test('the workflow CLI needs only the integrated source and successful product j
   )
 
   for (const key of Object.keys(env).filter((k) => k.startsWith('CI_'))) {
-    assert.ok(Object.hasOwn(step.env, key), key)
+    assert.ok(Object.hasOwn({ ...workflow.env, ...step.env }, key), key)
   }
 
   const run = (overrides) =>
@@ -148,6 +149,8 @@ test('the workflow CLI needs only the integrated source and successful product j
   fs.writeFileSync(path.join(cwd, 'flows/obsolete.flow.json'), '{')
   assert.equal(run({}).status, 0)
   for (const missing of [
+    { GITHUB_EVENT_NAME: 'schedule', CI_CADENCE: 'weekly' },
+    { CI_CADENCE: '' },
     { CI_DESIGN_EVIDENCE: '' },
     { CI_SECURITY_AUDIT_RESULT: 'failure' },
     { CI_WORKSPACE_RESULTS_DIR: 'absent' },

@@ -131,6 +131,8 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
     ...process.env,
     PATH: `${bin}${path.delimiter}${process.env.PATH}`,
     RECEIPT: receipt,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    CI_CADENCE: 'full',
     CI_SCOPE_EVIDENCE_FILE: evidenceFile,
     CI_RELATIONSHIP_MAP_DIGEST: evidence.relationshipMapDigest,
     ...Object.fromEntries(
@@ -148,6 +150,8 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
       { cwd: repositoryRoot, env: { ...env, ...overrides }, encoding: 'utf8' }
     )
 
+  assert.notEqual(run('dependencies', { CI_CADENCE: 'weekly' }).status, 0)
+  assert.equal(fs.existsSync(receipt), false)
   const successful = run('dependencies')
 
   assert.equal(successful.status, 0, successful.stderr)
@@ -487,6 +491,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   const commands = localCheckCommands(plan, outputDirectory, root)
   const shared = commands.find(({ id }) => id === 'shared')
 
+  assert.equal(shared.env.CI_CADENCE, 'full')
   assert.equal(typeof shared.env.CI_SCOPE_EVIDENCE_FILE, 'string')
   assert.equal(fs.existsSync(outputDirectory), false)
   assert.equal('CI_EXECUTION_PLAN' in shared.env, false)
@@ -503,6 +508,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   )
   const env = {
     ...process.env,
+    GITHUB_EVENT_NAME: 'pull_request',
     ...shared.env,
     PATH: bin + path.delimiter + process.env.PATH,
     CHECK_TRACE: trace
@@ -537,6 +543,9 @@ test('local shared checks consume file evidence and reject a mismatched executio
     fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
   )
 
+  env.CI_CADENCE = 'change'
+  assert.notEqual(run().status, 0)
+  env.CI_CADENCE = 'full'
   evidence.identity.head = '0'.repeat(40)
   fs.writeFileSync(env.CI_SCOPE_EVIDENCE_FILE, JSON.stringify(evidence))
   fs.unlinkSync(trace)

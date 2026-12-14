@@ -7,10 +7,90 @@ const { collect } = require('../ci/workflow-results.cjs')
 const {
   identity,
   makeScope,
+  workspaceResult,
   report,
   envelopes,
   assess
 } = require('./workflow-fixtures.cjs')
+
+test('an incremental plan cannot satisfy a full cadence', () => {
+  for (const cadence of ['weekly', 'release', 'full']) {
+    assert.notEqual(
+      assess(envelopes(), {}, makeScope({ cadence })).status,
+      'passed',
+      cadence
+    )
+  }
+})
+
+test('an unexpected failed lint receipt cannot be marked successful', () => {
+  const scope = makeScope()
+  const record = workspaceResult(scope.workspaceMatrix[0], scope)
+
+  record.lintResult = { mode: 'full', status: 'failed' }
+  assert.notEqual(
+    assess(envelopes(), { workspaceResults: [record] }, scope).status,
+    'passed'
+  )
+})
+
+test('a successful workspace requires exactly the selected test receipt', () => {
+  const scope = makeScope()
+  const record = workspaceResult(scope.workspaceMatrix[0], scope)
+
+  for (const extra of [
+    { status: 'failed' },
+    { status: 'zero-tests' },
+    { inputs: ['other'] }
+  ]) {
+    const testResult = { ...record.testResult, ...extra }
+
+    assert.notEqual(
+      assess(
+        envelopes(),
+        {
+          workspaceResults: [{ ...record, testResult }]
+        },
+        scope
+      ).status,
+      'passed',
+      JSON.stringify(extra)
+    )
+  }
+})
+
+test('a passing observation cannot overrule a contradictory producer status', () => {
+  const evidence = envelopes()
+
+  evidence[0].cases[0].status = 'failed'
+  assert.notEqual(assess(evidence).status, 'passed')
+})
+
+test('every reported browser case must pass even outside the critical case list', () => {
+  for (const results of [
+    [],
+    ['failed'],
+    ['interrupted'],
+    ['skipped'],
+    ['timedOut'],
+    ['failed', 'passed']
+  ]) {
+    const r = report([1, 2])
+    const specs = r.suites[0].suites[0].specs
+    const extra = structuredClone(specs[0])
+
+    extra.title = 'additional browser case'
+    extra.tests[0].results = results.map((status) => ({ status }))
+    specs.push(extra)
+    const collected = collect(r, 'collaboration', identity)
+
+    assert.notEqual(
+      assess([envelopes()[0], collected]).status,
+      'passed',
+      JSON.stringify(results)
+    )
+  }
+})
 
 test('selected E2E suites require exact outcomes and unselected suites stay skipped', () => {
   const scope = makeScope({ e2eSuites: ['collaboration'] })
