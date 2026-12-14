@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 import { runInNewContext } from 'node:vm'
@@ -805,7 +805,18 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
   )
 
   assert.match(setup.with.cache, /shared_install/)
-  const focus = shared.steps.find((s) => s.run === 'yarn workspaces focus')
+  const focus = shared.steps.find((s) =>
+    s.run?.includes('yarn workspaces focus')
+  )
+
+  assert.match(focus.env.TOOL_WORKSPACES, /needs.scope.outputs.tool_workspaces/)
+  assert.ok(focus.run.includes('yarn workspaces focus "${owners[@]}"'))
+  assert.equal(checkout(scope)['sparse-checkout-cone-mode'], false)
+  assert.match(
+    checkout(shared)['sparse-checkout'],
+    /needs.scope.outputs.source_checkout/
+  )
+  assert.equal(checkout(shared)['sparse-checkout-cone-mode'], false)
   const project = shared.steps.find((s) => s.run === 'yarn install --immutable')
 
   assert.match(focus.if, /shared_install == 'tools'/)
@@ -1059,24 +1070,6 @@ test('functional CI provisions and admits the pinned offline native client befor
   )
   assert.doesNotMatch(setup.run, /secrets\.|codex login|--global/)
 })
-
-for (const configPath of [
-  'apps/asyra-office/vitest.config.ts',
-  'apps/asyra-sim/vitest.config.ts',
-  'apps/asyra-fieldscope/vitest.config.ts',
-  'apps/asyra-fieldscope/vitest.profile.config.ts',
-  'packages/factory/src/__tests__/flow-proof.config.ts',
-  'packages/factory/src/__tests__/history-replay.config.ts'
-]) {
-  test(`${configPath} keeps cases and hooks independent of machine speed`, async () => {
-    const { default: config } = await import(
-      new URL(`../../${configPath}`, import.meta.url).href
-    )
-
-    assert.equal(config.test.testTimeout, 0)
-    assert.equal(config.test.hookTimeout, 0)
-  })
-}
 
 test('FieldScope browser validation uses the normal workspace runner without external evidence', () => {
   const { jobs } = yaml.load(readText('.github/workflows/main.yml'))

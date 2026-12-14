@@ -232,15 +232,20 @@ script-file receipts cannot pass. Changeset admission remains a PR-wide metadata
 check. Security, dependency and Turbo checks run only when their inputs changed
 or daily, weekly, full or release validation was selected.
 
-The PR scope and shared jobs fetch the integrated commit and its parents.
-The aggregate checks out scripts and the BIM verifier, then reads the original
-Git tree and the current run's receipts. It never resolves product dependencies.
-In `scripts/ci/test-cadence.json`, `repository.rootToolGroups` and
-`repository.rootToolTests` identify contracts that can use the root workspace
-alone. A selected workspace dependency scan uses root tooling. A plan with no
-shared work skips installation. Unlisted tests, full checks, declarations,
-package archives and scheduled plans use the project installation. This choice
-only controls setup. It cannot remove a selected check or supply its result.
+PR scope and shared validation fetch the integration and its parents. Scope
+keeps Office image and Blender paths in Git while omitting their binary payloads.
+Shared validation retains the full checkout for project installs and edits under
+`assets/`. The aggregate checks out scripts and the BIM verifier and reads
+the original Git tree and current receipts.
+
+`scripts/ci/test-cadence.json` assigns root tooling in `repository.rootToolGroups`
+and `repository.rootToolTests`. Use `repository.toolWorkspaces` to add a workspace
+when a specific contract loads its runtime. The BIM display test needs Playwright
+and the timeout tests load Vitest configs. Their imports belong to those tests,
+so editing general workflow logic does not load either runtime. A workspace
+dependency scan uses root tooling. An empty plan skips installation. Unlisted
+tests, full checks, declarations, package archives and scheduled plans use the
+project installation. Setup cannot remove a selected check or supply its result.
 
 The workflow schedules selected workspaces through a dynamic matrix. Each
 matrix entry executes its manifest-defined canonical build to completion and

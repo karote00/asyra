@@ -17,6 +17,10 @@
       "simBrowserRunner",
       "bimBrowserRunner"
     ],
+    "toolWorkspaces": {
+      "scripts/__tests__/vitest-config.test.mjs": "@asyra/factory",
+      "scripts/__tests__/bim-display.test.mjs": "@asyra/asyra-bim"
+    },
     "rootToolTests": [
       "scripts/__tests__/release-automation.test.mjs",
       "scripts/agent-evals/__tests__/engine.test.mjs"

@@ -115,6 +115,37 @@ test('shared installation follows selected tools, products, unknown tests and ca
   assert.equal(sharedInstall(planFor([])), 'none')
 })
 
+test('only selected runner configuration tests request their runtime workspaces', async () => {
+  const { sharedInstall, toolWorkspaces } =
+    await import('../ci/ci-script-selection.cjs')
+  const rootName = JSON.parse(fs.readFileSync('package.json', 'utf8')).name
+  const runner = 'scripts/__tests__/vitest-config.test.mjs'
+  const display = 'scripts/__tests__/bim-display.test.mjs'
+  const ordinary = planFor(['.github/workflows/main.yml'])
+  const selected = ordinary.checks.repositoryScripts.tests
+
+  assert.ok(!selected.includes(runner) && !selected.includes(display))
+  assert.deepEqual(toolWorkspaces(ordinary), [rootName])
+  const bim = planFor(['apps/asyra-bim/playwright.ci.config.ts'])
+
+  assert.equal(sharedInstall(bim), 'tools')
+  assert.ok(bim.checks.repositoryScripts.tests.includes(display))
+  assert.deepEqual(toolWorkspaces(bim), [rootName, '@asyra/asyra-bim'])
+  const both = planFor([display, runner])
+
+  assert.equal(sharedInstall(both), 'tools')
+  assert.deepEqual(toolWorkspaces(both), [
+    rootName,
+    '@asyra/asyra-bim',
+    '@asyra/factory'
+  ])
+  assert.ok(
+    planFor([
+      'apps/asyra-office/vitest.config.ts'
+    ]).checks.repositoryScripts.tests.includes(runner)
+  )
+})
+
 test('shared routing sends only the changed workspace to the dependency validator', () => {
   const plan = planFor(['apps/asyra-design/src/main.tsx'])
   const selection = plan.checks.dependencyValidation

@@ -30,6 +30,7 @@ const rootToolTests = new Set([
   ...repository.rootToolGroups.flatMap(
     (id) => policy.repositoryScriptGroups[id].tests
   ),
+  ...Object.keys(repository.toolWorkspaces),
   ...repository.rootToolTests
 ])
 
@@ -176,7 +177,27 @@ function matchesFileResults(selection, result) {
 
 // The same root manifest declares direct workspaces and wildcard families.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector.
-const { workspaces } = require('../../package.json')
+const { workspaces, name: rootName } = require('../../package.json')
+
+function toolWorkspaces(plan) {
+  const owners = new Set()
+
+  for (const test of plan.checks.repositoryScripts.tests ?? []) {
+    if (Object.hasOwn(repository.toolWorkspaces, test)) {
+      owners.add(repository.toolWorkspaces[test])
+    }
+  }
+
+  const names = [rootName, ...[...owners].sort()]
+
+  if (
+    !names.every((name) => /^(?:@[a-z0-9-]+\/)?[a-z0-9][a-z0-9-]*$/.test(name))
+  ) {
+    throw new Error('Invalid test tool workspace')
+  }
+
+  return names
+}
 
 function validDependencyWorkspaces(selection) {
   if (
@@ -212,6 +233,7 @@ function validDependencyWorkspaces(selection) {
 
 module.exports = {
   sharedInstall,
+  toolWorkspaces,
   workspaceTests,
   hostedTests,
   serialBuildTests,

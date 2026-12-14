@@ -508,6 +508,19 @@
     }
   ],
   "repositoryScriptGroups": {
+    "runnerTiming": {
+      "patterns": [
+        "apps/asyra-office/vitest.config.ts",
+        "apps/asyra-sim/vitest.config.ts",
+        "apps/asyra-fieldscope/vitest.config.ts",
+        "apps/asyra-fieldscope/vitest.profile.config.ts",
+        "packages/factory/src/__tests__/flow-proof.config.ts",
+        "packages/factory/src/__tests__/history-replay.config.ts"
+      ],
+      "tests": ["scripts/__tests__/vitest-config.test.mjs"],
+      "dependencies": ["vitest"],
+      "requiresFrameworkDeclarations": false
+    },
     "functionalTiming": {
       "ownsInputs": true,
       "patterns": [
@@ -1055,6 +1068,7 @@
     "bimBrowserRunner": {
       "contractOnly": true,
       "patterns": [
+        "apps/asyra-bim/playwright-display.ts",
         "apps/asyra-bim/scripts/run-e2e-ci.mjs",
         "apps/asyra-bim/scripts/modeling-cases.mjs",
         "apps/asyra-bim/scripts/browser-shards.mjs",
@@ -1067,6 +1081,7 @@
         "apps/asyra-bim/scripts/verify-geometry.mjs"
       ],
       "tests": [
+        "scripts/__tests__/bim-display.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
       ],
@@ -1105,6 +1120,8 @@
     }
   },
   "registeredScriptTests": [
+    "scripts/__tests__/bim-display.test.mjs",
+    "scripts/__tests__/vitest-config.test.mjs",
     "docs/ai/framework/plans/__tests__/ai-agent-runtime-readiness.contract.test.cjs",
     "scripts/__tests__/validation-timing.test.cjs",
     "scripts/__tests__/eslint-readability.test.mjs",

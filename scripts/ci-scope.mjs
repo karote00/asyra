@@ -1684,10 +1684,18 @@ function workflowScheduling(classification) {
     checks[name] = { mode: classification.executionPlan.checks[name].mode }
   }
 
+  const plan = classification.executionPlan
+  const sharedInstall = classification.createAppPackages.length
+    ? 'project'
+    : scriptSelection.sharedInstall(plan)
+
   return {
-    sharedInstall: classification.createAppPackages.length
-      ? 'project'
-      : scriptSelection.sharedInstall(classification.executionPlan),
+    sharedInstall,
+    toolWorkspaces:
+      sharedInstall === 'tools' ? scriptSelection.toolWorkspaces(plan) : [],
+    sourceCheckout:
+      sharedInstall !== 'project' &&
+      !plan.changedPaths.some((file) => file.startsWith('assets/')),
     workspaceMatrix: classification.unknownPaths.length
       ? []
       : classification.workspaceMatrix.map((workspace) => ({
@@ -1846,7 +1854,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `shared_install=${scheduling.sharedInstall}\n` +
+      `source_checkout=${scheduling.sourceCheckout}\ntool_workspaces=${scheduling.toolWorkspaces.join(' ')}\n` +
+        `shared_install=${scheduling.sharedInstall}\n` +
         `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(
