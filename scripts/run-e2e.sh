@@ -6,6 +6,11 @@ case "${E2E_SUITE:-}" in
   *) echo "An explicit CI suite is required before browser setup" >&2; exit 2 ;;
 esac
 
+if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+  echo "PRs cannot start Design browser checks" >&2
+  exit 2
+fi
+
 E2E_APP_SERVER_PID=''
 E2E_COLLABORATION_SERVER_PID=''
 E2E_DOCUMENT_BACKEND_PID=''

@@ -1,3 +1,4 @@
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
 import { presentFiles } from './ci/authored-files.mjs'
 import crypto from 'node:crypto'
@@ -269,6 +270,10 @@ async function main() {
   }
 
   const plan = evidence.executionPlan
+
+  if (identity.repository !== 'local') {
+    requireHostedPlan(plan)
+  }
 
   const execute = (command, args, options) =>
     execFileSync(command, args, {

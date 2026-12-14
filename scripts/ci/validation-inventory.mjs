@@ -1,6 +1,7 @@
 // Offline, read-only review. No project module, workflow step or command
 // described in the report is evaluated by this inventory.
 import fs from 'node:fs'
+import { commandInventory, risks } from './command-inventory.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -15,132 +16,8 @@ const source = /\.[cm]?[jt]sx?$/
 const config =
   /(?:^|\/)(?:[^/]*\.config(?:\.[^/]+)*|tsconfig[^/]*|turbo(?:\.base)?|playwright(?:\.[^/]+)*|\.yarnrc|\.prettierrc|\.eslintrc|ci-relationships|test-cadence)\.(?:[cm]?[jt]s|json|ya?ml)$/
 const tool = /(?:^|\/)(?:tools|scripts|bin|\.github\/actions)\//
-const task =
-  /(?:^|[\s;&|])(?:yarn(?: --cwd (\S+))?(?: workspace (\S+))?( run)?|npm( run)) ([\w@:./-]+)/g
 
-function risks(command) {
-  const flags = []
-
-  if (/\|\|\s*(?:true|echo|exit\s+0)\b/.test(command)) {
-    flags.push('masked failure')
-  }
-
-  if (/--passWithNoTests(?!=false)(?:=true)?(?:\s|$)/.test(command)) {
-    flags.push('empty suite allowed')
-  }
-
-  if (
-    /--test-name-pattern/.test(command) &&
-    !command.includes('/ci/node-test-reporter.mjs')
-  ) {
-    flags.push('unchecked filter')
-  }
-
-  if (/\bturbo run test(?::[\w-]+)?\b/.test(command)) {
-    flags.push('workspace fan-out')
-  }
-
-  return flags
-}
-
-// Keep unresolved explicit references visible. A plain Yarn binary name
-// without a corresponding script can be an installed command.
-export function commandInventory(packages) {
-  const names = new Map(
-    packages
-      .filter((p) => p.workspace !== false)
-      .map((p) => [p.name, p.directory])
-  )
-  const rows = packages.flatMap(({ directory, scripts }) =>
-    Object.entries(scripts ?? {}).map(([name, command]) => ({
-      id: directory + '#' + name,
-      directory,
-      command,
-      calls: [],
-      risks: risks(command)
-    }))
-  )
-  const byId = new Map(rows.map((row) => [row.id, row]))
-  const active = new Set(['.', ...names.values()])
-  const globalTasks = new Map()
-
-  for (const { directory, id } of rows) {
-    const name = id.slice(directory.length + 1)
-
-    if (active.has(directory) && name.includes(':')) {
-      globalTasks.set(name, globalTasks.has(name) ? null : id)
-    }
-  }
-
-  for (const row of rows) {
-    for (const [, cwd, workspace, run, npm, name] of row.command.matchAll(
-      task
-    )) {
-      if (workspace && name === 'exec' && names.has(workspace)) {
-        continue
-      }
-
-      const local = cwd ? path.join(row.directory, cwd) : row.directory
-      const directory = workspace ? names.get(workspace) : local
-      const id = (directory ?? workspace) + '#' + name
-
-      if (byId.has(id)) {
-        row.calls.push(id)
-      } else if (
-        !npm &&
-        !workspace &&
-        active.has(directory) &&
-        globalTasks.get(name)
-      ) {
-        row.calls.push(globalTasks.get(name))
-      } else if (run || npm || workspace || name.includes(':')) {
-        row.calls.push(id)
-        row.risks.push('missing task')
-      }
-    }
-  }
-
-  const collect = (row, seen, sourceOnly) => {
-    if (seen.has(row)) {
-      return ['cycle']
-    }
-
-    const next = new Set(seen).add(row)
-    const flags = [...row.risks]
-
-    if (/^(?:true|:|exit 0|echo(?:\s+[^;&|]*)?)$/.test(row.command.trim())) {
-      flags.push('empty command')
-    }
-
-    if (
-      sourceOnly &&
-      (/#test:e2e(?:$|:)/.test(row.id) ||
-        /\bplaywright\s+test\b/.test(row.command))
-    ) {
-      flags.push('browser suite')
-    }
-
-    return [
-      ...flags,
-      ...row.calls.flatMap((id) =>
-        byId.has(id) ? collect(byId.get(id), next, sourceOnly) : []
-      )
-    ]
-  }
-
-  return rows.map((row) => ({
-    ...row,
-    risks: [
-      ...new Set(
-        collect(
-          row,
-          new Set(),
-          /#(?:test:ci|test:scripts:(?:ci|daily))$/.test(row.id)
-        )
-      )
-    ]
-  }))
-}
+export { commandInventory }
 
 // Preserve mixed files. Top-level parameterized cases still run even when
 // a sibling suite is behind an environment gate.

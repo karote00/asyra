@@ -1,3 +1,4 @@
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import {
@@ -307,6 +308,11 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
   const entry = validateWorkspaceEntry(matches[0])
   const selection = entry.e2eSelection
   const plan = evidence.relationshipMap.executionPlan
+
+  if (identity.repository !== 'local') {
+    requireHostedPlan(plan)
+  }
+
   const scheduled = plan?.checks?.workspaces?.filter(
     (item) =>
       item.workspace === entry.name && item.directory === entry.directory
@@ -324,7 +330,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
     !validSelection(
       selection.mode,
       selection.inputs,
-      plan?.cadence,
+      plan?.localOnly ? 'local' : plan?.cadence,
       entry.directory
     )
   ) {
@@ -351,6 +357,13 @@ async function main() {
   }
 
   const identity = runtimeIdentity(process.env)
+
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    process.env.HIERARCHY_PROBE_BROWSER = '0'
+    if (identity.repository === 'local') {
+      throw new Error('Pull requests cannot execute local workspaces')
+    }
+  }
 
   if (
     Object.values(identity).some((value) => !value) ||

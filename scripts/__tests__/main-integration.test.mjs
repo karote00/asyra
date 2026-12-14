@@ -116,14 +116,14 @@ test('a post-merge build never repeats graph checks or Design typecheck', () => 
   assert.ok(commands[1].includes('--test-name-pattern=^(Design) production '))
 })
 
-test('only the exact merged PR can retire its direct artifact checks', async () => {
+test('only the exact merged PR can declare pending production checks', async () => {
   const { verifiedArtifacts } = await integration()
   const proof = receipt()
   const selected = verifiedArtifacts(proof, expected)
 
-  assert.deepEqual(selected.apps, ['asyra-design'])
+  assert.deepEqual(selected.apps, [])
   assert.ok(selected.postMergeApps.length)
-  assert.ok(!selected.postMergeApps.includes('asyra-design'))
+  assert.ok(selected.postMergeApps.includes('asyra-design'))
   for (const change of [
     { tree: base },
     { base: tree },
@@ -156,12 +156,18 @@ test('only the exact merged PR can retire its direct artifact checks', async () 
   }
 })
 
-test('burst merges keep pending consumers, supersede earlier smoke with later PR evidence and invalidate it on the next dependency change', async () => {
+test('burst merges coalesce pending consumers and cannot use PRs to retire smoke', async () => {
   const { pendingApps } = await integration()
   const early = { apps: [], postMergeApps: ['asyra-design', 'asyra-sim'] }
-  const later = { apps: ['asyra-design'], postMergeApps: ['asyra-sim'] }
+  const later = { apps: [], postMergeApps: ['asyra-sim'] }
 
-  assert.deepEqual(pendingApps([early, later]), ['asyra-sim'])
+  assert.deepEqual(
+    new Set(pendingApps([early, later])),
+    new Set(early.postMergeApps)
+  )
+  assert.throws(() =>
+    pendingApps([{ apps: ['asyra-design'], postMergeApps: [] }])
+  )
   assert.deepEqual(
     new Set(pendingApps([later, early])),
     new Set(early.postMergeApps)
@@ -189,7 +195,13 @@ test('unverified main changes can select only artifact consumers, never workspac
     const { apps, postMergeApps } = classifyChanges(files, manifests)
       .executionPlan.checks.productionArtifacts
 
-    assert.deepEqual(artifactImpact(files, manifests), { apps, postMergeApps })
+    const impact = artifactImpact(files, manifests)
+
+    assert.deepEqual(apps, [])
+    assert.deepEqual(
+      new Set([...impact.apps, ...impact.postMergeApps]),
+      new Set(postMergeApps)
+    )
   }
 
   assert.deepEqual(
@@ -226,7 +238,7 @@ test('the checkpoint spans replaced pushes and prior failures, including bootstr
   )
 })
 
-test('only a validated receipt retires pending work, unavailable evidence cannot open PR jobs', async () => {
+test('only a validated receipt supplies pending work, unavailable evidence cannot open PR jobs', async () => {
   const { planCommit, pendingApps } = await integration()
   const { repository, head } = identity
   const commit = 'f'.repeat(40)
@@ -265,7 +277,7 @@ test('only a validated receipt retires pending work, unavailable evidence cannot
     () => assert.fail('reclassified verified PR')
   )
 
-  assert.deepEqual(valid.apps, ['asyra-design'])
+  assert.deepEqual(valid.apps, [])
   assert.deepEqual(
     valid.postMergeApps,
     result.validation.artifacts.postMergeApps

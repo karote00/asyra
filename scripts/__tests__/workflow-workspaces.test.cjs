@@ -158,17 +158,14 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
 })
 
 test('selected workspace E2E owners require one passing run and reject zero tests', () => {
-  const workspace = workspaceEntry(
-    '@asyra/asyra-fieldscope',
-    'apps/asyra-fieldscope'
-  )
+  const workspace = workspaceEntry('@asyra/starter-app', 'apps/starter-app')
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/asyra-fieldscope/e2e/panels.spec.ts'],
+    inputs: ['apps/starter-app/e2e/starter-app.spec.ts'],
     runner: { command: 'playwright' },
-    reason: 'affected E2E owner'
+    reason: 'daily'
   }
   const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
   const record = workspaceResult(workspace, scope)
@@ -225,7 +222,7 @@ test('selected workspace E2E owners require one passing run and reject zero test
   }
 })
 
-test('a successful PR cannot delegate its own artifact or an unregistered app to main', () => {
+test('a scheduled run cannot double-count an artifact or delegate an unregistered app', () => {
   for (const [postMergeApps, pass] of [
     [[], true],
     [['asyra-design'], true],
@@ -356,16 +353,13 @@ test('positional supervised file selections preserve exact aggregate evidence', 
   )
 })
 
-test('related browser receipts require the exact observed file inventory and cannot promote a change to full', () => {
-  const workspace = workspaceEntry(
-    '@asyra/asyra-fieldscope',
-    'apps/asyra-fieldscope'
-  )
+test('related browser receipts require the exact observed file inventory and cannot promote a daily selection to full', () => {
+  const workspace = workspaceEntry('@asyra/starter-app', 'apps/starter-app')
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
     mode: 'related',
-    inputs: ['apps/asyra-fieldscope/e2e/panels.spec.ts'],
+    inputs: ['apps/starter-app/e2e/starter-app.spec.ts'],
     runner: { command: 'playwright' },
     reason: 'source contract'
   }
@@ -384,7 +378,7 @@ test('related browser receipts require the exact observed file inventory and can
   }
 
   const exact = {
-    observed: ['panels.spec.ts'],
+    observed: ['starter-app.spec.ts'],
     caseCount: 1,
     caseDigest: 'a'.repeat(64)
   }
@@ -394,15 +388,13 @@ test('related browser receipts require the exact observed file inventory and can
   for (const observed of [
     [],
     ['bar.spec.ts'],
-    ['panels.spec.ts', 'extra.spec.ts']
+    ['starter-app.spec.ts', 'extra.spec.ts']
   ]) {
     assert.notEqual(result({ ...exact, observed }), 'passed')
   }
 
   assert.notEqual(result({ ...exact, caseDigest: null }), 'passed')
-  workspace.e2eSelection.inputs = [
-    'apps/asyra-fieldscope/e2e/camera-flight.spec.ts'
-  ]
+  workspace.e2eSelection.inputs = ['apps/starter-app/e2e/camera-flight.spec.ts']
   assert.notEqual(
     result({ ...exact, observed: ['camera-flight.spec.ts'] }),
     'passed'

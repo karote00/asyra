@@ -335,7 +335,7 @@ jobs:
 
   production-artifacts:
     needs: scope
-    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.production_apps != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.production_apps != '[]' }}
     uses: ./.github/workflows/production-artifacts.yml
     with:
       apps: ${{ needs.scope.outputs.production_apps }}
@@ -358,7 +358,7 @@ jobs:
           if [ "$PRODUCTION_APPS" = '[]' ]; then test "$PRODUCER_RESULT" = skipped; else test "$PRODUCER_RESULT" = success; fi
 
   design-e2e:
-    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.e2e_suites != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.e2e_suites != '[]' }}
     needs: scope
     uses: ./.github/workflows/e2e.yml
     with:
@@ -413,7 +413,7 @@ jobs:
 
   bim-browser:
     needs: scope
-    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.bim_browser_shards != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.bim_browser_shards != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -459,7 +459,7 @@ jobs:
 
   bim-landmarks:
     needs: scope
-    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.bim_landmarks != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.bim_landmarks != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

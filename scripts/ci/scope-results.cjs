@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { validPullRequestPlan } = require('./pull-request-policy.cjs')
 const { validArtifactPartition } = require('../production-artifact-targets.mjs')
 const {
   validSupervisedSelection,
@@ -170,6 +171,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const validExecutionPlan =
     executionPlan?.version === 1 &&
     executionPlan.cadence === jobs.cadence &&
+    !executionPlan.localOnly &&
+    (jobs.cadence !== 'change' || validPullRequestPlan(executionPlan)) &&
     ['full', 'incremental'].includes(executionPlan.mode) &&
     Array.isArray(executionPlan.changedPaths) &&
     executionPlan.changedPaths.every((file) => typeof file === 'string') &&

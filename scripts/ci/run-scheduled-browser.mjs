@@ -8,11 +8,11 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 
 // Workspace scripts are callable outside the workflow. Never hand Playwright
 // an empty filter or let a CLI option bypass the planned file list.
-export function scheduledBrowserArgs(directory, inputs) {
+export function scheduledBrowserArgs(directory, inputs, local = false) {
   if (
     !scheduledFiles(directory, 'weekly') ||
     !inputs.every((file) => file.startsWith(directory + '/')) ||
-    !['change', 'daily', 'weekly'].some((cadence) =>
+    !(local ? ['local'] : ['change', 'daily', 'weekly']).some((cadence) =>
       validSelection('related', inputs, cadence, directory)
     )
   ) {
@@ -36,10 +36,15 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    throw new Error('Pull requests cannot execute browser checks')
+  }
+
   const cwd = process.cwd()
   const args = scheduledBrowserArgs(
     path.relative(root, cwd),
-    process.argv.slice(2)
+    process.argv.slice(2),
+    process.env.CI_SCOPE_REPOSITORY === 'local'
   )
   const cli = createRequire(path.join(cwd, 'package.json')).resolve(
     '@playwright/test/cli'

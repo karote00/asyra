@@ -19,7 +19,7 @@ const policy = JSON.parse(
   fs.readFileSync('scripts/ci-relationships.json', 'utf8')
 )
 
-const scope = (paths, cadence = 'change') =>
+const scope = (paths, cadence = 'change', local = false) =>
   classifyChanges(
     paths,
     manifests,
@@ -28,8 +28,10 @@ const scope = (paths, cadence = 'change') =>
     new Map(),
     undefined,
     undefined,
-    { cadence }
+    { cadence, local }
   )
+
+const localScope = (paths) => scope(paths, 'change', true)
 
 const profileWorkflow = '.github/workflows/fieldscope-profile.yml'
 const artifactRunner = 'scripts/production-artifact-verification.mjs'
@@ -108,13 +110,13 @@ for (const [file, contract] of [
   })
 }
 
-test('mixed workflow and product inputs preserve only the real product selections', () => {
+test('local impact - mixed workflow and product inputs preserve only the real product selections', () => {
   const product = [
     bim + '/src/domain/tools.ts',
     field + '/src/ui/configuration-editor.tsx'
   ]
-  const expected = scope(product)
-  const mixed = scope([
+  const expected = localScope(product)
+  const mixed = localScope([
     ...product,
     profileWorkflow,
     artifactRunner,
@@ -246,7 +248,7 @@ test('isolated developer test commands select the command contract and preserve 
   assert.ok(classifyChanges([path], manifests, base).workspaceMatrix.length)
 })
 
-test('test harness edits avoid product propagation without hiding changed tests or builds', () => {
+test('local impact - test harness edits avoid product propagation without hiding changed tests or builds', () => {
   const check = (id, revise) => {
     const owner = manifests.get(id)
     const prior = structuredClone(owner)
@@ -255,7 +257,16 @@ test('test harness edits avoid product propagation without hiding changed tests 
     revise(prior.manifest.scripts)
     base.set(owner.name, prior)
 
-    return classifyChanges([owner.directory + '/package.json'], manifests, base)
+    return classifyChanges(
+      [owner.directory + '/package.json'],
+      manifests,
+      base,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { local: true }
+    )
   }
 
   const withScan = (scripts) => {
@@ -455,7 +466,10 @@ test('the repository inventory distinguishes scheduled work from release, manual
   const assigned = new Map(records.map(({ file, cadence }) => [file, cadence]))
 
   assert.equal(records.length, assigned.size)
-  const change = new Map(records.map((entry) => [entry.file, entry.change]))
+  const local = new Map(records.map((entry) => [entry.file, entry.local]))
+  const change = new Map(
+    records.map((entry) => [entry.file, entry.pullRequest])
+  )
 
   assert.equal(
     assigned.get(
@@ -486,8 +500,10 @@ test('the repository inventory distinguishes scheduled work from release, manual
   }
 
   assert.equal(change.get(profile), 'edited')
-  assert.equal(change.get(bim + '/e2e/move-completion.spec.ts'), 'scheduled')
-  assert.equal(change.get(field + '/e2e/camera-touch.spec.ts'), 'companion')
+  assert.equal(change.get(bim + '/e2e/move-completion.spec.ts'), 'none')
+  assert.equal(change.get(field + '/e2e/camera-touch.spec.ts'), 'none')
+  assert.equal(local.get(bim + '/e2e/move-completion.spec.ts'), 'edited')
+  assert.equal(local.get(field + '/e2e/camera-touch.spec.ts'), 'companion')
   assert.equal(change.get(bim + '/e2e/creation-recording.spec.ts'), 'none')
   for (const file of [
     ...policy.registeredScriptTests,
@@ -753,10 +769,10 @@ test('changing a schedule alone selects routing contracts without unrelated scri
   )
 })
 
-test('named runner configurations stay with the relevant checks without selecting release artifacts', () => {
+test('local impact - named runner configurations stay with the relevant checks without selecting release artifacts', () => {
   const directory = 'apps/asyra-design'
   const config = directory + '/playwright.collaboration.config.ts'
-  const single = scope([config])
+  const single = localScope([config])
 
   assert.deepEqual(single.executionPlan.checks.productionArtifacts.apps, [])
   assert.deepEqual(
@@ -769,20 +785,20 @@ test('named runner configurations stay with the relevant checks without selectin
     [directory]
   )
   assert.equal(single.workspaceMatrix[0].testSelection.mode, 'not-selected')
-  const mixed = scope([config, directory + '/src/main.ts'])
+  const mixed = localScope([config, directory + '/src/main.ts'])
 
   assert.ok(
     mixed.executionPlan.checks.productionArtifacts.apps.includes('asyra-design')
   )
 })
 
-test('nested website browser specs cannot select the entire site unit suite', () => {
+test('local impact - nested website browser specs cannot select the entire site unit suite', () => {
   const directory = 'apps/asyra-framework-site'
   const spec = directory + '/__tests__/e2e/site-interaction-analytics.spec.ts'
   const config = directory + '/playwright.config.ts'
 
   const site = (paths) =>
-    scope(paths).workspaceMatrix.find((w) => w.directory === directory)
+    localScope(paths).workspaceMatrix.find((w) => w.directory === directory)
 
   for (const paths of [[spec], [config], [spec, config]]) {
     const actual = site(paths)
@@ -973,11 +989,11 @@ test('workspace supervisor fixtures are selected once even on mixed changes', ()
   }
 })
 
-test('manual Design specs stay classified on direct edits without scheduling functional or shared suites', () => {
+test('local impact - manual Design specs stay classified on direct edits without scheduling functional or shared suites', () => {
   const owner = 'apps/asyra-design'
 
   for (const file of testCadence.browser[owner].manual) {
-    const result = scope([owner + '/' + file])
+    const result = localScope([owner + '/' + file])
     const checks = result.executionPlan.checks
 
     assert.deepEqual(result.unknownPaths, [], file)
@@ -990,7 +1006,7 @@ test('manual Design specs stay classified on direct edits without scheduling fun
   }
 })
 
-test('every desktop GPU proof has a real software companion and never enters hosted runs', () => {
+test('local impact - every desktop GPU proof has a real software companion and never enters hosted runs', () => {
   const peers = policy.browserCadence.desktopGpuCompanions
   const owner = testCadence.browser[field]
 
@@ -999,7 +1015,7 @@ test('every desktop GPU proof has a real software companion and never enters hos
   for (const [file, companion] of Object.entries(peers)) {
     const proof = field + '/' + file
     const companionFile = field + '/' + companion
-    const plan = scope([proof])
+    const plan = localScope([proof])
     const selected = plan.workspaceMatrix.find((w) => w.directory === field)
 
     assert.ok(owner.daily.includes(companion))

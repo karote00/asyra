@@ -13,6 +13,10 @@ function scheduledFiles(directory, cadence) {
     return null
   }
 
+  if (cadence === 'local') {
+    return null
+  }
+
   if (cadence === 'change') {
     return entry.change === 'affected' ? null : []
   }
@@ -40,7 +44,7 @@ function scheduledFiles(directory, cadence) {
 function validSelection(mode, files, cadence, directory) {
   if (
     !Array.isArray(files) ||
-    (cadence !== 'change' && !scheduled.has(cadence))
+    (!['change', 'local'].includes(cadence) && !scheduled.has(cadence))
   ) {
     return false
   }
@@ -72,7 +76,7 @@ function validSelection(mode, files, cadence, directory) {
     return false
   }
 
-  if (cadence === 'change' && directory !== undefined) {
+  if (['change', 'local'].includes(cadence) && directory !== undefined) {
     const allowed = new Set(scheduledFiles(directory, 'weekly'))
 
     return files.every((file) => allowed.has(file))

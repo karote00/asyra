@@ -48,6 +48,11 @@ export function admittedDesignPlan(evidence, identity, digest) {
   }
 
   const plan = readValidationPlan(evidence)
+
+  if (plan.executionPlan.cadence === 'change' || plan.executionPlan.localOnly) {
+    throw new Error('Design browser jobs require a scheduled or explicit run')
+  }
+
   const selection = plan.executionPlan.checks.e2e
 
   if (plan.unresolved.length || !selection.selected.includes('functional')) {

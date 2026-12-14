@@ -54,6 +54,64 @@ export function packageChange(before, after) {
   return 'package-boundary'
 }
 
+// Dedicated scheduled owners have no feature routes. An edited spec needs
+// its own proof. Runtime changes use the registered smoke for this owner.
+export function selectLocalSmoke(matrix, bimBrowser, bimLandmarks, isRuntime) {
+  for (const entry of matrix) {
+    const { directory, inputPaths } = entry
+    const policy = testCadence.browser[directory]
+
+    if (policy?.change !== 'scheduled') {
+      continue
+    }
+
+    const { runner, localSmoke, daily, weekly } = policy
+
+    if (!daily.includes(localSmoke) || !entry.e2eTask) {
+      throw new Error('Missing local browser owner - ' + directory)
+    }
+
+    const edited = [...daily, ...weekly]
+      .map((f) => directory + '/' + f)
+      .filter((f) => inputPaths.includes(f))
+
+    if (
+      runner === 'bim' &&
+      inputPaths.includes(directory + '/' + policy.landmarkFile)
+    ) {
+      bimLandmarks.push(...policy.landmarks)
+    }
+
+    if (
+      inputPaths.some(
+        (f) =>
+          isRuntime(f) ||
+          f.includes('/playwright.') ||
+          f.endsWith('/package.json')
+      )
+    ) {
+      edited.push(directory + '/' + localSmoke)
+    }
+
+    const files = [...new Set(edited)].sort()
+
+    if (!files.length) {
+      continue
+    }
+
+    if (runner === 'bim') {
+      bimBrowser.files = files
+    } else {
+      entry.e2eSelection = {
+        mode: 'related',
+        inputs: files,
+        reason: 'local-smoke-or-edited',
+        runner: { command: 'playwright' }
+      }
+    }
+  }
+}
+
 export function browserPlanner({
   root,
   cadence,

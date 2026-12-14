@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   production-artifact-tests:
-    if: inputs.apps != '[]'
+    if: github.event_name != 'pull_request' && inputs.apps != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

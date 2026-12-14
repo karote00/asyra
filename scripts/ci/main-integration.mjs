@@ -59,6 +59,7 @@ export function verifiedArtifacts(result, expected) {
     !Array.isArray(record.failures) ||
     record.failures.length !== 0 ||
     !validArtifactPartition(record.artifacts) ||
+    record.artifacts.apps.length !== 0 ||
     parity.digestSelection(record.artifacts) !==
       record.selection?.productionArtifacts
   ) {
@@ -68,17 +69,13 @@ export function verifiedArtifacts(result, expected) {
   return record.artifacts
 }
 
-// Process merges in order. A newer direct verification covers earlier pending
-// smoke. A later dependency change can invalidate the same application again.
+// PRs never produce browser evidence. Coalesce all pending smoke by App.
 export function pendingApps(changes) {
   const pending = new Set()
 
   for (const change of changes) {
     assert.ok(validArtifactPartition(change), 'Invalid artifact partition')
-    for (const app of change.apps) {
-      pending.delete(app)
-    }
-
+    assert.equal(change.apps.length, 0, 'PRs cannot retire production checks')
     for (const app of change.postMergeApps) {
       pending.add(app)
     }
@@ -207,7 +204,7 @@ export function planCommit(
     }
   }
 
-  // A successful run without a matching receipt cannot retire direct smoke.
+  // Recompute affected consumers when the merged tree has no matching receipt.
   const { apps, postMergeApps } = select(base, commit)
 
   return {

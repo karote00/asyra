@@ -77,6 +77,20 @@ export function validateSchedule(
 ) {
   const { workspaces, repository, profiles, production, browser } = schedule
 
+  const { consumerWorkspaces, repositoryTests } = schedule.browserChecks
+
+  partition(
+    'browser consumers',
+    consumerWorkspaces,
+    [...manifests.values()]
+      .filter((w) => w.group === 'sdk')
+      .map((w) => w.directory)
+  )
+  partition(
+    'browser discovery',
+    repositoryTests,
+    policy.repositoryScriptGroups.browserDiscovery.tests
+  )
   partition(
     'production',
     [...production.daily, ...production.weekly],
@@ -179,6 +193,14 @@ export function validateSchedule(
     const dedicated = { 'apps/asyra-bim': 'bim', [design]: 'design' }[directory]
     const keys = ['runner', 'change', 'daily', 'weekly', 'manual', 'hardware']
 
+    if (entry.change === 'scheduled') {
+      keys.push('localSmoke')
+      requireAssignment(
+        directory + ' local smoke',
+        entry.daily.includes(entry.localSmoke)
+      )
+    }
+
     if (dedicated === 'design') {
       keys.push('manualTitles')
     }
@@ -221,7 +243,13 @@ export function browserInventory(registry = testCadence, files = testFiles()) {
       change = 'none'
     }
 
-    entries.set(file, { file, change, cadence, owner })
+    entries.set(file, {
+      file,
+      cadence,
+      owner,
+      pullRequest: 'none',
+      local: change === 'scheduled' ? 'edited' : change
+    })
   }
 
   const bim = 'apps/asyra-bim'
@@ -371,7 +399,23 @@ export function testInventory(paths) {
       cadence,
       owner,
       change = ['daily', 'weekly'].includes(cadence) ? 'affected' : 'none'
-    ) => ({ file, change, cadence, owner })
+    ) => {
+      const browserOnly =
+        testCadence.browserChecks.repositoryTests.includes(file) ||
+        testCadence.browserChecks.consumerWorkspaces.some((dir) =>
+          file.startsWith(dir + '/')
+        ) ||
+        owner === 'SDK consumer' ||
+        owner === 'Production artifacts'
+
+      return {
+        file,
+        cadence,
+        owner,
+        pullRequest: browserOnly ? 'none' : change,
+        local: change
+      }
+    }
 
     if (selection.workspaceTests.has(file)) {
       return row('daily', 'Workspace supervisor')

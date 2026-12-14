@@ -33,7 +33,7 @@ function workspaceEntry(
 
 function makeScope({
   identity: scopeIdentity = identity,
-  cadence = 'change',
+  cadence: requestedCadence,
   functionalFiles = ['e2e/delete-element.spec.ts'],
   functionalCases = [],
   workspaceMatrix = [
@@ -46,6 +46,13 @@ function makeScope({
   postMergeApps = [],
   unknownPaths = []
 } = {}) {
+  const cadence =
+    requestedCadence ??
+    (e2eSuites.length ||
+    productionApps.length ||
+    workspaceMatrix.some((w) => w.e2eSelection.mode !== 'not-selected')
+      ? 'daily'
+      : 'change')
   const graph = workspaceMatrix.map((entry) => ({
     ...entry,
     group: entry.directory.split('/')[0],
@@ -61,14 +68,25 @@ function makeScope({
     changedPaths,
     unknownRelations: unknownPaths,
     checks: {
-      productionArtifacts: { apps: productionApps, postMergeApps, inputs: [] },
+      productionArtifacts: {
+        bim: 'not-selected',
+        apps: productionApps,
+        postMergeApps,
+        inputs: []
+      },
       securityAudit: { mode: 'not-selected', inputs: [] },
       dependencyValidation: { mode: 'not-selected', inputs: [] },
-      turboValidation: { mode: 'not-selected', inputs: [] },
+      turboValidation: {
+        mode: cadence === 'daily' ? 'full' : 'not-selected',
+        inputs: []
+      },
       lint: { mode: 'full', inputs: [], reason: 'test fixture' },
       repositoryScripts: {
         mode: 'files',
-        tests: ['scripts/__tests__/ci-scope.test.mjs'],
+        tests:
+          cadence === 'daily'
+            ? require('../ci/ci-script-selection.cjs').dailyTests
+            : ['scripts/__tests__/ci-scope.test.mjs'],
         command: 'test:scripts:ci',
         inputs: [],
         reason: 'test fixture'
@@ -98,6 +116,10 @@ function makeScope({
       })),
       e2e: {
         selected: e2eSuites,
+        bimBrowser: { files: [], shards: [] },
+        bimHardware: [],
+        bimLandmarks: [],
+        workspaces: [],
         functionalMode: e2eSuites.includes('functional')
           ? 'related'
           : 'not-selected',
@@ -392,7 +414,8 @@ function assess(
       productionArtifacts: 'skipped',
       securityAudit: 'skipped',
       dependencyValidation: 'skipped',
-      turboValidation: 'skipped',
+      turboValidation:
+        plan.checks.turboValidation.mode === 'full' ? 'success' : 'skipped',
       designForwarder: 'success',
       collaborationForwarder: 'success',
       createAppReadiness: 'skipped',

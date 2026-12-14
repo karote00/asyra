@@ -26,7 +26,7 @@ const classify = (files, cadence = 'change') =>
     new Map(),
     undefined,
     undefined,
-    { cadence }
+    { cadence, local: true }
   )
 
 const workspace = (result, directory) =>
@@ -38,7 +38,7 @@ const spatial = 'packages/preset/src/spatial/three-engine.ts'
 const workflow = (name) =>
   yaml.load(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
 
-test('BIM PRs preserve production reopen without running workspace or scheduled E2E', () => {
+test('local BIM changes preserve production reopen without running workspace or scheduled E2E', () => {
   const result = classify([bim + '/src/ui/studio.ts'])
 
   assert.equal(result.workspaceMatrix.length, 1)

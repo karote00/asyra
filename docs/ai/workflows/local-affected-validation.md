@@ -8,6 +8,25 @@ otherwise use the merge base of HEAD and origin/main. `--full` selects full
 validation. No fetch, push, remote CI, dependency installation or tool upgrade
 is performed. Existing whole-repository commands remain available.
 
+## Local E2E before a PR
+
+The task owner runs affected browser checks locally before opening or updating
+a PR, including a draft. Preview with `yarn validate:local --e2e` and run
+`yarn validate:local --e2e --run` on the candidate commit. Use
+`yarn validate:local --verify-e2e <run-id>` against the same base to recheck
+the source identity, ordered commands and completed results. Use the default
+merge base for main. For a different target, supply its merge base with
+`--base` to both commands. The preflight excludes unrelated source tests and
+lint. It keeps prerequisite builds, affected App and SDK browser checks,
+browser discovery contracts and direct production browser checks.
+
+An empty selection records `not-required`. Explain it in the PR and check the
+task's acceptance scenarios. Discovery, skipped cases and software companions
+cannot certify missing behavior, manual checks or hardware results. Run any
+additional required scenarios locally. Record the commit, run ID, scenarios
+and outcomes. A failed or stale result blocks handoff. GitHub cannot inspect
+these local files. PR CI independently enforces zero browser execution.
+
 ## Local inputs
 
 Inputs union the base-to-HEAD changes, staged changes, unstaged changes and
@@ -69,11 +88,12 @@ Each command reads its selection from the plan or the same registry.
 | Sim supervised proofs | Directly edited numerical proofs. Other source tests follow their consumers. | `supervised` adds the three numerical proofs weekly. Every cadence passes a file list that excludes the manual experiments. |
 | Environment-dependent tests | Edits to `workspaces.manual` files check the registration and its conditions. | The named environment enables the native client or browser probe. A skipped probe provides no coverage. |
 | FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
-| Production artifacts | Direct product consumers. Main also checks remaining transitive consumers. | Assign each target ID to one of `production.daily` or `production.weekly`. |
-| Browser files | `change: affected` uses proof routes. `change: scheduled` skips browser execution on changes. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
+| Production artifacts | Local preflight checks direct consumers. Main checks affected direct and transitive consumers once per batch. | Assign each target ID to one of `production.daily` or `production.weekly`. |
+| SDK browser consumers and discovery | Local preflight uses `browserChecks`. PRs keep builds and static contracts. | Daily and weekly cover these consumers. |
+| Browser files | PRs run no E2E. Local preflight uses affected routes or the scheduled owner's `localSmoke` and directly edited specs. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
 
 For example, move one Office spec from `weekly` to `daily` in its App entry.
-Keep a single copy. A new browser spec needs a group and any applicable PR
+Keep a single copy. A new browser spec needs a group and any applicable local
 routes. Design functional journeys and Sim isolated proofs inherit their
 existing case registries. Design lists explicit-environment files in `manual`
 and individual case exceptions in `manualTitles`.
@@ -81,18 +101,18 @@ BIM landmarks, preview and hardware timing overlays
 keep dedicated runners. Hardware and manual entries require the appropriate
 environment. Only the BIM hardware lane has an automatic GPU schedule.
 
-Use `node scripts/ci/cadence-inventory.mjs --files` for each file's PR rule,
-earliest scheduled group and owner, or omit `--files` for counts. In the
-`change` column, `affected` follows the owner or its consumers, `edited`
-requires a direct edit, and `companion` selects the supported browser proof.
-`scheduled` defers the file and `none` has no ordinary PR execution.
+Use `node scripts/ci/cadence-inventory.mjs --files` for each file's
+`pullRequest` and `local` rules, earliest schedule and owner. Omit `--files`
+for counts. The `affected` rule follows consumers, `edited` means a direct
+edit, `companion` selects a software proof and `none` excludes execution.
+A scheduled owner's registered smoke also runs locally for runtime changes.
 The report describes
 selection policy. Actual execution requires the corresponding runner evidence.
 `owner-only` files have a separate command or sit outside the default test
 entry. Template archives and excluded Inspector tests stay outside CI.
 Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
-assignments and rejection of malformed selections. Preview the actual PR
-with `yarn validate:local` before running affected checks.
+assignments and rejection of malformed selections. Preview local browser work
+with `yarn validate:local --e2e` before running affected checks.
 
 ### Auditing CI entry points
 
@@ -223,7 +243,7 @@ deletions still select the full source-test owner. Browser selection stays separ
 
 ### Browser selection and cadence
 
-Local previews and CI use the same change classification. See
+Local and hosted plans share dependency analysis. Browser routes apply locally and on explicit or scheduled runs. A hosted change plan must have empty browser selections. See
 [validation cadence](package-release-validation.md#validation-cadence) for
 scheduled and manual checks. A local full run keeps its explicit full scope.
 
@@ -248,15 +268,13 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   builds and relevant source tests.
 - Spatial changes select the relevant interaction and rendering consumers.
   FieldScope desktop GPU files stay in the hardware group. A direct edit
-  selects their software-renderer companion in CI.
+  selects their software-renderer companion locally.
   The plan records the desktop requirement separately. A passing interaction
   does not certify GPU performance or pixel equivalence.
 - BIM keeps its dedicated [test schedule](package-release-validation.md#bim-test-selection).
-  Change validation checks inventory membership and keeps the affected
-  source tests and production reopen check. It issues no BIM workspace
-  E2E, sharded browser or landmark commands. Daily, weekly and explicit
-  larger runs use separate jobs for the browser inventory and both models.
-  The local plan preserves those file and model selections.
+  PRs check the inventory and affected source tests. The owner runs the
+  local smoke, edited browser cases and applicable production reopen check.
+  Daily, weekly and explicit larger runs have separate browser and model jobs.
 - A site browser spec under `__tests__/e2e/` and a named Playwright config
   select their browser owners independently from source tests and production
   artifacts. Site analytics registers only the configured mode. Starter touch

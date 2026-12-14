@@ -1,8 +1,11 @@
+import { execFileSync, spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRequire } from 'node:module'
 import { URL } from 'node:url'
-import { spawnSync } from 'node:child_process'
+if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+  throw new Error('PRs cannot execute Playwright discovery')
+}
 
 test('hosted browser discovery separates mutually exclusive analytics and narrow viewport cases', () => {
   const site = 'apps/asyra-framework-site'
@@ -106,4 +109,25 @@ test('Design collaboration discovers only scheduled cases unless a recording or 
     'collaboration-ai-agent-video.spec.ts',
     'collaboration.spec.ts'
   ])
+})
+
+test('Whiteboard discovers browser performance cases without a case deadline', () => {
+  const app = 'apps/asyra-whiteboard'
+  const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+  const output = execFileSync(
+    process.execPath,
+    [cli, 'test', 'performance.spec.ts', '--list', '--reporter=json'],
+    {
+      cwd: app,
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', APP_URL: 'http://127.0.0.1:5198' }
+    }
+  )
+  const { config, suites } = JSON.parse(output)
+
+  assert.ok(suites.length > 0)
+  assert.ok(config.projects.length > 0)
+  for (const project of config.projects) {
+    assert.equal(project.timeout, 0)
+  }
 })

@@ -70,8 +70,8 @@ skipped or converted into passing development evidence.
 ### CI and deployment boundaries
 
 PR validation is independent of hosting and release preparation. Ready PRs
-require the development aggregate, selected workspace/contracts/browser tests
-and production artifact checks. The create-app archive dry run checks package
+require the development aggregate, selected workspace tests and repository
+contracts. The owner completes affected E2E locally before opening a PR. The create-app archive dry run checks package
 contents without generating templates, querying a registry or publishing.
 Package release readiness runs only in the explicit package release workflow.
 The three hosted Apps use [Cloudflare App delivery](app-cloudflare.md).
@@ -111,13 +111,14 @@ edits.
 
 | Trigger | Required verification |
 | --- | --- |
-| Ready PR | Use the change set, base and head workspace graphs, repository guards and relevant browser and production contracts. A Framework change keeps affected builds and tests. A change can select zero browser cases. |
+| Before opening or updating a PR | Complete [local E2E](local-affected-validation.md#local-e2e-before-a-pr) on the candidate commit. |
+| Ready PR | Run affected builds, source tests, static checks and repository guards. No E2E, Playwright discovery, SDK browser tests or production browser verification. |
 | Push to main | Coalesce pending changes and build only outstanding production consumers. BIM uses smoke mode. No PR, workspace, browser matrix or scheduled workflow is called. |
 | Daily at 05:00 Taipei time (21:00 UTC on the preceding day) | Run App, SDK and Preset owners, runtime consumers, standard FieldScope profiles, all Design browser suites, production artifacts and both editable BIM models. |
 | Sunday at 00:00 Taipei time (Saturday 16:00 UTC) | Run the full workspace graph, including unchanged Framework packages, heavy profiles, large BIM work-count contracts and repository tests. |
 | Manual | Dispatch Daily or Weekly directly, or select daily, weekly, full or release in CI. Full and release run the complete development inventory for the chosen revision. |
 
-Direct production consumers retain required PR artifact checks. Verifier,
+Direct production consumers run locally. Main owns affected production smoke. Verifier,
 registry and workflow edits select their command and evidence tests. Product
 changes in the same diff retain their independent artifact selection.
 The artifact reporter counts actual passing cases per selected App. A successful
@@ -131,9 +132,9 @@ inventory. PRs require a change plan. A mismatched plan fails before execution.
 `main-integration.yml` selects outstanding `productionArtifacts.postMergeApps`.
 It follows first parents since the last successful integration, starting at the
 introduction of the workflow. A newer pending push may replace an older one.
-Apply each change in order and test each remaining App once on the latest tree.
-A later verified direct check retires earlier pending smoke for that App.
-A subsequent dependency change can select the App again.
+Collect direct and transitive consumers across pending changes. Run each App
+once on the latest tree. PR receipts can only add pending work. A receipt
+claiming a completed browser check cannot clear any pending smoke.
 
 The receipt must identify the merged PR, repository, head, successful CI run
 and attempt, base and integrated tree. Validate the change cadence, selection
@@ -156,8 +157,7 @@ anything nor replaces the publisher's artifact checks.
 Flow Inspector is outside the validation path for every project and cadence.
 CI verifies the selected tests, builds and artifacts directly. The required
 `validate` job uses `scripts/ci/workflow-results.cjs` to check the plan,
-workspace receipts and Playwright reports. Only a successful PR result can
-retire pending integration work on the same source.
+workspace receipts and Playwright reports. Only a successful main integration run can clear pending smoke.
 Inspector status, tool tests and stored Flow documents have no vote.
 
 ### BIM test selection
@@ -170,11 +170,11 @@ pushing. For a move change, run
 `yarn workspace @asyra/asyra-bim test:e2e:ci e2e/move-completion.spec.ts`.
 An empty BIM CI file selection fails before Playwright starts.
 Record the executed cases. Test discovery alone does not prove behavior.
-Reserve PR browser exceptions for critical risks and document their purpose.
+PRs have no browser exceptions.
 
 | Run | BIM coverage |
 | --- | --- |
-| Ready PR | Keep affected builds, lint and unit tests under the workspace impact rules. Skip the BIM workspace E2E and the browser, landmark and GPU matrices, including for changes to a spec or shared input. The production artifact keeps a small browser check for data loss in the built application. It covers startup, creation, Undo, Redo, persistence and reopen. |
+| Ready PR | Keep affected builds, lint, inventory and source tests. All browser, production, landmark and GPU checks stay outside PR CI. |
 | Daily at 05:00 Taipei time | Run all BIM unit tests and the PR checks. Run `daily` for input, single and multi-selection drag completion, creation, resizing, selection, panels, history and lifecycle in 12 browser groups. Check instance edits, sparse uploads and reopening separately for Taipei 101 and Danjiang Bridge. The production artifact opens both models. |
 | Weekly, manual full and release | Include daily coverage and `weekly` in one browser inventory of up to 40 groups. It includes full-scene interaction, storage, precision, sampling, visual comparisons, work counts and large drag handoffs. Keep both independent model checks. |
 | Trusted hardware | Daily, weekly and release on main can run `hardware` on a dedicated `bim-gpu` runner with hardware WebGPU and Chrome when `BIM_GPU_CI` is true. The two files in `timingOnHardware` repeat the weekly creation and navigation checks with hardware-only timing assertions enabled. The multi-drag job also runs `drag-preview` against the production build. PR and manual full runs do not use trusted hardware. A skip supplies no FPS evidence. |
@@ -195,10 +195,10 @@ reconstruction specifications. They do not select runtime workspaces. Executable
 files, arbitrary JSON and exported model binaries are not covered; introducing
 runtime consumers requires an explicit CI relationship at that consumer boundary.
 
-One PR scope calculation selects workspace, repository-contract, E2E, dependency,
-and production-artifact checks. Reusable workflows consume that calculation;
-Production Artifacts has no independent PR trigger. Plan checks run through the
-selected repository contracts; there is no second unconditional plan workflow.
+One PR scope calculation selects workspaces, repository contracts and
+dependency checks. It records pending production consumers for main. Branch
+protection checks confirm that browser producers stayed skipped. The aggregate
+rejects browser selections and local plans even when a producer claims success.
 
 | Changed input                                                                    | Required checks and propagation                                                                                                            |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -206,8 +206,8 @@ selected repository contracts; there is no second unconditional plan workflow.
 | Workflow/rule Markdown                                                           | Applicable workflow contracts; no product workspace propagation                                                                            |
 | Package/app README                                                               | Public README/API contracts where declared; no downstream App build, E2E or package release readiness                                      |
 | Registered test file                                                             | That formal test; workspace tests stay with their owner and do not propagate to runtime consumers                                          |
-| App implementation/configuration                                                 | Owning App and declared runtime consumers; its supported E2E and production artifact where applicable                                      |
-| Framework implementation                                                         | Package plus transitive consumers from both Git snapshots; release readiness and affected App artifacts                                    |
+| App implementation/configuration                                                 | Owning App and declared runtime consumers for builds and affected source tests                                      |
+| Framework implementation                                                         | Package plus transitive consumers from both Git snapshots for builds and affected source tests                                    |
 | Root package scripts                                                             | Script/workspace contracts; no automatic product selection                                                                                 |
 | Root engine, package manager, workspace layout, compiler/build-runner dependency | Actual shared consumers; global toolchain changes select all workspaces                                                                    |
 | Yarn resolutions or patch bytes                                                  | Traverse both resolved lock graphs, including resolution overrides, and select consuming workspaces; a Next.js-only update selects Website |
@@ -575,7 +575,7 @@ registry proof, then the manually versioned create-app CLI, then root `asyra`.
 The complete authority is
 `docs/ai/framework/rules/release-version-topology.md`.
 
-CI calls the Design workflow with the selected suites and relationship digest.
+Scheduled and explicitly requested broader runs call the Design workflow with the selected suites and relationship digest.
 The functional job reads the run-bound scope artifact and validates the
 digest before resolving its Playwright files and journeys. A missing or
 unresolved plan blocks execution. Only a direct dispatch or an explicitly

@@ -22,7 +22,7 @@ const select = (paths, options = {}) =>
     new Map(),
     undefined,
     undefined,
-    options
+    { local: true, ...options }
   )
 
 test('Preset exports, shared Core and Design AI edits keep targeted proofs without unrelated experiments (439)', () => {
@@ -414,7 +414,7 @@ test('a malformed change cannot start any browser producer, even alongside an ex
   ])
 
   assert.ok(invalid.unknownPaths.length)
-  assert.deepEqual(workflowScheduling(invalid).workspaceMatrix, [])
+  assert.throws(() => workflowScheduling(invalid), /local/)
 })
 
 test('Design rejects unresolved or broadened change plans before starting a browser', async () => {
@@ -500,7 +500,7 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
   const evidence = {
     version: 2,
     identity,
-    ...select([design + '/src/ai/runtime-input.ts'])
+    ...select([], { cadence: 'daily' })
   }
   const digest = evidence.relationshipMapDigest
 
@@ -514,7 +514,7 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
   assert.throws(() => admittedDesignPlan(evidence, identity, '0'.repeat(64)))
   const removed = structuredClone(evidence)
 
-  removed.relationshipMap.executionPlan.checks.e2e.functionalCases = []
+  removed.relationshipMap.executionPlan.checks.e2e.functionalFiles = []
   assert.throws(() => admittedDesignPlan(removed, identity, digest))
   for (const file of ['README.md', design + '/src/unmapped-source.ts']) {
     const invalid = { version: 2, identity, ...select([file]) }
@@ -546,7 +546,7 @@ test('workspace dispatch blocks a validly hashed matrix that disagrees with the 
   const { digest } = await import('../ci-scope.mjs')
   const evidence = {
     version: 2,
-    identity: { run: 'local' },
+    identity: { run: 'local', repository: 'local' },
     ...select([field + '/e2e/panels.spec.ts'])
   }
   const entry = evidence.relationshipMap.workspaceMatrix.find(

@@ -68,6 +68,7 @@ test('a documented owner with no affected workspace requires the app job to stay
 })
 test('Framework development validates consumers without a publication readiness job', () => {
   const frameworkScope = makeScope({
+    e2eSuites: [],
     workspaceMatrix: [
       workspaceEntry('@asyra/core', 'packages/core'),
       workspaceEntry('@asyra/asyra-fieldscope', 'apps/asyra-fieldscope')

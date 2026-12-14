@@ -1,4 +1,13 @@
 {
+  "browserChecks": {
+    "consumerWorkspaces": [
+      "sdk/design",
+      "sdk/sdk-components",
+      "sdk/simulation",
+      "sdk/whiteboard"
+    ],
+    "repositoryTests": ["scripts/__tests__/browser-discovery.test.mjs"]
+  },
   "workspaces": {
     "daily": ["apps/*", "sdk/*", "packages/preset"],
     "weekly": ["packages/*"],
@@ -106,6 +115,7 @@
     "apps/asyra-bim": {
       "runner": "bim",
       "change": "scheduled",
+      "localSmoke": "e2e/canvas-session.spec.ts",
       "daily": [
         "e2e/canvas-session.spec.ts",
         "e2e/component-creation.spec.ts",
@@ -310,6 +320,7 @@
     "apps/asyra-office": {
       "runner": "workspace",
       "change": "scheduled",
+      "localSmoke": "e2e/camera.spec.ts",
       "daily": ["e2e/camera.spec.ts", "e2e/scene.spec.ts"],
       "weekly": [
         "e2e/foliage.spec.ts",
@@ -336,6 +347,7 @@
     "apps/asyra-quake": {
       "runner": "workspace",
       "change": "scheduled",
+      "localSmoke": "e2e/fit.spec.ts",
       "daily": [
         "e2e/fit.spec.ts",
         "e2e/interaction.spec.ts",
@@ -348,6 +360,7 @@
     "apps/asyra-relief": {
       "runner": "workspace",
       "change": "scheduled",
+      "localSmoke": "e2e/console.spec.ts",
       "daily": [
         "e2e/console.spec.ts",
         "e2e/layout.spec.ts",

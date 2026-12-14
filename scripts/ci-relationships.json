@@ -577,6 +577,7 @@
       ],
       "tests": [
         "scripts/__tests__/ci-scope.test.mjs",
+        "scripts/__tests__/pull-request-browser.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/__tests__/validation-parity.test.cjs"
@@ -978,6 +979,8 @@
     },
     "browserDiscovery": {
       "patterns": [
+        "apps/asyra-whiteboard/playwright.config.ts",
+        "apps/asyra-whiteboard/e2e/performance.spec.ts",
         "apps/asyra-design/playwright.collaboration.config.ts",
         "apps/starter-app/playwright.config.ts",
         "apps/starter-app/e2e/starter-app.spec.ts",
@@ -1140,6 +1143,7 @@
     }
   },
   "registeredScriptTests": [
+    "scripts/__tests__/pull-request-browser.test.mjs",
     "scripts/__tests__/browser-discovery.test.mjs",
     "scripts/__tests__/validation-inventory.test.mjs",
     "scripts/__tests__/bim-display.test.mjs",

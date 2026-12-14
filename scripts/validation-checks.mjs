@@ -1,3 +1,4 @@
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import { designArgs } from './ci/browser-evidence.mjs'
 import { functionalFilters, executionCadence } from './ci-cadence.mjs'
@@ -78,6 +79,10 @@ export function validationCheckCommands(
     throw new Error(
       `Unresolved local obligations: ${plan.unresolved.join(', ')}`
     )
+  }
+
+  if (executionIdentity.repository !== 'local') {
+    requireHostedPlan(plan.executionPlan)
   }
 
   const checks = plan.executionPlan.checks
@@ -202,7 +207,12 @@ export function validationCheckCommands(
       'yarn',
       ['workspace', '@asyra/asyra-bim', 'test:e2e:ci', ...browser.files],
       { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
-      { type: 'playwright', path: reportPath }
+      {
+        type: 'playwright',
+        path: reportPath,
+        files: browser.files,
+        directory: 'apps/asyra-bim'
+      }
     )
   }
 

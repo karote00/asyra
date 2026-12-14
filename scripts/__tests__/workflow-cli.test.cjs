@@ -9,8 +9,7 @@ const {
   identity,
   makeScope,
   checkResultsFor,
-  workspaceResult,
-  report
+  workspaceResult
 } = require('./workflow-fixtures.cjs')
 
 test('the workflow CLI needs only the integrated source and successful product jobs', (t) => {
@@ -27,7 +26,7 @@ test('the workflow CLI needs only the integrated source and successful product j
     execFileSync('git', ['rev-parse', ref], { cwd, encoding: 'utf8' }).trim()
 
   const current = { ...identity, integration: git('HEAD') }
-  const scope = makeScope({ identity: current })
+  const scope = makeScope({ identity: current, e2eSuites: [] })
 
   const save = (name, value) => {
     const file = path.join(cwd, name)
@@ -60,8 +59,8 @@ test('the workflow CLI needs only the integrated source and successful product j
     CI_WORKSPACE_RESULTS_DIR: directory,
     CI_VALIDATE_RESULT: 'success',
     CI_WORKSPACE_VALIDATION_RESULT: 'success',
-    CI_E2E_RESULT: 'success',
-    CI_DESIGN_SELECTED: 'true',
+    CI_E2E_RESULT: 'skipped',
+    CI_DESIGN_SELECTED: 'false',
     CI_DIFF_BASE: current.base,
     CI_PULL_REQUEST: '14',
     CI_PRODUCTION_ARTIFACT_RESULT: 'skipped',
@@ -76,26 +75,9 @@ test('the workflow CLI needs only the integrated source and successful product j
     CI_SECURITY_AUDIT_RESULT: 'skipped',
     CI_DEPENDENCY_VALIDATION_RESULT: 'skipped',
     CI_TURBO_VALIDATION_RESULT: 'skipped',
-    CI_E2E_FUNCTIONAL_RESULT: 'success',
-    CI_E2E_RENDER_CONTRACTS_RESULT: 'success',
-    CI_E2E_COLLABORATION_RESULT: 'success'
-  }
-
-  for (const [producer, indices] of [
-    ['design', [0]],
-    ['collaboration', [1, 2]]
-  ]) {
-    const output = path.join(cwd, producer + '.out')
-
-    execFileSync(
-      process.execPath,
-      [runner, 'collect', producer, save(producer + '.json', report(indices))],
-      { cwd, env: { ...env, GITHUB_OUTPUT: output } }
-    )
-    env['CI_' + producer.toUpperCase() + '_EVIDENCE'] = fs
-      .readFileSync(output, 'utf8')
-      .trim()
-      .slice('evidence='.length)
+    CI_E2E_FUNCTIONAL_RESULT: 'skipped',
+    CI_E2E_RENDER_CONTRACTS_RESULT: 'skipped',
+    CI_E2E_COLLABORATION_RESULT: 'skipped'
   }
 
   const workflow = yaml.load(
@@ -151,10 +133,10 @@ test('the workflow CLI needs only the integrated source and successful product j
   for (const missing of [
     { GITHUB_EVENT_NAME: 'schedule', CI_CADENCE: 'weekly' },
     { CI_CADENCE: '' },
-    { CI_DESIGN_EVIDENCE: '' },
+    { CI_DESIGN_SELECTED: 'true' },
     { CI_SECURITY_AUDIT_RESULT: 'failure' },
     { CI_WORKSPACE_RESULTS_DIR: 'absent' },
-    { CI_E2E_COLLABORATION_RESULT: 'skipped' }
+    { CI_E2E_COLLABORATION_RESULT: 'success' }
   ]) {
     assert.equal(run(missing).status, 1)
     assert.notEqual(result().status, 'passed')

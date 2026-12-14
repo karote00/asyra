@@ -136,6 +136,10 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    throw new Error('Pull requests cannot execute browser checks')
+  }
+
   if (process.env.GITHUB_EVENT_NAME === 'push') {
     assert.equal(
       process.env.BIM_ARTIFACT,

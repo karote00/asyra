@@ -421,7 +421,7 @@ test('local selection reuses CI owner closure for packages, downstream packages,
     new Map(),
     [],
     [],
-    { repositoryRoot: root, baseRevision: base }
+    { repositoryRoot: root, baseRevision: base, local: true }
   )
 
   assert.deepEqual(plan.executionPlan, expected.relationshipMap.executionPlan)
@@ -646,6 +646,23 @@ test('local validation CLI writes evidence only on execution and completes share
   assert.equal(result.status, 'passed')
   assert.equal(result.sourceVerified, true)
   assert.equal(result.checks.find(({ id }) => id === 'shared').status, 'passed')
+  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
+  git('add', 'apps/client/README.md')
+  git('commit', '-qm', 'Document the client')
+  const owner = run(['--e2e', '--run'])
+
+  assert.equal(owner.status, 0, owner.stderr)
+  const id = owner.stdout.match(
+    /Local E2E not-required - [a-f0-9]+ - ([a-f0-9-]+)/
+  )?.[1]
+
+  assert.ok(id, owner.stdout)
+  assert.equal(run(['--verify-e2e', id]).status, 0)
+  write('apps/client/README.md', '# Updated documentation')
+  const stale = run(['--verify-e2e', id])
+
+  assert.notEqual(stale.status, 0)
+  assert.match(stale.stderr, /stale/)
   assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 

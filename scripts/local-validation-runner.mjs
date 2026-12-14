@@ -159,7 +159,7 @@ function checkEvidence({ evidence, env }, logPath) {
 
   if (evidence.files) {
     verifyBrowserCases(
-      'apps/asyra-design',
+      evidence.directory ?? 'apps/asyra-design',
       evidence.files,
       evidence.cases,
       report
@@ -267,6 +267,7 @@ export async function runLocalChecks({
   repositoryRoot,
   outputDirectory,
   commands,
+  emptyIsNotRequired = false,
   signal,
   verifyInputs,
   onStarted,
@@ -303,7 +304,7 @@ export async function runLocalChecks({
     if (command.evidence?.files) {
       try {
         command.evidence.cases = discoverBrowserCases(
-          'apps/asyra-design',
+          command.evidence.directory ?? 'apps/asyra-design',
           command.evidence.files,
           { env: command.env, cases: command.evidence.cases }
         )
@@ -358,6 +359,9 @@ export async function runLocalChecks({
 
   if (result.status === 'running') {
     result.status = result.sourceVerified ? 'passed' : 'unverified'
+    if (result.sourceVerified && emptyIsNotRequired && !commands.length) {
+      result.status = 'not-required'
+    }
   }
 
   save()
