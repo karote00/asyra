@@ -54,6 +54,7 @@ export function observeDragOwners(runtime: typeof window.modelStudio) {
     observe(props, 'prepareOwnerPropertyMutations', 'prepare')
     observe(props, 'applyPreparedPropertyMutationBatch', 'apply')
     observe(factory.transact, 'updateBatch', 'transaction')
+    observe(sceneTree, 'updateLocalComputedData', 'preview')
     observe(sceneTree, 'projectLocalComputedDataFromChanges', 'computed')
     observe(sceneTree, 'applyLocalComputedChanges', 'computedApply')
     observe(uiContext, 'recomputeProperties', 'uiProperties')

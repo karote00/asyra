@@ -1,3 +1,4 @@
+import { groupSelectionRelations } from '@asyra/preset'
 import { UIItems } from '../workspace/ui-parts'
 import React, {
   type PointerEvent as ReactPointerEvent,
@@ -17,6 +18,7 @@ import { getVisibleRangeSelection } from './layer-selection'
 import { COLUMN_WIDTH, ROW_HEIGHT } from '../constants'
 import {
   clearSelection,
+  toggleElementSelection,
   selectElements
 } from '../controllers/element-selection'
 import { setHoveredElementId } from '../controllers/hovered-element'
@@ -57,6 +59,10 @@ const Contents: React.FC = () => {
   const flattenedIds = useFlattenedIdsData()
   const elementDataMap = useElementDataMap()
   const elementSelection = useElementSelection()
+  const relationFor = useMemo(
+    () => groupSelectionRelations(elementSelection, (id) => elementDataMap[id]),
+    [elementSelection, elementDataMap]
+  )
   const hoveredElementId = useHoveredElementId()
   const lastSelectedId = useRef<string | null>(null)
   const activeLayerMove = useRef<{
@@ -130,6 +136,13 @@ const Contents: React.FC = () => {
   const handleElementSelect = useCallback(
     (event: React.MouseEvent<HTMLDivElement>, elementId: string) => {
       if (consumeSuppressedClick()) {
+        return
+      }
+
+      if (!event.shiftKey && (event.metaKey || event.ctrlKey)) {
+        toggleElementSelection(elementId)
+        lastSelectedId.current = elementId
+
         return
       }
 
@@ -476,20 +489,6 @@ const Contents: React.FC = () => {
       <UIItems
         id="layers"
         parts={{
-          layersHeading: (
-            <div
-              className="flex items-center px-3 flex-shrink-0"
-              style={{
-                height: '40px',
-                minHeight: '40px',
-                borderBottom: '1px solid #2c2c2c'
-              }}
-            >
-              <span className="text-[11px] font-medium text-[#999]">
-                Layers
-              </span>
-            </div>
-          ),
           layerTree: (
             <div
               ref={scrollRef}
@@ -559,6 +558,7 @@ const Contents: React.FC = () => {
                             <Element
                               elementId={elementId}
                               isSelected={elementSelection.has(elementId)}
+                              relation={relationFor(elementId)}
                               isHovered={hoveredElementId === elementId}
                               depth={row.depth}
                               canExpand={row.canExpand}

@@ -45,38 +45,14 @@ function verifiedFiles(root, files) {
   return selected
 }
 
-// Video capture needs an explicit hardware session. Its automated companion
-// checks both pointer actions, each tool, the camera, geometry and Undo.
-const recordingProofs = new Map([
-  [
-    bim + '/e2e/creation-recording.spec.ts',
-    bim + '/e2e/default-creation.spec.ts'
-  ]
-])
-
-// Fixed frame targets need the trusted physical adapter. Ordinary CI owns
-// renderer work counts and both model editing proofs for those same changes.
-const hardwareProofs = [
-  'coverage-candidate',
-  'landmark-admission',
-  'landmark-navigation',
-  'multi-drag-performance',
-  'renderer-handoff',
-  'source-boundaries',
-  'storage-envelope',
-  'storage-face',
-  'storage-footprint',
-  'storage-query',
-  'storage-region',
-  'storage-subdivision',
-  'visibility-hierarchy'
-]
-
 const bimSpec = (name) => bim + '/e2e/' + name + '.spec.ts'
 
-const hardwareFiles = new Set(hardwareProofs.map(bimSpec))
-
 export function bimHardwareSelection(changes, cadence) {
+  const hardwareProofs = [
+    ...cadencePolicy.bimHardware,
+    ...cadencePolicy.bimHardwareTimings
+  ].sort()
+
   return {
     bimHardware: ['daily', 'weekly', 'release'].includes(cadence)
       ? [...hardwareProofs]
@@ -87,20 +63,38 @@ export function bimHardwareSelection(changes, cadence) {
   }
 }
 
-function browserProofFiles(root, files) {
-  if (files.some((file) => hardwareFiles.has(file))) {
-    files = [
-      ...files.filter((file) => !hardwareFiles.has(file)),
-      ...cadencePolicy.bimSmoke.map(bimSpec),
-      bimSpec('renderer-detail-work'),
-      bimSpec(cadencePolicy.bimInstance)
-    ]
+// Validate even a spec-only PR without starting the scheduled browser cases.
+export function verifyBrowserInventory(cadence, root = process.cwd()) {
+  const assigned = [
+    ...cadence.bimDaily,
+    ...cadence.bimLarge,
+    cadence.bimInstance,
+    ...cadence.bimHardware,
+    ...cadence.bimPreview,
+    ...cadence.bimManual
+  ]
+  const files = fs
+    .readdirSync(path.join(root, bim, 'e2e'), { recursive: true })
+    .filter((file) => file.endsWith('.spec.ts'))
+    .map((file) => file.slice(0, -'.spec.ts'.length))
+
+  const unassigned = new Set(files)
+  const invalid = assigned.filter((name) => !unassigned.delete(name))
+  const unknown = [...unassigned]
+  const timings = new Set(cadence.bimLarge)
+
+  for (const name of cadence.bimHardwareTimings) {
+    if (!timings.delete(name)) {
+      invalid.push(name)
+    }
   }
 
-  return verifiedFiles(
-    root,
-    files.map((file) => recordingProofs.get(file) ?? file)
-  )
+  if (unknown.length || invalid.length) {
+    throw new Error(
+      'Unclassified, missing or duplicate BIM browser specs - ' +
+        [...unknown, ...invalid].join(', ')
+    )
+  }
 }
 
 export function workspaceBrowserSelection(
@@ -110,67 +104,32 @@ export function workspaceBrowserSelection(
   cadence,
   root
 ) {
-  if (
-    selection.mode === 'not-selected' ||
-    !['daily', 'change'].includes(cadence)
-  ) {
+  if (selection.mode === 'not-selected') {
     return selection
   }
 
   const policy = cadencePolicy
+
+  if (directory === bim) {
+    verifyBrowserInventory(policy, root)
+    if (cadence === 'change') {
+      return {
+        mode: 'not-selected',
+        inputs: [],
+        reason:
+          'Run affected BIM E2E locally before push and on the daily schedule'
+      }
+    }
+  }
+
+  if (!['daily', 'change'].includes(cadence)) {
+    return selection
+  }
+
   let files
 
   if (directory === bim) {
-    if (selection.mode === 'related') {
-      if (
-        !selection.inputs.some(
-          (file) => recordingProofs.has(file) || hardwareFiles.has(file)
-        )
-      ) {
-        return selection
-      }
-
-      return {
-        ...selection,
-        inputs: browserProofFiles(root, selection.inputs),
-        reason: 'Changed browser specs and automated functional proofs'
-      }
-    }
-
-    const names = [...policy.bimSmoke]
-
-    if (cadence === 'daily') {
-      names.push(...policy.bimDaily, policy.bimInstance)
-    }
-
-    for (const input of inputs) {
-      if (
-        input.endsWith('.md') ||
-        (input.startsWith(bim + '/e2e/') && input.endsWith('.spec.ts'))
-      ) {
-        continue
-      }
-
-      const mapped =
-        input.startsWith(bim + '/src/ui/') &&
-        policy.bimUi[path.parse(input).name]
-
-      if (mapped) {
-        names.push(...mapped)
-      } else {
-        names.push(...policy.bimDaily, ...policy.bimLarge, policy.bimInstance)
-      }
-    }
-
-    files = names.map((name) => bim + '/e2e/' + name + '.spec.ts')
-    files.push(
-      ...inputs.filter(
-        (file) =>
-          file.startsWith(bim + '/e2e/') &&
-          file.endsWith('.spec.ts') &&
-          fs.existsSync(path.join(root, file))
-      )
-    )
+    files = [...policy.bimDaily, policy.bimInstance].map(bimSpec)
   } else if (
     isSpatialChange(inputs, root) &&
     policy.spatialConsumers[directory]
@@ -191,7 +150,7 @@ export function workspaceBrowserSelection(
 
   return {
     mode: 'related',
-    inputs: browserProofFiles(root, files),
+    inputs: verifiedFiles(root, files),
     reason: 'affected browser contracts - ' + cadence,
     runner: { command: 'playwright' }
   }
@@ -228,18 +187,45 @@ export function partitionLandmarkProofs(matrix) {
   return cadencePolicy.bimLandmarks
 }
 
-export function bimArtifact(apps, files, cadence) {
+// Move the scheduled inventory to its own jobs. An empty workspace filter
+// would run the whole browser suite a second time.
+export function partitionBimBrowser(matrix, cadence = 'full') {
+  const owner = matrix.find((entry) => entry.directory === bim)
+  const selection = owner?.e2eSelection
+  const empty = { files: [], shards: [] }
+
+  if (!selection || selection.mode === 'not-selected') {
+    return empty
+  }
+
+  const files =
+    selection.mode === 'related'
+      ? selection.inputs
+      : [...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(bimSpec)
+
+  owner.e2eSelection = {
+    mode: 'not-selected',
+    inputs: [],
+    reason: 'Dedicated BIM browser verification'
+  }
+
+  return {
+    files,
+    shards: Array.from(
+      // Daily has no full-model cases. Larger runs reserve separate slots
+      // for the model cases before spreading the ordinary work.
+      { length: Math.min(cadence === 'daily' ? 12 : 40, files.length) },
+      (_, i) => i + 1
+    )
+  }
+}
+
+export function bimArtifact(apps, cadence) {
   if (!apps.includes('asyra-bim')) {
     return 'not-selected'
   }
 
-  const inputs = files.filter((file) => !file.endsWith('.md'))
-
-  return cadence === 'change' &&
-    inputs.length &&
-    inputs.every((file) => /^apps\/asyra-bim\/(?:src\/ui\/|e2e\/)/.test(file))
-    ? 'smoke'
-    : 'landmarks'
+  return cadence === 'change' ? 'smoke' : 'landmarks'
 }
 
 // An empty filter means the entire selected suite. Narrow only with an explicit

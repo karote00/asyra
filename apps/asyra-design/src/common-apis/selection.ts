@@ -1,6 +1,7 @@
-import { type EVENT_OPTIONS } from '@asyra/utils'
+import { EntityTypes, type EVENT_OPTIONS } from '@asyra/utils'
 import {
   SelectionChannels,
+  normalizeGroupSelection,
   decodeVectorPointSelectionId,
   decodeVectorSegmentSelectionId,
   encodeVectorPointSelectionId,
@@ -87,20 +88,54 @@ export const selectionApis = {
       ? currentIds.filter((id: string) => id !== elementId)
       : [...currentIds, elementId]
 
-    selectionApis.selectElements(newIds, options)
+    selectionApis.selectElements(newIds, options, elementId)
   },
 
   /**
    * Set selected elements (delegates to core)
    */
-  selectElements: (elementIds: string[], options?: EVENT_OPTIONS) => {
-    for (const elementId of elementIds) {
-      if (!core.getElementMetadata(elementId)) {
-        throw new SelectionTargetUnavailableError(elementId)
+  selectElements: (
+    elementIds: string[],
+    options?: EVENT_OPTIONS,
+    preferredGroup?: string
+  ) => {
+    // A hierarchy command can select its result inside the same transaction.
+    // Read canonical parent identities here, before the Layers projection commits.
+    const parents = new Map<string, { parentId?: string; groupSize?: number }>()
+
+    const read = (id: string) => {
+      const known = parents.get(id)
+
+      if (known) {
+        return known
+      }
+
+      const metadata = core.getElementMetadata(id)
+
+      if (!metadata) {
+        return
+      }
+
+      const row = {
+        parentId: metadata.parentId ?? undefined,
+        groupSize:
+          metadata.type === EntityTypes.GROUP ? metadata.childCount : undefined
+      }
+
+      parents.set(id, row)
+
+      return row
+    }
+
+    for (const id of elementIds) {
+      if (!read(id)) {
+        throw new SelectionTargetUnavailableError(id)
       }
     }
 
-    core.selectElements(elementIds, options)
+    const roots = normalizeGroupSelection(elementIds, read, preferredGroup)
+
+    core.selectElements(roots, options)
   },
 
   /**

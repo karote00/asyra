@@ -52,6 +52,11 @@ the framework creates no automatic control, formatter, or field mapping.
 
 - recompute when subscribed model/system dependencies change
 - push only final derived values for UI consumption
+- the default aggregate skips undefined inputs, returns the first defined value
+  when all defined inputs are deeply equal, and stops at the first mismatch
+  with `MIXED_STRING`. No defined inputs yield the configured empty value.
+  This limits reads for that property only. All changes remain available to
+  other consumers and custom compute functions keep precedence.
 
 3. Isolation
 
@@ -73,7 +78,7 @@ orchestration; ordinary clear/unregister behavior is unchanged.
 
 ## Incremental computed projection
 
-`UIContext.createComputedProjection({ resolve, children?, parent? })` creates a
+`UIContext.createComputedProjection({ resolve, children?, parent?, project? })` creates a
 disposable derived input owner. `resolve(id)` supplies the canonical computed
 reference; optional hierarchy resolvers supply existing child and parent IDs.
 The projection owns no authored data and never copies, freezes or saves a member.
@@ -81,6 +86,11 @@ The projection owns no authored data and never copies, freezes or saves a member
 - `select(selectedIds)` resolves selection input once. Container expansion is
   optional, deduplicates overlapping selections, and preserves the original
   selected IDs separately from the computation's leaf elements.
+- `project(id, value, track)` optionally exposes a derived input. A selected
+  group can supply its content bounds and register descendant IDs using
+  `track(inputId, invalidate)`. Each changed computed key reaches the invalidator,
+  which identifies affected aggregate keys. The selected row count is unchanged.
+  Rebinding, membership updates and disposal retire old dependencies.
 - `apply(detailChanges)` consumes existing Scene Tree detail after application.
   It reuses input references and dispatches only declared dependencies. An edit
   outside the selected input does not recompute its fields. Raw ancestor metadata

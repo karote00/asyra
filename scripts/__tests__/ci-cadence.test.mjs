@@ -33,34 +33,107 @@ const spatial = 'packages/preset/src/spatial/three-engine.ts'
 const workflow = (name) =>
   yaml.load(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
 
-test('a BIM UI change requires browser smoke and static reopen without unrelated workspaces', () => {
+test('BIM PRs preserve production reopen without running workspace or scheduled E2E', () => {
   const result = classify([bim + '/src/ui/studio.ts'])
 
   assert.equal(result.workspaceMatrix.length, 1)
-  const item = workspace(result, bim)
-
-  assert.equal(item.e2eTask, 'test:e2e:ci')
-  assert.equal(item.e2eSelection.mode, 'related')
-  assert.ok(
-    item.e2eSelection.inputs.includes(bim + '/e2e/component-creation.spec.ts')
-  )
+  assert.equal(workspace(result, bim).e2eTask, 'test:e2e:ci')
   assert.deepEqual(result.relationshipMap.productionApps, ['asyra-bim'])
-  assert.equal(result.executionPlan.checks.productionArtifacts.bim, 'smoke')
-  const tree = classify([bim + '/src/ui/tree-pointer.ts'])
 
-  assert.ok(
-    workspace(tree, bim).e2eSelection.inputs.includes(
-      bim + '/e2e/tree-pointer.spec.ts'
+  for (const inputs of [
+    [bim + '/src/ui/studio.ts'],
+    [bim + '/src/ui/tree-pointer.ts'],
+    [bim + '/src/demos/landmarks.ts'],
+    [bim + '/src/domain/tools.ts'],
+    [bim + '/package.json'],
+    ['tsconfig.json'],
+    [spatial],
+    [bim + '/e2e/studio.spec.ts', bim + '/e2e/instance-editing.spec.ts'],
+    [bim + '/e2e/creation-recording.spec.ts'],
+    [bim + '/e2e/move-completion.spec.ts'],
+    [bim + '/e2e/depth.spec.ts', bim + '/src/ui/studio.ts', spatial]
+  ]) {
+    const plan = classify(inputs)
+    const { e2e, productionArtifacts } = plan.executionPlan.checks
+    const selection = workspace(plan, bim).e2eSelection
+
+    assert.equal(selection.mode, 'not-selected')
+    assert.deepEqual(selection.inputs, [])
+    assert.deepEqual(e2e.bimBrowser, { files: [], shards: [] })
+    assert.deepEqual(e2e.bimLandmarks, [])
+    assert.deepEqual(e2e.bimHardware, [])
+    if (plan.relationshipMap.productionApps.includes('asyra-bim')) {
+      assert.equal(productionArtifacts.bim, 'smoke')
+    }
+  }
+
+  assert.equal(workspace(classify([bim + '/README.md']), bim), undefined)
+})
+
+test('BIM browser inventory assigns every file to one explicit cadence or special runner', async () => {
+  const { verifyBrowserInventory } = await import('../ci-cadence.mjs')
+  const policy = JSON.parse(
+    readFileSync('scripts/ci-relationships.json', 'utf8')
+  ).browserCadence
+
+  verifyBrowserInventory(policy)
+  for (const bimDaily of [
+    policy.bimDaily.slice(1),
+    [...policy.bimDaily, 'move-completion'],
+    [...policy.bimDaily, 'missing-contract']
+  ]) {
+    assert.throws(() => verifyBrowserInventory({ ...policy, bimDaily }))
+  }
+
+  assert.throws(() =>
+    verifyBrowserInventory({
+      ...policy,
+      bimHardwareTimings: ['move-completion']
+    })
+  )
+  assert.ok(policy.bimDaily.includes('move-completion'))
+  assert.deepEqual(policy.bimManual, [
+    'creation-recording',
+    'spatial-sampling',
+    'temporal-sampling'
+  ])
+  assert.deepEqual(policy.bimPreview, ['drag-preview'])
+  for (const name of ['selection', 'component-creation', 'group-commands']) {
+    assert.ok(policy.bimDaily.includes(name))
+  }
+
+  for (const name of [
+    'studio',
+    'drag-comparison',
+    'depth',
+    'surface-sampling'
+  ]) {
+    assert.ok(policy.bimLarge.includes(name))
+  }
+})
+
+test('BIM schedules keep all unit tests and limit repeated setup while retaining both model jobs', () => {
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser
+
+  for (const cadence of ['daily', 'weekly', 'full', 'release']) {
+    const result = classify([], cadence)
+    const { e2e, productionArtifacts } = result.executionPlan.checks
+
+    assert.equal(workspace(result, bim).testSelection.mode, 'full')
+    assert.equal(workspace(result, bim).e2eSelection.mode, 'not-selected')
+    assert.deepEqual(
+      e2e.bimBrowser.files.filter((file) =>
+        file.endsWith('/move-completion.spec.ts')
+      ),
+      [bim + '/e2e/move-completion.spec.ts']
     )
-  )
-  const spec = bim + '/e2e/selection.spec.ts'
-
-  assert.deepEqual(workspace(classify([spec]), bim).e2eSelection.inputs, [spec])
-  assert.equal(
-    classify([bim + '/src/demos/landmarks.ts']).executionPlan.checks
-      .productionArtifacts.bim,
-    'landmarks'
-  )
+    assert.equal(productionArtifacts.bim, 'landmarks')
+    assert.deepEqual(e2e.bimLandmarks, ['taipei', 'bridge'])
+    assert.equal(e2e.bimBrowser.shards.length, cadence === 'daily' ? 12 : 40)
+    if (cadence !== 'daily') {
+      assert.deepEqual(e2e.bimBrowser, weekly)
+    }
+  }
 })
 
 test('isolated 3D code keeps affected build and render consumers without unrelated Design journeys', () => {
@@ -71,7 +144,8 @@ test('isolated 3D code keeps affected build and render consumers without unrelat
   assert.deepEqual(result.executionPlan.checks.e2e.selected, [
     'render-contracts'
   ])
-  for (const app of ['asyra-sim', 'asyra-fieldscope', 'asyra-bim']) {
+  assert.equal(workspace(result, bim).e2eSelection.mode, 'not-selected')
+  for (const app of ['asyra-sim', 'asyra-fieldscope']) {
     const item = workspace(result, 'apps/' + app)
 
     assert.equal(item.e2eSelection.mode, 'related', app)
@@ -152,6 +226,37 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     )
   )
   for (const result of [daily, weekly, release]) {
+    const { bimBrowser } = result.executionPlan.checks.e2e
+    const policy = JSON.parse(
+      readFileSync('scripts/ci-relationships.json', 'utf8')
+    ).browserCadence
+    const expected = [
+      ...policy.bimDaily,
+      ...(result === daily ? [] : policy.bimLarge)
+    ]
+
+    assert.deepEqual(
+      [
+        ...workspace(result, bim).e2eSelection.inputs,
+        ...bimBrowser.files
+      ].sort(),
+      expected.map((name) => bim + '/e2e/' + name + '.spec.ts').sort()
+    )
+    assert.ok(bimBrowser.shards.length > 1)
+    assert.ok(bimBrowser.shards.length <= bimBrowser.files.length)
+    const commands = validationCheckCommands(
+      readValidationPlan(result),
+      'unused',
+      process.cwd(),
+      {}
+    )
+
+    assert.deepEqual(
+      commands
+        .filter((c) => c.id === 'e2e-bim-browser')
+        .map((c) => c.args.slice(3)),
+      [bimBrowser.files]
+    )
     assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [
       'taipei',
       'bridge'
@@ -173,7 +278,11 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
   for (const result of [weekly, release]) {
     assert.ok(workspace(result, 'packages/factory'))
     assert.equal(result.executionPlan.mode, 'full')
-    assert.equal(workspace(result, bim).e2eSelection.mode, 'full')
+    assert.equal(
+      result.executionPlan.cadence === 'weekly' ||
+        result.executionPlan.cadence === 'release',
+      true
+    )
     assert.ok(result.relationshipMap.fieldscopeProfileGroups.source.length)
     assert.deepEqual(
       Object.values(result.relationshipMap.fieldscopeProfileGroups)
@@ -233,6 +342,29 @@ test('functional filters reject command flags and missing or unexecuted selectio
   assert.throws(() => verifyFunctionalReport(filter, report))
 })
 
+test('BIM drag changes keep presentation on hardware and full-model handoffs on the weekly schedule', () => {
+  const hardware = bim + '/e2e/multi-drag-performance.spec.ts'
+  const handoff = bim + '/e2e/position-handoff-work.spec.ts'
+  const preview = bim + '/e2e/drag-preview.spec.ts'
+  const comparison = bim + '/e2e/drag-comparison.spec.ts'
+  const changes = [hardware, handoff, preview, comparison]
+
+  for (const files of [[hardware], [preview], changes]) {
+    const result = classify(files)
+
+    assert.equal(workspace(result, bim).e2eSelection.mode, 'not-selected')
+    assert.deepEqual(result.executionPlan.checks.e2e.bimBrowser.files, [])
+  }
+
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e
+
+  assert.deepEqual(
+    weekly.bimBrowser.files.filter((file) => changes.includes(file)).sort(),
+    [comparison, handoff].sort()
+  )
+  assert.ok(weekly.bimHardware.includes('multi-drag-performance'))
+})
+
 test('hardware performance proofs run only on a configured trusted main runner', () => {
   const gate = workflow('main').jobs['bim-performance']
 
@@ -253,20 +385,26 @@ test('hardware performance proofs run only on a configured trusted main runner',
   assert.ok(gate['runs-on'].includes('self-hosted'))
   assert.equal(gate.env.MODEL_HARDWARE_RENDER, '1')
   checkHardwareRouting({ gate, workflow, classify, workspace, bim })
+  assert.ok(
+    gate.steps.some(
+      (s) =>
+        s.if === "matrix.proof == 'multi-drag-performance'" &&
+        s.env?.MODEL_DRAG_PREVIEW === '1' &&
+        s.run?.includes('drag-preview.spec.ts')
+    )
+  )
   assert.ok(workflow('main').jobs.validate.needs.includes('bim-performance'))
 })
 
-test('BIM browser batches partition the maintained inventory and isolate model loads from ordinary UI smoke', async () => {
+test('BIM browser batches cover the scheduled inventory and allow focused local gestures', async () => {
   const { browserBatches } =
     await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
   const policy = JSON.parse(
     readFileSync('scripts/ci-relationships.json', 'utf8')
   ).browserCadence
-  const expected = [
-    ...policy.bimSmoke,
-    ...policy.bimDaily,
-    ...policy.bimLarge
-  ].map((name) => 'e2e/' + name + '.spec.ts')
+  const expected = [...policy.bimDaily, ...policy.bimLarge].map(
+    (name) => 'e2e/' + name + '.spec.ts'
+  )
   const all = browserBatches([])
 
   assert.deepEqual(all.flat().sort(), expected.sort())
@@ -275,13 +413,9 @@ test('BIM browser batches partition the maintained inventory and isolate model l
     assert.ok(readFileSync(bim + '/' + file, 'utf8').length > 0)
   }
 
-  for (const name of policy.bimSmoke) {
-    assert.doesNotMatch(
-      readFileSync(bim + '/e2e/' + name + '.spec.ts', 'utf8'),
-      /#taipei|#bridge/
-    )
-  }
-
+  assert.deepEqual(browserBatches([bim + '/e2e/move-completion.spec.ts']), [
+    ['e2e/move-completion.spec.ts']
+  ])
   assert.deepEqual(browserBatches([bim + '/e2e/selection.spec.ts']), [
     ['e2e/selection.spec.ts']
   ])
@@ -333,20 +467,16 @@ test('independent landmark jobs run exactly once per selected model and never in
   const { browserInvocations } =
     await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
   const file = bim + '/e2e/instance-editing.spec.ts'
-  const own = classify([file])
+  const own = classify([], 'daily')
   const mixed = classify([file, bim + '/src/ui/studio.ts'])
 
   assert.deepEqual(own.executionPlan.checks.e2e.bimLandmarks, [
     'taipei',
     'bridge'
   ])
-  assert.equal(workspace(own, bim).e2eSelection.mode, 'not-selected')
+  assert.ok(!own.executionPlan.checks.e2e.bimBrowser.files.includes(file))
   assert.ok(!workspace(mixed, bim).e2eSelection.inputs.includes(file))
-  assert.ok(
-    workspace(mixed, bim).e2eSelection.inputs.includes(
-      bim + '/e2e/selection.spec.ts'
-    )
-  )
+  assert.equal(workspace(mixed, bim).e2eSelection.mode, 'not-selected')
   assert.deepEqual(
     classify([bim + '/src/ui/studio.ts']).executionPlan.checks.e2e.bimLandmarks,
     []
@@ -354,7 +484,7 @@ test('independent landmark jobs run exactly once per selected model and never in
   assert.deepEqual(
     classify([bim + '/src/demos/landmarks.ts']).executionPlan.checks.e2e
       .bimLandmarks,
-    ['taipei', 'bridge']
+    []
   )
   const commands = validationCheckCommands(
     readValidationPlan(own),
@@ -391,24 +521,287 @@ test('independent landmark jobs run exactly once per selected model and never in
   )
 })
 
-test('manual BIM video changes select the automated creation proof once and retain other browser work', () => {
+test('manual BIM video remains opt-in and default creation stays covered by scheduled cases', () => {
   const manual = bim + '/e2e/creation-recording.spec.ts'
   const proof = bim + '/e2e/default-creation.spec.ts'
-  const other = bim + '/e2e/selection.spec.ts'
 
   assert.match(readFileSync(manual, 'utf8'), /MODEL_RECORD_CREATION/)
-  assert.deepEqual(workspace(classify([manual]), bim).e2eSelection.inputs, [
-    proof
-  ])
-  for (const files of [
-    [manual, proof, other],
-    [manual, bim + '/playwright.config.ts', other]
-  ]) {
-    const selection = workspace(classify(files), bim).e2eSelection
+  const weekly = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser
 
-    assert.equal(selection.mode, 'related')
-    assert.equal(selection.inputs.filter((file) => file === proof).length, 1)
-    assert.ok(selection.inputs.includes(other))
-    assert.ok(!selection.inputs.includes(manual))
+  assert.equal(weekly.files.filter((file) => file === proof).length, 1)
+  assert.ok(!weekly.files.includes(manual))
+})
+
+test('BIM parallel browser groups preserve every selected file and leave other workspaces intact', async () => {
+  const { partitionBimBrowser } = await import('../ci-cadence.mjs')
+  const files = [
+    'depth',
+    'move-completion',
+    'studio',
+    'data-flow',
+    'properties',
+    'sampling',
+    'tools',
+    'component-creation'
+  ].map((name) => bim + '/e2e/' + name + '.spec.ts')
+  const other = {
+    directory: 'apps/asyra-design',
+    e2eSelection: { mode: 'related', inputs: ['design'] }
   }
+  const owner = {
+    directory: bim,
+    e2eSelection: { mode: 'related', inputs: files }
+  }
+  const matrix = [structuredClone(other), owner]
+  const plan = partitionBimBrowser(matrix)
+
+  assert.deepEqual(matrix[0], other)
+  assert.deepEqual(
+    [...plan.files, ...owner.e2eSelection.inputs].sort(),
+    [...files].sort()
+  )
+  assert.equal(owner.e2eSelection.mode, 'not-selected')
+  assert.deepEqual(owner.e2eSelection.inputs, [])
+  assert.ok(plan.shards.length >= 2)
+  assert.deepEqual(partitionBimBrowser(matrix).shards, [])
+  assert.deepEqual(partitionBimBrowser([]).shards, [])
+  const { jobs } = workflow('main')
+
+  assert.ok(jobs.validate.needs.includes('bim-browser'))
+  assert.equal(jobs['bim-browser'].strategy['fail-fast'], false)
+  assert.match(jobs['bim-browser'].strategy.matrix.shard, /bim_browser_shards/)
+  assert.ok(
+    jobs.validate.steps.some((step) =>
+      step.run?.includes('browser-shards.mjs verify')
+    )
+  )
+})
+
+test('BIM parallel reports require each case exactly once on the selected revision', async () => {
+  const { verifyShards, casesIn } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+
+  const spec = (id) => ({
+    id,
+    file: id + '.spec.ts',
+    ok: true,
+    tests: [
+      {
+        status: 'expected',
+        expectedStatus: 'passed',
+        results: [{ status: 'passed' }]
+      }
+    ]
+  })
+
+  const report = (...ids) => ({
+    errors: [],
+    suites: [{ specs: ids.map(spec) }]
+  })
+
+  const scene = report('scene')
+
+  scene.suites[0].specs[0].tags = ['full-model']
+  assert.equal(casesIn(scene, false)[0].fullModel, true)
+  const manifest = casesIn(report('a', 'b', 'c', 'd'), false)
+  const plan = {
+    files: manifest.map((c) => bim + '/e2e/' + c.file),
+    shards: [1, 2]
+  }
+  const results = plan.shards.map((shard) => ({
+    shard,
+    identity: 'head',
+    manifest,
+    parts: [
+      {
+        part: { fullModel: false, index: shard, total: 4 },
+        report: shard === 1 ? report('a') : report('b')
+      },
+      {
+        part: { fullModel: false, index: shard + 2, total: 4 },
+        report: shard === 1 ? report('c') : report('d')
+      }
+    ]
+  }))
+
+  assert.equal(verifyShards(plan, 'head', results), 4)
+  const reordered = structuredClone(results)
+
+  reordered[0].parts[0].report = report('b')
+  reordered[1].parts[0].report = report('a')
+  assert.equal(verifyShards(plan, 'head', reordered), 4)
+  for (const mutate of [
+    (r) => r.pop(),
+    (r) => r.push(r[0]),
+    (r) => (r[1].identity = 'old'),
+    (r) => (r[1].shard = 1),
+    (r) => r[0].manifest.pop(),
+    (r) => (r[1].parts[0].part.index = 1),
+    (r) => r[0].parts[0].report.suites[0].specs.pop(),
+    (r) => {
+      r[0].parts[0].report = report('a', 'c')
+      r[0].parts[1].report = report()
+    },
+    (r) => (r[0].parts[0].report.suites[0].specs[0].id = 'b'),
+    (r) => (r[1].parts[0].report = report('a', 'c')),
+    (r) => (r[0].parts[0].report.suites[0].specs[0].file = 'outside.spec.ts'),
+    (r) => r[0].parts[0].report.errors.push({ message: 'aborted' }),
+    (r) =>
+      r[0].parts[0].report.suites[0].specs[0].tests[0].results.push({
+        status: 'passed'
+      }),
+    (r) =>
+      (r[0].parts[0].report.suites[0].specs[0].tests[0].results[0].status =
+        'skipped'),
+    (r) =>
+      (r[0].parts[0].report.suites[0].specs[0].tests[0].results[0].status =
+        'failed')
+  ]) {
+    const bad = JSON.parse(JSON.stringify(results))
+
+    mutate(bad)
+    assert.throws(() => verifyShards(plan, 'head', bad))
+  }
+})
+
+test('BIM parallel batches give full-model work its own process without losing ordinary cases', async () => {
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+  const cases = Array.from({ length: 17 }, (_, i) => ({
+    fullModel: i % 6 === 0
+  }))
+  const workers = Array.from({ length: 5 }, (_, i) =>
+    browserParts(cases, 5, i + 1)
+  )
+
+  for (const worker of workers.slice(0, 3)) {
+    assert.equal(worker.length, 1)
+    assert.ok(worker[0].fullModel)
+  }
+
+  const batches = workers.flat().filter((part) => !part.fullModel)
+
+  assert.deepEqual(
+    batches.map((p) => p.index).sort((a, b) => a - b),
+    Array.from({ length: 14 }, (_, i) => i + 1)
+  )
+  assert.ok(batches.every((p) => p.total === 14))
+  assert.deepEqual(browserParts(cases.slice(0, 1), 1, 1), [
+    { fullModel: true, index: 1, total: 1 }
+  ])
+  assert.equal(browserParts(cases, 1, 1).length, 17)
+})
+
+test('BIM parallel subsets schedule every model exactly once when cases outnumber workers', async () => {
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+
+  for (let models = 0; models <= 6; models++) {
+    const cases = Array.from({ length: 6 }, (_, i) => ({
+      fullModel: i < models
+    }))
+
+    for (let total = 1; total <= cases.length; total++) {
+      const workers = Array.from({ length: total }, (_, i) =>
+        browserParts(cases, total, i + 1)
+      )
+
+      assert.ok(workers.every((worker) => worker.length > 0))
+      for (const fullModel of [true, false]) {
+        const parts = workers.flat().filter((p) => p.fullModel === fullModel)
+        const count = fullModel ? models : cases.length - models
+
+        assert.equal(parts.length, count)
+
+        assert.ok(parts.every((part) => part.total === parts.length))
+        assert.deepEqual(
+          parts.map((part) => part.index).sort((a, b) => a - b),
+          Array.from({ length: parts.length }, (_, i) => i + 1)
+        )
+      }
+    }
+  }
+})
+
+test('BIM parallel jobs isolate adjacent creation workloads within the worker budget', async () => {
+  const { partitionBimBrowser } = await import('../ci-cadence.mjs')
+  const { browserParts } =
+    await import('../../apps/asyra-bim/scripts/browser-shards.mjs')
+  const files = Array.from(
+    { length: 65 },
+    (_, i) => bim + '/e2e/work-' + i + '.spec.ts'
+  )
+  const plan = partitionBimBrowser([
+    {
+      directory: bim,
+      e2eSelection: { mode: 'related', inputs: files }
+    }
+  ])
+  const inventory = Array.from({ length: 298 }, (_, index) => ({
+    fullModel: index < 15
+  }))
+  const workers = plan.shards.map((shard) =>
+    browserParts(inventory, plan.shards.length, shard)
+  )
+  const individual = workers.flat().filter((p) => !p.fullModel)
+
+  assert.equal(individual.length, 283)
+  assert.ok(individual.every((part) => part.total === 283))
+  assert.ok(workers.every((worker) => worker.length <= 12))
+  assert.ok(
+    workers.every(
+      (worker) => !worker.some((p) => p.fullModel) || worker.length === 1
+    )
+  )
+  assert.equal(workflow('main').jobs['bim-browser'].strategy['max-parallel'], 4)
+})
+
+test('BIM parallel browser workers verify presentation before running any selected case', async () => {
+  const jobs = workflow('main').jobs
+  const command = jobs['bim-browser'].steps.find((step) =>
+    step.run?.includes('browser-shards.mjs run')
+  ).run
+
+  assert.match(
+    command,
+    /xvfb-run[\s\S]*playwright-display\.ts[\s\S]*browser-shards\.mjs run/
+  )
+  const { softwareOptions, verifyDisplay } =
+    await import('../../apps/asyra-bim/playwright-display.ts')
+
+  const defaults = softwareOptions()
+
+  assert.equal(defaults.headless, true)
+  assert.equal(jobs['bim-browser']['timeout-minutes'], 30)
+  assert.ok(!defaults.args.includes('--disable-gpu-watchdog'))
+  assert.ok(defaults.args.includes('--use-angle=swiftshader'))
+  assert.ok(
+    !defaults.args.some((arg) => arg.startsWith('--use-webgpu-adapter='))
+  )
+  assert.throws(() => softwareOptions('unverified'))
+
+  const attempts = []
+
+  const check = async (options) => {
+    assert.equal(options.headless, false)
+    assert.ok(options.args.includes('--disable-gpu-watchdog'))
+    attempts.push(options.args)
+
+    return attempts.length === 1
+      ? { read: true, shown: false }
+      : { read: true, shown: true }
+  }
+
+  const selected = await verifyDisplay(check)
+
+  assert.equal(attempts.length, 2)
+  assert.deepEqual(softwareOptions(selected).args, attempts[1])
+  await assert.rejects(
+    verifyDisplay(async () => ({ read: false, shown: true })),
+    /WebGPU/
+  )
+  await assert.rejects(
+    verifyDisplay(async () => ({ read: true, shown: false })),
+    /WebGPU/
+  )
 })

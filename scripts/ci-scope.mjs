@@ -1,6 +1,7 @@
 import {
   partitionLandmarkProofs,
   bimHardwareSelection,
+  partitionBimBrowser,
   validationCadence,
   workspaceBrowserSelection,
   designFunctionalFiles,
@@ -632,7 +633,9 @@ function projectInput(file) {
   return (
     !file.startsWith('tools/flow-inspector/') &&
     !file.startsWith('docs/ai/tools/flow-inspector/') &&
-    !/(^|\/)(?:conversation-)?flow-inspector\.config\.json$/.test(file) &&
+    !/(^|\/)(?:conversation-|knowledge-)?flow-inspector\.config\.json$/.test(
+      file
+    ) &&
     !file.endsWith('.flow.json') &&
     !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
       file
@@ -1121,7 +1124,7 @@ function classifyChanges(
           )
         }
 
-        if (daily || !sharedOwnerInput) {
+        if (daily || !sharedOwnerInput || directory === 'apps/asyra-bim') {
           e2eSelection = workspaceBrowserSelection(
             directory,
             ownerPaths,
@@ -1174,6 +1177,7 @@ function classifyChanges(
       }
     )
   const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
+  const bimBrowser = partitionBimBrowser(workspaceMatrix, cadence)
 
   // A workflow-only change must exercise the profile runner even without an app matrix owner.
   const profileDirectory =
@@ -1540,6 +1544,7 @@ function classifyChanges(
         selected: e2eSuites,
         bimLandmarks,
         ...bimHardwareSelection(changedPaths, cadence),
+        bimBrowser,
         functionalFiles: designFunctionalFiles(
           changedPaths,
           root,
@@ -1579,7 +1584,7 @@ function classifyChanges(
 
   executionPlan.checks.productionArtifacts = {
     apps: productionApps,
-    bim: bimArtifact(productionApps, changedPaths, cadence),
+    bim: bimArtifact(productionApps, cadence),
     inputs: changedPaths.filter(
       (file) => !file.endsWith('.md') || file.startsWith('docs/public/')
     )
@@ -1791,6 +1796,7 @@ function main() {
       outputPath,
       `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
         `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
+        `bim_browser_shards=${JSON.stringify(classification.executionPlan.checks.e2e.bimBrowser.shards)}\n` +
         `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`

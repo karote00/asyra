@@ -527,3 +527,269 @@ test('FieldScope farm and camera changes invalidate their own stages and shared 
     }
   }
 })
+
+test('Design knowledge binds every owner integration to a distinct executable case', () => {
+  const {
+    capture,
+    resolveProject
+  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  const directory = path.resolve(root, '../..')
+  const project = resolveProject(
+    'knowledge-flow-inspector.config.json',
+    directory
+  )
+  const selected = capture(project, { criterionId: 'integration' }).cases
+  const file = path.join(
+    project.directory,
+    'design-knowledge-evaluation.flow.json'
+  )
+  const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+
+  assert.equal(doc.definition.nodes.length, 14)
+  assert.deepEqual(
+    selected.map((item) => item.nodeId).sort(),
+    doc.definition.nodes.map((node) => node.id).sort()
+  )
+  assert.equal(new Set(selected.map((c) => c.identity)).size, selected.length)
+  for (const { selector } of selected) {
+    assert.ok(['node', 'vitest'].includes(selector.producer))
+    assert.ok(selector.title.trim())
+    for (const ref of [selector.file, selector.config]) {
+      assert.ok(fs.statSync(path.join(directory, ref)).isFile(), ref)
+    }
+  }
+})
+
+test('BIM modeling declares current implementation owners including the drag session', () => {
+  const file = path.join(
+    root,
+    'apps/asyra-bim/plans/building-and-bridge-modeling/modeling.flow.json'
+  )
+  const { definition } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const refs = definition.nodes.flatMap((n) => n.implementationRefs)
+
+  assert.ok(refs.includes('apps/asyra-bim/src/features/canvas-gesture.ts'))
+  for (const ref of [
+    ...refs,
+    ...definition.architecture.steps.flatMap(
+      (step) => step.implementationBoundary
+    )
+  ]) {
+    assert.ok(
+      fs.existsSync(path.resolve(root, '../..', ref.split('#')[0])),
+      ref
+    )
+  }
+})
+
+test('Design knowledge rejects missing and failed owner executions and stale source bindings', () => {
+  const {
+    resolveProject,
+    openProject,
+    evaluateProject
+  } = require('../../tools/flow-inspector/flow-files/api.cjs')
+  const project = resolveProject(
+    'knowledge-flow-inspector.config.json',
+    path.resolve(root, '../..')
+  )
+  const store = openProject(project.directory)
+
+  // Inject failures in memory against the current inputs. A stored observation
+  // can already be stale before this test changes the source revision.
+  const { documents, inputs, evaluation } = store.snapshot()
+
+  for (const { id, criteria } of evaluation.flows[0].nodes) {
+    const integration = criteria.find((c) => c.id === 'integration')
+
+    assert.ok(integration, id)
+    for (const fault of ['missing', 'failed', 'source']) {
+      const [doc] = structuredClone(documents)
+
+      doc.current.observations = doc.current.observations.filter(
+        (o) => o.nodeId !== id || o.criterionId !== 'integration'
+      )
+      if (fault !== 'missing') {
+        doc.current.observations.push({
+          nodeId: id,
+          criterionId: 'integration',
+          kind: 'automated',
+          status: fault === 'source' ? 'passed' : 'failed',
+          binding: integration.binding,
+          actor: 'test',
+          executionId: 'simulated-' + fault,
+          caseId: id,
+          summary: 'Simulated owner result',
+          at: '2026-12-13T00:00:00Z'
+        })
+      }
+
+      if (fault === 'source') {
+        doc.current.sources.find((o) => o.nodeId === id).revision += '-edited'
+      }
+
+      const flow = evaluateProject(admitProject([doc], inputs)).flows[0]
+      const criterion = flow.nodes
+        .find((node) => node.id === id)
+        .criteria.find((c) => c.id === 'integration')
+
+      assert.equal(criterion.satisfied, false, id)
+      assert.equal(criterion.status, fault === 'source' ? 'stale' : fault, id)
+      assert.notEqual(flow.status, 'done')
+    }
+  }
+})
+
+test('BIM modeling verifier fingerprints only existing Framework inputs', () => {
+  const directory = path.resolve(root, '../..')
+  const verifier = fs.readFileSync(
+    path.join(directory, 'apps/asyra-bim/scripts/verify-app.mjs'),
+    'utf8'
+  )
+  const sources = Array.from(
+    verifier.matchAll(/'(packages\/[^']+\.ts)'/g),
+    (match) => match[1]
+  )
+
+  assert.ok(sources.length)
+  assert.deepEqual(
+    sources.filter((file) => !fs.existsSync(path.join(directory, file))),
+    []
+  )
+})
+
+test('BIM modeling fails the responsible owner for absent or failed current browser evidence', async () => {
+  const { scopes, inspectCases } =
+    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+  const probes = {
+    commands: 'interruption preserves current geometry',
+    renderer: 'requested render resolution reaches the live canvas',
+    visual: 'thin diagonal retains integrated coverage across subpixel phases',
+    depth: 'the initial camera preserves surface occlusion'
+  }
+
+  assert.ok(scopes.visual.includes('taipei landmark visual precision'))
+  assert.ok(scopes.visual.includes('bridge landmark visual precision'))
+  for (const owner of ['storage', 'projection', 'demos']) {
+    assert.ok(scopes[owner].includes('camera work budget'))
+    assert.ok(!scopes[owner].includes('landmark visual precision'))
+  }
+
+  for (const [owner, title] of Object.entries(probes)) {
+    const specs = scopes[owner].map((pattern) => ({
+      title: pattern,
+      ok: true,
+      tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+    }))
+    const target = specs.find((spec) => spec.title.includes(title))
+
+    assert.ok(target, owner)
+    assert.equal(inspectCases(owner, specs).passed, true)
+    assert.equal(
+      inspectCases(
+        owner,
+        specs.filter((spec) => spec !== target)
+      ).passed,
+      false
+    )
+    target.tests[0].results[0].status = 'failed'
+    assert.equal(inspectCases(owner, specs).passed, false)
+    target.tests[0].results[0].status = 'skipped'
+    assert.equal(inspectCases(owner, specs).passed, false)
+  }
+})
+
+test('BIM modeling rejects missing landmark views and incomplete phase sweeps', async () => {
+  const { scopes, inspectCases } =
+    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+  const visual = scopes.visual.filter(
+    (pattern) =>
+      !pattern.includes('landmark visual precision') &&
+      !pattern.includes('subpixel phases')
+  )
+  const required = [
+    'taipei landmark visual precision',
+    'bridge landmark visual precision',
+    ...[45, 0, 5, 30, 40, 50, 60, 85, 90, 135, 175, 5.05, 39.95, 174.95].map(
+      (angle) =>
+        'thin diagonal retains integrated coverage across subpixel phases' +
+        (angle === 45 ? '' : ' - ' + angle + ' degrees')
+    )
+  ]
+  const specs = [...visual, ...required].map((title) => ({
+    title,
+    ok: true,
+    tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+  }))
+
+  assert.equal(inspectCases('visual', specs).passed, true)
+  for (const title of required) {
+    assert.equal(
+      inspectCases(
+        'visual',
+        specs.filter((spec) => spec.title !== title)
+      ).passed,
+      false,
+      title
+    )
+  }
+})
+
+test('BIM modeling requires the 3D handoff and exact resolution cases independently of Pixi', async () => {
+  const { frameworkChecks, inspectFramework } =
+    await import('../../apps/asyra-bim/scripts/modeling-cases.mjs')
+
+  assert.deepEqual(
+    frameworkChecks.map((c) => c.name),
+    ['core', 'render', 'spatial']
+  )
+  const check = frameworkChecks.find((c) => c.name === 'render')
+
+  assert.deepEqual(check.files, [
+    'src/__tests__/render-engine-adapter.test.ts',
+    'src/__tests__/renderer-facade.test.ts',
+    'src/__tests__/scene-render-layer.test.ts'
+  ])
+  const results = check.files.map((file) => ({
+    name: path.resolve(repository, check.directory, file),
+    status: 'passed',
+    assertionResults: [{ title: 'engine owner', status: 'passed' }]
+  }))
+  const valid = [undefined, 1, 2, 1.5].map(
+    (value) =>
+      'forwards ' +
+      value +
+      ' from the public adapter to the engine without choosing a default'
+  )
+  const invalid = [0, -1, NaN, Infinity].map(
+    (value) =>
+      'rejects invalid resolution ' + value + ' before touching the provider'
+  )
+
+  for (const title of [...valid, ...invalid]) {
+    results[0].assertionResults.push({ title, status: 'passed' })
+  }
+
+  const verify = () =>
+    inspectFramework(
+      check,
+      {
+        success: true,
+        numTotalTests: results.flatMap((s) => s.assertionResults).length,
+        testResults: results
+      },
+      0,
+      repository
+    ).passed
+
+  assert.ok(verify())
+  const selected = results[0].assertionResults[1]
+
+  selected.status = 'skipped'
+  assert.equal(verify(), false)
+  selected.status = 'passed'
+  selected.title = 'another unrelated case'
+  assert.equal(verify(), false)
+  selected.title = valid[0]
+  results.pop()
+  assert.equal(verify(), false)
+})

@@ -1,6 +1,11 @@
+import {
+  coordinateKeys,
+  type MemberCoordinates
+} from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
 import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
-import { type Member } from '../domain/member.js'
+import { MemberKeys, type Member } from '../domain/member.js'
+import { groupCenter } from '../render-layers/member-geometry.js'
 import { rotationDegrees } from '../domain/rotation.js'
 import { isIdentityScale } from '../geometry/scale.js'
 import { ViewKeys } from '../init/view-keys.js'
@@ -17,6 +22,7 @@ export interface GeometryField {
 }
 export interface InspectorLayout extends Record<string, unknown> {
   ids: string[]
+  group?: boolean
   dimensions: 'geometry' | 'extent' | 'none'
   geometryFields: GeometryField[]
 }
@@ -40,14 +46,20 @@ const action = SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA
 
 /** Product definitions only. Preset/UI Context own dispatch and subscriptions. */
 export function registerModelUI(core: Core, model: MemberGeometry) {
-  const members = (context: ComputeContext) =>
-    context.elements as unknown as (Member & { id: string })[]
+  type Presented = Omit<Member, 'position'> & MemberCoordinates
 
-  const first = (context: ComputeContext) => members(context)[0]
+  const members = (context: ComputeContext) =>
+    context.elements as unknown as (Presented & { id: string })[]
+
+  const groupLayout = () =>
+    core.getUIProperty<InspectorLayout>(ViewKeys.inspectorLayout)?.group
+
+  const first = (context: ComputeContext) =>
+    groupLayout() ? undefined : members(context)[0]
 
   const aggregate = (
     context: ComputeContext,
-    read: (member: Member) => number | string
+    read: (member: Presented) => number | string
   ): number | string => {
     let value: number | string | undefined
 
@@ -66,15 +78,15 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
 
   const defineField = (
     name: string,
-    key: keyof Member,
-    read: (member: Member) => string | number
+    key: keyof Presented,
+    read: (member: Presented) => string | number
   ) =>
     core.defineUIProperty<string | number>(inspectorFieldKey(name), {
       defaultValue: '',
       aggregate: true,
       triggers: { action, key, onSelectionChange: true },
 
-      compute: (context) => aggregate(context, read)
+      compute: (context) => (groupLayout() ? '' : aggregate(context, read))
     })
 
   core.defineUIProperty(ViewKeys.selectedIds, {
@@ -98,7 +110,7 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     compute: ({ selectedIds }) =>
       selectedIds.size === 1 ? [...selectedIds][0] : null
   })
-  core.defineUIProperty(ViewKeys.selectedMembers, {
+  core.defineUIProperty(ViewKeys.movementTargets, {
     defaultValue: [] as string[],
     aggregate: true,
     triggers: {
@@ -108,6 +120,26 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
 
     compute: ({ elements }) => elements.map(({ id }) => id)
   })
+  core.defineUIProperty<Record<string, unknown> | null>(
+    ViewKeys.inspectorGeometry,
+    {
+      defaultValue: null,
+      aggregate: true,
+      triggers: { action, key: 'geometry', onSelectionChange: true },
+
+      // A nested control needs its current field on the first layout render.
+      // Covered descendants contribute to movement, never to group dimensions.
+      compute: (context) => {
+        const owner = members(context)[0]
+
+        return owner &&
+          context.selectedIds.size === 1 &&
+          context.selectedIds.has(owner.id)
+          ? (owner.geometry as unknown as Record<string, unknown>)
+          : null
+      }
+    }
+  )
   core.defineUIProperty<InspectorLayout>(ViewKeys.inspectorLayout, {
     defaultValue: { ids: [], dimensions: 'none', geometryFields: [] },
     aggregate: true,
@@ -118,8 +150,14 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     },
 
     compute: (context) => {
-      const ids = core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-      const member = first(context)
+      const ids = [...context.selectedIds]
+      const tree = core.getUIProperty<ElementViewMap>(ViewKeys.tree)
+
+      if (ids.some((id) => tree?.[id]?.type === MemberKeys.group)) {
+        return { ids, group: true, dimensions: 'none', geometryFields: [] }
+      }
+
+      const member = members(context)[0]
       const geometryFields: GeometryField[] = []
       let dimensions: InspectorLayout['dimensions'] = 'none'
 
@@ -206,17 +244,6 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
       compute: (context) => first(context)?.fill ?? null
     }
   )
-  core.defineUIProperty<Record<string, unknown> | null>(
-    ViewKeys.inspectorGeometry,
-    {
-      defaultValue: null,
-      aggregate: true,
-      triggers: { action, key: 'geometry', onSelectionChange: true },
-
-      compute: (context) =>
-        (first(context)?.geometry as unknown as Record<string, unknown>) ?? null
-    }
-  )
   core.defineUIProperty<Record<string, number | string>>(
     ViewKeys.inspectorExtents,
     {
@@ -260,10 +287,67 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     }
   )
   for (let axis = 0; axis < 3; axis++) {
-    defineField(
-      `position-${axis}`,
-      'position',
-      (member) => member.position[axis]
+    const key = coordinateKeys[axis]
+
+    core.defineUIProperty<string | number>(
+      inspectorFieldKey(`position-${axis}`),
+      {
+        defaultValue: '',
+        aggregate: true,
+        triggers: {
+          action,
+          keys: [key, 'geometry', 'scale', 'rotation'],
+          onSelectionChange: true
+        },
+
+        compute: (context) => {
+          if (!groupLayout()) {
+            return aggregate(context, (member) => member[key])
+          }
+
+          // Groups own hierarchy, not a second stored transform. Their pivot is
+          // the center of their current world bounds. Compare selected roots only.
+          let value: number | undefined
+
+          // Compare selected leaves in the retained UI inputs first. A mixed
+          // axis cannot be made uniform by adding a group's pivot.
+          if (context.selectedIds.size > 1) {
+            for (const member of members(context)) {
+              if (!context.selectedIds.has(member.id)) {
+                continue
+              }
+
+              const next = member[key]
+
+              if (value !== undefined && value !== next) {
+                return MIXED_STRING
+              }
+
+              value = next
+            }
+          }
+
+          for (const id of context.selectedIds) {
+            if (!model.hierarchy.rows.get(id)?.group) {
+              continue
+            }
+
+            const next = groupCenter(model, id, axis)
+
+            if (next === undefined) {
+              return ''
+            }
+
+            if (value !== undefined && value !== next) {
+              return MIXED_STRING
+            }
+
+            value = next
+          }
+
+          return value ?? ''
+        }
+      }
     )
     defineField(
       `rotation-${axis}`,

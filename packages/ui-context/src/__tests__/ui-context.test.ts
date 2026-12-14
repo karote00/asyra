@@ -91,6 +91,73 @@ describe('UIContext', () => {
     expect(uiContext.get('x')).toBe(MIXED_STRING)
   })
 
+  it('stops the default aggregate at the first disagreement and reads later rows again when values converge', () => {
+    uiContext.registerProperty<number | string>('left', {
+      defaultValue: 0,
+      emptyValue: 'empty',
+      aggregate: true,
+      aggregateKey: 'x'
+    })
+    const reads: number[] = []
+    const values: (number | undefined)[] = [undefined, 0, 9, 3]
+    const elements = values.map(
+      (_, i) =>
+        ({
+          id: String(i),
+
+          get x() {
+            reads.push(i)
+
+            return values[i]
+          }
+        }) as ComputedAttrs
+    )
+
+    const update = () => {
+      reads.length = 0
+      uiContext.recomputeProperties(['left'], {
+        selectedIds: new Set(elements.map(({ id }) => id)),
+        elements
+      })
+
+      return uiContext.get('left')
+    }
+
+    expect(update()).toBe(MIXED_STRING)
+    expect(reads).toEqual([0, 1, 2])
+    values[2] = 0
+    expect(update()).toBe(MIXED_STRING)
+    expect(reads).toEqual([0, 1, 2, 3])
+    values[3] = 0
+    expect(update()).toBe(0)
+    values.fill(undefined)
+    expect(update()).toBe('empty')
+  })
+
+  it('keeps structural equality, the original value and custom compute precedence', () => {
+    uiContext.registerProperty('fills', { defaultValue: [], aggregate: true })
+    const compute = vi.fn(() => 'custom')
+
+    uiContext.registerProperty('caption', {
+      defaultValue: '',
+      aggregate: true,
+      compute
+    })
+    const fills = [{ color: '#f00' }]
+    const context = {
+      selectedIds: new Set(['a', 'b']),
+      elements: [
+        { id: 'a', fills },
+        { id: 'b', fills: [{ color: '#f00' }] }
+      ] as unknown as ComputedAttrs[]
+    }
+
+    uiContext.recomputeProperties(['fills', 'caption'], context)
+    expect(uiContext.get('fills')).toBe(fills)
+    expect(uiContext.get('caption')).toBe('custom')
+    expect(compute).toHaveBeenCalledExactlyOnceWith(context)
+  })
+
   it('should apply empty values when selection is empty', () => {
     uiContext.registerProperty<number | string>('x', {
       defaultValue: 0,

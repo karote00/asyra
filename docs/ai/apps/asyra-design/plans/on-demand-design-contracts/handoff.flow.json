@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "on-demand-design-contracts",
-  "revision": 53,
+  "revision": 83,
   "definition": {
     "title": "On-demand Design contracts",
     "purpose": "Publish five owner-scoped entries with independent tool and knowledge lookup, direct saved-field delivery, and one submission for decided dependencies.",
@@ -351,105 +351,146 @@
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "d755b104ccc156f851566e09556379457341b4eb579ca81d48bfbdfc2c7dd089",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.194Z",
-        "summary": "The offline square replay sent a 2,617-byte first request. With known operations it completed the two turns in three and two requests respectively. The provider and native execution suites passed."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:30.086Z",
+        "summary": "Checked the current index and the Responses and native discovery paths. Design exposes three operations and Knowledge exposes two. The five entries resolve separately from the client-side loader. Authorization limits the methods available on each turn.",
+        "binding": "89ea079229dda55af979452033a2c85e67a9fd17289b83b29b5caccb15d25a79"
       },
       {
         "nodeId": "discovery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "37d362c98479b7d7ff494cc8946966fba0b6b791700a3d5ca3ae9e97dc3097f4",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.197Z",
-        "summary": "Exact search across the registered inventory delivered the admitted arguments. Purpose and short-method discovery, separate Knowledge routes and direct execution passed the offline contract and Host tests."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:30.433Z",
+        "summary": "Compared registry resolution with admitted method names and resource reads. Exact Design lookup resolves one executable owner, unrelated Knowledge records stay outside results, and ambiguous alternatives remain readable.",
+        "binding": "7630619dea2d4bf82635aa04fc404585929ba41640045120991179e423e35697"
       },
       {
         "nodeId": "proof",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "064dfe583879c328cb0edb18ce7b4a46e93fc1fe74c18c33ebd8de6397d3bb51",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.199Z",
-        "summary": "Provider handoff, contract audit, created-targets and recipe admission suites passed. Source-addressed curve repairs, invalid-pointer rejection, one-call creation and ordering, and retained inputs used the production Host offline."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:30.748Z",
+        "summary": "Checked API delivery and live consumer handoffs. Correction carries the accepted target into the next turn, restricted actions leave it unchanged, and partial results preserve completed writes.",
+        "binding": "002c1756b0f68bc31334c42e465bb9810da7a3fae55287dd24d1b9c609fed181"
       },
       {
         "nodeId": "vector-path-delivery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "d3f44c21793f4cc47835bfb4df514978e7e881f7d853d3941b0b2326e62a9b48",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.200Z",
-        "summary": "The recorded trace and local path queries passed the owner and provider suites. The Chromium pre-trace decomposition case verified editable insertion and Undo."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:31.060Z",
+        "summary": "Checked converted vector receipt size and content against the retained path artifact. The provider receives identity and metrics while the owner retains the full conversion.",
+        "binding": "d7345477caa7e3aaacac67ff5a92047df3e13f6051ef3ac46a7d004f1df82d2b"
       },
       {
         "nodeId": "reference-candidate-delivery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "1ad9ad277e39914aeb910e24d2d0b7389675aba4561d8feb3925aea36354df59",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.202Z",
-        "summary": "Reference page image and local image tests verified candidate paging, separate selected pixels, invalid lookups and ownership. Offline provider handoff passed."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:31.369Z",
+        "summary": "Reviewed the image candidate handoff. Follow-up operations preserve the chosen reference and address the existing inventory without importing a second copy.",
+        "binding": "e0b191fb3cbe0827dd57fac13fad287765cbe0900c952a44c9b8f66d20d3ff8f"
       },
       {
         "nodeId": "bulk-mutation-delivery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4d3d0d928a630a3af48f6a931f541056be4a0395e183a2b1d91cebc7bf0096a4",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.203Z",
-        "summary": "Structural, composition, prepared-delivery and provider tests verified bounded counts and names, retained IDs/roles, partial execution, selected child lookup and storage failures."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:31.680Z",
+        "summary": "Reviewed prepared and structural mutations against published operations. Direct and retained replies expose their proper results, partial settlement is preserved and receipt failures do not replay the edit.",
+        "binding": "9e3df0fc02e9d3ecc33f40ba3de6a01cf19a71aebff3ea7c1c41e59536a6356a"
       },
       {
         "nodeId": "review-delivery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "abc5d3c141c4f5ca2f1ca434ad166cdb472625d6b9f3083d9f43abcd66916dae",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.205Z",
-        "summary": "Design checks, preparation and workflow regressions passed for full, repeated and scoped review, diagnosis paging, all blocking targets and correction through retained source."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:31.995Z",
+        "summary": "Traced a finding from check preparation to review. Provider scope and version select the defaults. Repeated rejection keeps one explanation and preserves the complete paged result on the host.",
+        "binding": "0a322fbd7ff753956745588e1c8c4b8de3e70a27557c0b7e2cd31c1b1d5f7275"
       },
       {
         "nodeId": "entrance-recovery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "5d35b23319dd3d06f0d518762e172a8a424bdbf41a4246ba76c326c3693852ba",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.206Z",
-        "summary": "The original native entrance had one public rejection listing the four zero-width rings. One retained repair and zero full resubmissions produced one application receipt for 104 elements."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:32.311Z",
+        "summary": "Checked direct admission and repair of a zero extent. The actionable field path survives the rejection. The corrected revision is the input to the next admission before any mutation.",
+        "binding": "7cd08f3c984126c095b7e396ca6f9d0ebfd60a4904f0c647969a5ec80d1b7adf"
       },
       {
         "nodeId": "public-recovery",
         "criterionId": "handoff",
         "kind": "manual",
         "status": "accepted",
-        "binding": "19ad3a5a054b1e5dd48a9ee61d4c501663ab364a50f2e74983c08e250ac2c4d5",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.208Z",
-        "summary": "Native and Responses fixtures verified repair locations from the public reply, mixed admission errors, paged targets, cross-turn source and Knowledge reuse and partial settlement. Signed anchors needed no correction."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:32.631Z",
+        "summary": "Compared native rejection delivery and workflow continuation against the production handoff cases. Recovery stays bounded and allows repair without losing previously confirmed effects.",
+        "binding": "e723d3b034b1accec1164133137c2155067e9dfcb14ddef45cb351e970a7d1be"
       },
       {
         "nodeId": "coordinate-preparation",
         "criterionId": "geometry",
         "kind": "manual",
         "status": "accepted",
-        "binding": "93eda121831128e2fffeba58d8217c00afc4a56ec39b0991a0241b9025314490",
-        "actor": "Codex",
-        "at": "2026-11-24T15:30:18.209Z",
-        "summary": "The recorded entrance, nested existing Groups and canonical render projection passed. The first live attachment read two sibling lists and submitted one property batch. The continuation accepted a true rebase and refused changed transforms or a moved anchor."
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:32.942Z",
+        "summary": "Checked the signed curve and recorded repair cases with live group insertion. The submitted coordinates respect the current parent transform and sibling placement without unbounded rebuilds.",
+        "binding": "9e89210b79ef066633342df710f793784167cc023b4db821a93feba653bd6b5d"
       }
     ],
     "notes": [],
     "progress": [],
-    "sources": [],
+    "sources": [
+      {
+        "nodeId": "publication",
+        "revision": "e59f5d9969b88ae47ecbe09277eb6229feded042b00dd1c45b5da829c06635e3"
+      },
+      {
+        "nodeId": "discovery",
+        "revision": "b7116fd156388e4ac7f47426b5b5d7230ce3e2d9aee0a67c3e04d576f3e3f367"
+      },
+      {
+        "nodeId": "proof",
+        "revision": "fea12d78ba13e856b922cb7e8cd2debb6f2665a0f24e8bce4d3e8613c8931f68"
+      },
+      {
+        "nodeId": "vector-path-delivery",
+        "revision": "d9e9a2f0cf99af87f13e42a890576e82e64da5c8b536bc05ecf97045bca25309"
+      },
+      {
+        "nodeId": "reference-candidate-delivery",
+        "revision": "a8df610450151ff9320b38785cc956165e6d843505ab8d2792a4ba4fff52a7c4"
+      },
+      {
+        "nodeId": "bulk-mutation-delivery",
+        "revision": "152264e10d31dbdbeafedfba9d386f83389742246da810c18f9b57c5ef7b4b55"
+      },
+      {
+        "nodeId": "review-delivery",
+        "revision": "c27338dce367f520590c61da09e1579b0728643c6a7459771594ff6a24f28478"
+      },
+      {
+        "nodeId": "entrance-recovery",
+        "revision": "b14b37b408d7eb6e7bce01ed30093626afc70dad61618ca9541210ca483972b9"
+      },
+      {
+        "nodeId": "public-recovery",
+        "revision": "2521e1ece9b16cffb3ba0e78710fe74fa8b4693826d994858bc27874435637e9"
+      },
+      {
+        "nodeId": "coordinate-preparation",
+        "revision": "d5c3106ea1ddc3aaa4326e1d0cdaaec14e068966b8433be17882bdafc5863226"
+      }
+    ],
     "warnings": []
   }
 }

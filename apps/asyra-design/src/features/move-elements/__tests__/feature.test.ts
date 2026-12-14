@@ -14,7 +14,13 @@ const mocks = vi.hoisted(() => ({
   ),
   getElementClientBounds: vi.fn(),
   getElementIdAtClientPos: vi.fn(),
-  getElementPosition: vi.fn(),
+  hasRemoteEditors: vi.fn(),
+  releaseDelivery: vi.fn(),
+  shared: vi.fn(),
+  commit: vi.fn(),
+  preview: vi.fn(),
+  targets: vi.fn(),
+  hasMovedBeyondThreshold: vi.fn(),
   getMousePosInWorkspace: vi.fn(),
   getPathEditingMode: vi.fn(),
   getSelectedIds: vi.fn(),
@@ -35,13 +41,25 @@ vi.mock('../../../common-apis', () => ({
   elementApis: {
     getElementClientBounds: mocks.getElementClientBounds,
     getElementIdAtClientPos: mocks.getElementIdAtClientPos,
-    getElementPosition: mocks.getElementPosition,
+
     getMousePosInWorkspace: mocks.getMousePosInWorkspace,
-    hasMovedBeyondThreshold: vi.fn(),
+    hasMovedBeyondThreshold: mocks.hasMovedBeyondThreshold,
     isElementLocked: mocks.isElementLocked,
     isElementVisible: mocks.isElementVisible,
     normalizeGroupGeometryForElements: mocks.normalizeGroupGeometryForElements,
     setElementPositions: vi.fn()
+  },
+  movementApis: {
+    targets: mocks.targets,
+    preview: mocks.preview,
+    commit: mocks.commit,
+    hasRemoteEditors: mocks.hasRemoteEditors,
+
+    observeSharedDelivery: (onShared: () => void) => {
+      mocks.shared.mockImplementation(onShared)
+
+      return mocks.releaseDelivery
+    }
   },
   selectionApis: {
     getSelectedIds: mocks.getSelectedIds,
@@ -81,7 +99,15 @@ describe('move canvas hierarchy target handoff', () => {
       width: 20,
       height: 20
     })
-    mocks.getElementPosition.mockReturnValue({ x: 30, y: 40 })
+    mocks.targets.mockImplementation((ids: string[]) =>
+      ids.map((elementId) => ({
+        elementId,
+        authored: { x: 30, y: 40 },
+        presented: { x: 30, y: 40 }
+      }))
+    )
+    mocks.hasRemoteEditors.mockReturnValue(false)
+    mocks.hasMovedBeyondThreshold.mockReturnValue(true)
     mocks.isElementLocked.mockReturnValue(false)
     mocks.isElementVisible.mockReturnValue(true)
   })
@@ -101,9 +127,7 @@ describe('move canvas hierarchy target handoff', () => {
 
     expect(moveElementsSession.onStart?.(startSnapshot as never)).toMatchObject(
       {
-        initialPositions: {
-          'group-1': { x: 30, y: 40 }
-        },
+        targets: [{ elementId: 'group-1', authored: { x: 30, y: 40 } }],
         startedFromSelectionBounds: false
       }
     )
@@ -130,9 +154,7 @@ describe('move canvas hierarchy target handoff', () => {
     mocks.resolveAtClientPos.mockReturnValue('outer-group')
 
     expect(moveElementsSession.onStart?.(snapshot as never)).toMatchObject({
-      initialPositions: {
-        selected: { x: 30, y: 40 }
-      },
+      targets: [{ elementId: 'selected', authored: { x: 30, y: 40 } }],
       startedFromSelectionBounds: true
     })
     expect(mocks.getElementClientBounds).toHaveBeenCalledWith('selected')
@@ -151,7 +173,8 @@ describe('move canvas hierarchy target handoff', () => {
       mousePosition: { x: 52, y: 5 }
     }
 
-    mocks.getSelectedIds.mockReturnValue(['selected-a', 'selected-b'])
+    mocks.getSelectedIds.mockReturnValue(['selected-a', 'selected-b', 'locked'])
+    mocks.isElementLocked.mockImplementation((id: string) => id === 'locked')
     mocks.getElementClientBounds.mockImplementation((elementId: string) =>
       elementId === 'selected-a'
         ? { x: 0, y: 0, width: 10, height: 10 }
@@ -160,14 +183,17 @@ describe('move canvas hierarchy target handoff', () => {
     mocks.resolveAtClientPos.mockReturnValue('outer-group')
 
     expect(moveElementsSession.onStart?.(snapshot as never)).toMatchObject({
-      initialPositions: {
-        'selected-a': { x: 30, y: 40 },
-        'selected-b': { x: 30, y: 40 }
-      },
+      targets: [{ elementId: 'selected-a' }, { elementId: 'selected-b' }],
       startedFromSelectionBounds: true
     })
     expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
     expect(mocks.selectElements).not.toHaveBeenCalled()
+    expect(mocks.isElementLocked.mock.calls.flat()).toEqual([
+      'selected-a',
+      'selected-b',
+      'locked'
+    ])
+    expect(mocks.getElementClientBounds).toHaveBeenCalledTimes(2)
   })
 
   it('does not select or move a rejected cross-parent raw hit', () => {
@@ -183,9 +209,10 @@ describe('move canvas hierarchy target handoff', () => {
 
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
-      initialPositions: { selected: { x: 30, y: 40 } },
-      latestPositions: null,
-      isMoving: false,
+      targets: mocks.targets(['selected']),
+      delivery: { immediate: false },
+      published: false,
+      latest: null,
       startedFromSelectionBounds: true
     })
 
@@ -199,12 +226,128 @@ describe('move canvas hierarchy target handoff', () => {
 
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
-      initialPositions: { selected: { x: 30, y: 40 } },
-      latestPositions: { selected: { x: 40, y: 50 } },
-      isMoving: true,
+      targets: mocks.targets(['selected']),
+      delivery: { immediate: false },
+      published: false,
+      latest: { x: 20, y: 30 },
       startedFromSelectionBounds: true
     })
 
     expect(mocks.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
+  })
+
+  function beginMove() {
+    mocks.getMousePosInWorkspace.mockImplementation((point) => point)
+    mocks.getElementClientBounds.mockReturnValue({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100
+    })
+    const state = moveElementsSession.onStart(startSnapshot as never)
+
+    if (!state) {
+      throw new Error('Expected move session')
+    }
+
+    const point = (x: number, y: number) =>
+      ({
+        ...startSnapshot,
+        mouseDragging: true,
+        mousePosition: { x, y }
+      }) as never
+
+    return {
+      update: (x: number, y: number) =>
+        moveElementsSession.onUpdate(point(x, y), state),
+
+      end: (x: number, y: number) =>
+        moveElementsSession.onEnd(point(x, y), state),
+
+      cancel: () => moveElementsSession.onCancel(point(0, 0), state)
+    }
+  }
+
+  it('resolves unlocked targets once and previews only changed axes before writing the net displacement', () => {
+    mocks.getSelectedIds.mockReturnValue(['selected', 'locked'])
+    mocks.isElementLocked.mockImplementation((id) => id === 'locked')
+    const drag = beginMove()
+
+    drag.update(15, 28)
+    drag.update(15, 28)
+    drag.update(15, 24)
+    expect(mocks.targets.mock.calls).toEqual([[['selected']]])
+    expect(mocks.preview.mock.calls).toEqual([
+      [[{ elementId: 'selected', values: { x: 35, y: 48 } }]],
+      [[{ elementId: 'selected', values: { y: 44 } }]]
+    ])
+    expect(mocks.commit).not.toHaveBeenCalled()
+    drag.end(15, 25)
+    expect(mocks.commit.mock.calls).toEqual([
+      [[{ elementId: 'selected', values: { x: 35, y: 45 } }], undefined]
+    ])
+  })
+
+  it.each(['cancel', 'reject', 'return'] as const)(
+    'restores the displaced computed override on %s',
+    (reason) => {
+      mocks.targets.mockReturnValueOnce([
+        {
+          elementId: 'selected',
+          authored: { x: 30, y: 40 },
+          presented: { x: 55, y: 90 }
+        }
+      ])
+      const drag = beginMove()
+
+      drag.update(15, 20)
+      expect(mocks.preview).toHaveBeenCalledWith([
+        { elementId: 'selected', values: { x: 35 } }
+      ])
+      if (reason === 'cancel') {
+        drag.cancel()
+      } else if (reason === 'reject') {
+        mocks.commit.mockImplementationOnce(() => {
+          throw new Error('rejected')
+        })
+        expect(() => drag.end(16, 20)).toThrow('rejected')
+      } else {
+        mocks.hasMovedBeyondThreshold.mockReturnValue(false)
+        drag.update(10, 20)
+        drag.end(10, 20)
+      }
+
+      expect(mocks.preview).toHaveBeenLastCalledWith([
+        { elementId: 'selected', values: { x: 55 } }
+      ])
+      expect(mocks.commit).toHaveBeenCalledTimes(reason === 'reject' ? 1 : 0)
+    }
+  )
+
+  it('uses event-driven delivery without reading presence during pointer samples and detaches on end', () => {
+    const drag = beginMove()
+
+    for (let x = 20; x < 30; x++) {
+      drag.update(x, 30)
+    }
+
+    drag.end(30, 30)
+    expect(mocks.hasRemoteEditors).not.toHaveBeenCalled()
+    expect(mocks.releaseDelivery).toHaveBeenCalledTimes(1)
+  })
+
+  it('publishes the whole displacement when a peer joins and retains immediate delivery until release', () => {
+    const drag = beginMove()
+
+    drag.update(15, 20)
+    mocks.shared()
+    drag.update(15, 25)
+    drag.update(15, 20)
+    drag.end(15, 20)
+    expect(mocks.commit.mock.calls.map(([rows]) => rows)).toEqual([
+      [{ elementId: 'selected', values: { x: 35, y: 45 } }],
+      [{ elementId: 'selected', values: { y: 40 } }]
+    ])
+    expect(mocks.preview).toHaveBeenCalledTimes(1)
   })
 })

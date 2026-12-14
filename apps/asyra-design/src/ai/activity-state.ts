@@ -142,7 +142,7 @@ type ActivityLifecycle =
   | 'settled'
   | 'awaiting-answer'
 
-interface ActivityEntry {
+export interface ActivityEntry {
   readonly label: string
   readonly message?: string
 }

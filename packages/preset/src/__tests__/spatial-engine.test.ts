@@ -16,6 +16,8 @@ import {
   type SpatialDescriptor
 } from '../spatial-contract.js'
 
+import { refineRasterEdges } from '../spatial/raster-edges.js'
+import { SpatialFieldKeys } from '../spatial/field-properties.js'
 import { setup, camera, box } from './fixtures/spatial-engine.js'
 
 const hit = (engine: ThreeEngine, x = 320, y = 240) => {
@@ -103,6 +105,56 @@ describe('CUSTOM Three engine', () => {
     engine.destroy()
     engine.destroy()
     expect(dispose).toHaveBeenCalledOnce()
+  })
+  it('reuses software raster geometry on pose changes and shows only authored edges in wireframe', () => {
+    const refine = vi.fn(refineRasterEdges)
+    const { engine, driver, add } = setup(
+      undefined,
+      1,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      refine
+    )
+
+    add(camera)
+    const handle = add({
+      ...box,
+      shape: { kind: 'box', size: [0.001, 4, 0.001] }
+    })
+
+    const count = () => {
+      engine.execute({ type: 'flush' })
+      const scene = vi
+        .mocked(driver.render)
+        .mock.calls.find(
+          ([s]) => s.getObjectsByProperty('isMesh', true).length
+        )?.[0]
+      const mesh = scene?.getObjectsByProperty('isMesh', true)[0]
+
+      if (!(mesh instanceof THREE.Mesh)) {
+        throw new Error('Missing rendered mesh')
+      }
+
+      return mesh.geometry.attributes.position.count
+    }
+
+    const update = (properties: Record<string, boolean | number[]>) =>
+      engine.execute({ type: 'update-object', object: handle, properties })
+
+    const spans = count()
+
+    expect(spans).toBeGreaterThan(36)
+    update({ [SpatialFieldKeys.position]: [1, 0, 0] })
+    expect(count()).toBe(spans)
+    expect(refine).toHaveBeenCalledTimes(1)
+    update({ [SpatialFieldKeys.wireframe]: true })
+    expect(count()).toBe(36)
+    update({ [SpatialFieldKeys.wireframe]: false })
+    expect(count()).toBe(spans)
+    expect(refine).toHaveBeenCalledTimes(2)
+    engine.destroy()
   })
   it('retains live GPU resources for pose and appearance updates and replaces changed geometry', () => {
     const { engine, driver, add } = setup()

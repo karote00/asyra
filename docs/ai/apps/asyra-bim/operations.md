@@ -120,7 +120,14 @@ and Enter/Space select the focused row. Modifier row selection retains the
 existing toggle behavior.
 
 
-Group selection retains the group identity; Shift selects the visible tree range.
+Select a group to edit it as one target. Its X, Y and Z show the center of
+its world bounds. Editing one axis translates the contents by a common offset
+in one Undo step. The panel omits member-only fields for groups. A direct row
+click selects that row. Shift selects a visible range and Mod-click toggles.
+A partial selection highlights its ancestor groups. Completing a sibling set
+selects the group alone, recursively. Its children receive a lighter highlight
+and remain outside the selection. Dragging resolves the affected geometry
+separately, so no child is moved twice.
 Use Mod+G to group same-parent elements, Mod+Shift+G to ungroup, Mod+D to duplicate
 selected subtrees and Delete/Backspace to remove them. F2 renames a tree row.
 Visibility and lock controls affect descendants. Canvas marquee excludes hidden
@@ -130,9 +137,13 @@ Multi-selection exposes compatible properties with Mixed values. Enter or blur
 commits one field for the whole selection; Escape cancels the draft. Rotation uses
 XYZ degrees; structured profile/opening values have individual numeric fields.
 Unchanged formatted values preserve full saved precision. Undo during an incomplete
-creation rolls back its preview before applying history. Final pointer release
-coordinates are included in movement. Dragging gaps inside the selected bounding
-box moves the selection; dragging outside it starts marquee selection.
+creation rolls back its preview before applying history.
+
+During a move, the canvas and position fields follow the pointer. Coordinates
+that differ across the selection still show Mixed. Releasing the pointer applies
+the final displacement as a single shared edit and Undo step. Escape or a return
+to the starting point leaves the document unchanged. Dragging a gap inside the
+selection bounds moves the selection. Dragging outside starts marquee selection.
 
 The theme preference restores on reload and applies to shared dialogs and controls.
 The drafting canvas remains neutral light in either UI theme for consistent

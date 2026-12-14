@@ -53,7 +53,8 @@ test('member drag uses Framework session ownership and skips identical samples b
     })
 
     const duringDrag: ReturnType<typeof history>[] = []
-    let requests = 0,
+    let previews = 0,
+      requests = 0,
       extraProjections = 0
     const sourceRead = r.core.readElementPropertyTargets.bind(r.core)
     let sourceReads = 0
@@ -62,6 +63,14 @@ test('member drag uses Framework session ownership and skips identical samples b
       sourceReads++
 
       return sourceRead(...args)
+    }
+
+    const preview = r.core.updateLocalComputedData
+
+    r.core.updateLocalComputedData = (updates) => {
+      previews++
+
+      return preview.call(r.core, updates)
     }
 
     const update = r.core.updateElementProperties.bind(r.core)
@@ -109,6 +118,7 @@ test('member drag uses Framework session ownership and skips identical samples b
       await frame()
       const before = {
         requests,
+        previews,
         sourceReads,
         renderUpdates: window.renderCounters.elementUpdates,
         builds: r.model.preparation.builds,
@@ -122,6 +132,7 @@ test('member drag uses Framework session ownership and skips identical samples b
 
       await frame()
       const repeated = {
+        previews: previews - before.previews,
         requests: requests - before.requests,
         sourceReads: sourceReads - before.sourceReads,
         renderUpdates:
@@ -135,6 +146,7 @@ test('member drag uses Framework session ownership and skips identical samples b
       await r.actions.finishGesture(true)
       const ended = manager.getAllActiveSessions().size
       const releasedHistory = history()
+      const releaseWrites = requests
 
       await r.actions.undo()
       const undone = row().member.position
@@ -151,6 +163,9 @@ test('member drag uses Framework session ownership and skips identical samples b
       const cancelled = row().member.position
       const cancelledHistory = history()
 
+      await r.actions.undo()
+      const afterInterruptUndo = row().member.position
+
       return {
         started,
         active,
@@ -163,17 +178,23 @@ test('member drag uses Framework session ownership and skips identical samples b
         repeated,
         projections,
         appliedPasses,
+        heldWrites: before.requests,
+        heldPreviews: before.previews,
+        releaseWrites,
+        totalWrites: requests,
         duringDrag,
         releasedHistory,
         beforeCancel,
         updatingCancel,
         cancelledHistory,
+        afterInterruptUndo,
         movementSourceReads: before.sourceReads - initialSourceReads
       }
     } finally {
       await r.actions.finishGesture(false)
       releaseHistory()
       r.core.readElementPropertyTargets = sourceRead
+      r.core.updateLocalComputedData = preview
       r.core.updateElementProperties = update
       r.core.projectLocalComputedDataFromPropertyIds = project
       sceneTree.projectLocalComputedDataFromChanges = canonicalProject
@@ -183,6 +204,7 @@ test('member drag uses Framework session ownership and skips identical samples b
   expect.soft(result.active).toBe(1)
   expect.soft(result.repeated).toEqual({
     requests: 0,
+    previews: 0,
     sourceReads: 0,
     renderUpdates: 0,
     builds: 0,
@@ -190,19 +212,27 @@ test('member drag uses Framework session ownership and skips identical samples b
   })
   expect.soft(result.movementSourceReads).toBe(0)
   expect.soft(result.projections).toBe(0)
-  expect.soft(result.appliedPasses).toBe(3)
+  expect.soft(result.heldWrites).toBe(0)
+  expect.soft(result.heldPreviews).toBe(3)
+  expect.soft(result.appliedPasses).toBe(0)
+  expect.soft(result.releaseWrites).toBe(1)
+  expect.soft(result.totalWrites).toBe(2)
   expect(result.duringDrag).toEqual(
     Array.from({ length: 12 }, () => ({ commits: 0, depth: 0 }))
   )
   expect(result.releasedHistory).toEqual({ commits: 1, depth: 1 })
   expect(result.updatingCancel).toEqual(result.beforeCancel)
-  expect(result.cancelledHistory).toEqual(result.beforeCancel)
+  expect(result.cancelledHistory).toEqual({
+    commits: result.beforeCancel.commits + 1,
+    depth: result.beforeCancel.depth + 1
+  })
   expect(result.started).toBe(true)
   expect(result.ended).toBe(0)
   expect(result.moved).not.toEqual(result.initial)
   expect(result.undone).toEqual(result.initial)
   expect(result.redone).toEqual(result.moved)
-  expect(result.cancelled).toEqual(result.moved)
+  expect(result.cancelled).not.toEqual(result.moved)
+  expect(result.afterInterruptUndo).toEqual(result.moved)
 })
 
 test('moving a member does not snapshot or project unchanged geometry data', async ({
@@ -269,4 +299,88 @@ test('moving a member does not snapshot or project unchanged geometry data', asy
   )
 
   expect(result).toEqual({ snapshots: 0, projections: 0 })
+})
+
+test('a front-view drag changes X and Y independently and keeps both in one history entry', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await page.click('#taipei')
+  await expect(page.locator('#status')).toContainText(
+    'public-source reconstruction'
+  )
+  await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    await new Promise<void>((resolve) => {
+      const release = r.core.subscribeToFrameComplete(() => {
+        release()
+        resolve()
+      })
+
+      r.actions.view('front')
+    })
+  })
+  const point = await pickVisibleMember(page)
+  const result = await page.evaluate(async (point) => {
+    const { actions, model, core } = window.modelStudio
+
+    actions.selectMany([point.id])
+
+    const read = () => model.rows.get(point.id)?.member.position
+
+    const initial = read()
+    const depth = core.getUndoHistoryDepth()
+    const writes: string[][] = []
+    const previews: string[][] = []
+    const preview = core.updateLocalComputedData
+
+    core.updateLocalComputedData = function (updates) {
+      previews.push(...updates.map((item) => Object.keys(item.values)))
+
+      return preview.call(core, updates)
+    }
+
+    const update = core.updateElementProperties
+
+    core.updateElementProperties = function (updates, options) {
+      writes.push(...updates.map((item) => Object.keys(item.values)))
+
+      return update.call(core, updates, options)
+    }
+
+    try {
+      if (!(await actions.beginGesture(point, point.id))) {
+        throw new Error('Failed to start front-view drag')
+      }
+
+      await actions.updateGesture({ x: point.x + 12, y: point.y })
+      await actions.updateGesture({ x: point.x + 12, y: point.y + 9 })
+      await actions.updateGesture({ x: point.x + 20, y: point.y + 9 })
+      await actions.finishGesture(true)
+    } finally {
+      core.updateLocalComputedData = preview
+      core.updateElementProperties = update
+    }
+
+    const moved = read()
+    const commits = core.getUndoHistoryDepth() - depth
+
+    await actions.undo()
+    const undone = read()
+
+    await actions.redo()
+
+    return { initial, previews, writes, moved, commits, undone, redone: read() }
+  }, point)
+
+  expect(result.previews).toEqual([['x'], ['y'], ['x']])
+  expect(result.writes).toEqual([['x', 'y']])
+  expect(result.moved?.[0]).not.toBe(result.initial?.[0])
+  expect(result.moved?.[1]).not.toBe(result.initial?.[1])
+  expect(result.moved?.[2]).toBe(result.initial?.[2])
+  expect(result.commits).toBe(1)
+  expect(result.undone).toEqual(result.initial)
+  expect(result.redone).toEqual(result.moved)
 })

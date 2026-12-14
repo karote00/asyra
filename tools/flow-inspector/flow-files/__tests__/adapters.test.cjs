@@ -729,3 +729,46 @@ test('repository publication and the dashboard share current test and configurat
   fs.unlinkSync(suite)
   assert.equal(store.snapshot().evaluation.flows[0].status, 'blocked')
 })
+
+for (const name of ['', 'example']) {
+  test(
+    'exact Vitest reruns preserve ' +
+      (name ? 'named' : 'unnamed') +
+      ' project identity',
+    async (t) => {
+      const { runSelected } = require('../portable-runner.cjs')
+      const root = path.resolve(__dirname, '../../../..')
+      const fixture = directory(t)
+      const project = { ...initialize(fixture, 'vitest'), root }
+      const file = path.join(project.directory, 'checkout.flow.json')
+      const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+      const node = doc.definition.nodes[0]
+      const criterion = node.criteria[0]
+      const selected = JSON.parse(criterion.selector.identity)
+
+      selected.project = name
+      selected.cwd = path.relative(root, fixture)
+      selected.file = path.join(selected.cwd, selected.file)
+      selected.config = path.join(selected.cwd, selected.config)
+      if (!name) {
+        fs.writeFileSync(
+          path.join(root, selected.config),
+          'export default {}\n'
+        )
+      }
+
+      criterion.selector.identity = JSON.stringify(selected)
+      node.actions = []
+      fs.writeFileSync(file, JSON.stringify(doc))
+      const result = await runSelected(project, { criterionId: criterion.id })
+      const snapshot = openProject(project.directory).snapshot()
+
+      assert.equal(
+        result.code,
+        0,
+        JSON.stringify(snapshot.documents[0].current.warnings)
+      )
+      assert.equal(snapshot.evaluation.flows[0].nodes[0].status, 'done')
+    }
+  )
+}

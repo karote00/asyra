@@ -1,3 +1,4 @@
+import { coordinateKeys } from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
 import { FillKinds, parseColor, rgbaToHex } from '@asyra/utils'
 import type { Geometry, Member, MemberPropertyField } from '../domain/member.js'
@@ -8,12 +9,16 @@ import {
   resizeValues
 } from '../domain/resize.js'
 import type { Point } from '../geometry/solids.js'
-import type { MemberGeometry } from '../render-layers/member-geometry.js'
+import {
+  groupCenter,
+  type MemberGeometry
+} from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import { readMemberSource } from './member-source.js'
 
 export type MemberField =
-  | { property: 'position' | 'rotation' | 'scale'; axis: number }
+  | { property: 'position'; axis: number }
+  | { property: 'rotation' | 'scale'; axis: number }
   | { property: 'geometry'; path: readonly string[] }
   | { property: 'fill'; key: 'color' | 'opacity' }
   | { property: 'role' }
@@ -100,6 +105,47 @@ export function createPropertyCommands(
         throw new Error('A finite value is required')
       }
 
+      if (field.property === 'position') {
+        const axis = coordinateKeys[field.axis]
+
+        const updates = ids.flatMap((id) => {
+          const row = model.hierarchy.rows.get(id)
+
+          if (!row?.group) {
+            return [{ id, values: { [axis]: value } }]
+          }
+
+          const center = groupCenter(model, id, field.axis)
+
+          if (center === undefined) {
+            throw new Error('An empty group has no position')
+          }
+
+          const offset = value - center
+
+          if (!offset) {
+            return []
+          }
+
+          const positions = readMemberSource(core, row.members, ['position'])
+
+          return row.members.map((child) => {
+            const member = positions.get(child)
+
+            if (!member) {
+              throw new Error('Missing group member position')
+            }
+
+            return {
+              id: child,
+              values: { [axis]: member.position[field.axis] + offset }
+            }
+          })
+        })
+
+        return commands.editMany(updates)
+      }
+
       let fields: readonly MemberPropertyField[] =
         field.property === 'scale'
           ? ['position', 'rotation', 'scale', 'geometry']
@@ -130,13 +176,6 @@ export function createPropertyCommands(
             }
 
             switch (field.property) {
-              case 'position':
-                values = {
-                  position: source.position.map((v, i) =>
-                    i === field.axis ? value : v
-                  ) as unknown as Point
-                }
-                break
               case 'rotation': {
                 const angles = rotationDegrees(source.rotation)
 

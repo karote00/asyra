@@ -6,6 +6,8 @@ import {
 } from '@asyra/render-engine'
 import type {
   RenderEngine,
+  MeshCoordinateRow,
+  ObjectPositionRow,
   RenderEngineCommand,
   RenderEngineCommandResult,
   RenderEngineDrawOperation,
@@ -186,6 +188,18 @@ interface RenderRuntimeResourceRecord {
 }
 
 const includeAllRegionNodes = (_node: RenderNode): boolean => true
+
+// Match Object.keys(...).length for mesh commands without allocating a
+// second list of fields. Inherited and symbol-only properties do not count.
+function hasMeshFields(fields: RenderEngineObjectProperties): boolean {
+  for (const key in fields) {
+    if (Object.prototype.hasOwnProperty.call(fields, key)) {
+      return true
+    }
+  }
+
+  return false
+}
 
 export class RenderObjectRuntime {
   private readonly regionQueries = new Map<RenderNode, SceneRegionQuery>()
@@ -418,7 +432,11 @@ export class RenderObjectRuntime {
     if (handle) {
       const supportedProperties = this.getSupportedProperties(properties)
 
-      if (Object.keys(supportedProperties).length > 0) {
+      if (
+        node instanceof RenderMesh
+          ? hasMeshFields(supportedProperties)
+          : Object.keys(supportedProperties).length > 0
+      ) {
         this.execute(
           {
             type: 'update-object',
@@ -647,6 +665,24 @@ export class RenderObjectRuntime {
     }
   }
 
+  invalidatePositions(nodes: readonly RenderGraphics[]): void {
+    // Every moved subtree needs fresh spatial extents. Its own local bounds
+    // stay valid and consecutive siblings share the same ancestor chain.
+    this.regionQueries.forEach((query) => {
+      for (const node of nodes) {
+        query.change(node, true)
+      }
+    })
+    let previous: RenderNode | null = null
+
+    for (const { parent } of nodes) {
+      if (parent !== previous) {
+        this.invalidateContentBounds(parent)
+        previous = parent
+      }
+    }
+  }
+
   private invalidateContentBounds(node: RenderNode | null): void {
     const changedNode = node
 
@@ -789,6 +825,13 @@ export class RenderNode {
   private handle: RenderEngineObjectHandle | null = null
 
   protected runtime: RenderObjectRuntime | null = null
+
+  protected retainPosition(x: number, y: number): void {
+    this._x = x
+    this._y = y
+    this.position.x = x
+    this.position.y = y
+  }
 
   readonly position = new RenderPoint((x, y) => {
     this._x = x
@@ -1050,6 +1093,17 @@ export class RenderNode {
     const rotationMinusSkewX = this.rotation - this.skew.x
     const scaleX = this.scale.x * this.getDimensionScaleX()
     const scaleY = this.scale.y * this.getDimensionScaleY()
+
+    if (rotationPlusSkewY === 0 && rotationMinusSkewX === 0) {
+      return new RenderMatrix(
+        scaleX,
+        rotationPlusSkewY * scaleX,
+        -rotationMinusSkewX * scaleY,
+        scaleY,
+        this.x,
+        this.y
+      )
+    }
 
     return new RenderMatrix(
       Math.cos(rotationPlusSkewY) * scaleX,
@@ -1432,6 +1486,52 @@ export class RenderContainer extends RenderNode {
 }
 
 export class RenderGraphics extends RenderContainer {
+  static updatePositions(
+    graphics: readonly RenderGraphics[],
+    rows: readonly ObjectPositionRow[]
+  ): boolean {
+    const runtime = graphics[0]?.runtime
+
+    if (
+      !runtime?.engine.updateObjectPositions ||
+      graphics.length !== rows.length
+    ) {
+      return false
+    }
+
+    const handles: RenderEngineObjectHandle[] = []
+
+    for (const graphic of graphics) {
+      const handle = graphic.getEngineHandle()
+
+      if (!handle || graphic.runtime !== runtime) {
+        return false
+      }
+
+      handles.push(handle)
+    }
+
+    if (!runtime.engine.updateObjectPositions(handles, rows)) {
+      return false
+    }
+
+    // The engine accepted every pair. Keep queries and future reattachment
+    // in sync without sending a second set of individual commands.
+    for (let i = 0; i < rows.length; i++) {
+      const fields = rows[i].changes
+      const x = fields[0].key === 'x' ? 0 : 1
+
+      graphics[i].retainPosition(
+        fields[x].after as number,
+        fields[1 - x].after as number
+      )
+    }
+
+    runtime.invalidatePositions(graphics)
+
+    return true
+  }
+
   private drawOperations: RenderEngineDrawOperation[] = []
 
   private paintStyles = new Map<number, unknown>()
@@ -1682,6 +1782,48 @@ export class RenderGraphics extends RenderContainer {
 
 export class RenderMesh extends RenderContainer {
   private meshProperties: RenderEngineObjectProperties
+
+  static updateCoordinates(
+    meshes: readonly RenderMesh[],
+    rows: readonly MeshCoordinateRow[],
+    keys: Readonly<Record<string, string>>
+  ): boolean {
+    const runtime = meshes[0]?.runtime
+
+    if (
+      !runtime?.engine.updateMeshCoordinates ||
+      meshes.length !== rows.length
+    ) {
+      return false
+    }
+
+    const handles: RenderEngineObjectHandle[] = []
+
+    for (const mesh of meshes) {
+      const handle = mesh.getEngineHandle()
+
+      if (!handle || mesh.runtime !== runtime) {
+        return false
+      }
+
+      handles.push(handle)
+    }
+
+    if (!runtime.engine.updateMeshCoordinates(handles, rows)) {
+      return false
+    }
+
+    // The retained object must also reattach at the latest position.
+    for (let i = 0; i < meshes.length; i++) {
+      const retained = meshes[i].meshProperties as Record<string, unknown>
+
+      for (const field of rows[i].changes) {
+        retained[keys[field.key]] = field.after
+      }
+    }
+
+    return true
+  }
 
   constructor(properties: RenderEngineObjectProperties = {}) {
     super(properties, 'mesh')

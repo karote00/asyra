@@ -43,7 +43,7 @@ test('theme persists and shared controls receive the theme class', async ({
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
 
-test('Undo during creation cancels the preview and leaves later pointer samples inert', async ({
+test('Undo during creation reverses the interrupted commit and leaves later pointer samples inert', async ({
   page
 }) => {
   await page.click('#create-box')
@@ -81,8 +81,35 @@ test('tree sibling positions and keyboard focus follow hierarchy', async ({
   })
   const group = page.locator('#members [data-group]')
 
-  await expect(group).toHaveAttribute('aria-setsize', '2')
-  await expect(group).toHaveAttribute('aria-posinset', '1')
+  // The transaction has returned. A stale sibling count is an invalid
+  // projection, not a reason to wait for an unrelated tree event.
+  const positions = () =>
+    page
+      .locator('#members [role=treeitem]')
+      .evaluateAll((rows) =>
+        rows.map((row) =>
+          ['aria-level', 'aria-posinset', 'aria-setsize'].map((name) =>
+            Number(row.getAttribute(name))
+          )
+        )
+      )
+
+  const grouped = [
+    [1, 1, 2],
+    [2, 1, 2],
+    [2, 2, 2],
+    [1, 2, 2]
+  ]
+
+  expect(await positions()).toEqual(grouped)
+  await page.click('#undo')
+  expect(await positions()).toEqual([
+    [1, 1, 3],
+    [1, 2, 3],
+    [1, 3, 3]
+  ])
+  await page.click('#redo')
+  expect(await positions()).toEqual(grouped)
   await group.focus()
   await page.keyboard.press('ArrowDown')
   await expect(
@@ -136,7 +163,7 @@ for (const interruption of [
   'dialog',
   'load'
 ] as const) {
-  test(`creation interruption ${interruption} rolls back preview and preserves the next edit`, async ({
+  test(`creation interruption ${interruption} settles before the next edit`, async ({
     page
   }) => {
     const savedDocument = await page.evaluate(async () => {
@@ -184,7 +211,7 @@ for (const interruption of [
 
     await page.mouse.up()
     expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(
-      0
+      interruption === 'load' ? 0 : 1
     )
     if (interruption === 'dialog') {
       await page.keyboard.press('Escape')
@@ -194,7 +221,7 @@ for (const interruption of [
     await page.locator('#viewport').click({ position: { x: 260, y: 260 } })
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
-    ).toBe(1)
+    ).toBe(interruption === 'load' ? 1 : 2)
   })
 }
 

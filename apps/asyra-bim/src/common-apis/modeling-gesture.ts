@@ -1,7 +1,11 @@
 import type { Core } from '@asyra/core'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
-import type { createMemberCommands, MemberPositionUpdate } from './members.js'
-import { readMemberSource } from './member-source.js'
+import type { createMemberCommands } from './members.js'
+import {
+  movementTargets,
+  positionChanges,
+  type MovementTarget
+} from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
 import {
   creationTool,
@@ -29,7 +33,7 @@ export interface ModelingState {
   offset: number
   start: Point
   latest: Point
-  positions: Map<string, Point>
+  targets?: readonly MovementTarget[]
   tool?: CreationTool
   created?: string
 }
@@ -52,6 +56,20 @@ export function modelingOperation(
   }) => ReturnType<Core['getSpatialRayAtClientPoint']>,
   preview: (message: string) => void
 ) {
+  function intersect(g: ModelingState, point: { x: number; y: number }) {
+    const end = dragPlanePoint(rayAt(point), g.normal, g.offset)
+
+    if (!end) {
+      if (g.tool) {
+        preview('The pointer ray does not intersect the construction plane.')
+      }
+
+      throw new Error('The pointer ray does not intersect the gesture plane')
+    }
+
+    return end
+  }
+
   return {
     beginGesture(
       point: { x: number; y: number },
@@ -63,7 +81,7 @@ export function modelingOperation(
       let offset = 0
       let normal: Point = [0, 1, 0]
       const ray = rayAt(point)
-      const positions = new Map<string, Point>()
+      let targets: ModelingState['targets']
 
       if (tool) {
         const direction = state.target.map(
@@ -89,19 +107,11 @@ export function modelingOperation(
 
         const ids = state.ids.includes(hitId) ? state.ids : [hitId]
 
-        for (const [id, member] of readMemberSource(core, ids, ['position'])) {
-          positions.set(id, member.position)
-        }
-
-        const surface =
-          ray &&
-          core.raycastSpatial(ray).find((value) => value.elementId === hitId)
-
-        if (!surface && !plane) {
-          return null
-        }
-
-        const anchor = plane ?? surface?.point
+        const anchor =
+          plane ??
+          (ray &&
+            core.raycastSpatial(ray).find((value) => value.elementId === hitId)
+              ?.point)
 
         if (!anchor) {
           return null
@@ -118,6 +128,7 @@ export function modelingOperation(
 
         normal = direction.map((value) => value / length) as unknown as Point
         offset = normal.reduce((sum, value, i) => sum + value * anchor[i], 0)
+        targets = movementTargets(core, model, ids)
         if (!state.ids.includes(hitId)) {
           select(ids)
         }
@@ -133,17 +144,12 @@ export function modelingOperation(
         return null
       }
 
-      core.configureSharedDeliverySequence({
-        mode: 'atomic',
-        batchPublications: false,
-        slices: []
-      })
       const gesture: ModelingState = {
         normal,
         offset,
         start,
         latest: start,
-        positions,
+        targets,
         signs: [1, 1, 1],
         fixed: [null, null, null],
         tool: tool?.id,
@@ -151,6 +157,11 @@ export function modelingOperation(
       }
 
       if (tool) {
+        core.configureSharedDeliverySequence({
+          mode: 'atomic',
+          batchPublications: false,
+          slices: []
+        })
         gesture.resize = createResize(
           tool.member,
           model.preparation.prepare(tool.member).shape,
@@ -174,15 +185,7 @@ export function modelingOperation(
       point: { x: number; y: number },
       click = false
     ) {
-      const end = dragPlanePoint(rayAt(point), g.normal, g.offset)
-
-      if (!end) {
-        if (g.tool) {
-          preview('The pointer ray does not intersect the construction plane.')
-        }
-
-        throw new Error('The pointer ray does not intersect the gesture plane')
-      }
+      const end = intersect(g, point)
 
       if (g.tool) {
         if (!g.resize) {
@@ -213,26 +216,65 @@ export function modelingOperation(
           g.created = commands.add([member])[0]
           select([g.created])
         }
-      } else {
-        if (end.every((value, axis) => value === g.latest[axis])) {
+      } else if (g.targets) {
+        const updates = positionChanges(g.targets, g.start, g.latest, end)
+
+        if (!updates.length) {
           return
         }
 
-        const dx = end[0] - g.start[0],
-          dy = end[1] - g.start[1],
-          dz = end[2] - g.start[2]
-        const updates: MemberPositionUpdate[] = []
-
-        g.positions.forEach((position, elementId) => {
-          updates.push({
-            elementId,
-            values: {
-              position: [position[0] + dx, position[1] + dy, position[2] + dz]
-            }
-          })
-        })
-        commands.move(updates)
+        // Record the attempted point before dispatch so cancellation can
+        // also restore a partially observed update if a consumer throws.
         g.latest = end
+        core.updateLocalComputedData(updates)
+      }
+    },
+
+    commitGesture(g: ModelingState, release?: { x: number; y: number }) {
+      if (!g.targets) {
+        return
+      }
+
+      const end = release ? intersect(g, release) : g.latest
+
+      // A release-only return to the origin has no authored change for that
+      // axis. Retire its preview without overwriting the original presentation.
+      if (release) {
+        const restored: [number, number, number] = [
+          g.latest[0],
+          g.latest[1],
+          g.latest[2]
+        ]
+
+        for (let i = 0; i < 3; i++) {
+          if (end[i] === g.start[i]) {
+            restored[i] = g.start[i]
+          }
+        }
+
+        const reset = positionChanges(g.targets, g.start, g.latest, restored)
+
+        if (reset.length) {
+          core.updateLocalComputedData(reset)
+        }
+      }
+
+      const updates = positionChanges(g.targets, g.start, g.start, end)
+
+      if (updates.length) {
+        commands.move(updates)
+      }
+    },
+
+    cancelGesture(g: ModelingState) {
+      if (!g.targets) {
+        return
+      }
+
+      const updates = positionChanges(g.targets, g.start, g.latest, g.start)
+
+      if (updates.length) {
+        core.updateLocalComputedData(updates)
       }
     }
   }

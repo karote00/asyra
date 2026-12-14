@@ -13,20 +13,16 @@ const { browserCadence: policy } = JSON.parse(
   )
 )
 
-// Each ordinary group has a five-minute guard and one owned server.
-// Cold starts for a complete landmark use the separate artifact job budget.
 export function browserBatches(inputs) {
   const files = inputs.length
     ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
-    : [...policy.bimSmoke, ...policy.bimDaily, ...policy.bimLarge].map(
+    : [...policy.bimDaily, ...policy.bimLarge].map(
         (name) => 'e2e/' + name + '.spec.ts'
       )
 
   if (!files.length || new Set(files).size !== files.length) {
     throw new Error('Empty or duplicate BIM browser selection')
   }
-
-  const groups = new Map()
 
   for (const file of files) {
     if (
@@ -35,29 +31,9 @@ export function browserBatches(inputs) {
     ) {
       throw new Error('Invalid BIM browser selection ' + file)
     }
-
-    const name = path.basename(file, '.spec.ts')
-    let key = name
-
-    if (policy.bimSmoke.includes(name)) {
-      key = 'smoke'
-    } else if (
-      policy.bimDaily.includes(name) &&
-      !['group-disclosure', 'landmark-group-hover', 'tree-pointer'].includes(
-        name
-      )
-    ) {
-      key = 'editor'
-    }
-
-    if (!groups.has(key)) {
-      groups.set(key, [])
-    }
-
-    groups.get(key).push(file)
   }
 
-  return [...groups.values()]
+  return files.map((file) => [file])
 }
 
 export function browserInvocations(inputs) {

@@ -113,8 +113,8 @@ for (const ending of ['release', 'cancel'] as const) {
     await page.mouse.up()
     await expect.poll(state).toMatchObject({
       active: 0,
-      history: ending === 'release' ? 1 : 0,
-      rows: ending === 'release' ? 1 : 0
+      history: 1,
+      rows: 1
     })
     const result = await state()
 
@@ -124,11 +124,12 @@ for (const ending of ['release', 'cancel'] as const) {
     ).toHaveLength(4)
     if (ending === 'release') {
       expect(result.phases.at(-1)).toBe('end')
-      await page.evaluate(() => window.modelStudio.actions.undo())
-      expect((await state()).rows).toBe(0)
-      await page.evaluate(() => window.modelStudio.actions.redo())
-      expect((await state()).rows).toBe(1)
     }
+
+    await page.evaluate(() => window.modelStudio.actions.undo())
+    expect((await state()).rows).toBe(0)
+    await page.evaluate(() => window.modelStudio.actions.redo())
+    expect((await state()).rows).toBe(1)
   })
 }
 

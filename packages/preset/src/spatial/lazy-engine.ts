@@ -118,6 +118,9 @@ export function createSpatialRenderEngine(
       }
     },
 
+    updateMeshCoordinates: (handles, rows) =>
+      ready().updateMeshCoordinates?.(handles, rows) ?? false,
+
     execute: (command) => ready().execute(command),
 
     query: (query) => ready().query(query),

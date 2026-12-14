@@ -30,6 +30,75 @@ const setup = () => {
 }
 
 describe('workspace region query lifetime', () => {
+  it('retains accepted XY rows for reattachment and updates regions without measuring unchanged geometry', () => {
+    const { workspace, runtime, queries } = setup()
+    const a = workspace.addChild(new RenderGraphics())
+    const b = workspace.addChild(new RenderGraphics())
+    const nested = a.addChild(new RenderGraphics())
+    const update = vi.fn(() => false)
+    const region = { x: 48, y: 22, width: 10, height: 10 }
+    const rows = [
+      {
+        changes: [
+          { key: 'y', after: 22 },
+          { key: 'x', after: 48 }
+        ]
+      },
+      {
+        changes: [
+          { key: 'x', after: -60 },
+          { key: 'y', after: 2 }
+        ]
+      }
+    ]
+
+    expect(workspace.queryRegion(region)).toEqual([])
+    workspace.getPresentationLocalBounds()
+    queries.mockClear()
+    expect(RenderGraphics.updatePositions([a, b], rows)).toBe(false)
+    runtime.engine.updateObjectPositions = update
+    const foreign = setup().workspace.addChild(new RenderGraphics())
+
+    expect(RenderGraphics.updatePositions([a, foreign], rows)).toBe(false)
+    expect(update).not.toHaveBeenCalled()
+    expect(RenderGraphics.updatePositions([a, b], rows)).toBe(false)
+    expect(a.position).toMatchObject({ x: 0, y: 0 })
+    workspace.getPresentationLocalBounds()
+    expect(queries).not.toHaveBeenCalled()
+
+    update.mockReturnValue(true)
+    const scalar = vi.spyOn(runtime.engine, 'execute')
+
+    expect(RenderGraphics.updatePositions([a, b], rows)).toBe(true)
+    expect(update).toHaveBeenLastCalledWith(
+      [a.getEngineHandle(), b.getEngineHandle()],
+      rows
+    )
+    expect(scalar).not.toHaveBeenCalled()
+    expect(a.position).toMatchObject({ x: 48, y: 22 })
+    expect(b.getEngineProperties()).toMatchObject({ x: -60, y: 2 })
+    const hits = workspace.queryRegion(region)
+
+    expect(hits).toHaveLength(2)
+    expect(hits[0]).toBe(nested)
+    expect(hits[1]).toBe(a)
+    expect(queries).not.toHaveBeenCalled()
+    workspace.getPresentationLocalBounds()
+    expect(queries).toHaveBeenCalledExactlyOnceWith({
+      type: 'get-local-content-bounds',
+      object: workspace.getEngineHandle()
+    })
+    runtime.destroyObject(b)
+    scalar.mockClear()
+    runtime.attachNode(b)
+    expect(scalar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'create-object',
+        properties: expect.objectContaining({ x: -60, y: 2 })
+      })
+    )
+  })
+
   it('retains workspace extents through pan/zoom and only measures changed content', () => {
     const { workspace, viewport, queries } = setup()
     const children = Array.from(
@@ -323,4 +392,31 @@ describe('workspace region query lifetime', () => {
       workspace.queryRegion({ x: 0, y: 0, width: -1, height: 1 })
     ).toThrow(/bounds/)
   })
+})
+
+it('reuses the axis-aligned transform for translations and still applies later rotation, scale and skew', () => {
+  const graphic = new RenderGraphics()
+  const cos = vi.spyOn(Math, 'cos')
+  const sin = vi.spyOn(Math, 'sin')
+
+  try {
+    graphic.scale.set(-2, 3)
+    graphic.position.set(5, 4)
+    const a = graphic.localTransform
+
+    graphic.position.set(7, 6)
+    const b = graphic.localTransform
+    const calls = cos.mock.calls.length + sin.mock.calls.length
+
+    expect(a).toMatchObject({ a: -2, d: 3, tx: 5, ty: 4 })
+    expect(b).toMatchObject({ a: -2, d: 3, tx: 7, ty: 6 })
+    expect(calls).toBe(0)
+    graphic.rotation = Math.PI / 2
+    graphic.skew.set(Math.PI / 2, 0)
+    expect(graphic.localTransform.b).toBeCloseTo(-2)
+    expect(graphic.localTransform.d).toBeCloseTo(3)
+  } finally {
+    cos.mockRestore()
+    sin.mockRestore()
+  }
 })

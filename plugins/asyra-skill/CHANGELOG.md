@@ -4,6 +4,11 @@
 
 - Include the ordered Preset batch runner and AI Runtime injection contract in the offline guides.
 - Document instance-scoped keys for local element state in the Core guide.
+- Default Feature interruptions to commit-current and require approval before rollback exceptions.
+- Cover drag admission, group dependencies, peer activation and redundant pointer targeting.
+- Check batch delivery through the concrete engine and distinguish early mixed-value detection from skipped changes.
+- Teach multi-selection measurement at press, during movement and at release, including the difference between rendered and presented frames.
+- Cover narrow reads, retained UI inputs, ordered field batches and selection overlay bounds. Link the procedure from the standalone Skill and verify its offline destination.
 
 ## 0.1.29 - Unreleased
 

@@ -3342,6 +3342,16 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
       waitForCollaboration(first),
       waitForCollaboration(second)
     ])
+
+    const hasPeer = () =>
+      first.evaluate(async () => {
+        const { getActiveCollaborationHandle } =
+          await import('../src/testing/runtime-access')
+
+        return getActiveCollaborationHandle()?.hasRemoteEditors()
+      })
+
+    await expect.poll(hasPeer).toBe(true)
     await first.keyboard.press('r')
     const createPosition = await getCanvasPosition(first, 0.35, 0.35)
 
@@ -3368,24 +3378,50 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
       throw new Error('move return-to-origin setup did not produce an element')
     }
 
+    await first.evaluate(async () => {
+      const { startSharedPublicationCapture } =
+        await import('../src/testing/runtime-access')
+
+      startSharedPublicationCapture('peer-move')
+    })
     await first.mouse.move(center.x, center.y)
     await first.mouse.down()
     await first.mouse.move(center.x + 90, center.y + 55, { steps: 12 })
+    await expect.poll(() => getCanonicalSnapshot(first)).not.toEqual(snapshot)
     await expect
       .poll(() => getCanonicalSnapshot(second))
       .toEqual(await getCanonicalSnapshot(first))
     expect(await getCanonicalRenderVisibility(second, elementId)).toBe(true)
 
     await first.mouse.move(center.x, center.y, { steps: 12 })
+    // The input click threshold may suppress the final sample at the origin.
+    // Both actors must agree while held and reach the exact origin on release.
     await expect
       .poll(() => getCanonicalSnapshot(second))
       .toEqual(await getCanonicalSnapshot(first))
+    const deliveries = await first.evaluate(async () => {
+      const { readTestCapture, stopTestCapture } =
+        await import('../src/testing/runtime-access')
+      const publications = readTestCapture('peer-move')
+
+      stopTestCapture('peer-move')
+
+      return {
+        count: publications.length,
+        hasHistory: JSON.stringify(publications).includes('replace-latest')
+      }
+    })
+
+    expect(deliveries.count).toBeGreaterThan(1)
+    expect(deliveries.hasHistory).toBe(false)
     await first.mouse.up()
 
-    await expect
-      .poll(() => getCanonicalSnapshot(second))
-      .toEqual(await getCanonicalSnapshot(first))
+    await expect.poll(() => getCanonicalSnapshot(first)).toEqual(snapshot)
+    await expect.poll(() => getCanonicalSnapshot(second)).toEqual(snapshot)
     expect(await getCanonicalRenderVisibility(second, elementId)).toBe(true)
+
+    await secondContext.close()
+    await expect.poll(hasPeer).toBe(false)
   } finally {
     await Promise.all([firstContext.close(), secondContext.close()])
   }

@@ -195,6 +195,7 @@ const harness = {
           vi.fn()
       )
     },
+    awareness: { observe: vi.fn(() => vi.fn()), remoteActors: vi.fn(() => []) },
     updateAwareness: vi.fn(),
     observePublicationOutcomes: vi.fn(
       (
@@ -243,7 +244,11 @@ beforeEach(async () => {
     CollaborationWebSocketProvider.prototype,
     'resetDocument'
   ).mockResolvedValue(undefined)
-  harness.collaboration.updateAwareness.mockReset()
+  vi.spyOn(
+    CollaborationWebSocketProvider.prototype,
+    'sendAwareness'
+  ).mockResolvedValue(undefined)
+  harness.collaboration.updateAwareness.mockReset().mockResolvedValue(undefined)
   harness.collaboration.observePublicationOutcomes
     .mockReset()
     .mockReturnValue(vi.fn())
@@ -1010,7 +1015,9 @@ it('starts the real app collaboration composition without an Awareness preview r
   expect('permissionPolicy' in composition).toBe(false)
   expect('conflictPolicies' in composition).toBe(false)
   expect(idCounter.current(IDTypes.ELEMENT)).toBe('el-actor-lifecycle-0')
-  expect(harness.collaboration.updateAwareness).not.toHaveBeenCalled()
+  expect(harness.collaboration.updateAwareness.mock.calls).toEqual([
+    [{ requestPresence: true }]
+  ])
   expect(getActiveCollaborationHandle()).toBeDefined()
 })
 

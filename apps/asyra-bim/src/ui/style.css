@@ -56,3 +56,14 @@
 @layer utilities {
   button:not([data-color-picker] *):not(:disabled):active { background-color: var(--selected); }
 }
+
+.member[data-selection-relation] {
+  background-color: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.member[data-selection-relation='ancestor'] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.member[data-selection-relation]:hover {
+  background-color: var(--hover);
+}

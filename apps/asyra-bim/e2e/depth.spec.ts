@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './raster-test.js'
 
 test('separated surfaces retain front occlusion during distant orbit', async ({
   page
@@ -31,45 +31,32 @@ test('separated surfaces retain front occlusion during distant orbit', async ({
       panel('Front', 0.02, '#0000ff'),
       panel('Rear', 0, '#ff0000')
     ])
-    r.actions.view('front')
     r.actions.fit()
+    r.actions.view('front')
     r.actions.zoom(4)
     const samples: number[][] = []
 
     for (let i = 0; i < 12; i++) {
-      await new Promise<void>((resolve) => {
-        const release = r.core.subscribeToFrameComplete(() => {
-          release()
-          const canvas =
-            document.querySelector<HTMLCanvasElement>('#viewport canvas')
-
-          if (!canvas) {
-            throw new Error('Missing viewport canvas')
-          }
-
-          const gl = canvas.getContext('webgl2')
+      await new Promise<void>((resolve, reject) => {
+        window.inspectFrame(({ canvas, read }) => {
           const p = r.core.projectSpatialPoint([0, 50, 0.025]).point
 
-          if (!gl || !p) {
+          if (!p) {
             throw new Error('Missing projected surface')
           }
 
-          const pixel = new Uint8Array(4)
-
-          gl.readPixels(
+          const pixel = read(
             Math.round((p.x * canvas.width) / canvas.clientWidth),
             Math.round(
               canvas.height - (p.y * canvas.height) / canvas.clientHeight
             ),
             1,
-            1,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            pixel
+            1
           )
+
           samples.push([...pixel])
           resolve()
-        })
+        }, reject)
 
         r.actions.orbit(0.015, 0.007)
       })
@@ -110,8 +97,8 @@ test('millimetre members can be focused and approached without near-plane clippi
         fill: { kind: 'solid', color: '#0000ff', opacity: 1 }
       }
     ])
-    r.actions.view('front')
     r.actions.fit()
+    r.actions.view('front')
     const before = r.getCamera()
 
     r.actions.zoom(0.8)
@@ -149,111 +136,106 @@ test('millimetre members can be focused and approached without near-plane clippi
 
 test.describe('recorded underside inspection', () => {
   test.use({ deviceScaleFactor: 2 })
-  test('landmark underside remains a single uniform exposed surface throughout orbit', async ({
-    page
-  }, testInfo) => {
-    await page.goto('/')
-    await expect(page.locator('#status')).toHaveText(
-      'Ready - dimensions in metres'
-    )
-    await page.click('#taipei')
-    const frames = await page.evaluate(async () => {
-      const r = window.modelStudio
-
-      r.actions.view('bottom')
-      const base = [...r.model.rows.values()].find(
-        (row) => row.member.name === 'Podium - horizontal course 0'
+  test(
+    'landmark underside remains a single uniform exposed surface throughout orbit',
+    { tag: '@full-model' },
+    async ({ page }, testInfo) => {
+      await page.goto('/')
+      await expect(page.locator('#status')).toHaveText(
+        'Ready - dimensions in metres'
       )
+      await page.click('#taipei')
+      await page.waitForFunction(() =>
+        [...window.modelStudio.model.rows.values()].some(
+          (row) => row.member.name === 'Podium - horizontal course 0'
+        )
+      )
+      const frames = await page.evaluate(async () => {
+        const r = window.modelStudio
 
-      if (!base) {
-        throw new Error('Missing podium base')
-      }
+        const base = [...r.model.rows.values()].find(
+          (row) => row.member.name === 'Podium - horizontal course 0'
+        )
 
-      r.actions.fit(base.id)
-      r.actions.zoom(0.5)
-      const samples: number[][][] = []
-
-      for (let frame = 0; frame < 16; frame++) {
-        await new Promise<void>((resolve) => {
-          const release = r.core.subscribeToFrameComplete(() => {
-            release()
-            const canvas =
-              document.querySelector<HTMLCanvasElement>('#viewport canvas')
-            const gl = canvas?.getContext('webgl2')
-
-            if (!canvas || !gl) {
-              throw new Error('Missing rendered model')
-            }
-
-            const colors: number[][] = []
-
-            for (let x = -45; x <= 45; x += 5) {
-              for (let z = -45; z <= 45; z += 5) {
-                const p = r.core.projectSpatialPoint([
-                  x + 0.3,
-                  0,
-                  z + 0.3
-                ]).point
-
-                if (!p) {
-                  throw new Error('Missing underside projection')
-                }
-
-                if (
-                  p.x < 1 ||
-                  p.y < 1 ||
-                  p.x >= canvas.clientWidth - 1 ||
-                  p.y >= canvas.clientHeight - 1
-                ) {
-                  continue
-                }
-
-                const pixel = new Uint8Array(4)
-
-                gl.readPixels(
-                  Math.round((p.x * canvas.width) / canvas.clientWidth),
-                  Math.round(
-                    canvas.height - (p.y * canvas.height) / canvas.clientHeight
-                  ),
-                  1,
-                  1,
-                  gl.RGBA,
-                  gl.UNSIGNED_BYTE,
-                  pixel
-                )
-                colors.push([...pixel])
-              }
-            }
-
-            samples.push(colors)
-            resolve()
-          })
-
-          r.actions.orbit(0.03, 0.025)
-        })
-      }
-
-      return samples
-    })
-
-    for (const colors of frames) {
-      expect(colors.length).toBeGreaterThan(40)
-      for (const color of colors) {
-        for (let channel = 0; channel < 3; channel++) {
-          expect(
-            Math.abs(color[channel] - colors[0][channel])
-          ).toBeLessThanOrEqual(2)
+        if (!base) {
+          throw new Error('Missing podium base')
         }
 
-        expect(color[3]).toBe(255)
-        expect(color[0]).toBeLessThan(200)
-      }
-    }
+        r.actions.fit(base.id)
+        r.actions.view('bottom')
+        r.actions.zoom(0.5)
+        const samples: number[][][] = []
 
-    await page.screenshot({
-      path: testInfo.outputPath('landmark-underside.png')
-    })
-  })
+        for (let frame = 0; frame < 16; frame++) {
+          await new Promise<void>((resolve, reject) => {
+            window.inspectFrame(({ canvas, read }) => {
+              const colors: number[][] = []
+
+              for (let x = -45; x <= 45; x += 5) {
+                for (let z = -45; z <= 45; z += 5) {
+                  const p = r.core.projectSpatialPoint([
+                    x + 0.3,
+                    0,
+                    z + 0.3
+                  ]).point
+
+                  if (!p) {
+                    throw new Error('Missing underside projection')
+                  }
+
+                  if (
+                    p.x < 1 ||
+                    p.y < 1 ||
+                    p.x >= canvas.clientWidth - 1 ||
+                    p.y >= canvas.clientHeight - 1
+                  ) {
+                    continue
+                  }
+
+                  const pixel = read(
+                    Math.round((p.x * canvas.width) / canvas.clientWidth),
+                    Math.round(
+                      canvas.height -
+                        (p.y * canvas.height) / canvas.clientHeight
+                    ),
+                    1,
+                    1
+                  )
+
+                  colors.push([...pixel])
+                }
+              }
+
+              samples.push(colors)
+              resolve()
+            }, reject)
+
+            r.actions.orbit(0.03, 0.025)
+          })
+        }
+
+        return samples
+      })
+
+      for (const colors of frames) {
+        expect(colors.length).toBeGreaterThan(40)
+        for (const color of colors) {
+          for (let channel = 0; channel < 3; channel++) {
+            expect(
+              Math.abs(color[channel] - colors[0][channel])
+            ).toBeLessThanOrEqual(2)
+          }
+
+          expect(color[3]).toBe(255)
+          expect(color[0]).toBeLessThan(200)
+        }
+      }
+
+      await page.screenshot({
+        path: testInfo.outputPath('landmark-underside.png')
+      })
+    }
+  )
 })
 
 test('focusing a millimetre member discards the previous large-scene near distance', async ({
@@ -345,18 +327,7 @@ test('the initial camera preserves surface occlusion before any navigation actio
     r.actions.add([panel(0.02, '#0000ff'), panel(0, '#ff0000')])
 
     return new Promise<number[][]>((resolve, reject) => {
-      const release = r.core.subscribeToFrameComplete(() => {
-        release()
-        const canvas =
-          document.querySelector<HTMLCanvasElement>('#viewport canvas')
-        const gl = canvas?.getContext('webgl2')
-
-        if (!canvas || !gl) {
-          reject(new Error('Missing surface projection'))
-
-          return
-        }
-
+      window.inspectFrame(({ canvas, read }) => {
         const values: number[][] = []
 
         for (const x of [-1, 0, 1]) {
@@ -367,25 +338,21 @@ test('the initial camera preserves surface occlusion before any navigation actio
               throw new Error('Missing surface projection')
             }
 
-            const value = new Uint8Array(4)
-
-            gl.readPixels(
+            const value = read(
               Math.round((point.x * canvas.width) / canvas.clientWidth),
               Math.round(
                 canvas.height - (point.y * canvas.height) / canvas.clientHeight
               ),
               1,
-              1,
-              gl.RGBA,
-              gl.UNSIGNED_BYTE,
-              value
+              1
             )
+
             values.push([...value])
           }
         }
 
         resolve(values)
-      })
+      }, reject)
 
       r.core.getPresetDependencies().render.requestRender()
     })

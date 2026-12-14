@@ -844,7 +844,8 @@ Feature registry (`src/features/index.ts`):
   - `systemContextApis.getPathEditingMode`
   - `resolveCanvasHierarchyTargetAtClientPos`
   - `elementApis.getMousePosInWorkspace` / `isElementLocked`
-  - `elementApis.getElementPosition` / `setElementPositions` / `hasMovedBeyondThreshold`
+  - `elementApis.hasMovedBeyondThreshold`
+  - `movementApis.targets` / `hasRemoteEditors` / `preview` / `commit`
   - no Group normalization for child-only gesture samples or finalization
 
 - `delete-element`

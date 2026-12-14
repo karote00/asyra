@@ -1,3 +1,4 @@
+import type { MemberCoordinates } from '../domain/member-properties.js'
 import type { Core, RenderGraphics } from '@asyra/core'
 import {
   SpatialBoundsOwner,
@@ -32,7 +33,9 @@ function memberFields(core: Core, id: string): Member {
   }
 
   const fields = element.computed as unknown as {
-    get<K extends keyof Member>(field: K): Member[K]
+    get<K extends keyof (Member & MemberCoordinates)>(
+      field: K
+    ): (Member & MemberCoordinates)[K]
   }
 
   return {
@@ -41,7 +44,7 @@ function memberFields(core: Core, id: string): Member {
     },
 
     get position() {
-      return fields.get('position')
+      return [fields.get('x'), fields.get('y'), fields.get('z')] as const
     },
 
     get rotation() {
@@ -270,6 +273,10 @@ export class MemberGeometry {
     return bounds.max.map((value, axis) => value - bounds.min[axis])
   }
 
+  linearBoundsFor(graphic: RenderGraphics) {
+    return this.graphics.get(graphic)?.linearBounds
+  }
+
   readBounds(target: string | Iterable<string>): SpatialBounds | null {
     if (typeof target === 'string') {
       const row = this.rows.get(target)
@@ -329,4 +336,15 @@ export class MemberGeometry {
     this.extents.dispose()
     this.preparation.dispose()
   }
+}
+
+/** Logical containers have no authored transform. Empty groups have no pivot. */
+export function groupCenter(
+  model: MemberGeometry,
+  id: string,
+  axis: number
+): number | undefined {
+  const bounds = model.readBounds(id)
+
+  return bounds ? (bounds.min[axis] + bounds.max[axis]) / 2 : undefined
 }

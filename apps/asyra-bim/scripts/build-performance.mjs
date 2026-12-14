@@ -20,7 +20,25 @@ await build({
   root: app,
   mode: 'production',
   define: { 'import.meta.env.DEV': 'true' },
-  build: { outDir: output, emptyOutDir: true, sourcemap: true }
+  build: {
+    outDir: output,
+    emptyOutDir: true,
+    sourcemap: true,
+    // The Playwright fixture must subscribe to the same diagnostic channel
+    // as the App. A standalone bundle would create a second channel.
+    rollupOptions: {
+      input: {
+        index: path.join(app, 'index.html'),
+        counters: path.join(app, 'e2e/fixtures/render-counters.ts')
+      },
+      output: {
+        entryFileNames: (chunk) =>
+          chunk.name === 'counters'
+            ? 'e2e/fixtures/render-counters.js'
+            : 'assets/[name]-[hash].js'
+      }
+    }
+  }
 })
 await mkdir(output, { recursive: true })
 await writeFile(

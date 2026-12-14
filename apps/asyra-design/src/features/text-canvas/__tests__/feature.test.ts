@@ -63,6 +63,7 @@ it('owns Text gestures only and leaves provisional creation until release', () =
     throw new Error('Missing text feature')
   }
 
+  expect(feature).not.toHaveProperty('cancelPolicy')
   expect(feature.priority).toBeGreaterThan(10)
   expect(feature.exclusive).toBe(true)
   expect(

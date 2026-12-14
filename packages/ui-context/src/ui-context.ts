@@ -105,15 +105,25 @@ class UIContext {
     if (registration.aggregate) {
       const aggregateKey =
         registration.aggregateKey ?? (key as keyof ComputedAttrs)
-      const values = context.elements
-        .map((element) => element[aggregateKey])
-        .filter((value) => value !== undefined)
+      let first: unknown
 
-      if (values.length === 0) {
-        return emptyValue
+      // Undefined fields do not participate. Once two defined values disagree,
+      // the rest of this selection cannot change this property's result.
+      for (const element of context.elements) {
+        const value = element[aggregateKey]
+
+        if (value === undefined) {
+          continue
+        }
+
+        if (first === undefined) {
+          first = value
+        } else if (!isEqual(value, first)) {
+          return MIXED_STRING
+        }
       }
 
-      return compareAggregateValues(values)
+      return first === undefined ? emptyValue : (first as PropertyValue)
     }
 
     return SKIP_UPDATE
@@ -124,17 +134,5 @@ const uiContext = new UIContext(propertyRegistry)
 
 export default uiContext
 export { UIContext }
-
-const compareAggregateValues = (values: unknown[]): PropertyValue => {
-  const firstValue = values[0]
-
-  for (let i = 1; i < values.length; i++) {
-    if (!isEqual(values[i], firstValue)) {
-      return MIXED_STRING
-    }
-  }
-
-  return firstValue as PropertyValue
-}
 
 const SKIP_UPDATE = Symbol('skip-ui-property-update')

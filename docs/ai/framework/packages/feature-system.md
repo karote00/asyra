@@ -59,6 +59,11 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
   System owns execution. Neither Feature System nor Core re-exports this contract.
   The policy type derives from all three values; the outcome type derives only
   from `ROLLBACK` and `COMMIT_CURRENT`, never `FEATURE_DEFINED`.
+- Every Feature starts with commit-current. Discuss any exception and get
+  explicit product approval before introducing user-driven rollback, including
+  a feature-defined outcome. Document the scenario and prove its effects on
+  all participants, existing previews and History. ACID failure recovery remains
+  mandatory regardless of this decision.
 - `cancelPolicy` defaults to `SessionCancelPolicies.COMMIT_CURRENT`; explicit
   alternatives are `SessionCancelPolicies.ROLLBACK` and
   `SessionCancelPolicies.FEATURE_DEFINED`. Values remain `commit-current`,

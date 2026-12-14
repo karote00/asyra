@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-const corners = [
+export const triangleCorners = [
   'triangleCorner0',
   'triangleCorner1',
   'triangleCorner2'
@@ -13,7 +13,7 @@ export function prepareTriangleDepth(
   const geometry = source.index ? source.toNonIndexed() : source
   const positions = geometry.getAttribute('position')
 
-  for (let corner = 0; corner < corners.length; corner++) {
+  for (let corner = 0; corner < triangleCorners.length; corner++) {
     const values = new Float32Array(positions.count * 3)
 
     for (let triangle = 0; triangle < positions.count; triangle += 3) {
@@ -31,7 +31,10 @@ export function prepareTriangleDepth(
       }
     }
 
-    geometry.setAttribute(corners[corner], new THREE.BufferAttribute(values, 3))
+    geometry.setAttribute(
+      triangleCorners[corner],
+      new THREE.BufferAttribute(values, 3)
+    )
   }
 
   return geometry
@@ -48,7 +51,7 @@ export function installTriangleDepth(material: THREE.Material): void {
 
     shader.vertexShader =
       `
-      attribute vec3 ${corners.join(', ')};
+      attribute vec3 ${triangleCorners.join(', ')};
       flat varying vec2 triangleDepthInterval;
       centroid varying vec2 triangleClipDepth;
     ` +
@@ -60,9 +63,9 @@ export function installTriangleDepth(material: THREE.Material): void {
       #ifdef USE_INSTANCING
         triangleProjection *= instanceMatrix;
       #endif
-      vec4 triangleA = triangleProjection * vec4(${corners[0]}, 1.0);
-      vec4 triangleB = triangleProjection * vec4(${corners[1]}, 1.0);
-      vec4 triangleC = triangleProjection * vec4(${corners[2]}, 1.0);
+      vec4 triangleA = triangleProjection * vec4(${triangleCorners[0]}, 1.0);
+      vec4 triangleB = triangleProjection * vec4(${triangleCorners[1]}, 1.0);
+      vec4 triangleC = triangleProjection * vec4(${triangleCorners[2]}, 1.0);
       triangleDepthInterval = vec2(${reversed ? '0.0' : '-1.0'}, 1.0);
       if (min(triangleA.w, min(triangleB.w, triangleC.w)) > 0.0) {
         vec3 depths = vec3(triangleA.z / triangleA.w, triangleB.z / triangleB.w, triangleC.z / triangleC.w);

@@ -873,6 +873,87 @@ describe('Owner-local property intentions', () => {
     return manager
   }
 
+  it('reads canonical owner fields without serializing a property or copying its values', () => {
+    const manager = setup()
+    const component = manager.requireProjectionSource('root')
+    const children = component.get('children' as never)
+    const root = { ...target('a'), path: [] }
+    const save = component.save
+    let saves = 0
+
+    component.save = () => {
+      saves++
+
+      return save.call(component)
+    }
+
+    const [first, child, second] = manager.readPropertyTargets([
+      root,
+      target('a'),
+      root
+    ])
+
+    expect(saves).toBe(0)
+    expect(first.effective.children).toBe(children)
+    expect(second.effective.children).toBe(children)
+    expect(child.effective).toEqual({
+      color: source().color,
+      opacity: source().opacity
+    })
+    expect(first.children.map((slot) => slot.propertyId)).toEqual([
+      'source',
+      'other'
+    ])
+  })
+
+  it('resolves inherited child slots without opening a write draft or reusing stale overrides', () => {
+    const manager = setup()
+    const prepared = manager.preparePropertyIntentBatch([
+      { kind: 'override', target: target('a'), values: { opacity: 0.2 } }
+    ])
+
+    manager.applyPreparedPropertyMutationBatch(prepared.properties)
+    const child = target('a', prepared.rootBindings[0].after)
+    const root = { ...child, path: [] }
+    const first = manager.readPropertyTargets([child])[0]
+    const component = manager.requireProjectionSource(first.propertyId)
+    const save = component.save
+
+    component.save = () => {
+      throw Error('Read-only target serialized an inherited component')
+    }
+
+    try {
+      const [parent, inherited, other] = manager.readPropertyTargets([
+        root,
+        child,
+        target('b')
+      ])
+
+      expect(inherited.overrides).toBe(first.overrides)
+      expect(parent.effective.children).toEqual([first.propertyId, 'other'])
+      expect(parent.children[0]).toEqual({
+        key: 'children',
+        childId: 'source',
+        propertyId: first.propertyId
+      })
+      expect(inherited.effective.opacity).toBe(0.2)
+      expect(other.effective.opacity).toBe(source().opacity)
+      expect(() =>
+        manager.readPropertyTargets([{ ...child, expectedSourceId: 'stale' }])
+      ).toThrow(/stale/i)
+    } finally {
+      component.save = save
+    }
+
+    manager.applyPreparedPropertyMutationBatch(
+      manager.preparePropertyIntentBatch([
+        { kind: 'override', target: child, values: { opacity: 0.35 } }
+      ]).properties
+    )
+    expect(manager.readPropertyTargets([child])[0].effective.opacity).toBe(0.35)
+  })
+
   it('prepares different local overrides under a shared collection without freezing membership', () => {
     const manager = setup()
     const prepared = manager.preparePropertyIntentBatch([

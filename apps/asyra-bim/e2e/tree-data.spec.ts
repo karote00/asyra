@@ -165,7 +165,7 @@ test('unrelated hierarchy insertion does not republish resolved selection', asyn
 
     r.actions.selectMany([row.id])
     let count = 0
-    const release = r.core.onUIPropertyChange('model.selected-members', () => {
+    const release = r.core.onUIPropertyChange('model.movement-targets', () => {
       count++
     })
 

@@ -14,9 +14,9 @@ it('translates position and Fill detail without model reads, geometry work or si
   const prepare = vi.spyOn(model.preparation, 'prepare')
   const read = vi.spyOn(model.rows, 'get')
 
-  strategy.updateProperty?.(a, 'position', [0, 0, 0], [2, 3, 4])
+  strategy.updateProperty?.(a, 'z', 0, 4)
   expect(update).toHaveBeenCalledExactlyOnceWith({
-    [SpatialFieldKeys.position]: [2, 3, 4]
+    'spatialV0.z': 4
   })
   expect(read).not.toHaveBeenCalled()
   expect(prepare).not.toHaveBeenCalled()

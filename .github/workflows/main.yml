@@ -42,6 +42,7 @@ jobs:
       functional_files: ${{ steps.scope.outputs.functional_files }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
       bim_hardware: ${{ steps.scope.outputs.bim_hardware }}
+      bim_browser_shards: ${{ steps.scope.outputs.bim_browser_shards }}
       bim_landmarks: ${{ steps.scope.outputs.bim_landmarks }}
       e2e_suites: ${{ steps.scope.outputs.e2e_suites }}
       relationship_map_digest: ${{ steps.scope.outputs.relationship_map_digest }}
@@ -377,6 +378,52 @@ jobs:
             test "$E2E_PRODUCER_RESULT" = skipped
           fi
 
+  bim-browser:
+    needs: scope
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.bim_browser_shards != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.scope.outputs.bim_browser_shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-scope-evidence
+      - run: corepack enable && yarn install --immutable
+      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
+      - name: Verify selected BIM browser cases
+        env:
+          BIM_SHARD: ${{ matrix.shard }}
+          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
+          APP_URL: http://127.0.0.1:5186
+        run: |
+          xvfb-run -a -s '-screen 0 1920x1200x24' bash -ec '
+            BIM_DISPLAY=$(node apps/asyra-bim/playwright-display.ts)
+            export BIM_DISPLAY
+            echo "Verified BIM WebGPU display - $BIM_DISPLAY"
+            exec node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: tmp/bim-browser/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: bim-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: apps/asyra-bim/test-results/
+          if-no-files-found: warn
+
   bim-landmarks:
     needs: scope
     if: ${{ needs.scope.result == 'success' && needs.scope.outputs.bim_landmarks != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
@@ -433,6 +480,12 @@ jobs:
       - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
       - name: Measure one hardware contract on the trusted adapter
         run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts
+      - name: Measure the production build on the same GPU
+        if: matrix.proof == 'multi-drag-performance'
+        env:
+          MODEL_DRAG_PREVIEW: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/production-drag.json
+        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/drag-preview.spec.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with:
@@ -451,6 +504,7 @@ jobs:
         fieldscope-profile-remaining,
         production-artifacts,
         production-artifact-tests,
+        bim-browser,
         bim-landmarks,
         bim-performance,
         design-e2e,
@@ -484,6 +538,26 @@ jobs:
         with:
           name: ci-scope-evidence
           path: .
+      - name: Download BIM browser reports
+        if: always() && needs.bim-browser.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: tmp/bim-browser
+          merge-multiple: true
+      - name: Verify every selected BIM browser case
+        if: always() && needs.scope.result == 'success'
+        env:
+          BIM_SHARDS: ${{ needs.scope.outputs.bim_browser_shards }}
+          BIM_RESULT: ${{ needs.bim-browser.result }}
+          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
+        run: |
+          if [ "$BIM_SHARDS" = '[]' ]; then
+            test "$BIM_RESULT" = skipped
+          else
+            test -n "$BIM_SHARDS" && test "$BIM_RESULT" = success || exit 1
+            node apps/asyra-bim/scripts/browser-shards.mjs verify ci-scope-evidence.json tmp/bim-browser
+          fi
       - name: Download selected CI check results
         if: always() && needs.shared-validation.result != 'skipped'
         continue-on-error: true

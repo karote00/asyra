@@ -449,7 +449,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "7917c410996d735f7bdbf929a5fa18056177ba68c25b98c091f0a82091124be3",
+      "contentSha256": "043d43eb2394e519f524c2a526751c3b10b7918d8709ff896ea1edf9edfd8d64",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -487,6 +487,10 @@
         {
           "depth": 2,
           "title": "Carry change detail through the complete editor path"
+        },
+        {
+          "depth": 2,
+          "title": "Measure a multi-selection drag"
         },
         {
           "depth": 2,
@@ -585,7 +589,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 6626
+      "wordCount": 7175
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -1006,7 +1010,7 @@
       "wordCount": 491
     },
     {
-      "contentSha256": "91bcc101100bc3ea991fb247e7e0bf5c0a5a08f56fa76294c5fb3bfa14eb9284",
+      "contentSha256": "fbc97096b3345124fb854d364872003ff32d3252e94c611e342f64063a324b73",
       "description": "Map start, update, end, and cancellation to exactly one intended undo commit.",
       "headings": [
         {
@@ -1071,7 +1075,7 @@
       "path": "build/feature-session.md",
       "section": "Extend",
       "title": "Build a transaction-safe Feature session",
-      "wordCount": 726
+      "wordCount": 842
     },
     {
       "contentSha256": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",

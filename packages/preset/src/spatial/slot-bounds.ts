@@ -6,7 +6,9 @@ export class SlotBounds {
 
   private nodes = [new Box3(), new Box3()]
 
-  private readonly dirty = new Set<number>()
+  private dirty = new Uint8Array(1)
+
+  private depth = 0
 
   private readonly levels: number[][] = []
 
@@ -27,7 +29,8 @@ export class SlotBounds {
 
     this.capacity = capacity
     this.nodes = nodes
-    this.dirty.clear()
+    this.dirty = new Uint8Array(capacity)
+    this.depth = Math.log2(capacity)
     this.levels.forEach((level) => {
       level.length = 0
     })
@@ -35,16 +38,16 @@ export class SlotBounds {
 
   set(index: number, bounds: Box3) {
     let i = this.capacity + index
-    let depth = Math.log2(this.capacity) - 1
+    let depth = this.depth - 1
 
     this.nodes[i].copy(bounds)
     while (i > 1) {
       i = Math.floor(i / 2)
-      if (this.dirty.has(i)) {
+      if (this.dirty[i]) {
         break
       }
 
-      this.dirty.add(i)
+      this.dirty[i] = 1
       ;(this.levels[depth] ??= []).push(i)
       depth--
     }
@@ -59,6 +62,7 @@ export class SlotBounds {
       }
 
       for (const index of level) {
+        this.dirty[index] = 0
         this.nodes[index]
           .copy(this.nodes[index * 2])
           .union(this.nodes[index * 2 + 1])
@@ -66,8 +70,6 @@ export class SlotBounds {
 
       level.length = 0
     }
-
-    this.dirty.clear()
   }
 
   query(ray: Ray, visit: (slot: number) => void) {

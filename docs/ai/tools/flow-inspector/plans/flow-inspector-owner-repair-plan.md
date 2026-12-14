@@ -21,9 +21,8 @@ and the current project snapshots determine acceptance.
 
 The [initial CI handoff](../CORE_PROOF.md#initial-handoff-of-unverified-work)
 keeps these tasks open. Its CI result authorizes no product acceptance.
-The three replacement Responses selectors ran on the handoff source. Recheck
-their bindings when working on Task 3. Keep each linked Flow ID and path with
-its owning task until that work is verified.
+Keep each linked Flow ID and path with its owning task until that work is
+verified. Task numbers remain stable for existing handoffs.
 
 For each task, trace the affected inputs through its owner and handoffs to the
 output. Check the listed questions against current implementation and product
@@ -39,25 +38,6 @@ steps and integration again. Report the selected task, exact checks, results,
 unverified criteria and remaining owner decisions in its PR. Never re-sign
 old observations or use test discovery as passing evidence. A blocked task
 stays open. A task PR cannot close another owner's work.
-
-## Task 1 - Design knowledge evaluation
-
-**Owner** Asyra Design knowledge evaluation. Inspect [design-knowledge-evaluation](../../../../../apps/asyra-design/test-data/knowledge-evaluation/flow/design-knowledge-evaluation.flow.json)
-and the [knowledge plan](../../../knowledge/plans/composable-domain-knowledge-v1-plan.md).
-The following 14 steps each have an automated `integration` criterion without
-an exact selector. Confirm the producer for each handoff.
-
-| Handoff                   | Step IDs                                                                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prepare and apply changes | `prepare-and-apply-property-batch`, `prepare-and-apply-scene-mutation`, `coordinate-canonical-owner-preparations`                               |
-| Derive and record         | `derive-local-computed-projection`, `record-and-deliver-transaction-batch`                                                                      |
-| Deliver and persist       | `prepare-document-publication`, `publish-shared-publication`, `transport-publication-bytes`, `apply-remote-publication`, `persist-local-commit` |
-| Project and evaluate      | `project-render-state`, `prepare-one-composition-request`, `assess-recorded-changes`, `capture-recorded-document`                               |
-
-Map each requirement to a current exact runner case or a supported producer
-whose identity and output can be checked. Prove that omitted or failed cases
-block acceptance. Revisit the four publication and transport `contract-review`
-decisions and `integration/whole-flow` after the automated results are current.
 
 ## Task 2 - Sim process integration
 
@@ -75,18 +55,6 @@ and replay. Show that a missing journey or mixed builds cannot pass. Keep
 For the `compose` step of `asyra-sim-r0-flow-inspector.data.cjs`, verify
 whether local `APP_URL` configuration is still required. Keep `apps/asyra-sim/.env`
 private and distinguish local setup from a tracked proof input.
-
-## Task 3 - Design conversation and provider handoffs
-
-**Owner** Asyra Design conversation. Review [conversation](../../../../../apps/asyra-design/test-data/conversation-verification/flow/conversation.flow.json) and
-[on-demand-design-contracts](../../../apps/asyra-design/plans/on-demand-design-contracts/handoff.flow.json) against the current provider and conversation
-specifications. Run the three `instructions` cases `responses-success`,
-`responses-restricted` and `responses-partial` from
-`apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts`.
-Check canonical changes, correction and reuse across turns, restricted actions
-and partial results. Renew downstream and manual decisions using the current
-producer. Review the ten on-demand handoffs against the available tools and
-the namespace decision in Task 4.
 
 ## Task 4 - Framework Responses adapter
 
@@ -108,21 +76,6 @@ Check server-prepared batches, resolution, permissions, confirmation,
 transaction settlement, result delivery and cleanup. Verify the runtime Vitest
 configuration selects the Flow. Keep historical material separate from current
 acceptance and preserve the App's execution and settlement responsibilities.
-
-## Task 6 - BIM modeling
-
-**Owner** Asyra BIM. Start with [modeling](../../../apps/asyra-bim/plans/building-and-bridge-modeling/modeling.flow.json) and the
-[modeling specification](../../../apps/asyra-bim/specs/modeling.md).
-Reproduce the six previously failed criteria on the assigned source.
-
-- `commands/property-source-read`
-- `renderer/verified`, `renderer/multi-drag`, `renderer/area-drag`
-- `visual/verified` and `depth/verified`
-
-Check canonical property reads, initialization, both drag workloads, visual
-precision and depth inspection using each declared oracle. Preserve the
-performance requirements and record the actual environment. Obtain the
-separate `integration/semantic-authoring` decision after those checks.
 
 ## Task 7 - Office scene and future modules
 
@@ -192,13 +145,6 @@ Verify that each applicable producer creates its own current output and that
 missing required output blocks that release check. Preserve generated paths
 as runtime outputs. Publishing and deployment require separate authorization.
 
-## Task 11 - Design application review
-
-**Owner** Asyra Design interactions. Revisit [app-review-ten-findings](../../../../../apps/asyra-design/test-data/app-review-ten-findings/app-review-ten-findings.flow.json) using
-the current selection, hierarchy, hover, interaction and tooling owners.
-Repeat the R1–R10 review, verify changed behavior with focused regressions
-and renew the six manual criteria, including integration.
-
 ## Task 12 - Fieldscope
 
 **Owner** Asyra FieldScope. The approved public scope retires equipment
@@ -226,8 +172,8 @@ architecture-only owner changes select the Flow and renew its App decisions.
 **Owner** Domain knowledge. Inspect [domain-knowledge-v1](../../../../../tools/flow-inspector/flow-files/domain-knowledge-v1/domain-knowledge-v1.flow.json) against the
 [knowledge plan](../../../knowledge/plans/composable-domain-knowledge-v1-plan.md).
 Verify content on the current source and supply the missing `delivery/verified`
-and `integration/integrated` evidence. Check the consumer handoff in Task 1
-when the same content changes.
+and `integration/integrated` evidence. When the same content changes, check the
+[Design consumer handoff](../../../../../apps/asyra-design/test-data/knowledge-evaluation/flow/design-knowledge-evaluation.flow.json).
 
 ## Verification and closeout
 

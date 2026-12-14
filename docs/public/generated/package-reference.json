@@ -138,7 +138,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "061dee1cc1fcfcbc5880a2ae30f01132a3bf13c5152ccccf452f081d258cb699",
+        "contract": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252",
         "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
         "manifest": "409af4c3f2fb92ff5bb8f9e035b8170837b7a76a98fb047a97697b0735e4d471"
       },
@@ -160,7 +160,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "bb034aa500b9b590c56ec647857e687d27c2fae7b55c8b66eebcfba4825756eb",
+        "contract": "f9805bceeb4ff5bab104c92bf91fbfc97ba327aaf95f53c991d9a0a69a22fb88",
         "guide": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
         "manifest": "083895a1cc15f24f42d0bb9bcddb55b746103e75e25edc3dd17e7a4f78a8d2b9"
       },
@@ -215,7 +215,7 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "93c6327df5c2a3a4e26967ba4bfe9813cc6fa0728ce09f47c38b450b8b9809e1",
+        "contract": "74989c92aaaf24a07f0e40d5f8c5b4bed620091707694042514c5461a6c0440b",
         "guide": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
         "manifest": "93387d03eefb212b7e29b3c11ee23ad518efb5be49928794b6f68b286fd80320"
       },
@@ -306,7 +306,7 @@
         "./testing"
       ],
       "sourceDigests": {
-        "contract": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd",
+        "contract": "0eeb5ee2e5ed49fbb9047e0adffd53c5010e71b525696c3eabfb513538ea4a3d",
         "guide": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
         "manifest": "a618fb756c296c1f647532572bf908959430afd4a7bf26c3afcedaf58e13f042"
       },
@@ -327,7 +327,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "51b92039854207293e5c3becafa769fcc5a2b34e836fa1fba9ac87a2da0c2b75",
+        "contract": "7529263af219e015df33b0a43f010a2e79c5a55e9926f1782c4a748b1758fb7e",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "0a95c4fc8924a05e8876b9a0f8505afb5c3286659cdc17ba87507744140b5c98"
       },
@@ -415,7 +415,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "a44f0a7cf9f7544b20dcde41d5b91b9f8184b654d137e6d57cbc918aa3660955",
+        "contract": "681a3674a1e40d84f05151184c6eaae8ada7d922b63d4c5901aa800cbc892bbb",
         "guide": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",
         "manifest": "1f4036616b7f73d078276d2bd0def993017575957d11fc56daf24221192dab6c"
       },

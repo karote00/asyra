@@ -382,6 +382,61 @@ FPS alone is not evidence of reusable computation. Do not generalize a small tes
 or software-rendered frame rate into a large-document performance claim. Check
 storage capacity, failed writes and reopen at the same supported scale.
 
+## Measure a multi-selection drag
+
+Use this check when a product supports dragging many objects. Start with a real
+document and the visible editor, including its panels and selection feedback.
+Record the build mode, browser, hardware, viewport, pixel ratio, selected IDs
+and kinds, input path and number of samples. Reuse those conditions for both
+runs. Profile separately from timing. At 60 Hz the whole frame has about
+16.7 ms, including JavaScript, UI updates, drawing and presentation.
+
+1. **Press.** Prefer Input System button combinations. Bind independent
+   exclusive Features to the drag session. A nonmatching start returns null.
+   Set `dragThreshold` in CSS pixels when the installed version supports it.
+   Crossing it once admits later reversals regardless of viewport zoom.
+   Resolve unlocked targets and the input coordinate space once per
+   gesture. Request metadata for flags and named computed fields for geometry.
+   A call that returns four numbers can still read every vector point. Count
+   underlying reads and measure time to first visible movement.
+2. **Move.** Drive the existing Feature session through the input surface.
+   Keep all changed identities and fields in order. For a local preview,
+   present computed values to both Render and the inspector while held.
+   Count submissions at both Render and the concrete engine. For N objects
+   moving on both axes, one supported batch can carry N position rows and
+   2N field changes. Each object still receives its own position. Use the
+   registered strategy and leave engine calls to Render. A default UI Context
+   aggregate can stop comparing a field at the first mismatch without
+   dropping any updates. Preserve single-axis updates, repeated keys,
+   mixed edits and reversals. Do not store a second copy of the selection or
+   infer an operation from the active tool inside Render. Subscribe to any
+   collaboration delivery transitions once for the session. Keep a selected
+   group as one derived UI Context input when its children supply bounds.
+3. **Draw feedback.** Inspect each overlay separately. For one enclosing box,
+   project current visible bounds once and reuse their union for invalidation
+   and drawing. A changed interior path with an unchanged union can still
+   require drawing its own geometry. Count path reads separately for the
+   overlay. An actual single-path outline or independent hover needs its path.
+   Include nested transforms, hidden or suppressed presentations, zoom and
+   transitions between single and multiple selection in the checks. Include
+   native pointer movement and its compatibility mouse event. A mouse-only
+   benchmark can miss a second full-scene hit test. When the product ignores
+   hover during a drag, supported 2D installations can set
+   `pointerMoveDuringDrag: false` and verify picking resumes on release.
+4. **Release or interrupt.** Default every Feature to `COMMIT_CURRENT`.
+   Ask for explicit approval before using `ROLLBACK` for user interruption.
+   For a local preview verify zero authored writes while held. A normal release
+   includes the final point without replaying the preview. An interruption
+   finalizes the last valid result. Test one Undo, Redo, a neutral drag and
+   restoration after rejected writes separately.
+   A collaborating peer can require earlier ordered delivery.
+
+Report input samples, changed objects, render completions, frame intervals
+and actual presentation separately. An input loop or a render callback alone
+cannot prove displayed FPS. Compare the final document and visible feedback
+against the same gesture before accepting a faster path. A diagnostic with
+panels disabled can isolate a cost. Restore the full UI for acceptance.
+
 ## Reuse admitted results at their real lifetime
 
 Separate invariant preparation from changing-input queries. An unchanged mesh

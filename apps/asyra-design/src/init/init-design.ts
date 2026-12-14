@@ -20,7 +20,7 @@ export function initDesign({
   disabledFeatures,
   initProgress
 }: DesignComposition = {}) {
-  applyPreset(core)
+  applyPreset(core, { liveComputedUI: true, pointerMoveDuringDrag: false })
   initText(core)
 
   // DEV runtime diagnostics are loaded from an optional package subpath.

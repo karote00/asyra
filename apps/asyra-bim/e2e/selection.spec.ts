@@ -177,7 +177,12 @@ test('editor selection canvas modifiers marquee and hover remain document-neutra
       page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
     )
     .toBe(1)
+  await expect(page.locator('#mode-orbit')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await page.mouse.click(box.x + centers[0].x, box.y + centers[0].y)
+  await expect.poll(() => selectedCount(page)).toBe(1)
   await page.keyboard.down('Meta')
   await page.mouse.click(box.x + centers[1].x, box.y + centers[1].y)
   await page.keyboard.up('Meta')

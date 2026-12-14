@@ -20,6 +20,7 @@ interface MockApplicationRecord {
     resize: MockFunction
     extract: { canvas: MockFunction }
     events: {
+      features: { move: boolean }
       rootBoundary: {
         rootTarget: MockStageRecord | null
         hitTest: MockFunction
@@ -38,6 +39,7 @@ interface MockApplicationRecord {
 }
 
 interface MockGraphicsRecord {
+  position: { set: MockFunction }
   context: { batchMode: 'auto' | 'batch' | 'no-batch' }
   drawOperations: { type: string; args: unknown[] }[]
   scale: { set: MockFunction }
@@ -497,6 +499,7 @@ vi.mock('pixi.js', async () => {
       resize: vi.fn(),
       render: vi.fn(),
       events: {
+        features: { move: true },
         rootBoundary: {
           rootTarget: null as MockContainer | null,
           hitTest: vi.fn(function (this: { rootTarget: MockContainer | null }) {
@@ -1427,6 +1430,32 @@ describe('PixiRenderEngine', () => {
     expect(getLastApplication().destroy).toHaveBeenCalledOnce()
   })
 
+  it('suspends only federated move delivery on a state transition and detaches with the engine', async () => {
+    let enable: (active: boolean) => void = () => {
+      throw new Error('Binding was not installed')
+    }
+
+    const release = vi.fn()
+    const engine = new PixiRenderEngine((set) => {
+      enable = set
+
+      return release
+    })
+
+    await engine.initialize({ host: {}, width: 320, height: 240 })
+    const { features, rootBoundary } = getLastApplication().renderer.events
+
+    enable(false)
+    expect(features.move).toBe(false)
+    engine.query({ type: 'hit-test', point: { x: 0, y: 0 } })
+    expect(rootBoundary.hitTest).toHaveBeenCalledOnce()
+    enable(true)
+    expect(features.move).toBe(true)
+    engine.destroy()
+    engine.destroy()
+    expect(release).toHaveBeenCalledOnce()
+  })
+
   it('hit-tests an empty stage before any pointer event without rendering', async () => {
     const engine = new PixiRenderEngine()
 
@@ -1434,6 +1463,11 @@ describe('PixiRenderEngine', () => {
     const app = getLastApplication()
     const point = { x: 10, y: 20 }
 
+    expect(app.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventFeatures: { wheel: false, globalMove: false }
+      })
+    )
     expect(engine.query({ type: 'hit-test', point })).toEqual({
       type: 'hit',
       target: null,
@@ -1722,6 +1756,106 @@ describe('PixiRenderEngine', () => {
       })
     }
   )
+
+  it('applies ordered XY rows through Pixi only after admitting the complete batch', async () => {
+    const engine = new PixiRenderEngine()
+
+    await engine.initialize({ host: {}, width: 10, height: 10 })
+    const handles = ['a', 'b'].map((requestId) => {
+      const { object } = engine.execute({
+        type: 'create-object',
+        requestId,
+        objectType: 'graphics'
+      })
+
+      if (!object) {
+        throw new Error('Missing graphics handle')
+      }
+
+      return object
+    })
+    const [a, b] = pixiState.graphics
+    const x = { key: 'x', after: 27 }
+    const y = { key: 'y', after: -4 }
+    const first = { changes: [y, x] }
+
+    a.position.set.mockClear()
+    b.position.set.mockClear()
+    for (const changes of [
+      [x],
+      [x, x],
+      [x, { key: 'width', after: 4 }],
+      [x, { ...y, after: NaN }],
+      [x, y, y]
+    ]) {
+      expect(engine.updateObjectPositions(handles, [first, { changes }])).toBe(
+        false
+      )
+    }
+
+    expect(engine.updateObjectPositions(handles, [first])).toBe(false)
+    expect(a.position.set).not.toHaveBeenCalled()
+    expect(b.position.set).not.toHaveBeenCalled()
+    expect(
+      engine.updateObjectPositions(handles, [
+        first,
+        { changes: [{ ...x, after: 0 }, y] }
+      ])
+    ).toBe(true)
+    expect(a.position.set.mock.calls).toEqual([[27, -4]])
+    expect(b.position.set.mock.calls).toEqual([[0, -4]])
+    engine.execute({ type: 'destroy-object', object: handles[1] })
+    expect(() => engine.updateObjectPositions(handles, [first, first])).toThrow(
+      /does not own/
+    )
+    expect(a.position.set).toHaveBeenCalledTimes(1)
+    engine.destroy()
+  })
+
+  it('sends pure translations through the native position API and preserves mixed commands', async () => {
+    const engine = new PixiRenderEngine()
+
+    await engine.initialize({ host: {}, width: 10, height: 10 })
+    const { object } = engine.execute({
+      type: 'create-object',
+      requestId: 'xy',
+      objectType: 'graphics'
+    })
+
+    if (!object) {
+      throw new Error('Expected Pixi graphics handle')
+    }
+
+    const graphic = pixiState.graphics[0]
+
+    graphic.position.set.mockClear()
+    engine.execute({
+      type: 'update-object',
+      object,
+      properties: { y: 4, x: -19 }
+    })
+    expect(graphic.position.set.mock.calls).toEqual([[-19, 4]])
+    engine.execute({
+      type: 'update-object',
+      object,
+      properties: { x: 20, y: 6, visible: false }
+    })
+    expect(graphic).toMatchObject({ x: 20, y: 6, visible: false })
+    engine.execute({
+      type: 'update-object',
+      object,
+      properties: { x: NaN, y: -2 }
+    })
+    expect(graphic).toMatchObject({ x: 20, y: -2 })
+    const mixed = Object.assign(Object.create({ x: 50, y: 3 }), {
+      visible: true,
+      rotation: 0.5
+    })
+
+    engine.execute({ type: 'update-object', object, properties: mixed })
+    expect(graphic).toMatchObject({ x: 50, y: 3, visible: true, rotation: 0.5 })
+    engine.destroy()
+  })
 
   it('maps the engine-neutral Graphics batching property to Pixi batch mode', async () => {
     const engine = new PixiRenderEngine()

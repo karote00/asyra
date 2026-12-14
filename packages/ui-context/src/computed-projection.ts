@@ -14,9 +14,17 @@ import {
 import type { PropertyComputeContext } from './property-registry.js'
 import type { UIContext } from './ui-context.js'
 
+type InvalidateDerived = (key: string) => readonly string[] | undefined
+
 /** Source-owned references. Resolving input never transfers mutation ownership. */
 export interface ComputedProjectionSource {
   resolve(id: string): ComputedAttrs | undefined
+  /** Bind a derived row without adding its input dependencies to the selection. */
+  project?(
+    id: string,
+    value: ComputedAttrs,
+    track: (inputId: string, invalidate: InvalidateDerived) => void
+  ): ComputedAttrs
   /** Defined children expand containers; an empty array represents an empty container. */
   children?(id: string): readonly string[] | undefined
   parent?(id: string): string | undefined
@@ -32,6 +40,8 @@ export class ComputedProjection {
   private dependencies = new Set<string>()
 
   private metadataDependencies = new Set<string>()
+
+  private derived = new Map<string, Set<InvalidateDerived>>()
 
   private disposed = false
 
@@ -57,7 +67,18 @@ export class ComputedProjection {
 
     this.dependencies.clear()
     this.metadataDependencies.clear()
+    this.derived.clear()
     const elements: ComputedAttrs[] = []
+
+    const track = (id: string, invalidate: InvalidateDerived) => {
+      let listeners = this.derived.get(id)
+
+      if (!listeners) {
+        this.derived.set(id, (listeners = new Set()))
+      }
+
+      listeners.add(invalidate)
+    }
 
     const visit = (id: string): void => {
       if (this.dependencies.has(id)) {
@@ -80,7 +101,7 @@ export class ComputedProjection {
         const value = this.source.resolve(id)
 
         if (value) {
-          elements.push(value)
+          elements.push(this.source.project?.(id, value, track) ?? value)
         }
       }
     }
@@ -91,10 +112,13 @@ export class ComputedProjection {
   }
 
   private affectsSelectionInput(change: SceneTreeChange): boolean {
+    const depends = (id: string) =>
+      this.dependencies.has(id) || this.derived.has(id)
+
     const affected = (id: string, parentId?: string) =>
-      this.dependencies.has(id) ||
+      depends(id) ||
       this.metadataDependencies.has(id) ||
-      (parentId !== undefined && this.dependencies.has(parentId))
+      (parentId !== undefined && depends(parentId))
 
     switch (change.action) {
       case Actions.ADD_ELEMENT:
@@ -113,8 +137,7 @@ export class ComputedProjection {
       case Actions.MOVE_ELEMENTS:
         return (change as MoveElementsChange).moves.some(
           ({ elementId, before, after }) =>
-            affected(elementId, before.parentId) ||
-            this.dependencies.has(after.parentId)
+            affected(elementId, before.parentId) || depends(after.parentId)
         )
 
       case Actions.REMOVE_SUBTREE:
@@ -136,6 +159,9 @@ export class ComputedProjection {
     const fields = new Map<string, Set<string>>()
     let refresh = false
 
+    let derived: Set<InvalidateDerived> | undefined
+    let includeDirect = true
+
     const add = (action: string, key: string): void => {
       let keys = fields.get(action)
 
@@ -143,7 +169,21 @@ export class ComputedProjection {
         fields.set(action, (keys = new Set()))
       }
 
-      keys.add(key)
+      if (!derived || includeDirect) {
+        keys.add(key)
+      }
+
+      if (derived && action === Actions.UPDATE_ELEMENT_COMPUTED_DATA) {
+        for (const invalidate of derived) {
+          const keysToUpdate = invalidate(key)
+
+          if (keysToUpdate) {
+            for (const name of keysToUpdate) {
+              keys.add(name)
+            }
+          }
+        }
+      }
     }
 
     for (const change of changes) {
@@ -153,10 +193,14 @@ export class ComputedProjection {
       }
 
       const selected = this.dependencies.has(change.id)
+
+      derived = this.derived.size ? this.derived.get(change.id) : undefined
+      includeDirect = selected
       const metadata = change.action === Actions.UPDATE_ELEMENT_DATA
 
       if (
         !selected &&
+        !derived &&
         !(metadata && this.metadataDependencies.has(change.id))
       ) {
         continue
@@ -217,7 +261,7 @@ export class ComputedProjection {
       }
 
       for (const [action, changed] of fields) {
-        if (trigger.action && trigger.action !== action) {
+        if (!changed.size || (trigger.action && trigger.action !== action)) {
           continue
         }
 
@@ -238,6 +282,7 @@ export class ComputedProjection {
     this.disposed = true
     this.dependencies.clear()
     this.metadataDependencies.clear()
+    this.derived.clear()
     this.context = { selectedIds: new Set(), elements: [] }
   }
 }

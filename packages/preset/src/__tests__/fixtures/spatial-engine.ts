@@ -36,7 +36,8 @@ export const setup = (
   batchMeshes = false,
   createEnvironment?: EnginePlatform['createEnvironment'],
   createBatchHost?: EnginePlatform['createBatchHost'],
-  readDescriptor?: SpatialEngineOptions['readDescriptor']
+  readDescriptor?: SpatialEngineOptions['readDescriptor'],
+  refineRasterEdges?: EnginePlatform['refineRasterEdges']
 ) => {
   const canvas = document.createElement('canvas')
 
@@ -83,6 +84,7 @@ export const setup = (
     {
       createDriver: () => driver,
 
+      refineRasterEdges,
       createEnvironment,
       createBatchHost,
 

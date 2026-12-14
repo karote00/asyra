@@ -60,12 +60,15 @@ export function bindTreePointer(
     return row && host.contains(row) ? row : null
   }
 
-  const finish = (rollback = false) => {
+  const finish = () => {
     const previous = session
 
     session = null
     drop = null
-    overlay.hidden = true
+    if (!overlay.hidden) {
+      overlay.hidden = true
+    }
+
     delete overlay.dataset.treeMarquee
     delete overlay.dataset.treeDrop
     host.style.cursor = ''
@@ -76,10 +79,6 @@ export function bindTreePointer(
     frame = undefined
     if (previous && host.hasPointerCapture(previous.pointer)) {
       host.releasePointerCapture(previous.pointer)
-    }
-
-    if (rollback && previous?.active && !previous.source) {
-      actions.selectMany(previous.initial)
     }
   }
 
@@ -339,27 +338,34 @@ export function bindTreePointer(
     true
   )
   listen(host, 'selectstart', (event) => event.preventDefault())
-  listen(window, 'keydown', (event) => {
-    if ((event as KeyboardEvent).key === 'Escape' && session) {
-      suppress()
-      finish(true)
-    }
-  })
   for (const name of ['pointercancel', 'lostpointercapture']) {
-    listen(host, name, () => finish(true))
+    listen(host, name, finish)
   }
 
-  listen(window, 'blur', () => finish(true))
+  listen(window, 'blur', finish)
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
-      finish(true)
+      finish()
     }
   })
 
-  return () => {
-    finish()
-    clearTimeout(clickTimer)
-    releases.forEach((release) => release())
-    overlay.remove()
+  return {
+    interrupt() {
+      if (!session) {
+        return false
+      }
+
+      suppress()
+      finish()
+
+      return true
+    },
+
+    dispose() {
+      finish()
+      clearTimeout(clickTimer)
+      releases.forEach((release) => release())
+      overlay.remove()
+    }
   }
 }

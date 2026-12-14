@@ -16,8 +16,10 @@ Factory to commit its canonical writes as one intended undo unit.
 
 Feature System owns session ordering and active-session arbitration. Factory
 owns transaction settlement, rollback, Undo, Redo, and replay. The app owns the
-meaning of the interaction, its mutation API, and whether cancellation rolls
-back or commits the current valid result.
+meaning of the interaction and its mutation API. Default every Feature to
+`COMMIT_CURRENT`. Discuss the specific loss of work and get explicit approval
+before choosing a user interruption that rolls back. This rule also applies
+when a `FEATURE_DEFINED` handler could request rollback.
 
 ## Public APIs
 
@@ -35,6 +37,12 @@ In an app, keep canonical mutations behind its existing common/Core APIs. The
 small local value below only makes transaction evidence directly observable.
 
 ## Choose the cancellation policy
+
+An interruption ends work already performed. Finalize the last valid sample
+through `onEnd` when `detail.cancelled` is true. Never invent a click from
+the interruption event or resize to a default on focus loss. Undo first
+settles that same intent and then reverses it. A failed handler or rejected
+transaction still requires failure cleanup and atomic rollback.
 
 `@asyra/utils` exports `SessionCancelPolicies`, `SessionCancelPolicy` and
 `SessionCancelOutcome` as a pure shared contract. Apps and Framework packages
@@ -75,14 +83,16 @@ that handler owns its finalization. Do not assume it also calls `onEnd`.
 ## Where this runs
 
 Register the session in the app Feature that owns the gesture or long-running
-intent. Raw input and UI controllers call `handleStart`, `handleUpdate`, and
-`handleEnd`; canonical mutation stays in the app API invoked by the handlers.
+intent. Map the supported input through Input System to one session name.
+Give each competing intent its own exclusive Feature. In priority order,
+`onStart` returns null to decline or returns state to claim the session.
+Use the common API from handlers. Use the session calls below for programmatic
+input or a low-level test of the same lifecycle.
 
 ## Implementation
 
 ```ts
 import factory from '@asyra/factory'
-import { SessionCancelPolicies } from '@asyra/utils'
 import { SessionManager } from '@asyra/feature-system'
 
 const sessions = new SessionManager()
@@ -134,11 +144,10 @@ const applyValue = (after: number) => {
   state.value = after
 }
 
-sessions.registerSession(SESSION, FEATURE, 100, true, SessionCancelPolicies.ROLLBACK, {
+sessions.registerSession(SESSION, FEATURE, 100, true, {
   onStart: () => ({ initialValue: state.value }),
   onUpdate: ({ nextValue }: ValueUpdate) => applyValue(nextValue),
-  onEnd: () => undefined,
-  onCancel: () => SessionCancelPolicies.ROLLBACK
+  onEnd: () => undefined
 })
 ```
 
@@ -153,7 +162,7 @@ accepted or cancelled.
 3. Enter the session through `handleStart(...)`.
 4. Record updates through the active Factory transaction.
 5. Finish through `handleEnd(...)` to create one commit.
-6. Let handler failure enter the declared cancellation/rollback path.
+6. Distinguish interruption through `onEnd` from forced rollback on failure.
 7. Dispose the session and replay handler.
 
 ## Expected result

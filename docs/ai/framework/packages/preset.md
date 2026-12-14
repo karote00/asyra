@@ -90,10 +90,36 @@ the canonical scene-to-render projection in the same prerequisite lifetime.
 Its UI installer binds existing computed references and hierarchy IDs to UI
 Context's incremental projection. Preset forwards applied detail; UI Context owns
 selected input lifetime and field dependencies. Neither the App nor Preset
-rebuilds a selected-record array during movement. 2D delivery and group layout
-behavior are unchanged. Scene Tree already projects applied properties in this
+rebuilds a selected-record array during movement. A 2D editor can opt into
+applied computed fields with `applyPreset(core, { liveComputedUI: true })`.
+This requires the UI Context default. A selected group retains a single
+computed input and local content union. Child geometry invalidates the affected
+ancestors. Translating the root reuses that union. During Undo and Redo,
+project the original computed field events at the committed batch boundary.
+Recomputing a selected group's bounds after every restored child turns one
+history operation into repeated scans of the same subtree. Keep Render on
+applied changes and interactive previews live. Structural changes keep
+their commit boundary. Other 2D installations keep deferred delivery.
+
+A 2D installation with the Input default can set `pointerMoveDuringDrag: false`
+when it consumes drag samples through Input System and ignores engine hover
+while dragging. System Context's `mouseDragging` observable controls Pixi move
+targeting. Apps needing live drag targets keep the default. Verify ordinary
+hover and explicit picking before, during and after the session.
+
+The shared `normalizeGroupSelection` helper consumes direct parent IDs and
+group sizes before selection. `groupSelectionRelations` derives ancestor and
+descendant hints for visible rows without writing selection. Scene Tree already projects applied properties in this
 flow, so 3D does not install a duplicate canonical PROPS observer.
-The 3D applied-event adapter retains canonical detail envelopes and their order;
+Render and immediate UI share the applied batch reader for one dispatch.
+The vector strategy accepts a distinct X/Y pair in either order. Render offers
+eligible rows to the engine together. Refusal keeps each individual position
+update. Scalar, repeated, mixed and debugger-observed edits retain ordered
+dispatch. Each accepted row updates the retained graphic and spatial queries.
+The multi-selection overlay shares parent transforms only within the current
+visible bounds union. Invalidation and drawing use the same measurement.
+Single-vector and independent hover outlines still depend on path topology.
+The applied-event adapter retains canonical detail envelopes and their order;
 only public event shapes missing the scene-change envelope require adaptation.
 Element-list projection admits only metadata/hierarchy dependencies, so position,
 rotation and geometry updates do not read list rows. Selected inspector consumers

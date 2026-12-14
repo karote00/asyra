@@ -1,3 +1,4 @@
+import { SamplingDirections } from './sampling-directions.js'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { NodeMaterial } from 'three/webgpu'
@@ -7,6 +8,7 @@ import type { EnginePlatform, GraphicsDriver } from './three-engine.js'
 export async function createWebGPUPlatform(
   retainDraws = true
 ): Promise<EnginePlatform & { dispose: () => void }> {
+  const directions = new SamplingDirections()
   const hosts = new Map<
     THREE.Group,
     { object: THREE.Group; depth: number; id: number; order: number }
@@ -59,6 +61,7 @@ export async function createWebGPUPlatform(
 
       return {
         object,
+        direction: directions.createTracker(),
 
         invalidate: () => {
           if (object instanceof BundleGroup) {
@@ -97,6 +100,17 @@ export async function createWebGPUPlatform(
     throw new Error('The native spatial backend requires WebGPU')
   }
 
+  const { createSpatialSampling } = await import('./spatial-sampling.js')
+  const sampling = createSpatialSampling(renderer, directions)
+  const { device } = renderer.backend as typeof renderer.backend & {
+    device: { adapterInfo: { isFallbackAdapter: boolean } }
+  }
+  const software = device.adapterInfo.isFallbackAdapter
+
+  const boundDepth = software
+    ? (await import('./webgpu-depth.js')).boundTriangleDepth
+    : undefined
+
   // Preserve WebGL's material-owned mapping; never remap an existing framebuffer.
   renderer.toneMapping = THREE.NoToneMapping
   // The installed runtime exposes this conversion; its published type omits it.
@@ -109,12 +123,16 @@ export async function createWebGPUPlatform(
     const material = convert(source)
 
     if (material && !('isNodeMaterial' in source && source.isNodeMaterial)) {
+      boundDepth?.(material)
+
       const output = material.setupOutput
 
       material.setupOutput = (builder, color) => {
         const result = output.call(material, builder, color)
 
-        return material.toneMapped && builder.renderer.isOutputTarget
+        return material.toneMapped &&
+          (builder.renderer.isOutputTarget ||
+            builder.renderer.getRenderTarget() === sampling.target)
           ? toneMapping(
               THREE.ACESFilmicToneMapping,
               toneMappingExposure,
@@ -140,6 +158,20 @@ export async function createWebGPUPlatform(
   }
 
   const driver = renderer as unknown as GraphicsDriver
+
+  driver.render = (scene, camera) => {
+    if (
+      camera instanceof THREE.PerspectiveCamera &&
+      renderer.getRenderTarget() === null &&
+      renderer.getOutputRenderTarget() === null
+    ) {
+      sampling.draw(scene, camera)
+
+      return
+    }
+
+    sampling.render(scene, camera)
+  }
 
   if (retainDraws) {
     const drawScene = driver.render.bind(driver)
@@ -249,12 +281,17 @@ export async function createWebGPUPlatform(
   driver.dispose = () => {
     if (!disposed) {
       disposed = true
+      sampling.dispose()
       release()
     }
   }
 
   return {
     dispose: driver.dispose,
+
+    refineRasterEdges: software
+      ? (await import('./raster-edges.js')).refineRasterEdges
+      : undefined,
 
     createDriver: () => driver,
 

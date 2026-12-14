@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "design-knowledge-evaluation",
   "flowId": "design-knowledge-evaluation",
-  "revision": 186,
+  "revision": 338,
   "definition": {
     "title": "Design knowledge behavior evaluation",
     "purpose": "Evaluate canonical Design behavior and evidence-bound offline attribution. Model execution requires explicit authorization; no automatic Knowledge updates.",
@@ -24,7 +24,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/props-manager/src/__tests__/props-manager.test.ts\",\"title\":\"PropsManager commits one final canonical property batch for newly created components\",\"config\":\"apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs\",\"cwd\":\"packages/props-manager\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -40,7 +44,8 @@
           "packages/utils/src/propsManager/rawDataTypes.ts",
           "packages/utils/src/propsManager/instanceTypes.ts",
           "packages/utils/src/constants/props.ts",
-          "packages/reactive-events/src/props-manager"
+          "packages/reactive-events/src/props-manager",
+          "packages/props-manager/src/__tests__/props-manager.test.ts"
         ],
         "actions": []
       },
@@ -66,7 +71,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/scene-tree/src/__tests__/scene-mutation.test.ts\",\"title\":\"SceneTree owner-issued mutation prepared mutations applies one insertion preparedMutation with one parent replacement and one owner batch\",\"config\":\"apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs\",\"cwd\":\"packages/scene-tree\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -91,7 +100,8 @@
           "packages/factory/src/__tests__/data-transact.test.ts",
           "packages/preset/src/subscriptions/data-channel.ts",
           "packages/preset/src/__tests__/selection-subscriptions.test.ts",
-          "packages/utils/src/sceneTree/instanceTypes.ts"
+          "packages/utils/src/sceneTree/instanceTypes.ts",
+          "packages/scene-tree/src/__tests__/scene-mutation.test.ts"
         ],
         "actions": []
       },
@@ -117,7 +127,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/core/src/__tests__/hierarchy-transaction.test.ts\",\"title\":\"Factory and Scene Tree hierarchy transaction integration bulk deletion retains a property shared with a survivor and rejects invalid targets atomically\",\"config\":\"packages/core/vitest.config.ts\",\"cwd\":\"packages/core\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -156,7 +170,8 @@
           "packages/scene-tree/src/sceneTree.ts",
           "packages/scene-tree/src/subscribes.ts",
           "packages/scene-tree/src/index.ts",
-          "packages/scene-tree/src/__tests__"
+          "packages/scene-tree/src/__tests__",
+          "packages/core/src/__tests__/hierarchy-transaction.test.ts"
         ],
         "actions": []
       },
@@ -182,7 +197,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/scene-tree/src/__tests__/local-computed-projection.test.ts\",\"title\":\"SceneTree local computed projection reads each accepted property batch inside one transaction without projecting again at commit\",\"config\":\"apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs\",\"cwd\":\"packages/scene-tree\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -228,7 +247,8 @@
           "turbo.json",
           "docs/ai/framework/API_SURFACES.md",
           "docs/ai/framework/packages/core.md",
-          "docs/ai/framework/packages/scene-tree.md"
+          "docs/ai/framework/packages/scene-tree.md",
+          "packages/scene-tree/src/__tests__/local-computed-projection.test.ts"
         ],
         "actions": []
       },
@@ -254,7 +274,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/reactive-events/src/__tests__/transaction-batch.test.ts\",\"title\":\"transaction batch publishing hands the same ordered change batch and nested evidence to the owner once\",\"config\":\"apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs\",\"cwd\":\"packages/reactive-events\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -265,7 +289,8 @@
           "packages/factory/src/__tests__",
           "packages/reactive-events/src/transaction-owner.ts",
           "packages/reactive-events/src/app/publish.ts",
-          "packages/reactive-events/src/__tests__"
+          "packages/reactive-events/src/__tests__",
+          "packages/reactive-events/src/__tests__/transaction-batch.test.ts"
         ],
         "actions": []
       },
@@ -291,7 +316,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/src/init/__tests__/document-publication.test.ts\",\"title\":\"explicit canonical document publication preserves sparse lifecycle, per-key layer presence and root bindings in source order\",\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -329,7 +358,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/collaboration/src/__tests__/action-publication.test.ts\",\"title\":\"Collaboration publication handoff sends one intact ordered publication when the batched Factory action settles\",\"config\":\"apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs\",\"cwd\":\"packages/collaboration\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -338,7 +371,8 @@
         "implementationRefs": [
           "packages/collaboration/src",
           "packages/collaboration/src/__tests__",
-          "packages/collaboration/src/providers/memory"
+          "packages/collaboration/src/providers/memory",
+          "packages/collaboration/src/__tests__/action-publication.test.ts"
         ],
         "actions": []
       },
@@ -364,7 +398,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "node",
+              "identity": "{\"file\":\"apps/asyra-design/__tests__/collaboration-server.test.mjs\",\"title\":\"public reference server relays opaque publication bytes and bypasses a stalled binary queue for JSON controls\",\"config\":\"tools/flow-inspector/control-plane/node-test-reporter.mjs\",\"cwd\":\".\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -400,7 +438,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/src/init/__tests__/document-publication.test.ts\",\"title\":\"explicit canonical document publication applies typed operations without reconstructing low-level channel evidence\",\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -444,7 +486,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/document-canonical-reducer.test.ts\",\"title\":\"backend canonical document reducer persists exact local overrides and source edits without flattening or changing unrelated owners\",\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -455,7 +501,8 @@
           "apps/asyra-design/src/init",
           "apps/asyra-design/server/document-canonical-reducer.ts",
           "apps/asyra-design/server/__tests__",
-          "apps/asyra-design/e2e"
+          "apps/asyra-design/e2e",
+          "apps/asyra-design/server/__tests__/document-canonical-reducer.test.ts"
         ],
         "actions": []
       },
@@ -481,7 +528,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"packages/render/src/__tests__/retained-computed-fields.test.ts\",\"title\":\"assigns a supplied field into retained storage without rereads or complete record replacement\",\"config\":\"packages/render/vitest.config.ts\",\"cwd\":\"packages/render\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -491,7 +542,8 @@
           "packages/render/src",
           "packages/render/src/__tests__",
           "packages/preset/src",
-          "packages/preset/src/__tests__"
+          "packages/preset/src/__tests__",
+          "packages/render/src/__tests__/retained-computed-fields.test.ts"
         ],
         "actions": []
       },
@@ -517,7 +569,11 @@
           {
             "id": "integration",
             "title": "Current owner and upstream/downstream scenarios",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/src/ai/__tests__/composition-actions.test.ts\",\"title\":\"Asyra Design AI composition action execution submits one validated composition batch into the precreated Group\",\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -527,7 +583,8 @@
           "apps/asyra-design/src/ai",
           "apps/asyra-design/src/ai/__tests__",
           "apps/asyra-design/src/common-apis",
-          "apps/asyra-design/src/common-apis/__tests__"
+          "apps/asyra-design/src/common-apis/__tests__",
+          "apps/asyra-design/src/ai/__tests__/composition-actions.test.ts"
         ],
         "actions": []
       },
@@ -548,7 +605,11 @@
           {
             "id": "integration",
             "title": "Evidence-bound analysis and refusal regressions",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "node",
+              "identity": "{\"file\":\"apps/asyra-design/test-data/knowledge-evaluation/__tests__/assessment.test.mjs\",\"title\":\"CLI binds descriptive change attribution and report lessons without asserting causal improvement\",\"config\":\"tools/flow-inspector/control-plane/node-test-reporter.mjs\",\"cwd\":\".\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -566,7 +627,8 @@
           "apps/asyra-design/server/local-information-delivery.ts",
           "apps/asyra-design/server/local-knowledge.ts",
           "apps/asyra-design/server/local-operation-tools.ts",
-          "packages/ai-agent-runtime/src/knowledge.ts"
+          "packages/ai-agent-runtime/src/knowledge.ts",
+          "apps/asyra-design/test-data/knowledge-evaluation/__tests__/assessment.test.mjs"
         ],
         "actions": []
       },
@@ -587,7 +649,11 @@
           {
             "id": "integration",
             "title": "Large-frame reload and force-stop regressions",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "node",
+              "identity": "{\"file\":\"apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs\",\"title\":\"browser capture preserves recording through lost session, navigation and read-only recovery without model calls\",\"config\":\"tools/flow-inspector/control-plane/node-test-reporter.mjs\",\"cwd\":\".\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -2396,134 +2462,342 @@
         "criterionId": "admission",
         "kind": "manual",
         "status": "accepted",
-        "binding": "36cff4d82a191cf344d96b27fbc1e612ee94e060954abe419f156efaa533f2c2",
-        "actor": "Codex",
-        "summary": "Exact record lifecycle admission reviewed across Props, Core, Scene, App publication and durable reduction. Sequential owner implementation and integration proofs remain required.",
-        "at": "2026-10-19T20:21:23.975Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T20:22:01.600Z",
+        "summary": "The fourteen steps still agree on selection, computed rendering, submission, history and publication. Reviewed the current application and shared preset boundaries.",
+        "binding": "38b1e09bc8dcd41d51715a42c7d6a11da32fe281ac4456ed2d2cdf852c8e7312"
       },
       {
         "nodeId": "prepare-and-apply-property-batch",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "0772dcb55962cd292c3d0859dea7f6f0b8863a7e35fb0f83bf7dcbefb7c3d215",
-        "actor": "Codex",
-        "summary": "Exact lifecycle ordering correction admitted after real remote replay exposed Factory rejection. Public result ordering stays unchanged; producer evidence metadata follows actual grouped payloads. No duplicate records, receiver waiver or mutation scope inference from order IDs.",
-        "at": "2026-10-19T21:10:55.576Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:33.492Z",
+        "summary": "Checked the PropsManager registration boundary. The receiving scene obtains one final batch with canonical components. Registration failures remain inside owner preflight.",
+        "binding": "cff23816d898fcb61781b6ce3783bc1529f58e3137f84bb106fb1e20f44d6559"
       },
       {
         "nodeId": "prepare-and-apply-scene-mutation",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b597483f84c270d682d4e74cd3598975f771a2f383365e8aa20519e3916c3436",
-        "actor": "Codex",
-        "summary": "Reviewed Scene root resolution and prepared release metadata against canonical binding contract; Props alone interprets child graph. Exact identity/type/relation guards and no-write failures required.",
-        "at": "2026-10-19T19:52:53.718Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:36.895Z",
+        "summary": "Checked the insertion artifact and the Scene map changes. Only an admitted insertion replaces the parent and forwards its prepared owner batch.",
+        "binding": "11710e1213d9434e63ef5300b496ec22bc223d4d9777c7897a5f84b20cc004f2"
       },
       {
         "nodeId": "coordinate-canonical-owner-preparations",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "651bc5356f69ff72e546bc6976665cd5af88c1f4765aa0f054e3e5d8ef67316e",
-        "actor": "Codex",
-        "summary": "Reviewed exact canonical lifecycle: Scene-only remote deletion followed by explicit Props retirement; current local full-removal owners unchanged. Remove superseded canonical collection inference. Real owner and durable consumer cases required before completion.",
-        "at": "2026-10-19T20:33:14.062Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:40.944Z",
+        "summary": "Checked Core hierarchy admission across Scene and Props. Invalid deletion targets fail atomically and a surviving shared reference remains live.",
+        "binding": "373a171bc6d6f5f3d936befc4ec4f7cafe0263424b6f193b8f5b6f0c39091c42"
       },
       {
         "nodeId": "record-and-deliver-transaction-batch",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "cdc177612e321621f8f95f52a0d601a2618af6a9ef18341870946ab09832988f",
-        "actor": "Codex",
-        "summary": "Reviewed canonical binding delta admission through existing Factory inverse, history and compensation. No duplicate controls; formal owner replay remains required.",
-        "at": "2026-10-19T19:58:54.590Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:47.023Z",
+        "summary": "Checked transaction batch publishing. The owner receives one ordered batch retaining nested evidence. Local computed projection remains independent of Undo records.",
+        "binding": "9d2e4739c5da595d40a78bb95f6587446ca0955e26722d44b75878b7321af993"
       },
       {
         "nodeId": "prepare-one-composition-request",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "78975dfd673484f501563efa8faad524b3e1f7ce4c1c0caf42ec2d71960b75b9",
-        "actor": "Codex",
-        "summary": "Reviewed selected-owner mapping and surviving-link validation with exact failures, canonical ordering, retained receipt cleanup and save/reload consumers. Automated results stay source-bound.",
-        "at": "2026-10-19T21:46:30.842Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T20:22:01.133Z",
+        "summary": "Verified that the prepared vector items enter the precreated Group through a single submission with the original options. The native 3D shader has no role in this contract.",
+        "binding": "e3c6ceaefce703c7e8ec3157bdd0ccea456a6a0e5a72555292163f1ec0e219c8"
       },
       {
         "nodeId": "project-render-state",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "be976518a2cbfd1068c846c60efdb1980d4294b405761c6a318ee87e1a970e60",
-        "actor": "Codex",
-        "summary": "Reviewed raw canonical binding projection separately from effective computed values; no hierarchy invalidation, extra cache, or shared evidence; preserve existing mismatch recovery.",
-        "at": "2026-10-19T20:45:17.581Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T20:21:57.371Z",
+        "summary": "Reviewed retained data identity and the single-field delivery test. Software view-space depth interpolation and coverage do not alter the shared Render handoff.",
+        "binding": "0cbaf58f36d1694b72e3fbcbe9c5a810cc70bc497a24ddc394125deb61f03c21"
       },
       {
         "nodeId": "derive-local-computed-projection",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b8e79c6827bc5fcd06f703f146d10f154a8ae4f3cae073f60bd9cfd8ccb26293",
-        "actor": "Codex",
-        "summary": "Reviewed effective visual freshness versus canonical mutation observation. Existing committed computed batches own masked-value notification; structure/load retain invalidation. No parallel cache, source masking of mutation effects, or attachment bypass. Real browser regression distinguishes source color, unmasked opacity, local change and unrelated receipts.",
-        "at": "2026-10-19T21:00:50.332Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:44.184Z",
+        "summary": "Checked local subscription delivery. Accepted property fields reach the computed projection within the transaction without a second application at commit or a new shared edit.",
+        "binding": "db8a9e661a94bba7922c5e7336a5ccc011ad4e450328620671963eea2e6a8b3a"
       },
       {
         "nodeId": "persist-local-commit",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "a4ba5eaccf57dd5fc7b1e9ed214e09f9d22d0c65ac27f7350919302d0069cdbf",
-        "actor": "Codex",
-        "summary": "Reviewed selected-owner mapping and surviving-link validation with exact failures, canonical ordering, retained receipt cleanup and save/reload consumers. Automated results stay source-bound.",
-        "at": "2026-10-19T21:46:30.852Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:54:50.486Z",
+        "summary": "Reviewed the canonical reducer and storage handoff. Accepted local overrides and source edits persist without flattening shared references or rewriting unrelated owners.",
+        "binding": "de08697d61e34878303e527b8356b297af2d229053fe39d5023746afc23bd007"
       },
       {
         "nodeId": "assess-recorded-changes",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "de591bbd237f389acf5de4f8dbace7e2f6ae0cb4fe3520ab7f8fc0f704d409cf",
-        "actor": "Codex bounded self-review",
-        "summary": "Bounded self-review: existing observe adapter/sink/deadline retained, exact successor outputs distinguished from native completions and hidden storage. Static admission/2 tests, 3 selected observe cases, naming and scoped lint pass. No production refresh/Knowledge changes or historical-cause claim.",
-        "at": "2026-10-21T14:04:18.913Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:42:18.036Z",
+        "summary": "Reviewed offline assessment input binding. The CLI attributes changes to recorded data and keeps descriptive lessons separate from causal claims.",
+        "binding": "68e5fc027acad2748becdf622356ec76efce923ca06db689bd7f6d03002d6fa9"
       },
       {
         "nodeId": "assess-recorded-changes",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "80bdbda6241b98e553b239c265552382d67bb9cc42029b7958d826822cb6cec2",
-        "actor": "Codex bounded self-review",
-        "summary": "Offline native suite 15 passed; canonical information-owner integration 4 passed; analysis/assessment 17 passed. Cross-exec store/load and assembly retain exact saved schema/advice; full print loses bytes while later slices remain intact; missing/mixed pages reject. Evidence: tmp/code-mode-native-final.log, tmp/code-mode-owner-integration.log, tmp/code-mode-consumers.log. No real inference.",
-        "at": "2026-10-21T14:04:18.906Z",
-        "executionId": "code-mode-cross-execution-20261021",
-        "caseId": "native-cross-execution-assembly"
+        "binding": "1b938506a2ae142264a3843c78c8fe35ebb447daf623cbbb4a572f88d5a354b8",
+        "actor": "node",
+        "executionId": "3eb65d83-ee99-4335-853f-c68bdf14eedd",
+        "caseId": "e1edc7b979d8745bb620869c16a159f149df0d1fc8a55ec95754d8347cc37e27",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:42:17.516Z"
       },
       {
         "nodeId": "capture-recorded-document",
         "criterionId": "contract-review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "8bf7d9753774a17a11a8cb5b6e8da5701fb80d968f68c982328679d35e3a53cc",
-        "actor": "Codex bounded review",
-        "summary": "19 capture/browser and 11 deadline/recording/protocol regressions passed. Short run uses existing watchdog, no scenario or browser behavior change. Source-bound review complete; not a model-visibility claim.",
-        "at": "2026-10-21T10:08:18.294Z"
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:42:21.146Z",
+        "summary": "Reviewed capture ownership and read-only browser recovery with the offline fixture. An interrupted session retains its recording without invoking a model.",
+        "binding": "8c569815c980f8ec9e08e01c0b9d787ce0009a67cd98d2927f289d06de0b0f1b"
       },
       {
         "nodeId": "capture-recorded-document",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "3a08c0e7be083739c3334c7426e23bb93ba2fc2a3567054cc4aa4ee67689c36a",
-        "actor": "Codex bounded review",
-        "summary": "19 capture/browser and 11 deadline/recording/protocol regressions passed. Short run uses existing watchdog, no scenario or browser behavior change. Source-bound review complete; not a model-visibility claim.",
-        "at": "2026-10-21T10:08:18.287Z",
-        "executionId": "native-delivery-deadline-20261021",
-        "caseId": "short-deadline-and-capture"
+        "binding": "284faf9232c4092a439be9dca1317dc13adf9d93c70f1bcb49fd4a9a8d05c8bd",
+        "actor": "node",
+        "executionId": "e5191b9b-26fa-439f-a3eb-e3a04e910634",
+        "caseId": "5dd41464753044818543cd69aaa6008c3bef292e018f03e458227128cf55cf8c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:42:20.626Z"
+      },
+      {
+        "nodeId": "prepare-and-apply-property-batch",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c674499586ccd35c09bc95560655f51f19c67b680789d7ad6437b577c77fb32b",
+        "actor": "vitest",
+        "executionId": "7b9ff057-a92d-434d-b897-82602c2bc524",
+        "caseId": "82f47ef5682ec1ca8209b03b2b8112a97c66707500ac2e135d3c71bea99933bc",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:32.988Z"
+      },
+      {
+        "nodeId": "prepare-and-apply-scene-mutation",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "88011448729c2be97415a07abfa4a0e204b93bf9b2a38f3238ab43a6550d3553",
+        "actor": "vitest",
+        "executionId": "37fd1047-6a0b-4fc6-b577-49062c9184af",
+        "caseId": "a2e258eb2180ff66ae0bb1c84c43944bb8a5b53140681ced4400e32c79954406",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:36.392Z"
+      },
+      {
+        "nodeId": "coordinate-canonical-owner-preparations",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ba340e24be551340fd2a22abdb40ee9fe71877f35cbc8408347a64a80c3eab4b",
+        "actor": "vitest",
+        "executionId": "6b08873b-90a4-459b-8fb8-cae9be009599",
+        "caseId": "4582ccf11861f7f4fe2c328fb06317461b735a718d1bd81b397160805e7f6a00",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:40.454Z"
+      },
+      {
+        "nodeId": "derive-local-computed-projection",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c283aab560ed2f8364b05651f5dcc3e15c1d66a1564f57b792f2c2b890384ebf",
+        "actor": "vitest",
+        "executionId": "f521e63a-9baa-4152-ac24-261147c58ae0",
+        "caseId": "a18b85a94769f961f3a56a7653551869c0ba3b6941c8f2fbb1716211677590e1",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:43.685Z"
+      },
+      {
+        "nodeId": "record-and-deliver-transaction-batch",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "333c53c4e17ec5d903e0ec4e01136ec53868f67a96c45d8212422274abcc4d7b",
+        "actor": "vitest",
+        "executionId": "86dab268-b820-4ab9-adbf-7bb4998a97d2",
+        "caseId": "b0e0a8b4794b92c25a3c1aef34faa67a4cf1920ea5a4c9d6d331c2caba705baf",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:46.526Z"
+      },
+      {
+        "nodeId": "prepare-document-publication",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "08d45f1c0f50548e6337d903e304597db30e984614b98dd48faa559a56f7bcef",
+        "actor": "vitest",
+        "executionId": "d81c8108-a68a-4a33-ae7d-846fb9adf838",
+        "caseId": "1b30cfc8f0a4e5b35bf2c5ded44840fdcc48a8510e7cc554635ab234ca0864ae",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:50.066Z"
+      },
+      {
+        "nodeId": "prepare-document-publication",
+        "criterionId": "contract-review",
+        "kind": "manual",
+        "status": "accepted",
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:50.570Z",
+        "summary": "Reviewed factory-adapter and document-publication. Sparse operations preserve binding presence and source order before the document crosses the collaboration boundary.",
+        "binding": "60dde39b4f1a663d961defc51a0870256f51da9684e868099a534bdc7d941d14"
+      },
+      {
+        "nodeId": "publish-shared-publication",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6195e796b010f8b2fb328c2887413e2a63e45b15defb84704ee37d58f34ac1f7",
+        "actor": "vitest",
+        "executionId": "8be19784-42de-4841-8778-28821e87a309",
+        "caseId": "0a1face43bc46a8999430b2c16c6400046fb50ada361d12e407715ae04278a50",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:53.053Z"
+      },
+      {
+        "nodeId": "publish-shared-publication",
+        "criterionId": "contract-review",
+        "kind": "manual",
+        "status": "accepted",
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:53.560Z",
+        "summary": "Reviewed the Collaboration provider handoff. The committed Factory batch maps to one ordered provider publication. Compensation is a distinct publication.",
+        "binding": "0ecf90c1c10fec3262d2f01ed2c896ac62901239e263d5596e94bea9eee76991"
+      },
+      {
+        "nodeId": "transport-publication-bytes",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4c371e83e00b49c1df1e3a5c22fc45221b6c022ccea4b2f802bd6d67b84b2e44",
+        "actor": "node",
+        "executionId": "73670666-7e96-4fe1-8f5b-f34abaf618b3",
+        "caseId": "638b642f56c76be43ee363dfa8ba4835c92ca98f0d15159575a4373a34afa2fd",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:41:57.064Z"
+      },
+      {
+        "nodeId": "transport-publication-bytes",
+        "criterionId": "contract-review",
+        "kind": "manual",
+        "status": "accepted",
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:41:57.569Z",
+        "summary": "Reviewed the TypeScript server and opaque binary relay with a stalled queue. Publication bytes remain opaque and independent JSON control traffic progresses.",
+        "binding": "1f48039b4e87da2436544492df86c26b3928a774d8baee16ebdff31162a0cea1"
+      },
+      {
+        "nodeId": "apply-remote-publication",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "641d760f0a7a90d6ef5ee56d08da015c725c3c78e0e20fa86394199a94f2252d",
+        "actor": "vitest",
+        "executionId": "639e58fe-0113-4069-863b-535fd17745a1",
+        "caseId": "3be26f2030fced75fff7c3338b0a89971a15ec396e827a3c576c254b084459d8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:42:00.764Z"
+      },
+      {
+        "nodeId": "apply-remote-publication",
+        "criterionId": "contract-review",
+        "kind": "manual",
+        "status": "accepted",
+        "actor": "Codex owner review",
+        "at": "2026-12-13T15:42:01.315Z",
+        "summary": "Reviewed receiving document validation and typed application. The receiver uses canonical operations without reconstructing raw owner events. Raw owner payloads fail before application.",
+        "binding": "f41a1a2e1282a9ab9b800a4aff09d5e7c86777d69f90f2a69cfccf97a80209be"
+      },
+      {
+        "nodeId": "persist-local-commit",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "967b668f6273a68c6e52a3dc90d06942e26cffe0a8ba0b54d653799befbc008c",
+        "actor": "vitest",
+        "executionId": "f4850780-242c-4fc2-96c8-6309892fb3d3",
+        "caseId": "0a094baa4308dad82e537f9a3ee976ea3b74947a06de61186100b38f08730b90",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T15:54:49.931Z"
+      },
+      {
+        "nodeId": "project-render-state",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d25be00375865825345921c506e392aa4cee897f62bf0df844a7c8f42457c6e0",
+        "actor": "vitest",
+        "executionId": "d31f119f-7b72-4c0d-8760-620076f28665",
+        "caseId": "3c006535aaf65d0f02223de49e9f7745da5047cdeec4ac0f4d9607b62b3bf3f2",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T20:21:57.099Z"
+      },
+      {
+        "nodeId": "prepare-one-composition-request",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f5c9ea4f090d85375a33d1b35335ea1fee19f442cf6d2b50aec08ff9d9af38a8",
+        "actor": "vitest",
+        "executionId": "06c0cf00-1e14-4259-8541-13cb4f5d7db0",
+        "caseId": "1eeea8a113e324826f09334ddfd268dcc64d56af3e51e6e8136021f27e4f959b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-13T20:22:00.852Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "whole-flow",
+        "kind": "manual",
+        "status": "accepted",
+        "actor": "Codex owner review",
+        "at": "2026-12-13T20:22:02.060Z",
+        "summary": "The two affected selectors passed on this source. The remaining handoffs still match their evidence from preparation through capture and assessment.",
+        "binding": "38b1e09bc8dcd41d51715a42c7d6a11da32fe281ac4456ed2d2cdf852c8e7312"
       }
     ],
     "notes": [],
@@ -2537,11 +2811,59 @@
     "sources": [
       {
         "nodeId": "assess-recorded-changes",
-        "revision": "71f9f00c166906370dfaa6c3979d09e0622f11e79e37eac63dde6f63963bb046"
+        "revision": "3cc7661c1a45c303ae24c613cabf76b153168cbe9ff4e1d5a537dc8e94b5d04d"
       },
       {
         "nodeId": "capture-recorded-document",
-        "revision": "b27e8bbc2b504b315027c95845630d3910dcbe3b959fe4da76b42cec280c7cbd"
+        "revision": "8740ff287b173c281895c0b77d4b8a4bc89ffe9f5dba469ca66a12af76d774dc"
+      },
+      {
+        "nodeId": "prepare-and-apply-property-batch",
+        "revision": "b346bff5d541fbada69f2c12c1226f28ea45529f0d724249d4e061a39fe5bfcd"
+      },
+      {
+        "nodeId": "prepare-and-apply-scene-mutation",
+        "revision": "81418bfd16834163983f05c07e5b681ae50062b385b6380867e0678c1f8a65fb"
+      },
+      {
+        "nodeId": "coordinate-canonical-owner-preparations",
+        "revision": "b16b728086f1c450f760c74521a58290b2703264d8dc5ea87ee9d80b23ba3d39"
+      },
+      {
+        "nodeId": "derive-local-computed-projection",
+        "revision": "9aaf5925e8655915505403a592a74a80b4a01c1f87a52e27f42950f91f27820d"
+      },
+      {
+        "nodeId": "record-and-deliver-transaction-batch",
+        "revision": "01989e5e5070e50bf18ac16b5936e7eccd416af9062c62e689269b873905a2c1"
+      },
+      {
+        "nodeId": "prepare-document-publication",
+        "revision": "18c1d69e118bb52c6fc2e94220086deb98ae7cdd15d18631b3605f4af9a3297e"
+      },
+      {
+        "nodeId": "publish-shared-publication",
+        "revision": "50c542c7ded2975b7b0cc02d8b48972d857cab9cf7f2eb59f89c6ddd3795ad97"
+      },
+      {
+        "nodeId": "transport-publication-bytes",
+        "revision": "baa0b9c1a5a5736893c8e522ca397a373b68b9d1dd1651959fb018cfab86cb6b"
+      },
+      {
+        "nodeId": "apply-remote-publication",
+        "revision": "e1f71f665c57fb4188c3f573ceef1c9007adcd4370048ee1d319e02ec70359bf"
+      },
+      {
+        "nodeId": "persist-local-commit",
+        "revision": "0c37f8921fc448410897fddb1351f7d95d77cc0f297acec43baa08f75e1b77ed"
+      },
+      {
+        "nodeId": "project-render-state",
+        "revision": "1700e87eae6434adc8b71c5f11f8739eb72a0db728c12c6eee3cb2447c991935"
+      },
+      {
+        "nodeId": "prepare-one-composition-request",
+        "revision": "5185b9e8cd7ac185cd1f6cb35f19ff50ba7e20d5dee875637cb8035260ef468e"
       }
     ],
     "warnings": []

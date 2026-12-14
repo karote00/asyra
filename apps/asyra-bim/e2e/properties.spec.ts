@@ -89,13 +89,13 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
   )
   await createColumn(page)
   const result = await page.evaluate(async () => {
-    const r = window.modelStudio
+    const initial = window.modelStudio
     const codecPath = '/src/persistence/member-properties.ts'
     const { toStoredMemberProperties } = await import(
       /* @vite-ignore */ codecPath
     )
-    const raw = toStoredMemberProperties(await r.core.save())
-    const before = [...r.model.rows.values()][0]
+    const raw = toStoredMemberProperties(await initial.core.save())
+    const before = [...initial.model.rows.values()][0]
     const props = raw.props as unknown as Record<
       string,
       Record<string, unknown>
@@ -109,7 +109,8 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
 
     const serialized = JSON.stringify({ version: '1.0.0', core: raw })
 
-    await r.actions.load(serialized)
+    await initial.actions.load(serialized)
+    const r = window.modelStudio
     const migrated = r.model.rows.get(before.id)
 
     if (!migrated) {
@@ -117,6 +118,8 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     }
 
     const builds = r.model.preparation.builds
+    const migratedFill = migrated.member.fill
+    const shape = migrated.shape
 
     r.actions.edit(before.id, {
       ...migrated.member,
@@ -143,8 +146,8 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     }
 
     return {
-      migrated: migrated?.member.fill,
-      sameShape: migrated?.shape === edited?.shape,
+      migrated: migratedFill,
+      sameShape: shape === edited?.shape,
       builds: r.model.preparation.builds - builds,
       undo,
       redo,

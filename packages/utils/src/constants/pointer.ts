@@ -21,6 +21,7 @@ export enum PointerKey {
   MIDDLE_MOUSE_MOVE = 'middleMouseMove',
   RIGHT_MOUSE_DOWN = 'rightMouseDown',
   RIGHT_MOUSE_UP = 'rightMouseUp',
+  RIGHT_MOUSE_MOVE = 'rightMouseMove',
   MOUSE_DOUBLE_CLICK = 'mouseDoubleClick',
   WHEEL = 'wheel'
 }
