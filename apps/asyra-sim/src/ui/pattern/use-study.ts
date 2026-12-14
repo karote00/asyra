@@ -135,6 +135,7 @@ export function useStudy(
     },
     [runner]
   )
+  const editingFirstMask = view === 'Mask' && firstMask && !!study.stack
   const commitChange = useCallback(
     async (change: Partial<PatternStudy>) => {
       if (request.current) {
@@ -147,7 +148,15 @@ export function useStudy(
         throw Error('The selected study is no longer available.')
       }
 
-      const next = { ...source, ...change }
+      const { apertures, ...patch } = change
+      const next =
+        editingFirstMask && source.stack && apertures
+          ? {
+              ...source,
+              ...patch,
+              stack: { ...source.stack, first: apertures }
+            }
+          : { ...source, ...change }
       const min = grid(next.columns).pitch * 2
 
       if (next.toleranceUm < min || next.widthUm < min) {
@@ -191,7 +200,7 @@ export function useStudy(
       })
       await runtime.features.edit.editPattern(next)
     },
-    [runtime]
+    [editingFirstMask, runtime]
   )
 
   const edit = useCallback(
@@ -258,7 +267,10 @@ export function useStudy(
   }
 
   return {
-    study,
+    study:
+      editingFirstMask && study.stack
+        ? { ...study, apertures: study.stack.first }
+        : study,
     loadTemplate,
     probe,
     setProbe,

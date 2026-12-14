@@ -133,15 +133,6 @@ function Design({
   }
 
   const t: Studio = { ...session, detail: session.detail }
-  const stack = recipe.stack
-
-  if (t.view === 'Mask' && stack && t.firstMask) {
-    t.study = { ...recipe, apertures: stack.first }
-    t.edit = ({ apertures, ...patch }) =>
-      session.edit(
-        apertures ? { ...patch, stack: { ...stack, first: apertures } } : patch
-      )
-  }
 
   return (
     <>
