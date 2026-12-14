@@ -108,6 +108,38 @@ function closure(graph, starts) {
   return result
 }
 
+// Resolve once per source snapshot. Only records reachable by this consumer
+// and the shared build tools can change its installed code.
+export function workspaceLockInputs(text, root) {
+  const graph = applyResolutions(readLockGraph(text), root)
+  const tools =
+    graph
+      .get(root.name + '@workspace:.')
+      ?.dependencies.filter((key) =>
+        /^(typescript|turbo|@playwright\/test|playwright)@/.test(key)
+      ) ?? []
+  const cache = new Map()
+
+  return ({ name, directory }) => {
+    const start = name + '@workspace:' + directory
+
+    if (!cache.has(start)) {
+      if (!graph.has(start)) {
+        throw new Error('Missing workspace lock input: ' + name)
+      }
+
+      const keys = [...closure(graph, [start, ...tools])].sort()
+
+      cache.set(
+        start,
+        keys.map((key) => [key, graph.get(key).body])
+      )
+    }
+
+    return cache.get(start)
+  }
+}
+
 export function rootInputImpact(changedPaths, manifests, options = {}) {
   const result = {
     workspaces: new Set(),

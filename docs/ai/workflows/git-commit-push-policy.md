@@ -72,10 +72,13 @@ Before every commit:
 
 The task owner must complete affected E2E locally before opening a PR,
 including a draft, pushing a new revision to an open PR or marking it ready.
-Use the intended target's merge base. Run `yarn validate:local --e2e --run`
-on the candidate commit and `yarn validate:local --verify-e2e <run-id>`
-before the remote operation. Recompute after a rebase, target change or edit.
-Record the commit, run ID, scenarios, commands and results in the PR.
+Fetch the intended target and verify coverage on the clean candidate with
+`yarn validate:local --verify-e2e <run-id>` immediately before the operation.
+For the first run use `yarn validate:local --e2e --run`. After a rebase or edit,
+verify again. If coverage changed, use
+`yarn validate:local --e2e --run --reuse <run-id>` to run the affected commands
+and verify the new run. Use the same environment throughout. Record the
+candidate commit, run ID, reused producers, scenarios, commands and results.
 
 A failed, incomplete, stale or unavailable check blocks handoff. A
 `not-required` result requires an explanation and a review of task-specific
@@ -121,11 +124,22 @@ owner waiver for each indirect advisory or hide it from the retained report.
 
 ## Source Synchronization
 
-Fetch the intended PR target and source branches before pushing. If the target
-contains commits not included in the source, rebase onto the fetched target.
-Recheck target freshness immediately before pushing. Necessary source-branch
-history updates follow Push Authority; use the inspected remote commit as the
-exact lease.
+Fetch the intended target and source before pushing and again before merging.
+On the exact clean PR head, run `yarn validate:local --check-target` against
+the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
+to all three local operations. Check for conflicts and confirm both remote
+SHAs are still the ones reviewed immediately before the operation.
+
+Independent target commits do not require a rebase. For conflicts, shared
+inputs or overlapping consumers, rebase onto the fetched target, resolve the
+overlap, verify affected coverage and obtain passing CI on the updated head.
+An unresolved target or scope blocks handoff. Necessary source-branch history
+updates follow Push Authority. Use the inspected remote commit as the exact
+lease.
+
+The main ruleset retains required checks with strict up-to-date enforcement
+disabled. A green GitHub status alone cannot establish target independence.
+The local preflight is required even when the merge button is available.
 
 After pushing, inspect CI for the exact head. Pending, skipped required, or
 failed checks are not completed validation. Passing checks do not grant merge,

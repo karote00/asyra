@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { publicSourceDigest } from '../public-source-digest.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -11,7 +11,7 @@ const repositoryRoot = path.resolve(
   '../../..'
 )
 
-test('public source map retains the current source bytes without API type analysis', async () => {
+test('public source map retains the current public inputs without API type analysis', async () => {
   const { pages } = await readPublicContentContract({ repositoryRoot })
   const sourceMap = JSON.parse(
     fs.readFileSync(
@@ -21,9 +21,7 @@ test('public source map retains the current source bytes without API type analys
   )
 
   const hashFile = (file) =>
-    createHash('sha256')
-      .update(fs.readFileSync(path.join(repositoryRoot, file), 'utf8'))
-      .digest('hex')
+    publicSourceDigest(file, fs.readFileSync(path.join(repositoryRoot, file)))
 
   assert.deepEqual(
     sourceMap.pages.map((page) => page.id),
@@ -46,4 +44,44 @@ test('public source map retains the current source bytes without API type analys
       assert.equal(source.sha256, hashFile(source.path), source.path)
     }
   }
+})
+
+test('public manifests ignore private CI commands but retain published entry order, dependencies and documented scripts', async () => {
+  const file = 'packages/core/package.json'
+  const manifest = {
+    name: 'core',
+    version: '1',
+    scripts: { 'test:ci': 'a', 'test:local': 'local' },
+    exports: { import: 'esm', default: 'js' }
+  }
+
+  const hash = (updates) =>
+    publicSourceDigest(file, JSON.stringify({ ...manifest, ...updates }))
+
+  assert.equal(
+    hash({}),
+    hash({
+      scripts: { ...manifest.scripts, 'test:ci': 'b', 'test:e2e:ci': 'c' }
+    })
+  )
+  assert.equal(
+    hash({}),
+    publicSourceDigest(file, JSON.stringify(manifest, null, 2))
+  )
+  for (const update of [
+    { version: '2' },
+    { dependencies: { other: '1' } },
+    { types: 'a' },
+    { license: 'MIT' },
+    { exports: { default: 'js', import: 'esm' } },
+    { scripts: { ...manifest.scripts, 'test:local': 'changed' } }
+  ]) {
+    assert.notEqual(hash({}), hash(update))
+  }
+
+  assert.notEqual(
+    publicSourceDigest('x.json', '{}'),
+    publicSourceDigest('x.json', '{ }')
+  )
+  assert.throws(() => publicSourceDigest('package.json', '{'))
 })

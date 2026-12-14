@@ -589,6 +589,8 @@ test('local validation CLI writes evidence only on execution and completes share
   git('commit', '-qm', 'local runner fixture')
   const base = git('rev-parse', 'HEAD')
 
+  git('update-ref', 'refs/remotes/origin/main', base)
+
   write('apps/client/README.md', '# Client documentation')
   const bin = path.join(root, 'tmp/bin')
   const trace = path.join(root, 'tmp/commands.log')
@@ -663,6 +665,23 @@ test('local validation CLI writes evidence only on execution and completes share
 
   assert.notEqual(stale.status, 0)
   assert.match(stale.stderr, /stale/)
+  git('add', 'apps/client/README.md')
+  git('commit', '-qm', 'Clarify documentation')
+  const reused = run(['--verify-e2e', id])
+
+  assert.equal(reused.status, 0, reused.stderr)
+  const bypass = run(['--verify-e2e', id, '--base', 'HEAD'])
+
+  assert.notEqual(bypass.status, 0)
+  assert.match(bypass.stderr, /merge base/)
+  assert.notEqual(run(['--reuse', id, '--run']).status, 0)
+  assert.equal(run(['--e2e', '--run', '--reuse', id]).status, 0)
+  const evidence = path.join(root, 'tmp/local-validation', id, 'plan.json')
+  const altered = JSON.parse(fs.readFileSync(evidence))
+
+  altered.inputs.identity = 'rewritten'
+  fs.writeFileSync(evidence, JSON.stringify(altered))
+  assert.notEqual(run(['--verify-e2e', id]).status, 0)
   assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 
@@ -805,4 +824,102 @@ test('local validation ignores Inspector data just like CI', () => {
     ).some((command) => command.id === 'control-plane-tests'),
     false
   )
+})
+
+test('target drift follows shared consumers and direct paths, not the distance from main', (t) => {
+  const { root, git, write, base } = workspaceFixture(t)
+
+  const change = (file, text) => {
+    write(file, text)
+    git('add', file)
+    git('commit', '-qm', 'Update fixture')
+  }
+
+  change('apps/client/src/index.ts', 'export const client=1')
+  const branch = git('rev-parse', 'HEAD')
+
+  git('checkout', '-q', '--detach', base)
+  change('tools/helper/src/index.ts', 'export const helper=1')
+  const independent = git('rev-parse', 'HEAD')
+
+  change('packages/example/src/index.ts', 'export const upstream=1')
+  const related = git('rev-parse', 'HEAD')
+
+  change('apps/client/src/index.ts', 'export const client=2')
+  const direct = git('rev-parse', 'HEAD')
+
+  git('checkout', '-q', '--detach', branch)
+  const inputs = collectLocalInputs({ repositoryRoot: root, base })
+
+  const check = (target) => localValidation.checkTarget(root, inputs, target)
+
+  assert.doesNotThrow(() => check(independent))
+  assert.throws(() => check(related), /rebase/i)
+  assert.throws(() => check(direct), /rebase/i)
+  assert.throws(() => check('missing'), /Git input/)
+})
+
+test('browser inputs follow command, source closure and execution environment across commits', async (t) => {
+  const { browserKeys } = await import('../ci/browser-freshness.mjs')
+  const { root, git, write, base } = workspaceFixture(t)
+
+  const update = (file, text) => {
+    write(file, text)
+    git('add', file)
+    git('commit', '-qm', 'Update fixture')
+  }
+
+  const commands = ['@fixture/client', '@fixture/helper'].map((id) => ({
+    id,
+    executable: 'yarn',
+    args: ['build'],
+    env: {},
+    evidence: { type: 'workspace' }
+  }))
+
+  const keys = (env = {}) => {
+    const inputs = collectLocalInputs({ repositoryRoot: root, base })
+    const plan = selectLocalValidation({
+      repositoryRoot: root,
+      inputs,
+      e2e: true
+    })
+
+    return browserKeys(plan, commands, root, env)
+  }
+
+  const initial = keys()
+  const manifestFile = 'packages/example/package.json'
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, manifestFile)))
+
+  manifest.scripts['test:ci'] = 'vitest run --coverage'
+  update(manifestFile, JSON.stringify(manifest))
+  assert.deepEqual(keys(), initial)
+  update('apps/client/README.md', 'documentation')
+  update('apps/client/src/index.test.ts', 'unit only')
+  assert.deepEqual(keys(), initial)
+  update('tools/helper/src/index.ts', 'export const changed=1')
+  const after = keys()
+
+  assert.equal(after[0], initial[0])
+  assert.notEqual(after[1], initial[1])
+  update('packages/example/src/index.ts', 'export const upstream=1')
+  const shared = keys()
+
+  assert.ok(shared.every((key, i) => key !== after[i]))
+  write('apps/client/src/index.ts', 'export const dirty=1')
+  const dirty = keys()
+
+  assert.notEqual(dirty[0], shared[0])
+  assert.equal(dirty[1], shared[1])
+  update('apps/client/src/index.ts', 'export const dirty=1')
+  assert.deepEqual(keys(), dirty)
+  write('.env', 'PLAYWRIGHT_CHANNEL=chrome')
+  assert.notEqual(keys()[0], dirty[0])
+  const current = keys()
+
+  assert.notEqual(keys({ PLAYWRIGHT_CHANNEL: 'chrome' })[0], current[0])
+  assert.notEqual(keys({ APP_URL: 'http://localhost:1000' })[0], current[0])
+  commands[0].args.push('--different')
+  assert.notEqual(keys()[0], current[0])
 })

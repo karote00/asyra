@@ -57,6 +57,7 @@ for (const [file, contract] of [
   [bim + '/playwright.ci.config.ts', 'ci-cadence'],
   [bim + '/playwright-selection.ts', 'ci-cadence'],
   ['docs/public/generated/source-map.json', 'public-source-map'],
+  ['docs/public/generated/package-reference.json', 'public-package-reference'],
   [artifactRunner, 'production-artifact-verification'],
   [
     'scripts/production-artifact-reporter.mjs',

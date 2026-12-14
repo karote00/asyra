@@ -202,6 +202,43 @@ const preview = (changedPaths) => {
   return { plan, commands: localCheckCommands(plan, 'unused') }
 }
 
+test('production proof is reusable per app and rebuilds only a newly required producer', async () => {
+  const { plan, commands } = preview([
+    pen,
+    'apps/asyra-framework-site/lib/content.mjs'
+  ])
+  const apps = commands.filter((c) => c.env.ARTIFACT_APPS)
+
+  assert.deepEqual(
+    apps.map((c) => JSON.parse(c.env.ARTIFACT_APPS)),
+    [['asyra-design'], ['asyra-framework']]
+  )
+  assert.equal(new Set(apps.map((c) => c.id)).size, 2)
+  for (const command of apps) {
+    assert.match(command.id, /^e2e-production-[a-f0-9]{16}$/)
+  }
+
+  const { reusableBrowserChecks } = await import('../ci/browser-receipts.mjs')
+  const prior = {
+    id: 'first',
+    plan: { commands, browserKeys: commands.map((c) => c.id) },
+    result: { checks: commands.map((c) => ({ id: c.id })) }
+  }
+  const hits = reusableBrowserChecks(
+    {
+      ...plan,
+      browserKeys: commands.map((c) => (c === apps[1] ? 'changed' : c.id))
+    },
+    commands,
+    prior
+  )
+
+  assert.ok(hits.has('@asyra/asyra-design'))
+  assert.ok(hits.has(apps[0].id))
+  assert.ok(!hits.has('@asyra/asyra-framework-site'))
+  assert.ok(!hits.has(apps[1].id))
+})
+
 test('owner preflight runs affected browser work and prerequisites without lint, unit tests or broad fallback', () => {
   const { plan, commands } = preview([
     pen,
@@ -210,7 +247,11 @@ test('owner preflight runs affected browser work and prerequisites without lint,
   ])
 
   assert.ok(commands.some((c) => c.id === 'e2e-functional'))
-  assert.ok(commands.some((c) => c.id === 'e2e-production-artifacts'))
+  assert.ok(
+    commands.some(
+      (c) => c.env.ARTIFACT_APPS === JSON.stringify(['asyra-design'])
+    )
+  )
   assert.ok(commands.some((c) => c.args.includes(discovery)))
   assert.ok(commands.some((c) => c.id === '@asyra/design'))
   assert.ok(!commands.some((c) => c.evidence.type === 'shared'))
@@ -302,6 +343,7 @@ test('owner evidence requires every exact command on the same inputs and rejects
   const { plan, commands } = preview([pen])
 
   plan.inputs.identity = 'current'
+  plan.browserKeys = commands.map((_, i) => String(i).padStart(64, '0'))
   const record = JSON.parse(JSON.stringify({ ...plan, commands }))
   const result = {
     authority: 'local',
@@ -339,6 +381,11 @@ test('owner evidence requires every exact command on the same inputs and rejects
   }
 
   record.inputs.identity = 'previous'
+  assert.equal(
+    verifyLocalBrowserResult(plan, commands, record, result),
+    'passed'
+  )
+  record.browserKeys[0] = 'f'.repeat(64)
   assert.throws(
     () => verifyLocalBrowserResult(plan, commands, record, result),
     /stale/

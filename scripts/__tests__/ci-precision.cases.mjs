@@ -290,6 +290,29 @@ test('only explicitly additive package exports are safe when matching existing c
   const before = { exports: { '.': './index.js' } }
   const added = { exports: { ...before.exports, './batch': './batch.js' } }
 
+  const conditional = {
+    exports: { '.': { import: './import.js', default: './fallback.js' } },
+    scripts: { 'test:ci': 'unit' }
+  }
+  const reordered = {
+    exports: { '.': { default: './fallback.js', import: './import.js' } },
+    scripts: conditional.scripts
+  }
+
+  assert.equal(packageChange(conditional, reordered), 'package-boundary')
+  const { workspaceCommandInputs } =
+    await import('../ci/workspace-commands.mjs')
+
+  const snapshot = (manifest) =>
+    new Map([['core', { name: 'core', directory: 'packages/core', manifest }]])
+
+  const mixed = workspaceCommandInputs(
+    ['packages/core/package.json'],
+    snapshot(conditional),
+    snapshot({ ...reordered, scripts: { 'test:ci': 'different' } })
+  )
+
+  assert.equal(mixed.commandInputs.size, 0)
   assert.equal(packageChange(before, added), 'additive-exports')
   assert.equal(packageChange(added, before), 'package-boundary')
   const wildcard = { exports: { './*': './src/*.js' } }
@@ -610,4 +633,26 @@ test('Design runner changes select only actual consumers and union independent s
       expected
     )
   }
+})
+
+test('Next owns its generated type reference and removing it keeps the website entry proof', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const dir = 'apps/asyra-framework-site'
+  const file = dir + '/next-env.d.ts'
+  const plan = select([file])
+
+  assert.deepEqual(plan.unknownPaths, [])
+  assert.deepEqual(browser(plan, dir).inputs, [
+    dir + '/__tests__/e2e/entry-routing.spec.ts'
+  ])
+  assert.equal(
+    execFileSync('git', ['ls-files', '--', file], { encoding: 'utf8' }),
+    ''
+  )
+  assert.equal(
+    execFileSync('git', ['check-ignore', '--no-index', file], {
+      encoding: 'utf8'
+    }).trim(),
+    file
+  )
 })

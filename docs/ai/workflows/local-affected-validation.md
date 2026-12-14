@@ -12,13 +12,33 @@ is performed. Existing whole-repository commands remain available.
 
 The task owner runs affected browser checks locally before opening or updating
 a PR, including a draft. Preview with `yarn validate:local --e2e` and run
-`yarn validate:local --e2e --run` on the candidate commit. Use
-`yarn validate:local --verify-e2e <run-id>` against the same base to recheck
-the source identity, ordered commands and completed results. Use the default
-merge base for main. For a different target, supply its merge base with
-`--base` to both commands. The preflight excludes unrelated source tests and
-lint. It keeps prerequisite builds, affected App and SDK browser checks,
-browser discovery contracts and direct production browser checks.
+`yarn validate:local --e2e --run`. Fetch the target and use
+`yarn validate:local --verify-e2e <run-id>` on the clean candidate. This
+recomputes current obligations and also checks the target. Use
+`--target origin/<branch>` for another target. An explicit `--base` is for
+local exploration and must match the main merge base for handoff. Run
+`yarn validate:local --check-target` before merging. It compares paths,
+shared validation inputs, workspace consumers and repository contracts.
+Fetch again if either ref moves. See [source synchronization](git-commit-push-policy.md#source-synchronization).
+
+### Reusing local results
+
+A new commit, rebase or changed index alone does not expire browser results.
+For each currently selected command, compare its executable, arguments,
+selectors, runner, relevant configuration, working files, transitive workspace
+and resolved lockfile inputs. Keep the same runtime and browser environment,
+including `CI` and `PLAYWRIGHT_CHANNEL`. Changes to external services, browser
+installations, hardware or test accounts require a fresh run when they can
+affect the scenario. No elapsed-time shortcut certifies those inputs.
+
+If only some commands still match, run
+`yarn validate:local --e2e --run --reuse <run-id>`. This explicitly selects
+one previous successful local run. The runner records each original producer,
+executes missing or changed checks and rebuilds prerequisites for fresh tests.
+Keep the original directories intact. Missing, failed, partial, cancelled,
+altered or unverifiable evidence cannot supply a passing result. Run without
+`--reuse` to start fresh. Logs and hashes are local integrity checks, not
+signed attestations. Hosted CI, release and publication receipts stay separate.
 
 An empty selection records `not-required`. Explain it in the PR and check the
 task's acceptance scenarios. Discovery, skipped cases and software companions
@@ -171,7 +191,7 @@ refreshes it over the network. A wide branch diff can legitimately select many
 owners. `--full` intentionally selects all local owners. Run from the repository
 root. Press Ctrl+C to cancel; the result retains cancellation and completed-check
 evidence. A failed check stops later commands and its numbered log remains in the
-reported evidence directory. Changing code during a run requires a fresh run.
+reported evidence directory. Recheck current coverage before handoff.
 
 Existing CI runner identity fields
 are used only as an adapter format with repository authority `local`; no GitHub
@@ -180,8 +200,9 @@ check, artifact upload or successful remote run is created.
 Each run stores the plan, command logs, child process IDs and results under
 `tmp/local-validation/`. Cancellation stops only the owned process groups, waits
 for cleanup and prevents subsequent commands. No global process/port cleanup.
-Recheck input identity after execution; edits during validation make the result
-unverified. Logs are evidence files; terminal output stays concise. Local results
+Recheck the input identity after execution. For browser-only runs, recompute
+the affected commands and their input digests. A change to required coverage
+or consumed inputs makes the result unverified. Logs are evidence files; terminal output stays concise. Local results
 are never represented as GitHub CI evidence.
 
 ## Acceptance

@@ -1419,6 +1419,9 @@ function classifyChanges(
   for (const file of changedPaths) {
     if (publicSources.has(file)) {
       selectedGroups.add('publicSources')
+      if (file.startsWith('packages/') && file.endsWith('/package.json')) {
+        selectedGroups.add('publicPackageReference')
+      }
     }
 
     if (
@@ -1483,7 +1486,7 @@ function classifyChanges(
       if (
         (file.endsWith('.md') &&
           !relationshipPolicy.contractOnlyInputs.includes(file)) ||
-        file === 'docs/public/generated/source-map.json'
+        (group.contractOnly && file.startsWith('docs/public/generated/'))
       ) {
         break
       }
@@ -1949,6 +1952,7 @@ function main() {
 }
 
 export {
+  relationshipPolicy,
   loadChangedPaths,
   workflowScheduling,
   selectUpstreamBrowserProofs,

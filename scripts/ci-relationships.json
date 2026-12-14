@@ -41,6 +41,26 @@
     "tsconfig.json"
   ],
   "browserCadence": {
+    "runnerInputs": [
+      "scripts/local-validation.mjs",
+      "scripts/local-validation-inputs.mjs",
+      "scripts/local-validation-runner.mjs",
+      "scripts/run-workspace-checks.mjs",
+      "scripts/run-repository-tests.mjs",
+      "scripts/validation-checks.mjs",
+      "scripts/ci-cadence.mjs",
+      "scripts/ci/browser-evidence.mjs",
+      "scripts/ci/browser-policy.cjs",
+      "scripts/ci/browser-results.cjs",
+      "scripts/ci/browser-freshness.mjs",
+      "scripts/ci/browser-receipts.mjs",
+      "scripts/ci/local-browser.mjs",
+      "scripts/ci/node-test-reporter.mjs",
+      "scripts/ci/scope-results.cjs",
+      "scripts/ci/supervised-policy.cjs",
+      "scripts/ci/run-scheduled-browser.mjs"
+    ],
+    "discoveryOwners": ["apps/asyra-framework-site", "apps/starter-app"],
     "spatialConsumers": {
       "apps/asyra-sim": [
         "e2e/__tests__/viewport-navigation.spec.ts",
@@ -263,7 +283,7 @@
       },
       {
         "reason": "site-routing",
-        "pattern": "apps/asyra-framework-site/((app|components|lib|public|content|scripts|workers)/.*|.*\\.config\\..*)|docs/public/(?!generated/).*",
+        "pattern": "apps/asyra-framework-site/(next-env\\.d\\.ts|(app|components|lib|public|content|scripts|workers)/.*|.*\\.config\\..*)|docs/public/(?!generated/).*",
         "proofs": {
           "apps/asyra-framework-site": ["__tests__/e2e/entry-routing.spec.ts"]
         }
@@ -604,6 +624,12 @@
     "publicSourceMap": {
       "patterns": ["docs/public/generated/source-map.json"],
       "tests": ["scripts/docs/__tests__/public-source-map.test.mjs"],
+      "requiresFrameworkDeclarations": false,
+      "contractOnly": true
+    },
+    "publicPackageReference": {
+      "patterns": ["docs/public/generated/package-reference.json"],
+      "tests": ["scripts/docs/__tests__/public-package-reference.test.mjs"],
       "requiresFrameworkDeclarations": false,
       "contractOnly": true
     },

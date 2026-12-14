@@ -35,6 +35,7 @@
       "testInventory",
       "validationInventory",
       "publicSourceMap",
+      "publicPackageReference",
       "artifactVerification",
       "fieldscopeBrowserRunner",
       "simBrowserRunner",

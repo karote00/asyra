@@ -66,6 +66,9 @@ export function workspaceCommandInputs(paths, base, head) {
 
     if (
       !previous.scripts ||
+      ['exports', 'imports', 'typesVersions'].some(
+        (key) => JSON.stringify(previous[key]) !== JSON.stringify(manifest[key])
+      ) ||
       !isDeepStrictEqual({ ...previous, scripts: current }, manifest)
     ) {
       continue

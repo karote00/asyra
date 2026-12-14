@@ -27,11 +27,15 @@ export function packageChange(before, after) {
   const { exports: oldEntries, ...oldFields } = before
   const { exports: newEntries, ...newFields } = after
 
-  if (!isDeepStrictEqual(oldFields, newFields)) {
+  if (
+    !isDeepStrictEqual(oldFields, newFields) ||
+    JSON.stringify(before.imports) !== JSON.stringify(after.imports) ||
+    JSON.stringify(before.typesVersions) !== JSON.stringify(after.typesVersions)
+  ) {
     return 'package-boundary'
   }
 
-  if (isDeepStrictEqual(oldEntries, newEntries)) {
+  if (JSON.stringify(oldEntries) === JSON.stringify(newEntries)) {
     return 'unchanged-manifest'
   }
 
@@ -42,7 +46,7 @@ export function packageChange(before, after) {
       (key) =>
         key.startsWith('.') &&
         !key.includes('*') &&
-        isDeepStrictEqual(oldEntries[key], newEntries[key])
+        JSON.stringify(oldEntries[key]) === JSON.stringify(newEntries[key])
     ) &&
     Object.keys(newEntries).every(
       (key) => /^\.\/[\w/-]+$/.test(key) || Object.hasOwn(oldEntries, key)

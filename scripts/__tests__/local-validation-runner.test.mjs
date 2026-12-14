@@ -400,3 +400,57 @@ test('local workspace and shared evidence must match the same successful plan as
     assert.equal(result.status, outcome, id)
   }
 })
+
+test('validated browser receipts reuse only matching commands, check original evidence and never mask failures', async (t) => {
+  const { readBrowserRun, reusableBrowserChecks } =
+    await import('../ci/browser-receipts.mjs')
+  const { writeLocalValidationEvidence } =
+    await import('../local-validation.mjs')
+  const root = directory(t)
+  const commands = [
+    command('one', 'console.log(1)'),
+    command('two', 'console.log(2)')
+  ]
+  const plan = {
+    authority: 'local',
+    e2eOnly: true,
+    inputs: { identity: 'original' },
+    browserKeys: ['a'.repeat(64), 'b'.repeat(64)]
+  }
+  const first = path.join(root, 'first')
+
+  const run = async (outputDirectory, plan, reuse) => {
+    let started = 0
+
+    writeLocalValidationEvidence(plan, commands, outputDirectory)
+    const result = await runLocalChecks({
+      repositoryRoot,
+      outputDirectory,
+      commands,
+      emptyIsNotRequired: true,
+      reuse,
+
+      onStarted: () => started++,
+
+      verifyInputs: () => true
+    })
+
+    assert.equal(result.status, 'passed')
+
+    return started
+  }
+
+  assert.equal(await run(first, plan), 2)
+  const record = readBrowserRun(first)
+  const next = { ...plan, browserKeys: [plan.browserKeys[0], 'c'.repeat(64)] }
+  const second = path.join(root, 'second')
+
+  assert.equal(
+    await run(second, next, reusableBrowserChecks(next, commands, record)),
+    1
+  )
+  assert.equal(readBrowserRun(second).result.checks[0].reusedFrom, 'first')
+  fs.appendFileSync(path.join(first, '1.log'), 'changed')
+  assert.throws(() => readBrowserRun(second), /evidence/)
+  assert.throws(() => readBrowserRun(first), /evidence/)
+})

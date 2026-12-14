@@ -8,6 +8,7 @@ import {
   discoverBrowserCases,
   verifyBrowserCases
 } from './ci/browser-evidence.mjs'
+import { sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -268,6 +269,7 @@ export async function runLocalChecks({
   outputDirectory,
   commands,
   emptyIsNotRequired = false,
+  reuse,
   signal,
   verifyInputs,
   onStarted,
@@ -287,6 +289,15 @@ export async function runLocalChecks({
     if (signal?.aborted) {
       result.status = 'cancelled'
       break
+    }
+
+    if (reuse?.has(command.id)) {
+      const check = reuse.get(command.id)
+
+      result.checks.push(check)
+      onProgress?.('Reusing ' + command.id + ' from ' + check.reusedFrom)
+      save()
+      continue
     }
 
     const logPath = path.join(outputDirectory, `${index + 1}.log`)
@@ -362,6 +373,13 @@ export async function runLocalChecks({
     if (result.sourceVerified && emptyIsNotRequired && !commands.length) {
       result.status = 'not-required'
     }
+  }
+
+  if (
+    emptyIsNotRequired &&
+    ['passed', 'not-required'].includes(result.status)
+  ) {
+    result.digest = sealBrowserRun(outputDirectory, result)
   }
 
   save()

@@ -1,3 +1,4 @@
+import { publicSourceDigest } from '../../../scripts/docs/public-source-digest.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -31,17 +32,6 @@ const assertUnique = (values, label) => {
   }
 }
 
-const verifyDigest = async (relativePath, expectedSha256, label) => {
-  const bytes = await readFile(path.join(repositoryRoot, relativePath))
-  const actualSha256 = sha256(bytes)
-
-  if (actualSha256 !== expectedSha256) {
-    throw new Error(`${label} digest drift: ${relativePath}`)
-  }
-
-  return actualSha256
-}
-
 export const resolvePublicContentPath = (relativePath) => {
   if (path.isAbsolute(relativePath)) {
     throw new Error('Public content requires a relative path')
@@ -60,6 +50,32 @@ export const publicPageHref = (id) =>
   id === 'overview' ? '/docs' : `/docs/${id}`
 
 export async function loadVerifiedPublicContent() {
+  const reads = new Map()
+
+  const source = (file) => {
+    if (!reads.has(file)) {
+      reads.set(
+        file,
+        readFile(path.join(repositoryRoot, file)).then((bytes) => ({
+          bytes,
+          digest: publicSourceDigest(file, bytes)
+        }))
+      )
+    }
+
+    return reads.get(file)
+  }
+
+  const verifyDigest = async (relativePath, expectedSha256, label) => {
+    const { digest: actualSha256 } = await source(relativePath)
+
+    if (actualSha256 !== expectedSha256) {
+      throw new Error(`${label} digest drift: ${relativePath}`)
+    }
+
+    return actualSha256
+  }
+
   const [manifest, contentIndex, sourceMap, packageReference] =
     await Promise.all([
       readJson('docs/public/content-manifest.json'),
@@ -175,10 +191,7 @@ export async function loadVerifiedPublicContent() {
         )
       ])
       const packageManifest = JSON.parse(
-        await readFile(
-          path.join(repositoryRoot, packageRecord.manifestPath),
-          'utf8'
-        )
+        (await source(packageRecord.manifestPath)).bytes
       )
 
       if (packageManifest.version !== packageRecord.version) {

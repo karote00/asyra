@@ -215,7 +215,7 @@ rejects browser selections and local plans even when a producer claims success.
 | CI implementation/workflow                                                       | CI execution and aggregation contracts; no blanket all-App selection                                                                       |
 | Production artifact verifier/workflow                                            | Verifier, registry and command contracts only. Scheduled validation covers the supported artifacts                                               |
 | Changeset metadata                                                               | Changeset admission/contracts; no Flow Inspector board or unrelated App work                                                               |
-| Public content or generated source map                                           | Website checks for public content. A generated source map alone selects its hash contract                                         |
+| Public content or generated indexes | Website checks for public content. A source map or package reference alone selects its own consistency checks. |
 
 `scripts/ci-relationships.json` declares registered repository tests and their
 input groups. Mixed edits take the union of checks. Public API checks select
@@ -224,6 +224,13 @@ Explicit full validation selects the complete scheduled inventory. Each browser
 runner still requires a nonempty list of admitted files. Unknown paths,
 malformed lock input and unresolved dependencies block
 classification before product jobs can start.
+
+Public documentation and the website share the same source digest. Keep exact
+bytes for guides, source and contracts. For package manifests, retain public
+fields and conditional entry order. Ignore formatting and standalone internal
+`test:ci` and `test:e2e:ci` commands. A script referenced by another command
+remains an input. The workspace test owner still validates CI command changes.
+These rules do not apply to archive hashes or release provenance.
 
 The scope phase reads Git and the generated Yarn records before installation.
 It resolves base and candidate dependency closures once per scope invocation;
