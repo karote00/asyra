@@ -88,6 +88,7 @@ test('Inspector-only changes cannot schedule product owners or affect product se
     'docs/ai/framework/plans/example/stale.flow.json',
     'apps/asyra-fieldscope/flows/unknown.flow.json',
     'conversation-flow-inspector.config.json',
+    'knowledge-flow-inspector.config.json',
     'apps/asyra-fieldscope/flow-inspector.config.json',
     'apps/asyra-design/playwright-functional-flow-contracts.json',
     'packages/preset/coverage-flow-contracts.json',

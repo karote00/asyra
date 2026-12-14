@@ -632,7 +632,9 @@ function projectInput(file) {
   return (
     !file.startsWith('tools/flow-inspector/') &&
     !file.startsWith('docs/ai/tools/flow-inspector/') &&
-    !/(^|\/)(?:conversation-)?flow-inspector\.config\.json$/.test(file) &&
+    !/(^|\/)(?:conversation-|knowledge-)?flow-inspector\.config\.json$/.test(
+      file
+    ) &&
     !file.endsWith('.flow.json') &&
     !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
       file
