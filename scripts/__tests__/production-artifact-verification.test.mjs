@@ -96,17 +96,32 @@ for (let mask = 1; mask < 16; mask++) {
   })
 }
 
-test('standalone artifact builds keep their graph check outside shared CI', () => {
+test('empty artifact input never selects every build or browser suite', () => {
   for (const mode of ['build', 'test']) {
-    const commands = capture(mode, JSON.stringify(identities))
-
-    if (mode === 'build') {
-      commands.unshift(['yarn', 'gen:turbo:check'])
+    for (const missing of [undefined, '', '[]']) {
+      assert.throws(() => capture(mode, missing), /selected Apps/)
     }
-
-    assert.deepEqual(capture(mode, ''), commands)
-    assert.deepEqual(capture(mode, undefined), commands)
   }
+})
+
+test('a standalone graph check applies only to an explicit artifact selection', () => {
+  const calls = []
+
+  const execute = (command, args) => {
+    calls.push([command, ...args])
+
+    return { status: 0 }
+  }
+
+  assert.throws(() =>
+    runVerification('build', '', execute, { checkGraph: true })
+  )
+  assert.equal(calls.length, 0)
+  runVerification('build', '["asyra-sim"]', execute, { checkGraph: true })
+  assert.deepEqual(calls, [
+    ['yarn', 'gen:turbo:check'],
+    ...capture('build', '["asyra-sim"]')
+  ])
 })
 
 test('invalid selections and modes fail before any work starts', () => {
@@ -147,7 +162,10 @@ test('a failed build stops typecheck and any later command', () => {
   assert.equal(calls, 1)
   assert.throws(
     () =>
-      runVerification('test', '', () => ({ status: null, signal: 'SIGTERM' })),
+      runVerification('test', '["asyra-bim"]', () => ({
+        status: null,
+        signal: 'SIGTERM'
+      })),
     /Verification failed/
   )
 })

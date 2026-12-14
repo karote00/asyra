@@ -136,12 +136,13 @@ test('prior lookup matches the merged commit, head and successful Actions attemp
   }
 
   const select = (prs, runs) =>
-    findRun({ repository, commit, push: true }, (url) =>
+    findRun({ repository, commit }, (url) =>
       url.startsWith('commits/') ? prs : { workflow_runs: runs }
     )
 
   assert.deepEqual(select([pull], [run]), {
     head,
+    number,
     run: String(id),
     attempt: '2'
   })
@@ -157,9 +158,8 @@ test('prior lookup matches the merged commit, head and successful Actions attemp
   }
 })
 
-test('prior success cannot heal a current failure and same-source drift blocks an otherwise green push', () => {
+test('validation records retain current failures and expose selection drift', () => {
   const {
-    addComparison,
     validationRecord,
     compareValidation
   } = require('../ci/validation-parity.cjs')
@@ -184,19 +184,15 @@ test('prior success cannot heal a current failure and same-source drift blocks a
 
   const source = validationRecord(scope, green())
   const prior = { ...source, run: '1' }
-  const drift = green()
 
-  addComparison(
-    drift,
-    scope,
-    { ...prior, selection: {} },
-    { GITHUB_EVENT_NAME: 'push' }
+  assert.equal(
+    compareValidation({ ...prior, selection: {} }, source).reason,
+    'selection-drift'
   )
-  assert.equal(drift.status, 'unverified')
   const failed = { status: 'failed', blockers: ['lint failed'] }
 
-  addComparison(failed, scope, prior, { GITHUB_EVENT_NAME: 'push' })
-  assert.equal(failed.status, 'failed')
+  failed.validation = validationRecord(scope, failed)
+  assert.equal(failed.validation.outcome, 'failed')
   assert.equal(compareValidation(null, source).reason, 'unavailable')
   assert.equal(
     compareValidation({ ...prior, base: tree }, source).reason,

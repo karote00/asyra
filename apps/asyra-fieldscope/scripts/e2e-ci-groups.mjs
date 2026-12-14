@@ -142,7 +142,7 @@ export function selectBrowserGroups(inputs) {
   )
 
   if (!files.length) {
-    return CI_E2E_GROUPS
+    throw new Error('Empty browser selection')
   }
 
   if (new Set(files).size !== files.length) {

@@ -9,10 +9,27 @@ const serialBuildTests = new Set(
   policy.repositoryScriptGroups.buildExecution.tests
 )
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS workflow result collector.
+const { repository } = require('./test-cadence.json')
+const weeklyTests = new Set(
+  repository.weeklyGroups.flatMap(
+    (id) => policy.repositoryScriptGroups[id].tests
+  )
+)
+const workspaceTests = new Map(
+  Object.entries(repository.workspaceGroups).flatMap(([directory, group]) =>
+    policy.repositoryScriptGroups[group].tests.map((file) => [file, directory])
+  )
+)
+const hostedTests = [...registeredTests].filter(
+  (file) => !workspaceTests.has(file)
+)
+const dailyTests = hostedTests.filter((file) => !weeklyTests.has(file)).sort()
+
 function validRepositoryScriptSelection(selection) {
   if (
     !selection ||
-    selection.command !== 'test:scripts' ||
+    selection.command !== 'test:scripts:ci' ||
     !Array.isArray(selection.inputs)
   ) {
     return false
@@ -52,10 +69,16 @@ function validRepositoryScriptPlan(plan) {
 
   const graph = plan.checks.turboValidation?.mode === 'full'
 
-  if (scripts.mode === 'full') {
+  if (plan.cadence === 'daily') {
     return (
-      graph && ['daily', 'weekly', 'release', 'full'].includes(plan.cadence)
+      graph &&
+      scripts.mode === 'files' &&
+      JSON.stringify(scripts.tests) === JSON.stringify(dailyTests)
     )
+  }
+
+  if (scripts.mode === 'full') {
+    return graph && ['weekly', 'release', 'full'].includes(plan.cadence)
   }
 
   return (
@@ -152,7 +175,11 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
+  workspaceTests,
+  hostedTests,
   serialBuildTests,
+  dailyTests,
+  weeklyTests,
   validRepositoryScriptPlan,
   validRepositoryScriptSelection,
   validFiles,

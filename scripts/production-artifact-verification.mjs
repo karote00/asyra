@@ -24,9 +24,15 @@ const verification = {
   }
 }
 
-export function runVerification(mode, input, execute = spawnSync) {
+export function runVerification(
+  mode,
+  input,
+  execute = spawnSync,
+  { checkGraph = false, integration = false } = {}
+) {
+  assert.ok(input, 'Expected selected Apps')
   assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
-  const apps = input ? JSON.parse(input) : ARTIFACT_APPS.map((app) => app.id)
+  const apps = JSON.parse(input)
 
   assert.ok(Array.isArray(apps) && apps.length > 0, 'Expected selected Apps')
   assert.equal(new Set(apps).size, apps.length, 'Duplicate App selection')
@@ -41,7 +47,7 @@ export function runVerification(mode, input, execute = spawnSync) {
   const selected = ARTIFACT_APPS.filter((app) => apps.includes(app.id))
 
   // A scoped workflow delegates graph validation to the shared plan.
-  runArtifactTasks(mode, selected, execute, { checkGraph: !input })
+  runArtifactTasks(mode, selected, execute, { checkGraph, integration })
 }
 
 // The CI selector and Pages publication have separate admission registries.
@@ -49,7 +55,7 @@ export function runArtifactTasks(
   mode,
   selected,
   execute = spawnSync,
-  { checkGraph = true } = {}
+  { checkGraph = true, integration = false } = {}
 ) {
   assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
   assert.ok(
@@ -70,7 +76,7 @@ export function runArtifactTasks(
               '--concurrency=2'
             ]
           ],
-          ...(selected.some(({ id }) => id === 'asyra-design')
+          ...(!integration && selected.some(({ id }) => id === 'asyra-design')
             ? [['yarn', ['workspace', '@asyra/asyra-design', 'typecheck']]]
             : [])
         ]
@@ -101,5 +107,16 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  runVerification(process.argv[2], process.env.ARTIFACT_APPS)
+  if (process.env.GITHUB_EVENT_NAME === 'push') {
+    assert.equal(
+      process.env.BIM_ARTIFACT,
+      'smoke',
+      'Main integration requires smoke mode'
+    )
+  }
+
+  runVerification(process.argv[2], process.env.ARTIFACT_APPS, spawnSync, {
+    integration: process.env.GITHUB_EVENT_NAME === 'push',
+    checkGraph: process.env.GITHUB_ACTIONS !== 'true'
+  })
 }

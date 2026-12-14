@@ -1,6 +1,7 @@
 // Both manifest snapshots are needed to distinguish a source edit from a
 // change in the set of package names usable in imports.
 export function sharedGuards({
+  productPaths,
   graphInputs,
   uniquePaths,
   complete,
@@ -62,7 +63,7 @@ export function sharedGuards({
   const directories = new Set()
   let fullDependencies = complete || layoutChanged
 
-  for (const file of uniquePaths) {
+  for (const file of new Set(productPaths)) {
     if (file === 'scripts/deps-validate.js') {
       fullDependencies = true
       dependencyInputs.push(file)

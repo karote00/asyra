@@ -62,6 +62,7 @@ test('the workflow CLI needs only the integrated source and successful product j
     CI_E2E_RESULT: 'success',
     CI_DESIGN_SELECTED: 'true',
     CI_DIFF_BASE: current.base,
+    CI_PULL_REQUEST: '14',
     CI_PRODUCTION_ARTIFACT_RESULT: 'skipped',
     CI_FRAMEWORK_DECLARATION_RESULT:
       scope.relationshipMap.executionPlan.checks.frameworkDeclarations.mode ===
@@ -128,6 +129,17 @@ test('the workflow CLI needs only the integrated source and successful product j
 
   assert.equal(result().validation.tree, git('HEAD^{tree}'))
   assert.equal(result().status, 'passed')
+  const { verifiedArtifacts } = require('../ci/main-integration.mjs')
+
+  assert.deepEqual(
+    verifiedArtifacts(result(), {
+      ...current,
+      tree: git('HEAD^{tree}'),
+      number: 14
+    }),
+    scope.executionPlan.checks.productionArtifacts
+  )
+
   assert.doesNotMatch(
     fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
     /Inspector|currentFlows|missing/

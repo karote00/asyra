@@ -44,6 +44,7 @@ function makeScope({
   createAppPackages = [],
   changedPaths = [],
   productionApps = [],
+  postMergeApps = [],
   unknownPaths = []
 } = {}) {
   const graph = workspaceMatrix.map((entry) => ({
@@ -67,7 +68,7 @@ function makeScope({
     changedPaths,
     unknownRelations: unknownPaths,
     checks: {
-      productionArtifacts: { apps: productionApps, inputs: [] },
+      productionArtifacts: { apps: productionApps, postMergeApps, inputs: [] },
       securityAudit: { mode: 'not-selected', inputs: [] },
       dependencyValidation: { mode: 'not-selected', inputs: [] },
       turboValidation: { mode: 'not-selected', inputs: [] },
@@ -75,7 +76,7 @@ function makeScope({
       repositoryScripts: {
         mode: 'files',
         tests: ['scripts/__tests__/ci-scope.test.mjs'],
-        command: 'test:scripts',
+        command: 'test:scripts:ci',
         inputs: [],
         reason: 'test fixture'
       },

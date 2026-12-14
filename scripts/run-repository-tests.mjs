@@ -1,0 +1,60 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
+import selection from './ci/ci-script-selection.cjs'
+
+const policy = JSON.parse(
+  fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
+)
+const registered = new Set(policy.registeredScriptTests)
+
+export function repositoryTests(mode) {
+  switch (mode) {
+    case 'all':
+      return [...policy.registeredScriptTests]
+    case 'hosted':
+      return [...selection.hostedTests]
+    case 'daily':
+      return [...selection.dailyTests]
+    case 'builds':
+      return [...selection.serialBuildTests]
+    default:
+      throw new Error('Unknown repository test selection')
+  }
+}
+
+export function runTestFiles(files, execute = execFileSync) {
+  if (
+    !Array.isArray(files) ||
+    !files.length ||
+    new Set(files).size !== files.length ||
+    !files.every((file) => registered.has(file) && fs.existsSync(file))
+  ) {
+    throw new Error('Empty, missing, duplicate or unregistered repository test')
+  }
+
+  const parallel = files.filter((file) => !selection.serialBuildTests.has(file))
+  const serial = files.filter((file) => selection.serialBuildTests.has(file))
+
+  if (parallel.length) {
+    execute(process.execPath, ['--test', ...parallel], { stdio: 'inherit' })
+  }
+
+  if (serial.length) {
+    execute(process.execPath, ['--test', '--test-concurrency=1', ...serial], {
+      stdio: 'inherit'
+    })
+  }
+}
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  if (process.argv.length !== 3) {
+    throw new Error('Expected exactly one repository test selection')
+  }
+
+  runTestFiles(repositoryTests(process.argv[2]))
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import scriptSelection from './ci/ci-script-selection.cjs'
 
-const { serialBuildTests } = scriptSelection
+import { runTestFiles } from './run-repository-tests.mjs'
 const checkNames = ['lint', 'repositoryScripts', 'naming']
 
 function validateExecutionPlan(plan) {
@@ -69,10 +69,7 @@ function validateExecutionPlan(plan) {
     }
   }
 
-  if (
-    plan.checks.repositoryScripts.command !== 'test:scripts' ||
-    plan.checks.naming.command !== 'lint:naming'
-  ) {
+  if (plan.checks.naming.command !== 'lint:naming') {
     throw new Error('CI script selection names an unsupported command')
   }
 
@@ -170,20 +167,7 @@ function runRepositoryScripts(selection, execute = execFileSync) {
   }
 
   if (selection.mode === 'files') {
-    const parallel = selection.tests.filter(
-      (file) => !serialBuildTests.has(file)
-    )
-    const serial = selection.tests.filter((file) => serialBuildTests.has(file))
-
-    if (parallel.length) {
-      execute(process.execPath, ['--test', ...parallel], { stdio: 'inherit' })
-    }
-
-    if (serial.length) {
-      execute(process.execPath, ['--test', '--test-concurrency=1', ...serial], {
-        stdio: 'inherit'
-      })
-    }
+    runTestFiles(selection.tests, execute)
 
     return { status: 'passed', executedTests: selection.tests }
   }

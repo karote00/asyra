@@ -1,0 +1,405 @@
+{
+  "workspaces": {
+    "daily": ["apps/*", "sdk/*", "packages/preset"],
+    "weekly": ["packages/*"]
+  },
+  "repository": {
+    "workspaceGroups": {
+      "apps/asyra-fieldscope": "fieldscopeSupervisor",
+      "apps/asyra-sim": "simSupervisor"
+    },
+    "weeklyGroups": ["buildExecution"],
+    "release": [
+      "scripts/__tests__/framework-release-packages.test.mjs",
+      "scripts/__tests__/packed-editor-apps.test.mjs",
+      "scripts/__tests__/release-clean-consumer.test.mjs",
+      "scripts/__tests__/release-package-artifacts.test.mjs",
+      "scripts/__tests__/release-template-artifacts.test.mjs",
+      "scripts/__tests__/release-template-readiness.test.mjs"
+    ],
+    "ownerOnly": [
+      "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs",
+      "scripts/__tests__/eslint-template-boundary.test.mjs",
+      "scripts/__tests__/node-runtime-contract.test.mjs",
+      "scripts/__tests__/pixi-proof-identity.test.mjs"
+    ]
+  },
+  "production": {
+    "daily": ["asyra-bim", "asyra-sim", "asyra-design", "asyra-framework"],
+    "weekly": []
+  },
+  "supervised": {
+    "apps/asyra-sim": {
+      "change": "edited",
+      "daily": [],
+      "weekly": [
+        "src/analysis/methods/__tests__/fresh-witness-source-work.test.ts",
+        "src/analysis/methods/__tests__/representative-work.test.ts",
+        "src/analysis/methods/__tests__/witnessed-zero-source-work.test.ts"
+      ]
+    }
+  },
+  "profiles": {
+    "change": "edited",
+    "daily": ["source", "remaining"],
+    "weekly": ["heavy"]
+  },
+  "browser": {
+    "apps/asyra-bim": {
+      "runner": "bim",
+      "change": "scheduled",
+      "daily": [
+        "e2e/canvas-session.spec.ts",
+        "e2e/component-creation.spec.ts",
+        "e2e/computed-presentation.spec.ts",
+        "e2e/creation-lifecycle.spec.ts",
+        "e2e/creation-visible-resize.spec.ts",
+        "e2e/creation-volume.spec.ts",
+        "e2e/document-camera.spec.ts",
+        "e2e/editor-completion.spec.ts",
+        "e2e/editor-layout.spec.ts",
+        "e2e/group-commands.spec.ts",
+        "e2e/icon-states.spec.ts",
+        "e2e/inspector-controls.spec.ts",
+        "e2e/move-completion.spec.ts",
+        "e2e/move-preview.spec.ts",
+        "e2e/movement-tracking.spec.ts",
+        "e2e/multi-properties.spec.ts",
+        "e2e/owner-isolation.spec.ts",
+        "e2e/owner-lifecycle.spec.ts",
+        "e2e/properties.spec.ts",
+        "e2e/properties-layout.spec.ts",
+        "e2e/properties-registration.spec.ts",
+        "e2e/property-intent-work.spec.ts",
+        "e2e/resize-inspector.spec.ts",
+        "e2e/resize-reversal.spec.ts",
+        "e2e/selection.spec.ts",
+        "e2e/selection-rendering.spec.ts",
+        "e2e/semantic-creation.spec.ts",
+        "e2e/transform-migration.spec.ts",
+        "e2e/tree-data.spec.ts",
+        "e2e/tree-flags.spec.ts",
+        "e2e/ui-projection.spec.ts",
+        "e2e/zoom-interaction.spec.ts"
+      ],
+      "weekly": [
+        "e2e/batch-output.spec.ts",
+        "e2e/bounded-depth.spec.ts",
+        "e2e/capacity.spec.ts",
+        "e2e/creation-performance.spec.ts",
+        "e2e/data-flow.spec.ts",
+        "e2e/default-creation.spec.ts",
+        "e2e/depth.spec.ts",
+        "e2e/direct-modeling.spec.ts",
+        "e2e/drag-comparison.spec.ts",
+        "e2e/drag-creation.spec.ts",
+        "e2e/drag-session.spec.ts",
+        "e2e/general-coverage.spec.ts",
+        "e2e/group-disclosure.spec.ts",
+        "e2e/group-selection.spec.ts",
+        "e2e/landmark-durability.spec.ts",
+        "e2e/landmark-group-hover.spec.ts",
+        "e2e/landmark-performance.spec.ts",
+        "e2e/native-driver.spec.ts",
+        "e2e/position-handoff-work.spec.ts",
+        "e2e/projection-delivery.spec.ts",
+        "e2e/projection-lifecycle.spec.ts",
+        "e2e/property-routing-performance.spec.ts",
+        "e2e/raster-provider.spec.ts",
+        "e2e/renderer-detail-work.spec.ts",
+        "e2e/sampling.spec.ts",
+        "e2e/standard-render.spec.ts",
+        "e2e/storage-orientation.spec.ts",
+        "e2e/studio.spec.ts",
+        "e2e/surface-isolation.spec.ts",
+        "e2e/surface-sampling.spec.ts",
+        "e2e/tools.spec.ts",
+        "e2e/tree-pointer.spec.ts",
+        "e2e/workspace.spec.ts"
+      ],
+      "hardware": [
+        "e2e/coverage-candidate.spec.ts",
+        "e2e/landmark-admission.spec.ts",
+        "e2e/landmark-edit-performance.spec.ts",
+        "e2e/landmark-navigation.spec.ts",
+        "e2e/multi-drag-performance.spec.ts",
+        "e2e/renderer-handoff.spec.ts",
+        "e2e/source-boundaries.spec.ts",
+        "e2e/storage-envelope.spec.ts",
+        "e2e/storage-face.spec.ts",
+        "e2e/storage-footprint.spec.ts",
+        "e2e/storage-query.spec.ts",
+        "e2e/storage-region.spec.ts",
+        "e2e/storage-subdivision.spec.ts",
+        "e2e/visibility-hierarchy.spec.ts"
+      ],
+      "manual": [
+        "e2e/creation-recording.spec.ts",
+        "e2e/spatial-sampling.spec.ts",
+        "e2e/temporal-sampling.spec.ts"
+      ],
+      "landmarkFile": "e2e/instance-editing.spec.ts",
+      "landmarks": ["taipei", "bridge"],
+      "preview": ["e2e/drag-preview.spec.ts"],
+      "timingOnHardware": [
+        "e2e/creation-performance.spec.ts",
+        "e2e/landmark-performance.spec.ts"
+      ]
+    },
+    "apps/asyra-design": {
+      "runner": "design",
+      "change": "affected",
+      "daily": [
+        "e2e/collaboration-ai-agent-video.spec.ts",
+        "e2e/collaboration.spec.ts",
+        "e2e/render-delta-performance.spec.ts"
+      ],
+      "weekly": [],
+      "hardware": [],
+      "manual": [
+        "e2e/ai-drawing-performance.spec.ts",
+        "e2e/continuous-navigation.local.spec.ts",
+        "e2e/crdt-7076-render.spec.ts",
+        "e2e/crdt-endpoint-performance.spec.ts",
+        "e2e/document-load.local.spec.ts",
+        "e2e/hierarchy-small-groups.local.spec.ts",
+        "e2e/large-document-navigation.spec.ts",
+        "e2e/recorded-document-reload.spec.ts",
+        "e2e/status-toast-visual.spec.ts",
+        "e2e/taipei-area-drag-performance.spec.ts"
+      ],
+      "manualTitles": {
+        "e2e/app.spec.ts": [
+          "Asyra Design Tool should refresh a storage-free demo to the empty App",
+          "Asyra Design local-only startup keeps local editing available without server communication"
+        ],
+        "e2e/indexed-design-query.spec.ts": [
+          "indexes the preserved full Taipei 101 without repeated document scans"
+        ],
+        "e2e/basic-api-actions.spec.ts": [
+          "exports and reloads a retained large document without delivering its body as a tool result"
+        ],
+        "e2e/ai-conversation-flow.spec.ts": [
+          "profiles canonical prepared vector application with 16 items",
+          "profiles canonical prepared vector application with 320 items",
+          "profiles canonical prepared vector application with 1280 items"
+        ]
+      }
+    },
+    "apps/asyra-fieldscope": {
+      "runner": "workspace",
+      "change": "affected",
+      "daily": [
+        "e2e/camera-flight.spec.ts",
+        "e2e/camera-touch.spec.ts",
+        "e2e/configuration-canvas-history.spec.ts",
+        "e2e/configuration-clearance-history.spec.ts",
+        "e2e/configuration-immediate-edits.spec.ts",
+        "e2e/configuration-planted-scene-responsiveness.spec.ts",
+        "e2e/crops.spec.ts",
+        "e2e/drains.spec.ts",
+        "e2e/greenhouse.spec.ts",
+        "e2e/locale-layout-1440-en.spec.ts",
+        "e2e/locale-layout-1440-zh-tw.spec.ts",
+        "e2e/locale-layout-360-en.spec.ts",
+        "e2e/locale-layout-360-zh-tw.spec.ts",
+        "e2e/locale-layout-390-en.spec.ts",
+        "e2e/locale-layout-390-zh-tw.spec.ts",
+        "e2e/locale-layout-768-en.spec.ts",
+        "e2e/locale-layout-768-zh-tw.spec.ts",
+        "e2e/locale-state.spec.ts",
+        "e2e/panels-responsive.spec.ts",
+        "e2e/panels.spec.ts",
+        "e2e/public-greenhouse.spec.ts",
+        "e2e/reference-dialog.spec.ts",
+        "e2e/soil-history-shortcut.spec.ts"
+      ],
+      "weekly": [],
+      "hardware": [],
+      "manual": []
+    },
+    "apps/asyra-framework-site": {
+      "runner": "workspace",
+      "change": "affected",
+      "daily": [
+        "__tests__/e2e/action-film.spec.ts",
+        "__tests__/e2e/architecture-story.spec.ts",
+        "__tests__/e2e/brand-story.spec.ts",
+        "__tests__/e2e/development-shell.spec.ts",
+        "__tests__/e2e/docs-syntax-highlighting.spec.ts",
+        "__tests__/e2e/editorial-landing-visual.spec.ts",
+        "__tests__/e2e/entry-routing.spec.ts",
+        "__tests__/e2e/google-services.spec.ts",
+        "__tests__/e2e/header-navigation-visual.spec.ts",
+        "__tests__/e2e/homepage-transfer.spec.ts",
+        "__tests__/e2e/homepage-ux.spec.ts",
+        "__tests__/e2e/install-command-copy.spec.ts",
+        "__tests__/e2e/mobile-image-delivery.spec.ts",
+        "__tests__/e2e/product-evidence.spec.ts",
+        "__tests__/e2e/runtime-atlas-visual.spec.ts",
+        "__tests__/e2e/site-interaction-analytics.spec.ts",
+        "__tests__/e2e/site-links.spec.ts",
+        "__tests__/e2e/spatial-story.spec.ts",
+        "__tests__/e2e/supporting-routes.spec.ts",
+        "__tests__/e2e/update-guides.spec.ts",
+        "__tests__/e2e/wordmark.spec.ts"
+      ],
+      "weekly": [],
+      "hardware": [],
+      "manual": []
+    },
+    "apps/asyra-office": {
+      "runner": "workspace",
+      "change": "scheduled",
+      "daily": ["e2e/camera.spec.ts", "e2e/scene.spec.ts"],
+      "weekly": [
+        "e2e/foliage.spec.ts",
+        "e2e/interior.spec.ts",
+        "e2e/office.spec.ts",
+        "e2e/pantry-vessels.spec.ts",
+        "e2e/tree.spec.ts",
+        "e2e/vegetation.spec.ts"
+      ],
+      "hardware": [
+        "e2e/discussion.spec.ts",
+        "e2e/lounge-materials.spec.ts",
+        "e2e/lounge.spec.ts",
+        "e2e/navigation-performance.spec.ts",
+        "e2e/night-lights.spec.ts",
+        "e2e/pantry.spec.ts",
+        "e2e/render-workload.spec.ts",
+        "e2e/startup.spec.ts",
+        "e2e/structure-hardware.spec.ts",
+        "e2e/work-room.spec.ts"
+      ],
+      "manual": ["e2e/operations.spec.ts", "e2e/asset-catalog.spec.ts"]
+    },
+    "apps/asyra-quake": {
+      "runner": "workspace",
+      "change": "scheduled",
+      "daily": [
+        "e2e/fit.spec.ts",
+        "e2e/interaction.spec.ts",
+        "e2e/layout.spec.ts"
+      ],
+      "weekly": ["e2e/preparation.spec.ts"],
+      "hardware": ["e2e/performance.spec.ts"],
+      "manual": []
+    },
+    "apps/asyra-relief": {
+      "runner": "workspace",
+      "change": "scheduled",
+      "daily": [
+        "e2e/console.spec.ts",
+        "e2e/layout.spec.ts",
+        "e2e/locale.spec.ts",
+        "e2e/operations.spec.ts",
+        "e2e/startup.spec.ts"
+      ],
+      "weekly": [
+        "e2e/camera-timing.spec.ts",
+        "e2e/logbook.spec.ts",
+        "e2e/transitions.spec.ts",
+        "e2e/visual.spec.ts",
+        "e2e/weather.spec.ts"
+      ],
+      "hardware": ["e2e/performance.spec.ts"],
+      "manual": []
+    },
+    "apps/asyra-sim": {
+      "runner": "workspace",
+      "change": "affected",
+      "daily": [
+        "e2e/__tests__/acceptance-rules.spec.ts",
+        "e2e/__tests__/analysis-cancellation.spec.ts",
+        "e2e/__tests__/automatic-persistence.spec.ts",
+        "e2e/__tests__/candidate-comparison.spec.ts",
+        "e2e/__tests__/etching-workbench.spec.ts",
+        "e2e/__tests__/experiments.spec.ts",
+        "e2e/__tests__/field-observations.spec.ts",
+        "e2e/__tests__/formal-outcomes.spec.ts",
+        "e2e/__tests__/history-editing.spec.ts",
+        "e2e/__tests__/history-shortcuts.spec.ts",
+        "e2e/__tests__/lithography-workbench.spec.ts",
+        "e2e/__tests__/live-playback.spec.ts",
+        "e2e/__tests__/manual-seek.spec.ts",
+        "e2e/__tests__/mechanical-review.spec.ts",
+        "e2e/__tests__/methods.spec.ts",
+        "e2e/__tests__/mixed-pair-feedback.spec.ts",
+        "e2e/__tests__/navigation-performance.spec.ts",
+        "e2e/__tests__/object-fields.spec.ts",
+        "e2e/__tests__/optical-placement.spec.ts",
+        "e2e/__tests__/original-part-admission.spec.ts",
+        "e2e/__tests__/pattern-calibration.spec.ts",
+        "e2e/__tests__/pattern-studio.spec.ts",
+        "e2e/__tests__/pilot-recovery.spec.ts",
+        "e2e/__tests__/playback-continuity.spec.ts",
+        "e2e/__tests__/playback-latency.spec.ts",
+        "e2e/__tests__/playback-notice.spec.ts",
+        "e2e/__tests__/process-editor.spec.ts",
+        "e2e/__tests__/process-transfer.spec.ts",
+        "e2e/__tests__/projects.spec.ts",
+        "e2e/__tests__/resources.spec.ts",
+        "e2e/__tests__/retained-runs.spec.ts",
+        "e2e/__tests__/starter-experiments.spec.ts",
+        "e2e/__tests__/theme.spec.ts",
+        "e2e/__tests__/timeline-target-pose.spec.ts",
+        "e2e/__tests__/toolbar.spec.ts",
+        "e2e/__tests__/trackpad-navigation.spec.ts",
+        "e2e/__tests__/trajectory-import.spec.ts",
+        "e2e/__tests__/viewport-navigation.spec.ts",
+        "e2e/__tests__/visual-references.spec.ts",
+        "e2e/__tests__/wafer-process.spec.ts",
+        "e2e/__tests__/wafer-stack.spec.ts",
+        "e2e/__tests__/workbench-flow.spec.ts",
+        "e2e/__tests__/workbench-review.spec.ts",
+        "e2e/__tests__/workcell.spec.ts",
+        "src/analysis/__tests__/etching-feasibility.browser.spec.ts",
+        "src/analysis/__tests__/lithography-feasibility.browser.spec.ts",
+        "src/analysis/__tests__/pattern-worker.browser.spec.ts"
+      ],
+      "weekly": [],
+      "hardware": [],
+      "manual": []
+    },
+    "apps/asyra-whiteboard": {
+      "runner": "workspace",
+      "change": "affected",
+      "daily": [
+        "e2e/arrow-segments.spec.ts",
+        "e2e/assets.spec.ts",
+        "e2e/collaboration.spec.ts",
+        "e2e/connectors.spec.ts",
+        "e2e/editor-chrome.spec.ts",
+        "e2e/editor.spec.ts",
+        "e2e/fill-visibility.spec.ts",
+        "e2e/fit-zoom.spec.ts",
+        "e2e/framework-interactions.spec.ts",
+        "e2e/inline-text.spec.ts",
+        "e2e/interaction-recovery.spec.ts",
+        "e2e/interaction-review.spec.ts",
+        "e2e/interaction.spec.ts",
+        "e2e/labels-shortcuts.spec.ts",
+        "e2e/multi-selection.spec.ts",
+        "e2e/navigation.spec.ts",
+        "e2e/performance.spec.ts",
+        "e2e/route-retracing.spec.ts",
+        "e2e/routing-quality.spec.ts",
+        "e2e/save-status.spec.ts",
+        "e2e/shape-contours.spec.ts",
+        "e2e/shortcuts.spec.ts"
+      ],
+      "weekly": [],
+      "hardware": [],
+      "manual": []
+    },
+    "apps/starter-app": {
+      "runner": "workspace",
+      "change": "affected",
+      "daily": ["e2e/starter-app.spec.ts"],
+      "weekly": [],
+      "hardware": [],
+      "manual": []
+    }
+  }
+}

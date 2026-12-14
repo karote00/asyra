@@ -297,7 +297,7 @@ export function selectBrowserGroups(inputs) {
   const files = inputs.map((file) => file.replace(/^apps\/asyra-sim\//, ''))
 
   if (!files.length) {
-    return CI_E2E_GROUPS
+    throw new Error('Empty browser selection')
   }
 
   if (new Set(files).size !== files.length) {

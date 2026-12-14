@@ -2,8 +2,10 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { addComparison, comparisonSummary } = require('./validation-parity.cjs')
-const { previousRecord } = require('./validation-history.cjs')
+const {
+  validationRecord,
+  validationSummary
+} = require('./validation-parity.cjs')
 const {
   hash,
   identityKeys,
@@ -230,7 +232,7 @@ function summary(result) {
   return [
     '## CI - ' + result.status,
     '',
-    ...comparisonSummary(result),
+    ...validationSummary(result),
     '### Selected validation producers',
     '',
     '| Producer | Result |',
@@ -384,10 +386,9 @@ if (require.main === module) {
         encoding: 'utf8'
       }).trim()
 
-      addComparison(
-        result,
+      result.validation = validationRecord(
         { ...scope, source: { base: jobs.diffBase, tree } },
-        previousRecord()
+        result
       )
     }
 

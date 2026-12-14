@@ -161,97 +161,29 @@ test('selected workspace E2E owners require one passing run and reject zero test
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
-    mode: 'full',
-    inputs: [],
+    mode: 'related',
+    inputs: ['apps/e2e-owner/e2e/selected.spec.ts'],
+    runner: { command: 'playwright' },
     reason: 'affected E2E owner'
   }
-  const scope = makeScope({
-    workspaceMatrix: [workspace],
-    e2eSuites: [],
-    cadence: 'daily'
-  })
-  const jobs = {
-    workspaceValidation: 'success',
-    workspaceResults: [
-      workspaceResult(workspace, scope, {
-        e2eStatus: 'zero-tests',
-        e2eResult: { status: 'zero-tests', testCount: 0 }
-      })
-    ]
-  }
+  const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
+  const record = workspaceResult(workspace, scope)
+  const jobs = { workspaceValidation: 'success', workspaceResults: [record] }
+  const result = assess(envelopes(), jobs, scope)
 
-  assert.notEqual(assess(envelopes(), jobs, scope).status, 'passed')
-  assert.equal(
-    assess(
-      envelopes(),
-      {
-        ...jobs,
-        workspaceResults: [
-          workspaceResult(workspace, scope, {
-            e2eStatus: 'passed',
-            e2eResult: {
-              mode: 'full',
-              inputs: [],
-              reportDigest: 'a'.repeat(64),
-              testCount: 1,
-              passedCount: 1,
-              failedCount: 0
-            }
-          })
-        ]
-      },
-      scope
-    ).status,
-    'passed',
-    assess(
-      envelopes(),
-      {
-        ...jobs,
-        workspaceResults: [
-          workspaceResult(workspace, scope, {
-            e2eStatus: 'passed',
-            e2eResult: {
-              mode: 'full',
-              inputs: [],
-              reportDigest: 'a'.repeat(64),
-              testCount: 1,
-              passedCount: 1,
-              failedCount: 0
-            }
-          })
-        ]
-      },
-      scope
-    ).blockers.join('; ')
-  )
-  for (const result of ['missing', 'not-selected', 'failed']) {
+  assert.equal(result.status, 'passed', result.blockers.join(', '))
+
+  for (const status of ['missing', 'not-selected', 'failed', 'zero-tests']) {
+    const failed = workspaceResult(workspace, scope, {
+      e2eStatus: status,
+      e2eResult: { ...record.e2eResult, testCount: 0, passedCount: 0 }
+    })
+
     assert.notEqual(
-      assess(
-        envelopes(),
-        {
-          ...jobs,
-          workspaceResults: [
-            workspaceResult(workspace, scope, {
-              e2eStatus: result,
-              ...(result === 'missing'
-                ? {}
-                : {
-                    e2eResult: {
-                      mode: 'full',
-                      inputs: [],
-                      reportDigest: 'a'.repeat(64),
-                      testCount: result === 'passed' ? 1 : 0,
-                      passedCount: result === 'passed' ? 1 : 0,
-                      failedCount: result === 'failed' ? 1 : 0
-                    }
-                  })
-            })
-          ]
-        },
-        scope
-      ).status,
+      assess(envelopes(), { ...jobs, workspaceResults: [failed] }, scope)
+        .status,
       'passed',
-      result
+      status
     )
   }
 
@@ -285,6 +217,35 @@ test('selected workspace E2E owners require one passing run and reject zero test
       ).status,
       'passed',
       JSON.stringify(invalid)
+    )
+  }
+})
+
+test('a successful PR cannot delegate its own artifact or an unregistered app to main', () => {
+  for (const [postMergeApps, pass] of [
+    [[], true],
+    [['asyra-design'], true],
+    [['asyra-bim'], false],
+    [['missing'], false],
+    [['asyra-design', 'asyra-design'], false],
+    [null, false]
+  ]) {
+    const selected = makeScope({
+      workspaceMatrix: [],
+      e2eSuites: [],
+      productionApps: ['asyra-bim'],
+      postMergeApps
+    })
+    const result = assess(
+      envelopes(),
+      { workspaceValidation: 'skipped', productionArtifacts: 'success' },
+      selected
+    )
+
+    assert.equal(
+      result.status === 'passed',
+      pass,
+      JSON.stringify({ postMergeApps, blockers: result.blockers })
     )
   }
 })

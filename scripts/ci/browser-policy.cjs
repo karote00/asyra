@@ -1,30 +1,80 @@
-// Full browser coverage is an explicit cadence decision. No amount of missing
-// input metadata authorizes a producer to run an unfiltered change.
-const fullCadences = new Set(['daily', 'weekly', 'release', 'full'])
+// An approved cadence selects files. No cadence authorizes an empty filter.
+/* eslint-disable @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector. */
+const { browser } = require('./test-cadence.json')
+const { isolatedBrowserProofs } = require('../ci-relationships.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
 
-function validSelection(mode, files, cadence) {
-  if (!Array.isArray(files)) {
+const scheduled = new Set(['daily', 'weekly', 'release', 'full'])
+
+function scheduledFiles(directory, cadence) {
+  const entry = browser[directory]
+
+  if (entry?.runner !== 'workspace') {
+    return null
+  }
+
+  if (cadence === 'change') {
+    return entry.change === 'affected' ? null : []
+  }
+
+  if (!scheduled.has(cadence)) {
+    throw new Error('Missing browser cadence')
+  }
+
+  const isolated =
+    isolatedBrowserProofs[directory]?.groups.flatMap((g) => g.proofPatterns) ??
+    []
+  const files = [
+    ...entry.daily,
+    ...isolated,
+    ...(cadence === 'daily' ? [] : entry.weekly)
+  ]
+
+  if (!files.length || new Set(files).size !== files.length) {
+    throw new Error('Empty or duplicate browser selection for ' + directory)
+  }
+
+  return files.map((file) => directory + '/' + file).sort()
+}
+
+function validSelection(mode, files, cadence, directory) {
+  if (
+    !Array.isArray(files) ||
+    (cadence !== 'change' && !scheduled.has(cadence))
+  ) {
     return false
   }
 
-  if (mode === 'full') {
-    return fullCadences.has(cadence) && !files.length
+  const expected = scheduledFiles(directory, cadence)
+
+  if (expected && JSON.stringify(files) !== JSON.stringify(expected)) {
+    return false
   }
 
   if (mode === 'not-selected') {
-    return !files.length
+    return files.length === 0
   }
 
-  return (
-    mode === 'related' &&
-    files.length > 0 &&
-    new Set(files).size === files.length &&
-    files.every(
+  if (
+    mode !== 'related' ||
+    !files.length ||
+    new Set(files).size !== files.length ||
+    !files.every(
       (file) =>
         typeof file === 'string' &&
         /^(?:[\w-]+\/)*[\w.-]+\.(?:spec|test)\.[cm]?[jt]sx?$/.test(file)
     )
-  )
+  ) {
+    return false
+  }
+
+  if (cadence === 'change' && browser[directory]?.runner === 'workspace') {
+    const allowed = new Set(scheduledFiles(directory, 'weekly'))
+
+    return files.every((file) => allowed.has(file))
+  }
+
+  return true
 }
 
 function relativeFile(file, directory) {
@@ -61,4 +111,9 @@ function validObservation(entry, result) {
   )
 }
 
-module.exports = { validSelection, relativeFile, validObservation }
+module.exports = {
+  scheduledFiles,
+  validSelection,
+  relativeFile,
+  validObservation
+}

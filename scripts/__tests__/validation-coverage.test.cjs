@@ -40,17 +40,21 @@ test('every workflow has an entry, resolves its called workflows and keeps deplo
     assert.equal(jobs.validate.uses, './.github/workflows/main.yml')
   }
 
-  assert.ok(main.on.push.branches.includes('main'))
+  const integration = routes.get('main-integration.yml')
+
+  assert.deepEqual(integration.on, { push: { branches: ['main'] } })
+  assert.equal(main.on.push, undefined)
   assert.ok(main.on.pull_request.types.includes('synchronize'))
   assert.ok(
     main.on.workflow_dispatch.inputs.cadence.options.includes('release')
   )
-  assert.equal(main.jobs.validate.permissions.actions, 'read')
+  assert.equal(integration.jobs.scope.permissions.actions, 'read')
   const collect = main.jobs.validate.steps.find(
     (step) => step.env?.CI_DIFF_BASE
   )
 
-  assert.match(collect.env.CI_DIFF_BASE, /github.event.before/)
+  assert.match(collect.env.CI_DIFF_BASE, /github.event.pull_request.base.sha/)
+  assert.match(collect.env.CI_PULL_REQUEST, /github.event.pull_request.number/)
   assert.equal(collect.run, 'node scripts/ci/workflow-results.cjs aggregate')
 })
 
@@ -88,7 +92,7 @@ test('scheduled validation covers all assigned product workspaces', async () => 
   }
 })
 
-test('actual plan selections are repeatable across an integration and a push, with transitive consumers', async () => {
+test('actual plan selections are repeatable for the same PR source, with transitive consumers', async () => {
   const { classifyChanges, readWorkspaceManifests } =
     await import('../ci-scope.mjs')
   const {

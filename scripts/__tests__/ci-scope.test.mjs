@@ -3,6 +3,7 @@ import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
 import { rootInputImpact } from '../ci-input-impact.mjs'
 import test from 'node:test'
+import { repositoryTests } from '../run-repository-tests.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -336,7 +337,7 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
   assert.deepEqual(
     classifyChanges(['scripts/run-e2e.sh'], manifests).relationshipMap
       .executionPlan.checks.e2e.selected,
-    ['functional', 'render-contracts']
+    []
   )
 
   const source = classifyChanges(['packages/core/src/index.ts'], manifests)
@@ -665,16 +666,17 @@ test('plans referenced by public pages check source hashes without invoking API 
   }
 })
 
-test('executable plan inputs retain full validation while public README inputs retain API checks', () => {
+test('unclassified executable plans block scheduling without requesting full validation', () => {
   for (const input of [
     'docs/ai/framework/plans/example/flow.cjs',
     'docs/ai/framework/plans/example/demo.mdx'
   ]) {
-    const executable = classifyChanges([input], manifests).relationshipMap
-      .executionPlan.checks
+    const result = classifyChanges([input], manifests)
+    const checks = result.executionPlan.checks
 
-    assert.equal(executable.repositoryScripts.mode, 'full', input)
-    assert.ok(executable.repositoryScripts.inputs.includes(input))
+    assert.ok(result.unknownPaths.includes(input))
+    assert.notEqual(checks.repositoryScripts.mode, 'full', input)
+    assert.equal(checks.frameworkDeclarations.mode, 'not-selected', input)
   }
 
   const readme = classifyChanges(['apps/asyra-design/README.md'], manifests)
@@ -1054,7 +1056,7 @@ test('selected CI checks run only planned owners and record declared skips', asy
         },
         repositoryScripts: {
           mode: 'not-selected',
-          command: 'test:scripts',
+          command: 'test:scripts:ci',
           inputs: [],
           reason: 'no-script-owner-inputs'
         },
@@ -1413,7 +1415,7 @@ test('full validation does not lose repository checks on a documentation-only ch
     new Map(),
     ['docs/ai'],
     ['docs/ai'],
-    { fullValidation: true }
+    { cadence: 'full' }
   ).relationshipMap.executionPlan
 
   assert.equal(checks.repositoryScripts.mode, 'full')
@@ -1484,7 +1486,7 @@ test('explicit full validation selects every workspace even when only one App ch
     new Map(),
     ['docs/ai'],
     ['docs/ai'],
-    { fullValidation: true }
+    { cadence: 'full' }
   )
 
   assert.deepEqual(
@@ -1571,7 +1573,7 @@ test('lock resolution edits select only workspaces that consume the changed reso
   assert.deepEqual(result.executionPlan.checks.e2e.selected, [])
 })
 
-test('production artifacts follow the selected runtime Apps and explicit verifier inputs', () => {
+test('production artifacts follow runtime Apps independently of verifier inputs', () => {
   assert.deepEqual(
     classifyChanges(['docs/ai/framework/PLANS.md'], manifests).relationshipMap
       .productionApps,
@@ -1585,7 +1587,7 @@ test('production artifacts follow the selected runtime Apps and explicit verifie
   assert.deepEqual(
     classifyChanges(['.github/workflows/production-artifacts.yml'], manifests)
       .relationshipMap.productionApps,
-    ['asyra-bim', 'asyra-sim', 'asyra-design', 'asyra-framework']
+    []
   )
   const workflow = fs.readFileSync(
     path.join(repositoryRoot, '.github/workflows/production-artifacts.yml'),
@@ -1689,11 +1691,12 @@ test('full script command covers every registered contract exactly once and seri
   const root = JSON.parse(
     fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
   )
-  const commands = root.scripts['test:scripts'].split(' && ')
-  const tests = commands[0].split(' ').slice(2)
 
-  assert.equal(commands[1], 'yarn test:workspace-builds')
-  const all = [...tests, ...policy.repositoryScriptGroups.buildExecution.tests]
+  assert.equal(
+    root.scripts['test:scripts'],
+    'node scripts/run-repository-tests.mjs all'
+  )
+  const all = [...repositoryTests('all')]
 
   assert.equal(new Set(all).size, all.length)
   assert.deepEqual(all.sort(), [...policy.registeredScriptTests].sort())
@@ -1725,19 +1728,15 @@ test('release artifact inputs select tooling contracts without running generated
     new Map(),
     [],
     [],
-    { fullValidation: true }
+    { cadence: 'full' }
   )
 
   assert.equal(full.executionPlan.checks.repositoryScripts.mode, 'full')
   assert.equal(
     full.executionPlan.checks.repositoryScripts.command,
-    'test:scripts'
+    'test:scripts:ci'
   )
-  const root = JSON.parse(
-    fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
-  )
-
-  assert.equal(root.scripts['test:scripts'].includes(file), false)
+  assert.equal(repositoryTests('all').includes(file), false)
 })
 
 const dependencyLock = (version, { remove = false, override = false } = {}) => {
@@ -1824,12 +1823,12 @@ test('selected build regression files retain the serial resource boundary', () =
 
 test('Asyra FieldScope profiles follow its selected test owner without activating for unrelated CI or plans', () => {
   for (const [file, expected] of [
-    ['apps/asyra-fieldscope/src/domain/crop-layout.ts', true],
+    ['apps/asyra-fieldscope/src/domain/crop-layout.ts', false],
     [
       'apps/asyra-fieldscope/src/render-app/__tests__/site-geometry.source.profile.test.ts',
       true
     ],
-    ['.github/workflows/fieldscope-profile.yml', true],
+    ['.github/workflows/fieldscope-profile.yml', false],
     ['docs/ai/apps/asyra-fieldscope/plans/public-greenhouse.md', false],
     ['scripts/ci-scope.mjs', false],
     ['apps/asyra-fieldscope/e2e/panels.spec.ts', false]
@@ -1994,9 +1993,7 @@ test('mixed material delivery retains shared spatial consumers without unrelated
   )
 
   assert.equal(owner.testSelection.mode, 'files')
-  assert.deepEqual(owner.profileSelection.files, [
-    'src/render-app/__tests__/site-geometry.source.profile.test.ts'
-  ])
+  assert.deepEqual(owner.profileSelection.files, [])
   assert.ok(
     !owner.profileSelection.files.includes(
       'src/domain/__tests__/crop-models.source.profile.test.ts'
@@ -2035,15 +2032,10 @@ test('Asyra FieldScope uses exact supervised selections for ordinary tests and p
     (w) => w.name === '@asyra/asyra-fieldscope'
   ).profileSelection.files
 
-  assert.ok(
-    profiles.some((f) => f.endsWith('crop-models.source.profile.test.ts'))
-  )
-  assert.ok(
-    profiles.some((f) => f.endsWith('site-geometry.source.profile.test.ts'))
-  )
+  assert.deepEqual(profiles, [])
 })
 
-test('profile workflow changes retain full profiles even when accompanied by UI-only changes', () => {
+test('profile workflow changes preserve exact UI selections without starting scheduled profiles', () => {
   const workflow = classifyChanges(
     ['.github/workflows/fieldscope-profile.yml'],
     manifests
@@ -2067,7 +2059,7 @@ test('profile workflow changes retain full profiles even when accompanied by UI-
     )
 
   assert.deepEqual(mixed.unknownPaths, [])
-  assert.ok(workflow.relationshipMap.fieldscopeProfileFiles.length > 0)
+  assert.deepEqual(workflow.relationshipMap.fieldscopeProfileFiles, [])
   assert.deepEqual(
     mixed.relationshipMap.fieldscopeProfileFiles,
     workflow.relationshipMap.fieldscopeProfileFiles
@@ -2080,24 +2072,14 @@ test('profile workflow changes retain full profiles even when accompanied by UI-
   )
 })
 
-test('profile workflow ownership supplies local build prerequisites', () => {
+test('profile workflow ownership validates the runner without a product build', () => {
   const scope = classifyChanges(
     ['.github/workflows/fieldscope-profile.yml'],
     manifests
   )
 
-  const owner = scope.relationshipMap.workspaceMatrix.find(
-    (w) => w.directory === 'apps/asyra-fieldscope'
-  )
-
   assert.deepEqual(scope.unknownPaths, [])
-  assert.ok(owner.buildTask)
-  assert.equal(owner.testSelection.mode, 'not-selected')
-  assert.equal(owner.e2eSelection.mode, 'not-selected')
-  assert.deepEqual(
-    owner.profileSelection.files,
-    scope.relationshipMap.fieldscopeProfileFiles
-  )
+  assert.deepEqual(scope.relationshipMap.workspaceMatrix, [])
   assert.ok(
     scope.executionPlan.checks.repositoryScripts.tests.includes(
       'scripts/__tests__/workflow-definition.test.mjs'
@@ -2303,15 +2285,18 @@ test('Skill source inputs select packaging checks before merge alongside their e
   )
 })
 
-test('the original collaboration wrapper selects its own E2E producer', () => {
+test('collaboration wrapper edits select contract tests without browser execution', () => {
   const selected = classifyChanges(
     ['scripts/run-collaboration-e2e.sh'],
     manifests
   )
 
-  assert.deepEqual(selected.relationshipMap.executionPlan.checks.e2e.selected, [
-    'collaboration'
-  ])
+  assert.deepEqual(selected.executionPlan.checks.e2e.selected, [])
+  assert.ok(
+    selected.executionPlan.checks.repositoryScripts.tests.includes(
+      'scripts/__tests__/ci-cadence.test.mjs'
+    )
+  )
   assert.deepEqual(selected.unknownPaths, [])
 })
 

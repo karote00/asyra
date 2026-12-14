@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { validArtifactPartition } = require('../production-artifact-targets.mjs')
+const { validSupervisedSelection } = require('./supervised-policy.cjs')
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
   validRepositoryScriptPlan,
@@ -202,10 +204,12 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
         validSelection(
           entry.e2eSelection?.mode,
           entry.e2eSelection?.inputs,
-          executionPlan.cadence
+          executionPlan.cadence,
+          entry.directory
         ) &&
         entry.testTask === workspace.testTask &&
         validWorkspaceTests(entry.testSelection) &&
+        validSupervisedSelection(entry, executionPlan) &&
         /^[a-f0-9]{16}$/.test(entry.artifactId ?? '') &&
         hash(entry.name).startsWith(entry.artifactId)
       )
@@ -373,12 +377,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const artifactSelection = executionPlan?.checks?.productionArtifacts
   const artifactApps = artifactSelection?.apps
   const validArtifacts =
-    Array.isArray(artifactApps) &&
-    unique(artifactApps) &&
-    Array.isArray(artifactRegistry) &&
-    artifactApps.every((app) =>
-      artifactRegistry.some((entry) => entry?.id === app)
-    ) &&
+    validArtifactPartition(artifactSelection, artifactRegistry) &&
     JSON.stringify(artifactApps) ===
       JSON.stringify(relationshipMap?.productionApps)
 

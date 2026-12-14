@@ -1,6 +1,13 @@
+import {
+  requiresSupervisedFiles,
+  supervisedFiles
+} from './ci/supervised-policy.cjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
+import { isDeepStrictEqual } from 'node:util'
 import { sharedGuards } from './ci/shared-guards.mjs'
 import { browserPlanner } from './ci/browser-routing.mjs'
 import {
+  testCadence,
   partitionLandmarkProofs,
   partitionBimBrowser,
   bimArtifact,
@@ -455,7 +462,7 @@ function workspaceForPath(changedPath, manifests) {
     .sort((left, right) => right.directory.length - left.directory.length)[0]
 }
 
-function matchesPattern(changedPath, pattern) {
+export function matchesPattern(changedPath, pattern) {
   const expression = pattern
     .split(/(\*\*|\*|\{slug\})/)
     .map((part) => {
@@ -540,6 +547,54 @@ const projectManifests = (manifests) =>
     )
   )
 
+// A change confined to a CI browser command has no product build
+// effect. Missing manifests, removed commands and other edits retain the owner.
+function scheduledCommandInputs(paths, base, head) {
+  const inputs = new Set()
+
+  for (const { name, directory, manifest } of head.values()) {
+    const file = directory + '/package.json'
+    const previous = base.get(name)?.manifest
+
+    if (
+      !paths.includes(file) ||
+      !previous ||
+      !manifest?.scripts?.['test:e2e:ci'] ||
+      testCadence.browser[directory]?.runner !== 'workspace'
+    ) {
+      continue
+    }
+
+    const { 'test:e2e:ci': before, ...baseScripts } = previous.scripts ?? {}
+    const { 'test:e2e:ci': after, ...headScripts } = manifest.scripts
+
+    if (
+      before !== after &&
+      isDeepStrictEqual(
+        { ...previous, scripts: baseScripts },
+        { ...manifest, scripts: headScripts }
+      )
+    ) {
+      inputs.add(file)
+    }
+  }
+
+  return inputs
+}
+
+export function artifactImpact(paths, head, base = head, options = {}) {
+  return classifyChanges(
+    paths,
+    head,
+    base,
+    options.templates,
+    options.baseTemplates,
+    options.docs,
+    options.baseDocs,
+    { baseRevision: options.baseRevision, artifactsOnly: true }
+  )
+}
+
 function classifyChanges(
   changedPaths,
   headManifests,
@@ -557,12 +612,30 @@ function classifyChanges(
   const daily = cadence === 'daily'
   const root = options.repositoryRoot ?? process.cwd()
 
-  options = {
-    ...options,
-    fullValidation: ['weekly', 'release', 'full'].includes(cadence)
-  }
+  const complete = ['weekly', 'release', 'full'].includes(cadence)
   const unknownPaths = []
-  const profileInputs = new Set()
+  const scriptGroups = relationshipPolicy.repositoryScriptGroups
+  const commandInputs = scheduledCommandInputs(
+    changedPaths,
+    baseManifests,
+    headManifests
+  )
+  const contractOwners = Object.values(scriptGroups).filter(
+    (group) => group.contractOnly
+  )
+  // Contract inputs still participate in checks on authored files. Remove them
+  // before propagation, including when the same PR changes a product owner.
+  const productPaths = changedPaths.filter(
+    (file) =>
+      !commandInputs.has(file) &&
+      !contractOwners.some(
+        (group) =>
+          group.tests.includes(file) ||
+          group.patterns.some(
+            (pattern) => matchesPattern(file, pattern).matched
+          )
+      )
+  )
   const changedWorkspaceNames = new Set()
   const runtimeNames = new Set()
   const changedCreateAppDirectories = new Set()
@@ -572,7 +645,7 @@ function classifyChanges(
     ...documentationRoots,
     ...baseDocumentationRoots
   ])
-  let selectEveryWorkspace = Boolean(options.fullValidation)
+  let selectEveryWorkspace = complete
   let rootImpact = {
     workspaces: new Set(),
     rootDependencies: [],
@@ -611,7 +684,7 @@ function classifyChanges(
     ) &&
     !/(?:playwright|vitest|jest)\.config\./.test(file)
 
-  for (const changedPath of changedPaths) {
+  for (const changedPath of productPaths) {
     if (
       ['package.json', 'yarn.lock', 'turbo.json', 'turbo.base.json'].includes(
         changedPath
@@ -691,11 +764,7 @@ function classifyChanges(
         )
       } else {
         changedWorkspaceNames.add(owner.name)
-        if (rule.profileOnly) {
-          profileInputs.add(changedPath)
-        } else {
-          runtimeNames.add(owner.name)
-        }
+        runtimeNames.add(owner.name)
       }
 
       matched = true
@@ -748,9 +817,9 @@ function classifyChanges(
   if (daily) {
     for (const { name, directory } of headManifests.values()) {
       if (
-        directory.startsWith('apps/') ||
-        directory.startsWith('sdk/') ||
-        directory === 'packages/preset'
+        testCadence.workspaces.daily.some(
+          (pattern) => matchesPattern(directory, pattern).matched
+        )
       ) {
         affectedNames.add(name)
         propagatedNames.add(name)
@@ -781,6 +850,46 @@ function classifyChanges(
   const affectedWorkspaces = [...headManifests.values()]
     .filter(({ name }) => affectedNames.has(name))
     .sort((left, right) => left.name.localeCompare(right.name))
+
+  // Product evidence follows runtime consumers. The verifier itself has
+  // command and registry tests on changes and runs every App on a schedule.
+  const productionApps = []
+  const postMergeApps = []
+
+  for (const app of ARTIFACT_APPS) {
+    const workspace = affectedWorkspaces.find(
+      (w) => w.directory === app.root && propagatedNames.has(w.name)
+    )
+    const direct =
+      workspace &&
+      (daily ||
+        rootImpact.workspaces.has(workspace.name) ||
+        productPaths.some(
+          (file) =>
+            file.startsWith(workspace.directory + '/') && isRuntime(file)
+        ))
+
+    if (
+      daily
+        ? testCadence.production.daily.includes(app.id)
+        : selectEveryWorkspace || direct
+    ) {
+      productionApps.push(app.id)
+    } else if (cadence === 'change' && workspace) {
+      postMergeApps.push(app.id)
+    }
+  }
+
+  // Stop at the shared dependency graph. Main never plans PR tests or commands.
+  if (options.artifactsOnly) {
+    if (cadence !== 'change' || unknownPaths.length) {
+      throw new Error(
+        'Unresolved main artifact selection - ' + unknownPaths.join(', ')
+      )
+    }
+
+    return { apps: productionApps, postMergeApps }
+  }
 
   for (const workspace of affectedWorkspaces) {
     if (workspace.contentOnly) {
@@ -833,7 +942,7 @@ function classifyChanges(
     unknownPaths,
     head: headManifests,
     base: baseManifests,
-    changedPaths,
+    changedPaths: productPaths,
     deletedPaths,
     isRuntime
   })
@@ -865,7 +974,7 @@ function classifyChanges(
           }
         }
 
-        const inputPaths = changedPaths.filter((changedPath) => {
+        const ownerPaths = productPaths.filter((changedPath) => {
           const pathOwner = allManifestViews
             .map((manifests) => workspaceForPath(changedPath, manifests))
             .find(Boolean)
@@ -887,8 +996,6 @@ function classifyChanges(
             )
           })
         })
-        const ownerPaths = inputPaths.filter((file) => !profileInputs.has(file))
-        const allProfiles = ownerPaths.length !== inputPaths.length
         const relatedInputs = ownerPaths.filter(
           (changedPath) =>
             isVitestRelatedInput(changedPath) &&
@@ -918,7 +1025,7 @@ function classifyChanges(
           daily ||
           rootImpact.workspaces.has(name) ||
           selectEveryWorkspace ||
-          options.fullValidation
+          complete
         const testRunner = headManifests.get(name)?.testRunner
         const lintCommand = headManifests.get(name)?.manifest?.scripts?.lint
         // Keep independent commands. On changes the shared check owns ESLint.
@@ -1013,7 +1120,6 @@ function classifyChanges(
                 ),
             sharedOwnerInput,
             {
-              allProfiles,
               sourcePaths: upstreamSourcePaths,
               workspaces: headManifests
             }
@@ -1021,17 +1127,30 @@ function classifyChanges(
 
           if (supervised.profileCommand) {
             profileSelection = {
-              files: impact.profiles,
-              reason: allProfiles ? 'profile-workflow' : impact.reason,
+              files:
+                cadence === 'change'
+                  ? impact.profiles.filter((file) =>
+                      ownerPaths.includes(directory + '/' + file)
+                    )
+                  : impact.profiles,
+              reason: cadence === 'change' ? 'edited-profiles' : impact.reason,
               command: supervised.profileCommand
             }
           }
 
-          const selectedTests = supervised.profileCommand
-            ? impact.ordinary
-            : [...impact.ordinary, ...impact.profiles].sort()
+          const selectedTests = supervisedFiles(
+            directory,
+            cadence,
+            changedPaths,
+            supervised.profileCommand
+              ? impact.ordinary
+              : [...impact.ordinary, ...impact.profiles].sort()
+          )
 
-          if (impact.reason !== 'full-owner-input') {
+          if (
+            impact.reason !== 'full-owner-input' ||
+            requiresSupervisedFiles(directory, cadence)
+          ) {
             testSelection = {
               mode: selectedTests.length ? 'files' : 'not-selected',
               inputs: selectedTests,
@@ -1095,7 +1214,7 @@ function classifyChanges(
           directory,
           inputPaths: [
             ...new Set([
-              ...inputPaths,
+              ...ownerPaths,
               ...(rootImpact.workspaces.has(name)
                 ? changedPaths.filter(
                     (file) =>
@@ -1153,16 +1272,20 @@ function classifyChanges(
       )
     )
 
-    if (daily) {
-      fieldscopeProfileFiles = fieldscopeProfileFiles.filter(
-        (file) => !inventory.heavy.includes(file)
+    if (daily || cadence === 'change') {
+      fieldscopeProfileFiles = fieldscopeProfileFiles.filter((file) =>
+        testCadence.profiles.daily.some((group) =>
+          inventory[group].includes(file)
+        )
       )
       const owner = workspaceMatrix.find(
         (entry) => entry.directory === profileDirectory
       )
 
       owner.profileSelection.files = fieldscopeProfileFiles
-      owner.profileSelection.reason = 'daily standard profiles'
+      if (daily) {
+        owner.profileSelection.reason = 'daily standard profiles'
+      }
     }
 
     for (const group of Object.keys(fieldscopeProfileGroups)) {
@@ -1243,11 +1366,13 @@ function classifyChanges(
     .sort((left, right) => left.name.localeCompare(right.name))
   const designPlan = browser.designPlan()
   const e2eSuites = designPlan.selected
-  const scriptGroups = relationshipPolicy.repositoryScriptGroups
-  const testInventoryOnly =
+  const commandGroups = Object.entries(scriptGroups).filter(
+    ([, group]) => group.commands
+  )
+  const registeredScriptsOnly =
     rootImpact.onlyScripts &&
     rootImpact.changedScripts.every((command) =>
-      scriptGroups.testInventory.commands.includes(command)
+      commandGroups.some(([, group]) => group.commands.includes(command))
     )
   const graphInputs = new Set()
   const selectedGroups = new Set()
@@ -1269,8 +1394,22 @@ function classifyChanges(
       selectedGroups.add('publicSources')
     }
 
-    if (file === 'package.json' && testInventoryOnly) {
-      selectedGroups.add('testInventory')
+    if (commandInputs.has(file)) {
+      selectedGroups.add('cadenceInventory')
+      continue
+    }
+
+    if (file === 'package.json' && registeredScriptsOnly) {
+      for (const [id, group] of commandGroups) {
+        if (
+          rootImpact.changedScripts.some((command) =>
+            group.commands.includes(command)
+          )
+        ) {
+          selectedGroups.add(id)
+        }
+      }
+
       continue
     }
 
@@ -1310,9 +1449,7 @@ function classifyChanges(
   }
 
   const uniquePaths = [...new Set(changedPaths)].sort()
-  const repositoryScriptsRequired = Boolean(
-    daily || options.fullValidation || unknownPaths.length
-  )
+  const repositoryScriptsRequired = complete
 
   for (const [id, group] of Object.entries(scriptGroups)) {
     if (
@@ -1324,20 +1461,35 @@ function classifyChanges(
     }
   }
 
-  const repositoryScriptTests = [
-    ...new Set([
-      ...directTests,
-      ...[...selectedGroups].flatMap((id) => scriptGroups[id].tests)
-    ])
-  ]
-    .filter((file) => !relationshipPolicy.namingTests.includes(file))
-    .sort()
+  const testingWorkspaces = new Set(
+    workspaceMatrix
+      .filter(
+        (entry) => entry.testTask && entry.testSelection.mode !== 'not-selected'
+      )
+      .map((entry) => entry.directory)
+  )
+  const repositoryScriptTests = daily
+    ? scriptSelection.dailyTests
+    : [
+        ...new Set([
+          ...directTests,
+          ...[...selectedGroups].flatMap((id) => scriptGroups[id].tests)
+        ])
+      ]
+        .filter(
+          (file) =>
+            !relationshipPolicy.namingTests.includes(file) &&
+            !testingWorkspaces.has(scriptSelection.workspaceTests.get(file))
+        )
+        .sort()
   let repositoryScriptsMode = 'not-selected'
   let repositoryScriptsReason = 'no-script-owner-inputs'
 
   if (repositoryScriptTests.length) {
     repositoryScriptsMode = 'files'
-    repositoryScriptsReason = 'registered-input-contracts'
+    repositoryScriptsReason = daily
+      ? 'daily-contracts'
+      : 'registered-input-contracts'
   }
 
   if (repositoryScriptsRequired) {
@@ -1346,6 +1498,7 @@ function classifyChanges(
   }
 
   const frameworkDeclarationsRequired =
+    daily ||
     repositoryScriptsRequired ||
     [...selectedGroups].some(
       (id) => scriptGroups[id].requiresFrameworkDeclarations
@@ -1356,9 +1509,10 @@ function classifyChanges(
     )
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
   const guards = sharedGuards({
+    productPaths,
     graphInputs,
     uniquePaths,
-    complete: daily || options.fullValidation,
+    complete: daily || complete,
     rootImpact,
     relationshipPolicy,
 
@@ -1375,14 +1529,14 @@ function classifyChanges(
   const executionPlan = {
     cadence,
     version: 1,
-    mode: options.fullValidation ? 'full' : 'incremental',
+    mode: complete ? 'full' : 'incremental',
     changedPaths: [...changedPaths].sort(),
     unknownRelations: [...new Set(unknownPaths)].sort(),
     checks: {
       ...guards,
       repositoryScripts: {
         mode: repositoryScriptsMode,
-        command: 'test:scripts',
+        command: 'test:scripts:ci',
         ...(repositoryScriptsMode === 'files'
           ? { tests: repositoryScriptTests }
           : {}),
@@ -1449,39 +1603,11 @@ function classifyChanges(
     }
   }
 
-  const sharedArtifactInput = changedPaths.some((file) =>
-    relationshipPolicy.productionArtifactInputs.some(
-      (pattern) => matchesPattern(file, pattern).matched
-    )
-  )
-  const productionApps = []
-  const postMergeApps = []
-
-  for (const app of ARTIFACT_APPS) {
-    const workspace = affectedWorkspaces.find(
-      (w) => w.directory === app.root && propagatedNames.has(w.name)
-    )
-    const direct =
-      workspace &&
-      (daily ||
-        rootImpact.workspaces.has(workspace.name) ||
-        changedPaths.some(
-          (file) =>
-            file.startsWith(workspace.directory + '/') && isRuntime(file)
-        ))
-
-    if (selectEveryWorkspace || sharedArtifactInput || direct) {
-      productionApps.push(app.id)
-    } else if (cadence === 'change' && workspace) {
-      postMergeApps.push(app.id)
-    }
-  }
-
   executionPlan.checks.productionArtifacts = {
     postMergeApps,
     apps: productionApps,
     bim: bimArtifact(productionApps, cadence),
-    inputs: changedPaths.filter(
+    inputs: productPaths.filter(
       (file) => !file.endsWith('.md') || file.startsWith('docs/public/')
     )
   }
@@ -1587,7 +1713,7 @@ function main() {
   if (process.argv.includes('--needs-parser')) {
     process.stdout.write(
       String(
-        process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
+        cadence === 'change' &&
           requiresTestParser(
             changedPaths.filter(projectInput),
             Object.keys(relationshipPolicy.supervisedTestOwners),
@@ -1685,8 +1811,7 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `post_merge_apps=${JSON.stringify(classification.executionPlan.checks.productionArtifacts.postMergeApps)}\n` +
-        `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
+      `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(
       outputPath,

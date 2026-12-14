@@ -150,6 +150,11 @@ test('merged CI report retains every group suite, failure and timing result', ()
 
 test('selected browser specs stay in their owned group and reject missing paths', async () => {
   const { selectBrowserGroups } = await import('../e2e-ci-groups.mjs')
+
+  assert.throws(() => selectBrowserGroups([]), /Empty/)
+  const allFiles = CI_E2E_GROUPS.flatMap((group) => group.files)
+
+  assert.deepEqual(selectBrowserGroups(allFiles), CI_E2E_GROUPS)
   const selected = selectBrowserGroups(['e2e/camera-flight.spec.ts'])
 
   assert.deepEqual(selected, [

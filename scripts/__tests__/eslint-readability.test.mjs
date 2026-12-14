@@ -270,11 +270,14 @@ test('root config applies readability rules to maintained JS and TS sources', as
 
 test('readability tests are part of the permanent script test command', () => {
   const manifest = JSON.parse(
-    readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
+    readFileSync(
+      path.join(repositoryRoot, 'scripts/ci-relationships.json'),
+      'utf8'
+    )
   )
 
   assert.ok(
-    manifest.scripts['test:scripts'].includes(
+    manifest.registeredScriptTests.includes(
       'scripts/__tests__/eslint-readability.test.mjs'
     )
   )

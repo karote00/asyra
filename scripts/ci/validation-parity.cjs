@@ -38,6 +38,8 @@ function validationRecord(scope, result, env = process.env) {
   select('profiles', fieldscopeProfileFiles ?? [])
 
   return {
+    pullRequest: Number(env.CI_PULL_REQUEST) || null,
+    artifacts: checks.productionArtifacts,
     run: identity.run,
     base: source.base,
     tree: source.tree,
@@ -94,57 +96,16 @@ function compareValidation(previous, current) {
   return { ...detail, reason: 'equivalent' }
 }
 
-function addComparison(result, scope, prior, env = process.env) {
-  if (!scope?.source || !scope.relationshipMap?.executionPlan) {
-    return
-  }
-
-  const record = validationRecord(scope, result, env)
-
-  result.validation = record
-  if (env.GITHUB_EVENT_NAME === 'pull_request') {
-    return
-  }
-
-  const comparison = compareValidation(prior, record)
-
-  result.comparison = comparison
-  if (comparison.reason === 'selection-drift') {
-    result.blockers.push(
-      'Different checks selected for the same integrated change'
-    )
-    if (result.status === 'passed') {
-      result.status = 'unverified'
-    }
-  }
-}
-
-function comparisonSummary(result) {
+function validationSummary(result) {
   if (!result.validation) {
     return []
   }
 
   const { tree, cadence } = result.validation
-  const comparison = result.comparison
-
-  const safe = (value) =>
-    String(value)
-      .replace(/[^a-zA-Z0-9_./ -]/g, ' ')
-      .slice(0, 190)
 
   return [
-    '### Validation comparison',
+    '### Validation evidence',
     'Tree - ' + tree + ' - ' + cadence,
-    comparison
-      ? 'Comparison - ' + comparison.reason
-      : 'PR selection retained for the main comparison',
-    ...(comparison?.previous ? ['Earlier run - ' + comparison.previous] : []),
-    ...(comparison?.changes ?? [])
-      .slice(0, 25)
-      .map((k) => '- Changed selection - ' + safe(k)),
-    ...(comparison?.environment ?? []).map(
-      (k) => '- Changed environment - ' + safe(k)
-    ),
     'Full selection and evidence are in the workflow result artifact.',
     ''
   ]
@@ -153,6 +114,6 @@ function comparisonSummary(result) {
 module.exports = {
   compareValidation,
   validationRecord,
-  addComparison,
-  comparisonSummary
+  digestSelection,
+  validationSummary
 }

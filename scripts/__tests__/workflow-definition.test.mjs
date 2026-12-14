@@ -175,11 +175,11 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
   }
 })
 
-test('Draft filtering preserves explicit full triggers without rerunning unrelated label changes', () => {
+test('Draft filtering preserves ready events and ignores label changes', () => {
   const ci = readText('.github/workflows/main.yml')
   const e2e = readText('.github/workflows/e2e.yml')
 
-  assert.match(ci, /push:\n {4}branches:\n {6}- main/)
+  assert.doesNotMatch(ci, /^ {2}push:/m)
   assert.doesNotMatch(ci, /types: \[[^\]]*labeled/)
   assert.match(e2e, /^ {2}workflow_dispatch:/m)
   assert.doesNotMatch(e2e, /^ {2}schedule:/m)
@@ -219,7 +219,7 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   assert.match(workspaceJob, /strategy:\n\s+fail-fast: false/)
   assert.match(workspaceJob, /max-parallel: 4/)
   const jobMinutes =
-    "vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && matrix.workspace.e2eSelection.mode == 'full' && '40') || '30'"
+    "vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && inputs.cadence != '' && '40') || '30'"
 
   assert.ok(
     workspaceJob.includes(
@@ -238,7 +238,7 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   assert.match(workspaceJob, /actions\/upload-artifact@/)
   assert.equal(
     scripts['test:workspaces:ci'],
-    'yarn test:scripts && turbo run test:ci --concurrency=2'
+    'yarn lint:naming && yarn test:scripts:ci && turbo run test:ci --concurrency=2'
   )
   assert.doesNotMatch(
     workspaceJob,
@@ -547,7 +547,12 @@ test('ordinary E2E uses the diagnostic-enabled app runtime after the workspace b
   )
   const appStart = runner.indexOf('yarn workspace @asyra/asyra-design start')
 
-  assert.match(runner, /yarn react:build/)
+  assert.doesNotMatch(runner, /yarn react:build/)
+  assert.ok(
+    runner.includes(
+      'yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2'
+    )
+  )
   assert.match(runner, /yarn workspace @asyra\/asyra-design start/)
   assert.doesNotMatch(runner, /workspace @asyra\/asyra-design preview/)
   assert.ok(
@@ -632,7 +637,11 @@ test('render contract E2E uses runner Chrome in CI and locally', () => {
     runner,
     /Running render contracts and collecting timing observations/
   )
-  assert.match(runner, /E2E_SKIP_PERFORMANCE=true yarn test:e2e:asyra-design/)
+  assert.match(
+    runner,
+    /E2E_SKIP_PERFORMANCE=true .*yarn test:e2e:asyra-design --reporter=line,json "\$@"/
+  )
+  assert.doesNotMatch(runner, /test:e2e:status-toast|full\)|E2E_SUITE:-all/)
 })
 
 test('maintained E2E configuration excludes the retired balanced correctness gate', () => {

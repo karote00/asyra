@@ -139,7 +139,11 @@ export function selectLocalValidation({
     readCreateAppManifestsAtCommit(inputs.baseRevision, repositoryRoot),
     readDocumentationDirectories(repositoryRoot),
     readDocumentationDirectoriesAtCommit(inputs.baseRevision, repositoryRoot),
-    { fullValidation: full, baseRevision: inputs.baseRevision, repositoryRoot }
+    {
+      cadence: full ? 'full' : 'change',
+      baseRevision: inputs.baseRevision,
+      repositoryRoot
+    }
   )
   const selected = readValidationPlan(scope)
 

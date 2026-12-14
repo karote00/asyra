@@ -5,9 +5,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
-const { designExplicitTitles } = createRequire(import.meta.url)(
-  '../ci-relationships.json'
-).browserCadence
+const { manualTitles } = createRequire(import.meta.url)('./test-cadence.json')
+  .browser['apps/asyra-design']
 
 export function validateFiles(files) {
   if (!validSelection('related', files, 'change')) {
@@ -237,7 +236,7 @@ export function designArgs(files, cases) {
   const excluded = files.flatMap((file) =>
     named.has(file)
       ? []
-      : (designExplicitTitles[file] ?? []).map(
+      : (manualTitles[file] ?? []).map(
           (title) => escape(path.basename(file) + ' ' + title) + '$'
         )
   )

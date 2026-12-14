@@ -30,15 +30,6 @@ export function readValidationPlan(evidence) {
         selection.functionalMode
       )
 
-      if (
-        selection.functionalMode === 'full' &&
-        !['daily', 'weekly', 'release', 'full'].includes(
-          map.executionPlan.cadence
-        )
-      ) {
-        throw new Error('Unauthorized full Design selection')
-      }
-
       return {
         id,
         command: {

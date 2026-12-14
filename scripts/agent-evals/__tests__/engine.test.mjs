@@ -560,11 +560,16 @@ test('formal eval suite is part of the existing repository CI test entry', () =>
     'node --test scripts/agent-evals/__tests__/engine.test.mjs'
   )
   assert.ok(
-    scripts['test:scripts']
-      .split(' ')
-      .includes('scripts/agent-evals/__tests__/engine.test.mjs')
+    JSON.parse(
+      readFileSync(
+        path.join(repositoryRoot, 'scripts/ci-relationships.json'),
+        'utf8'
+      )
+    ).registeredScriptTests.includes(
+      'scripts/agent-evals/__tests__/engine.test.mjs'
+    )
   )
-  assert.ok(scripts['test:workspaces:ci'].includes('yarn test:scripts'))
+  assert.ok(scripts['test:workspaces:ci'].includes('yarn test:scripts:ci'))
 })
 
 test('historical reviews are interpreted using the rubric retained by their evaluation', (t) => {

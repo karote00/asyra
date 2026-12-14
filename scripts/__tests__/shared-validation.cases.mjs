@@ -92,7 +92,10 @@ test('shared routing preserves complete scheduled checks and explicit rule owner
       'turboValidation',
       'securityAudit'
     ]) {
-      assert.equal(checks[name].mode, 'full', cadence + ' ' + name)
+      const expected =
+        cadence === 'daily' && name === 'repositoryScripts' ? 'files' : 'full'
+
+      assert.equal(checks[name].mode, expected, cadence + ' ' + name)
     }
   }
 
@@ -134,7 +137,7 @@ test('shared routing rejects implicit full commands when selection was skipped',
   assert.throws(
     () =>
       runRepositoryScripts(
-        { mode: 'not-selected', inputs: [], command: 'test:scripts' },
+        { mode: 'not-selected', inputs: [], command: 'test:scripts:ci' },
         () => assert.fail('Unexpected test command')
       ),
     /selection|selected/

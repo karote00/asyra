@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 import { resolveAppEnvironment } from './app-environment'
 import { softwareOptions } from './playwright-display'
+import { selectedBrowserFiles } from './playwright-selection'
 import base from './playwright.config'
 
 const { url, host, port } = resolveAppEnvironment()
@@ -15,9 +16,9 @@ const { headless, args } = software
 export default defineConfig(base, {
   timeout: 0,
   expect: { timeout: 0 },
-  testMatch: JSON.parse(process.env.BIM_BROWSER_FILES ?? '[]').map(
-    (file: string) => '**/' + file
-  ),
+  testMatch: selectedBrowserFiles(
+    JSON.parse(process.env.BIM_BROWSER_FILES ?? 'null')
+  ).map((file) => '**/' + file),
   reporter: [
     ['line'],
     [

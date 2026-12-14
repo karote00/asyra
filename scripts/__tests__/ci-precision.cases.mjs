@@ -393,7 +393,7 @@ test('Design rejects unresolved or broadened change plans before starting a brow
   assert.throws(() => functionalPlan('full', '[]', [], 'change'), /scope/)
   assert.throws(() => functionalPlan('related', '[]', [], 'change'))
   for (const cadence of ['daily', 'weekly', 'full', 'release']) {
-    assert.equal(functionalPlan('full', '[]', [], cadence).mode, 'full')
+    assert.throws(() => functionalPlan('full', '[]', [], cadence))
   }
 })
 
@@ -404,13 +404,9 @@ test('the policy covers every browser entry and routes only to registered proofs
   const policy = JSON.parse(
     readFileSync('scripts/ci-relationships.json', 'utf8')
   )
-  const {
-    browserFiles,
-    routes,
-    packageChecks,
-    spatialConsumers,
-    desktopGpuCompanions
-  } = policy.browserCadence
+  const { testCadence } = await import('../ci-cadence.mjs')
+  const { routes, packageChecks, spatialConsumers, desktopGpuCompanions } =
+    policy.browserCadence
   const unknownPaths = []
   const planner = browserPlanner({
     root: process.cwd(),
@@ -419,7 +415,11 @@ test('the policy covers every browser entry and routes only to registered proofs
     unknownPaths
   })
 
-  for (const owner of Object.keys(browserFiles)) {
+  for (const [owner, schedule] of Object.entries(testCadence.browser)) {
+    if (schedule.change !== 'affected') {
+      continue
+    }
+
     const entries = planner.inventory(owner)
     const files = execFileSync(
       'git',
@@ -548,16 +548,19 @@ test('Design runner changes select only actual consumers and union independent s
   const all = ['collaboration', 'functional', 'render-contracts']
 
   for (const [inputs, expected] of [
-    [[functional], ['functional', 'render-contracts']],
+    [[functional], []],
     [[ordinary], ['functional', 'render-contracts']],
     [
       [design + '/playwright-runtime-policy.mjs'],
       ['functional', 'render-contracts']
     ],
     [[multi], ['collaboration']],
-    [[collaboration], ['collaboration']],
-    [[functional, multi], all],
-    [[collaboration, ordinary], all],
+    [[collaboration], []],
+    [[functional, multi], ['collaboration']],
+    [
+      [collaboration, ordinary],
+      ['functional', 'render-contracts']
+    ],
     [[design + '/app-environment.mjs'], all]
   ]) {
     const plan = select(inputs)

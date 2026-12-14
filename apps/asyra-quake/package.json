@@ -19,6 +19,7 @@
     "test:local": "vitest run",
     "test:ci": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:ci": "node ../../scripts/ci/run-scheduled-browser.mjs",
     "test:performance": "playwright test --config performance.config.ts"
   },
   "dependencies": {

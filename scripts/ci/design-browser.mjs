@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { functionalFilters } from '../ci-cadence.mjs'
 import { readValidationPlan } from '../validation-checks.mjs'
 import { isSameRunEvidence, identityKeys } from './browser-results.cjs'
+import { designJourneySelection } from './design-journeys.mjs'
 import { validSelection } from './browser-policy.cjs'
 import {
   designArgs,
@@ -14,18 +15,14 @@ import {
 const owner = 'apps/asyra-design'
 
 export function functionalPlan(mode, raw, journeys, cadence = 'change') {
-  const files = functionalFilters(raw, mode)
-
-  if (
-    !validSelection(mode, files, cadence) ||
-    !Array.isArray(journeys) ||
-    (mode === 'full' && journeys.length)
-  ) {
+  if (mode !== 'related' || !Array.isArray(journeys)) {
     throw new Error('Unauthorized Design browser scope')
   }
 
-  if (mode === 'full') {
-    return { files, mode }
+  const files = functionalFilters(raw, mode)
+
+  if (!validSelection(mode, files, cadence)) {
+    throw new Error('Unauthorized Design browser scope')
   }
 
   const options = designArgs(files, journeys)
@@ -65,7 +62,20 @@ function selectedPlan(env) {
     env.GITHUB_WORKFLOW === 'E2E Tests' &&
     env.GITHUB_EVENT_NAME === 'workflow_dispatch'
   ) {
-    return functionalPlan('full', '[]', [], 'full')
+    const catalog = designJourneySelection(
+      process.cwd(),
+      (file, message) => {
+        throw new Error(message + ' - ' + file)
+      },
+      []
+    )
+
+    return functionalPlan(
+      'related',
+      JSON.stringify(catalog.scheduledFiles()),
+      [],
+      'full'
+    )
   }
 
   const identity = Object.fromEntries(
@@ -106,14 +116,16 @@ if (
   } else if (process.argv[2] === 'verify') {
     const plan = JSON.parse(fs.readFileSync(target, 'utf8'))
 
-    if (plan.mode === 'related') {
-      verifyBrowserCases(
-        owner,
-        plan.files,
-        plan.cases,
-        JSON.parse(fs.readFileSync(report, 'utf8'))
-      )
+    if (plan.mode !== 'related') {
+      throw new Error('Invalid Design verification plan')
     }
+
+    verifyBrowserCases(
+      owner,
+      plan.files,
+      plan.cases,
+      JSON.parse(fs.readFileSync(report, 'utf8'))
+    )
   } else {
     throw new Error('Unknown Design validation operation')
   }

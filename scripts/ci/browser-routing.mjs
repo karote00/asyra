@@ -1,7 +1,12 @@
+import { scheduledFiles } from './browser-policy.cjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { cadencePolicy, bimBrowserSelection } from '../ci-cadence.mjs'
+import {
+  cadencePolicy,
+  testCadence,
+  bimBrowserSelection
+} from '../ci-cadence.mjs'
 
 import { designJourneySelection, design } from './design-journeys.mjs'
 const bim = 'apps/asyra-bim'
@@ -134,7 +139,17 @@ export function browserPlanner({
       return registered.get(owner)
     }
 
-    const entries = new Set(cadencePolicy.browserFiles[owner] ?? [])
+    const schedule = testCadence.browser[owner]
+    const entries = new Set(
+      schedule
+        ? [
+            ...schedule.daily,
+            ...schedule.weekly,
+            ...schedule.hardware,
+            ...schedule.manual
+          ]
+        : []
+    )
 
     for (const group of policy.isolatedBrowserProofs[owner]?.groups ?? []) {
       for (const file of group.proofPatterns) {
@@ -156,8 +171,7 @@ export function browserPlanner({
     return entries
   }
 
-  // Job orchestration does not imply shared browser setup. Only the
-  // suites that consume a given wrapper or configuration should run.
+  // Only configuration and shared browser setup consumed by a suite select it.
   function selectDesignSupport(input) {
     let selectedSupport = false
 
@@ -219,7 +233,10 @@ export function browserPlanner({
           return
         }
 
-        if (!byFile.has(input)) {
+        if (
+          !byFile.has(input) &&
+          !testCadence.browser[design].manual.includes(relative)
+        ) {
           issue(input, 'No automated Design functional contract')
 
           return
@@ -364,6 +381,25 @@ export function browserPlanner({
   function workspace(directory, inputs, task, shared, isolated) {
     const none = (reason) => ({ mode: 'not-selected', inputs: [], reason })
 
+    const scheduledInputs = scheduledFiles(directory, cadence)
+
+    if (scheduledInputs) {
+      if (!task) {
+        issue(directory, 'Scheduled browser task is missing')
+      }
+
+      if (!scheduledInputs.length) {
+        return none('scheduled-browser-contract')
+      }
+
+      return {
+        mode: 'related',
+        inputs: scheduledInputs,
+        reason: cadence,
+        runner: { command: 'playwright' }
+      }
+    }
+
     if (directory !== design && !task) {
       return none('no-e2e-owner')
     }
@@ -372,15 +408,11 @@ export function browserPlanner({
       return bimBrowserSelection(cadence, root)
     }
 
-    if (scheduled) {
-      if (directory === design) {
-        return none('dedicated-design-suites')
-      }
-
-      return { mode: 'full', inputs: [], reason: cadence }
+    if (scheduled && directory === design) {
+      return none('dedicated-design-suites')
     }
 
-    if (!Object.hasOwn(cadencePolicy.browserFiles, directory)) {
+    if (!Object.hasOwn(testCadence.browser, directory)) {
       issue(directory, 'Missing browser inventory')
 
       return none('unresolved')
@@ -434,15 +466,9 @@ export function browserPlanner({
     if (scheduled) {
       return {
         selected: policy.e2eSuites.map((s) => s.id).sort(),
-        functionalMode: 'full',
-        functionalFiles: [],
+        functionalMode: 'related',
+        functionalFiles: catalog.scheduledFiles(),
         functionalCases: []
-      }
-    }
-
-    for (const file of changedPaths) {
-      if (file.startsWith('scripts/')) {
-        selectDesignSupport(file)
       }
     }
 

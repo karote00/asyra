@@ -1,3 +1,4 @@
+import { validSupervisedSelection } from './ci/supervised-policy.cjs'
 import { validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -60,14 +61,11 @@ function validateWorkspaceEntry(workspace) {
     ((workspace.e2eTask !== null &&
       workspace.e2eTask !== undefined &&
       workspace.e2eTask !== 'test:e2e:ci') ||
-      !['full', 'related', 'not-selected'].includes(
-        workspace.e2eSelection?.mode
-      ) ||
+      !['related', 'not-selected'].includes(workspace.e2eSelection?.mode) ||
       ![null, 'has:test'].includes(workspace.hasTestTask ?? null) ||
       typeof workspace.e2eSelection?.reason !== 'string' ||
       !Array.isArray(workspace.e2eSelection?.inputs) ||
       (workspace.e2eTask &&
-        workspace.e2eSelection.mode !== 'not-selected' &&
         workspace.e2eSelection.mode === 'related' &&
         (workspace.e2eSelection.inputs.length === 0 ||
           workspace.e2eSelection.runner?.command !== 'playwright')) ||
@@ -314,7 +312,13 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
     (entry.directory === 'apps/asyra-bim' &&
       selection.mode !== 'not-selected') ||
     plan?.unknownRelations?.length !== 0 ||
-    !validSelection(selection.mode, selection.inputs, plan?.cadence)
+    !validSupervisedSelection(entry, plan) ||
+    !validSelection(
+      selection.mode,
+      selection.inputs,
+      plan?.cadence,
+      entry.directory
+    )
   ) {
     throw new Error('Unresolved or unauthorized browser scope')
   }
@@ -451,42 +455,31 @@ async function main() {
           resultDirectory,
           `${e2eContext.artifactId}.playwright.json`
         )
-        const expected =
-          selection.mode === 'related'
-            ? discoverBrowserCases(workspace.directory, selection.inputs)
-            : null
+        const expected = discoverBrowserCases(
+          workspace.directory,
+          selection.inputs
+        )
         let reportReadSuccessfully = false
 
         try {
-          execFileSync(
-            'yarn',
-            [
-              'workspace',
-              name,
-              task,
-              ...(selection.mode === 'related' ? selection.inputs : [])
-            ],
-            {
-              cwd: repositoryRoot,
-              stdio: 'inherit',
-              env: {
-                ...process.env,
-                PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
-              }
+          execFileSync('yarn', ['workspace', name, task, ...selection.inputs], {
+            cwd: repositoryRoot,
+            stdio: 'inherit',
+            env: {
+              ...process.env,
+              PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
             }
-          )
+          })
           const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
 
           const observations = playwrightObservations(report)
 
-          const evidence = expected
-            ? verifyBrowserCases(
-                workspace.directory,
-                selection.inputs,
-                expected,
-                report
-              )
-            : {}
+          const evidence = verifyBrowserCases(
+            workspace.directory,
+            selection.inputs,
+            expected,
+            report
+          )
 
           reportReadSuccessfully = true
           const digest = crypto

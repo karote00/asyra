@@ -74,12 +74,12 @@ test('the local naming command runs the same formal gate retained in CI', () => 
     'node --test scripts/__tests__/brand-neutral-code.test.mjs scripts/__tests__/display-name-separators.test.mjs'
   )
   assert.ok(
-    scripts['test:scripts'].includes(
+    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
       'scripts/__tests__/brand-neutral-code.test.mjs'
     )
   )
   assert.ok(
-    scripts['test:scripts'].includes(
+    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
       'scripts/__tests__/display-name-separators.test.mjs'
     )
   )
@@ -306,7 +306,7 @@ test('root commands validate the committed Turbo graph without rewriting it', ()
   }
 
   assert.doesNotMatch(
-    rootManifest.scripts['test:scripts'],
+    readJSON('scripts/ci-relationships.json').registeredScriptTests.join(' '),
     /example-inventory|example-package-inputs|examples-readiness/
   )
 })
@@ -612,7 +612,7 @@ test('root app commands are scoped by app and purpose', () => {
     /require\.resolve\('@playwright\/test\/cli'\),\s*'test',\s*\.\.\.process\.argv\.slice\(2\)/
   )
   assert.ok(
-    rootScripts['test:scripts'].includes(
+    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
       'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
     )
   )

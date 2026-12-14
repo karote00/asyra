@@ -43,7 +43,49 @@ or Turbo graph checks. The normal audit and Turbo checks retain their independen
 input guards. The shared plan owns graph validation for PR jobs. Design,
 FieldScope and selected production artifact builds call Turbo directly.
 Standalone artifact builds and Pages publication retain the graph precheck.
-Daily, weekly, release and explicit full runs retain full shared coverage.
+Daily validation includes shared contracts and the dependency scan. Weekly,
+release and explicit full runs add the serial build fixtures. The naming gate
+owns its two tests. Each selected supervisor runs its own command fixtures.
+The shared runner skips those fixtures when the workspace runs them. A
+supervisor-only edit selects the fixtures directly.
+
+## Adjusting the test schedule
+
+Edit [test-cadence.json](../../../scripts/ci/test-cadence.json) to change
+when a test runs. [ci-relationships.json](../../../scripts/ci-relationships.json)
+owns the links between changed inputs, registered tests and their consumers.
+Each command reads its selection from the plan or the same registry.
+
+| Area | Change validation | Scheduled coverage |
+| --- | --- | --- |
+| Workspaces | Affected owners and runtime consumers | `workspaces.daily` and consumers first. Weekly adds remaining workspace families. |
+| Repository scripts | Registered input groups and directly edited contracts | `repository.weeklyGroups` adds expensive fixtures to daily coverage once a week. Standalone and release tests stay separate. |
+| Sim supervised proofs | Directly edited proofs. Other source tests follow their consumers. | `supervised` schedules the three numerical proofs weekly. Daily sends an explicit ordinary file list. |
+| FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
+| Production artifacts | Direct product consumers. Main also checks remaining transitive consumers. | Assign each target ID to one of `production.daily` or `production.weekly`. |
+| Browser files | `change: affected` uses proof routes. `change: scheduled` skips browser execution on changes. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
+
+For example, move one Office spec from `weekly` to `daily` in its App entry.
+Keep a single copy. A new browser spec needs a group and any applicable PR
+routes. Design functional journeys and Sim isolated proofs inherit their
+existing case registries. Design lists explicit-environment files in `manual`
+and individual case exceptions in `manualTitles`.
+BIM landmarks, preview and hardware timing overlays
+keep dedicated runners. Hardware and manual entries require the appropriate
+environment. Only the BIM hardware lane has an automatic GPU schedule.
+
+Use `node scripts/ci/cadence-inventory.mjs --files` for each file's PR rule,
+earliest scheduled group and owner, or omit `--files` for counts. In the
+`change` column, `affected` follows the owner or its consumers, `edited`
+requires a direct edit, and `companion` selects the supported browser proof.
+`scheduled` defers the file and `none` has no ordinary PR execution.
+The report describes
+selection policy. Actual execution requires the corresponding runner evidence.
+`owner-only` files have a separate command or sit outside the default test
+entry. Template archives and excluded Inspector tests stay outside CI.
+Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
+assignments and rejection of malformed selections. Preview the actual PR
+with `yarn validate:local` before running affected checks.
 
 ## Owned execution
 
@@ -147,18 +189,19 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
 
 - Inspect `executionPlan.checks.e2e.decisions` for the input, owner, reason
   and files. `not-selected` contributes no browser command. `related` requires
-  an exact nonempty list. Only an explicit broader cadence can use `full`.
-  Add new browser files to the owner inventory and maintain the matching
+  an exact nonempty list. Scheduled and manual runs also resolve explicit files.
+  Add new browser files to `scripts/ci/test-cadence.json` and maintain the matching
   routes in `scripts/ci-relationships.json`. Remove retired entries together
   with their files. A deletion needs evidence from the base revision.
 - Design uses registered functional journeys for mapped implementation paths.
   Direct spec edits retain the file's ordinary cases. Some cases require an
   explicit environment or recorded document. The deletion check applies when
   its file is selected. Each suite declares the setup files it consumes in
-  `e2eSuites[].supportInputs`. The ordinary runner and configuration select
-  functional cases and render contracts. The collaboration wrapper and
-  configuration select only collaboration. Shared environment changes
-  select all three suites, with an explicit functional file list.
+  `e2eSuites[].supportInputs`. The ordinary configuration selects functional
+  cases and render contracts. The collaboration configuration selects only
+  collaboration. CI wrapper edits run their contract tests. Shared App
+  environment changes select all three suites with an explicit functional
+  file list. Run the status toast experiment through its own App command.
 - A new package subpath leaves unchanged import contracts intact. Changes
   to existing exports, wildcard conflicts and other manifest changes require
   the declared package boundary checks. Transitive consumers keep their
@@ -177,7 +220,7 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   and any named journeys. The report must contain exactly the discovered
   identities, each passing once. A missing, additional, duplicated, skipped or
   retried case fails verification. The standard profile inventory runs daily.
-  Heavy FieldScope profiles run weekly and on affected changes.
+  Heavy FieldScope profiles run on weekly, release and explicit full validation.
 
 ### Isolated browser proofs and supervised consumers
 

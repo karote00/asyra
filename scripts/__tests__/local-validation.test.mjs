@@ -68,22 +68,17 @@ test('full local and CI execution share the complete command inventory and artif
   )
 })
 
-test('PR full mode is label-selected on push without adding a manual trigger', () => {
+test('pull requests select changes and cannot widen scope through labels', () => {
   const workflow = fs.readFileSync(
     path.join(repositoryRoot, '.github/workflows/main.yml'),
     'utf8'
   )
-  const selections = [
-    ...workflow.matchAll(/CI_SCOPE_FULL_VALIDATION: (.+)/g)
-  ].map((match) => match[1])
 
-  assert.equal(selections.length, 2)
-  for (const selection of selections) {
-    assert.match(
-      selection,
-      /contains\(github.event.pull_request.labels\.\*\.name, 'ci:full'\)/
-    )
-  }
+  assert.doesNotMatch(
+    workflow,
+    /CI_SCOPE_FULL_VALIDATION|ci:full|pull_request\.labels/
+  )
+  assert.match(workflow, /CI_CADENCE: .*'change'/)
 
   assert.match(
     workflow,
@@ -344,7 +339,7 @@ test('fingerprinting a symlink does not read its target', (t) => {
   assert.match(result.files[0].digest, /^[a-f0-9]{64}$/)
 })
 
-function workspaceFixture(t) {
+function workspaceFixture(t, { withDesign = false } = {}) {
   const repo = fixture(t)
 
   const addWorkspace = (directory, name, dependencies = {}) => {
@@ -358,6 +353,22 @@ function workspaceFixture(t) {
       })
     )
     repo.write(`${directory}/src/index.ts`, 'export const initial = 1')
+  }
+
+  if (withDesign) {
+    const directory = 'apps/asyra-design'
+
+    addWorkspace(directory, '@fixture/design')
+    const testFile = directory + '/e2e/app.spec.ts'
+
+    fs.mkdirSync(path.join(repo.root, directory, 'e2e'))
+    repo.write(testFile, 'export {}')
+    repo.write(
+      directory + '/playwright-functional-flow-contracts.json',
+      JSON.stringify({
+        flows: [{ cases: [{ id: 'app', testFile, implementationPaths: [] }] }]
+      })
+    )
   }
 
   addWorkspace('packages/example', '@fixture/example')
@@ -444,7 +455,7 @@ test('documentation-only selection does not run application E2E', (t) => {
 })
 
 test('full validation resolves declaration task records to executable task names', (t) => {
-  const { root, base } = workspaceFixture(t)
+  const { root, base } = workspaceFixture(t, { withDesign: true })
   const plan = selectLocalValidation({
     repositoryRoot: root,
     inputs: collectLocalInputs({ repositoryRoot: root, base }),
@@ -465,7 +476,7 @@ test('full validation resolves declaration task records to executable task names
 })
 
 test('local shared checks consume file evidence and reject a mismatched execution identity', (t) => {
-  const { root, base } = workspaceFixture(t)
+  const { root, base } = workspaceFixture(t, { withDesign: true })
   const plan = selectLocalValidation({
     repositoryRoot: root,
     inputs: collectLocalInputs({ repositoryRoot: root, base }),
@@ -510,7 +521,7 @@ test('local shared checks consume file evidence and reject a mismatched executio
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), [
     'lint',
-    'test:scripts',
+    'test:scripts:ci',
     'lint:naming'
   ])
   const report = JSON.parse(fs.readFileSync(shared.evidence.path, 'utf8'))
