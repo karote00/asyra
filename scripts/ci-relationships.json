@@ -37,7 +37,6 @@
   ],
   "browserCadence": {
     "designSmoke": ["app", "delete-element", "undo-redo", "selection"],
-    "bimSmoke": ["move-completion"],
     "bimInstance": "instance-editing",
     "bimLandmarks": ["taipei", "bridge"],
     "bimDaily": [
@@ -53,6 +52,7 @@
       "group-commands",
       "icon-states",
       "inspector-controls",
+      "move-completion",
       "move-preview",
       "movement-tracking",
       "multi-properties",

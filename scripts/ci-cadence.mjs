@@ -63,6 +63,40 @@ export function bimHardwareSelection(changes, cadence) {
   }
 }
 
+// Validate even a spec-only PR without starting the scheduled browser cases.
+export function verifyBrowserInventory(cadence, root = process.cwd()) {
+  const assigned = [
+    ...cadence.bimDaily,
+    ...cadence.bimLarge,
+    cadence.bimInstance,
+    ...cadence.bimHardware,
+    ...cadence.bimPreview,
+    ...cadence.bimManual
+  ]
+  const files = fs
+    .readdirSync(path.join(root, bim, 'e2e'), { recursive: true })
+    .filter((file) => file.endsWith('.spec.ts'))
+    .map((file) => file.slice(0, -'.spec.ts'.length))
+
+  const unassigned = new Set(files)
+  const invalid = assigned.filter((name) => !unassigned.delete(name))
+  const unknown = [...unassigned]
+  const timings = new Set(cadence.bimLarge)
+
+  for (const name of cadence.bimHardwareTimings) {
+    if (!timings.delete(name)) {
+      invalid.push(name)
+    }
+  }
+
+  if (unknown.length || invalid.length) {
+    throw new Error(
+      'Unclassified, missing or duplicate BIM browser specs - ' +
+        [...unknown, ...invalid].join(', ')
+    )
+  }
+}
+
 export function workspaceBrowserSelection(
   directory,
   inputs,
@@ -70,25 +104,32 @@ export function workspaceBrowserSelection(
   cadence,
   root
 ) {
-  if (
-    selection.mode === 'not-selected' ||
-    !['daily', 'change'].includes(cadence)
-  ) {
+  if (selection.mode === 'not-selected') {
     return selection
   }
 
   const policy = cadencePolicy
+
+  if (directory === bim) {
+    verifyBrowserInventory(policy, root)
+    if (cadence === 'change') {
+      return {
+        mode: 'not-selected',
+        inputs: [],
+        reason:
+          'Run affected BIM E2E locally before push and on the daily schedule'
+      }
+    }
+  }
+
+  if (!['daily', 'change'].includes(cadence)) {
+    return selection
+  }
+
   let files
 
   if (directory === bim) {
-    // The PR runs one real editor gesture file even for shared inputs and
-    // direct changes to a scheduled spec. Large suites keep their own cadence.
-    const names =
-      cadence === 'daily'
-        ? [...policy.bimSmoke, ...policy.bimDaily, policy.bimInstance]
-        : policy.bimSmoke
-
-    files = names.map(bimSpec)
+    files = [...policy.bimDaily, policy.bimInstance].map(bimSpec)
   } else if (
     isSpatialChange(inputs, root) &&
     policy.spatialConsumers[directory]
@@ -146,8 +187,8 @@ export function partitionLandmarkProofs(matrix) {
   return cadencePolicy.bimLandmarks
 }
 
-// Keep small changes on the workspace job. Split only the additional
-// browser files so the existing smoke and dedicated model producers stay disjoint.
+// Move the scheduled inventory to its own jobs. An empty workspace filter
+// would run the whole browser suite a second time.
 export function partitionBimBrowser(matrix, cadence = 'full') {
   const owner = matrix.find((entry) => entry.directory === bim)
   const selection = owner?.e2eSelection
@@ -157,34 +198,16 @@ export function partitionBimBrowser(matrix, cadence = 'full') {
     return empty
   }
 
-  const smoke = new Set(cadencePolicy.bimSmoke.map(bimSpec))
-  const inputs =
+  const files =
     selection.mode === 'related'
       ? selection.inputs
-      : [
-          ...smoke,
-          ...[...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(bimSpec)
-        ]
-  const files = inputs.filter((input) => !smoke.has(input))
+      : [...cadencePolicy.bimDaily, ...cadencePolicy.bimLarge].map(bimSpec)
 
-  if (files.length <= 4) {
-    return empty
+  owner.e2eSelection = {
+    mode: 'not-selected',
+    inputs: [],
+    reason: 'Dedicated BIM browser verification'
   }
-
-  const remaining = inputs.filter((input) => smoke.has(input))
-
-  owner.e2eSelection = remaining.length
-    ? {
-        mode: 'related',
-        inputs: remaining,
-        reason: 'BIM workspace smoke',
-        runner: { command: 'playwright' }
-      }
-    : {
-        mode: 'not-selected',
-        inputs: [],
-        reason: 'dedicated BIM browser verification'
-      }
 
   return {
     files,

@@ -44,7 +44,7 @@ export function checkHardwareRouting({
       inputs.filter((file) => paths.includes(file)),
       []
     )
-    assert.deepEqual(inputs, [prefix + 'move-completion.spec.ts'])
+    assert.deepEqual(inputs, [])
     assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [])
     assert.deepEqual(result.executionPlan.checks.e2e.bimHardware, [])
   }

@@ -123,14 +123,18 @@ Inspector status, tool tests and stored Flow documents have no vote.
 ### BIM test selection
 
 The `browserCadence` section of [ci-relationships.json](../../../scripts/ci-relationships.json)
-assigns each BIM browser file to one group. The workspace checks the file inventory
+assigns each BIM browser file to one group. Scope selection checks the file inventory
 even on a test-only PR. New, missing and multiply assigned specs fail that check.
-The PR time goal guides selection without imposing a five-minute delivery deadline.
+Run the E2E cases affected by the task locally and require them to pass before
+pushing. For a move change, run
+`yarn workspace @asyra/asyra-bim test:e2e:ci e2e/move-completion.spec.ts`.
+Record the executed cases. Test discovery alone does not prove behavior.
+Reserve PR browser exceptions for critical risks and document their purpose.
 
 | Run | BIM coverage |
 | --- | --- |
-| PR and push to main | Keep affected builds, lint and unit tests under the workspace impact rules. A selected browser job runs `move-completion` against a small scene for single and multiple selection. A selected production artifact verifies startup, creation, Undo, Redo, persistence and reopen on a small document. Direct edits to an expensive spec and shared changes use this same budget. |
-| Daily at 05:00 Taipei time | Run all BIM unit tests and the PR checks. Add `bimDaily` for input, creation, resizing, selection, panels, history and lifecycle in 12 browser groups. Check instance edits, sparse uploads and reopening separately for Taipei 101 and Danjiang Bridge. The production artifact opens both models. |
+| PR and push to main | Keep affected builds, lint and unit tests under the workspace impact rules. Skip the BIM workspace E2E and the browser, landmark and GPU matrices, including for changes to a spec or shared input. The production artifact keeps a small browser check for data loss in the built application. It covers startup, creation, Undo, Redo, persistence and reopen. |
+| Daily at 05:00 Taipei time | Run all BIM unit tests and the PR checks. Run `bimDaily` for input, single and multi-selection drag completion, creation, resizing, selection, panels, history and lifecycle in 12 browser groups. Check instance edits, sparse uploads and reopening separately for Taipei 101 and Danjiang Bridge. The production artifact opens both models. |
 | Weekly, manual full and release | Include daily coverage and `bimLarge` in one browser inventory of up to 40 groups. It includes full-scene interaction, storage, precision, sampling, visual comparisons, work counts and large drag handoffs. Keep both independent model checks. |
 | Trusted hardware | Daily, weekly and release on main can run `bimHardware` on a dedicated `bim-gpu` runner with hardware WebGPU and Chrome when `BIM_GPU_CI` is true. The two files in `bimHardwareTimings` repeat the weekly creation and navigation checks with hardware-only timing assertions enabled. The multi-drag job also runs `drag-preview` against the production build. PR and manual full runs do not use trusted hardware. A skip supplies no FPS evidence. |
 | Manual evidence and experiments | `creation-recording` needs an explicit recording session with `MODEL_RECORD_CREATION=1`. The automated default creation proof runs in the large inventory. `spatial-sampling` and `temporal-sampling` evaluate experimental alternatives. The shipped renderer retains its scheduled sampling and depth checks. |

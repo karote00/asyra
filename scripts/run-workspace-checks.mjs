@@ -443,13 +443,11 @@ async function main() {
           const observations = playwrightObservations(report)
 
           if (workspace.directory === 'apps/asyra-bim') {
-            const { bimSmoke, bimDaily, bimLarge } = cadencePolicy
+            const { bimDaily, bimLarge } = cadencePolicy
             const files =
               selection.mode === 'related'
                 ? selection.inputs
-                : [...bimSmoke, ...bimDaily, ...bimLarge].map(
-                    (item) => item + '.spec.ts'
-                  )
+                : [...bimDaily, ...bimLarge].map((item) => item + '.spec.ts')
 
             verifyBrowserFiles(files, report)
           }

@@ -1,12 +1,6 @@
 import process from 'node:process'
 import { spawn } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -19,45 +13,10 @@ const { browserCadence: policy } = JSON.parse(
   )
 )
 
-// Validate even a spec-only PR without starting the scheduled browser cases.
-export function verifyBrowserInventory(cadence) {
-  const assigned = [
-    ...cadence.bimSmoke,
-    ...cadence.bimDaily,
-    ...cadence.bimLarge,
-    cadence.bimInstance,
-    ...cadence.bimHardware,
-    ...cadence.bimPreview,
-    ...cadence.bimManual
-  ]
-  const files = readdirSync(path.join(app, 'e2e'), { recursive: true })
-    .filter((file) => file.endsWith('.spec.ts'))
-    .map((file) => file.slice(0, -'.spec.ts'.length))
-
-  const unassigned = new Set(files)
-  const invalid = assigned.filter((name) => !unassigned.delete(name))
-  const unknown = [...unassigned]
-  const timings = new Set(cadence.bimLarge)
-
-  for (const name of cadence.bimHardwareTimings) {
-    if (!timings.delete(name)) {
-      invalid.push(name)
-    }
-  }
-
-  if (unknown.length || invalid.length) {
-    throw new Error(
-      'Unclassified, missing or duplicate BIM browser specs - ' +
-        [...unknown, ...invalid].join(', ')
-    )
-  }
-}
-
 export function browserBatches(inputs) {
-  verifyBrowserInventory(policy)
   const files = inputs.length
     ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
-    : [...policy.bimSmoke, ...policy.bimDaily, ...policy.bimLarge].map(
+    : [...policy.bimDaily, ...policy.bimLarge].map(
         (name) => 'e2e/' + name + '.spec.ts'
       )
 
