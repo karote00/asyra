@@ -25,7 +25,16 @@ test('ordinary and collaboration Playwright suites have separate discovery', () 
   const crdt7076 = listTests('playwright.config.ts', {
     E2E_CRDT_7076: 'true'
   })
-  const collaboration = listTests('playwright.collaboration.config.ts')
+  const collaboration = listTests('playwright.collaboration.config.ts', {
+    RUN_HIGH_DETAIL_AI_CRDT: '0',
+    RUN_HIGH_DETAIL_UNDO_REPRO: '0',
+    RUN_AI_CRDT_VIDEO: '0'
+  })
+  const recording = listTests('playwright.collaboration.config.ts', {
+    RUN_HIGH_DETAIL_AI_CRDT: '0',
+    RUN_HIGH_DETAIL_UNDO_REPRO: '0',
+    RUN_AI_CRDT_VIDEO: '1'
+  })
   const statusToast = listTests('playwright.status-toast.config.ts')
 
   assert.doesNotMatch(ordinary, /collaboration\.spec\.ts/)
@@ -38,8 +47,10 @@ test('ordinary and collaboration Playwright suites have separate discovery', () 
     /crdt-endpoint-performance\.spec\.ts/
   )
   assert.match(collaboration, /collaboration\.spec\.ts/)
-  assert.match(collaboration, /collaboration-ai-agent-video\.spec\.ts/)
-  assert.match(collaboration, /Total: [1-9]\d* tests? in 2 files/)
+  assert.doesNotMatch(collaboration, /collaboration-ai-agent-video\.spec\.ts/)
+  assert.match(collaboration, /Total: [1-9]\d* tests? in 1 file\b/)
+  assert.match(recording, /collaboration-ai-agent-video\.spec\.ts/)
+  assert.match(recording, /Total: [1-9]\d* tests? in 2 files/)
   assert.match(statusToast, /status-toast-visual\.spec\.ts/)
 })
 
@@ -178,10 +189,31 @@ test('Playwright routes the formal backend through the same document-session flo
     )
     assert.match(ciScript, /document:backend:start/)
     assert.match(ciScript, /DOCUMENT_PERSISTENCE_BACKEND_URL=/)
-    assert.match(
+    assert.doesNotMatch(
       ciScript,
-      /yarn workspace @asyra\/asyra-design test:e2e:status-toast/
+      /test:e2e:status-toast|status-toast-visual\.spec|playwright\.status-toast\.config/
     )
+    const { scripts } = JSON.parse(
+      await readFile(new URL('../package.json', import.meta.url), 'utf8')
+    )
+
+    assert.match(
+      scripts['test:e2e:status-toast'],
+      /playwright test --config playwright\.status-toast\.config\.ts/
+    )
+    const { browser } = JSON.parse(
+      await readFile(
+        new URL('../../../scripts/ci/test-cadence.json', import.meta.url),
+        'utf8'
+      )
+    )
+
+    for (const file of [
+      'e2e/status-toast-visual.spec.ts',
+      'e2e/collaboration-ai-agent-video.spec.ts'
+    ]) {
+      assert.ok(browser['apps/asyra-design'].manual.includes(file), file)
+    }
   }
 
   assert.doesNotMatch(
