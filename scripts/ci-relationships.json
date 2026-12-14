@@ -221,7 +221,7 @@
       },
       {
         "reason": "design-collaboration",
-        "pattern": "apps/asyra-design/(src/collaboration/.*|e2e/collaboration-.+)|scripts/run-collaboration-e2e\\.sh",
+        "pattern": "apps/asyra-design/(src/collaboration/.*|e2e/collaboration-.+)",
         "proofs": {
           "apps/asyra-design": []
         },
@@ -241,14 +241,6 @@
         "proofs": {
           "apps/asyra-design": ["e2e/app.spec.ts"]
         }
-      },
-      {
-        "reason": "design-shared-runner",
-        "pattern": "scripts/run-e2e\\.sh|apps/asyra-design/(e2e/(helpers|fixtures)/.+|playwright.*\\.ts)",
-        "proofs": {
-          "apps/asyra-design": ["e2e/app.spec.ts", "e2e/selection.spec.ts"]
-        },
-        "designSuites": ["collaboration", "render-contracts"]
       },
       {
         "reason": "wafer-pattern",
@@ -602,9 +594,11 @@
         "apps/asyra-design/e2e/collaboration-ai-agent-video.spec.ts"
       ],
       "supportInputs": [
-        "apps/asyra-design/e2e/**",
-        "scripts/run-e2e.sh",
-        "scripts/run-collaboration-e2e.sh"
+        "apps/asyra-design/e2e/helpers/**",
+        "apps/asyra-design/e2e/fixtures/**",
+        "apps/asyra-design/app-environment.mjs",
+        "scripts/run-collaboration-e2e.sh",
+        "apps/asyra-design/playwright.collaboration.config.ts"
       ],
       "localCommand": {
         "executable": "yarn",
@@ -624,7 +618,14 @@
       "id": "render-contracts",
       "specs": ["render-delta-performance.spec.ts"],
       "inputs": ["apps/asyra-design/e2e/render-delta-performance.spec.ts"],
-      "supportInputs": ["apps/asyra-design/e2e/**", "scripts/run-e2e.sh"],
+      "supportInputs": [
+        "apps/asyra-design/e2e/helpers/**",
+        "apps/asyra-design/e2e/fixtures/**",
+        "apps/asyra-design/app-environment.mjs",
+        "scripts/run-e2e.sh",
+        "apps/asyra-design/playwright.config.ts",
+        "apps/asyra-design/playwright-runtime-policy.mjs"
+      ],
       "localCommand": {
         "executable": "yarn",
         "args": [
@@ -648,7 +649,14 @@
         "apps/asyra-design/e2e/**.spec.tsx",
         "apps/asyra-design/e2e/**.test.ts"
       ],
-      "supportInputs": ["apps/asyra-design/e2e/**", "scripts/run-e2e.sh"],
+      "supportInputs": [
+        "apps/asyra-design/e2e/helpers/**",
+        "apps/asyra-design/e2e/fixtures/**",
+        "apps/asyra-design/app-environment.mjs",
+        "scripts/run-e2e.sh",
+        "apps/asyra-design/playwright.config.ts",
+        "apps/asyra-design/playwright-runtime-policy.mjs"
+      ],
       "localCommand": {
         "executable": "yarn",
         "args": [
@@ -663,7 +671,8 @@
           "E2E_SKIP_PERFORMANCE": "true"
         },
         "evidence": "playwright"
-      }
+      },
+      "supportFiles": ["e2e/app.spec.ts", "e2e/selection.spec.ts"]
     }
   ],
   "workspaceInputRules": [

@@ -539,3 +539,42 @@ test('workspace dispatch blocks a validly hashed matrix that disagrees with the 
     /scope/
   )
 })
+
+test('Design runner changes select only actual consumers and union independent suites', () => {
+  const functional = 'scripts/run-e2e.sh'
+  const collaboration = 'scripts/run-collaboration-e2e.sh'
+  const ordinary = design + '/playwright.config.ts'
+  const multi = design + '/playwright.collaboration.config.ts'
+  const all = ['collaboration', 'functional', 'render-contracts']
+
+  for (const [inputs, expected] of [
+    [[functional], ['functional', 'render-contracts']],
+    [[ordinary], ['functional', 'render-contracts']],
+    [
+      [design + '/playwright-runtime-policy.mjs'],
+      ['functional', 'render-contracts']
+    ],
+    [[multi], ['collaboration']],
+    [[collaboration], ['collaboration']],
+    [[functional, multi], all],
+    [[collaboration, ordinary], all],
+    [[design + '/app-environment.mjs'], all]
+  ]) {
+    const plan = select(inputs)
+
+    assert.deepEqual(plan.unknownPaths, [], inputs.join(', '))
+    const e2e = plan.executionPlan.checks.e2e
+
+    assert.deepEqual(e2e.selected, expected, inputs.join(', '))
+    assert.deepEqual(
+      e2e.functionalFiles,
+      expected.includes('functional')
+        ? ['e2e/app.spec.ts', 'e2e/selection.spec.ts']
+        : []
+    )
+    assert.deepEqual(
+      readValidationPlan(plan).e2eSuites.map((s) => s.id),
+      expected
+    )
+  }
+})

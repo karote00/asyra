@@ -823,6 +823,7 @@ function classifyChanges(
     root,
     cadence,
     policy: relationshipPolicy,
+    matchesPattern,
     unknownPaths,
     head: headManifests,
     base: baseManifests,

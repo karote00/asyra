@@ -135,7 +135,11 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
 - Design uses registered functional journeys for mapped implementation paths.
   Direct spec edits retain the file's ordinary cases. Some cases require an
   explicit environment or recorded document. The deletion check applies when
-  its file is selected. Collaboration and render contracts run independently.
+  its file is selected. Each suite declares the setup files it consumes in
+  `e2eSuites[].supportInputs`. The ordinary runner and configuration select
+  functional cases and render contracts. The collaboration wrapper and
+  configuration select only collaboration. Shared environment changes
+  select all three suites, with an explicit functional file list.
 - A new package subpath leaves unchanged import contracts intact. Changes
   to existing exports, wildcard conflicts and other manifest changes require
   the declared package boundary checks. Transitive consumers keep their

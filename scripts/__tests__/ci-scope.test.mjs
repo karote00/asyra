@@ -335,7 +335,7 @@ test('CI check selection narrows changed test inputs and declares E2E suites', (
   assert.deepEqual(
     classifyChanges(['scripts/run-e2e.sh'], manifests).relationshipMap
       .executionPlan.checks.e2e.selected,
-    ['collaboration', 'functional', 'render-contracts']
+    ['functional', 'render-contracts']
   )
 
   const source = classifyChanges(['packages/core/src/index.ts'], manifests)

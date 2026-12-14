@@ -53,6 +53,7 @@ export function browserPlanner({
   root,
   cadence,
   policy,
+  matchesPattern,
   unknownPaths,
   head,
   base,
@@ -155,6 +156,28 @@ export function browserPlanner({
     return entries
   }
 
+  // Job orchestration does not imply shared browser setup. Only the
+  // suites that consume a given wrapper or configuration should run.
+  function selectDesignSupport(input) {
+    let selectedSupport = false
+
+    for (const suite of policy.e2eSuites) {
+      if (
+        !suite.supportInputs.some(
+          (pattern) => matchesPattern(input, pattern).matched
+        )
+      ) {
+        continue
+      }
+
+      suites.add(suite.id)
+      register(design, suite.id + '-support', input, suite.supportFiles ?? [])
+      selectedSupport = true
+    }
+
+    return selectedSupport
+  }
+
   function inspect(owner, input) {
     if (
       deletedPaths.has(input) &&
@@ -205,6 +228,10 @@ export function browserPlanner({
 
       register(owner, 'changed-browser-proof', input, [relative])
 
+      return
+    }
+
+    if (owner === design && selectDesignSupport(input)) {
       return
     }
 
@@ -414,11 +441,8 @@ export function browserPlanner({
     }
 
     for (const file of changedPaths) {
-      if (
-        file === 'scripts/run-e2e.sh' ||
-        file === 'scripts/run-collaboration-e2e.sh'
-      ) {
-        inspect(design, file)
+      if (file.startsWith('scripts/')) {
+        selectDesignSupport(file)
       }
     }
 
