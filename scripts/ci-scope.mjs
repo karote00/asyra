@@ -147,9 +147,7 @@ function selectedE2ESuites(changedPaths, options) {
 
   if (design) {
     for (const suite of suites) {
-      if (suite.id !== 'flow-inspector-board') {
-        selected.add(suite.id)
-      }
+      selected.add(suite.id)
     }
   }
 
@@ -630,6 +628,26 @@ function digest(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
+function projectInput(file) {
+  return (
+    !file.startsWith('tools/flow-inspector/') &&
+    !file.startsWith('docs/ai/tools/flow-inspector/') &&
+    !/(^|\/)(?:conversation-)?flow-inspector\.config\.json$/.test(file) &&
+    !file.endsWith('.flow.json') &&
+    !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
+      file
+    ) &&
+    file !== 'scripts/__tests__/plan-flow-documents.test.mjs'
+  )
+}
+
+const projectManifests = (manifests) =>
+  new Map(
+    [...manifests].filter(
+      ([, owner]) => owner.directory !== 'tools/flow-inspector'
+    )
+  )
+
 function classifyChanges(
   changedPaths,
   headManifests,
@@ -640,6 +658,9 @@ function classifyChanges(
   baseDocumentationRoots = documentationRoots,
   options = {}
 ) {
+  changedPaths = changedPaths.filter(projectInput)
+  headManifests = projectManifests(headManifests)
+  baseManifests = projectManifests(baseManifests)
   const cadence = validationCadence(options)
   const daily = cadence === 'daily'
   const root = options.repositoryRoot ?? process.cwd()
@@ -1541,20 +1562,6 @@ function classifyChanges(
     }
   }
 
-  const controlPlaneInputs = changedPaths.filter(
-    (file) =>
-      file.startsWith('tools/flow-inspector/control-plane/') &&
-      !relationshipPolicy.contractOnlyInputs.includes(file) &&
-      !file.endsWith('.md')
-  )
-
-  executionPlan.checks.controlPlane = {
-    mode:
-      selectEveryWorkspace || controlPlaneInputs.length
-        ? 'full'
-        : 'not-selected',
-    inputs: controlPlaneInputs
-  }
   const productionApps = ARTIFACT_APPS.filter(
     (app) =>
       selectEveryWorkspace ||
@@ -1597,11 +1604,7 @@ function classifyChanges(
     fieldscopeProfilesRequired: fieldscopeProfileFiles.length > 0,
     sharedValidationRequired: true,
     createAppPackages: resolvedCreateAppPackages,
-    designE2ERequired: e2eSuites.some((id) => id !== 'flow-inspector-board'),
-    flowInspectorValidationWorkspaceDirectory:
-      relationshipPolicy.flowInspectorValidationWorkspaceDirectory,
-    flowInspectorValidationRequired:
-      executionPlan.checks.controlPlane.mode === 'full',
+    designE2ERequired: e2eSuites.length > 0,
     unknownPaths: [...new Set(unknownPaths)].sort()
   }
 
@@ -1680,17 +1683,14 @@ function main() {
   if (process.argv.includes('--needs-parser')) {
     process.stdout.write(
       String(
-        changedPaths.some((file) =>
-          /\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file)
-        ) ||
-          (process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
-            requiresTestParser(
-              changedPaths,
-              Object.keys(relationshipPolicy.supervisedTestOwners),
-              [...readWorkspaceManifests(root).values()].map(
-                (owner) => owner.directory
-              )
-            ))
+        process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
+          requiresTestParser(
+            changedPaths.filter(projectInput),
+            Object.keys(relationshipPolicy.supervisedTestOwners),
+            [...readWorkspaceManifests(root).values()].map(
+              (owner) => owner.directory
+            )
+          )
       )
     )
 
@@ -1808,10 +1808,6 @@ function main() {
     fs.appendFileSync(
       outputPath,
       `design_e2e_required=${classification.designE2ERequired}\n`
-    )
-    fs.appendFileSync(
-      outputPath,
-      `flow_inspector_validation_required=${classification.relationshipMap.flowInspectorValidationRequired}\n`
     )
     fs.appendFileSync(
       outputPath,

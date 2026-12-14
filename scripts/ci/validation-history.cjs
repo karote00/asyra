@@ -68,7 +68,7 @@ function previousRecord(env = process.env) {
   }
 
   try {
-    const file = 'tmp/flow-ci/prior/workflow-result.json'
+    const file = 'tmp/ci-results/prior/workflow-result.json'
     const stat = fs.lstatSync(file)
 
     if (!stat.isFile() || stat.size > 4 * 1024 * 1024) {

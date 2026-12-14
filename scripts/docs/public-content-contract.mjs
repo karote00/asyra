@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import {
@@ -7,8 +6,56 @@ import {
   readApprovedDocumentationInputs
 } from './public-documentation-inputs.mjs'
 
-const require = createRequire(import.meta.url)
-const inspector = require('../../tools/flow-inspector/inspectors/asyra-public-package-documentation-flow-inspector.data.cjs')
+export const requiredPageOrder = [
+  'overview',
+  'start/create-design-app',
+  'start/install-skill',
+  'start/assess-an-existing-product',
+  'start/extend-with-ai',
+  'start/preset-2d',
+  'start/custom-composition',
+  'learn/information-models',
+  'learn/intent-and-features',
+  'learn/canonical-state',
+  'learn/transactions-and-durability',
+  'learn/validation-load-migration',
+  'learn/projection-registration-replacement',
+  'learn/runtime-boundaries-roadmap',
+  'build/custom-schema',
+  'build/feature-session',
+  'build/render-boundary',
+  'build/hierarchy-groups',
+  'build/persistence-migration',
+  'build/collaboration',
+  'build/ai-actions',
+  'build/app-retrieval-action',
+  'updates/index',
+  'updates/text-official-fields-example-1-r2',
+  'updates/text-official-fields-example-1-r3',
+  'updates/text-spacing-example-2-r1',
+  'updates/text-spacing-example-2-r2',
+  'reference/packages/ai-agent-runtime',
+  'reference/packages/collaboration',
+  'reference/packages/core',
+  'reference/packages/design-system',
+  'reference/packages/factory',
+  'reference/packages/feature-system',
+  'reference/packages/input-system',
+  'reference/packages/persistence',
+  'reference/packages/preset',
+  'reference/packages/props-manager',
+  'reference/packages/reactive-events',
+  'reference/packages/render',
+  'reference/packages/render-engine',
+  'reference/packages/render-engine-pixi',
+  'reference/packages/scene-tree',
+  'reference/packages/selection',
+  'reference/packages/system-context',
+  'reference/packages/ui-context',
+  'reference/packages/utils',
+  'reference/support-release',
+  'cases/asyra-design'
+]
 
 export const PUBLIC_CONTENT_MANIFEST_PATH = 'docs/public/content-manifest.json'
 export const PUBLIC_CONTENT_SCHEMA_PATH =
@@ -127,11 +174,11 @@ export const validatePublicContentManifest = ({
 
   if (
     new Set(ids).size !== ids.length ||
-    JSON.stringify(ids.filter((id) => inspector.pageIds.includes(id))) !==
-      JSON.stringify(inspector.pageIds) ||
+    JSON.stringify(ids.filter((id) => requiredPageOrder.includes(id))) !==
+      JSON.stringify(requiredPageOrder) ||
     ids.some(
       (id) =>
-        !inspector.pageIds.includes(id) &&
+        !requiredPageOrder.includes(id) &&
         !/^updates\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/.test(id)
     )
   ) {

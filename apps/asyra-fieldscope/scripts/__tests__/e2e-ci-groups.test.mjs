@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 
 import {
@@ -245,20 +246,49 @@ test('CI browser temporary sockets fit the Linux path limit after the workspace 
   )
 })
 
+let listing
+
+function listHarvest() {
+  if (!listing) {
+    const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) => !key.startsWith('PLAYWRIGHT_JSON_OUTPUT')
+      )
+    )
+
+    env.APP_URL = 'http://localhost:5000'
+    const result = spawnSync(
+      process.execPath,
+      [
+        cli,
+        'test',
+        '--config',
+        'playwright.config.ts',
+        '--list',
+        '--reporter=json',
+        ...CI_E2E_GROUPS.filter((group) => group.shards).flatMap(
+          (group) => group.files
+        )
+      ],
+      { cwd: appRoot, encoding: 'utf8', env }
+    )
+
+    assert.equal(result.status, 0, result.stderr)
+    listing = JSON.parse(result.stdout)
+  }
+
+  return listing
+}
+
 test('the isolated harvest report must contain all current browser criteria from this run', async () => {
   const { verifiedHarvestRun, harvestShards, harvestShardArgs } =
     await import('../e2e-ci-groups.mjs')
   const group = CI_E2E_GROUPS.find((item) => item.name === 'continuous-harvest')
-  const { definition } = JSON.parse(
-    fs.readFileSync(
-      path.join(appRoot, 'flows/continuous-harvest.flow.json'),
-      'utf8'
-    )
-  )
-  const titles = [
-    ...definition.nodes.find((node) => node.id === 'operator').criteria,
-    ...definition.criteria
-  ].map((c) => JSON.parse(c.selector.identity).title)
+  const inventory = listHarvest()
+  const titles = inventory.suites
+    .find((item) => 'e2e/' + item.file === group.files[0])
+    .specs.map((item) => item.title)
   const identity = { sha: 'a'.repeat(40), run: '25', attempt: '1' }
 
   assert.deepEqual(harvestShards, [1, 2])
@@ -298,15 +328,19 @@ test('the isolated harvest report must contain all current browser criteria from
     return report
   })
 
-  const run = verifiedHarvestRun(group, reports, identity)
+  const run = verifiedHarvestRun(group, reports, identity, inventory)
 
   assert.equal(run.report.stats.expected, titles.length)
   assert.deepEqual(
     run.report.suites.flatMap((s) => s.specs.map((c) => c.title)),
     titles
   )
-  assert.throws(() => verifiedHarvestRun(group, reports.slice(0, 1), identity))
-  assert.throws(() => verifiedHarvestRun(group, reports.toReversed(), identity))
+  assert.throws(() =>
+    verifiedHarvestRun(group, reports.slice(0, 1), identity, inventory)
+  )
+  assert.throws(() =>
+    verifiedHarvestRun(group, reports.toReversed(), identity, inventory)
+  )
   for (const invalidate of [
     (r) => {
       r.suites[0].specs[0].title = titles.at(-1)
@@ -345,7 +379,7 @@ test('the isolated harvest report must contain all current browser criteria from
     const invalid = globalThis.structuredClone(reports)
 
     invalidate(invalid[0])
-    assert.throws(() => verifiedHarvestRun(group, invalid, identity))
+    assert.throws(() => verifiedHarvestRun(group, invalid, identity, inventory))
   }
 })
 
@@ -362,22 +396,11 @@ test('the isolated robot worker requires the entire robot file set and its own r
   assert.throws(() => selectBrowserGroups([], 'other'))
   assert.throws(() => selectBrowserGroups(['e2e/arm-bench.spec.ts'], 'robot'))
   const source = { sha: 'a'.repeat(40), run: '20', attempt: '1' }
-  const cases = ['arm-bench', 'whole-robot'].flatMap((name) => {
-    const { definition } = JSON.parse(
-      fs.readFileSync(path.join(appRoot, 'flows', name + '.flow.json'), 'utf8')
-    )
-
-    return definition.nodes
-      .flatMap((n) => n.criteria)
-      .filter((c) => c.selector.producer === 'playwright')
-      .map((c) => JSON.parse(c.selector.identity))
-  })
+  const inventory = listHarvest()
   const suites = group.files.map((file) => {
-    const titles = cases.filter((c) => c.file === file).map((c) => c.title)
-
-    if (file.includes('robot-layout-')) {
-      titles.push(file)
-    }
+    const titles = inventory.suites
+      .find((item) => 'e2e/' + item.file === file)
+      .specs.map((item) => item.title)
 
     return {
       file: file.slice(4),
@@ -399,14 +422,15 @@ test('the isolated robot worker requires the entire robot file set and its own r
   report.ci.source = source
   report.ci.shard = 'robot'
   assert.equal(
-    verifiedHarvestRun(group, [report], source).report.stats.expected,
+    verifiedHarvestRun(group, [report], source, inventory).report.stats
+      .expected,
     18
   )
   report.ci.shard = 1
-  assert.throws(() => verifiedHarvestRun(group, [report], source))
+  assert.throws(() => verifiedHarvestRun(group, [report], source, inventory))
   report.ci.shard = 'robot'
   suites.pop()
   report.suites.pop()
   report.stats.expected--
-  assert.throws(() => verifiedHarvestRun(group, [report], source))
+  assert.throws(() => verifiedHarvestRun(group, [report], source, inventory))
 })

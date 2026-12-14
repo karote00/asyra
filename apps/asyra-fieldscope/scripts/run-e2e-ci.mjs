@@ -85,6 +85,35 @@ const selected = selectBrowserGroups(process.argv.slice(2), shard)
 const directory =
   process.argv.length === 2 && process.env.FIELDSCOPE_HARVEST_DIRECTORY
 
+let inventory
+
+if (directory) {
+  const file = path.join(artifactDirectory, 'harvest-inventory.json')
+
+  fs.rmSync(file, { force: true })
+  const files = selected
+    .filter((group) => group.shards)
+    .flatMap((group) => group.files)
+  const discovery = await runPlaywright(
+    [
+      require.resolve('@playwright/test/cli'),
+      'test',
+      '--config',
+      'playwright.config.ts',
+      '--list',
+      '--reporter=json',
+      ...files
+    ],
+    { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: file }
+  )
+
+  if (discovery.exitCode !== 0 || receivedSignal) {
+    throw new Error('Harvest browser discovery failed')
+  }
+
+  inventory = JSON.parse(fs.readFileSync(file, 'utf8'))
+}
+
 for (const [index, group] of selected.entries()) {
   if (group.shards && directory) {
     const reports = group.shards.map((id) =>
@@ -93,7 +122,7 @@ for (const [index, group] of selected.entries()) {
       )
     )
 
-    groupRuns.push(verifiedHarvestRun(group, reports, source))
+    groupRuns.push(verifiedHarvestRun(group, reports, source, inventory))
     continue
   }
 

@@ -29,10 +29,6 @@ export const FRAMEWORK_RELEASE_PREREQUISITES = Object.freeze([
     gate: 1,
     planPath:
       'docs/ai/framework/plans/completed/props-manager-app-level-migration-plan.md',
-    inspectorPath:
-      'tools/flow-inspector/inspectors/app-level-migration-flow-inspector.data.cjs',
-    contractTestPath:
-      'tools/flow-inspector/inspectors/__tests__/app-level-migration-flow-inspector.contract.test.cjs',
     completedPattern:
       /Status: completed on July 19, 2026; Framework Release Gate 1 closeout/,
     decisionPattern:
@@ -42,10 +38,6 @@ export const FRAMEWORK_RELEASE_PREREQUISITES = Object.freeze([
     gate: 2,
     planPath:
       'docs/ai/framework/plans/completed/network-collaboration-transport-plan.md',
-    inspectorPath:
-      'tools/flow-inspector/inspectors/network-collaboration-transport-flow-inspector.data.cjs',
-    contractTestPath:
-      'tools/flow-inspector/inspectors/__tests__/network-collaboration-transport-flow-inspector.contract.test.cjs',
     completedPattern: /Completed and approved for closeout on 2026-07-23/,
     decisionPattern:
       /## 2026-07-23 - Close network collaboration transport Release Gate 2/
@@ -54,10 +46,6 @@ export const FRAMEWORK_RELEASE_PREREQUISITES = Object.freeze([
     gate: 3,
     planPath:
       'docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md',
-    inspectorPath:
-      'tools/flow-inspector/inspectors/group-component-and-hierarchy-flow-inspector.data.cjs',
-    contractTestPath:
-      'tools/flow-inspector/inspectors/__tests__/group-component-and-hierarchy-flow-inspector.contract.test.cjs',
     completedPattern:
       /Framework Release Gate 3 completed and approved for closeout on 2026-07-24/,
     decisionPattern:
@@ -66,10 +54,6 @@ export const FRAMEWORK_RELEASE_PREREQUISITES = Object.freeze([
   Object.freeze({
     gate: 4,
     planPath: 'docs/ai/framework/plans/completed/ai-agent-runtime-plan.md',
-    inspectorPath:
-      'tools/flow-inspector/inspectors/ai-agent-runtime-flow-inspector.data.cjs',
-    contractTestPath:
-      'tools/flow-inspector/inspectors/__tests__/ai-agent-runtime-flow-inspector.contract.test.cjs',
     completedPattern: /Framework Release Gate 4 was completed on 2026-07-25/,
     decisionPattern:
       /## 2026-07-25 - Close optional AI Agent Runtime Release Gate 4/
@@ -130,16 +114,10 @@ const verifyPrerequisites = (repositoryRoot) => {
   const decisionHistory = readFrameworkDecisionHistory(repositoryRoot)
 
   return FRAMEWORK_RELEASE_PREREQUISITES.map((prerequisite) => {
-    for (const relativePath of [
-      prerequisite.planPath,
-      prerequisite.inspectorPath,
-      prerequisite.contractTestPath
-    ]) {
-      if (!fs.existsSync(path.join(repositoryRoot, relativePath))) {
-        throw new Error(
-          `Framework Release Gate ${prerequisite.gate} is missing ${relativePath}`
-        )
-      }
+    if (!fs.existsSync(path.join(repositoryRoot, prerequisite.planPath))) {
+      throw new Error(
+        `Framework Release Gate ${prerequisite.gate} is missing ${prerequisite.planPath}`
+      )
     }
 
     const plan = fs.readFileSync(
@@ -150,12 +128,6 @@ const verifyPrerequisites = (repositoryRoot) => {
     if (!prerequisite.completedPattern.test(plan)) {
       throw new Error(
         `Framework Release Gate ${prerequisite.gate} lacks completed-plan evidence`
-      )
-    }
-
-    if (!/Inspector/i.test(plan)) {
-      throw new Error(
-        `Framework Release Gate ${prerequisite.gate} lacks retained Inspector authority`
       )
     }
 
@@ -172,8 +144,6 @@ const verifyPrerequisites = (repositoryRoot) => {
     return {
       gate: prerequisite.gate,
       planPath: prerequisite.planPath,
-      inspectorPath: prerequisite.inspectorPath,
-      contractTestPath: prerequisite.contractTestPath,
       decisionPaths
     }
   })

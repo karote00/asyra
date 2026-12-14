@@ -8,7 +8,7 @@ on:
         default: '[]'
       selected_suites:
         type: string
-        default: '["collaboration","flow-inspector-board","functional","render-contracts"]'
+        default: '["collaboration","functional","render-contracts"]'
     outputs:
       design-result:
         value: ${{ jobs.e2e-tests.result }}
@@ -18,8 +18,6 @@ on:
         value: ${{ jobs.e2e-tests.outputs.evidence }}
       collaboration-evidence:
         value: ${{ jobs.collaboration-e2e-tests.outputs.evidence }}
-      board-result:
-        value: ${{ jobs.flow-inspector-board.result }}
       render-contracts-result:
         value: ${{ jobs.render-contracts.result }}
   workflow_dispatch:
@@ -28,7 +26,7 @@ on:
         description: JSON array of E2E suites to run
         required: false
         type: string
-        default: '["collaboration","flow-inspector-board","functional","render-contracts"]'
+        default: '["collaboration","functional","render-contracts"]'
 
 permissions:
   contents: read
@@ -38,46 +36,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  flow-inspector-board:
-    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","flow-inspector-board","functional","render-contracts"]'), 'flow-inspector-board') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --immutable
-
-      - name: Build Asyra Design for Flow Inspector app proofs
-        run: yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2
-      - name: Build Design services for original Playwright observation tests
-        run: |
-          yarn workspace @asyra/asyra-design build:document-backend
-          yarn workspace @asyra/asyra-design build:collaboration-server
-
-      - name: Verify Flow Inspector board
-        env:
-          FLOW_PROOF_URL: http://127.0.0.1:4318
-          FLOW_PROOF_BROWSER_CHANNEL: chrome
-        run: |
-          node --test --test-concurrency=1 tools/flow-inspector/control-plane/__tests__/board*.test.cjs
-          yarn workspace @asyra/flow-inspector test:flow-ui
-
   render-contracts:
-    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","flow-inspector-board","functional","render-contracts"]'), 'render-contracts') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","functional","render-contracts"]'), 'render-contracts') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -106,16 +66,16 @@ jobs:
 
   e2e-tests:
     outputs:
-      evidence: ${{ steps.flow-results.outputs.evidence }}
+      evidence: ${{ steps.browser-results.outputs.evidence }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/tmp/playwright-runtime
-      FLOW_RESULT_REPOSITORY: ${{ github.repository }}
-      FLOW_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-      FLOW_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      FLOW_RESULT_INTEGRATION: ${{ github.sha }}
-      FLOW_RESULT_RUN: ${{ github.run_id }}
-      FLOW_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","flow-inspector-board","functional","render-contracts"]'), 'functional') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+      CI_RESULT_REPOSITORY: ${{ github.repository }}
+      CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      CI_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      CI_RESULT_INTEGRATION: ${{ github.sha }}
+      CI_RESULT_RUN: ${{ github.run_id }}
+      CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
+    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","functional","render-contracts"]'), 'functional') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     # Setup and evidence export also need time when the serial suite uses its budget.
     timeout-minutes: 50
@@ -160,50 +120,36 @@ jobs:
           E2E_SUITE: functional
           E2E_DESIGN_BUILT: 'true'
           E2E_FUNCTIONAL_FILES: ${{ inputs.functional_files || '[]' }}
-          FLOW_CI_REPORT: ${{ github.workspace }}/tmp/flow-ci/design.json
+          E2E_REPORT: ${{ github.workspace }}/tmp/ci-results/design.json
         run: bash scripts/run-e2e.sh
 
-      - name: Export complete design observation bundle
-        if: ${{ always() }}
-        run: node tools/flow-inspector/control-plane/observation-files.cjs export tmp/flow-ci/bundle
-
-      - name: Upload complete design observation bundle
-        if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: flow-observations-design-${{ github.run_id }}-${{ github.run_attempt }}
-          path: tmp/flow-ci/bundle/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Retain Design observation evidence
+      - name: Retain Design browser reports
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: design-observations-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            tmp/flow-ci/*.json
-            tmp/flow-inspector/test-results/
+            tmp/ci-results/*.json
             apps/asyra-design/test-results/
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Collect Design flow results
-        id: flow-results
+      - name: Collect Design browser results
+        id: browser-results
         if: ${{ always() }}
-        run: node tools/flow-inspector/control-plane/workflow-results.cjs collect design tmp/flow-ci/design.json
+        run: node scripts/ci/workflow-results.cjs collect design tmp/ci-results/design.json
 
   collaboration-e2e-tests:
     outputs:
-      evidence: ${{ steps.flow-results.outputs.evidence }}
+      evidence: ${{ steps.browser-results.outputs.evidence }}
     env:
-      FLOW_RESULT_REPOSITORY: ${{ github.repository }}
-      FLOW_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-      FLOW_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      FLOW_RESULT_INTEGRATION: ${{ github.sha }}
-      FLOW_RESULT_RUN: ${{ github.run_id }}
-      FLOW_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","flow-inspector-board","functional","render-contracts"]'), 'collaboration') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+      CI_RESULT_REPOSITORY: ${{ github.repository }}
+      CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      CI_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      CI_RESULT_INTEGRATION: ${{ github.sha }}
+      CI_RESULT_RUN: ${{ github.run_id }}
+      CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
+    if: ${{ contains(fromJSON(inputs.selected_suites || '["collaboration","functional","render-contracts"]'), 'collaboration') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -230,34 +176,20 @@ jobs:
 
       - name: Run Collaboration E2E Tests
         env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/tmp/flow-ci/collaboration.json
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/tmp/ci-results/collaboration.json
         run: yarn workspace @asyra/asyra-design test:e2e:collaboration --reporter=line,json
 
-      - name: Collect collaboration flow results
-        id: flow-results
+      - name: Collect collaboration browser results
+        id: browser-results
         if: ${{ always() }}
-        run: node tools/flow-inspector/control-plane/workflow-results.cjs collect collaboration tmp/flow-ci/collaboration.json
+        run: node scripts/ci/workflow-results.cjs collect collaboration tmp/ci-results/collaboration.json
 
-      - name: Export complete collaboration observation bundle
-        if: ${{ always() }}
-        run: node tools/flow-inspector/control-plane/observation-files.cjs export tmp/flow-ci/bundle
-
-      - name: Upload complete collaboration observation bundle
-        if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: flow-observations-collaboration-${{ github.run_id }}-${{ github.run_attempt }}
-          path: tmp/flow-ci/bundle/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Retain collaboration observation evidence
+      - name: Retain collaboration browser reports
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: collaboration-observations-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            tmp/flow-ci/*.json
-            tmp/flow-inspector/test-results/
+            tmp/ci-results/*.json
             apps/asyra-design/test-results/
           if-no-files-found: warn

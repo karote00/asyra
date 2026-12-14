@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
   PUBLIC_CONTENT_SCHEMA_PATH,
+  requiredPageOrder,
   readPublicContentContract,
   validatePublicContentManifest
 } from '../public-content-contract.mjs'
 import { readApprovedDocumentationInputs } from '../public-documentation-inputs.mjs'
 
-const require = createRequire(import.meta.url)
-const inspector = require('../../../tools/flow-inspector/inspectors/asyra-public-package-documentation-flow-inspector.data.cjs')
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..'
@@ -44,8 +42,8 @@ test('content manifest owns the exact stable documentation inventory', async () 
   assert.deepEqual(
     contract.pages
       .map(({ id }) => id)
-      .filter((id) => inspector.pageIds.includes(id)),
-    inspector.pageIds
+      .filter((id) => requiredPageOrder.includes(id)),
+    requiredPageOrder
   )
   assert.equal(
     contract.pages.find((page) => page.id === 'overview').path,
@@ -72,7 +70,9 @@ test('every page mapping resolves approved sources and packages without example 
     assert.equal('examples' in page, false)
   }
 
-  for (const packageGuideId of inspector.packageGuideIds) {
+  for (const packageGuideId of requiredPageOrder.filter((id) =>
+    id.startsWith('reference/packages/')
+  )) {
     const page = contract.pages.find(({ id }) => id === packageGuideId)
 
     assert.deepEqual(page.packages, [

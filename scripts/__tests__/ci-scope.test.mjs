@@ -34,14 +34,14 @@ const createAppManifests = readCreateAppManifests(repositoryRoot)
 const names = (scope) =>
   scope.relationshipMap.workspaceMatrix.map(({ name }) => name)
 
-test('conversation Flow configuration selects its App verification consumer', () => {
+test('archived conversation configuration is independent from application delivery', () => {
   const scope = classifyChanges(
     ['conversation-flow-inspector.config.json'],
     manifests
   )
 
   assert.deepEqual(scope.unknownPaths, [])
-  assert.ok(names(scope).includes('@asyra/asyra-design'))
+  assert.deepEqual(names(scope), [])
   assert.deepEqual(scope.executionPlan.unknownRelations, [])
   assert.deepEqual(
     classifyChanges(['unregistered-flow.config.json'], manifests).unknownPaths,
@@ -288,7 +288,7 @@ test('App update consumers select retained-artifact validation without unrelated
   assert.equal(result.executionPlan.checks.repositoryScripts.mode, 'files')
   assert.deepEqual(result.executionPlan.checks.repositoryScripts.tests, [
     'scripts/__tests__/app-update-fixtures.test.mjs',
-    'tools/flow-inspector/control-plane/__tests__/validation-timing.test.cjs'
+    'scripts/__tests__/validation-timing.test.cjs'
   ])
   assert.deepEqual(
     classifyChanges(['fixtures/unregistered-update/runtime.ts'], manifests)
@@ -424,7 +424,6 @@ test('shared setup selects all E2E suites and fixture changes keep full owner te
 
   assert.deepEqual(shared.relationshipMap.executionPlan.checks.e2e.selected, [
     'collaboration',
-    'flow-inspector-board',
     'functional',
     'render-contracts'
   ])
@@ -1092,7 +1091,11 @@ test('global compiler and package-manager configuration selects every workspace'
     assert.deepEqual(
       names(result),
       [...manifests.values()]
-        .filter((workspace) => !workspace.contentOnly)
+        .filter(
+          (workspace) =>
+            !workspace.contentOnly &&
+            workspace.directory !== 'tools/flow-inspector'
+        )
         .map((workspace) => workspace.name)
         .sort()
     )
@@ -1224,7 +1227,11 @@ test('unknown paths select all workspaces and remain an aggregate blocker', () =
   assert.deepEqual(
     names(result),
     [...manifests.values()]
-      .filter((workspace) => !workspace.contentOnly)
+      .filter(
+        (workspace) =>
+          !workspace.contentOnly &&
+          workspace.directory !== 'tools/flow-inspector'
+      )
       .map((workspace) => workspace.name)
       .sort()
   )
@@ -1285,12 +1292,11 @@ test('registered plan contracts run as tests and unknown executable documents st
   )
 })
 
-test('current Flow collection and CI wiring select their regression suite', () => {
-  const testFile =
-    'tools/flow-inspector/control-plane/__tests__/current-flows.test.cjs'
+test('CI collection and workflow wiring select their regression suite', () => {
+  const testFile = 'scripts/__tests__/workflow-results.test.cjs'
 
   for (const input of [
-    'tools/flow-inspector/control-plane/current-flows.cjs',
+    'scripts/ci/workflow-results.cjs',
     '.github/workflows/main.yml',
     testFile
   ]) {
@@ -1491,7 +1497,11 @@ test('explicit full validation selects every workspace even when only one App ch
   assert.deepEqual(
     names(result),
     [...manifests.values()]
-      .filter((workspace) => !workspace.contentOnly)
+      .filter(
+        (workspace) =>
+          !workspace.contentOnly &&
+          workspace.directory !== 'tools/flow-inspector'
+      )
       .map((workspace) => workspace.name)
       .sort()
   )
@@ -1616,11 +1626,15 @@ test('root toolchain changes still select all product owners', () => {
   assert.deepEqual(
     names(result),
     [...manifests.values()]
-      .filter((workspace) => !workspace.contentOnly)
+      .filter(
+        (workspace) =>
+          !workspace.contentOnly &&
+          workspace.directory !== 'tools/flow-inspector'
+      )
       .map((workspace) => workspace.name)
       .sort()
   )
-  assert.equal(result.executionPlan.checks.e2e.selected.length, 4)
+  assert.equal(result.executionPlan.checks.e2e.selected.length, 3)
 })
 
 test('unresolved dependency metadata and unowned Markdown fail classification', () => {
@@ -1773,18 +1787,6 @@ for (const scenario of [
     assert.equal(impact.all, false)
   })
 }
-
-test('a failed classifier cannot launch the control-plane proof workflow', () => {
-  const workflow = fs.readFileSync(
-    path.join(repositoryRoot, '.github/workflows/main.yml'),
-    'utf8'
-  )
-  const job = workflow
-    .split('  flow-inspector-validation:')[1]
-    .split('\n  fieldscope-profile-')[0]
-
-  assert.match(job, /if:.*needs\.scope\.result == 'success'/)
-})
 
 test('selected build regression files retain the serial resource boundary', () => {
   const selection = classifyChanges(['scripts/gen-turbo.js'], manifests)
@@ -2290,116 +2292,19 @@ test('the original collaboration wrapper selects its own E2E producer', () => {
   assert.deepEqual(selected.unknownPaths, [])
 })
 
-test('independent runtime changes select the installed consumer gate exactly once', () => {
-  const packageRoot = path.join(repositoryRoot, 'tools/flow-inspector')
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')
-  )
-
+test('archived tool tests are available manually outside repository automation', () => {
   for (const file of [
-    'flow-files/adapters.cjs',
+    'package.json',
     'bin/flow-inspector.cjs',
-    'package.json'
+    'control-plane/workflow-results.cjs'
   ]) {
-    const scope = classifyChanges(
-      ['tools/flow-inspector/' + file],
-      readWorkspaceManifests(repositoryRoot)
-    )
-    const workspace = scope.relationshipMap.workspaceMatrix.find(
-      (w) => w.name === manifest.name
-    )
+    const scope = classifyChanges(['tools/flow-inspector/' + file], manifests)
 
-    assert.equal(workspace.testSelection.mode, 'full', file)
-    assert.equal(workspace.testTask, 'test:ci')
+    assert.deepEqual(scope.workspaceMatrix, [])
     assert.equal(
-      scope.relationshipMap.flowInspectorValidationRequired,
-      false,
-      'Independent runtime does not require Design product proofs'
+      scope.executionPlan.checks.repositoryScripts.mode,
+      'not-selected'
     )
-  }
-
-  assert.equal(
-    manifest.scripts['test:ci']
-      .split('&&')
-      .filter((command) => command.trim() === 'yarn test:installed').length,
-    1,
-    'Workspace CI must execute the actual installed package gate'
-  )
-  const workflow = fs.readFileSync(
-    path.join(repositoryRoot, '.github/workflows/main.yml'),
-    'utf8'
-  )
-
-  assert.doesNotMatch(
-    workflow,
-    /yarn workspace @asyra\/flow-inspector test:installed/,
-    'The legacy control-plane job must not duplicate the workspace gate'
-  )
-})
-
-test('Flow Inspector archive contracts have one workspace owner in incremental and full CI', () => {
-  const archiveTest = 'tools/flow-inspector/__tests__/package.test.cjs'
-  const policy = JSON.parse(
-    fs.readFileSync(
-      path.join(repositoryRoot, 'scripts/ci-relationships.json'),
-      'utf8'
-    )
-  )
-  const root = JSON.parse(
-    fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
-  )
-
-  assert.equal(policy.registeredScriptTests.includes(archiveTest), false)
-  assert.equal(root.scripts['test:scripts'].includes(archiveTest), false)
-  for (const group of Object.values(policy.repositoryScriptGroups)) {
-    assert.equal(group.tests.includes(archiveTest), false)
-  }
-
-  const tool = JSON.parse(
-    fs.readFileSync(
-      path.join(repositoryRoot, 'tools/flow-inspector/package.json'),
-      'utf8'
-    )
-  )
-
-  assert.equal(
-    tool.scripts['test:contracts']
-      .split(' ')
-      .filter((file) => file === '__tests__/package.test.cjs').length,
-    1
-  )
-  const full = classifyChanges(
-    [],
-    manifests,
-    manifests,
-    new Map(),
-    new Map(),
-    ['docs/ai'],
-    ['docs/ai'],
-    { fullValidation: true }
-  )
-
-  assert.equal(
-    full.relationshipMap.workspaceMatrix.find((w) => w.name === tool.name)
-      .testSelection.mode,
-    'full'
-  )
-  assert.equal(full.executionPlan.checks.repositoryScripts.mode, 'full')
-  for (const input of [
-    'tools/flow-inspector/package.json',
-    '.github/workflows/main.yml',
-    'scripts/ci-scope.mjs',
-    'scripts/ci-relationships.json'
-  ]) {
-    const selected = classifyChanges([input], manifests).executionPlan.checks
-      .repositoryScripts
-
-    assert.ok(
-      selected.mode === 'full' ||
-        selected.tests.includes('scripts/__tests__/ci-scope.test.mjs'),
-      input
-    )
-    assert.equal(selected.tests?.includes(archiveTest) ?? false, false, input)
   }
 })
 
@@ -2513,37 +2418,6 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
     assert.match(rejected.stderr, /scope evidence does not match/)
     assert.equal(fs.existsSync(output), false)
     assert.equal(fs.existsSync(trace), false)
-  }
-})
-
-test('plan flow documents select public Flow admission without runtime or control-plane work', () => {
-  for (const input of [
-    'docs/ai/framework/plans/preset-3d-foundation/preset-3d-foundation.flow.json',
-    'docs/ai/apps/example/plans/review/review.flow.json',
-    'docs/ai/tools/example/plans/review.flow.json'
-  ]) {
-    const scope = classifyChanges([input], manifests)
-
-    assert.deepEqual(scope.unknownPaths, [], input)
-    assert.deepEqual(names(scope), [], input)
-    const checks = scope.relationshipMap.executionPlan.checks
-
-    assert.equal(checks.repositoryScripts.mode, 'files', input)
-    assert.ok(
-      checks.repositoryScripts.tests.includes(
-        'scripts/__tests__/plan-flow-documents.test.mjs'
-      ),
-      input
-    )
-    assert.equal(checks.controlPlane.mode, 'not-selected', input)
-    assert.equal(scope.designE2ERequired, false, input)
-  }
-
-  for (const input of [
-    'docs/ai/framework/plans/review/runtime.json',
-    'docs/ai/framework/review.flow.json'
-  ]) {
-    assert.ok(classifyChanges([input], manifests).unknownPaths.includes(input))
   }
 })
 

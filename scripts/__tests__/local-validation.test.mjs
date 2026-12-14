@@ -42,22 +42,11 @@ test('full local and CI execution share the complete command inventory and artif
   assert.equal(plan.executionPlan.mode, 'full')
   assert.ok(commands.some(({ id }) => id === 'security-audit'))
   assert.ok(commands.some(({ id }) => id === 'fieldscope-profiles'))
-  assert.ok(commands.some(({ id }) => id === 'control-plane-tests'))
-  const contracts = commands.find(({ id }) => id === 'control-plane-tests')
-
-  for (const name of [
-    'localization-runtime',
-    'playwright-results',
-    'snapshot'
-  ]) {
-    assert.ok(
-      contracts.args.includes(
-        `tools/flow-inspector/control-plane/__tests__/${name}.test.cjs`
-      )
-    )
-  }
-
-  assert.equal(plan.e2eSuites.length, 4)
+  assert.equal(
+    commands.some(({ id }) => id === 'control-plane-tests'),
+    false
+  )
+  assert.equal(plan.e2eSuites.length, 3)
   assert.ok(plan.workspaceMatrix.length > 20)
   for (const workspace of plan.workspaceMatrix) {
     assert.equal(workspace.testSelection.mode, 'full')
@@ -109,7 +98,7 @@ test('PR full mode is label-selected on push without adding a manual trigger', (
     workflow,
     /node scripts\/validation-checks.mjs --check declarations/
   )
-  assert.match(
+  assert.doesNotMatch(
     workflow,
     /node scripts\/validation-checks.mjs --check control-plane-tests/
   )
@@ -172,17 +161,6 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
   const workspace = plan.workspaceMatrix[0]
 
   fs.mkdirSync(path.join(root, 'scripts'))
-  fs.mkdirSync(
-    path.join(root, 'tools/flow-inspector/control-plane/__tests__'),
-    { recursive: true }
-  )
-  fs.writeFileSync(
-    path.join(
-      root,
-      'tools/flow-inspector/control-plane/__tests__/contract.test.cjs'
-    ),
-    ''
-  )
   fs.writeFileSync(
     path.join(root, 'scripts/run-workspace-checks.mjs'),
     "import fs from 'node:fs'; fs.writeFileSync(process.env.RECEIPT, JSON.stringify(process.env))"
@@ -473,8 +451,6 @@ test('full validation resolves declaration task records to executable task names
     full: true
   })
 
-  // This fixture has no control-plane owner source; test the declaration handoff.
-  plan.executionPlan.checks.controlPlane.mode = 'not-selected'
   const commands = localCheckCommands(plan, path.join(root, 'tmp/result'), root)
 
   assert.equal(commands[0].id, 'security-audit')
@@ -496,7 +472,6 @@ test('local shared checks consume file evidence and reject a mismatched executio
     full: true
   })
 
-  plan.executionPlan.checks.controlPlane.mode = 'not-selected'
   const outputDirectory = path.join(root, 'tmp/result')
   const commands = localCheckCommands(plan, outputDirectory, root)
   const shared = commands.find(({ id }) => id === 'shared')
@@ -677,7 +652,6 @@ test('selected security audit runs before local builds and shared checks', (t) =
     inputs: collectLocalInputs({ repositoryRoot: root, base })
   })
 
-  plan.executionPlan.checks.controlPlane.mode = 'not-selected'
   assert.equal(plan.executionPlan.checks.securityAudit.mode, 'full')
   const commands = localCheckCommands(plan, path.join(root, 'tmp/result'), root)
 
@@ -748,8 +722,7 @@ for (const paths of [
   })
 }
 
-test('local plan Flow admission uses the same repository test selection as CI', (t) => {
-  const { root } = fixture(t)
+test('local validation ignores Inspector data just like CI', () => {
   const paths = ['docs/ai/framework/plans/example/example.flow.json']
   const ci = classifyChanges(paths, readWorkspaceManifests(repositoryRoot))
   const plan = selectLocalValidation({
@@ -766,104 +739,12 @@ test('local plan Flow admission uses the same repository test selection as CI', 
     plan.executionPlan.checks.repositoryScripts,
     ci.executionPlan.checks.repositoryScripts
   )
-  const outputDirectory = path.join(root, 'tmp/flow-admission')
-  const commands = localCheckCommands(plan, outputDirectory)
-
-  localValidation.writeLocalValidationEvidence(plan, commands, outputDirectory)
-  const shared = commands.find(({ id }) => id === 'shared')
-
-  assert.ok(shared)
-  assert.ok(
-    JSON.parse(
-      fs.readFileSync(shared.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
-    ).executionPlan.checks.repositoryScripts.tests.includes(
-      'scripts/__tests__/plan-flow-documents.test.mjs'
-    )
-  )
+  assert.equal(plan.executionPlan.checks.repositoryScripts.mode, 'not-selected')
   assert.equal(
-    commands.some(({ id }) => id === 'control-plane-tests'),
+    localCheckCommands(
+      plan,
+      path.join(repositoryRoot, 'tmp/selection-test')
+    ).some((command) => command.id === 'control-plane-tests'),
     false
   )
-})
-
-test('local flow validation executes existing suites and stops before proof on consumer failure', (t) => {
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
-  )
-  const appManifest = JSON.parse(
-    fs.readFileSync(
-      path.join(repositoryRoot, 'apps/asyra-design/package.json'),
-      'utf8'
-    )
-  )
-
-  assert.equal(
-    Object.values(appManifest.scripts).some((script) =>
-      script.includes('tools/flow-inspector/control-plane/')
-    ),
-    false
-  )
-  const command = manifest.scripts['test:design-execution-flow']
-
-  assert.equal(typeof command, 'string', 'Missing local flow validation entry')
-  fs.mkdirSync(path.join(repositoryRoot, 'tmp'), { recursive: true })
-  const directory = fs.mkdtempSync(
-    path.join(repositoryRoot, 'tmp/execution-gate-')
-  )
-
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }))
-  // Exercise the actual shell chain. Replace only external commands, not its control flow.
-  for (const executable of ['yarn', 'node']) {
-    const file = path.join(directory, executable)
-
-    fs.writeFileSync(
-      file,
-      `#!/bin/sh\nprintf '%s\\n' '${executable}'" $*" >> "$GATE_TRACE"\ncase "$*" in *"$GATE_FAILURE"*) exit 23;; esac\nexit 0\n`
-    )
-    fs.chmodSync(file, 0o755)
-  }
-
-  const expected = [
-    'yarn workspace @asyra/ai-agent-runtime build:ai-agent-runtime',
-    'yarn workspace @asyra/ai-agent-runtime test:local',
-    'yarn workspace @asyra/preset build:preset',
-    'yarn workspace @asyra/preset exec vitest run src/__tests__/selection-subscriptions.test.ts',
-    'yarn workspace @asyra/asyra-design test:server-response-harness',
-    'node tools/flow-inspector/control-plane/cli.cjs --manifest apps/asyra-design/flow-contracts.json verify'
-  ]
-
-  for (const [failure, count] of [
-    ['never-matches', 6],
-    ['build:ai-agent-runtime', 1],
-    ['test:local', 2],
-    ['build:preset', 3],
-    ['selection-subscriptions.test.ts', 4],
-    ['test:server-response-harness', 5],
-    ['verify', 6]
-  ]) {
-    const trace = path.join(directory, 'trace')
-
-    fs.writeFileSync(trace, '')
-    const result = spawnSync('/bin/sh', ['-c', command], {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      timeout: 5000,
-      env: {
-        ...process.env,
-        PATH: directory + path.delimiter + process.env.PATH,
-        GATE_TRACE: trace,
-        GATE_FAILURE: failure
-      }
-    })
-
-    assert.equal(
-      result.status,
-      failure === 'never-matches' ? 0 : 23,
-      result.stderr
-    )
-    assert.deepEqual(
-      fs.readFileSync(trace, 'utf8').trim().split('\n'),
-      expected.slice(0, count)
-    )
-  }
 })

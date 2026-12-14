@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { isDeepStrictEqual: same } = require('node:util')
-const { digestReview } = require('./flow-review.cjs')
+const { createHash } = require('node:crypto')
+
+const digestSelection = (value) =>
+  createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
 function changedKeys(left, right) {
   return [...new Set([...Object.keys(left), ...Object.keys(right)])]
@@ -11,14 +14,14 @@ function changedKeys(left, right) {
 // Include the actual selected files and commands, not just job names. Do not
 // compare commit IDs or attempt numbers when comparing squash and merge trees.
 function validationRecord(scope, result, env = process.env) {
-  const { identity, flowReview, relationshipMap } = scope
+  const { identity, source, relationshipMap } = scope
   const { executionPlan, fieldscopeProfileFiles, workspaceMatrix } =
     relationshipMap
   const { checks, cadence } = executionPlan
   const selection = {}
 
   const select = (key, data) => {
-    selection[key] = digestReview(data)
+    selection[key] = digestSelection(data)
   }
 
   for (const [name, value] of Object.entries(checks)) {
@@ -33,18 +36,11 @@ function validationRecord(scope, result, env = process.env) {
 
   select('paths', executionPlan.changedPaths)
   select('profiles', fieldscopeProfileFiles ?? [])
-  for (const item of flowReview.result.checked) {
-    select(item.file, item.id)
-  }
-
-  for (const file of flowReview.result.planned) {
-    select(file, 'planned')
-  }
 
   return {
     run: identity.run,
-    base: flowReview.base,
-    tree: flowReview.tree,
+    base: source.base,
+    tree: source.tree,
     cadence,
     selection,
     failures: result.blockers,
@@ -54,9 +50,7 @@ function validationRecord(scope, result, env = process.env) {
       arch: process.arch,
       node: process.version,
       image: env.ImageVersion ?? 'unknown'
-    },
-    owners: flowReview.result.deferred,
-    flowBlockers: flowReview.result.blockers
+    }
   }
 }
 
@@ -101,7 +95,7 @@ function compareValidation(previous, current) {
 }
 
 function addComparison(result, scope, prior, env = process.env) {
-  if (!scope?.flowReview || !scope.relationshipMap?.executionPlan) {
+  if (!scope?.source || !scope.relationshipMap?.executionPlan) {
     return
   }
 
@@ -130,7 +124,7 @@ function comparisonSummary(result) {
     return []
   }
 
-  const { owners, flowBlockers, tree, cadence } = result.validation
+  const { tree, cadence } = result.validation
   const comparison = result.comparison
 
   const safe = (value) =>
@@ -151,10 +145,6 @@ function comparisonSummary(result) {
     ...(comparison?.environment ?? []).map(
       (k) => '- Changed environment - ' + safe(k)
     ),
-    ...owners.map(
-      (item) => '- Deferred - ' + safe(item.task) + ' - ' + safe(item.id)
-    ),
-    ...flowBlockers.slice(0, 15).map((item) => '- ' + safe(item)),
     'Full selection and evidence are in the workflow result artifact.',
     ''
   ]

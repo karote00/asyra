@@ -3,11 +3,10 @@
 ## Active and proposed work
 
 [CI validation parity](plans/ci-validation/plan.md) tracks change selection,
-assigned evidence, aggregate decisions and historical case replay.
+product checks, aggregate decisions and historical case replay.
 
-The [Flow Inspector repair plan by owner](plans/flow-inspector-owner-repair-plan.md)
-lists deferred checks for each project. Select the relevant task when that
-project next changes. The current Flow documents own verification results.
+The [former repair plan](plans/flow-inspector-owner-repair-plan.md) is paused.
+It assigns no work or acceptance requirements to projects.
 
 Registry publication and fresh registry-install verification remain paused and
 require their own release authorization. No additional Stage 1 or 2 development

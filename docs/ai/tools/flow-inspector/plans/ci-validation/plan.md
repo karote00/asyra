@@ -1,80 +1,37 @@
 # CI and Flow Inspector validation parity
 
-Owner: Flow Inspector and repository CI. The [current Flow](validation.flow.json)
-owns acceptance. The [owner repair plan](../flow-inspector-owner-repair-plan.md)
-continues to own outstanding product evidence.
+Owner - Repository CI. PR 440. This revision replaces the Inspector delivery
+proposal. Existing Inspector documents and their history remain available
+for optional use. They do not define readiness or completion for this work.
 
 ## Verify the same integrated change
 
-A successful PR should cover the same ordinary change checks as its squash
-on main. Other owners can work concurrently without accepting a stale result.
-Scope includes the CI classifier, collector, aggregate, workflow wiring,
-read-only run comparison, tests and their documentation. Do not modify
-consumer behavior, branch protections, package versions, deployment,
-historical evidence or product acceptance. No automatic retries or merge.
+### Decision and boundaries
 
-### Selection
+Remove project management by Flow Inspector from development and all CI
+cadences. Keep the tool, standalone commands and existing data. Preserve the
+four required GitHub checks and normal package and product behavior. Do not
+change branch settings, deploy, dispatch schedules or merge. This task covers
+the workflows, their local execution and classification, project entry points
+that require Inspector state, CI evidence, focused tests and current guidance.
 
-Use the actual integration tree against the PR base or the push predecessor.
-Preserve candidate identity for producer admission. Both parser detection and
-classification must consume the same path semantics including deletions and
-integration-only changes. Reuse the existing dependency graph, workspace
-matrix, browser, profile, shared, artifact and control-plane contracts.
-Unclassified impact retains its existing gate. Compare selection independently
-of transient run metadata. Explicit full runs and scheduled regressions are
-separate coverage, never an exemption for ordinary work.
+### Handoffs and verification
 
-### Inheritance
+1. The planner selects source and test changes on the actual integrated tree.
+   Inspector data has no acceptance or scheduling authority. PR, push, daily,
+   weekly, full and release plans have no Inspector prerequisite.
+2. Keep normal build, lint, security, package, profile, render, collaboration,
+   browser and artifact checks. The apps own their Playwright results. Check
+   harvest file and case coverage across shards without reading project Flows.
+3. CI owns selection receipts, run identity, required producers, negative
+   cases and the historical comparison. Missing reports, real failures,
+   unexpected skips and changed selection must still fail. Test missing,
+   malformed and stale Inspector data independently of product outcomes.
+4. Remove mandatory Inspector authoring and review for project work. Keep
+   plans, acceptance tests and human review. Verify the direct consumers,
+   check the diff and monitor the new PR revision through completion.
 
-Evaluate current required criteria and dependency closures using the existing
-checkout and evaluator. Resolve prior inputs against the same diff and share
-unchanged fingerprints within one assessment. Allow a separate delivery
-decision only for incremental changes with a pre-existing, unchanged owner
-assignment, unchanged Flow document, complete inputs and identical unresolved
-missing or stale evidence. Directly edited specifications, implementations,
-assertions, changed acceptance, new gaps, current failures and unknowns block.
-For changes confined to existing functional test clocks or additive test
-registration, use the established Flow owner. Require an exact source
-transformation and the same unsatisfied criteria. Re-run previously accepted
-automated checks when their bindings change. Keep all required producers.
-A broad directory match still schedules validation. Preserve raw blockers,
-task and criterion identities. Strict inspection, daily, weekly, full and
-release runs never grant acceptance for deferred work.
-
-### Gate and diagnostics
-
-Publish the decision with its source and exact scope. Require matching
-evidence in the aggregate and preserve every producer and rerun check.
-Compare main with the associated successful PR using read-only Actions data.
-Record the tree, base, selected operations, owners, outcomes and execution
-environment. Distinguish changed inputs, selection drift, a repeat execution
-difference, broader scheduled checks and insufficient comparison data.
-No prior result can replace a current test. A scope mismatch for the same
-ordinary change blocks. Missing historical information stays explicit.
-Do not grant write permissions, run downloaded code or expose secrets.
-
-### Replay and review
-
-Use permanent, offline fixtures for the observed Actions runs. Check the PR
-and push of 419 (omitted control-plane test), 365 (same browser case timed
-out) and 432 (successful push with failing daily and weekly runs). Test
-source and environment changes, forged evidence, missing results, assignment
-changes, related consumers, scheduled strictness and work counts. Include a
-real Git integration and squash pair. Test the CLI handoff and the final
-aggregate independently of the history classifier. Use focused node tests,
-naming, lint, document admission, dependency audit and the actual PR checks.
-A green change cannot certify a scheduled suite or establish hardware timing.
-Keep the PR open for human review.
-
-### Design review
-
-The existing event head diff can miss a merge resolution. Change the path
-owner before scheduling. A task name alone cannot identify a safe deferral.
-Use the exact base path and Flow ID plus current and prior criterion outcomes.
-Raw status strings alone cannot authorize delivery. Bind the scope receipt
-to the producing job. Job names alone cannot identify an identical test.
-Compare selected operations and retain uncertainty on missing evidence.
-Unknown input, producer failure or a lost pass must not become a skip.
+### Preserved validation work
 
 ### PR test isolation
 
@@ -105,16 +62,6 @@ Treat a changed assertion, setup, source or test selection as a product input.
 Retain raw pending criteria on owner assignments. Review the actual diff,
 registered tests, source inventory and CI receipts before opening review.
 
-### Review of dependent Flows
-
-A checkout replay exposed an unchanged, already blocked consumer of a
-stale upstream Flow. Keep that consumer in the report. For incremental
-runner-only work trace every selected parent back to a verified runner-only
-input. Require unchanged downstream definitions, observations, node states
-and criteria on both trees. Reject direct edits, missing inputs, current
-failures, lost passes and unproven parents. Verify with a two-Flow checkout
-and the actual change. Keep scheduled and full coverage strict.
-
 ### Retained consumers and documentation
 
 Run 49152562092 exposed two additional boundaries. The original and
@@ -125,13 +72,6 @@ together. Regenerate the public documentation source map from the current
 root manifest. Re-run the fixture replay, source-map check, timing inventory,
 focused parity checks and integrated scope before pushing the correction.
 Neither updating a protected digest nor excluding a consumer is acceptable.
-
-A generated source map is itself a declared Preset input. Classify a map
-update as runner metadata only when the registered root test command grows
-by test paths alone, both source hashes match their exact Git blobs, and the
-entire remaining map is byte-identical. Reject missing, wrong, unrelated or
-extra changes. This keeps the original registration and generated document
-checks active without altering product acceptance.
 
 ### Recording and discovery verification
 

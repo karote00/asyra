@@ -4,12 +4,22 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
-const { directory } = require('../../flow-files/__tests__/fixtures.cjs')
+
+function directory(t) {
+  const root = fs.mkdtempSync(
+    path.join(require('node:os').tmpdir(), 'validation-source-')
+  )
+
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  return root
+}
+
 const history = require('./validation-history.json')
 
 test('parser and planner classify identical integration and squash trees including resolutions and deletions', async (t) => {
   const { loadChangedPaths, classifyChanges, readWorkspaceManifests } =
-    await import('../../../../scripts/ci-scope.mjs')
+    await import('../ci-scope.mjs')
   const root = directory(t)
 
   const git = (...args) =>
@@ -64,16 +74,13 @@ test('parser and planner classify identical integration and squash trees includi
   const consumers = classifyChanges([resolution], manifests).workspaceMatrix
 
   assert.ok(consumers.length > 1)
-  const scope = fs.readFileSync(
-    path.join(__dirname, '../../../../scripts/ci-scope.mjs'),
-    'utf8'
-  )
+  const scope = fs.readFileSync(path.join(__dirname, '../ci-scope.mjs'), 'utf8')
 
   assert.match(scope, /loadChangedPaths\(diffBase, integration\)/)
 })
 
 test('historical Actions evidence preserves the observed source and distinct failure boundaries', () => {
-  const { compareValidation } = require('../validation-parity.cjs')
+  const { compareValidation } = require('../ci/validation-parity.cjs')
   const reports = history.map((record) => {
     const make = (run, result, cadence = 'change') => ({
       run: String(run),
@@ -108,7 +115,7 @@ test('historical Actions evidence preserves the observed source and distinct fai
 })
 
 test('prior lookup matches the merged commit, head and successful Actions attempt only', () => {
-  const { findRun } = require('../validation-history.cjs')
+  const { findRun } = require('../ci/validation-history.cjs')
   const repository = 'example/project'
   const { head, commit, num: number, prRun: id } = history[0]
   const pull = {
@@ -155,14 +162,13 @@ test('prior success cannot heal a current failure and same-source drift blocks a
     addComparison,
     validationRecord,
     compareValidation
-  } = require('../validation-parity.cjs')
+  } = require('../ci/validation-parity.cjs')
   const { tree, base } = history[1]
   const scope = {
     identity: { run: '2' },
-    flowReview: {
+    source: {
       base,
-      tree,
-      result: { checked: [], planned: [], deferred: [], blockers: [] }
+      tree
     },
     relationshipMap: {
       executionPlan: {

@@ -157,27 +157,6 @@ export function validationCheckCommands(
     ])
   }
 
-  if (checks.controlPlane.mode !== 'not-selected') {
-    const directory = 'tools/flow-inspector/control-plane/__tests__'
-    const files = fs
-      .readdirSync(path.join(repositoryRoot, directory))
-      .filter((name) => name.endsWith('.test.cjs') && !name.startsWith('board'))
-      .sort()
-      .map((name) => `${directory}/${name}`)
-
-    if (!files.length) {
-      throw new Error('Selected control-plane tests are missing')
-    }
-
-    add(
-      'control-plane-tests',
-      process.execPath,
-      ['--test', '--test-concurrency=1', '--test-reporter=tap', ...files],
-      {},
-      { type: 'tap' }
-    )
-  }
-
   for (const model of checks.e2e.bimLandmarks) {
     const id = 'e2e-bim-landmark-' + model
     const reportPath = path.join(outputDirectory, id + '.json')

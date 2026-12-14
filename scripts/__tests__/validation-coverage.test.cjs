@@ -4,11 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const yaml = require('js-yaml')
-const { execFileSync } = require('node:child_process')
-const { assessCurrentFlows } = require('../current-flows.cjs')
-const { checkoutInputs } = require('../../flow-files/source-inputs.cjs')
-const { deliveryOutcome } = require('../flow-review.cjs')
-const root = path.resolve(__dirname, '../../../..')
+const root = path.resolve(__dirname, '../..')
 
 test('every workflow has an entry, resolves its called workflows and keeps deployments explicit', () => {
   const folder = path.join(root, '.github/workflows')
@@ -50,43 +46,21 @@ test('every workflow has an entry, resolves its called workflows and keeps deplo
     main.on.workflow_dispatch.inputs.cadence.options.includes('release')
   )
   assert.equal(main.jobs.validate.permissions.actions, 'read')
-  assert.match(
-    main.jobs.scope.outputs.review_digest,
-    /current_flows.outputs.review_digest/
-  )
   const collect = main.jobs.validate.steps.find(
-    (step) => step.env?.FLOW_REVIEW_DIGEST
+    (step) => step.env?.CI_DIFF_BASE
   )
 
-  assert.match(
-    collect.env.FLOW_REVIEW_DIGEST,
-    /needs.scope.outputs.review_digest/
-  )
-  assert.match(collect.env.FLOW_DIFF_BASE, /github.event.before/)
+  assert.match(collect.env.CI_DIFF_BASE, /github.event.before/)
+  assert.equal(collect.run, 'node scripts/ci/workflow-results.cjs aggregate')
 })
 
-test('daily owners, full consumers and release cover all admitted current Flow documents with strict verdicts', async () => {
+test('scheduled validation covers all assigned product workspaces', async () => {
   const { classifyChanges, readWorkspaceManifests } =
-    await import('../../../../scripts/ci-scope.mjs')
-  const head = execFileSync('git', ['rev-parse', 'HEAD'], {
-    cwd: root,
-    encoding: 'utf8'
-  }).trim()
+    await import('../ci-scope.mjs')
   const manifests = readWorkspaceManifests(root)
-  const inventory = checkoutInputs(root, { trackedOnly: true })
-  const all = new Set()
 
-  for (const [dir] of inventory.projects) {
-    for (const file of fs.readdirSync(path.join(root, dir))) {
-      if (file.endsWith('.flow.json')) {
-        all.add(path.join(dir, file))
-      }
-    }
-  }
-
-  assert.ok(all.size > 0)
-  for (const cadence of ['daily', 'weekly', 'full', 'release']) {
-    const scope = classifyChanges(
+  for (const cadence of ['daily', 'weekly', 'release', 'full']) {
+    const { relationshipMap, workspaceMatrix } = classifyChanges(
       [],
       manifests,
       manifests,
@@ -94,54 +68,33 @@ test('daily owners, full consumers and release cover all admitted current Flow d
       new Map(),
       undefined,
       undefined,
-      { cadence, repositoryRoot: root }
-    )
-    const plan = scope.executionPlan
-
-    assert.equal(plan.cadence, cadence)
-    const checked = assessCurrentFlows(
-      root,
-      { ...scope, identity: { integration: head } },
-      head
+      { cadence }
     )
 
-    assert.deepEqual(checked.deferred, [])
-    const selected = new Set([
-      ...checked.checked.map((f) => f.file),
-      ...checked.planned
-    ])
-
-    if (cadence === 'daily') {
-      assert.ok(selected.size > 0)
-      for (const file of selected) {
-        assert.ok(all.has(file))
-      }
-    } else {
-      assert.deepEqual(selected, all)
-      for (const m of manifests.values()) {
-        if (m.buildTask && m.testTask) {
-          assert.ok(
-            scope.workspaceMatrix.some((w) => w.name === m.name),
-            m.name
-          )
-        }
-      }
-    }
-
-    assert.equal(
-      deliveryOutcome(checked, plan),
-      checked.blockers.length ? 'failure' : 'success'
+    assert.ok(workspaceMatrix.length > 0)
+    assert.deepEqual(
+      workspaceMatrix.map((w) => w.directory).sort(),
+      relationshipMap.workspaceGraph
+        .filter(
+          (w) =>
+            !w.contentOnly &&
+            (cadence !== 'daily' ||
+              /^(apps|sdk)\//.test(w.directory) ||
+              w.directory === 'packages/preset')
+        )
+        .map((w) => w.directory)
+        .sort()
     )
   }
 })
 
 test('actual plan selections are repeatable across an integration and a push, with transitive consumers', async () => {
   const { classifyChanges, readWorkspaceManifests } =
-    await import('../../../../scripts/ci-scope.mjs')
+    await import('../ci-scope.mjs')
   const {
     validationRecord,
     compareValidation
-  } = require('../validation-parity.cjs')
+  } = require('../ci/validation-parity.cjs')
   const manifests = readWorkspaceManifests(root)
 
   const record = (paths, run) => {
@@ -153,10 +106,9 @@ test('actual plan selections are repeatable across an integration and a push, wi
       {
         ...scope,
         identity: { run },
-        flowReview: {
+        source: {
           base: 'a',
-          tree: 'b',
-          result: { checked: [], planned: [], deferred: [], blockers: [] }
+          tree: 'b'
         }
       },
       { status: 'passed', blockers: [] }

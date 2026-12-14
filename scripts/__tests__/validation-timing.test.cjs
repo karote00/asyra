@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const ts = require('typescript')
-const root = path.resolve(__dirname, '../../../..')
+const root = path.resolve(__dirname, '../..')
 const files = execFileSync(
   'git',
   ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],

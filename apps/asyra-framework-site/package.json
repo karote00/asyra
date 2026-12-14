@@ -19,7 +19,7 @@
     "test:e2e:ci": "playwright test --config playwright.config.ts --reporter=line,json",
     "test:google-services": "GOOGLE_SERVICES_TEST_ENABLED=1 playwright test --config playwright.config.ts google-services.spec.ts site-interaction-analytics.spec.ts",
     "test:production": "node scripts/production-smoke.mjs && playwright test --config playwright.config.ts",
-    "test:local": "yarn test:contracts && node --test __tests__/*.test.mjs",
+    "test:local": "node --test __tests__/*.test.mjs",
     "test:artwork:local": "LOCAL_ARTWORK_TESTS=1 yarn test:local",
     "test:ci": "yarn test:local",
     "lint": "yarn --cwd ../.. eslint apps/asyra-framework-site",
