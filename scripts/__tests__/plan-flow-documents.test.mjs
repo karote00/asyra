@@ -594,24 +594,36 @@ test('Design knowledge rejects missing and failed owner executions and stale sou
   )
   const store = openProject(project.directory)
 
-  // Mutate isolated copies only. No test fixture can publish a project verdict.
-  const { documents, inputs } = store.snapshot()
+  // Inject failures in memory against the current inputs. A stored observation
+  // can already be stale before this test changes the source revision.
+  const { documents, inputs, evaluation } = store.snapshot()
 
-  for (const { id } of documents[0].definition.nodes) {
+  for (const { id, criteria } of evaluation.flows[0].nodes) {
+    const integration = criteria.find((c) => c.id === 'integration')
+
+    assert.ok(integration, id)
     for (const fault of ['missing', 'failed', 'source']) {
       const [doc] = structuredClone(documents)
-      const target = doc.current.observations.find(
-        (o) => o.nodeId === id && o.criterionId === 'integration'
-      )
 
-      assert.ok(target, id)
-      if (fault === 'missing') {
-        doc.current.observations = doc.current.observations.filter(
-          (o) => o !== target
-        )
-      } else if (fault === 'failed') {
-        target.status = 'failed'
-      } else {
+      doc.current.observations = doc.current.observations.filter(
+        (o) => o.nodeId !== id || o.criterionId !== 'integration'
+      )
+      if (fault !== 'missing') {
+        doc.current.observations.push({
+          nodeId: id,
+          criterionId: 'integration',
+          kind: 'automated',
+          status: fault === 'source' ? 'passed' : 'failed',
+          binding: integration.binding,
+          actor: 'test',
+          executionId: 'simulated-' + fault,
+          caseId: id,
+          summary: 'Simulated owner result',
+          at: '2026-12-13T00:00:00Z'
+        })
+      }
+
+      if (fault === 'source') {
         doc.current.sources.find((o) => o.nodeId === id).revision += '-edited'
       }
 
