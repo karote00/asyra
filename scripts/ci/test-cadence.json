@@ -6,11 +6,6 @@
       "sdk/simulation",
       "sdk/whiteboard"
     ],
-    "repositoryTests": [
-      "scripts/__tests__/browser-discovery.test.mjs",
-      "apps/asyra-fieldscope/scripts/__tests__/browser-runner.test.mjs",
-      "apps/asyra-design/__tests__/playwright-config.test.mjs"
-    ],
     "localTests": [
       "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs",
       "apps/asyra-design/test-data/ai-drawing/__tests__/remote-recording.test.mjs"
@@ -164,7 +159,7 @@
       "scripts/__tests__/release-template-artifacts.test.mjs",
       "scripts/__tests__/release-template-readiness.test.mjs"
     ],
-    "ownerOnly": [],
+    "ownerOnly": ["scripts/__tests__/native-client-entry.test.mjs"],
     "commandGroups": {
       "apps/asyra-fieldscope": {
         "test:profile-runner": "profileRunner",

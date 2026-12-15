@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import yaml from 'js-yaml'
+import { reviewSourceTests } from './source-test-boundary.mjs'
 import { repositoryFiles, testInventory } from './cadence-inventory.mjs'
 
 const read = (file) => fs.readFileSync(file, 'utf8')
@@ -252,6 +253,7 @@ export function validationInventory() {
       commands: Object.keys(scripts ?? {}).length
     })),
     workflows,
+    sourceTests: reviewSourceTests(tests, { paths: files }),
     commands,
     sources
   }

@@ -274,6 +274,18 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     row.calls.forEach(visit)
   }
 
+  for (const id of sourceTaskIds(manifests, matrix)) {
+    visit(id)
+  }
+
+  return blocked
+}
+
+export function sourceTaskIds(manifests, matrix) {
+  const ids = new Set()
+
+  const visit = (id) => ids.add(id)
+
   // Turbo builds prerequisites even when they have no test matrix row.
   const builds = new Set()
 
@@ -315,5 +327,5 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     }
   }
 
-  return blocked
+  return [...ids]
 }

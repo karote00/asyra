@@ -1,0 +1,141 @@
+import path from 'node:path'
+import ts from 'typescript'
+
+// Only evaluate literal data flows into executable calls. Mentioning a test in
+// a routing table or a negative assertion must never cause the test to run.
+export function executableLinks(file, text) {
+  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+  const bindings = new Map()
+  const aliases = new Map()
+  const links = []
+
+  const imports = (value) => links.push({ specifier: value })
+
+  const argument = (node, seen = new Set()) => {
+    if (!node || seen.has(node)) {
+      return []
+    }
+
+    if (ts.isStringLiteralLike(node)) {
+      return [node.text]
+    }
+
+    const more = (item) => argument(item, new Set(seen).add(node))
+
+    if (ts.isIdentifier(node)) {
+      return more(bindings.get(node.text))
+    }
+
+    if (ts.isArrayLiteralExpression(node)) {
+      return node.elements.flatMap(more)
+    }
+
+    if (ts.isSpreadElement(node) || ts.isParenthesizedExpression(node)) {
+      return more(node.expression)
+    }
+
+    if (ts.isConditionalExpression(node)) {
+      return [...more(node.whenTrue), ...more(node.whenFalse)]
+    }
+
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    ) {
+      const left = more(node.left)
+      const right = more(node.right)
+
+      if (left.length === 1 && right.length === 1) {
+        return [left[0] + right[0]]
+      }
+    }
+
+    if (ts.isTemplateExpression(node)) {
+      let value = node.head.text
+
+      for (const part of node.templateSpans) {
+        const choice = more(part.expression)
+
+        if (choice.length !== 1) {
+          return []
+        }
+
+        value += choice[0] + part.literal.text
+      }
+
+      return [value]
+    }
+
+    if (ts.isNewExpression(node) && node.expression.getText(tree) === 'URL') {
+      return more(node.arguments?.[0])
+    }
+
+    if (
+      ts.isCallExpression(node) &&
+      /(?:^|\.)(?:resolve|join|fileURLToPath)$/.test(
+        node.expression.getText(tree)
+      )
+    ) {
+      const parts = node.arguments.flatMap(more)
+
+      return parts.length ? [path.join(...parts)] : []
+    }
+
+    return []
+  }
+
+  const walk = (node) => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      const kind = ts.isImportDeclaration(node) ? node.importClause : node
+
+      if (!kind?.isTypeOnly && node.moduleSpecifier) {
+        imports(node.moduleSpecifier.text)
+      }
+
+      const specifiers = node.importClause?.namedBindings
+
+      if (specifiers && ts.isNamedImports(specifiers)) {
+        for (const item of specifiers.elements) {
+          if (item.propertyName) {
+            aliases.set(item.name.text, item.propertyName.text)
+          }
+        }
+      }
+    }
+
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      bindings.set(node.name.text, node.initializer)
+    }
+
+    if (ts.isCallExpression(node)) {
+      const expr = node.expression.getText(tree)
+      const name = aliases.get(expr) ?? expr.split('.').at(-1)
+
+      if (['import', 'require'].includes(name)) {
+        argument(node.arguments[0]).forEach(imports)
+      } else if (/^(?:spawn|execFile|exec|fork)(?:Async|Sync)?$/.test(name)) {
+        const argv = node.arguments
+          .slice(0, 2)
+          .flatMap((item) => argument(item))
+
+        links.push({ argv })
+      } else if (
+        /^(?:chromium|firefox|webkit)\.launch(?:Server|PersistentContext)?$/.test(
+          expr
+        )
+      ) {
+        links.push({ argv: ['playwright', 'test'] })
+      }
+    }
+
+    ts.forEachChild(node, walk)
+  }
+
+  walk(tree)
+
+  return links
+}

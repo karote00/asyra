@@ -1,10 +1,12 @@
 // Shared by the scheduler, worker command adapters and the result collector.
 // This file must also work in the aggregate's sparse scripts-only checkout.
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS collector
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS collector */
+const { browserCadence } = require('../ci-relationships.json')
 const { browserChecks } = require('./test-cadence.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const browserConsumers = new Set(browserChecks.consumerWorkspaces)
-const browserTests = new Set(browserChecks.repositoryTests)
+const browserTests = new Set(Object.keys(browserCadence.discovery))
 
 // SDK location does not determine whether a package requires a browser.
 function workspaceTestTask(directory) {

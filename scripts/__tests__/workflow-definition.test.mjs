@@ -111,7 +111,9 @@ test('source-only PR classification needs just root tooling and cannot inherit l
   ) => parserInstall(paths, cadence, workspaces, manifest)
 
   assert.equal(select([source]), 'tools')
-  assert.equal(select(['scripts/ci-scope.mjs']), 'none')
+  assert.equal(select(['scripts/ci-scope.mjs']), 'tools')
+  assert.equal(select(['docs/README.md']), 'none')
+  assert.equal(select(['packages/demo/src/__tests__/unit.test.ts']), 'tools')
   assert.equal(select([], 'daily'), 'project')
   for (const input of [
     'package.json',

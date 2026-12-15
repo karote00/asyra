@@ -225,8 +225,38 @@ test('Playwright routes the formal backend through the same document-session flo
     /['"]\/api\/documents['"]|DOCUMENT_PERSISTENCE_BACKEND_URL/,
     'the browser dev server must not expose the document backend Reset route'
   )
-  assert.match(viteConfig, /process\.env\.E2E_DOCUMENT_DATABASE === '1'/)
-  assert.match(viteConfig, /createDocumentDatabaseTestPlugin/)
+  assert.doesNotMatch(
+    viteConfig,
+    /E2E_DOCUMENT_DATABASE|document-database-middleware/
+  )
+})
+
+test('only the explicit database configuration enables the mock middleware', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+      import { loadConfigFromFile } from 'vite'
+      import assert from 'node:assert/strict'
+      const env = { command: 'serve', mode: 'development' }
+      const names = async file => {
+        const { config } = await loadConfigFromFile(env, file)
+        return config.plugins.flat().map(plugin => plugin.name)
+      }
+      assert.ok(!(await names()).includes('e2e-document-database'))
+      assert.ok((await names('e2e/vite-document-database.config.ts')).includes('e2e-document-database'))
+    `
+    ],
+    {
+      cwd: appDirectory,
+      encoding: 'utf8',
+      env: { ...process.env, E2E_DOCUMENT_DATABASE: '1' }
+    }
+  )
+
+  assert.equal(result.status, 0, result.stderr)
 })
 
 test('CI can exclude the isolated render performance gate from the functional suite', () => {

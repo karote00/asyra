@@ -80,8 +80,12 @@ source checkout retains the Design inputs. Office and scheduled workspaces
 use complete checkouts. Classification retains the Git index for every path.
 
 Source changes install root tools and the selected workspace dependency
-closure. Changes to manifests, Yarn configuration, patches or lockfiles keep
-the immutable project install. A shared job with no selected checks or
+closure. Resolution changes, Yarn configuration and patches require the
+immutable project install. Workers may still use a focused install for script
+edits and verified development type declarations. The latter require unchanged
+lock descriptors, metadata and resolutions, with every lock change accounted
+for by the matching workspace declarations. The shared immutable install and
+dependency audit still run for the lock change. A shared job with no selected checks or
 archive work must be skipped. The aggregate rejects a missing selected job.
 
 A single dependency chain with at most one test owner runs in one worker.
@@ -207,6 +211,20 @@ paths. Follow the `calls` identifiers to check indirect commands. The risks of a
 nested command propagate to its callers. Fixture and template manifests cannot
 replace a workspace with the same name.
 
+The `sourceTests` section records ordinary entry points, configurations,
+reachable commands, files and rejected paths. PR classification follows
+imports, re-exports, aliases and literal child-process arguments before
+scheduling. Node workers also preload a guard for computed module loads and
+explicit Vitest file arguments. A test may only delegate to a fixture through
+its registered runner. Each `fixtureTests` pattern belongs to one repository
+group and the inventory identifies that runner in `via`.
+
+Register browser contracts under `browserCadence.discovery`. Run selected
+files explicitly with `node scripts/ci/run-browser-discovery.mjs <files...>`.
+Scheduled discovery uses `--all`. The Design mock database is available
+through `yarn workspace @asyra/asyra-design start --config e2e/vite-document-database.config.ts`.
+The default Vite configuration never loads that middleware.
+
 An inspection marked `syntax` records JavaScript or TypeScript declarations,
 assertion calls, conditional test controls and child-process call sites. A
 `path` entry records presence and classification only. Dynamic commands,
@@ -298,8 +316,11 @@ Missing or unsupported package entry mappings retain their importing consumers.
 Owner-local or unknown-workspace deletions, shared configuration and unknown
 non-code resources retain complete owner coverage. The schedule owns the
 explicit proof and experiment lists. The classifier never executes app modules or reuses a graph across source revisions.
-CI installs the declared parser before classification when a discovered local or
-upstream workspace source path needs parsing. Other PRs skip this install.
+CI installs the declared parser for executable inputs and routing configuration
+before classification. Documentation-only edits skip it. Browser inputs are
+separated before combining source selections. A deleted test keeps the normal
+fallback unless Git proves an identical move into a registered browser contract
+in the same app with the same file name.
 Source-only plans can focus Yarn on the root workspace. Scheduled runs,
 resolution changes and root install hooks use the immutable parser installation
 with lifecycle builds disabled.

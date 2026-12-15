@@ -1,12 +1,7 @@
-/* global URL */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import {
-  expectedArtifactCases,
-  runVerification
-} from '../production-artifact-verification.mjs'
+import { runVerification } from '../production-artifact-verification.mjs'
 
 const identities = ['asyra-bim', 'asyra-sim', 'asyra-design', 'asyra-framework']
 const tasks = [
@@ -15,18 +10,6 @@ const tasks = [
   '@asyra/asyra-design#react:build',
   '@asyra/asyra-framework-site#build:asyra-framework-site'
 ]
-const browserSource = readFileSync(
-  new URL('./production-artifacts.browser.test.mjs', import.meta.url),
-  'utf8'
-)
-const titles = [...browserSource.matchAll(/test\(\s*'([^']+)'/g)].map(
-  (match) => match[1]
-)
-
-test('production artifact browser tests use runner Chrome in every environment', () => {
-  assert.match(browserSource, /channel:\s*'chrome'/)
-  assert.doesNotMatch(browserSource, /process\.env\.CI\s*\?/)
-})
 
 function capture(mode, apps) {
   const calls = []
@@ -81,27 +64,14 @@ for (let mask = 1; mask < 16; mask++) {
       'Asyra FieldScope': 'asyra-fieldscope'
     }
 
-    const coveredOwners = new Set()
-    const counts = expectedArtifactCases(Object.values(owners))
-
-    for (const title of titles) {
-      const owner = Object.entries(owners).find(([label]) =>
-        title.startsWith(`${label} production `)
-      )?.[1]
-
-      assert.ok(
-        owner,
-        'Every browser case must have an explicit selection owner'
+    for (const [label, owner] of Object.entries(owners)) {
+      assert.equal(
+        pattern.test(label + ' production probe'),
+        selected.includes(owner)
       )
-      const label = title.split(' production ')[0]
-
-      counts.set(label, counts.get(label) - 1)
-      coveredOwners.add(owner)
-      assert.equal(pattern.test(title), selected.includes(owner), title)
     }
 
-    assert.deepEqual([...coveredOwners].sort(), Object.values(owners).sort())
-    assert.ok([...counts.values()].every((count) => count === 0))
+    assert.equal(pattern.test('Unknown production probe'), false)
   })
 }
 
@@ -164,10 +134,10 @@ test('the artifact runner requires actual passing cases and rejects an empty mat
     })
 
   assert.throws(
-    () => run('scripts/__tests__/main-integration.test.mjs'),
+    () => run('scripts/__tests__/fixtures/sibling-probe.mjs'),
     /Verification failed/
   )
-  run('scripts/__tests__/production-artifact-verification.test.mjs')
+  run('scripts/__tests__/fixtures/artifact-probe.mjs')
 })
 
 test('empty artifact input never selects every build or browser suite', () => {

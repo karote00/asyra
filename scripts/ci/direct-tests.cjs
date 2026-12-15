@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Shared with the CommonJS receipt validator. */
 const { workspaces, browserChecks } = require('./test-cadence.json')
+const { browserTests } = require('./pull-request-policy.cjs')
 const { registeredScriptTests } = require('../ci-relationships.json')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const excluded = new Set([
   ...Object.values(workspaces.manual).flat(),
-  ...browserChecks.repositoryTests,
+  ...browserTests,
   ...browserChecks.localTests,
   ...registeredScriptTests
 ])

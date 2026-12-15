@@ -371,7 +371,7 @@
       },
       {
         "reason": "design-shell-support",
-        "pattern": "apps/asyra-design/(src/((constants|hooks|contents|properties)/.+|tailwind-size\\.ts|types\\.d\\.ts|utils/vector-icon-path\\.ts)|tailwind\\.config\\.js|public/(_headers|favicon\\.ico|logo192\\.png|robots\\.txt)|tsconfig\\.(ai-server|document-backend)\\.json|vite\\.(document-backend|execution-report)\\.config\\.ts|vtracer-tool-server\\.(d\\.mts|mjs)|e2e/(document-database-middleware\\.mjs|execution-evidence\\.ts|test-utils\\.ts))",
+        "pattern": "apps/asyra-design/(src/((constants|hooks|contents|properties)/.+|tailwind-size\\.ts|types\\.d\\.ts|utils/vector-icon-path\\.ts)|tailwind\\.config\\.js|public/(_headers|favicon\\.ico|logo192\\.png|robots\\.txt)|tsconfig\\.(ai-server|document-backend)\\.json|vite\\.(document-backend|execution-report)\\.config\\.ts|vtracer-tool-server\\.(d\\.mts|mjs)|e2e/(vite-document-database\\.config\\.ts|document-database-middleware\\.mjs|execution-evidence\\.ts|test-utils\\.ts))",
         "proofs": {
           "apps/asyra-design": ["e2e/app.spec.ts"]
         }
@@ -615,10 +615,106 @@
         "patterns": [
           "scripts/run-e2e.sh",
           "apps/asyra-design/__tests__/playwright-*.mjs",
+          "apps/asyra-design/vite.config.ts",
           "apps/asyra-design/playwright*.ts",
           "apps/asyra-design/e2e/**"
         ],
         "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-design/__tests__/document-database-middleware.test.mjs": {
+        "patterns": ["apps/asyra-design/e2e/document-database-middleware.mjs"],
+        "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-design/__tests__/performance-resource-guard.test.mjs": {
+        "patterns": [
+          "apps/asyra-design/e2e/performance-resource-guard.mjs",
+          "apps/asyra-design/e2e/endpoint-interaction-evidence.mjs"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-design/__tests__/prepared-server-response-artifacts.test.mjs": {
+        "patterns": [
+          "apps/asyra-design/e2e/prepared-server-response-artifacts.mjs"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-design/__tests__/render-profile.test.mjs": {
+        "patterns": [
+          "apps/asyra-design/e2e/render-profile.mjs",
+          "apps/asyra-design/e2e/render-contracts.mjs"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-framework-site/__tests__/visual-output-paths.test.mjs": {
+        "patterns": [
+          "apps/asyra-framework-site/playwright*.ts",
+          "apps/asyra-framework-site/__tests__/e2e/**"
+        ],
+        "owners": ["apps/asyra-framework-site"]
+      },
+      "apps/asyra-sim/scripts/__tests__/playwright-config.test.mjs": {
+        "patterns": [
+          "apps/asyra-sim/playwright*.ts",
+          "apps/asyra-sim/app-environment.mjs"
+        ],
+        "owners": ["apps/asyra-sim"]
+      },
+      "scripts/__tests__/bim-browser-discovery.test.mjs": {
+        "patterns": [
+          "apps/asyra-bim/playwright*.ts",
+          "apps/asyra-bim/scripts/browser-*.mjs",
+          "apps/asyra-bim/scripts/run-e2e-ci.mjs",
+          "apps/asyra-bim/e2e/**"
+        ],
+        "owners": ["apps/asyra-bim"]
+      },
+      "apps/asyra-bim/scripts/__tests__/compositor-evidence.test.ts": {
+        "patterns": ["apps/asyra-bim/e2e/compositor-evidence.ts"],
+        "owners": ["apps/asyra-bim"]
+      },
+      "apps/asyra-office/scripts/__tests__/browser-configuration.test.ts": {
+        "patterns": ["apps/asyra-office/playwright*.ts"],
+        "owners": ["apps/asyra-office"]
+      },
+      "apps/asyra-whiteboard/scripts/__tests__/playwright-config.test.ts": {
+        "patterns": ["apps/asyra-whiteboard/playwright*.ts"],
+        "owners": ["apps/asyra-whiteboard"]
+      },
+      "apps/asyra-design/scripts/__tests__/execution-continuity.test.ts": {
+        "patterns": [
+          "apps/asyra-design/e2e/execution-evidence.ts",
+          "apps/asyra-design/e2e/fixtures/execution-continuity.json"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "apps/asyra-design/test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts": {
+        "patterns": [
+          "apps/asyra-design/e2e/action-batch-interceptor.ts",
+          "apps/asyra-design/src/ai/prepared-drawing-artifact.ts"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "scripts/__tests__/local-browser-cli.test.mjs": {
+        "patterns": [
+          "scripts/local-validation*.mjs",
+          "scripts/ci/local-browser.mjs",
+          "scripts/ci/browser-receipts.mjs",
+          "scripts/__tests__/local-validation-fixtures.mjs"
+        ],
+        "owners": ["apps/asyra-design"]
+      },
+      "scripts/__tests__/artifact-browser-discovery.test.mjs": {
+        "patterns": [
+          "scripts/__tests__/production-artifacts.browser.test.mjs",
+          "scripts/production-artifact-verification.mjs"
+        ],
+        "owners": [
+          "apps/asyra-design",
+          "apps/asyra-bim",
+          "apps/asyra-sim",
+          "apps/asyra-framework-site",
+          "apps/asyra-fieldscope"
+        ]
       }
     }
   },
@@ -813,6 +909,14 @@
     },
     "appUpdateFixtures": {
       "ownsInputs": true,
+      "fixtureTests": [
+        "fixtures/app-update-text-consumer/src/**/*.test.ts",
+        "fixtures/app-update-text-subsequent/src/**/*.test.ts",
+        "fixtures/app-update-text-cross-version/src/**/*.test.ts",
+        "fixtures/app-update-text-subsequent/tools/test-handoff.py",
+        "fixtures/app-update-text-subsequent/tools/test-artifacts.py",
+        "fixtures/app-update-text-cross-version/tools/test-delivery.py"
+      ],
       "patterns": [
         "fixtures/app-update-text-consumer/**",
         "fixtures/app-update-text-subsequent/**",
@@ -960,7 +1064,8 @@
         "scripts/__tests__/workflow-fixtures.cjs",
         "scripts/__tests__/validation-history.json",
         "scripts/__tests__/workspace-routing.cases.mjs",
-        "scripts/__tests__/ci-resources.cases.mjs"
+        "scripts/__tests__/ci-resources.cases.mjs",
+        "scripts/__tests__/local-validation-fixtures.mjs"
       ],
       "tests": [
         "scripts/__tests__/ci-scope.test.mjs",
@@ -1006,7 +1111,8 @@
     "testInventory": {
       "patterns": [
         "scripts/run-repository-tests.mjs",
-        "scripts/ci/ci-script-selection.cjs"
+        "scripts/ci/ci-script-selection.cjs",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "commands": [
         "test:scripts",
@@ -1093,7 +1199,8 @@
         "packages/**/tsconfig*.json",
         "apps/**/postcss.config.*",
         "packages/**/postcss.config.*",
-        "apps/asyra-fieldscope/.env.example"
+        "apps/asyra-fieldscope/.env.example",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": ["scripts/__tests__/workspace-automation.test.mjs"]
     },
@@ -1163,7 +1270,8 @@
         ".github/workflows/bim-cloudflare.yml",
         ".github/workflows/cloudflare-app-delivery.yml",
         ".github/workflows/site-cloudflare.yml",
-        "release-configs/**"
+        "release-configs/**",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": [
         "scripts/__tests__/production-artifact-verification.test.mjs",
@@ -1291,7 +1399,11 @@
         "apps/*/package.json",
         "packages/*/package.json",
         "sdk/*/package.json",
-        "tools/*/package.json"
+        "tools/*/package.json",
+        "scripts/__tests__/native-client-entry.test.mjs",
+        "scripts/ci/source-test-*",
+        "scripts/ci/command-inventory.mjs",
+        "scripts/ci/pull-request-policy.cjs"
       ],
       "tests": ["scripts/__tests__/validation-inventory.test.mjs"]
     },
@@ -1321,7 +1433,8 @@
         "scripts/ci/design-journeys.mjs",
         "scripts/ci/design-journeys.json",
         "scripts/ci/discover-browser-cases.mjs",
-        "scripts/ci/browser-evidence.mjs"
+        "scripts/ci/browser-evidence.mjs",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": ["scripts/__tests__/cadence-inventory.test.mjs"]
     },
@@ -1405,7 +1518,8 @@
       "patterns": [
         "scripts/production-artifact*",
         ".github/workflows/production-artifacts.yml",
-        "scripts/__tests__/production-artifacts.browser.test.mjs"
+        "scripts/__tests__/production-artifacts.browser.test.mjs",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": [
         "scripts/__tests__/production-artifact-verification.test.mjs",
@@ -1421,7 +1535,8 @@
         "scripts/run-e2e.sh",
         "scripts/run-collaboration-e2e.sh",
         "scripts/ci/design-admission.mjs",
-        "scripts/ci/design-browser.mjs"
+        "scripts/ci/design-browser.mjs",
+        "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": [
         "scripts/__tests__/ci-cadence.test.mjs",

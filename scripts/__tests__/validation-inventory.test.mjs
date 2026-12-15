@@ -259,3 +259,229 @@ test('source planners, validators and their contract tests cannot reach browser 
 
   assert.deepEqual([...violations].sort(), [])
 })
+
+test('ordinary runners cannot load browser helpers, configurations or manual tests through source files', async () => {
+  const { testInventory } = await import('../ci/cadence-inventory.mjs')
+  const entries = testInventory()
+  const browserInputs = [
+    'apps/asyra-design/__tests__/document-database-middleware.test.mjs',
+    'apps/asyra-design/__tests__/performance-resource-guard.test.mjs',
+    'apps/asyra-design/__tests__/prepared-server-response-artifacts.test.mjs',
+    'apps/asyra-design/__tests__/render-profile.test.mjs',
+    'apps/asyra-framework-site/__tests__/visual-output-paths.test.mjs',
+    'apps/asyra-sim/scripts/__tests__/playwright-config.test.mjs',
+    'scripts/__tests__/bim-browser-discovery.test.mjs'
+  ]
+
+  for (const file of browserInputs) {
+    const item = entries.find((entry) => entry.file === file)
+
+    assert.equal(item?.pullRequest, 'none', file)
+    assert.equal(item.owner, 'Browser discovery', file)
+  }
+
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const result = reviewSourceTests(entries)
+
+  assert.deepEqual(result.violations, [])
+  assert.ok(result.configurations.includes('apps/asyra-design/vite.config.ts'))
+  assert.ok(result.tasks.includes('apps/asyra-sim#lint'))
+  assert.ok(result.tasks.includes('apps/asyra-design#test:server'))
+  assert.ok(result.roots.length > 1000)
+  assert.equal(result.visited, new Set(result.files).size)
+})
+
+test('source graph follows aliases, re-exports, mixed extensions and subprocesses without executing fixtures', async () => {
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const native = 'packages/demo/native.test.ts'
+  const first = 'packages/demo/unit.test.ts'
+  const rows = [
+    { file: first, pullRequest: 'affected' },
+    { file: native, pullRequest: 'none' }
+  ]
+  const files = new Map([
+    [first, "export * from './middle.js'"],
+    ['packages/demo/middle.ts', "const child = './nested'; import(child)"]
+  ])
+
+  const review = (text) => {
+    files.set('packages/demo/nested.ts', text)
+
+    return reviewSourceTests(rows, { sources: files })
+  }
+
+  for (const source of [
+    "import '../demo/playwright.config.ts?ci'",
+    "const cmd=['run','native.test.ts']; spawnSync('vitest',cmd)",
+    "import { spawn as start } from 'node:child_process'; start('yarn',['playwright','test'])",
+    "export * from './e2e/guard.mjs'",
+    "require('@playwright/test')",
+    "const file='./native.test.ts'; import(file)",
+    "const target = './playwright' + '.config'; require(target)",
+    "execFileSync('node', ['--test', './native.test.ts'])",
+    "import './native.test.js'"
+  ]) {
+    const { violations } = review(source)
+
+    assert.ok(violations.length, source)
+    assert.match(violations[0], /unit\.test\.ts.*middle\.ts.*nested\.ts/)
+  }
+
+  const safe = review("import './middle'; const data = ['playwright', 'test']")
+
+  assert.deepEqual(safe.violations, [])
+  assert.equal(safe.visited, 3)
+})
+
+test('a source test cannot select another suite through a runner, import or a package alias', async () => {
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const first = 'apps/demo/check.test.ts'
+  const sibling = 'apps/demo/other.test.ts'
+  const rows = [first, sibling].map((file) => ({
+    file,
+    pullRequest: 'affected'
+  }))
+  const sources = new Map([
+    [sibling, ''],
+    ['apps/demo/wrapper.ts', "import './e2e/driver'"]
+  ])
+  const packages = [
+    {
+      directory: 'apps/demo',
+      name: 'demo',
+      scripts: {
+        build: 'npm run bundle',
+        bundle: 'node wrapper.ts',
+        later: 'vitest run other.test.ts'
+      }
+    }
+  ]
+
+  for (const source of [
+    "import './other.test'",
+    "spawn('node',['--test','other.test.ts'])",
+    "exec('yarn later')",
+    "spawn('vitest',['run'])"
+  ]) {
+    sources.set(first, source)
+    assert.ok(
+      reviewSourceTests(rows, { sources, packages }).violations.length,
+      source
+    )
+  }
+
+  sources.set(first, '')
+  const graph = reviewSourceTests(rows, {
+    sources,
+    packages,
+    taskIds: ['apps/demo#build']
+  })
+
+  assert.match(graph.violations[0], /#build.*#bundle.*wrapper.ts.*e2e/)
+})
+
+test('registered fixture proofs have one repository runner and cannot be reached from a sibling test', async () => {
+  const { testInventory } = await import('../ci/cadence-inventory.mjs')
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const entries = testInventory()
+  const via = 'scripts/__tests__/app-update-fixtures.test.mjs'
+  const proof = 'fixtures/app-update-text-cross-version/tools/test-delivery.py'
+  const nested = entries.filter((row) =>
+    row.file.startsWith('fixtures/app-update-text-')
+  )
+
+  assert.ok(nested.some((row) => row.file === proof))
+  for (const item of nested) {
+    assert.equal(item.via, via, item.file)
+    assert.equal(item.pullRequest, 'affected')
+  }
+
+  const sources = new Map([
+    [via, ''],
+    [proof, ''],
+    ['other.test.ts', "exec('python3 " + proof + "')"]
+  ])
+  const rows = [
+    ...entries.filter((row) => [via, proof].includes(row.file)),
+    { file: 'other.test.ts', pullRequest: 'affected' }
+  ]
+  const selected = reviewSourceTests(rows, { sources, roots: [via] })
+
+  assert.deepEqual(selected.violations, [])
+  assert.ok(selected.files.includes(proof))
+  assert.ok(
+    reviewSourceTests(rows, { sources, roots: ['other.test.ts'] }).violations
+      .length
+  )
+})
+
+test('lint paths are data, but configurations, chained commands and wrapper launches are executable', async () => {
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const sources = new Map([
+    ['probe.sh', 'yarn nested'],
+    ['probe.py', "import subprocess\nsubprocess.run(['node','helper.mjs'])"],
+    ['helper.mjs', "import './e2e/bootstrap.js'"]
+  ])
+
+  const review = (command) =>
+    reviewSourceTests([], {
+      sources,
+      packages: [
+        {
+          name: 'root',
+          directory: '.',
+          scripts: { lint: command, nested: 'node helper.mjs' }
+        }
+      ],
+      taskIds: ['.#lint']
+    }).violations
+
+  const lint =
+    'node ../../node_modules/eslint/bin/eslint.js src e2e playwright.config.ts'
+
+  assert.deepEqual(review(lint), [])
+  for (const command of [
+    lint + ' && yarn nested',
+    'eslint --config helper.mjs src',
+    'sh probe.sh',
+    'python3 probe.py'
+  ]) {
+    assert.ok(review(command).length, command)
+  }
+})
+
+test('PR subprocess guard stops a computed browser import before its first instruction', async (t) => {
+  const { spawnSync } = await import('node:child_process')
+  const root = path.resolve('tmp/source-boundary-tests')
+
+  fs.mkdirSync(root, { recursive: true })
+  const dir = fs.mkdtempSync(path.join(root, 'guard-'))
+
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(dir, 'e2e'))
+  fs.writeFileSync(
+    path.join(dir, 'e2e', 'probe.mjs'),
+    "throw Error('reached browser body')"
+  )
+  const env = {
+    ...process.env,
+    NODE_OPTIONS:
+      '--require="' + path.resolve('scripts/ci/source-test-guard.cjs') + '"'
+  }
+  const result = spawnSync(
+    process.execPath,
+    ['-e', "import('./'+process.argv[1]+'/probe.mjs')", 'e2e'],
+    { env, cwd: dir, encoding: 'utf8' }
+  )
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Forbidden source-test execution/)
+  assert.doesNotMatch(result.stderr, /reached browser body/)
+  assert.equal(
+    spawnSync(process.execPath, ['-e', 'require("node:path")'], {
+      env,
+      cwd: dir
+    }).status,
+    0
+  )
+})

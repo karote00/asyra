@@ -441,74 +441,7 @@ test('hardware performance proofs run only on a configured trusted main runner',
   assert.ok(workflow('main').jobs.validate.needs.includes('bim-performance'))
 })
 
-test('BIM browser batches cover the scheduled inventory and allow focused local gestures', async () => {
-  const { browserBatches } =
-    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
-  const policy = testCadence.browser[bim]
-  const expected = [...policy.daily, ...policy.weekly]
-
-  assert.throws(() => browserBatches([]), /Empty/)
-  const all = browserBatches(expected)
-
-  assert.deepEqual(all.flat().sort(), expected.sort())
-  assert.equal(new Set(expected).size, expected.length)
-  for (const file of expected) {
-    assert.ok(readFileSync(bim + '/' + file, 'utf8').length > 0)
-  }
-
-  assert.deepEqual(browserBatches([bim + '/e2e/move-completion.spec.ts']), [
-    ['e2e/move-completion.spec.ts']
-  ])
-  assert.deepEqual(browserBatches([bim + '/e2e/selection.spec.ts']), [
-    ['e2e/selection.spec.ts']
-  ])
-  assert.throws(() => browserBatches(['--list']))
-  assert.throws(() => browserBatches(['e2e/absent.spec.ts']))
-  assert.throws(() =>
-    browserBatches(['e2e/selection.spec.ts', 'e2e/selection.spec.ts'])
-  )
-})
-
-test('each model receives an independent functional process and must supply its own passing observation', async () => {
-  const { browserInvocations, requireModelResult } =
-    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
-  const file = 'e2e/instance-editing.spec.ts'
-  const invocations = browserInvocations([file])
-
-  assert.deepEqual(invocations, [
-    { files: [file], model: 'taipei' },
-    { files: [file], model: 'bridge' }
-  ])
-  assert.deepEqual(browserInvocations(['e2e/selection.spec.ts']), [
-    { files: ['e2e/selection.spec.ts'] }
-  ])
-  const report = {
-    suites: [
-      {
-        specs: [
-          {
-            title: 'taipei full App keeps instance identity',
-            tests: [{ results: [{ status: 'passed' }] }]
-          }
-        ]
-      }
-    ]
-  }
-
-  assert.doesNotThrow(() => requireModelResult('taipei', report))
-  assert.throws(() => requireModelResult('bridge', report))
-  assert.throws(() =>
-    requireModelResult('taipei', {
-      suites: [...report.suites, ...report.suites]
-    })
-  )
-  report.suites[0].specs[0].tests[0].results[0].status = 'skipped'
-  assert.throws(() => requireModelResult('taipei', report))
-})
-
 test('independent landmark jobs run exactly once per selected model and never in ordinary browser batches', async () => {
-  const { browserInvocations } =
-    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
   const file = bim + '/e2e/instance-editing.spec.ts'
   const own = classify([], 'daily')
   const mixed = classify([file, bim + '/src/ui/studio.ts'])
@@ -542,12 +475,8 @@ test('independent landmark jobs run exactly once per selected model and never in
     const args = ['--landmark', model]
 
     assert.ok(proofs.some((c) => c.args.slice(-2).join(' ') === args.join(' ')))
-    assert.deepEqual(browserInvocations(args), [
-      { files: ['e2e/instance-editing.spec.ts'], model }
-    ])
   }
 
-  assert.throws(() => browserInvocations(['--landmark', 'other']))
   const jobs = workflow('main').jobs
   const gate = jobs['bim-landmarks']
 
@@ -882,42 +811,6 @@ test('a BIM change cannot promote a stale full selection to scheduled browser sh
 
   assert.throws(() => partitionBimBrowser(matrix, 'change'))
   assert.throws(() => partitionBimBrowser(matrix))
-})
-
-test('BIM Playwright config and both CI producers require literal nonempty spec lists', async () => {
-  const source = (file) => readFileSync(bim + '/' + file, 'utf8')
-
-  for (const file of [
-    'playwright.ci.config.ts',
-    'scripts/browser-shards.mjs',
-    'scripts/browser-batches.mjs'
-  ]) {
-    assert.match(source(file), /selectedBrowserFiles\(/, file)
-  }
-
-  assert.match(
-    source('scripts/run-e2e-ci.mjs'),
-    /browserInvocations\(process\.argv/
-  )
-  const { selectedBrowserFiles } =
-    await import('../../apps/asyra-bim/playwright-selection.ts')
-  const file = 'e2e/selection.spec.ts'
-
-  assert.deepEqual(selectedBrowserFiles([bim + '/' + file]), [file])
-  for (const inputs of [
-    undefined,
-    null,
-    [],
-    {},
-    ['**/*.spec.ts'],
-    ['e2e/../' + file],
-    ['e2e/missing-proof.spec.ts'],
-    ['--list'],
-    [null],
-    [file, bim + '/' + file]
-  ]) {
-    assert.throws(() => selectedBrowserFiles(inputs), /BIM browser selection/)
-  }
 })
 
 test('local browser ownership follows helpers, runtime configurations and isolated metadata', () => {

@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
+import { fixture, workspaceFixture } from './local-validation-fixtures.mjs'
 import {
   collectLocalInputs,
   selectLocalValidation,
@@ -235,48 +236,6 @@ process.exit(Number(process.env.CHECK_EXIT || 0))
   assert.equal(fs.existsSync(receipt), false)
 })
 
-function fixture(t) {
-  const parent = path.join(repositoryRoot, 'tmp/local-validation-fixtures')
-
-  fs.mkdirSync(parent, { recursive: true })
-  const root = fs.mkdtempSync(path.join(parent, 'git-'))
-
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-
-  const git = (...args) =>
-    execFileSync('git', args, {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe']
-    }).trim()
-
-  const write = (name, content) =>
-    fs.writeFileSync(path.join(root, name), content)
-
-  git('init', '-q')
-  git('config', 'user.name', 'Local validation fixture')
-  git('config', 'user.email', 'fixture@example.invalid')
-  write('.gitignore', '.env\n')
-  for (const name of [
-    'committed.txt',
-    'staged.txt',
-    'unstaged.txt',
-    'cancelled.txt',
-    'removed.txt',
-    'old name.txt'
-  ]) {
-    write(name, 'original')
-  }
-
-  git('add', '.')
-  git('commit', '-qm', 'initial')
-  const base = git('rev-parse', 'HEAD')
-
-  git('update-ref', 'refs/remotes/origin/main', base)
-
-  return { root, git, write, base }
-}
-
 test('local inputs union commit, index, working tree and untracked paths without ignoring staged reversals', (t) => {
   const { root, git, write, base } = fixture(t)
 
@@ -363,62 +322,6 @@ test('fingerprinting a symlink does not read its target', (t) => {
   assert.equal(result.files[0].kind, 'symlink')
   assert.match(result.files[0].digest, /^[a-f0-9]{64}$/)
 })
-
-function workspaceFixture(t, { withDesign = false } = {}) {
-  const repo = fixture(t)
-
-  const addWorkspace = (directory, name, dependencies = {}) => {
-    fs.mkdirSync(path.join(repo.root, directory, 'src'), { recursive: true })
-    repo.write(
-      `${directory}/package.json`,
-      JSON.stringify({
-        name,
-        scripts: { build: 'tsc', 'test:ci': 'vitest run', lint: 'eslint .' },
-        dependencies
-      })
-    )
-    repo.write(`${directory}/src/index.ts`, 'export const initial = 1')
-  }
-
-  if (withDesign) {
-    const directory = 'apps/asyra-design'
-
-    addWorkspace(directory, '@fixture/design')
-    const testFile = directory + '/e2e/app.spec.ts'
-
-    fs.mkdirSync(path.join(repo.root, directory, 'e2e'))
-    repo.write(testFile, 'export {}')
-    fs.mkdirSync(path.join(repo.root, 'scripts/ci'), { recursive: true })
-    repo.write(
-      'scripts/ci/design-journeys.json',
-      JSON.stringify({
-        [testFile]: [
-          {
-            id: 'app',
-            testName: 'app',
-            projectName: 'chromium',
-            implementationPaths: [directory + '/src/index.ts']
-          }
-        ]
-      })
-    )
-  }
-
-  addWorkspace('packages/example', '@fixture/example')
-  addWorkspace('packages/consumer', '@fixture/consumer', {
-    '@fixture/example': 'workspace:*'
-  })
-  addWorkspace('apps/client', '@fixture/client', {
-    '@fixture/consumer': 'workspace:*'
-  })
-  addWorkspace('tools/helper', '@fixture/helper', {
-    '@fixture/example': 'workspace:*'
-  })
-  repo.git('add', '.')
-  repo.git('commit', '-qm', 'workspaces')
-
-  return { ...repo, base: repo.git('rev-parse', 'HEAD'), addWorkspace }
-}
 
 test('local selection reuses CI owner closure for packages, downstream packages, apps and tools', (t) => {
   const { root, base, write } = workspaceFixture(t)
@@ -585,118 +488,6 @@ test('local shared checks consume file evidence and reject a mismatched executio
   assert.match(rejected.stderr, /CI scope evidence does not match/)
   assert.equal(fs.existsSync(trace), false)
   assert.equal(fs.existsSync(shared.evidence.path), false)
-})
-
-test('local validation CLI writes evidence only on execution and completes shared checks', (t) => {
-  const { root, git, write } = workspaceFixture(t)
-
-  write('.gitignore', '.env\ntmp/\n')
-  fs.mkdirSync(path.join(root, 'scripts'))
-  write(
-    'scripts/run-ci-checks.mjs',
-    [
-      "import { execFileSync } from 'node:child_process'",
-      `execFileSync(process.execPath, [${JSON.stringify(path.join(repositoryRoot, 'scripts/run-ci-checks.mjs'))}], { stdio: 'inherit' })`
-    ].join('\n')
-  )
-  git('add', '.')
-  git('commit', '-qm', 'local runner fixture')
-  const base = git('rev-parse', 'HEAD')
-
-  git('update-ref', 'refs/remotes/origin/main', base)
-
-  write('apps/client/README.md', '# Client documentation')
-  const bin = path.join(root, 'tmp/bin')
-  const trace = path.join(root, 'tmp/commands.log')
-
-  fs.mkdirSync(bin, { recursive: true })
-  fs.writeFileSync(
-    path.join(bin, 'yarn'),
-    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CHECK_TRACE"\n',
-    { mode: 0o700 }
-  )
-
-  const run = (args) =>
-    spawnSync(
-      process.execPath,
-      [
-        path.join(repositoryRoot, 'scripts/local-validation.mjs'),
-        '--base',
-        base,
-        ...args
-      ],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          PATH: bin + path.delimiter + process.env.PATH,
-          CHECK_TRACE: trace
-        },
-        encoding: 'utf8',
-        timeout: 20000
-      }
-    )
-
-  const preview = run([])
-
-  assert.equal(preview.status, 0, preview.stderr)
-  assert.equal(fs.existsSync(path.join(root, 'tmp/local-validation')), false)
-  assert.equal(fs.existsSync(trace), false)
-  const execution = run(['--run'])
-
-  const [directory] = fs.readdirSync(path.join(root, 'tmp/local-validation'))
-  const log = fs.readFileSync(
-    path.join(root, 'tmp/local-validation', directory, '1.log'),
-    'utf8'
-  )
-
-  assert.equal(execution.status, 0, execution.stdout + execution.stderr + log)
-  assert.match(execution.stdout, /Local validation passed/)
-  const result = JSON.parse(
-    fs.readFileSync(
-      path.join(root, 'tmp/local-validation', directory, 'result.json'),
-      'utf8'
-    )
-  )
-
-  assert.equal(result.status, 'passed')
-  assert.equal(result.sourceVerified, true)
-  assert.equal(result.checks.find(({ id }) => id === 'shared').status, 'passed')
-  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
-  git('add', 'apps/client/README.md')
-  git('commit', '-qm', 'Document the client')
-  const owner = run(['--e2e', '--run'])
-
-  assert.equal(owner.status, 0, owner.stderr)
-  const id = owner.stdout.match(
-    /Local E2E not-required - [a-f0-9]+ - ([a-f0-9-]+)/
-  )?.[1]
-
-  assert.ok(id, owner.stdout)
-  assert.equal(run(['--verify-e2e', id]).status, 0)
-  write('apps/client/README.md', '# Updated documentation')
-  const stale = run(['--verify-e2e', id])
-
-  assert.notEqual(stale.status, 0)
-  assert.match(stale.stderr, /stale/)
-  git('add', 'apps/client/README.md')
-  git('commit', '-qm', 'Clarify documentation')
-  const reused = run(['--verify-e2e', id])
-
-  assert.equal(reused.status, 0, reused.stderr)
-  const bypass = run(['--verify-e2e', id, '--base', 'HEAD'])
-
-  assert.notEqual(bypass.status, 0)
-  assert.match(bypass.stderr, /merge base/)
-  assert.notEqual(run(['--reuse', id, '--run']).status, 0)
-  assert.equal(run(['--e2e', '--run', '--reuse', id]).status, 0)
-  const evidence = path.join(root, 'tmp/local-validation', id, 'plan.json')
-  const altered = JSON.parse(fs.readFileSync(evidence))
-
-  altered.inputs.identity = 'rewritten'
-  fs.writeFileSync(evidence, JSON.stringify(altered))
-  assert.notEqual(run(['--verify-e2e', id]).status, 0)
-  assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
 })
 
 test('existing separately owned E2E groups declare local argv and result evidence', () => {

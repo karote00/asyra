@@ -239,6 +239,11 @@ export function browserKeys(plan, commands, root, env = process.env) {
       plan.relationshipMap.workspaceGraph
     )
     const discovery = command.id === 'e2e-discovery'
+    const discoveryInputs = discovery
+      ? Object.entries(relationshipPolicy.browserCadence.discovery)
+          .filter(([test]) => command.args.includes(test))
+          .flatMap(([, rule]) => rule.patterns)
+      : []
     const production = Boolean(command.env?.ARTIFACT_APPS)
     const website = owners.has('apps/asyra-framework-site')
     const selected =
@@ -271,6 +276,11 @@ export function browserKeys(plan, commands, root, env = process.env) {
         file.startsWith('.yarn/patches/')
       const runner =
         command.args.includes(file) ||
+        (discovery &&
+          (file === 'scripts/ci/browser-contracts.config.mjs' ||
+            discoveryInputs.some(
+              (pattern) => matchesPattern(file, pattern).matched
+            ))) ||
         (production &&
           [
             'scripts/app-cloudflare.mjs',

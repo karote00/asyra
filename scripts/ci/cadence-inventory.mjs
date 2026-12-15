@@ -80,7 +80,8 @@ export function validateSchedule(
 ) {
   const { workspaces, repository, profiles, production, browser } = schedule
 
-  const { consumerWorkspaces, repositoryTests } = schedule.browserChecks
+  const { consumerWorkspaces } = schedule.browserChecks
+  const repositoryTests = Object.keys(policy.browserCadence.discovery)
 
   partition(
     'browser consumers',
@@ -89,10 +90,20 @@ export function validateSchedule(
       .filter((w) => w.manifest?.scripts?.['test:e2e:consumer'])
       .map((w) => w.directory)
   )
-  partition(
+  requireAssignment(
     'browser discovery',
-    repositoryTests,
-    Object.keys(policy.browserCadence.discovery)
+    repositoryTests.length > 0 &&
+      repositoryTests.every((file) => {
+        const { patterns, owners } = policy.browserCadence.discovery[file]
+
+        return (
+          patterns.length &&
+          owners.length &&
+          owners.every((dir) =>
+            [...manifests.values()].some((w) => w.directory === dir)
+          )
+        )
+      })
   )
   partition(
     'production',
@@ -449,7 +460,7 @@ export function testInventory(paths) {
       change = ['daily', 'weekly'].includes(cadence) ? 'affected' : 'none'
     ) => {
       const browserOnly =
-        testCadence.browserChecks.repositoryTests.includes(file) ||
+        Object.hasOwn(policy.browserCadence.discovery, file) ||
         testCadence.browserChecks.consumerWorkspaces.some((dir) =>
           file.startsWith(dir + '/')
         ) ||
@@ -465,7 +476,7 @@ export function testInventory(paths) {
       }
     }
 
-    if (testCadence.browserChecks.repositoryTests.includes(file)) {
+    if (Object.hasOwn(policy.browserCadence.discovery, file)) {
       return row('daily', 'Browser discovery')
     }
 
@@ -489,6 +500,31 @@ export function testInventory(paths) {
     }
 
     if (file.startsWith('fixtures/')) {
+      const group = Object.values(policy.repositoryScriptGroups).find((item) =>
+        item.fixtureTests?.some((pattern) => path.matchesGlob(file, pattern))
+      )
+
+      if (group) {
+        const [via] = group.tests
+
+        requireAssignment(
+          file,
+          group.tests.length === 1 &&
+            scripts.has(via) &&
+            group.patterns.some(
+              (pattern) => matchesPattern(file, pattern).matched
+            )
+        )
+
+        return {
+          ...row(
+            selection.weeklyTests.has(via) ? 'weekly' : 'daily',
+            'Consumer fixture'
+          ),
+          via
+        }
+      }
+
       return fixtures.includes(file)
         ? row('daily', 'SDK consumer')
         : row('owner-only', 'Consumer fixture')

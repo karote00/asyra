@@ -178,7 +178,7 @@ test('filtered SDK commands reject a successful Node invocation with zero matche
         '--test',
         ...options,
         '--test-name-pattern=^no such SDK proof$',
-        '../../scripts/__tests__/main-integration.test.mjs'
+        '../../scripts/__tests__/fixtures/sibling-probe.mjs'
       ],
       {
         cwd: path.dirname(path.join(repositoryRoot, file)),

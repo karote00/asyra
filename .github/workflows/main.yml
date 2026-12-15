@@ -220,6 +220,7 @@ jobs:
       - name: Execute selected lint, naming and repository checks
         id: selected_checks
         env:
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
           CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
           CI_SCOPE_REPOSITORY: ${{ github.repository }}
@@ -314,6 +315,7 @@ jobs:
           VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
           WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
           CI_WORKSPACE_MATRIX_ITEM: ${{ toJSON(matrix.workspace) }}
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
           CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
           CI_SCOPE_REPOSITORY: ${{ github.repository }}
@@ -392,6 +394,7 @@ jobs:
       - name: Build shared workspace prerequisites once
         id: build
         env:
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
           CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
           CI_SCOPE_REPOSITORY: ${{ github.repository }}

@@ -1,0 +1,40 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Also used before the workspace install. */
+const path = require('node:path')
+const { browserTests } = require('./pull-request-policy.cjs')
+const {
+  browserChecks,
+  workspaces,
+  repository,
+  supervised
+} = require('./test-cadence.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const blocked = new Set([
+  ...browserTests,
+  ...browserChecks.localTests,
+  ...Object.values(workspaces.manual).flat(),
+  ...Object.entries(supervised).flatMap(([owner, group]) =>
+    group.manual.map((file) => owner + '/' + file)
+  ),
+  ...repository.ownerOnly,
+  ...repository.release
+])
+
+function forbiddenSource(input) {
+  const file = path.normalize(input.split(/[?#]/)[0])
+
+  return (
+    blocked.has(file) ||
+    /(?:^|\/)(?:e2e\/|playwright(?:[.-][^/]*)?\.config\.|playwright\.config$|playwright-selection\.|browser-batches\.|browser-shards\.|run-(?:collaboration-)?e2e(?:-ci)?\.|run-(?:browser-discovery|browser-workspace|scheduled-browser)\.)/.test(
+      file
+    ) ||
+    /(?:\.browser\.spec\.|production-artifacts\.browser\.test\.|^fixtures\/.*\/__tests__\/consumer\.test\.)/.test(
+      file
+    ) ||
+    /(?:^|\/node_modules\/)(?:@playwright\/test|playwright(?:-core)?|puppeteer)(?:\/|$)/.test(
+      file
+    )
+  )
+}
+
+module.exports = { forbiddenSource }

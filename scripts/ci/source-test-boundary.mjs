@@ -1,0 +1,383 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { executableLinks } from './source-test-links.mjs'
+import { commandInventory, sourceTaskIds } from './command-inventory.mjs'
+import { forbiddenSource } from './source-test-policy.cjs'
+import { repositoryFiles, testInventory } from './cadence-inventory.mjs'
+import { workspaceCatalog } from '../workspace-catalog.mjs'
+
+const extensions = [
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '/index.ts',
+  '/index.tsx',
+  '/index.js'
+]
+const wrapper = /\.(?:sh|py)$/
+
+function wrapperCommands(file, text) {
+  if (file.endsWith('.sh')) {
+    return text
+      .replace(/\\\n/g, ' ')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'))
+  }
+
+  // Python supervisors pass argument lists or shell strings to subprocess.
+  return [
+    ...text.matchAll(
+      /\b(?:subprocess\.(?:run|Popen|call|check_call|check_output)|os\.system)\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g
+    )
+  ].map(([, args]) =>
+    [...args.matchAll(/(['"])(.*?)\1/g)].map(([, , arg]) => arg).join(' ')
+  )
+}
+
+const localCode = /\.[cm]?[jt]sx?$/
+
+export function reviewSourceTests(
+  entries,
+  { sources, roots, packages, paths, taskIds, matrix } = {}
+) {
+  const names = new Set(sources ? sources.keys() : (paths ?? repositoryFiles()))
+
+  const read = (file) =>
+    sources ? sources.get(file) : fs.readFileSync(file, 'utf8')
+
+  const owners =
+    packages ??
+    (sources
+      ? []
+      : workspaceCatalog(process.cwd()).map((item) => ({
+          ...item,
+          directory: item.dir
+        })))
+  const byName = new Map(owners.map((w) => [w.name, w]))
+  const blocked = new Set(
+    entries.filter((row) => row.pullRequest === 'none').map((row) => row.file)
+  )
+  const testFiles = new Set(entries.map((row) => row.file))
+
+  const fromTest = (route) => route.some((f) => testFiles.has(f))
+
+  const nested = new Map(
+    entries.filter((row) => row.via).map((row) => [row.file, row.via])
+  )
+  const inputs =
+    roots ??
+    entries
+      .filter(
+        (row) =>
+          ['affected', 'edited'].includes(row.pullRequest) &&
+          !row.via &&
+          localCode.test(row.file)
+      )
+      .map((row) => row.file)
+  const definitions = sources
+    ? owners
+    : [{ directory: '.', ...JSON.parse(read('package.json')) }, ...owners]
+  const commands = commandInventory(definitions)
+  const tasks = new Map(commands.map((row) => [row.id, row]))
+  const seenTasks = new Set()
+  const files = new Set()
+  const violations = []
+
+  const reject = (route) => violations.push(route.join(' -> '))
+
+  const resolve = (name) => {
+    const base = name.replace(/\.[cm]?js$/, '')
+    const match = extensions
+      .map((ext) => base + ext)
+      .find((f) => names.has(f) || blocked.has(f))
+
+    return names.has(name) ? name : (match ?? name)
+  }
+
+  function visitCommand(id, route) {
+    if (seenTasks.has(id)) {
+      return
+    }
+
+    const row = tasks.get(id)
+
+    if (!row) {
+      return
+    }
+
+    seenTasks.add(id)
+    const chain = [...route, id]
+
+    if (row.risks.length || /(?:#test:e2e|#test:workspaces:)/.test(id)) {
+      reject(chain)
+    }
+
+    inspectCommand(
+      row.command.split(/\s+/),
+      row.directory,
+      row.directory,
+      chain
+    )
+    for (const next of row.calls) {
+      visitCommand(next, chain)
+    }
+  }
+
+  function inspectCommand(argv, cwd, directory, chain) {
+    const parts = argv.join(' ').split(/&&|\|\||[;|]/)
+
+    if (parts.length > 1) {
+      for (const command of parts) {
+        inspectCommand([command], cwd, directory, chain)
+      }
+
+      return
+    }
+
+    const text = parts[0].trim()
+    const words = text.split(/\s+/)
+
+    // ESLint reads its targets as data. Custom configs and preload modules
+    // still execute and must be traversed as code.
+    if (
+      /^(?:(?:yarn|npx) |node (?:\.\.\/)*node_modules\/eslint\/bin\/)?eslint(?:\.js)?(?:\s|$)/.test(
+        text
+      )
+    ) {
+      for (const [, config] of text.matchAll(
+        /(?:--config|-c|--require|--import)[= ](\S+)/g
+      )) {
+        inspectCommand(['node', config], cwd, directory, chain)
+      }
+
+      return
+    }
+
+    if (
+      fromTest(chain) &&
+      /(?:^|[ /])vitest(?:\.mjs)?(?=\s+(?:run\b|--run\b)|$)/.test(text)
+    ) {
+      reject([...chain, text])
+    }
+
+    if (
+      /\b(?:playwright(?:\s+test)?|test:e2e\b|test:workspaces:|vitest.*--mode[= ]native|turbo run test\b)/.test(
+        text
+      )
+    ) {
+      reject([...chain, text])
+    }
+
+    for (const [i, word] of words.entries()) {
+      const token = word.replace(/^['"]|['"]$/g, '')
+
+      if (['yarn', 'npm', 'pnpm'].includes(token)) {
+        let j = i + 1
+        let owner = cwd
+
+        if (words[j] === '--cwd') {
+          owner = path.join(owner, words[j + 1] ?? '.')
+          j += 2
+        }
+
+        if (words[j] === 'workspace') {
+          owner = byName.get(words[j + 1])?.directory
+          j += 2
+        }
+
+        if (words[j] === 'run') {
+          j++
+        }
+
+        if (owner && words[j]) {
+          const hooks = token === 'npm' ? ['pre', '', 'post'] : ['']
+
+          for (const prefix of hooks) {
+            visitCommand(owner + '#' + prefix + words[j], chain)
+          }
+        }
+      }
+
+      if (
+        (!localCode.test(token) && !wrapper.test(token)) ||
+        token.includes('node_modules/')
+      ) {
+        continue
+      }
+
+      for (const dir of new Set([cwd, directory, '.'])) {
+        const child = resolve(path.join(dir, token))
+
+        if (blocked.has(child) || forbiddenSource(child) || names.has(child)) {
+          follow(child, chain)
+          break
+        }
+      }
+    }
+  }
+
+  function follow(file, parents) {
+    const chain = [...parents, file]
+
+    const parent = parents.findLast((item) => testFiles.has(item))
+
+    if (
+      blocked.has(file) ||
+      forbiddenSource(file) ||
+      (testFiles.has(file) && nested.get(file) !== parent)
+    ) {
+      reject(chain)
+
+      return
+    }
+
+    if (files.has(file) || (!localCode.test(file) && !wrapper.test(file))) {
+      return
+    }
+
+    if (!names.has(file)) {
+      if (!parents.length) {
+        reject(chain)
+      }
+
+      return
+    }
+
+    files.add(file)
+    for (const [child, via] of nested) {
+      if (via === file) {
+        follow(child, chain)
+      }
+    }
+
+    const directory = path.dirname(file)
+    const owner = owners.find((w) => file.startsWith(w.directory + '/'))
+    const cwd = owner?.directory ?? '.'
+
+    if (wrapper.test(file)) {
+      for (const command of wrapperCommands(file, read(file))) {
+        inspectCommand([command], cwd, directory, chain)
+      }
+
+      return
+    }
+
+    const inspect = (spec) => {
+      const id = spec.split(/[?#]/)[0]
+
+      if (id.startsWith('.')) {
+        follow(resolve(path.join(directory, id)), chain)
+      } else if (forbiddenSource(id)) {
+        reject([...chain, id])
+      } else if (id.startsWith('@asyra/')) {
+        const key = id.split('/').slice(0, 2).join('/')
+        const pkg = byName.get(key)
+        const sub = '.' + id.slice(key.length)
+        const entry = pkg?.manifest?.exports?.[sub]
+        const target =
+          typeof entry === 'string'
+            ? entry
+            : (entry?.import ??
+              entry?.default ??
+              (sub === '.' ? pkg?.manifest?.main : null))
+
+        if (typeof target === 'string') {
+          follow(
+            resolve(
+              path.join(pkg.directory, target.replace(/^(\.\/)?dist\//, 'src/'))
+            ),
+            chain
+          )
+        }
+      }
+    }
+
+    for (const { specifier, argv } of executableLinks(file, read(file))) {
+      if (specifier) {
+        inspect(specifier)
+      }
+
+      if (argv) {
+        inspectCommand(argv, cwd, directory, chain)
+      }
+    }
+  }
+
+  // A full inventory covers every ordinary command. Scope admission uses
+  // the actual matrix, including the prerequisite builds selected by Turbo.
+  const work =
+    matrix ??
+    (sources
+      ? []
+      : owners.map((w) => ({
+          name: w.name,
+          directory: w.directory,
+          lintTask: 'lint',
+          testTask: 'test:ci',
+          lintSelection: { mode: w.scripts.lint ? 'full' : 'not-selected' },
+          testSelection: {
+            mode: w.scripts['test:ci'] ? 'full' : 'not-selected'
+          }
+        })))
+  const selected = taskIds ?? sourceTaskIds(byName, work)
+  const directories = new Set([
+    ...work.map((w) => w.directory),
+    ...selected.map((id) => id.split('#')[0])
+  ])
+  const configurations = [...names].filter(
+    (file) =>
+      directories.has(path.dirname(file)) &&
+      /^(?:vite(?:st)?\.config|vitest\.setup)\.[cm]?[jt]s$/.test(
+        path.basename(file)
+      )
+  )
+
+  for (const file of [...inputs, ...configurations]) {
+    follow(file, [])
+  }
+
+  for (const id of selected) {
+    visitCommand(id, [])
+  }
+
+  return {
+    configurations,
+    tasks: [...seenTasks],
+    roots: inputs,
+    files: [...files],
+    visited: files.size,
+    violations: [...new Set(violations)]
+  }
+}
+
+export function requireSourceBoundary(classification) {
+  const paths = repositoryFiles()
+  const entries = testInventory(paths)
+  const checks = classification.executionPlan.checks
+  const shared = new Set(checks.repositoryScripts.tests ?? [])
+  const active = classification.workspaceMatrix.filter(
+    (w) => w.testSelection.mode !== 'not-selected'
+  )
+  const roots = entries
+    .filter(
+      (entry) =>
+        shared.has(entry.file) ||
+        (['affected', 'edited'].includes(entry.pullRequest) &&
+          active.some((w) => entry.file.startsWith(w.directory + '/')))
+    )
+    .map((row) => row.file)
+
+  const { violations } = reviewSourceTests(entries, {
+    roots,
+    paths,
+    matrix: classification.workspaceMatrix
+  })
+
+  if (violations.length) {
+    throw new Error('Forbidden PR execution path - ' + violations.join('\n'))
+  }
+}

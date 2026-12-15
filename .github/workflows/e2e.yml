@@ -61,7 +61,7 @@ jobs:
 
       - name: Check browser suite discovery
         if: github.event_name != 'workflow_dispatch'
-        run: node scripts/ci/run-browser-discovery.mjs
+        run: node scripts/ci/run-browser-discovery.mjs --all
 
       - name: Run render contracts and collect timing observations
         env:

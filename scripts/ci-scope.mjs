@@ -573,6 +573,62 @@ export function artifactImpact(paths, head, base = head, options = {}) {
   )
 }
 
+// Only a Git-proven, byte-identical transfer of the same test to its
+// browser owner can retire a removed path without a full source fallback.
+export function browserContractMoves(renameRecords) {
+  const fields = renameRecords.split('\0')
+  const retired = new Set()
+
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    const [status, from, to] = fields.slice(i, i + 3)
+    const owner = to.split('/').slice(0, 2).join('/')
+
+    if (
+      status === 'R100' &&
+      to.startsWith('apps/') &&
+      browserTests.has(to) &&
+      from.startsWith(owner + '/') &&
+      path.basename(from) === path.basename(to)
+    ) {
+      retired.add(from)
+    }
+  }
+
+  return retired
+}
+
+function movedBrowserTests(files, root, base) {
+  const tests = files.filter(
+    (file) => file.startsWith('apps/') && /\.test\.[cm]?[jt]sx?$/.test(file)
+  )
+
+  if (
+    !base ||
+    !tests.some((file) => browserTests.has(file)) ||
+    !tests.some((file) => !fs.existsSync(path.join(root, file)))
+  ) {
+    return new Set()
+  }
+
+  return browserContractMoves(
+    execFileSync(
+      'git',
+      [
+        'diff',
+        '--no-ext-diff',
+        '--name-status',
+        '-z',
+        '--find-renames=100%',
+        '--diff-filter=R',
+        base,
+        '--',
+        ...tests
+      ],
+      { cwd: root, encoding: 'utf8' }
+    )
+  )
+}
+
 function classifyChanges(
   changedPaths,
   headManifests,
@@ -612,12 +668,14 @@ function classifyChanges(
   )
   // Contract inputs still participate in checks on authored files. Remove them
   // before propagation, including when the same PR changes a product owner.
+  const moved = movedBrowserTests(changedPaths, root, options.baseRevision)
   const productPaths = changedPaths.filter(
     (file) =>
       !relationshipPolicy.metadataInputPatterns.some(
         (pattern) => matchesPattern(file, pattern).matched
       ) &&
       !commandInputs.has(file) &&
+      !moved.has(file) &&
       !browserTests.has(file) &&
       !testCadence.browserChecks.localTests.includes(file) &&
       !contractOwners.some(
@@ -998,7 +1056,18 @@ function classifyChanges(
         ownerPaths.push(manifestPath)
       }
 
-      const unitPaths = ownerPaths.filter(
+      // Partition each input before combining owners. An unrelated browser
+      // file must never turn a targeted source edit into a full-suite fallback.
+      const sourcePaths = ownerPaths.filter(
+        (file) =>
+          !file.startsWith(directory + '/e2e/') &&
+          !file.startsWith(directory + '/__tests__/e2e/') &&
+          !file.startsWith(directory + '/playwright.') &&
+          !file.startsWith(directory + '/e2e.') &&
+          !file.includes('.browser.spec.')
+      )
+      const e2eOnlyInputs = ownerPaths.length > 0 && !sourcePaths.length
+      const unitPaths = sourcePaths.filter(
         (file) => !manualWorkspaceTests.has(file)
       )
       const relatedInputs = unitPaths.filter(
@@ -1013,18 +1082,9 @@ function classifyChanges(
 
         return pathOwner?.name === name
       })
-      const e2eOnlyInputs =
-        unitPaths.length > 0 &&
-        unitPaths.every(
-          (changedPath) =>
-            changedPath.startsWith(`${directory}/e2e/`) ||
-            changedPath.startsWith(`${directory}/__tests__/e2e/`) ||
-            changedPath.startsWith(`${directory}/playwright.`) ||
-            changedPath.startsWith(`${directory}/e2e.`)
-        )
       const onlyDocumentation =
-        ownerPaths.length > 0 &&
-        ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
+        sourcePaths.length > 0 &&
+        sourcePaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
       const sharedOwnerInput =
         daily ||
         rootImpact.workspaces.has(name) ||
@@ -1062,7 +1122,7 @@ function classifyChanges(
 
       if (sharedOwnerInput) {
         testSelection = { mode: 'full', inputs: [], reason: 'shared-input' }
-      } else if (ownerPaths.length && !unitPaths.length) {
+      } else if (sourcePaths.length && !unitPaths.length) {
         testSelection = {
           mode: 'not-selected',
           inputs: [],
@@ -1143,7 +1203,7 @@ function classifyChanges(
           directory,
           !sharedOwnerInput && (e2eOnlyInputs || onlyDocumentation)
             ? []
-            : ownerPaths.filter(
+            : sourcePaths.filter(
                 (file) =>
                   !['unchanged-manifest', 'additive-exports'].includes(
                     browser.manifestChanges.get(file)
@@ -1789,6 +1849,9 @@ function classifyChanges(
     workspaceGraph,
     dependencyEdges,
     rootInputReasons: rootImpact.reasons,
+    ...(rootImpact.focusedInstallInputs && {
+      focusedInstallInputs: rootImpact.focusedInstallInputs
+    }),
     commandOnlyManifests: [
       ...commandInputs.keys(),
       ...(registeredScriptsOnly ? ['package.json'] : [])
@@ -1897,12 +1960,24 @@ function workflowScheduling(classification) {
   }
 }
 
+function sourceReviewInput(file) {
+  return (
+    projectInput(file) &&
+    (/\.(?:[cm]?[jt]sx?|sh|py)$/.test(file) ||
+      /(?:^|\/)(?:package\.json|test-cadence\.json|ci-relationships\.json|turbo(?:\.base)?\.json)$/.test(
+        file
+      ) ||
+      file.startsWith('.github/workflows/'))
+  )
+}
+
 export function parserInstall(paths, cadence, directories, manifest) {
   if (cadence !== 'change') {
     return 'project'
   }
 
   if (
+    !paths.some(sourceReviewInput) &&
     !requiresSuiteParser(paths.filter(projectInput)) &&
     !requiresTestParser(
       paths.filter(projectInput),
@@ -1932,7 +2007,7 @@ export function parserInstall(paths, cadence, directories, manifest) {
   return 'tools'
 }
 
-function main() {
+async function main() {
   const root = process.cwd()
   const base = process.env.CI_SCOPE_BASE
   const head = process.env.CI_SCOPE_HEAD
@@ -1974,6 +2049,19 @@ function main() {
       repositoryRoot: root
     }
   )
+
+  // Complete the import and subprocess check before publishing any job matrix.
+  if (
+    cadence === 'change' &&
+    changedPaths.some(sourceReviewInput) &&
+    !classification.unknownPaths.length
+  ) {
+    const { requireSourceBoundary } =
+      await import('./ci/source-test-boundary.mjs')
+
+    requireSourceBoundary(classification)
+  }
+
   const evidence = {
     version: 2,
     identity: {
@@ -2115,5 +2203,8 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  main()
+  main().catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })
 }

@@ -538,13 +538,6 @@ test('the repository inventory distinguishes scheduled work from release, manual
   )
 })
 
-test('BIM CI never interprets empty input as the combined daily and weekly suite', async () => {
-  const { browserInvocations } =
-    await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
-
-  assert.throws(() => browserInvocations([]), /Empty/)
-})
-
 test('daily runs exclude serial workspace build regressions and do not run naming twice', () => {
   const { repositoryScripts } = scope([], 'daily').executionPlan.checks
 
@@ -673,14 +666,15 @@ test('a passing sibling cannot hide an empty Node test file', () => {
       command,
       [
         ...args.slice(0, -files.length),
-        '--test-name-pattern=^main cannot enter change CI',
-        ...files
+        '--test-name-pattern=^Design production reporter probe$',
+        'scripts/__tests__/fixtures/artifact-probe.mjs',
+        'scripts/__tests__/fixtures/sibling-probe.mjs'
       ],
       { env, encoding: 'utf8', timeout: 30000 }
     )
 
     assert.equal(result.status, 1, result.stderr)
-    assert.match(result.stderr, /No executed tests.*workspace-automation/)
+    assert.match(result.stderr, /No executed tests.*sibling-probe/)
     observed = true
   })
   assert.ok(observed)

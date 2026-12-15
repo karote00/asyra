@@ -1,3 +1,4 @@
+import { browserTests } from '../ci/pull-request-policy.cjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
@@ -178,6 +179,31 @@ test('PR providers are denied before setup even if scope outputs are widened', (
     ...Object.values(workflow('production-artifacts'))
   ]) {
     assert.match(job.if, /github.event_name != 'pull_request' &&/)
+  }
+})
+
+test('PR source workers preload the boundary and profile shards execute only the selected proof', () => {
+  const jobs = (name) =>
+    yaml.load(fs.readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
+      .jobs
+
+  const main = jobs('main')
+  const profile = jobs('fieldscope-profile').profile
+
+  assert.ok(!profile.steps.some((step) => step.run?.includes('node --test')))
+  for (const [job, command] of [
+    [main['shared-validation'], 'validation-checks.mjs --check shared'],
+    [main['workspace-validation'], 'validation-checks.mjs --check'],
+    [main['workspace-builds'], 'workspace-builds.mjs'],
+    [profile, 'yarn turbo run'],
+    [profile, 'run-profile-groups.py']
+  ]) {
+    const step = job.steps.find((step) => step.run?.includes(command))
+
+    assert.match(
+      step.env.NODE_OPTIONS,
+      /github.event_name == 'pull_request'.*--require=.*source-test-guard\.cjs/
+    )
   }
 })
 
@@ -784,9 +810,7 @@ test('ordinary local validation never gains browser work from edited paths', () 
     assert.deepEqual(checks.e2e.selected, [], file)
     assert.deepEqual(checks.productionArtifacts.apps, [], file)
     assert.ok(
-      !checks.repositoryScripts.tests?.some((f) =>
-        testCadence.browserChecks.repositoryTests.includes(f)
-      ),
+      !checks.repositoryScripts.tests?.some((f) => browserTests.has(f)),
       file
     )
     assert.ok(
@@ -812,7 +836,7 @@ test('ordinary repository runners cannot dispatch browser discovery in any envir
   const { repositoryTests, runTestFiles } =
     await import('../run-repository-tests.mjs')
 
-  for (const file of testCadence.browserChecks.repositoryTests) {
+  for (const file of browserTests) {
     for (const mode of ['all', 'hosted', 'daily', 'builds']) {
       assert.ok(!repositoryTests(mode).includes(file), mode)
     }

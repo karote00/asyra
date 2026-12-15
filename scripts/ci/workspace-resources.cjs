@@ -89,13 +89,21 @@ function buildGroups(map) {
 function workspaceResources(map) {
   const { executionPlan: plan, workspaceGraph } = map
   const change = plan.cadence === 'change'
+  const audit = plan.checks.securityAudit
+  const proven = new Set(map.focusedInstallInputs ?? [])
+  const localLock =
+    audit.mode === 'full' &&
+    audit.inputs?.includes('yarn.lock') &&
+    audit.inputs.length > 1 &&
+    audit.inputs.every((file) => proven.has(file))
   const install =
     change &&
-    plan.checks.securityAudit.mode === 'not-selected' &&
+    (audit.mode === 'not-selected' || localLock) &&
     !plan.changedPaths.some(
       (file) =>
         (/(^|\/)(?:package\.json|yarn\.lock|\.yarnrc\.yml)$/.test(file) &&
-          !map.commandOnlyManifests?.includes(file)) ||
+          !map.commandOnlyManifests?.includes(file) &&
+          !(localLock && proven.has(file))) ||
         file.startsWith('.yarn/')
     )
       ? 'focus'

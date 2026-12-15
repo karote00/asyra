@@ -387,12 +387,37 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
       })
     )
 
+    const previousKeys = [...base.keys()]
+    const sameDescriptors =
+      previousKeys.length === head.size &&
+      previousKeys.every((key) => head.has(key))
+    const sameMetadata =
+      JSON.stringify(base.get('__metadata')?.body) ===
+      JSON.stringify(head.get('__metadata')?.body)
+
     result.declarationInputs = localDeclarations(
       base,
       head,
       changed,
       options.declarations
     )
+
+    // The shared immutable install still checks the complete lock. Only
+    // proven leaf additions can use the unchanged workspace install policy.
+    if (
+      result.declarationInputs.size &&
+      changedPaths.includes('yarn.lock') &&
+      sameDescriptors &&
+      sameMetadata &&
+      !changed.size &&
+      JSON.stringify(baseRoot.resolutions) ===
+        JSON.stringify(headRoot.resolutions)
+    ) {
+      result.focusedInstallInputs = [
+        'yarn.lock',
+        ...result.declarationInputs
+      ].sort()
+    }
 
     for (const workspace of manifests.values()) {
       for (const graph of [base, head]) {

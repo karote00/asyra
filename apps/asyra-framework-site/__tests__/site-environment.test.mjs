@@ -29,3 +29,9 @@ test('production identity and indexing require an explicit environment for Cloud
   )
   assert.equal(resolveSiteOrigin({}), 'https://asyra.dev')
 })
+
+test('development tooling does not cover the website during visual interaction', async () => {
+  const { default: nextConfig } = await import('../next.config.ts')
+
+  assert.equal(nextConfig.devIndicators, false)
+})

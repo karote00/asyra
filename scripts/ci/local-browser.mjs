@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
-import { reporterOptions } from './node-test-reporter.mjs'
 import { browserConsumers } from './pull-request-policy.cjs'
 
 // Reuse the supervised workspace adapter for its build, selection and receipts.
@@ -60,7 +59,7 @@ export function localBrowserCommands(plan, all) {
     commands.push({
       id: 'e2e-discovery',
       executable: process.execPath,
-      args: ['--test', ...reporterOptions('.'), ...tests],
+      args: ['scripts/ci/run-browser-discovery.mjs', ...tests],
       env: {},
       evidence: { type: 'exit' }
     })

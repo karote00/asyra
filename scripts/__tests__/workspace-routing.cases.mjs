@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
+import {
+  classifyChanges,
+  readWorkspaceManifests,
+  workflowScheduling
+} from '../ci-scope.mjs'
+import { browserTests } from '../ci/pull-request-policy.cjs'
+import { dependencySpecs } from '../workspace-catalog.mjs'
 import { repositoryTests } from '../run-repository-tests.mjs'
 
 const manifests = readWorkspaceManifests(process.cwd())
@@ -14,6 +20,48 @@ const checks = (...files) => {
 
   return result.executionPlan.checks
 }
+
+test('browser files cannot widen source selection alongside a focused edit', () => {
+  const source = design + '/scripts/production-bundle.mjs'
+
+  const select = (files) =>
+    classifyChanges(files, manifests).workspaceMatrix.find(
+      (w) => w.directory === design
+    ).testSelection
+
+  const ordinary = select([source])
+
+  assert.deepEqual(ordinary.inputs, ['test:bundles'])
+  for (const extra of [
+    'e2e/app.spec.ts',
+    'playwright.config.ts',
+    'e2e/vite-document-database.config.ts'
+  ]) {
+    assert.deepEqual(select([source, design + '/' + extra]), ordinary, extra)
+    assert.equal(select([design + '/' + extra]).mode, 'not-selected')
+  }
+})
+
+test('only unchanged test moves into a registered browser contract in the same app retire the old unit path', async () => {
+  const { browserContractMoves } = await import('../ci-scope.mjs')
+  const target =
+    'apps/asyra-office/scripts/__tests__/browser-configuration.test.ts'
+  const old = target.replace('/scripts/', '/src/')
+
+  const changes = (code, from, to) =>
+    browserContractMoves([code, from, to, ''].join('\0'))
+
+  assert.deepEqual([...changes('R100', old, target)], [old])
+  for (const [code, from, to] of [
+    ['R099', old, target],
+    ['C100', old, target],
+    ['R100', old.replace('office', 'bim'), target],
+    ['R100', old.replace('configuration', 'other'), target],
+    ['R100', old, target.replace('/scripts/', '/fixtures/')]
+  ]) {
+    assert.equal(changes(code, from, to).size, 0)
+  }
+})
 
 test('ignore metadata never starts product jobs or a repository lint', () => {
   for (const file of [
@@ -363,7 +411,11 @@ test('ordinary Node entry points exclude every manual file and never dispatch th
   assert.deepEqual(
     files,
     globSync('__tests__/*.test.mjs', { cwd: site })
-      .filter((f) => !manualWorkspaceTests.has(site + '/' + f))
+      .filter(
+        (f) =>
+          !manualWorkspaceTests.has(site + '/' + f) &&
+          !browserTests.has(site + '/' + f)
+      )
       .sort()
   )
   const artwork = manual
@@ -416,6 +468,8 @@ function declarationImpact({
   after.dependencies.lodash = '^4'
   after.devDependencies['@types/lodash'] = '^4'
   edit?.(after)
+  base.get(name).dependencySpecs = dependencySpecs(before)
+  head.get(name).dependencySpecs = dependencySpecs(after)
   const baseLock = [
     '__metadata:\n  version: 8',
     '"@types/lodash@npm:^4":\n  resolution: "@types/lodash@npm:4.17.25"',
@@ -464,6 +518,14 @@ test('an existing declaration added to a package keeps its own checks and test c
     )
     assert.equal(result.workspaceMatrix[0].testSelection.mode, 'full')
     assert.equal(checks.securityAudit.mode, 'full')
+
+    if (!scenario.options?.local) {
+      const scheduling = workflowScheduling(result)
+
+      assert.equal(scheduling.workspaceInstall, 'focus')
+      assert.equal(scheduling.sharedInstall, 'project')
+    }
+
     assert.equal(checks.turboValidation.mode, 'full')
     assert.deepEqual(checks.dependencyValidation.directories, [
       'packages/utils'
@@ -498,6 +560,10 @@ test('declaration routing preserves downstream checks for mixed or unproven chan
 
     assert.deepEqual(result.unknownPaths, [])
     assert.ok(result.workspaceMatrix.some((w) => w.directory === design))
+    if (!scenario.extra) {
+      assert.equal(workflowScheduling(result).workspaceInstall, 'project')
+    }
+
     assert.ok(
       result.executionPlan.checks.productionArtifacts.postMergeApps.length
     )

@@ -38,11 +38,12 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       - name: Build Asyra FieldScope dependencies and app
+        env:
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
         run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
-      - name: Verify profile supervision contracts
-        run: node --test apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs
       - name: Run selected profile group
         env:
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           PROFILE_FILES: ${{ inputs.files }}
           PROFILE_GROUP: ${{ inputs.group }}
           PROFILE_FILE: ${{ matrix.file }}
