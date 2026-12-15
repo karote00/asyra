@@ -68,9 +68,7 @@ export function runTestFiles(files, execute = execFileSync) {
     }
 
     routingCases = JSON.parse(output)
-    const counts = verifyRoutingCases(routingCases)
-
-    console.log('Routing dimensions 1-9 passed - ' + counts.join(', '))
+    verifyRoutingCases(routingCases)
   } else if (parallel.length) {
     execute(process.execPath, [...nodeTestArgs, ...parallel], {
       stdio: 'inherit'
@@ -100,5 +98,11 @@ if (
 
   const files = repositoryTests(process.argv[2])
 
-  runTestFiles(files)
+  const receipt = runTestFiles(files)
+
+  if (receipt) {
+    const counts = verifyRoutingCases(receipt)
+
+    console.log('Routing dimensions 1-9 passed - ' + counts.join(', '))
+  }
 }

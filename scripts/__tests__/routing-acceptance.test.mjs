@@ -511,7 +511,7 @@ test('9. Work counts - one producer per prerequisite and one invocation per requ
   assert.deepEqual(calls, [files])
 })
 
-test('8. Failure handling - routing files alone cannot substitute for executed named cases', async () => {
+test('8. Failure handling - routing files alone cannot substitute for executed named cases', async (t) => {
   const { runRepositoryScripts } = await import('../run-ci-checks.mjs')
   const { validSharedResult } = await import('../ci/scope-results.cjs')
   const { identity, checkResultsFor } = await import('./workflow-fixtures.cjs')
@@ -527,10 +527,12 @@ test('8. Failure handling - routing files alone cannot substitute for executed n
     /routing/
   )
   const { requiredCases } = await import('../ci/routing-contract.cjs')
+  const messages = t.mock.method(console, 'log', () => undefined)
   const completed = runRepositoryScripts(selection, () =>
     JSON.stringify(requiredCases)
   )
 
+  assert.equal(messages.mock.callCount(), 0)
   Object.assign(result, completed)
   assert.equal(validSharedResult(scope, identity, evidence), true)
   result.routingCases = [
