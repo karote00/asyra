@@ -475,6 +475,37 @@ test('browser coverage checks all App inventories and rejects unknown, duplicate
   assert.throws(() => browserInventory(missing), /browser inventory/i)
 })
 
+test('Quake workbook measurement stays on dedicated hardware outside ordinary source checks', async () => {
+  const { browserInventory } = await import('../ci/cadence-inventory.mjs')
+  const { browserSource } = await import('../ci/source-test-policy.cjs')
+  const owner = 'apps/asyra-quake'
+  const config = owner + '/workbook.config.ts'
+  const file = owner + '/e2e/workbook.performance.ts'
+  const entry = browserInventory().find((item) => item.file === file)
+
+  assert.equal(entry?.cadence, 'hardware')
+  assert.equal(entry.pullRequest, 'none')
+  assert.equal(entry.local, 'none')
+  for (const input of [config, file]) {
+    assert.equal(browserSource(input), true)
+    const plan = scope([input])
+
+    assert.deepEqual(plan.unknownPaths, [])
+    for (const row of plan.workspaceMatrix) {
+      assert.equal(row.testSelection.mode, 'not-selected')
+      assert.equal(row.e2eSelection.mode, 'not-selected')
+    }
+  }
+
+  for (const cadence of ['daily', 'weekly']) {
+    const row = scope([], cadence).workspaceMatrix.find(
+      (w) => w.directory === owner
+    )
+
+    assert.equal(row.e2eSelection.inputs.includes(file), false)
+  }
+})
+
 test('the repository inventory distinguishes scheduled work from release, manual and excluded tests', async () => {
   const { testInventory } = await import('../ci/cadence-inventory.mjs')
   const records = testInventory()

@@ -50,6 +50,7 @@ function testFiles(files = repositoryFiles()) {
   return files.filter(
     (file) =>
       testPath.test(file) ||
+      (browserPath(file) && /\.performance\.[cm]?[jt]sx?$/.test(file)) ||
       /^(?:assets|fixtures)\/.*\/test[-_][^/]+\.py$/.test(file)
   )
 }

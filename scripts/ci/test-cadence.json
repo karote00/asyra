@@ -2,6 +2,7 @@
   "browserChecks": {
     "supportFiles": [
       "apps/asyra-quake/performance.config.ts",
+      "apps/asyra-quake/workbook.config.ts",
       "apps/asyra-relief/performance.config.ts"
     ],
     "consumerWorkspaces": [
@@ -490,7 +491,7 @@
         "e2e/workbook-guidance.spec.ts",
         "e2e/workbook-layout.spec.ts"
       ],
-      "hardware": ["e2e/performance.spec.ts"],
+      "hardware": ["e2e/performance.spec.ts", "e2e/workbook.performance.ts"],
       "manual": []
     },
     "apps/asyra-relief": {
