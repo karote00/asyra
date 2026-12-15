@@ -19,6 +19,7 @@ const { sourceChecks } = require('./ci-script-selection.cjs')
 const { collectChecks } = require('./check-receipts.cjs')
 const { checkHistoryDigest, readGuardReceipts } = require('./check-reuse.cjs')
 const { workspaceProof } = require('./workspace-reuse.cjs')
+const { issuedTools, readCheckout } = require('./installed-tools.cjs')
 const { aggregateScope } = require('./scope-results.cjs')
 
 function aggregate(
@@ -217,6 +218,8 @@ function aggregate(
       ...(status === 'passed' &&
       scopeEvidence?.relationshipMap?.executionPlan?.cadence === 'change'
         ? {
+            toolchain: jobs.toolchain,
+            checkoutValidation: jobs.checkoutValidation,
             workspaces: workspaceProof(
               scopeEvidence,
               jobs.workspaceResults ?? [],
@@ -279,6 +282,14 @@ function summary(result) {
     '## CI - ' + result.status,
     '',
     ...validationSummary(result),
+    ...(result.jobs?.checkoutValidation
+      ? [
+          'Verified installation from run ' +
+            result.jobs.checkoutValidation.origin.run +
+            '. Source checks ran in the current integration checkout.',
+          ''
+        ]
+      : []),
     '### Selected validation producers',
     '',
     '| Producer | Result |',
@@ -414,14 +425,42 @@ if (require.main === module) {
 
     jobs.executionPlan = scope?.relationshipMap?.executionPlan ?? null
     checkHistoryDigest(scope, process.env.CI_CHECK_HISTORY)
+    const checkout = readCheckout(scope, runtimeIdentity(), process.env)
+
+    if (checkout) {
+      const done = (id) =>
+        checkout.commands.includes(id) ? 'success' : 'skipped'
+
+      jobs.checkoutValidation = {
+        identity: checkout.identity,
+        commands: checkout.commands,
+        origin: checkout.tools.origin,
+        reusedArchives: checkout.tools.archives ?? [],
+        history: checkout.history
+      }
+      jobs.toolchain = checkout.tools
+      jobs.securityAudit = done('security-audit')
+      jobs.dependencyValidation = done('dependencies')
+      jobs.turboValidation = done('build-graph')
+      jobs.createAppReadiness = checkout.tools.archives?.length
+        ? 'success'
+        : 'skipped'
+    } else if (scope?.relationshipMap?.executionPlan) {
+      jobs.toolchain = issuedTools(scope, process.env, runtimeIdentity())
+    }
+
     if (
       scope?.relationshipMap?.checkToolsRequired ||
       (jobs.executionPlan && sourceChecks(jobs.executionPlan).length)
     ) {
-      jobs.guards = readGuardReceipts(scope, process.env, runtimeIdentity())
+      jobs.guards = readGuardReceipts(
+        scope,
+        checkout?.guards ?? process.env,
+        runtimeIdentity()
+      )
       const directory = process.env.CI_CHECK_RESULTS_DIRECTORY
       const id = runtimeIdentity()
-      const reports = []
+      const reports = [...(checkout?.reports ?? [])]
 
       if (fs.existsSync(directory)) {
         for (const entry of fs.readdirSync(directory)) {
@@ -451,10 +490,17 @@ if (require.main === module) {
       }
 
       jobs.selectedCheckResults = collectChecks(scope, id, reports)
+      if (checkout) {
+        // The physical matrix must be skipped. Attribute both logical checks
+        // to the verified step only after collecting their actual receipts.
+        jobs.validate = process.env.CI_CHECKOUT_OUTCOME
+        jobs.sourceChecks = process.env.CI_CHECKOUT_OUTCOME
+      }
     }
 
-    jobs.frameworkDeclarationResult =
-      process.env.CI_FRAMEWORK_DECLARATION_RESULT
+    jobs.frameworkDeclarationResult = checkout
+      ? 'skipped'
+      : process.env.CI_FRAMEWORK_DECLARATION_RESULT
     // A skipped job exposes empty step outputs, never successful ones.
     if (jobs.validate === 'skipped') {
       for (const key of [

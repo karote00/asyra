@@ -61,7 +61,9 @@ const requiredCases = Object.freeze([
   '9. Work counts - one producer per prerequisite and one invocation per requested file',
   '9. Work counts - overlapping local builds execute each task once and reject false summaries',
   '10. Cross-push reuse - only independent successful owners leave the worker matrix',
-  '10. Cross-push reuse - an incremental receipt proves the changed tests and retains required routing'
+  '10. Cross-push reuse - an incremental receipt proves the changed tests and retains required routing',
+  '10. Cross-push reuse - installation inputs and archive bytes must match before extraction',
+  '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 
 function verifyRoutingCases(cases) {

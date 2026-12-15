@@ -137,7 +137,7 @@ runtime integrations. Design keeps the native provider cases in its explicit
 
 ## Independent source checks
 
-The scope job schedules separate `lint`, `naming` and `repository-tests`
+For a fresh installation, the scope job schedules separate `lint`, `naming` and `repository-tests`
 workers. Each one runs its own `node scripts/validation-checks.mjs --check`
 command, reports elapsed milliseconds and uploads a single result. The
 `dependency-validation` job prepares the selected tools once and runs the
@@ -159,6 +159,26 @@ must have passed with the same base and a verified integration tree.
 A missing parent, different base, failed rerun, partial history or unreadable
 artifact forces fresh execution. Target synchronization has its own proof.
 Local and scheduled checks never consume PR history.
+
+For a registered repository test update the scope runner checks out the
+current integration once. Before installing the parser it can restore the
+previously verified tool archive. The Git tree key covers paths, modes
+and objects outside the registered regular test leaves. The predecessor
+check also verifies the actual changed paths. The installation grade,
+focused owners, runtime and original archive digest must match. Only an
+installation without generated Framework declarations can qualify. A
+missing or expired archive or a digest mismatch uses a fresh install. A
+failed extraction stops the run to avoid a partially installed tree.
+
+The planner still classifies the current revision. If no workspace or
+profile work remains and the installation fits the current checks, the
+same checkout runs the selected commands. A prior successful create-app
+archive check covers only the same package list and verified inputs.
+A selected security audit still queries the live advisory database. The collector verifies the command
+list, per-check receipts and job outcomes. Duplicate producers, a failed
+step or a missing receipt block delivery. Other changes keep the
+independent jobs. A checkout from a previous run never replaces the
+current integration tree.
 
 The scope artifact binds the previous receipts and the complete Git delta
 to a digest. Both the worker and the collector check that digest. Each

@@ -301,4 +301,113 @@ test('the workflow CLI needs only the integrated source and successful product j
     saveNaming({ delta })
     assert.notEqual(run(inherited).status, 0)
   }
+
+  // A verified single checkout can replace the physical jobs only when it
+  // delivers the same per-command receipts, including the current audit.
+  const { runCheckout } = require('../ci/checkout-validation.mjs')
+  const { securityAudit, repositoryScripts } = scope.executionPlan.checks
+
+  securityAudit.mode = 'full'
+  repositoryScripts.tests.push(changed)
+  scope.relationshipMapDigest = digestSelection(scope.relationshipMap)
+  const currentChecks = checkResultsFor(scope)
+  const installation = {
+    origin: history.identity,
+    environment,
+    inputs: '6'.repeat(64),
+    digest: '8'.repeat(64),
+    install: { mode: 'project' }
+  }
+  const withTools = {
+    ...update,
+    tools: installation,
+    selection: {
+      ...update.selection,
+      repositoryScripts: digestSelection(repositoryScripts)
+    },
+    checks: {
+      ...update.checks,
+      repositoryScripts: {
+        ...currentChecks.checks.repositoryScripts,
+        environment
+      }
+    }
+  }
+  const shared = { ...scope, checkHistory: withTools }
+  const commands = []
+  const checkoutValidation = runCheckout(shared, installation.digest, (id) => {
+    commands.push(id)
+    if (id === 'security-audit') {
+      return
+    }
+
+    const name = id === 'repository-tests' ? 'repositoryScripts' : id
+
+    return {
+      ...currentChecks,
+      checks: {
+        [name]: {
+          ...currentChecks.checks[name],
+          environment,
+          durationMs: 5,
+          reuse: lint.reuse,
+          delta:
+            name === 'repositoryScripts'
+              ? { status: 'passed', executedTests: [changed] }
+              : lint.delta
+        }
+      }
+    }
+  })
+
+  assert.deepEqual(commands, [
+    'security-audit',
+    'lint',
+    'naming',
+    'repository-tests'
+  ])
+
+  const observe = (record, patch = {}) => {
+    save('scope.json', { ...shared, checkoutValidation: record })
+
+    return run({
+      ...inherited,
+      CI_CHECK_HISTORY: digestSelection(withTools),
+      CI_CHECKOUT_VALIDATION: digestSelection(record),
+      CI_CHECKOUT_OUTCOME: 'success',
+      CI_SCOPE_RESULT: 'success',
+      CI_DEPENDENCY_JOB_RESULT: 'skipped',
+      CI_SOURCE_CHECKS_RESULT: 'skipped',
+      CI_CHECK_RESULTS_DIRECTORY: '',
+      CI_SECURITY_AUDIT_RESULT: '',
+      CI_FRAMEWORK_DECLARATION_RESULT: '',
+      CI_DEPENDENCY_VALIDATION_RESULT: '',
+      CI_TURBO_VALIDATION_RESULT: '',
+      CI_CREATE_APP_READINESS_RESULT: '',
+      ...patch
+    })
+  }
+
+  const acceptedCheckout = observe(checkoutValidation)
+
+  assert.equal(
+    acceptedCheckout.status,
+    0,
+    acceptedCheckout.stderr + acceptedCheckout.stdout
+  )
+  assert.deepEqual(result().jobs.toolchain, installation)
+  assert.deepEqual(result().jobs.checkoutValidation.commands, commands)
+  assert.equal(result().producerResults.securityAudit, 'success')
+  assert.notEqual(
+    observe(checkoutValidation, { CI_CHECK_RESULTS_DIRECTORY: checks }).status,
+    0
+  )
+  const tampered = structuredClone(checkoutValidation)
+
+  tampered.reports[2].checks.repositoryScripts.delta.executedTests = []
+  assert.notEqual(observe(tampered).status, 0)
+  assert.notEqual(
+    observe({ ...checkoutValidation, commands: commands.slice(1) }).status,
+    0
+  )
 })

@@ -51,6 +51,8 @@ jobs:
     outputs:
       source_checks: ${{ steps.scope.outputs.source_checks }}
       check_history: ${{ steps.sync.outputs.history }}
+      checkout_validation: ${{ steps.checkout_validation.outputs.digest }}
+      checkout_outcome: ${{ steps.checkout_validation.outcome }}
       sync_proof: ${{ steps.sync.outputs.proof }}
       source_checkout: ${{ steps.scope.outputs.source_checkout }}
       tool_workspaces: ${{ steps.scope.outputs.tool_workspaces }}
@@ -81,7 +83,8 @@ jobs:
           # Retain the previous manifests and lockfile even after credentials are removed.
           filter: blob:limit=1m
           sparse-checkout-cone-mode: false
-          sparse-checkout: ${{ env.SOURCE_CHECKOUT }}
+          # Same-repository updates may serve source checks and package archives directly.
+          sparse-checkout: ${{ !(github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository) && env.SOURCE_CHECKOUT || '' }}
       - name: Enable pinned Yarn for parser cache lookup
         run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -97,14 +100,37 @@ jobs:
         run: |
           install=$(node scripts/ci-scope.mjs --parser-install)
           echo "install=$install" >> "$GITHUB_OUTPUT"
+      - name: Find an authenticated installation from the preceding revision
+        id: probe
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && steps.parser.outputs.install != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_PARSER_INSTALL: ${{ steps.parser.outputs.install }}
+        run: node scripts/ci/target-sync.mjs probe
+      - name: Download the selected installation once
+        id: previous_tools
+        if: steps.probe.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: source-tools-${{ steps.probe.outputs.run }}
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.probe.outputs.run }}
+          path: tmp/ci-tools/archive
+      - name: Verify installation inputs and archive before extraction
+        id: tools
+        if: steps.previous_tools.outcome == 'success'
+        env:
+          CI_HISTORY_PROBE: ${{ steps.probe.outputs.candidate }}
+        run: corepack enable && node scripts/ci/target-sync.mjs restore
       - name: Install root parser tools
-        if: steps.parser.outputs.install == 'tools'
+        if: steps.parser.outputs.install == 'tools' && steps.tools.outputs.restored == ''
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
           YARN_ENABLE_SCRIPTS: 'false'
         run: corepack enable && yarn workspaces focus
       - name: Install declared parser dependencies
-        if: steps.parser.outputs.install == 'project'
+        if: steps.parser.outputs.install == 'project' && steps.tools.outputs.restored == ''
         run: corepack enable && yarn install --immutable --mode=skip-build
       - name: Classify changed workspaces and consumers
         id: scope
@@ -118,7 +144,16 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_HISTORY_PROBE: ${{ steps.probe.outputs.candidate }}
         run: node scripts/ci/target-sync.mjs prepare
+      - name: Validate incremental sources in the current checkout
+        id: checkout_validation
+        if: steps.tools.outputs.restored != '' && steps.sync.outputs.history != '' && steps.sync.outputs.proof == ''
+        env:
+          CI_RESTORED_TOOLS: ${{ steps.tools.outputs.restored }}
+          CI_CHECK_HISTORY: ${{ steps.sync.outputs.history }}
+          CI_RELATIONSHIP_MAP_DIGEST: ${{ steps.scope.outputs.relationship_map_digest }}
+        run: node scripts/ci/checkout-validation.mjs
       - name: Upload CI scope evidence
         if: steps.scope.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -129,7 +164,7 @@ jobs:
           if-no-files-found: error
 
   dependency-validation:
-    if: ${{ !cancelled() && (needs.scope.outputs.check_install == 'tools' || needs.scope.outputs.check_install == 'project') && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
+    if: ${{ !cancelled() && needs.scope.outputs.checkout_validation == '' && (needs.scope.outputs.check_install == 'tools' || needs.scope.outputs.check_install == 'project') && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     needs: scope
     runs-on: ubuntu-latest
     env:
@@ -145,6 +180,9 @@ jobs:
       dependency_receipt: ${{ steps.dependency_validation.outputs.receipt }}
       graph_receipt: ${{ steps.turbo_validation.outputs.receipt }}
       tool_digest: ${{ steps.runtime.outputs.digest }}
+      tool_environment: ${{ steps.runtime.outputs.environment }}
+      tool_inputs: ${{ steps.runtime.outputs.inputs }}
+      tool_attempt: ${{ steps.runtime.outputs.attempt }}
       security_audit_result: ${{ steps.security_audit.outcome }}
       dependency_validation_result: ${{ steps.dependency_validation.outcome }}
       turbo_validation_result: ${{ steps.turbo_validation.outcome }}
@@ -246,7 +284,8 @@ jobs:
             fi
           } | tar --null -T - -cf - | zstd -1 -T2 -o tmp/source-runtime/tools.tar.zst
           echo "digest=$(sha256sum tmp/source-runtime/tools.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Share installed tools within this run
+          node scripts/ci/installed-tools.cjs >> "$GITHUB_OUTPUT"
+      - name: Share the verified installation
         if: contains(fromJSON(needs.scope.outputs.source_checks).*.tools, true)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -260,7 +299,7 @@ jobs:
   source-checks:
     name: ${{ matrix.check.id }}
     needs: [scope, dependency-validation]
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.dependency-validation.result == 'success' || (needs.dependency-validation.result == 'skipped' && needs.scope.outputs.check_install == 'none')) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.source_checks != '[]' && needs.scope.outputs.sync_proof == '' }}
+    if: ${{ !cancelled() && needs.scope.outputs.checkout_validation == '' && needs.scope.result == 'success' && (needs.dependency-validation.result == 'success' || (needs.dependency-validation.result == 'skipped' && needs.scope.outputs.check_install == 'none')) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.source_checks != '[]' && needs.scope.outputs.sync_proof == '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -863,6 +902,13 @@ jobs:
           CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
           CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
           CI_SOURCE_CHECKS_RESULT: ${{ needs.source-checks.result }}
+          CI_CHECKOUT_VALIDATION: ${{ needs.scope.outputs.checkout_validation }}
+          CI_CHECKOUT_OUTCOME: ${{ needs.scope.outputs.checkout_outcome }}
+          CI_SCOPE_RESULT: ${{ needs.scope.result }}
+          CI_TOOL_DIGEST: ${{ needs.dependency-validation.outputs.tool_digest }}
+          CI_TOOL_ENVIRONMENT: ${{ needs.dependency-validation.outputs.tool_environment }}
+          CI_TOOL_INPUTS: ${{ needs.dependency-validation.outputs.tool_inputs }}
+          CI_TOOL_ATTEMPT: ${{ needs.dependency-validation.outputs.tool_attempt }}
           CI_CHECK_RESULTS_DIRECTORY: tmp/source-results
           CI_WORKSPACE_VALIDATION_RESULT: ${{ needs.workspace-validation.result }}
           CI_WORKSPACE_RESULTS_DIR: .ci-workspace-results

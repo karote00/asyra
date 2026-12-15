@@ -14,6 +14,8 @@ import { verifiedArtifacts, readResult } from './main-integration.mjs'
 import { admittedWorkspaces, workspaceDispatch } from './workspace-reuse.cjs'
 import { workspaceResources } from './workspace-resources.cjs'
 import { runtime } from './check-reuse.cjs'
+import { admittedTools } from './installed-tools.cjs'
+import { candidateHistory, probe, restore } from './checkout-tools.mjs'
 import { latestSuccess } from './validation-history.cjs'
 import { validPullRequestPlan } from './pull-request-policy.cjs'
 import { validationRecord, digestSelection } from './validation-parity.cjs'
@@ -225,6 +227,7 @@ export function admitCheckHistory({
     selection: previous.validation.selection,
     environment: runtime(),
     workspaces: admittedWorkspaces(previous),
+    tools: admittedTools(previous),
     checks: record.checks,
     guards: Object.fromEntries(
       Object.entries(previous.jobs.guards ?? {}).filter(
@@ -239,21 +242,20 @@ export function admitCheckHistory({
   }
 }
 
-function checkHistory(scope, event, env) {
+function inspectHistory(identity, event, env) {
   if (
     !sha(event.before) ||
-    event.before === scope.identity.head ||
-    scope.executionPlan.cadence !== 'change'
+    event.before === identity.head ||
+    env.CI_CADENCE !== 'change'
   ) {
     return
   }
 
   const repository = env.GITHUB_REPOSITORY
 
-  currentRecord(scope, event, env)
   // The shallow checkout must contain the exact predecessor. Never substitute
   // a nearby revision or reuse across a rewritten merge base.
-  if (git('rev-parse', scope.identity.head + '^1') !== event.before) {
+  if (git('rev-parse', identity.head + '^1') !== event.before) {
     return
   }
 
@@ -293,7 +295,7 @@ function checkHistory(scope, event, env) {
   const history = admitCheckHistory({
     event,
     repository,
-    identity: scope.identity,
+    identity,
     prior,
     previous,
     changes
@@ -302,6 +304,19 @@ function checkHistory(scope, event, env) {
   if (history) {
     return { ...history, deleted }
   }
+}
+
+function checkHistory(scope, event, env) {
+  currentRecord(scope, event, env)
+  if (env.CI_HISTORY_PROBE) {
+    const candidate = candidateHistory(env)
+
+    assert.deepEqual(candidate.identity, scope.identity)
+
+    return candidate.history
+  }
+
+  return inspectHistory(scope.identity, event, env)
 }
 
 function prepare(scope, event, env) {
@@ -407,8 +422,25 @@ export function verifyProof(scope, event, env) {
 }
 
 function main(env) {
-  const scope = JSON.parse(fs.readFileSync(file, 'utf8'))
   const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))
+
+  if (process.argv[2] === 'probe') {
+    try {
+      probe(event, env, inspectHistory)
+    } catch {
+      console.log(
+        'No verified prior installation. Keeping the normal parser install.'
+      )
+    }
+
+    return
+  }
+
+  if (process.argv[2] === 'restore') {
+    return restore(env)
+  }
+
+  const scope = JSON.parse(fs.readFileSync(file, 'utf8'))
 
   if (process.argv[2] === 'prepare') {
     let proof
@@ -425,6 +457,10 @@ function main(env) {
       try {
         history = checkHistory(scope, event, env)
       } catch {
+        if (env.CI_HISTORY_PROBE) {
+          throw new Error('Changed installation evidence')
+        }
+
         console.log('No verified check history. Running selected commands.')
       }
 
