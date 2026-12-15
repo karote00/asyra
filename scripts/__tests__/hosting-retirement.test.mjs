@@ -68,7 +68,7 @@ test('removing obsolete root hosting files selects the retirement proof in CI', 
     const result = classifyChanges([file], readWorkspaceManifests(root))
 
     assert.deepEqual(result.unknownPaths, [], file)
-    assert.ok(result.relationshipMap.sharedValidationRequired, file)
+    assert.ok(result.relationshipMap.checkToolsRequired, file)
     assert.deepEqual(
       result.executionPlan.checks.repositoryScripts.tests,
       ['scripts/__tests__/hosting-retirement.test.mjs'],

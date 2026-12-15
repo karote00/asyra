@@ -15,6 +15,9 @@ const {
   collect,
   inventory
 } = require('./browser-results.cjs')
+const { sourceChecks } = require('./ci-script-selection.cjs')
+const { collectChecks } = require('./check-receipts.cjs')
+const { checkHistoryDigest, readGuardReceipts } = require('./check-reuse.cjs')
 const { aggregateScope } = require('./scope-results.cjs')
 
 function aggregate(
@@ -138,12 +141,21 @@ function aggregate(
     }
   })
 
-  const sharedSkipped =
-    scope.admitted &&
-    scopeEvidence.relationshipMap.sharedValidationRequired === false
+  const toolsSkipped =
+    scope.admitted && scopeEvidence.relationshipMap.checkToolsRequired === false
 
-  if (jobs.validate !== (sharedSkipped ? 'skipped' : 'success')) {
+  if (jobs.validate !== (toolsSkipped ? 'skipped' : 'success')) {
     blockers.push('validate: prerequisite did not succeed')
+  }
+
+  if (
+    scope.admitted &&
+    jobs.sourceChecks !==
+      (sourceChecks(scopeEvidence.relationshipMap.executionPlan).length
+        ? 'success'
+        : 'skipped')
+  ) {
+    blockers.push('source-checks: incomplete or unexpected producer matrix')
   }
 
   if (selectedSuites.length > 0 && jobs.e2e !== 'success') {
@@ -201,6 +213,7 @@ function aggregate(
     cases,
     workspaceGroups: scope.workspaceGroups,
     jobs: {
+      guards: jobs.guards,
       selectedCheckResults: jobs.selectedCheckResults,
       frameworkDeclarationResult: jobs.frameworkDeclarationResult,
       e2eSuiteResults: jobs.e2eSuiteResults
@@ -209,6 +222,7 @@ function aggregate(
     producerResults: Object.fromEntries(
       [
         'validate',
+        'sourceChecks',
         'workspaceValidation',
         'createAppReadiness',
         'e2e',
@@ -248,7 +262,19 @@ function summary(result) {
       ([name, status]) => '| ' + name + ' | ' + status + ' |'
     ),
     ...Object.entries(result.jobs?.selectedCheckResults?.checks ?? {}).map(
-      ([name, check]) => '| ' + name + ' | ' + check.status + ' |'
+      ([name, check]) =>
+        '| ' +
+        name +
+        ' | ' +
+        check.status +
+        (check.durationMs === undefined
+          ? ''
+          : ' - ' +
+            (check.reuse?.kind ?? 'fresh') +
+            ' - ' +
+            check.durationMs +
+            ' ms') +
+        ' |'
     ),
     ...(result.jobs?.frameworkDeclarationResult
       ? [
@@ -328,7 +354,8 @@ if (require.main === module) {
 
     const jobs = {
       cadence,
-      validate: process.env.CI_VALIDATE_RESULT,
+      validate: process.env.CI_DEPENDENCY_JOB_RESULT,
+      sourceChecks: process.env.CI_SOURCE_CHECKS_RESULT,
       buildDigest: process.env.CI_BUILD_DIGEST,
       buildResult: process.env.CI_BUILD_RESULT,
       diffBase: process.env.CI_DIFF_BASE,
@@ -345,15 +372,41 @@ if (require.main === module) {
     }
 
     jobs.executionPlan = scope?.relationshipMap?.executionPlan ?? null
-    try {
-      jobs.selectedCheckResults = JSON.parse(
-        fs.readFileSync(
-          process.env.CI_SELECTED_CHECK_RESULTS_FILE ?? '',
-          'utf8'
-        )
-      )
-    } catch {
-      jobs.selectedCheckResults = null
+    checkHistoryDigest(scope, process.env.CI_CHECK_HISTORY)
+    if (scope?.relationshipMap?.checkToolsRequired) {
+      jobs.guards = readGuardReceipts(scope, process.env)
+      const directory = process.env.CI_CHECK_RESULTS_DIRECTORY
+      const id = runtimeIdentity()
+      const reports = []
+
+      if (fs.existsSync(directory)) {
+        for (const entry of fs.readdirSync(directory)) {
+          const owner = sourceChecks(jobs.executionPlan).find(
+            (c) => entry === 'source-result-' + id.attempt + '-' + c.id
+          )
+          const folder = path.join(directory, entry)
+
+          if (
+            !owner ||
+            !fs.lstatSync(folder).isDirectory() ||
+            fs.readdirSync(folder).length !== 1
+          ) {
+            throw new Error('Unexpected source artifact')
+          }
+
+          const report = JSON.parse(
+            fs.readFileSync(path.join(folder, owner.id + '.json'), 'utf8')
+          )
+
+          if (!Object.hasOwn(report.checks, owner.name)) {
+            throw new Error('Wrong source artifact owner')
+          }
+
+          reports.push(report)
+        }
+      }
+
+      jobs.selectedCheckResults = collectChecks(scope, id, reports)
     }
 
     jobs.frameworkDeclarationResult =

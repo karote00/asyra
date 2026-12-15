@@ -106,7 +106,15 @@ for (const [file, contract] of [
 
     assert.deepEqual(
       commands.map((c) => c.id),
-      ['shared']
+      [
+        ...(result.executionPlan.checks.lint.mode !== 'not-selected'
+          ? ['lint']
+          : []),
+        ...(result.executionPlan.checks.naming.mode !== 'not-selected'
+          ? ['naming']
+          : []),
+        'repository-tests'
+      ]
     )
   })
 }

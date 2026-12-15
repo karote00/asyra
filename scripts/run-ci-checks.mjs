@@ -1,7 +1,9 @@
+import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
 import { presentFiles } from './ci/authored-files.mjs'
 import crypto from 'node:crypto'
+import { performance } from 'node:perf_hooks'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -197,68 +199,65 @@ export function runFullLint(launch = spawn) {
   })
 }
 
-async function executeSelectedChecks(plan, runners) {
+async function executeCheck(
+  plan,
+  name,
+  runners,
+  scope,
+  environment = runtime()
+) {
   validateExecutionPlan(plan)
-  const checks = {}
-
-  async function run(name) {
-    const selection = plan.checks[name]
-
-    if (selection.mode === 'not-selected') {
-      checks[name] = {
-        status: 'not-selected',
-        mode: selection.mode,
-        inputs: selection.inputs,
-        reason: selection.reason
-      }
-
-      return
-    }
-
-    try {
-      const outcome = await runners[name](selection)
-
-      checks[name] = {
-        status: outcome?.status ?? 'passed',
-        mode: selection.mode,
-        inputs: selection.inputs,
-        ...(outcome ?? {})
-      }
-    } catch (error) {
-      checks[name] = {
-        status: 'failed',
-        mode: selection.mode,
-        inputs: selection.inputs,
-        error: error instanceof Error ? error.message : String(error)
-      }
-    }
-  }
-
   if (
-    plan.cadence === 'change' &&
-    !plan.localOnly &&
-    plan.checks.lint.mode === 'full' &&
-    plan.checks.repositoryScripts.mode === 'files'
+    !scriptSelection.sourceChecks(plan).some((owner) => owner.name === name)
   ) {
-    await Promise.all([
-      run('lint'),
-      run('repositoryScripts').then(() => run('naming'))
-    ])
-  } else {
-    for (const name of checkNames) {
-      await run(name)
-    }
+    throw new Error('Choose one selected source check')
   }
+
+  const start = performance.now()
+  const selection = plan.checks[name]
+  const reuse = scope && reuseProof(scope, name, environment)
+  const result = { mode: selection.mode, inputs: selection.inputs, environment }
+
+  try {
+    if (reuse) {
+      // Coverage inherits the last verified result. The delta lists only
+      // files actually submitted to ESLint by this attempt.
+      const coverage = { ...scope.checkHistory.checks[name] }
+
+      delete coverage.reuse
+      delete coverage.delta
+      Object.assign(result, coverage, { reuse })
+      if (reuse.kind === 'incremental') {
+        result.delta = await runners.lint({
+          mode: 'files',
+          inputs: reuse.files
+        })
+      }
+    } else {
+      const observed = await runners[name](selection)
+
+      if (!observed?.status) {
+        throw new Error('Missing source check outcome')
+      }
+
+      Object.assign(result, observed)
+    }
+  } catch (error) {
+    result.status = 'failed'
+    result.error = error instanceof Error ? error.message : String(error)
+  }
+
+  result.durationMs = Math.round(performance.now() - start)
 
   return {
     version: 1,
-    identity: runners.identity ?? {},
-    relationshipMapDigest: runners.relationshipMapDigest ?? '',
+    identity: runners.identity,
+    relationshipMapDigest: runners.relationshipMapDigest,
     executionPlanDigest: crypto
       .createHash('sha256')
       .update(JSON.stringify(plan))
       .digest('hex'),
-    checks
+    checks: { [name]: result }
   }
 }
 
@@ -315,39 +314,51 @@ async function main() {
       ...options,
       env: {
         ...process.env,
-        CI_SHARED_EVIDENCE: path.resolve(process.env.CI_SCOPE_EVIDENCE_FILE)
+        CI_SOURCE_CHECK_EVIDENCE: path.resolve(
+          process.env.CI_SCOPE_EVIDENCE_FILE
+        )
       }
     })
 
-  const result = await executeSelectedChecks(plan, {
-    identity,
-    relationshipMapDigest,
+  checkHistoryDigest(evidence, process.env.CI_CHECK_HISTORY)
+  // Descendant fixture commands have their own evidence, never an inherited proof.
+  delete process.env.CI_CHECK_HISTORY
+  if (process.argv.length !== 3) {
+    throw new Error('Expected one source check')
+  }
 
-    lint: (selection) =>
-      selection.mode === 'full' ? runFullLint() : runFileLint(selection),
+  const result = await executeCheck(
+    plan,
+    process.argv[2],
+    {
+      identity,
+      relationshipMapDigest,
 
-    repositoryScripts: (selection) => runRepositoryScripts(selection, execute),
+      lint: (selection) =>
+        selection.mode === 'full' ? runFullLint() : runFileLint(selection),
 
-    naming: (selection) => {
-      const files =
-        selection.mode === 'full'
-          ? null
-          : presentFiles(selection.inputs, process.cwd())
+      repositoryScripts: (selection) =>
+        runRepositoryScripts(selection, execute),
 
-      if (!files || files.length) {
-        execute('yarn', [selection.command], { stdio: 'inherit' })
+      naming: (selection) => {
+        const files =
+          selection.mode === 'full'
+            ? null
+            : presentFiles(selection.inputs, process.cwd())
+
+        if (!files || files.length) {
+          execute('yarn', [selection.command], { stdio: 'inherit' })
+        }
+
+        if (!files) {
+          return { status: 'passed' }
+        }
+
+        return fileReceipt(selection.inputs, files)
       }
-
-      if (!files) {
-        return { status: 'passed' }
-      }
-
-      return fileReceipt(selection.inputs, files)
-    }
-  })
-
-  result.identity = identity
-  result.relationshipMapDigest = relationshipMapDigest
+    },
+    evidence
+  )
   const serialized = JSON.stringify(result)
 
   if (process.env.CI_CHECK_RESULTS_FILE) {
@@ -362,11 +373,11 @@ async function main() {
       [
         '## Selected CI checks',
         '',
-        '| Check | Status | Mode | Reason |',
-        '| --- | --- | --- | --- |',
+        '| Check | Status | Mode | Work | Time (ms) |',
+        '| --- | --- | --- | --- | ---: |',
         ...Object.entries(result.checks).map(
           ([name, check]) =>
-            `| ${name} | ${check.status} | ${check.mode} | ${check.reason ?? ''} |`
+            `| ${name} | ${check.status} | ${check.mode} | ${check.reuse?.kind ?? 'fresh'} | ${check.durationMs} |`
         ),
         ''
       ].join('\n')
@@ -380,7 +391,7 @@ async function main() {
 }
 
 export {
-  executeSelectedChecks,
+  executeCheck,
   resolveLintFiles,
   validateExecutionPlan,
   runRepositoryScripts

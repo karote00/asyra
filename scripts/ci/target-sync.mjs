@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isDeepStrictEqual as same } from 'node:util'
+import { TextDecoder, isDeepStrictEqual as same } from 'node:util'
 import {
   classifyChanges,
   loadChangedPaths,
@@ -131,6 +131,166 @@ function currentRecord(scope, event, env) {
   return result
 }
 
+function previousRun(repository, event) {
+  const history = JSON.parse(
+    run(
+      'gh',
+      'api',
+      'repos/' +
+        repository +
+        '/actions/workflows/main.yml/runs?event=pull_request&head_sha=' +
+        event.before +
+        '&per_page=100'
+    )
+  )
+
+  if (history.total_count !== history.workflow_runs.length) {
+    return
+  }
+
+  const hit = latestSuccess(history.workflow_runs, event, repository)
+
+  if (!hit || hit.head_repository?.full_name !== repository) {
+    return
+  }
+
+  const id = { run: String(hit.id), attempt: String(hit.run_attempt) }
+  const previous = readResult(repository, id)
+
+  if (!previous) {
+    return
+  }
+
+  const prior = {
+    ...id,
+    repository,
+    head: event.before,
+    base: previous.identity?.base,
+    tree: git('rev-parse', event.before + '^{tree}'),
+    number: event.number
+  }
+
+  return { previous, prior }
+}
+
+export function admitCheckHistory({
+  event,
+  repository,
+  identity,
+  prior,
+  previous,
+  changes
+}) {
+  const record = previous?.jobs?.selectedCheckResults
+
+  if (
+    event.action !== 'synchronize' ||
+    event.pull_request?.head?.repo?.full_name !== repository ||
+    event.pull_request?.base?.ref !== 'main' ||
+    event.pull_request?.base?.sha !== identity.base ||
+    event.pull_request?.head?.sha !== identity.head ||
+    event.after !== identity.head ||
+    event.before !== prior.head ||
+    prior.head === identity.head ||
+    prior.base !== identity.base ||
+    prior.number !== event.number ||
+    prior.repository !== repository ||
+    identity.repository !== repository ||
+    prior.run === identity.run ||
+    !sha(prior.head) ||
+    !Array.isArray(changes) ||
+    !verifiedArtifacts(previous, prior) ||
+    !record ||
+    !same(record.identity, previous.identity) ||
+    record.version !== 1 ||
+    !/^[a-f0-9]{64}$/.test(record.relationshipMapDigest) ||
+    !/^[a-f0-9]{64}$/.test(record.executionPlanDigest) ||
+    !same(Object.keys(record.checks ?? {}).sort(), [
+      'lint',
+      'naming',
+      'repositoryScripts'
+    ]) ||
+    previous.producerResults?.sourceChecks !== 'success' ||
+    previous.producerResults?.validate !== 'success' ||
+    !['run', 'attempt'].every((k) => /^[1-9][0-9]*$/.test(prior[k]))
+  ) {
+    return
+  }
+
+  return {
+    identity: previous.identity,
+    selection: previous.validation.selection,
+    checks: record.checks,
+    guards: Object.fromEntries(
+      Object.entries(previous.jobs.guards ?? {}).filter(
+        ([name, value]) =>
+          previous.producerResults[name] === 'success' &&
+          same(value.identity, previous.identity) &&
+          value.name === name &&
+          value.digest === record.relationshipMapDigest
+      )
+    ),
+    changes
+  }
+}
+
+function checkHistory(scope, event, env) {
+  if (
+    !sha(event.before) ||
+    event.before === scope.identity.head ||
+    scope.executionPlan.cadence !== 'change'
+  ) {
+    return
+  }
+
+  const repository = env.GITHUB_REPOSITORY
+
+  currentRecord(scope, event, env)
+  // The shallow checkout must contain the exact predecessor. Never substitute
+  // a nearby revision or reuse across a rewritten merge base.
+  if (git('rev-parse', scope.identity.head + '^1') !== event.before) {
+    return
+  }
+
+  const hit = previousRun(repository, event)
+
+  if (!hit) {
+    return
+  }
+
+  const { previous, prior } = hit
+  const delta = execFileSync(
+    'git',
+    ['diff', '--no-renames', '--raw', '-z', event.before, 'HEAD', '--'],
+    { timeout: 30000, maxBuffer: 8 * 1024 * 1024 }
+  )
+  const parts = new TextDecoder('utf-8', { fatal: true })
+    .decode(delta)
+    .split('\0')
+
+  assert.equal(parts.pop(), '')
+  const changes = []
+
+  for (let i = 0; i < parts.length; i += 2) {
+    if (
+      !/^:(?:100644|100755|000000) (?:100644|100755|000000) /.test(parts[i])
+    ) {
+      return
+    }
+
+    changes.push(parts[i + 1])
+  }
+
+  return admitCheckHistory({
+    event,
+    repository,
+    identity: scope.identity,
+    prior,
+    previous,
+    changes
+  })
+}
+
 function prepare(scope, event, env) {
   const { repository, base, head } = scope.identity
 
@@ -185,43 +345,13 @@ function prepare(scope, event, env) {
     return
   }
 
-  const history = JSON.parse(
-    run(
-      'gh',
-      'api',
-      'repos/' +
-        repository +
-        '/actions/workflows/main.yml/runs?event=pull_request&head_sha=' +
-        event.before +
-        '&per_page=100'
-    )
-  )
-
-  if (history.total_count !== history.workflow_runs.length) {
-    return
-  }
-
-  const hit = latestSuccess(history.workflow_runs, event, repository)
+  const hit = previousRun(repository, event)
 
   if (!hit) {
     return
   }
 
-  const id = { run: String(hit.id), attempt: String(hit.run_attempt) }
-  const previous = readResult(repository, id)
-
-  if (!previous) {
-    return
-  }
-
-  const prior = {
-    ...id,
-    repository,
-    head: event.before,
-    base: previous.identity?.base,
-    tree: git('rev-parse', event.before + '^{tree}'),
-    number: event.number
-  }
+  const { previous, prior } = hit
 
   if (
     !admitSynchronization({
@@ -245,7 +375,7 @@ export function verifyProof(scope, event, env) {
   assert.equal(digestSelection(scope), env.CI_SYNC_PROOF)
   assert.equal(
     env.CI_SYNC_JOBS,
-    'success skipped skipped success success success skipped skipped skipped skipped skipped skipped skipped skipped skipped'
+    'success skipped skipped skipped success success success skipped skipped skipped skipped skipped skipped skipped skipped skipped'
   )
   const result = currentRecord(scope, event, env)
 
@@ -277,6 +407,26 @@ function main(env) {
     }
 
     if (!proof) {
+      let history
+
+      try {
+        history = checkHistory(scope, event, env)
+      } catch {
+        console.log('No verified check history. Running selected commands.')
+      }
+
+      if (history) {
+        scope.checkHistory = history
+        fs.writeFileSync(file, JSON.stringify(scope))
+        fs.appendFileSync(
+          env.GITHUB_OUTPUT,
+          'history=' + digestSelection(history) + '\n'
+        )
+        console.log(
+          'Verified source check history from run ' + history.identity.run
+        )
+      }
+
       return
     }
 

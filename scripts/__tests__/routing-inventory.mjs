@@ -193,8 +193,8 @@ export function replayRouting(t, workspaces) {
     const jobs = workflowScheduling(plan)
 
     assert.equal(
-      jobs.sharedInstall !== 'none',
-      plan.relationshipMap.sharedValidationRequired,
+      jobs.checkInstall !== 'none',
+      plan.relationshipMap.checkToolsRequired,
       file
     )
     const shared = executionPlan.checks.repositoryScripts.tests ?? []

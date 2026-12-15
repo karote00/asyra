@@ -30,7 +30,19 @@ const rootToolTests = new Set([
   ...repository.rootToolTests
 ])
 
-function needsSharedValidation(plan, archives) {
+const checkOwners = [
+  { id: 'lint', name: 'lint' },
+  { id: 'naming', name: 'naming' },
+  { id: 'repository-tests', name: 'repositoryScripts' }
+]
+
+function sourceChecks(plan) {
+  return checkOwners.filter(
+    ({ name }) => plan.checks[name].mode !== 'not-selected'
+  )
+}
+
+function needsCheckTools(plan, archives) {
   return (
     !Array.isArray(archives) ||
     archives.length > 0 ||
@@ -49,7 +61,7 @@ function needsSharedValidation(plan, archives) {
 
 // Only known root-tool tests may use the focused install. Product builds,
 // manifest checks and new test owners retain the project installation.
-function sharedInstall(plan) {
+function checkInstall(plan) {
   const { checks, cadence } = plan
   const { lint, naming, repositoryScripts: scripts, turboValidation } = checks
   // The generator reads manifests from disk. Graph-only checks and their
@@ -79,7 +91,7 @@ function sharedInstall(plan) {
     return 'project'
   }
 
-  return needsSharedValidation(plan, []) ? 'tools' : 'none'
+  return needsCheckTools(plan, []) ? 'tools' : 'none'
 }
 
 function validRepositoryScriptSelection(selection) {
@@ -311,8 +323,10 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
-  sharedInstall,
-  needsSharedValidation,
+  checkOwners,
+  sourceChecks,
+  checkInstall,
+  needsCheckTools,
   toolWorkspaces,
   hostedTests,
   serialBuildTests,

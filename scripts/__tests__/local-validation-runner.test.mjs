@@ -338,7 +338,11 @@ test('local workspace and shared evidence must match the same successful plan as
 
   fs.writeFileSync(scopePath, JSON.stringify(scope))
   const workspace = fixtures.workspaceResult(entry, scope)
-  const shared = fixtures.checkResultsFor(scope)
+  const report = fixtures.checkResultsFor(scope)
+  const lint = {
+    ...report,
+    checks: { lint: { ...report.checks.lint, durationMs: 1 } }
+  }
 
   for (const [id, type, report, outcome] of [
     ['workspace-pass', 'workspace', workspace, 'passed'],
@@ -362,11 +366,11 @@ test('local workspace and shared evidence must match the same successful plan as
       { ...workspace, relationshipMapDigest: '0'.repeat(64) },
       'failed'
     ],
-    ['shared-pass', 'shared', shared, 'passed'],
+    ['lint-pass', 'source-check', lint, 'passed'],
     [
-      'shared-stale',
-      'shared',
-      { ...shared, executionPlanDigest: '0'.repeat(64) },
+      'lint-stale',
+      'source-check',
+      { ...lint, executionPlanDigest: '0'.repeat(64) },
       'failed'
     ]
   ]) {
@@ -375,6 +379,7 @@ test('local workspace and shared evidence must match the same successful plan as
     fs.writeFileSync(reportPath, JSON.stringify(report))
     const check = command(id, '', {
       type,
+      name: 'lint',
       path: reportPath,
       workspace: entry.name
     })

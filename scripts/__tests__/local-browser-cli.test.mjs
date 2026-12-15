@@ -17,7 +17,7 @@ test('local validation CLI writes evidence only on execution and completes share
     'scripts/run-ci-checks.mjs',
     [
       "import { execFileSync } from 'node:child_process'",
-      `execFileSync(process.execPath, [${JSON.stringify(path.join(repositoryRoot, 'scripts/run-ci-checks.mjs'))}], { stdio: 'inherit' })`
+      `execFileSync(process.execPath, [${JSON.stringify(path.join(repositoryRoot, 'scripts/run-ci-checks.mjs'))},...process.argv.slice(2)], { stdio: 'inherit' })`
     ].join('\n')
   )
   git('add', '.')
@@ -82,7 +82,7 @@ test('local validation CLI writes evidence only on execution and completes share
 
   assert.equal(result.status, 'passed')
   assert.equal(result.sourceVerified, true)
-  assert.equal(result.checks.find(({ id }) => id === 'shared').status, 'passed')
+  assert.equal(result.checks.find(({ id }) => id === 'naming').status, 'passed')
   assert.equal(fs.readFileSync(trace, 'utf8'), 'lint:naming\n')
   git('add', 'apps/client/README.md')
   git('commit', '-qm', 'Document the client')

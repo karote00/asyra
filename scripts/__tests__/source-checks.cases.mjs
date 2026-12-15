@@ -83,17 +83,17 @@ test('test inventory checks the Agent registration without running the Agent eva
 })
 
 test('shared installation follows selected tools, products, unknown tests and cadence', async () => {
-  const { sharedInstall } = await import('../ci/ci-script-selection.cjs')
+  const { checkInstall } = await import('../ci/ci-script-selection.cjs')
   const plan = planFor([
     '.github/workflows/main.yml',
     'scripts/run-ci-checks.mjs'
   ])
 
-  assert.equal(sharedInstall(plan), 'tools')
+  assert.equal(checkInstall(plan), 'tools')
   const scripts = plan.checks.repositoryScripts
 
   scripts.tests.push('scripts/__tests__/unregistered.test.mjs')
-  assert.equal(sharedInstall(plan), 'project')
+  assert.equal(checkInstall(plan), 'project')
   scripts.tests.pop()
   for (const guard of [
     'securityAudit',
@@ -105,23 +105,23 @@ test('shared installation follows selected tools, products, unknown tests and ca
     const changed = structuredClone(plan)
 
     changed.checks[guard].mode = 'full'
-    assert.equal(sharedInstall(changed), 'project', guard)
+    assert.equal(checkInstall(changed), 'project', guard)
   }
 
   assert.equal(
-    sharedInstall(planFor(['apps/asyra-design/src/main.tsx'])),
+    checkInstall(planFor(['apps/asyra-design/src/main.tsx'])),
     'tools'
   )
   const sourcePlan = planFor(['apps/asyra-design/src/main.tsx'])
 
   sourcePlan.checks.dependencyValidation.directories = []
-  assert.equal(sharedInstall(sourcePlan), 'project')
-  assert.equal(sharedInstall(planFor([], 'weekly')), 'project')
-  assert.equal(sharedInstall(planFor([])), 'none')
+  assert.equal(checkInstall(sourcePlan), 'project')
+  assert.equal(checkInstall(planFor([], 'weekly')), 'project')
+  assert.equal(checkInstall(planFor([])), 'none')
 })
 
 test('only selected runner configuration tests request their runtime workspaces', async () => {
-  const { sharedInstall, toolWorkspaces } =
+  const { checkInstall, toolWorkspaces } =
     await import('../ci/ci-script-selection.cjs')
   const rootName = JSON.parse(fs.readFileSync('package.json', 'utf8')).name
   const runner = 'scripts/__tests__/vitest-config.test.mjs'
@@ -133,12 +133,12 @@ test('only selected runner configuration tests request their runtime workspaces'
   assert.deepEqual(toolWorkspaces(ordinary), [rootName])
   const bim = planFor(['apps/asyra-bim/playwright.ci.config.ts'])
 
-  assert.equal(sharedInstall(bim), 'tools')
+  assert.equal(checkInstall(bim), 'tools')
   assert.ok(bim.checks.repositoryScripts.tests.includes(display))
   assert.deepEqual(toolWorkspaces(bim), [rootName, '@asyra/asyra-bim'])
   const both = planFor([display, runner])
 
-  assert.equal(sharedInstall(both), 'tools')
+  assert.equal(checkInstall(both), 'tools')
   assert.deepEqual(toolWorkspaces(both), [
     rootName,
     '@asyra/asyra-bim',
@@ -510,14 +510,14 @@ test('the default file lint adapter loads the root policy for literal inputs', a
 })
 
 test('PR full lint overlaps independent scripts and retains both failed outcomes', async () => {
-  const { executeSelectedChecks } = await import('../run-ci-checks.mjs')
+  const { executeCheck } = await import('../run-ci-checks.mjs')
   const plan = planFor(['eslint.config.js', 'scripts/ci-scope.mjs'])
   const calls = []
   const lint = Promise.withResolvers()
 
   assert.equal(plan.checks.lint.mode, 'full')
   assert.equal(plan.checks.repositoryScripts.mode, 'files')
-  const running = executeSelectedChecks(plan, {
+  const runners = {
     lint: () => {
       calls.push('lint')
 
@@ -534,8 +534,11 @@ test('PR full lint overlaps independent scripts and retains both failed outcomes
 
       return { status: 'passed' }
     }
-  })
+  }
+  const running = executeCheck(plan, 'lint', runners)
+  const scripts = await executeCheck(plan, 'repositoryScripts', runners)
   const started = [...calls]
+  const naming = await executeCheck(plan, 'naming', runners)
 
   lint.reject(new Error('lint rejection'))
   const result = await running
@@ -543,6 +546,6 @@ test('PR full lint overlaps independent scripts and retains both failed outcomes
   assert.deepEqual(started, ['lint', 'scripts'])
   assert.deepEqual(calls, ['lint', 'scripts', 'naming'])
   assert.equal(result.checks.lint.status, 'failed')
-  assert.equal(result.checks.repositoryScripts.status, 'failed')
-  assert.equal(result.checks.naming.status, 'passed')
+  assert.equal(scripts.checks.repositoryScripts.status, 'failed')
+  assert.equal(naming.checks.naming.status, 'passed')
 })

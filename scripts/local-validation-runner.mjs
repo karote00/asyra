@@ -3,7 +3,8 @@ import {
   identityKeys,
   inspectBrowserReport
 } from './ci/browser-results.cjs'
-import { validSharedResult, validWorkspaceResult } from './ci/scope-results.cjs'
+import { validReceipt } from './ci/check-receipts.cjs'
+import { validWorkspaceResult } from './ci/scope-results.cjs'
 import { verifyBrowserCases } from './ci/browser-evidence.mjs'
 import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
@@ -114,7 +115,7 @@ function checkEvidence({ evidence, env }, logPath) {
 
   const report = JSON.parse(fs.readFileSync(evidence.path, 'utf8'))
 
-  if (evidence.type === 'shared' || evidence.type === 'workspace') {
+  if (evidence.type === 'source-check' || evidence.type === 'workspace') {
     const scope = JSON.parse(
       fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
     )
@@ -134,9 +135,9 @@ function checkEvidence({ evidence, env }, logPath) {
       throw new Error('Local validation scope does not match this execution')
     }
 
-    if (evidence.type === 'shared') {
-      if (!validSharedResult(scope, identity, report)) {
-        throw new Error('Shared checks are missing or failed')
+    if (evidence.type === 'source-check') {
+      if (!validReceipt(scope, identity, report, evidence.name)) {
+        throw new Error('Source check is missing or failed')
       }
     } else {
       const entry = map.workspaceMatrix.find(

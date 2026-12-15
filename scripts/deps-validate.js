@@ -283,7 +283,7 @@ export async function validateDependencies({
   const root = fs.realpathSync(rootDir)
 
   if (
-    (process.env.NODE_TEST_CONTEXT || process.env.CI_SHARED_EVIDENCE) &&
+    (process.env.NODE_TEST_CONTEXT || process.env.CI_SOURCE_CHECK_EVIDENCE) &&
     root === fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)))
   ) {
     throw new Error(

@@ -1,6 +1,6 @@
 import './ci-resources.cases.mjs'
 import './workspace-routing.cases.mjs'
-import './shared-validation.cases.mjs'
+import './source-checks.cases.mjs'
 import { workspaceResult } from './workflow-fixtures.cjs'
 import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
@@ -24,10 +24,7 @@ import {
   executeWorkspaceChecks,
   resolveWorkspaceEvidence
 } from '../run-workspace-checks.mjs'
-import {
-  executeSelectedChecks,
-  runRepositoryScripts
-} from '../run-ci-checks.mjs'
+import { executeCheck, runRepositoryScripts } from '../run-ci-checks.mjs'
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -1166,51 +1163,61 @@ test('workspace execution preserves the selected Vitest related inputs', async (
 
 test('selected CI checks run only planned owners and record declared skips', async () => {
   const calls = []
-  const result = await executeSelectedChecks(
-    {
-      version: 1,
-      mode: 'incremental',
-      cadence: 'change',
-      changedPaths: ['apps/asyra-fieldscope/src/main.tsx'],
-      unknownRelations: [],
-      checks: {
-        lint: {
-          mode: 'files',
-          inputs: ['apps/asyra-fieldscope/src/main.tsx'],
-          reason: 'changed-files'
-        },
-        repositoryScripts: {
-          mode: 'not-selected',
-          command: 'test:scripts:ci',
-          inputs: [],
-          reason: 'no-script-owner-inputs'
-        },
-        naming: {
-          mode: 'full',
-          command: 'lint:naming',
-          inputs: ['apps/asyra-fieldscope/src/main.tsx'],
-          reason: 'cross-file-name-and-persisted-identity-contract'
-        },
-        workspaces: [],
-        e2e: { selected: [], notSelected: [] }
-      }
-    },
-    {
-      lint: async (plan) => calls.push(['lint', plan]),
-
-      repositoryScripts: async (plan) => calls.push(['scripts', plan]),
-
-      naming: async (plan) => calls.push(['naming', plan])
+  const checkPlan = {
+    version: 1,
+    mode: 'incremental',
+    cadence: 'change',
+    changedPaths: ['apps/asyra-fieldscope/src/main.tsx'],
+    unknownRelations: [],
+    checks: {
+      lint: {
+        mode: 'files',
+        inputs: ['apps/asyra-fieldscope/src/main.tsx'],
+        reason: 'changed-files'
+      },
+      repositoryScripts: {
+        mode: 'not-selected',
+        command: 'test:scripts:ci',
+        inputs: [],
+        reason: 'no-script-owner-inputs'
+      },
+      naming: {
+        mode: 'full',
+        command: 'lint:naming',
+        inputs: ['apps/asyra-fieldscope/src/main.tsx'],
+        reason: 'cross-file-name-and-persisted-identity-contract'
+      },
+      workspaces: [],
+      e2e: { selected: [], notSelected: [] }
     }
-  )
+  }
+  const runners = {
+    lint: async (plan) => {
+      calls.push(['lint', plan])
 
+      return { status: 'passed' }
+    },
+
+    repositoryScripts: async (plan) => calls.push(['scripts', plan]),
+
+    naming: async (plan) => {
+      calls.push(['naming', plan])
+
+      return { status: 'passed' }
+    }
+  }
+  const lint = await executeCheck(checkPlan, 'lint', runners)
+  const naming = await executeCheck(checkPlan, 'naming', runners)
+
+  await assert.rejects(executeCheck(checkPlan, 'repositoryScripts', runners))
   assert.deepEqual(
     calls.map(([owner]) => owner),
     ['lint', 'naming']
   )
-  assert.equal(result.checks.repositoryScripts.status, 'not-selected')
-  assert.equal(result.checks.lint.status, 'passed')
-  assert.equal(result.checks.naming.status, 'passed')
+  assert.deepEqual(Object.keys(lint.checks), ['lint'])
+  assert.equal(lint.checks.lint.status, 'passed')
+  assert.deepEqual(Object.keys(naming.checks), ['naming'])
+  assert.equal(naming.checks.naming.status, 'passed')
 })
 
 test('global compiler and package-manager configuration selects every workspace', () => {
@@ -1267,7 +1274,7 @@ test('shared contract documents and tracked root documents require shared valida
   ]) {
     const result = classifyChanges([input], manifests)
 
-    assert.equal(result.relationshipMap.sharedValidationRequired, true, input)
+    assert.equal(result.relationshipMap.checkToolsRequired, true, input)
     assert.deepEqual(names(result), [], input)
     assert.deepEqual(result.unknownPaths, [], input)
   }
@@ -1281,7 +1288,7 @@ test('non-workflow GitHub configuration and templates use the shared CI owner', 
     const result = classifyChanges([input], manifests)
 
     assert.deepEqual(result.workspaceMatrix, [], input)
-    assert.equal(result.relationshipMap.sharedValidationRequired, true, input)
+    assert.equal(result.relationshipMap.checkToolsRequired, true, input)
     assert.deepEqual(result.unknownPaths, [], input)
   }
 })
@@ -2531,7 +2538,7 @@ test('shared-check CLI reads a plan larger than Linux environment limits and rej
   }
 
   const run = () =>
-    spawnSync(process.execPath, ['scripts/run-ci-checks.mjs'], {
+    spawnSync(process.execPath, ['scripts/run-ci-checks.mjs', 'naming'], {
       cwd: repositoryRoot,
       env,
       encoding: 'utf8',

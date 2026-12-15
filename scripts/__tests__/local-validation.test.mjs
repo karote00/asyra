@@ -411,7 +411,7 @@ test('full validation resolves declaration task records to executable task names
   }
 })
 
-test('local shared checks consume file evidence and reject a mismatched execution identity', (t) => {
+test('local lint checks consume file evidence and reject a mismatched execution identity', (t) => {
   const { root, base } = workspaceFixture(t, { withDesign: true })
   const plan = selectLocalValidation({
     repositoryRoot: root,
@@ -421,12 +421,12 @@ test('local shared checks consume file evidence and reject a mismatched executio
 
   const outputDirectory = path.join(root, 'tmp/result')
   const commands = localCheckCommands(plan, outputDirectory, root)
-  const shared = commands.find(({ id }) => id === 'shared')
+  const lint = commands.find(({ id }) => id === 'lint')
 
-  assert.equal(shared.env.CI_CADENCE, 'full')
-  assert.equal(typeof shared.env.CI_SCOPE_EVIDENCE_FILE, 'string')
+  assert.equal(lint.env.CI_CADENCE, 'full')
+  assert.equal(typeof lint.env.CI_SCOPE_EVIDENCE_FILE, 'string')
   assert.equal(fs.existsSync(outputDirectory), false)
-  assert.equal('CI_EXECUTION_PLAN' in shared.env, false)
+  assert.equal('CI_EXECUTION_PLAN' in lint.env, false)
   localValidation.writeLocalValidationEvidence(plan, commands, outputDirectory)
 
   const bin = path.join(root, 'bin')
@@ -441,13 +441,13 @@ test('local shared checks consume file evidence and reject a mismatched executio
   const env = {
     ...process.env,
     GITHUB_EVENT_NAME: 'pull_request',
-    ...shared.env,
+    ...lint.env,
     PATH: bin + path.delimiter + process.env.PATH,
     CHECK_TRACE: trace
   }
 
   const run = () =>
-    spawnSync(shared.executable, shared.args, {
+    spawnSync(lint.executable, lint.args, {
       cwd: repositoryRoot,
       env,
       encoding: 'utf8',
@@ -457,12 +457,8 @@ test('local shared checks consume file evidence and reject a mismatched executio
   const result = run()
 
   assert.equal(result.status, 0, result.stderr)
-  assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), [
-    'lint',
-    'test:scripts:ci',
-    'lint:naming'
-  ])
-  const report = JSON.parse(fs.readFileSync(shared.evidence.path, 'utf8'))
+  assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), ['lint'])
+  const report = JSON.parse(fs.readFileSync(lint.evidence.path, 'utf8'))
 
   assert.equal(report.identity.run, path.basename(outputDirectory))
   assert.equal(report.relationshipMapDigest, plan.relationshipMapDigest)
@@ -481,13 +477,13 @@ test('local shared checks consume file evidence and reject a mismatched executio
   evidence.identity.head = '0'.repeat(40)
   fs.writeFileSync(env.CI_SCOPE_EVIDENCE_FILE, JSON.stringify(evidence))
   fs.unlinkSync(trace)
-  fs.unlinkSync(shared.evidence.path)
+  fs.unlinkSync(lint.evidence.path)
   const rejected = run()
 
   assert.equal(rejected.status, 1)
   assert.match(rejected.stderr, /CI scope evidence does not match/)
   assert.equal(fs.existsSync(trace), false)
-  assert.equal(fs.existsSync(shared.evidence.path), false)
+  assert.equal(fs.existsSync(lint.evidence.path), false)
 })
 
 test('existing separately owned E2E groups declare local argv and result evidence', () => {

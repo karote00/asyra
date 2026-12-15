@@ -103,8 +103,7 @@ immutable project install. Workers may still use a focused install for script
 edits and verified development type declarations. The latter require unchanged
 lock descriptors, metadata and resolutions, with every lock change accounted
 for by the matching workspace declarations. The shared immutable install and
-dependency audit still run for the lock change. A shared job with no selected checks or
-archive work must be skipped. The aggregate rejects a missing selected job.
+dependency audit still run for the lock change. An empty check and archive plan skips tool preparation. The aggregate rejects a missing selected job.
 
 On PRs, the scheduler distributes workspaces across the worker limit in
 `workspaces.pullRequest` in `scripts/ci/test-cadence.json`. Keep this limit aligned
@@ -134,11 +133,43 @@ With `NATIVE_DELIVERY_CODEX` configured, use
 runtime integrations. Design keeps the native provider cases in its explicit
 `test:server-response-harness`. Source validation runs `test:server`.
 
-## Shared validation
+## Independent source checks
 
-On PRs that require full lint and selected repository tests, the two run
-concurrently in the shared job. Naming follows the repository tests. The job
-waits for all selected results and reports failures independently.
+The scope job schedules separate `lint`, `naming` and `repository-tests`
+workers. Each one runs its own `node scripts/validation-checks.mjs --check`
+command, reports elapsed milliseconds and uploads a single result. The
+`dependency-validation` job prepares the selected tools once and runs the
+selected audit, dependency scans, graph check, declarations and archive
+checks. Source workers verify the installation archive digest from the
+same run and attempt before extraction. Their source checkouts are separate.
+`validate` checks the matrix outcome, job identity, exact membership and
+per-owner coverage. A sibling's success cannot replace a missing result.
+
+### Reusing results on a PR update
+
+For an ordinary synchronize event the scope job looks up the latest run
+for the previous head in the same workflow, repository and PR. Its attempt
+must have passed with the same base and a verified integration tree.
+A missing parent, different base, failed rerun, partial history or unreadable
+artifact forces fresh execution. Target synchronization has its own proof.
+Local and scheduled checks never consume PR history.
+
+The scope artifact binds the previous receipts and the complete Git delta
+to a digest. Both the worker and the collector check that digest. Each
+owner compares its command selection and runtime. Repository tests can
+read arbitrary fixtures and need an unchanged tree. Full naming reads
+tracked text, including documentation. Dependency scans depend on source
+imports. Turbo generation depends on manifests and the graph tools. The
+security audit always queries the current advisory database when selected.
+
+For full ESLint coverage the verified previous tree is the cache. With
+only independent source edits the runner applies the current ESLint policy
+to the literal changed paths. Its delta receipt lists checked and excluded
+files. Configuration, plugin, lockfile, command, workflow, unsupported path
+or environment changes require fresh lint. A failed delta blocks delivery.
+The original selection, inherited coverage and work performed on this
+attempt are visible separately. No runner can substitute a cache entry
+from a different PR or a failed attempt.
 
 Local and hosted runs use the same plan and check catalog. File ESLint runs
 without glob expansion. It reports checked files and explicitly accounts for
@@ -157,7 +188,7 @@ FieldScope and selected production artifact builds call Turbo directly.
 Standalone artifact builds and Pages publication retain the graph precheck.
 Daily validation includes shared contracts and the dependency scan. Weekly,
 release and explicit full runs add the serial build fixtures. The naming gate
-owns its two tests. Shared validation owns the Sim and FieldScope supervisor
+owns its two tests. The repository test worker owns the Sim and FieldScope supervisor
 contracts. It runs each selected contract once, including on mixed changes.
 The product commands invoke the supervisor directly. Public API inventories
 resolve source exports. Only scheduled and explicit full validation request a
@@ -191,7 +222,7 @@ Missing or unresolved input coverage retains the owning suite. The three
 production bundle probes have their own command for scheduled runs, build
 configuration changes and direct edits. The ordinary scheduled command
 composes all registered tasks. Keep source command contracts in
-`repository.commandGroups`. A contract check belongs to the shared runner
+`repository.commandGroups`. A contract check belongs to the repository test runner
 only once, even if several modified files select it.
 
 | Area | Change validation | Scheduled coverage |
@@ -387,7 +418,7 @@ changes resolve discovered workspace exports and subpaths through the compiler's
 source-to-output mapping, including when dist artifacts do not exist. Runtime
 imports and re-exports propagate upstream changes; explicit type-only declarations
 do not execute the imported module. Owner-local edits retain type and value edges,
-and owner builds remain complete. Shared validation owns changed-file ESLint.
+and owner builds remain complete. The lint worker owns changed-file ESLint.
 The parser retains import syntax for up to 4,096 files per process. Reuse
 requires the same absolute path, source digest and type-erasure policy.
 Rebuild resolution, workspace output maps, uncertainty and test selection

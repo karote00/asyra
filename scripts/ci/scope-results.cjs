@@ -3,7 +3,7 @@ const {
   validFileSelection,
   validDirectSelection
 } = require('./direct-tests.cjs')
-const { validRoutingReceipt } = require('./routing-contract.cjs')
+const { validCheckResults } = require('./check-receipts.cjs')
 const { buildGroups } = require('./workspace-resources.cjs')
 const {
   validPullRequestPlan,
@@ -16,13 +16,12 @@ const {
 } = require('./supervised-policy.cjs')
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
-  needsSharedValidation,
+  needsCheckTools,
   validRepositoryScriptPlan,
   matchesWorkspacePlan,
   matchesTestResult,
   matchesLintResult,
-  validDependencyWorkspaces,
-  matchesFileResults
+  validDependencyWorkspaces
 } = require('./ci-script-selection.cjs')
 const {
   identityKeys,
@@ -30,62 +29,6 @@ const {
   e2eSuiteNames,
   hash
 } = require('./browser-results.cjs')
-
-function validSharedResult(evidence, identity, selectedCheckResults) {
-  const executionPlan = evidence.relationshipMap.executionPlan
-  const expectedCheckNames = ['lint', 'repositoryScripts', 'naming']
-  const expectedExecutionPlanDigest = hash(JSON.stringify(executionPlan))
-
-  return (
-    selectedCheckResults?.version === 1 &&
-    isSameRunEvidence(selectedCheckResults.identity, identity) &&
-    selectedCheckResults.relationshipMapDigest ===
-      evidence.relationshipMapDigest &&
-    selectedCheckResults.executionPlanDigest === expectedExecutionPlanDigest &&
-    selectedCheckResults.checks &&
-    JSON.stringify(Object.keys(selectedCheckResults.checks).sort()) ===
-      JSON.stringify(expectedCheckNames.slice().sort()) &&
-    expectedCheckNames.every((name) => {
-      const selection = executionPlan.checks[name]
-      const result = selectedCheckResults.checks[name]
-
-      if (
-        !result ||
-        result.mode !== selection.mode ||
-        JSON.stringify(result.inputs) !== JSON.stringify(selection.inputs)
-      ) {
-        return false
-      }
-
-      if (selection.mode === 'not-selected') {
-        return (
-          result.status === 'not-selected' &&
-          result.routingCases === undefined &&
-          result.executedTests === undefined &&
-          result.executedFiles === undefined
-        )
-      }
-
-      if (name === 'repositoryScripts' && selection.mode === 'files') {
-        return (
-          result.status === 'passed' &&
-          validRoutingReceipt(selection.tests, result.routingCases) &&
-          JSON.stringify(result.executedTests) ===
-            JSON.stringify(selection.tests)
-        )
-      }
-
-      if (
-        name === 'lint' ||
-        (name === 'naming' && selection.mode === 'files')
-      ) {
-        return matchesFileResults(selection, result)
-      }
-
-      return result.status === 'passed'
-    })
-  )
-}
 
 function validWorkspaceResult(evidence, identity, entry, record) {
   return (
@@ -261,9 +204,9 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     Array.isArray(relationshipMap.changedWorkspaceNames) &&
     Array.isArray(relationshipMap.affectedWorkspaceNames) &&
     Array.isArray(matrix) &&
-    typeof relationshipMap.sharedValidationRequired === 'boolean' &&
-    relationshipMap.sharedValidationRequired ===
-      needsSharedValidation(executionPlan, relationshipMap.createAppPackages) &&
+    typeof relationshipMap.checkToolsRequired === 'boolean' &&
+    relationshipMap.checkToolsRequired ===
+      needsCheckTools(executionPlan, relationshipMap.createAppPackages) &&
     Array.isArray(relationshipMap.frameworkDeclarationTasks) &&
     typeof relationshipMap.designE2ERequired === 'boolean' &&
     Array.isArray(relationshipMap.createAppPackages) &&
@@ -394,8 +337,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const selectedCheckResults = jobs.selectedCheckResults
   const checkResultsValid =
     admitted &&
-    (relationshipMap.sharedValidationRequired
-      ? validSharedResult(evidence, identity, selectedCheckResults)
+    (relationshipMap.checkToolsRequired
+      ? validCheckResults(evidence, identity, selectedCheckResults)
       : jobs.validate === 'skipped' && selectedCheckResults == null)
 
   if (!checkResultsValid) {
@@ -597,4 +540,4 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   }
 }
 
-module.exports = { aggregateScope, validSharedResult, validWorkspaceResult }
+module.exports = { aggregateScope, validCheckResults, validWorkspaceResult }

@@ -523,7 +523,7 @@ test('an existing declaration added to a package keeps its own checks and test c
       const scheduling = workflowScheduling(result)
 
       assert.equal(scheduling.workspaceInstall, 'focus')
-      assert.equal(scheduling.sharedInstall, 'project')
+      assert.equal(scheduling.checkInstall, 'project')
     }
 
     assert.equal(checks.turboValidation.mode, 'full')

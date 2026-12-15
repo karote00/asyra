@@ -192,7 +192,7 @@ test('PR source workers preload the boundary and profile shards execute only the
 
   assert.ok(!profile.steps.some((step) => step.run?.includes('node --test')))
   for (const [job, command] of [
-    [main['shared-validation'], 'validation-checks.mjs --check shared'],
+    [main['source-checks'], 'validation-checks.mjs --check "$CHECK_ID"'],
     [main['workspace-validation'], 'validation-checks.mjs --check'],
     [main['workspace-builds'], 'workspace-builds.mjs'],
     [profile, 'yarn turbo run'],

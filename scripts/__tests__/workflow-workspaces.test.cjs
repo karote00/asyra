@@ -37,6 +37,7 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
   const jobs = {
     cadence: 'change',
     validate: 'success',
+    sourceChecks: 'success',
     e2e: 'skipped',
     designSelected: 'false',
     executionPlan: scope.executionPlan,

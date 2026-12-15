@@ -49,10 +49,12 @@ jobs:
       contents: read
       actions: read
     outputs:
+      source_checks: ${{ steps.scope.outputs.source_checks }}
+      check_history: ${{ steps.sync.outputs.history }}
       sync_proof: ${{ steps.sync.outputs.proof }}
       source_checkout: ${{ steps.scope.outputs.source_checkout }}
       tool_workspaces: ${{ steps.scope.outputs.tool_workspaces }}
-      shared_install: ${{ steps.scope.outputs.shared_install }}
+      check_install: ${{ steps.scope.outputs.check_install }}
       fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
@@ -121,8 +123,8 @@ jobs:
           path: ci-scope-evidence.json
           if-no-files-found: error
 
-  shared-validation:
-    if: ${{ !cancelled() && (needs.scope.outputs.shared_install == 'tools' || needs.scope.outputs.shared_install == 'project') && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
+  dependency-validation:
+    if: ${{ !cancelled() && (needs.scope.outputs.check_install == 'tools' || needs.scope.outputs.check_install == 'project') && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     needs: scope
     runs-on: ubuntu-latest
     env:
@@ -135,12 +137,129 @@ jobs:
       CI_SCOPE_RUN: ${{ github.run_id }}
       CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
     outputs:
+      dependency_receipt: ${{ steps.dependency_validation.outputs.receipt }}
+      graph_receipt: ${{ steps.turbo_validation.outputs.receipt }}
+      tool_digest: ${{ steps.runtime.outputs.digest }}
       security_audit_result: ${{ steps.security_audit.outcome }}
       dependency_validation_result: ${{ steps.dependency_validation.outcome }}
       turbo_validation_result: ${{ steps.turbo_validation.outcome }}
       create_app_result: ${{ steps.create_app.outcome }}
       framework_declaration_result: ${{ steps.framework_declarations.outcome }}
 
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ needs.scope.outputs.source_checkout == 'true' && env.SOURCE_CHECKOUT || '' }}
+
+      - name: Enable the pinned package manager before cache lookup
+        if: needs.scope.outputs.check_install == 'project'
+        run: corepack enable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: ${{ needs.scope.outputs.check_install == 'project' && 'yarn' || '' }}
+          package-manager-cache: false
+
+      - name: Select the repository package manager
+        if: needs.scope.outputs.check_install != 'none'
+        run: corepack enable
+
+      - name: Install tools for selected contracts
+        if: needs.scope.outputs.check_install == 'tools'
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
+          YARN_ENABLE_SCRIPTS: 'false'
+          TOOL_WORKSPACES: ${{ needs.scope.outputs.tool_workspaces }}
+        run: |
+          read -ra owners <<< "$TOOL_WORKSPACES"
+          test "${#owners[@]}" -gt 0
+          yarn workspaces focus "${owners[@]}"
+
+      - name: Install project dependencies
+        if: needs.scope.outputs.check_install == 'project'
+        run: yarn install --immutable
+
+      - name: Download CI scope evidence for dependency checks
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ci-scope-evidence
+          path: tmp/ci-scope
+
+      - name: Audit high-severity dependencies
+        id: security_audit
+        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.securityAudit.mode == 'full' }}
+        run: node scripts/validation-checks.mjs --check security-audit
+
+      - name: Validate workspace dependencies
+        id: dependency_validation
+        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.dependencyValidation.mode != 'not-selected' }}
+        env:
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
+        run: node scripts/validation-checks.mjs --check dependencies
+
+      - name: Validate turbo.json
+        id: turbo_validation
+        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.turboValidation.mode == 'full' }}
+        env:
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
+        run: node scripts/validation-checks.mjs --check build-graph
+
+      - name: Build Framework declarations
+        id: framework_declarations
+        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.frameworkDeclarations.mode == 'full' }}
+        run: node scripts/validation-checks.mjs --check declarations
+
+      - name: Validate affected create-app package archives
+        id: create_app
+        if: ${{ needs.scope.outputs.create_app_packages != '' }}
+        env:
+          CREATE_APP_PACKAGES: ${{ needs.scope.outputs.create_app_packages }}
+        run: |
+          for package_directory in $CREATE_APP_PACKAGES; do
+            npm pack --dry-run --json "./$package_directory" > /dev/null
+          done
+
+      - name: Package the installed toolchain for the selected checks
+        if: needs.scope.outputs.source_checks != '[]'
+        id: runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p tmp/source-runtime
+          test -f .yarn/install-state.gz
+          test -d node_modules
+          {
+            printf '%s\0' .yarn/install-state.gz
+            find . -name .git -prune -o -name node_modules -prune -print0
+            if [ "${{ steps.framework_declarations.outcome }}" = success ]; then
+              find packages -maxdepth 2 -name dist -type d -print0
+            fi
+          } | tar --null -T - -cf - | zstd -1 -T2 -o tmp/source-runtime/tools.tar.zst
+          echo "digest=$(sha256sum tmp/source-runtime/tools.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Share installed tools within this attempt
+        if: needs.scope.outputs.source_checks != '[]'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: source-tools-${{ github.run_attempt }}
+          path: tmp/source-runtime/tools.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  source-checks:
+    name: ${{ matrix.check.id }}
+    needs: [scope, dependency-validation]
+    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.dependency-validation.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.source_checks != '[]' && needs.scope.outputs.sync_proof == '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(needs.scope.outputs.source_checks) }}
+    runs-on: ubuntu-latest
     steps:
       - name: Record original test job deadline
         env:
@@ -160,65 +279,29 @@ jobs:
 
       - name: Initialize test execution envelope
         run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
-
-      - name: Enable the pinned package manager before cache lookup
-        if: needs.scope.outputs.shared_install == 'project'
-        run: corepack enable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-          cache: ${{ needs.scope.outputs.shared_install == 'project' && 'yarn' || '' }}
           package-manager-cache: false
-
-      - name: Select the repository package manager
-        if: needs.scope.outputs.shared_install != 'none'
-        run: corepack enable
-
-      - name: Install tools for selected contracts
-        if: needs.scope.outputs.shared_install == 'tools'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: source-tools-${{ github.run_attempt }}
+          path: tmp/source-runtime
+      - name: Verify and restore this attempt's installed tools
         env:
-          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
-          YARN_ENABLE_SCRIPTS: 'false'
-          TOOL_WORKSPACES: ${{ needs.scope.outputs.tool_workspaces }}
+          DIGEST: ${{ needs.dependency-validation.outputs.tool_digest }}
         run: |
-          read -ra owners <<< "$TOOL_WORKSPACES"
-          test "${#owners[@]}" -gt 0
-          yarn workspaces focus "${owners[@]}"
-
-      - name: Install project dependencies
-        if: needs.scope.outputs.shared_install == 'project'
-        run: yarn install --immutable
-
-      - name: Download CI scope evidence for shared checks
+          test "${#DIGEST}" = 64
+          echo "$DIGEST  tmp/source-runtime/tools.tar.zst" | sha256sum --check
+          tar --zstd -xf tmp/source-runtime/tools.tar.zst
+          corepack enable
+      - name: Download admitted scope
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ci-scope-evidence
           path: tmp/ci-scope
-
-      - name: Audit high-severity dependencies
-        id: security_audit
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.securityAudit.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check security-audit
-
-      - name: Validate workspace dependencies
-        id: dependency_validation
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.dependencyValidation.mode != 'not-selected' }}
-        run: node scripts/validation-checks.mjs --check dependencies
-
-      - name: Validate turbo.json
-        id: turbo_validation
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.turboValidation.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check build-graph
-
-      - name: Build Framework declarations
-        id: framework_declarations
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.frameworkDeclarations.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check declarations
-
-      - name: Execute selected lint, naming and repository checks
-        id: selected_checks
+      - name: Run ${{ matrix.check.id }}
+        id: selected_check
         env:
           NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
@@ -229,26 +312,17 @@ jobs:
           CI_SCOPE_INTEGRATION: ${{ github.sha }}
           CI_SCOPE_RUN: ${{ github.run_id }}
           CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
-          CI_CHECK_RESULTS_FILE: ci-selected-check-results.json
-        run: node scripts/validation-checks.mjs --check shared
-
-      - name: Upload selected CI check results
-        if: always() && hashFiles('ci-selected-check-results.json') != ''
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
+          CI_CHECK_RESULTS_FILE: tmp/ci-scope/${{ matrix.check.id }}.json
+          CHECK_ID: ${{ matrix.check.id }}
+        run: node scripts/validation-checks.mjs --check "$CHECK_ID"
+      - name: Upload source result
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ci-selected-check-results
-          path: ci-selected-check-results.json
+          name: source-result-${{ github.run_attempt }}-${{ matrix.check.id }}
+          path: tmp/ci-scope/${{ matrix.check.id }}.json
           if-no-files-found: error
-
-      - name: Validate affected create-app package archives
-        id: create_app
-        if: ${{ needs.scope.outputs.create_app_packages != '' }}
-        env:
-          CREATE_APP_PACKAGES: ${{ needs.scope.outputs.create_app_packages }}
-        run: |
-          for package_directory in $CREATE_APP_PACKAGES; do
-            npm pack --dry-run --json "./$package_directory" > /dev/null
-          done
 
   workspace-validation:
     name: ${{ matrix.workspace.label }}
@@ -638,7 +712,8 @@ jobs:
     needs:
       [
         scope,
-        shared-validation,
+        dependency-validation,
+        source-checks,
         workspace-validation,
         workspace-builds,
         fieldscope-profile-heavy,
@@ -705,12 +780,11 @@ jobs:
             node apps/asyra-bim/scripts/browser-shards.mjs verify ci-scope-evidence.json tmp/bim-browser
           fi
       - name: Download selected CI check results
-        if: always() && needs.shared-validation.result != 'skipped'
-        continue-on-error: true
+        if: always() && needs.source-checks.result != 'skipped'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: ci-selected-check-results
-          path: .
+          pattern: source-result-${{ github.run_attempt }}-*
+          path: tmp/source-results
       - name: Require complete Asyra FieldScope heavy profiles
         env:
           PROFILE_FILES: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).heavy) }}
@@ -735,7 +809,8 @@ jobs:
           CI_SYNC_PROOF: ${{ needs.scope.outputs.sync_proof }}
           CI_SYNC_JOBS: >-
             ${{ needs.scope.result }}
-            ${{ needs.shared-validation.result }}
+            ${{ needs.dependency-validation.result }}
+            ${{ needs.source-checks.result }}
             ${{ needs.workspace-validation.result }}
             ${{ needs.e2e-tests.result }}
             ${{ needs.collaboration-e2e-tests.result }}
@@ -759,22 +834,26 @@ jobs:
           CI_RESULT_INTEGRATION: ${{ github.sha }}
           CI_RESULT_RUN: ${{ github.run_id }}
           CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-          CI_SELECTED_CHECK_RESULTS_FILE: ci-selected-check-results.json
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
+          CI_SOURCE_CHECKS_RESULT: ${{ needs.source-checks.result }}
+          CI_CHECK_RESULTS_DIRECTORY: tmp/source-results
           CI_WORKSPACE_VALIDATION_RESULT: ${{ needs.workspace-validation.result }}
           CI_WORKSPACE_RESULTS_DIR: .ci-workspace-results
           CI_PULL_REQUEST: ${{ github.event.pull_request.number }}
           CI_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_PRODUCTION_ARTIFACT_RESULT: ${{ needs.production-artifacts.result }}
-          CI_FRAMEWORK_DECLARATION_RESULT: ${{ needs.shared-validation.outputs.framework_declaration_result }}
-          CI_CREATE_APP_READINESS_RESULT: ${{ needs.shared-validation.outputs.create_app_result }}
+          CI_FRAMEWORK_DECLARATION_RESULT: ${{ needs.dependency-validation.outputs.framework_declaration_result }}
+          CI_CREATE_APP_READINESS_RESULT: ${{ needs.dependency-validation.outputs.create_app_result }}
           CI_DESIGN_FORWARDER_RESULT: ${{ needs.e2e-tests.result }}
           CI_COLLABORATION_FORWARDER_RESULT: ${{ needs.collaboration-e2e-tests.result }}
-          CI_SECURITY_AUDIT_RESULT: ${{ needs.shared-validation.outputs.security_audit_result }}
-          CI_DEPENDENCY_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.dependency_validation_result }}
-          CI_TURBO_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.turbo_validation_result }}
+          CI_SECURITY_AUDIT_RESULT: ${{ needs.dependency-validation.outputs.security_audit_result }}
+          CI_DEPENDENCY_VALIDATION_RESULT: ${{ needs.dependency-validation.outputs.dependency_validation_result }}
+          CI_TURBO_VALIDATION_RESULT: ${{ needs.dependency-validation.outputs.turbo_validation_result }}
           CI_BUILD_DIGEST: ${{ needs.workspace-builds.outputs.digest }}
           CI_BUILD_RESULT: ${{ needs.workspace-builds.result }}
-          CI_VALIDATE_RESULT: ${{ needs.shared-validation.result }}
+          CI_GUARD_DEPENDENCYVALIDATION: ${{ needs.dependency-validation.outputs.dependency_receipt }}
+          CI_GUARD_TURBOVALIDATION: ${{ needs.dependency-validation.outputs.graph_receipt }}
+          CI_DEPENDENCY_JOB_RESULT: ${{ needs.dependency-validation.result }}
           CI_E2E_RESULT: ${{ needs.design-e2e.result }}
           CI_DESIGN_SELECTED: ${{ needs.scope.outputs.design_e2e_required }}
           CI_E2E_FUNCTIONAL_RESULT: ${{ needs.design-e2e.outputs.design-result }}

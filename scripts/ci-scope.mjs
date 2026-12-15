@@ -1882,7 +1882,7 @@ function classifyChanges(
     fieldscopeProfileCommand,
     fieldscopeProfileGroups,
     fieldscopeProfilesRequired: fieldscopeProfileFiles.length > 0,
-    sharedValidationRequired: scriptSelection.needsSharedValidation(
+    checkToolsRequired: scriptSelection.needsCheckTools(
       executionPlan,
       resolvedCreateAppPackages
     ),
@@ -1942,9 +1942,9 @@ function workflowScheduling(classification) {
   }
 
   const plan = classification.executionPlan
-  const sharedInstall = classification.createAppPackages.length
+  const checkInstall = classification.createAppPackages.length
     ? 'project'
-    : scriptSelection.sharedInstall(plan)
+    : scriptSelection.checkInstall(plan)
 
   const resources = workspaceResources(classification.relationshipMap)
 
@@ -1952,9 +1952,10 @@ function workflowScheduling(classification) {
     workspaceBuilds: classification.unknownPaths.length ? [] : resources.builds,
     workspaceInstall: resources.install,
     workspaceBuildCheckout: resources.buildCheckout,
-    sharedInstall,
+    checkInstall,
+    sourceChecks: scriptSelection.sourceChecks(plan),
     toolWorkspaces:
-      sharedInstall === 'tools' ? scriptSelection.toolWorkspaces(plan) : [],
+      checkInstall === 'tools' ? scriptSelection.toolWorkspaces(plan) : [],
     sourceCheckout:
       plan.cadence === 'change' &&
       !classification.createAppPackages.length &&
@@ -2137,7 +2138,8 @@ async function main() {
     fs.appendFileSync(
       outputPath,
       `source_checkout=${scheduling.sourceCheckout}\ntool_workspaces=${scheduling.toolWorkspaces.join(' ')}\n` +
-        `shared_install=${scheduling.sharedInstall}\n` +
+        `source_checks=${JSON.stringify(scheduling.sourceChecks)}\n` +
+        `check_install=${scheduling.checkInstall}\n` +
         `workspace_build_checkout=${scheduling.workspaceBuildCheckout}\nworkspace_install=${scheduling.workspaceInstall}\nworkspace_builds=${scheduling.workspaceBuilds.join(' ')}\n` +
         `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )

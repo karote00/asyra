@@ -88,7 +88,7 @@ export function trackedFiles(...paths) {
 
 export function authoredInputs() {
   const scope =
-    process.env.CI_SHARED_EVIDENCE ?? process.env.CI_SCOPE_EVIDENCE_FILE
+    process.env.CI_SOURCE_CHECK_EVIDENCE ?? process.env.CI_SCOPE_EVIDENCE_FILE
 
   if (scope === undefined) {
     return null

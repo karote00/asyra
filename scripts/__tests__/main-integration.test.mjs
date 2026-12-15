@@ -463,7 +463,11 @@ test('web merge safeguards retain a required aggregate even when the branch upda
   assert.equal(jobs.scope.permissions.actions, 'read')
   assert.equal(jobs.scope.permissions.contents, 'read')
   assert.match(jobs.scope.outputs.sync_proof, /steps\.sync/)
-  for (const job of ['workspace-validation', 'shared-validation']) {
+  for (const job of [
+    'workspace-validation',
+    'dependency-validation',
+    'source-checks'
+  ]) {
     assert.match(jobs[job].if, /sync_proof/)
   }
 
@@ -584,4 +588,56 @@ test('synchronized validation is bound to this checkout, job outcomes, attempt a
 
   event.pull_request.draft = true
   assert.throws(() => verifyProof(scope, event, env))
+})
+
+test('source history rejects foreign, stale, failed and incomplete predecessor evidence', async () => {
+  const { admitCheckHistory } = await import('../ci/target-sync.mjs')
+  const { checkResultsFor } = await import('./workflow-fixtures.cjs')
+  const scope = { ...classifyChanges(source, manifests), identity }
+  const previous = {
+    ...receipt(),
+    producerResults: { validate: 'success', sourceChecks: 'success' },
+    jobs: { selectedCheckResults: checkResultsFor(scope) }
+  }
+  const current = { ...identity, run: '21', head: 'e'.repeat(40) }
+  const event = {
+    action: 'synchronize',
+    number: 14,
+    before: identity.head,
+    after: current.head,
+    pull_request: {
+      base: { ref: 'main', sha: base },
+      head: { sha: current.head, repo: { full_name: identity.repository } }
+    }
+  }
+  const input = {
+    previous,
+    identity: current,
+    event,
+    repository: identity.repository,
+    prior: expected,
+    changes: source
+  }
+
+  assert.deepEqual(admitCheckHistory(input).identity, identity)
+  for (const mutate of [
+    (x) => (x.event.action = 'reopened'),
+    (x) => (x.event.before = current.head),
+    (x) => x.event.number++,
+    (x) => (x.event.pull_request.head.repo.full_name = 'another/fork'),
+    (x) => (x.prior.tree = base),
+    (x) => (x.previous.identity.attempt = '7'),
+    (x) => (x.prior.run = '19'),
+    (x) => (x.identity.base = tree),
+    (x) => (x.previous.status = 'failed'),
+    (x) => x.previous.blockers.push('missing'),
+    (x) => (x.previous.validation.outcome = 'failed'),
+    (x) => (x.previous.producerResults.sourceChecks = 'skipped'),
+    (x) => delete x.previous.jobs.selectedCheckResults.checks.lint
+  ]) {
+    const bad = structuredClone(input)
+
+    mutate(bad)
+    assert.equal(admitCheckHistory(bad), undefined, String(mutate))
+  }
 })

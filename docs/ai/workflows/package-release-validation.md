@@ -24,7 +24,7 @@ including the complete workspace build/test selections in full mode.
 | Dependencies           | Selected workspace scans or `yarn deps:validate`                                                                            |
 | Build graph            | `yarn gen:turbo:check`                                                                          |
 | Framework declarations | Declared Turbo tasks with concurrency 2                                                         |
-| Shared contracts       | `scripts/run-ci-checks.mjs`: selected ESLint, naming and repository tests                      |
+| Source checks          | `scripts/run-ci-checks.mjs`: one selected lint, naming or repository test owner                      |
 | Workspaces             | `scripts/run-workspace-checks.mjs`: each manifest's build, type/lint and test contracts         |
 | FieldScope profiles    | The policy's supervised profile command and complete selected file inventory                    |
 | Browser suites         | The policy's three E2E command contracts and their result evidence                               |
@@ -39,7 +39,7 @@ The relationship map selects repository tests by input. Deployment admission,
 release, Turbo graph and dependency tests have separate owners. Daily validation
 runs shared contracts without the serial workspace build fixtures. Weekly,
 release and explicit full validation include those fixtures. Unresolved
-relationships block execution. See [shared validation](local-affected-validation.md#shared-validation)
+relationships block execution. See [independent source checks](local-affected-validation.md#independent-source-checks)
 for the execution and evidence rules.
 
 CI retains its platform setup, distributed jobs and
@@ -253,9 +253,9 @@ script-file receipts cannot pass. Changeset admission remains a PR-wide metadata
 check. Security, dependency and Turbo checks run only when their inputs changed
 or daily, weekly, full or release validation was selected.
 
-PR scope and shared validation fetch the integration and its parents. Scope
+PR scope and the source workers fetch the integration and its parents. Scope
 keeps Office image and Blender paths in Git while omitting their binary payloads.
-Shared validation retains the full checkout for project installs and edits under
+Workers retain the full checkout for archive checks and edits under
 `assets/`. The aggregate checks out scripts and the BIM verifier and reads
 the original Git tree and current receipts.
 

@@ -53,13 +53,6 @@
     "RELEASE_NOTES.md",
     "AGENTS.md"
   ],
-  "sharedValidationPatterns": [
-    ".gitattributes",
-    ".github/**",
-    ".changeset/**",
-    "docs/ai/framework/**",
-    "docs/ai/workflows/**"
-  ],
   "namingTests": [
     "scripts/__tests__/brand-neutral-code.test.mjs",
     "scripts/__tests__/display-name-separators.test.mjs"
@@ -104,9 +97,7 @@
         "scripts/ci/discover-browser-cases.mjs",
         "scripts/ci/browser-policy.cjs"
       ],
-      "production": [
-        "scripts/ci/node-test-reporter.mjs"
-      ],
+      "production": ["scripts/ci/node-test-reporter.mjs"],
       "planning": [
         "scripts/local-validation.mjs",
         "scripts/local-validation-inputs.mjs",
@@ -623,7 +614,13 @@
           "apps/asyra-design/e2e/render-contracts.mjs",
           "apps/asyra-sim/e2e/__tests__/mechanical-review.spec.ts"
         ],
-        "owners": ["apps/asyra-fieldscope","apps/asyra-framework-site","apps/starter-app","apps/asyra-sim","apps/asyra-design"]
+        "owners": [
+          "apps/asyra-fieldscope",
+          "apps/asyra-framework-site",
+          "apps/starter-app",
+          "apps/asyra-sim",
+          "apps/asyra-design"
+        ]
       },
       "scripts/__tests__/browser-discovery.test.mjs": {
         "patterns": [
@@ -1113,7 +1110,7 @@
         "scripts/test-impact.mjs",
         "scripts/test-impact-workspaces.mjs",
         "scripts/ci/**",
-        "scripts/__tests__/shared-validation.cases.mjs",
+        "scripts/__tests__/source-checks.cases.mjs",
         "scripts/__tests__/ci-precision.cases.mjs",
         "scripts/__tests__/workflow-fixtures.cjs",
         "scripts/__tests__/validation-history.json",

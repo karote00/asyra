@@ -36,9 +36,9 @@ const digest = (value) =>
 test('empty shared work skips the runner only when every guard and archive is unselected', () => {
   const p = plan(['.gitignore'])
 
-  assert.equal(p.relationshipMap.sharedValidationRequired, false)
-  assert.equal(workflowScheduling(p).sharedInstall, 'none')
-  assert.match(jobs['shared-validation'].if, /shared_install/)
+  assert.equal(p.relationshipMap.checkToolsRequired, false)
+  assert.equal(workflowScheduling(p).checkInstall, 'none')
+  assert.match(jobs['dependency-validation'].if, /check_install/)
   const scope = { ...p, identity, version: 2 }
   const skipped = {
     validate: 'skipped',
@@ -57,8 +57,8 @@ test('empty shared work skips the runner only when every guard and archive is un
   )
   const changed = { ...plan(['scripts/ci-scope.mjs']), identity, version: 2 }
 
-  assert.equal(changed.relationshipMap.sharedValidationRequired, true)
-  changed.relationshipMap.sharedValidationRequired = false
+  assert.equal(changed.relationshipMap.checkToolsRequired, true)
+  changed.relationshipMap.checkToolsRequired = false
   changed.relationshipMapDigest = digest(changed.relationshipMap)
   assert.notEqual(assess([], skipped, changed).status, 'passed')
 })
@@ -394,7 +394,7 @@ test('index and generator inputs prove the graph without executing builds or pro
       file
     )
     if (file.includes('workspace-map') || file.includes('workspace-index')) {
-      assert.equal(workflowScheduling(scope).sharedInstall, 'tools', file)
+      assert.equal(workflowScheduling(scope).checkInstall, 'tools', file)
       assert.equal(turboValidation.mode, 'not-selected', file)
     } else {
       assert.equal(turboValidation.mode, 'full', file)
@@ -581,5 +581,230 @@ test('PR workers share checkout and installation without changing individual rec
         (row) => !row.multiple && !row.combined && row.members[0] === row.name
       )
     )
+  }
+})
+
+test('independent producers never run another source command and collect exactly one result per selected owner', async () => {
+  const scope = plan([
+    'eslint.config.js',
+    'scripts/ci-scope.mjs',
+    'scripts/ci/authored-files.mjs'
+  ])
+  const matrix = workflowScheduling(scope).sourceChecks
+
+  assert.deepEqual(matrix.map((x) => x.id).sort(), [
+    'lint',
+    'naming',
+    'repository-tests'
+  ])
+  assert.equal(jobs['source-checks'].name, '${{ matrix.check.id }}')
+  assert.equal(jobs['source-checks'].strategy['fail-fast'], false)
+  assert.ok(jobs['dependency-validation'])
+  const { validationCheckCommands, readValidationPlan } =
+    await import('../validation-checks.mjs')
+  const commands = validationCheckCommands(
+    readValidationPlan(scope),
+    'tmp/test',
+    process.cwd(),
+    identity
+  )
+
+  for (const { id, name } of matrix) {
+    const cmd = commands.find((x) => x.id === id)
+
+    assert.deepEqual(cmd.args, ['scripts/run-ci-checks.mjs', name])
+    assert.equal(cmd.evidence.name, name)
+  }
+
+  assert.ok(!commands.some((c) => c.id === 'shared'))
+  const { collectChecks } = await import('../ci/check-receipts.cjs')
+  const { checkResultsFor } = await import('./workflow-fixtures.cjs')
+  const evidence = { ...scope, identity, version: 2 }
+  const all = checkResultsFor(evidence)
+  const reports = matrix.map(({ name }) => ({
+    ...all,
+    checks: { [name]: { ...all.checks[name], durationMs: 9 } }
+  }))
+
+  const collect = (r) => collectChecks(evidence, identity, r)
+
+  assert.equal(Object.keys(collect(reports).checks).length, 3)
+  for (const bad of [
+    [],
+    reports.slice(1),
+    [...reports, reports[0]],
+    [all],
+    [
+      { ...reports[0], identity: { ...identity, attempt: '999' } },
+      ...reports.slice(1)
+    ]
+  ]) {
+    assert.throws(() => collect(bad))
+  }
+})
+
+test('push reuse requires verified predecessor, current environment and complete owner evidence', async () => {
+  const { decideReuse } = await import('../ci/check-reuse.cjs')
+  const selection = {
+    mode: 'full',
+    inputs: [],
+    reason: 'lint-policy-or-scheduled'
+  }
+  const prior = {
+    run: '52',
+    attempt: '1',
+    head: 'a'.repeat(40),
+    changes: [],
+    environment: 'image-a',
+    result: {
+      status: 'passed',
+      mode: 'full',
+      inputs: [],
+      executedFiles: ['.']
+    },
+    selection
+  }
+
+  const decide = (updates = {}, name = 'lint') =>
+    decideReuse(name, selection, { ...prior, ...updates }, 'image-a')
+
+  assert.equal(decide().kind, 'reuse')
+  assert.equal(decide({ changes: ['docs/ai/workflows/note.md'] }).kind, 'reuse')
+  const changed = 'apps/asyra-design/src/init/example.ts'
+
+  assert.deepEqual(decide({ changes: [changed] }), {
+    kind: 'incremental',
+    files: [changed]
+  })
+  for (const file of [
+    'eslint.config.js',
+    'fixtures/consumer/eslint.config.js',
+    'scripts/eslint-readability.mjs',
+    'scripts/ci/test-cadence.json',
+    'yarn.lock',
+    '.prettierrc',
+    'apps/demo/tsconfig.json',
+    'package.json',
+    'scripts/run-ci-checks.mjs',
+    '.github/workflows/main.yml'
+  ]) {
+    assert.equal(decide({ changes: [changed, file] }).kind, 'fresh', file)
+  }
+
+  for (const updates of [
+    { environment: 'image-b' },
+    { selection: { ...selection, inputs: ['other.ts'] } },
+    { result: { ...prior.result, status: 'failed' } },
+    { result: { ...prior.result, executedFiles: [] } },
+    { changes: null }
+  ]) {
+    assert.equal(decide(updates).kind, 'fresh')
+  }
+
+  assert.equal(decide({}, 'securityAudit').kind, 'fresh')
+})
+test('incremental lint requires actual delta coverage and rejects mismatched history and unexpected execution', async () => {
+  const { executeCheck } = await import('../run-ci-checks.mjs')
+  const { validReceipt } = await import('../ci/check-receipts.cjs')
+  const { runtime, checkHistoryDigest, guardProof } =
+    await import('../ci/check-reuse.cjs')
+  const { checkResultsFor } = await import('./workflow-fixtures.cjs')
+  const evidence = {
+    ...plan([
+      'eslint.config.js',
+      'scripts/ci-scope.mjs',
+      'scripts/ci/authored-files.mjs',
+      'yarn.lock'
+    ]),
+    identity,
+    version: 2
+  }
+  const current = evidence.executionPlan
+  const environment = runtime({ ImageVersion: 'test', ImageOS: 'linux' })
+  const file = 'scripts/__tests__/ci-scope.test.mjs'
+  const prior = checkResultsFor(evidence).checks
+  const changes = [file]
+
+  for (const result of Object.values(prior)) {
+    result.environment = environment
+  }
+
+  const checks = current.checks
+  const history = {
+    identity: { ...identity, run: '139' },
+    checks: prior,
+    changes,
+    selection: Object.fromEntries(
+      Object.entries(checks).map(([k, v]) => [k, digest(v)])
+    ),
+    guards: {}
+  }
+
+  evidence.checkHistory = history
+  const calls = []
+  const runners = {
+    identity,
+    relationshipMapDigest: evidence.relationshipMapDigest,
+
+    lint: (selection) => {
+      calls.push(selection)
+
+      return {
+        status: 'passed',
+        executedFiles: selection.inputs,
+        excludedFiles: []
+      }
+    }
+  }
+
+  const run = () =>
+    executeCheck(current, 'lint', runners, evidence, environment)
+
+  const report = await run()
+
+  assert.ok(validReceipt(evidence, identity, report, 'lint'))
+  assert.equal(report.checks.lint.reuse.kind, 'incremental')
+  assert.deepEqual(calls, [{ mode: 'files', inputs: [file] }])
+  const altered = structuredClone(report)
+
+  altered.checks.lint.delta.executedFiles = []
+  assert.ok(!validReceipt(evidence, identity, altered, 'lint'))
+  const expected = digest(history)
+
+  checkHistoryDigest(evidence, expected)
+  history.changes = ['docs/ai/workflows/checks.md']
+  assert.throws(() => checkHistoryDigest(evidence, expected))
+  assert.ok(!validReceipt(evidence, identity, report, 'lint'))
+  const hit = await run()
+
+  assert.ok(validReceipt(evidence, identity, hit, 'lint'))
+  assert.equal(hit.checks.lint.reuse.kind, 'reuse')
+  assert.equal(calls.length, 1)
+  history.changes = changes
+  runners.lint = () => {
+    throw new Error('invalid new file')
+  }
+
+  const failed = await run()
+
+  assert.equal(failed.checks.lint.status, 'failed')
+  assert.ok(!validReceipt(evidence, identity, failed, 'lint'))
+  const names = ['dependencyValidation', 'turboValidation']
+
+  for (const name of names) {
+    checks[name] = { mode: 'full', inputs: ['yarn.lock'] }
+    history.selection[name] = digest(checks[name])
+    history.guards[name] = { environment, status: 'success' }
+    assert.ok(guardProof(evidence, name, environment))
+    assert.ok(!guardProof(evidence, name, 'other'))
+  }
+
+  assert.ok(!guardProof(evidence, 'securityAudit', environment))
+  history.changes = [pen]
+  assert.ok(!guardProof(evidence, names[0], environment))
+  assert.ok(guardProof(evidence, names[1], environment))
+  history.changes = ['packages/core/package.json']
+  for (const name of names) {
+    assert.ok(!guardProof(evidence, name, environment))
   }
 })

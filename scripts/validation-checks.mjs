@@ -1,3 +1,9 @@
+import {
+  dependencyChecks,
+  guardProof,
+  runtime,
+  checkHistoryDigest
+} from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import { designArgs } from './ci/browser-evidence.mjs'
@@ -141,18 +147,13 @@ export function validationCheckCommands(
     ])
   }
 
-  if (
-    plan.executionPlan.cadence === 'change' ||
-    ['lint', 'repositoryScripts', 'naming'].some(
-      (name) => checks[name].mode !== 'not-selected'
-    )
-  ) {
-    const resultPath = path.join(outputDirectory, 'shared.json')
+  for (const { id, name } of scriptSelection.sourceChecks(plan.executionPlan)) {
+    const resultPath = path.join(outputDirectory, id + '.json')
 
     add(
-      'shared',
+      id,
       process.execPath,
-      ['scripts/run-ci-checks.mjs'],
+      ['scripts/run-ci-checks.mjs', name],
       {
         ...identity,
         CI_SCOPE_EVIDENCE_FILE: path.join(
@@ -161,7 +162,7 @@ export function validationCheckCommands(
         ),
         CI_CHECK_RESULTS_FILE: resultPath
       },
-      { type: 'shared', path: resultPath }
+      { type: 'source-check', name, path: resultPath }
     )
   }
 
@@ -296,26 +297,54 @@ function main() {
     throw new Error('Choose an admitted validation check with --check <id>')
   }
 
-  execFileSync(command.executable, command.args, {
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      ...command.env,
-      CI_SCOPE_EVIDENCE_FILE: evidenceFile,
-      ...(process.env.CI_CHECK_RESULTS_FILE
-        ? { CI_CHECK_RESULTS_FILE: process.env.CI_CHECK_RESULTS_FILE }
-        : {}),
-      ...(process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
-        ? {
-            WORKSPACE_CHECK_RESULTS_DIRECTORY:
-              process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
-          }
-        : {}),
-      ...(process.env.CI_WORKSPACE_MATRIX_ITEM
-        ? { CI_WORKSPACE_MATRIX_ITEM: process.env.CI_WORKSPACE_MATRIX_ITEM }
-        : {})
+  const guard = Object.hasOwn(dependencyChecks, id)
+    ? dependencyChecks[id]
+    : null
+  const environment = runtime()
+
+  if (guard) {
+    checkHistoryDigest(evidence, process.env.CI_CHECK_HISTORY)
+  }
+
+  const from = guard ? guardProof(evidence, guard, environment) : undefined
+
+  if (!from) {
+    execFileSync(command.executable, command.args, {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        ...command.env,
+        CI_SCOPE_EVIDENCE_FILE: evidenceFile,
+        ...(process.env.CI_CHECK_RESULTS_FILE
+          ? { CI_CHECK_RESULTS_FILE: process.env.CI_CHECK_RESULTS_FILE }
+          : {}),
+        ...(process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
+          ? {
+              WORKSPACE_CHECK_RESULTS_DIRECTORY:
+                process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
+            }
+          : {}),
+        ...(process.env.CI_WORKSPACE_MATRIX_ITEM
+          ? { CI_WORKSPACE_MATRIX_ITEM: process.env.CI_WORKSPACE_MATRIX_ITEM }
+          : {})
+      }
+    })
+  }
+
+  if (guard && process.env.GITHUB_OUTPUT) {
+    const receipt = {
+      identity: evidence.identity,
+      digest: evidence.relationshipMapDigest,
+      name: guard,
+      environment,
+      status: 'success',
+      from
     }
-  })
+    const result = JSON.stringify(receipt)
+
+    console.log(result)
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, 'receipt=' + result + '\n')
+  }
 }
 
 if (

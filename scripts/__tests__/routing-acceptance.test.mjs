@@ -92,7 +92,7 @@ test('1. Completeness - routing changes run the same acceptance files once each'
     }
   })
 
-  assert.equal(workflowScheduling(command).sharedInstall, 'tools')
+  assert.equal(workflowScheduling(command).checkInstall, 'tools')
   assert.equal(
     command.executionPlan.checks.turboValidation.mode,
     'not-selected'
@@ -496,7 +496,7 @@ test('9. Work counts - one producer per prerequisite and one invocation per requ
       'scripts/__tests__/pull-request-browser.test.mjs'
     )
   )
-  assert.equal(workflowScheduling(workflow).sharedInstall, 'tools')
+  assert.equal(workflowScheduling(workflow).checkInstall, 'tools')
   const broad = classify(['tsconfig.json'])
   const groups = workflowScheduling(broad).workspaceMatrix
 
@@ -523,7 +523,7 @@ test('9. Work counts - one producer per prerequisite and one invocation per requ
 
 test('8. Failure handling - routing files alone cannot substitute for executed named cases', async (t) => {
   const { runRepositoryScripts } = await import('../run-ci-checks.mjs')
-  const { validSharedResult } = await import('../ci/scope-results.cjs')
+  const { validCheckResults } = await import('../ci/scope-results.cjs')
   const { identity, checkResultsFor } = await import('./workflow-fixtures.cjs')
   const scope = { ...classify(['scripts/ci/command-inventory.mjs']), identity }
   const { repositoryScripts: selection } = scope.executionPlan.checks
@@ -531,7 +531,7 @@ test('8. Failure handling - routing files alone cannot substitute for executed n
   const result = evidence.checks.repositoryScripts
 
   delete result.routingCases
-  assert.equal(validSharedResult(scope, identity, evidence), false)
+  assert.equal(validCheckResults(scope, identity, evidence), false)
   assert.throws(
     () => runRepositoryScripts(selection, () => undefined),
     /routing/
@@ -544,12 +544,12 @@ test('8. Failure handling - routing files alone cannot substitute for executed n
 
   assert.equal(messages.mock.callCount(), 0)
   Object.assign(result, completed)
-  assert.equal(validSharedResult(scope, identity, evidence), true)
+  assert.equal(validCheckResults(scope, identity, evidence), true)
   result.routingCases = [
     ...requiredCases.slice(1),
     '1. Unrelated successful assertion'
   ]
-  assert.equal(validSharedResult(scope, identity, evidence), false)
+  assert.equal(validCheckResults(scope, identity, evidence), false)
 })
 
 function verifyProjectSelection() {

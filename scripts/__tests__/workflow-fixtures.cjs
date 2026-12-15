@@ -148,7 +148,7 @@ function makeScope({
     affectedWorkspaceNames: workspaceMatrix.map(({ name }) => name),
     workspaceMatrix,
     executionPlan,
-    sharedValidationRequired: true,
+    checkToolsRequired: true,
     createAppPackages,
     designE2ERequired: e2eSuites.length > 0,
     designE2EWorkspaceDirectory: 'apps/asyra-design',
@@ -401,6 +401,10 @@ function assess(
     {
       cadence: plan.cadence,
       validate: 'success',
+      sourceChecks: require('../ci/ci-script-selection.cjs').sourceChecks(plan)
+        .length
+        ? 'success'
+        : 'skipped',
       e2e: selectedSuites.length ? 'success' : 'skipped',
       designSelected: selectedScope.relationshipMap.designE2ERequired
         ? 'true'

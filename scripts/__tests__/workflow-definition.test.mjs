@@ -239,7 +239,10 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   const workflow = readText('.github/workflows/main.yml')
   const scripts = readJSON('package.json').scripts
 
-  assert.match(workflow, /node scripts\/validation-checks\.mjs --check shared/)
+  assert.match(
+    workflow,
+    /node scripts\/validation-checks\.mjs --check "\$CHECK_ID"/
+  )
   assert.match(
     workflow,
     /workspace: \$\{\{ fromJson\(needs\.scope\.outputs\.workspace_matrix\) \}\}/
@@ -684,7 +687,7 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
   const {
     scope,
     validate,
-    'shared-validation': shared
+    'dependency-validation': shared
   } = yaml.load(readText('.github/workflows/main.yml')).jobs
 
   const checkout = (job) =>
@@ -701,7 +704,7 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
     s.uses?.startsWith('actions/setup-node@')
   )
 
-  assert.match(setup.with.cache, /shared_install/)
+  assert.match(setup.with.cache, /check_install/)
   const focus = shared.steps.find((s) =>
     s.run?.includes('yarn workspaces focus')
   )
@@ -716,8 +719,8 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
   assert.equal(checkout(shared)['sparse-checkout-cone-mode'], false)
   const project = shared.steps.find((s) => s.run === 'yarn install --immutable')
 
-  assert.match(focus.if, /shared_install == 'tools'/)
-  assert.match(project.if, /shared_install == 'project'/)
+  assert.match(focus.if, /check_install == 'tools'/)
+  assert.match(project.if, /check_install == 'project'/)
   assert.equal(focus.env.YARN_ENABLE_SCRIPTS, 'false')
   assert.equal(focus.env.YARN_ENABLE_IMMUTABLE_INSTALLS, 'true')
 })
@@ -725,11 +728,11 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
 test('shared CI builds Framework declarations before public documentation checks', () => {
   const workflow = readText('.github/workflows/main.yml')
   const sharedJob = workflow
-    .split('\n  shared-validation:\n')[1]
+    .split('\n  dependency-validation:\n')[1]
     .split('\n  workspace-validation:\n')[0]
   const buildStep = sharedJob.indexOf('Build Framework declarations')
   const scriptsTest = sharedJob.indexOf(
-    'node scripts/validation-checks.mjs --check shared'
+    'node scripts/validation-checks.mjs --check "$CHECK_ID"'
   )
 
   assert.ok(buildStep >= 0 && buildStep < scriptsTest)
@@ -738,7 +741,7 @@ test('shared CI builds Framework declarations before public documentation checks
     /node scripts\/validation-checks\.mjs --check declarations/
   )
   assert.ok(
-    sharedJob.indexOf('Download CI scope evidence for shared checks') <
+    sharedJob.indexOf('Download CI scope evidence for dependency checks') <
       buildStep
   )
   assert.doesNotMatch(
@@ -837,9 +840,9 @@ test('Asyra FieldScope profile failures retain complete bounded supervision arti
 
 test('shared CI downloads the scope plan instead of putting large JSON in the environment', () => {
   const job = yaml.load(readText('.github/workflows/main.yml')).jobs[
-    'shared-validation'
+    'source-checks'
   ]
-  const runIndex = job.steps.findIndex((step) => step.id === 'selected_checks')
+  const runIndex = job.steps.findIndex((step) => step.id === 'selected_check')
   const step = job.steps[runIndex]
 
   assert.equal(step.env.CI_EXECUTION_PLAN, undefined)

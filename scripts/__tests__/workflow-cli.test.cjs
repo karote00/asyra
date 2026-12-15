@@ -43,6 +43,24 @@ test('the workflow CLI needs only the integrated source and successful product j
     'results/workspace.json',
     workspaceResult(scope.workspaceMatrix[0], scope)
   )
+  const checks = path.join(cwd, 'checks')
+  const all = checkResultsFor(scope)
+
+  for (const {
+    name,
+    id
+  } of require('../ci/ci-script-selection.cjs').sourceChecks(
+    scope.relationshipMap.executionPlan
+  )) {
+    const folder = 'checks/source-result-' + current.attempt + '-' + id
+
+    fs.mkdirSync(path.join(cwd, folder), { recursive: true })
+    save(folder + '/' + id + '.json', {
+      ...all,
+      checks: { [name]: { ...all.checks[name], durationMs: 10 } }
+    })
+  }
+
   const env = {
     PATH: process.env.PATH,
     GITHUB_EVENT_NAME: 'pull_request',
@@ -55,9 +73,10 @@ test('the workflow CLI needs only the integrated source and successful product j
       ])
     ),
     CI_SCOPE_EVIDENCE_FILE: save('scope.json', scope),
-    CI_SELECTED_CHECK_RESULTS_FILE: save('checks.json', checkResultsFor(scope)),
+    CI_CHECK_RESULTS_DIRECTORY: checks,
+    CI_SOURCE_CHECKS_RESULT: 'success',
     CI_WORKSPACE_RESULTS_DIR: directory,
-    CI_VALIDATE_RESULT: 'success',
+    CI_DEPENDENCY_JOB_RESULT: 'success',
     CI_WORKSPACE_VALIDATION_RESULT: 'success',
     CI_E2E_RESULT: 'skipped',
     CI_DESIGN_SELECTED: 'false',

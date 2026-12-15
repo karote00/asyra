@@ -49,7 +49,8 @@ test('every delivery workflow is independent of Inspector collection and board a
 
   for (const name of [
     'workspace-validation',
-    'shared-validation',
+    'dependency-validation',
+    'source-checks',
     'design-e2e',
     'production-artifacts',
     'bim-landmarks'
