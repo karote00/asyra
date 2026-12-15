@@ -375,9 +375,15 @@
       "daily": [
         "e2e/fit.spec.ts",
         "e2e/interaction.spec.ts",
-        "e2e/layout.spec.ts"
+        "e2e/layout.spec.ts",
+        "e2e/preparedness.spec.ts",
+        "e2e/workbook-interactions.spec.ts"
       ],
-      "weekly": ["e2e/preparation.spec.ts"],
+      "weekly": [
+        "e2e/preparation.spec.ts",
+        "e2e/workbook-guidance.spec.ts",
+        "e2e/workbook-layout.spec.ts"
+      ],
       "hardware": ["e2e/performance.spec.ts"],
       "manual": []
     },
