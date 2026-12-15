@@ -16,6 +16,7 @@ import { selectDirectTests } from './ci/direct-tests.mjs'
 import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
 import { workspaceResources } from './ci/workspace-resources.cjs'
 import {
+  isolatedProjectInputs,
   lintSelectors,
   workspaceCommandInputs
 } from './ci/workspace-commands.mjs'
@@ -669,6 +670,7 @@ function classifyChanges(
   const scriptGroups = relationshipPolicy.repositoryScriptGroups
   const { commandInputs, changedTestTasks, declarations } =
     workspaceCommandInputs(changedPaths, baseManifests, headManifests)
+  const projectInputs = isolatedProjectInputs(changedPaths, root, options)
   const contractOwners = Object.values(scriptGroups).filter(
     (group) => group.contractOnly
   )
@@ -736,6 +738,7 @@ function classifyChanges(
     file.startsWith('apps/asyra-design/knowledge/')
 
   const isRuntime = (file) =>
+    !projectInputs.has(file) &&
     !changedTestTasks.has(file) &&
     !rootImpact.declarationInputs?.has(file) &&
     !isTestData(file) &&
@@ -1075,7 +1078,7 @@ function classifyChanges(
       )
       const e2eOnlyInputs = ownerPaths.length > 0 && !sourcePaths.length
       const unitPaths = sourcePaths.filter(
-        (file) => !manualWorkspaceTests.has(file)
+        (file) => !manualWorkspaceTests.has(file) && !projectInputs.has(file)
       )
       const relatedInputs = unitPaths.filter(
         (changedPath) =>
@@ -1133,7 +1136,9 @@ function classifyChanges(
         testSelection = {
           mode: 'not-selected',
           inputs: [],
-          reason: 'explicit-environment'
+          reason: sourcePaths.every((file) => projectInputs.has(file))
+            ? 'build-only'
+            : 'explicit-environment'
         }
       } else if (e2eOnlyInputs) {
         testSelection = {
@@ -1210,12 +1215,14 @@ function classifyChanges(
           directory,
           !sharedOwnerInput && (e2eOnlyInputs || onlyDocumentation)
             ? []
-            : sourcePaths.filter(
-                (file) =>
-                  !['unchanged-manifest', 'additive-exports'].includes(
-                    browser.manifestChanges.get(file)
-                  ) || file.startsWith(directory + '/')
-              ),
+            : sourcePaths
+                .filter((file) => !projectInputs.has(file))
+                .filter(
+                  (file) =>
+                    !['unchanged-manifest', 'additive-exports'].includes(
+                      browser.manifestChanges.get(file)
+                    ) || file.startsWith(directory + '/')
+                ),
           sharedOwnerInput,
           {
             sourcePaths: upstreamSourcePaths,

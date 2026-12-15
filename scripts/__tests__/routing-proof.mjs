@@ -6,6 +6,7 @@ import test from 'node:test'
 import { ESLint } from 'eslint'
 import ts from 'typescript'
 import { workspaceFixture } from './local-validation-fixtures.mjs'
+import { readWorkspaceManifests } from '../ci-scope.mjs'
 import { browserKeys } from '../ci/browser-freshness.mjs'
 import { selectLocalValidation } from '../local-validation-inputs.mjs'
 import { browserSource } from '../ci/source-test-policy.cjs'
@@ -55,6 +56,35 @@ test('4. Isolation - ordinary lint excludes all browser sources and still checks
   }
 
   assert.deepEqual(bad.slice(0, 5), [])
+  const fixtures = repositoryFiles().filter((f) =>
+    /^fixtures\/[^/]+\/eslint\.config\.js$/.test(f)
+  )
+
+  assert.ok(fixtures.length)
+  for (const fixture of fixtures) {
+    const directory = path.dirname(fixture)
+    const sample = directory + '/src/fixture.ts'
+    const config = await lint.calculateConfigForFile(sample)
+
+    assert.equal(
+      config.languageOptions.parserOptions.tsconfigRootDir,
+      path.resolve(directory),
+      fixture
+    )
+    const [result] = await lint.lintText('const orphan = 1\n', {
+      filePath: sample
+    })
+
+    assert.ok(
+      result.messages.some(
+        (m) =>
+          m.ruleId === '@typescript-eslint/no-unused-vars' && m.severity === 2
+      ),
+      fixture
+    )
+    assert.ok(await lint.isPathIgnored(directory + '/e2e/test.spec.ts'))
+  }
+
   assert.equal(
     await lint.isPathIgnored(app + '/__tests__/pen-handoff-types.test.mjs'),
     false
@@ -71,10 +101,86 @@ test('4. Isolation - resolve the ordinary TypeScript project instead of matching
   )
 
   assert.ok(config.fileNames.includes(path.resolve(app, 'src/types.d.ts')))
-  assert.deepEqual(
-    config.fileNames.filter((f) => f.includes('/e2e/')),
-    []
+  const owners = [...readWorkspaceManifests(process.cwd()).values()].map(
+    (w) => w.directory
   )
+  const configs = repositoryFiles().filter(
+    (f) =>
+      /^tsconfig(?:\.[^/]+)?\.json$/.test(path.basename(f)) &&
+      (owners.includes(path.dirname(f)) || f === 'tsconfig.json') &&
+      !browserSource(f)
+  )
+  const leaks = []
+  const imports = new Map()
+  const visited = new Set()
+
+  function visit(name, file, options) {
+    const relative = path.relative(process.cwd(), file)
+    const key = name + ':' + file
+
+    if (
+      visited.has(key) ||
+      relative.startsWith('..') ||
+      relative.includes('node_modules/')
+    ) {
+      return
+    }
+
+    visited.add(key)
+    if (browserSource(relative)) {
+      leaks.push([name, relative])
+
+      return
+    }
+
+    if (!imports.has(file)) {
+      const text = fs.readFileSync(file, 'utf8')
+
+      imports.set(file, ts.preProcessFile(text, true, true).importedFiles)
+    }
+
+    for (const { fileName: specifier } of imports.get(file)) {
+      if (
+        /^(?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)(?:\/|$)/.test(
+          specifier
+        )
+      ) {
+        leaks.push([name, relative, specifier])
+      } else if (specifier.startsWith('.') || specifier.startsWith('@/')) {
+        const resolved = ts.resolveModuleName(
+          specifier,
+          file,
+          options,
+          ts.sys
+        ).resolvedModule
+
+        if (resolved) {
+          visit(name, resolved.resolvedFileName, options)
+        }
+      }
+    }
+  }
+
+  assert.ok(configs.includes(app + '/' + project))
+  for (const name of configs) {
+    const parsed = ts.getParsedCommandLineOfConfigFile(
+      path.resolve(name),
+      {},
+      ts.sys
+    )
+
+    assert.ok(parsed, name)
+    assert.deepEqual(
+      parsed.errors.map((e) => e.messageText),
+      [],
+      name
+    )
+    for (const file of parsed.fileNames) {
+      visit(name, file, parsed.options)
+    }
+  }
+
+  assert.deepEqual(leaks, [])
 })
 
 test('5. Recursion - ordinary test helpers cannot read browser source as data', () => {

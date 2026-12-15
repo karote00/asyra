@@ -1835,15 +1835,10 @@ test('release artifact inputs select tooling contracts without running generated
   const scope = classifyChanges([file], manifests)
 
   assert.deepEqual(scope.unknownPaths, [])
-  assert.ok(
-    scope.executionPlan.checks.repositoryScripts.tests.includes(
-      'scripts/__tests__/release-automation.test.mjs'
-    )
-  )
-  assert.equal(
-    scope.executionPlan.checks.repositoryScripts.tests.includes(file),
-    false
-  )
+  assert.deepEqual(scope.executionPlan.checks.repositoryScripts.tests, [
+    'scripts/__tests__/cadence-inventory.test.mjs',
+    'scripts/__tests__/release-automation.test.mjs'
+  ])
   const full = classifyChanges(
     [file],
     manifests,

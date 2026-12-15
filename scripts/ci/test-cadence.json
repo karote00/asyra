@@ -1,5 +1,9 @@
 {
   "browserChecks": {
+    "supportFiles": [
+      "apps/asyra-quake/performance.config.ts",
+      "apps/asyra-relief/performance.config.ts"
+    ],
     "consumerWorkspaces": [
       "sdk/design",
       "sdk/sdk-components",

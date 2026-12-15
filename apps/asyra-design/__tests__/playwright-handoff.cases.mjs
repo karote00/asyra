@@ -8,7 +8,7 @@ import { appDirectory } from './playwright-discovery.mjs'
 
 const directory = path.join(appDirectory, 'e2e')
 
-test('Browser handoff compiles all four consumers and their declaration', () => {
+test('Browser handoff compiles the pen and conversation consumers and their declaration', () => {
   const config = ts.getParsedCommandLineOfConfigFile(
     path.join(appDirectory, 'tsconfig.browser-handoff.json'),
     {},
@@ -21,7 +21,11 @@ test('Browser handoff compiles all four consumers and their declaration', () => 
     'pen-tool.spec.ts',
     'properties.spec.ts',
     'rectangle-handoff.spec.ts',
-    'tool-shortcut-handoff.spec.ts'
+    'tool-shortcut-handoff.spec.ts',
+    'conversation-provider-handoff.spec.ts',
+    'design-construction.spec.ts',
+    'ai-repeated-detail.spec.ts',
+    'crdt-endpoint-performance.spec.ts'
   ]) {
     assert.ok(config.fileNames.includes(path.resolve(directory, file)), file)
   }

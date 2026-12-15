@@ -61,18 +61,6 @@ for (const directory of [
   })
 }
 
-test('Whiteboard ships the same Playwright configuration and performance cases', () => {
-  const app = 'apps/asyra-whiteboard'
-  const template = 'create-app/asyra-whiteboard/template'
-
-  for (const file of ['playwright.config.ts', 'e2e/performance.spec.ts']) {
-    assert.deepEqual(
-      readFileSync(join(template, file)),
-      readFileSync(join(app, file))
-    )
-  }
-})
-
 test('SDK source roots expose the typed package entry points', () => {
   for (const product of [
     'design',

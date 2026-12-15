@@ -6,6 +6,8 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import readability from './scripts/eslint-readability.mjs'
 import { fileURLToPath } from 'url'
 import path from 'path'
+import { existsSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
@@ -164,17 +166,60 @@ export const sharedLintConfig = tseslint.config(
   }
 )
 
+// Standalone consumer snapshots own their lint rules. Keep them in the root
+// scan without applying repository-only formatting or importing Git ignores.
+const consumers = [
+  'fixtures/adoption-priority-consumer',
+  'fixtures/app-update-text-consumer',
+  'fixtures/app-update-text-cross-version',
+  'fixtures/app-update-text-subsequent'
+]
+const consumerLint = []
+
+const ignoreOnly = (config) =>
+  config.ignores &&
+  Object.keys(config).every((key) => ['ignores', 'name'].includes(key))
+
+for (const basePath of consumers) {
+  const directory = path.resolve(__dirname, basePath)
+
+  if (existsSync(directory)) {
+    const { default: rules } = await import(
+      pathToFileURL(path.join(directory, 'eslint.config.js'))
+    )
+
+    consumerLint.push(
+      ...rules
+        .filter((config) => !ignoreOnly(config))
+        .map((config) => ({ ...config, basePath }))
+    )
+  }
+}
+
 export default [
   {
     ignores: [
       '**/e2e/**',
       '**/*.browser.spec.*',
+      '**/*.browser-test.*',
       '**/playwright*.config.*',
       '**/__tests__/playwright-*.mjs',
+      ...cadence.browserChecks.supportFiles,
       ...cadence.browserChecks.localTests,
       'scripts/__tests__/production-artifacts.browser.test.mjs',
       ...browserTests
     ]
   },
-  ...sharedLintConfig
+  ...sharedLintConfig.map((config) =>
+    ignoreOnly(config)
+      ? config
+      : {
+          ...config,
+          ignores: [
+            ...(config.ignores ?? []),
+            ...consumers.map((dir) => dir + '/**')
+          ]
+        }
+  ),
+  ...consumerLint
 ]

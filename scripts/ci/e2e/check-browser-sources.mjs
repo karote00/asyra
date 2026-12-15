@@ -1,5 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import ts from 'typescript'
+import { readWorkspaceManifests } from '../../ci-scope.mjs'
+import { buildOnce, localBuildPlan } from '../local-workspace-builds.mjs'
 import { ESLint } from 'eslint'
 import { sharedLintConfig } from '../../../eslint.config.js'
 import {
@@ -7,6 +10,15 @@ import {
   validateSourceImports
 } from '../../deps-validate.js'
 import { repositoryFiles } from '../cadence-inventory.mjs'
+import {
+  checkDeadlines,
+  checkBrowserDefaults,
+  checkHosting
+} from '../../__tests__/source-audits.cjs'
+import {
+  assertDebugHandles,
+  assertLocalNames
+} from '../../../apps/asyra-design/__tests__/source-audits.mjs'
 import { browserSource } from '../source-test-policy.cjs'
 
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
@@ -34,6 +46,12 @@ const files = repositoryFiles().filter(
 if (!files.length) {
   throw new Error('No browser sources')
 }
+
+checkDeadlines(files)
+checkBrowserDefaults(files)
+checkHosting(files.filter((file) => /^(?:apps|packages|scripts)\//.test(file)))
+assertDebugHandles(browserSource)
+assertLocalNames(browserSource)
 
 const lint = new ESLint({
   overrideConfigFile: true,
@@ -87,6 +105,76 @@ for (const file of files) {
       'Missing browser dependencies - ' + file + ' - ' + missing.join(', ')
     )
   }
+}
+
+// A clean scheduled checkout needs package declarations before discovery
+// and type checking. Do not run application builds or their test commands.
+const workspacesByName = readWorkspaceManifests(root)
+const graph = [...workspacesByName.values()].map((owner) => ({
+  ...owner,
+  dependencies: [...owner.dependencies].filter((name) =>
+    workspacesByName.has(name)
+  )
+}))
+const apps = graph.filter(
+  (owner) =>
+    owner.group === 'apps' &&
+    files.some((file) => file.startsWith(owner.directory + '/'))
+)
+const dependencies = [
+  ...new Set(apps.flatMap((owner) => owner.dependencies))
+].filter((name) => workspacesByName.get(name).buildTask)
+const builds = localBuildPlan(graph, dependencies)
+
+if (builds.owners.some((owner) => owner.directory.startsWith('apps/'))) {
+  throw new Error('Unexpected application build in browser type checks')
+}
+
+buildOnce(builds, root)
+
+for (const { directory } of apps) {
+  // The Design handoff compiler runs in its explicit discovery suite.
+  if (directory === 'apps/asyra-design') {
+    continue
+  }
+
+  const project = ts.getParsedCommandLineOfConfigFile(
+    path.resolve(directory, 'tsconfig.json'),
+    {},
+    ts.sys
+  )
+  const sources = files.filter(
+    (file) => file.startsWith(directory + '/') && /\.tsx?$/.test(file)
+  )
+
+  if (!project || project.errors.length || !sources.length) {
+    throw new Error('Missing browser TypeScript project - ' + directory)
+  }
+
+  const declarations = project.fileNames.filter((file) =>
+    file.endsWith('.d.ts')
+  )
+  const program = ts.createProgram(
+    [...declarations, ...sources.map((file) => path.resolve(file))],
+    { ...project.options, incremental: false, noEmit: true }
+  )
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+
+  if (diagnostics.length) {
+    throw new Error(
+      ts.formatDiagnostics(diagnostics, {
+        getCurrentDirectory: () => root,
+
+        getCanonicalFileName: (file) => file,
+
+        getNewLine: () => '\n'
+      })
+    )
+  }
+
+  console.log(
+    'Type checked ' + directory + ' - ' + sources.length + ' browser sources'
+  )
 }
 
 console.log('Checked ' + files.length + ' browser sources')

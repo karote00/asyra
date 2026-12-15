@@ -9,6 +9,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "e2e/**/*.ts", "*.ts"],
-  "exclude": ["src/**/__tests__/**"]
+  "include": ["src/**/*.ts", "*.ts"],
+  "exclude": ["src/**/__tests__/**", "playwright.config.ts", "playwright.ci.config.ts"]
 }

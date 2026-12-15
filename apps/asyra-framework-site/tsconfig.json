@@ -41,6 +41,10 @@
   "exclude": [
     "node_modules",
     "dist",
-    "out"
+    "out",
+    "__tests__/e2e",
+    "__tests__/visual-output-paths.test.mjs",
+    "playwright.config.ts",
+    "playwright.static.config.ts"
   ]
 }

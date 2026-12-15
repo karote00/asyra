@@ -64,7 +64,7 @@ export function validateLocalBuilds(plan, tasks) {
   return plan.tasks
 }
 
-function buildOnce(plan, root) {
+export function buildOnce(plan, root) {
   const runs = path.join(root, '.turbo/runs')
 
   const list = () =>

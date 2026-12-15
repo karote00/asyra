@@ -61,7 +61,8 @@ test('generated Design delivery policy stays synchronized with its App owner', (
   )
   for (const file of [
     'app-local-naming.test.mjs',
-    'debug-global-boundary.test.mjs'
+    'debug-global-boundary.test.mjs',
+    'source-audits.mjs'
   ]) {
     assert.equal(
       readTemplate(`__tests__/${file}`),

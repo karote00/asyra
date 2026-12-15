@@ -177,6 +177,8 @@ test('1. Completeness - the hosted collector rejects a missing routing file even
 test('2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests', () => {
   const before = structuredClone(workspaces)
   const after = structuredClone(workspaces)
+
+  verifyProjectSelection()
   const owner = '@asyra/asyra-bim'
   const manifest = 'apps/asyra-bim/package.json'
   const lint = 'node ../../node_modules/eslint/bin/eslint.js src scripts *.ts'
@@ -541,3 +543,65 @@ test('8. Failure handling - routing files alone cannot substitute for executed n
   ]
   assert.equal(validSharedResult(scope, identity, evidence), false)
 })
+
+function verifyProjectSelection() {
+  const file = 'apps/asyra-office/tsconfig.json'
+  const base = {
+    compilerOptions: { strict: true },
+    include: ['src', 'e2e', 'playwright.config.ts']
+  }
+  const source = { ...base, include: ['src'] }
+
+  function plan(head, extra = [], e2eOnly = false) {
+    return classifyChanges(
+      [file, ...extra],
+      workspaces,
+      workspaces,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        local: true,
+        e2eOnly,
+        inputChanges: { projects: { [file]: { base, head } } }
+      }
+    )
+  }
+
+  const scoped = plan(source)
+  const [workspace] = scoped.workspaceMatrix
+
+  assert.deepEqual(scoped.unknownPaths, [])
+  assert.equal(scoped.workspaceMatrix.length, 1)
+  assert.equal(workspace.buildTask, 'react:build')
+  assert.equal(workspace.testSelection.mode, 'not-selected')
+  assert.equal(
+    plan(source, [], true).workspaceMatrix[0].e2eSelection.mode,
+    'not-selected'
+  )
+  assert.deepEqual(scoped.relationshipMap.productionApps, [])
+  for (const head of [
+    { ...source, compilerOptions: { strict: false } },
+    { ...source, exclude: ['src'] },
+    { ...source, include: ['server'] },
+    { ...source, extends: './other.json' }
+  ]) {
+    const [ownerProject] = plan(head).workspaceMatrix
+
+    assert.notEqual(ownerProject.testSelection.mode, 'not-selected')
+    assert.notEqual(
+      plan(head, [], true).workspaceMatrix[0].e2eSelection.mode,
+      'not-selected'
+    )
+  }
+
+  const mixed = plan(source, ['apps/asyra-office/src/main.tsx'])
+
+  assert.notEqual(mixed.workspaceMatrix[0].testSelection.mode, 'not-selected')
+  assert.notEqual(
+    plan(source, ['apps/asyra-office/src/main.tsx'], true).workspaceMatrix[0]
+      .e2eSelection.mode,
+    'not-selected'
+  )
+}

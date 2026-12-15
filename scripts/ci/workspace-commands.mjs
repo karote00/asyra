@@ -1,7 +1,91 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { browserSource } from './source-test-policy.cjs'
 import { reporterOptions } from './node-test-reporter.mjs'
 import { testCadence } from '../ci-cadence.mjs'
+
+// A pure partition of browser roots still needs the owner's real build.
+// Unknown snapshots, compiler changes and lost ordinary roots retain all checks.
+export function isolatedProjectInputs(
+  paths,
+  root,
+  { baseRevision, inputChanges }
+) {
+  return new Set(
+    paths.filter((file) => {
+      if (!/^apps\/[^/]+\/tsconfig\.json$/.test(file)) {
+        return false
+      }
+
+      let pair = inputChanges?.projects?.[file]
+
+      if (!pair && /^[a-f0-9]{40}$/.test(baseRevision ?? '')) {
+        try {
+          pair = {
+            base: JSON.parse(
+              execFileSync('git', ['show', baseRevision + ':' + file], {
+                cwd: root,
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'pipe']
+              })
+            ),
+            head: JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+          }
+        } catch {
+          return false
+        }
+      }
+
+      if (!pair?.base || !pair.head) {
+        return false
+      }
+
+      const { include, exclude = [], ...before } = pair.base
+      const { include: next, exclude: exclusions = [], ...after } = pair.head
+
+      if (
+        ![include, next, exclude, exclusions].every(
+          (list) =>
+            Array.isArray(list) && list.every((v) => typeof v === 'string')
+        ) ||
+        !next.length ||
+        !isDeepStrictEqual(before, after)
+      ) {
+        return false
+      }
+
+      const removed = include.filter((f) => !next.includes(f))
+      const added = exclusions.filter((f) => !exclude.includes(f))
+
+      const browserRoot = (value) =>
+        [
+          'e2e',
+          'e2e/**/*.ts',
+          '__tests__/e2e',
+          '**/*.browser.spec.ts',
+          '**/*.browser-test.ts'
+        ].includes(value) ||
+        (/^[\w.-]+(?:\/[\w.-]+)*$/.test(value) &&
+          !value.includes('..') &&
+          browserSource(path.join(path.dirname(file), value)))
+
+      return (
+        (removed.length > 0 || added.length > 0) &&
+        isDeepStrictEqual(
+          next,
+          include.filter((v) => !removed.includes(v))
+        ) &&
+        isDeepStrictEqual(
+          exclude,
+          exclusions.filter((v) => !added.includes(v))
+        ) &&
+        [...removed, ...added].every(browserRoot)
+      )
+    })
+  )
+}
 
 // Let ESLint expand top-level globs after loading its ignore configuration.
 export const lintSelectors = (command) =>

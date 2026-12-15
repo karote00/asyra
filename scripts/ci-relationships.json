@@ -627,6 +627,10 @@
       },
       "scripts/__tests__/browser-discovery.test.mjs": {
         "patterns": [
+          "create-app/asyra-whiteboard/template/playwright.config.ts",
+          "create-app/asyra-whiteboard/template/e2e/performance.spec.ts",
+          "create-app/asyra-design/template/e2e/vite-document-database.config.ts",
+          "apps/asyra-design/e2e/vite-document-database.config.ts",
           "apps/asyra-whiteboard/playwright.config.ts",
           "apps/asyra-whiteboard/e2e/performance.spec.ts",
           "apps/asyra-design/playwright.collaboration.config.ts",
@@ -940,12 +944,19 @@
       "tests": ["scripts/__tests__/vitest-config.test.mjs"],
       "dependencies": ["vitest"]
     },
+    "sourceAudits": {
+      "ownsInputs": true,
+      "patterns": ["scripts/__tests__/source-audits.cjs"],
+      "tests": [
+        "scripts/__tests__/hosting-retirement.test.mjs",
+        "scripts/__tests__/validation-timing.test.cjs"
+      ]
+    },
     "functionalTiming": {
       "ownsInputs": true,
       "patterns": [
         "fixtures/adoption-priority-consumer/vitest.config.ts",
         "**/vitest.config.ts",
-        "**/playwright.config.ts",
         "scripts/__tests__/validation-timing.test.cjs"
       ],
       "tests": ["scripts/__tests__/validation-timing.test.cjs"]
@@ -1260,11 +1271,15 @@
         "scripts/__tests__/workspace-build-direct-ci.test.mjs"
       ]
     },
+    "templateDelivery": {
+      "ownsInputs": true,
+      "patterns": ["scripts/__tests__/release-template-artifacts.test.mjs"],
+      "tests": ["scripts/__tests__/release-automation.test.mjs"]
+    },
     "release": {
       "ownsInputs": true,
       "patterns": [
         "fixtures/framework-release-consumer/**",
-        "scripts/__tests__/release-template-artifacts.test.mjs",
         "scripts/release-*",
         "scripts/framework-release-*",
         ".changeset/config.json",
@@ -1451,7 +1466,10 @@
         "scripts/__tests__/routing-proof.mjs",
         "scripts/git-hooks/pre-push",
         "eslint.config.js",
-        "apps/asyra-design/tsconfig.pen-handoff.json",
+        "apps/*/tsconfig*.json",
+        "packages/*/tsconfig*.json",
+        "sdk/*/tsconfig*.json",
+        "tools/*/tsconfig*.json",
         "scripts/deps-validate.js",
         "scripts/__tests__/local-validation-fixtures.mjs",
         ".github/workflows/main.yml",

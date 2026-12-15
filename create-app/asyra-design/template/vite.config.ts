@@ -4,14 +4,12 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { loadEnvironment, resolveEnvironment } from './app-environment.mjs'
-import { createDocumentDatabaseMiddleware } from './e2e/document-database-middleware.mjs'
 import { createVTracerMiddleware } from './vtracer-tool-server.mjs'
 import { createActionBatchMiddleware } from './server/action-batch'
 
 const appEnvironment = resolveEnvironment(loadEnvironment())
 const ownsTestServer = process.env.E2E_OWN_SERVERS === '1'
 const browserOpenTarget = ownsTestServer ? false : '/?fileId=my-design'
-const enablesE2eDocumentDatabase = process.env.E2E_DOCUMENT_DATABASE === '1'
 
 const createVTracerPlugin = (): Plugin => ({
   name: 'vtracer-tool',
@@ -51,18 +49,9 @@ const createActionBatchPlugin = (): Plugin => ({
   }
 })
 
-const createDocumentDatabaseTestPlugin = (): Plugin => ({
-  name: 'e2e-document-database',
-
-  configureServer(server) {
-    server.middlewares.use(createDocumentDatabaseMiddleware())
-  }
-})
-
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    ...(enablesE2eDocumentDatabase ? [createDocumentDatabaseTestPlugin()] : []),
     createActionBatchPlugin(),
     createVTracerPlugin(),
     react()
