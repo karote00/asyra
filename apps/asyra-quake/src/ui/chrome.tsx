@@ -3,7 +3,7 @@ import { keys, names } from '../runtime/start'
 import type { Stats } from '../runtime/metrics'
 import { events } from '../domain/communications'
 import { start, stamp } from '../domain/district'
-import { t } from '../i18n/text'
+import { english, t } from '../i18n/text'
 import {
   useChoice,
   useValue,
@@ -137,6 +137,12 @@ export function Header() {
                 <b>{t('Guide')}</b>
                 <Tool icon="close" label="Close" run={() => set(false)} />
               </div>
+              <a
+                style={{ color: 'inherit' }}
+                href={english ? './prepare.html?lang=en' : './prepare.html'}
+              >
+                {t('Family practice')}
+              </a>
               {[
                 'Local simulation only. No real satellite, cameras or dispatch.',
                 'Select a building in either map. Drag the globe to rotate or use the wheel to zoom.',

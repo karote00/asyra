@@ -1,0 +1,86 @@
+@import 'tailwindcss' source(none);
+@source './';
+@theme {
+  --font-sans: 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --color-ink: #16384a;
+  --color-tide: #006b61;
+  --color-paper: #f2f6f5;
+  --color-sea: #e2f3ed;
+  --color-faint: #506973;
+  --color-edge: #d9e5e3;
+  --color-sun: #ffca63;
+}
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-paper);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: anywhere;
+  }
+  button,
+  a,
+  select,
+  summary,
+  input[type='checkbox'],
+  input[type='range'] {
+    cursor: pointer;
+  }
+  input[type='checkbox'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  summary {
+    padding-block: 0.5rem;
+    font-weight: 600;
+    color: var(--color-tide);
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+  input:not([type='checkbox'], [type='range']),
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: white;
+    border: 1px solid #aec5c5;
+    border-radius: 10px;
+    margin-top: 0.35rem;
+    color: var(--color-ink);
+    padding: 0.5rem 0.75rem;
+    min-height: 2.75rem;
+    line-height: 1.4;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+  input:is([type='date'], [type='text']),
+  select {
+    max-width: 100%;
+  }
+  :focus-visible {
+    outline: 3px solid #1175b2;
+    outline-offset: 3px;
+  }
+  input {
+    accent-color: var(--color-tide);
+  }
+  main :is(input, select):focus {
+    scroll-margin-block-end: 9rem;
+  }
+}
+/* Print only the explicit preview. Never include off-screen household content. */
+@media print {
+  @page {
+    margin: 18mm;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+}

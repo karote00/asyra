@@ -2,6 +2,7 @@ export const zh: Record<string, string> = {
   'After main shock': '主震後',
   'After aftershock': '餘震後',
   'Roads disconnected': '道路不通',
+  'Family practice': '家庭防災練習簿',
   'Meeting point drill': '集合點通行演練',
   'Select a stage to compare outdoor distances on the fictional map.':
     '點選時段，在虛構街區比較路線。距離只計算戶外路段。',
