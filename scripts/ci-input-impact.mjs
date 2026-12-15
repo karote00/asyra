@@ -140,6 +140,63 @@ export function workspaceLockInputs(text, root) {
   }
 }
 
+// Yarn stores the same workspace under multiple descriptors. Ignore that
+// record only when removing the proven additions reproduces its exact body.
+// Other changed records still propagate through both dependency graphs.
+function localDeclarations(base, head, changed, candidates) {
+  const files = new Set()
+
+  for (const [file, { name, directory, additions }] of candidates ?? []) {
+    const key = name + '@workspace:' + directory
+    const before = base.get(key)
+    const after = head.get(key)
+
+    if (
+      !before ||
+      !after ||
+      JSON.stringify(before.keys) !== JSON.stringify(after.keys)
+    ) {
+      continue
+    }
+
+    const body = [...after.body]
+    const proven = additions.every(([dependency, range]) => {
+      const descriptor = dependency + '@npm:' + range
+      const types = head.get(descriptor)
+      const line = body.indexOf('    "' + dependency + '": "npm:' + range + '"')
+
+      if (
+        line < 0 ||
+        !after.dependencies.includes(descriptor) ||
+        !base.has(descriptor) ||
+        changed.has(descriptor) ||
+        !types ||
+        types.dependencies.length ||
+        !types.body.some(
+          (row) =>
+            row.startsWith('  resolution: "' + dependency + '@npm:') &&
+            /@npm:\d+\.\d+\.\d+"$/.test(row)
+        )
+      ) {
+        return false
+      }
+
+      body.splice(line, 1)
+
+      return true
+    })
+
+    if (proven && JSON.stringify(body) === JSON.stringify(before.body)) {
+      files.add(file)
+      for (const alias of after.keys) {
+        changed.delete(alias)
+      }
+    }
+  }
+
+  return files
+}
+
 export function rootInputImpact(changedPaths, manifests, options = {}) {
   const result = {
     workspaces: new Set(),
@@ -328,6 +385,13 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
           JSON.stringify(head.get(key)?.body)
         )
       })
+    )
+
+    result.declarationInputs = localDeclarations(
+      base,
+      head,
+      changed,
+      options.declarations
     )
 
     for (const workspace of manifests.values()) {

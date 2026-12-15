@@ -48,6 +48,7 @@
     "test:unit": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
+    "@types/lodash": "^4",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.7.2",
     "vite": "8.4.3",

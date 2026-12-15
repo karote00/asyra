@@ -605,11 +605,8 @@ function classifyChanges(
   const complete = ['weekly', 'release', 'full'].includes(cadence)
   const unknownPaths = []
   const scriptGroups = relationshipPolicy.repositoryScriptGroups
-  const { commandInputs, changedTestTasks } = workspaceCommandInputs(
-    changedPaths,
-    baseManifests,
-    headManifests
-  )
+  const { commandInputs, changedTestTasks, declarations } =
+    workspaceCommandInputs(changedPaths, baseManifests, headManifests)
   const contractOwners = Object.values(scriptGroups).filter(
     (group) => group.contractOnly
   )
@@ -652,7 +649,7 @@ function classifyChanges(
     rootImpact = rootInputImpact(
       changedPaths,
       new Map([...baseManifests, ...headManifests]),
-      options
+      { ...options, declarations }
     )
   } catch (error) {
     unknownPaths.push(error.message)
@@ -676,6 +673,7 @@ function classifyChanges(
 
   const isRuntime = (file) =>
     !changedTestTasks.has(file) &&
+    !rootImpact.declarationInputs?.has(file) &&
     !isTestData(file) &&
     !isWorkspaceLocalInput(file) &&
     (!file.endsWith('.md') || isKnowledgeInput(file)) &&
@@ -1520,7 +1518,15 @@ function classifyChanges(
       selectedGroups.add('cadenceInventory')
     }
 
-    if (manualWorkspaceTests.has(file) || commandInputs.has(file)) {
+    for (const group of declarations.get(file)?.groups ?? []) {
+      selectedGroups.add(group)
+    }
+
+    if (
+      manualWorkspaceTests.has(file) ||
+      commandInputs.has(file) ||
+      declarations.has(file)
+    ) {
       selectedGroups.add('validationInventory')
     }
 

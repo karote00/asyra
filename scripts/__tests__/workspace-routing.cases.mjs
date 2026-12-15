@@ -393,3 +393,113 @@ test('bundle fixtures run the production oracles without the rest of Design', ()
     ['test:bundles']
   )
 })
+
+function declarationImpact({
+  edit,
+  lockEdit,
+  options,
+  extra = [],
+  scripts = true
+} = {}) {
+  const base = structuredClone(manifests)
+  const head = structuredClone(manifests)
+  const name = '@asyra/utils'
+  const before = base.get(name).manifest
+  const after = head.get(name).manifest
+
+  Reflect.deleteProperty(before.devDependencies, '@types/lodash')
+  if (scripts) {
+    before.scripts['test:ci'] = 'yarn test:types'
+  }
+
+  before.dependencies.lodash = '^4'
+  after.dependencies.lodash = '^4'
+  after.devDependencies['@types/lodash'] = '^4'
+  edit?.(after)
+  const baseLock = [
+    '__metadata:\n  version: 8',
+    '"@types/lodash@npm:^4":\n  resolution: "@types/lodash@npm:4.17.25"',
+    '"lodash@npm:^4":\n  resolution: "lodash@npm:4.18.1"',
+    '"@asyra/utils@workspace:*, @asyra/utils@workspace:packages/utils":\n  dependencies:\n    lodash: "npm:^4"',
+    '"@asyra/asyra-design@workspace:apps/asyra-design":\n  dependencies:\n    "@asyra/utils": "workspace:*"'
+  ].join('\n')
+  const lock = baseLock.replace(
+    '    lodash:',
+    '    "@types/lodash": "npm:^4"\n    lodash:'
+  )
+
+  return classifyChanges(
+    ['packages/utils/package.json', 'yarn.lock', ...extra],
+    head,
+    base,
+    new Map(),
+    new Map(),
+    [],
+    [],
+    {
+      ...options,
+      inputChanges: {
+        baseRoot: {},
+        headRoot: {},
+        baseLock,
+        headLock: lockEdit ? lockEdit(lock) : lock
+      }
+    }
+  )
+}
+
+test('an existing declaration added to a package keeps its own checks and test command changes', () => {
+  for (const scenario of [
+    {},
+    { scripts: false },
+    { options: { local: true } }
+  ]) {
+    const result = declarationImpact(scenario)
+    const { checks } = result.executionPlan
+
+    assert.deepEqual(result.unknownPaths, [])
+    assert.deepEqual(
+      result.workspaceMatrix.map((w) => w.name),
+      ['@asyra/utils']
+    )
+    assert.equal(result.workspaceMatrix[0].testSelection.mode, 'full')
+    assert.equal(checks.securityAudit.mode, 'full')
+    assert.equal(checks.turboValidation.mode, 'full')
+    assert.deepEqual(checks.dependencyValidation.directories, [
+      'packages/utils'
+    ])
+    assert.deepEqual(checks.e2e.selected, [])
+    assert.deepEqual(checks.productionArtifacts.postMergeApps, [])
+    assert.deepEqual(checks.productionArtifacts.apps, [])
+  }
+
+  assert.deepEqual(declarationImpact({ options: { artifactsOnly: true } }), {
+    apps: [],
+    postMergeApps: []
+  })
+})
+
+test('declaration routing preserves downstream checks for mixed or unproven changes', () => {
+  for (const scenario of [
+    { edit: (m) => (m.dependencies.lodash = '^5') },
+    { edit: (m) => (m.devDependencies.typescript = '^6') },
+    { edit: (m) => (m.exports['.'].default = './dist/other.js') },
+    { edit: (m) => (m.scripts['build:utils'] = 'tsc --strict') },
+    { edit: (m) => (m.devDependencies['@types/lodash'] = 'npm:other@^4') },
+    { lockEdit: (lock) => lock.replace('4.17.25', '4.17.26') },
+    { lockEdit: (lock) => lock.replace('4.18.1', '4.18.2') },
+    {
+      lockEdit: (lock) =>
+        lock.replace('  dependencies:', '  version: 2\n  dependencies:')
+    },
+    { extra: ['packages/utils/src/setter.ts'] }
+  ]) {
+    const result = declarationImpact(scenario)
+
+    assert.deepEqual(result.unknownPaths, [])
+    assert.ok(result.workspaceMatrix.some((w) => w.directory === design))
+    assert.ok(
+      result.executionPlan.checks.productionArtifacts.postMergeApps.length
+    )
+  }
+})

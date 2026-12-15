@@ -48,10 +48,40 @@ function sameTestInvocation(before, after, task) {
   return isDeepStrictEqual(previous, after)
 }
 
+// A new development declaration for an existing dependency still needs
+// matching lock evidence before consumer propagation can stop.
+function declarationAdditions(before, after) {
+  const additions = Object.entries(after.devDependencies ?? {}).filter(
+    ([key]) => !Object.hasOwn(before.devDependencies ?? {}, key)
+  )
+
+  if (
+    !additions.length ||
+    !additions.every(
+      ([key, range]) =>
+        /^@types\/[\w.-]+$/.test(key) &&
+        Object.hasOwn(before.dependencies ?? {}, key.slice('@types/'.length)) &&
+        /^[~^]?\d+(?:\.\d+){0,2}$/.test(range)
+    )
+  ) {
+    return
+  }
+
+  const devDependencies = {
+    ...before.devDependencies,
+    ...Object.fromEntries(additions)
+  }
+
+  if (isDeepStrictEqual(devDependencies, after.devDependencies)) {
+    return additions
+  }
+}
+
 // Changed test commands run on their owner. Build and dependency edits keep
 // product propagation and the graph checks.
 export function workspaceCommandInputs(paths, base, head) {
   const inputs = new Map()
+  const declarations = new Map()
   const changedTestTasks = new Set()
 
   for (const { name, directory, manifest, testTask } of head.values()) {
@@ -63,19 +93,37 @@ export function workspaceCommandInputs(paths, base, head) {
     }
 
     const current = manifest.scripts
+    const additions =
+      directory.startsWith('packages/') &&
+      declarationAdditions(previous, manifest)
+    const fields = { ...previous, scripts: current }
+
+    if (additions) {
+      fields.devDependencies = manifest.devDependencies
+    }
 
     if (
       !previous.scripts ||
       ['exports', 'imports', 'typesVersions'].some(
         (key) => JSON.stringify(previous[key]) !== JSON.stringify(manifest[key])
       ) ||
-      !isDeepStrictEqual({ ...previous, scripts: current }, manifest)
+      !isDeepStrictEqual(fields, manifest)
     ) {
       continue
     }
 
     const normalized = { ...previous.scripts }
     const groups = new Set()
+
+    // Retain graph, audit and owner checks for dependency changes even
+    // when a test command changed in the same manifest.
+    const register = () => {
+      if (additions) {
+        declarations.set(file, { name, directory, additions, groups })
+      } else {
+        inputs.set(file, groups)
+      }
+    }
 
     for (const key of Object.keys(normalized)) {
       if (
@@ -206,7 +254,7 @@ export function workspaceCommandInputs(paths, base, head) {
     if (ci && normalized[task] && ci !== normalized[task]) {
       groups.add('workspaceAutomation')
       if (!changed && sameTestInvocation(normalized, current, task)) {
-        inputs.set(file, groups)
+        register()
         continue
       }
 
@@ -215,13 +263,13 @@ export function workspaceCommandInputs(paths, base, head) {
     }
 
     // Consume the manifest only when every changed field has a proven owner.
-    if (groups.size && isDeepStrictEqual(normalized, current)) {
-      inputs.set(file, groups)
-      if (changed) {
+    if ((groups.size || additions) && isDeepStrictEqual(normalized, current)) {
+      register()
+      if (changed && !additions) {
         changedTestTasks.add(file)
       }
     }
   }
 
-  return { commandInputs: inputs, changedTestTasks }
+  return { commandInputs: inputs, changedTestTasks, declarations }
 }
