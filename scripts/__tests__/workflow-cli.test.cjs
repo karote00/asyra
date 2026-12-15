@@ -160,4 +160,69 @@ test('the workflow CLI needs only the integrated source and successful product j
     assert.equal(run(missing).status, 1)
     assert.notEqual(result().status, 'passed')
   }
+
+  // Exercise the real artifact reader as it receives independent jobs. A
+  // previously green root result alone cannot certify a changed file.
+  const { digestSelection } = require('../ci/validation-parity.cjs')
+  const { runtime } = require('../ci/check-reuse.cjs')
+  const environment = runtime({ ImageVersion: 'fixture', ImageOS: 'ubuntu' })
+  const changed = 'scripts/__tests__/workflow-cli.test.cjs'
+  const history = {
+    identity: { ...current, head: 'f'.repeat(40), run: '122' },
+    changes: [changed],
+    selection: { lint: digestSelection(scope.executionPlan.checks.lint) },
+    checks: { lint: { ...all.checks.lint, environment } }
+  }
+
+  assert.equal(run({ CI_RESULT_ATTEMPT: '2' }).status, 0)
+  assert.equal(result().identity.attempt, '2')
+  assert.notEqual(
+    run({ CI_RESULT_ATTEMPT: '2', CI_SOURCE_CHECKS_RESULT: 'failure' }).status,
+    0
+  )
+  const proof = { CI_CHECK_HISTORY: digestSelection(history) }
+  const lint = {
+    ...all.checks.lint,
+    durationMs: 12,
+    environment,
+    reuse: { kind: 'incremental', files: [changed], from: history.identity },
+    delta: { status: 'passed', executedFiles: [changed], excludedFiles: [] }
+  }
+
+  const saveLint = (value) =>
+    save('checks/source-result-lint/lint.json', {
+      ...all,
+      checks: { lint: value }
+    })
+
+  save('scope.json', { ...scope, checkHistory: history })
+  saveLint(lint)
+  const incremental = run(proof)
+
+  assert.equal(incremental.status, 0, incremental.stderr)
+  assert.deepEqual(
+    result().jobs.selectedCheckResults.checks.lint.delta,
+    lint.delta
+  )
+  for (const patch of [
+    { delta: undefined },
+    { delta: { ...lint.delta, executedFiles: ['other.ts'] } },
+    { reuse: { ...lint.reuse, from: { ...history.identity, attempt: '2' } } },
+    { environment: 'changed-image' },
+    { durationMs: -1 }
+  ]) {
+    saveLint({ ...lint, ...patch })
+    assert.notEqual(run(proof).status, 0)
+  }
+
+  saveLint(lint)
+  assert.notEqual(
+    run({ ...proof, CI_SOURCE_CHECKS_RESULT: 'skipped' }).status,
+    0
+  )
+  save('scope.json', {
+    ...scope,
+    checkHistory: { ...history, changes: ['eslint.config.js'] }
+  })
+  assert.notEqual(run(proof).status, 0)
 })
