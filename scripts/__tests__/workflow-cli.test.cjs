@@ -225,4 +225,80 @@ test('the workflow CLI needs only the integrated source and successful product j
     checkHistory: { ...history, changes: ['eslint.config.js'] }
   })
   assert.notEqual(run(proof).status, 0)
+
+  // A test-only update must reconcile inherited work with the actual jobs.
+  const { workspaceProof } = require('../ci/workspace-reuse.cjs')
+  const [owner] = scope.workspaceMatrix
+  const prior = workspaceProof(
+    { ...scope, identity: history.identity },
+    [{ ...workspaceResult(owner, scope), environment }],
+    null,
+    environment
+  )
+  const update = {
+    ...history,
+    environment,
+    workspaces: prior,
+    selection: {
+      ...history.selection,
+      naming: digestSelection(scope.executionPlan.checks.naming),
+      [owner.directory]: digestSelection(owner)
+    },
+    checks: { ...history.checks, naming: { ...all.checks.naming, environment } }
+  }
+
+  const saveNaming = (patch = {}) =>
+    save('checks/source-result-naming/naming.json', {
+      ...all,
+      checks: {
+        naming: {
+          ...all.checks.naming,
+          environment,
+          durationMs: 9,
+          reuse: lint.reuse,
+          delta: lint.delta,
+          ...patch
+        }
+      }
+    })
+
+  save('scope.json', { ...scope, checkHistory: update })
+  saveNaming()
+  const inherited = {
+    CI_CHECK_HISTORY: digestSelection(update),
+    CI_WORKSPACE_RESULTS_DIR: '',
+    CI_WORKSPACE_VALIDATION_RESULT: 'skipped'
+  }
+  const passed = run(inherited)
+
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr)
+  assert.deepEqual(result().jobs.workspaces.reused, [owner.name])
+  assert.equal(result().jobs.workspaces.results[0].origin, history.identity.run)
+  assert.deepEqual(
+    result().jobs.selectedCheckResults.checks.naming.delta,
+    lint.delta
+  )
+  for (const patch of [
+    { CI_WORKSPACE_RESULTS_DIR: directory },
+    { CI_WORKSPACE_VALIDATION_RESULT: 'success' },
+    { CI_CHECK_HISTORY: proof.CI_CHECK_HISTORY }
+  ]) {
+    assert.notEqual(run({ ...inherited, ...patch }).status, 0)
+  }
+
+  for (const delta of [
+    undefined,
+    { ...lint.delta, executedFiles: [] },
+    { ...lint.delta, executedFiles: [changed, 'other.ts'] },
+    {
+      ...lint.delta,
+      status: 'not-selected',
+      reason: 'no-applicable-files',
+      executedFiles: [],
+      excludedFiles: [changed]
+    }
+  ]) {
+    saveNaming({ delta })
+    assert.notEqual(run(inherited).status, 0)
+  }
 })
