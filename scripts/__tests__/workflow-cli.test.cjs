@@ -410,4 +410,51 @@ test('the workflow CLI needs only the integrated source and successful product j
     observe({ ...checkoutValidation, commands: commands.slice(1) }).status,
     0
   )
+
+  // Prove the original create-app coverage without a second pack command.
+  const packages = ['create-app/asyra-design']
+
+  shared.createAppPackages = packages
+  shared.relationshipMap.createAppPackages = packages
+  shared.relationshipMapDigest = digestSelection(shared.relationshipMap)
+  withTools.tools = { ...installation, archives: packages }
+  const retained = runCheckout(shared, installation.digest, (id) => {
+    assert.ok(commands.includes(id), id)
+    const index = commands.indexOf(id) - 1
+
+    if (index < 0) {
+      return
+    }
+
+    return {
+      ...checkoutValidation.reports[index],
+      relationshipMapDigest: shared.relationshipMapDigest
+    }
+  })
+  const reused = observe(retained)
+
+  assert.equal(reused.status, 0, reused.stderr + reused.stdout)
+  assert.deepEqual(result().jobs.checkoutValidation.reusedArchives, packages)
+  assert.deepEqual(result().jobs.checkoutValidation.origin, history.identity)
+  assert.equal(result().producerResults.createAppReadiness, 'success')
+  for (const patch of [
+    { CI_CREATE_APP_READINESS_RESULT: 'success' },
+    { CI_SECURITY_AUDIT_RESULT: 'success' },
+    { CI_TOOL_DIGEST: installation.digest },
+    { CI_SOURCE_CHECKS_RESULT: 'failure' }
+  ]) {
+    assert.notEqual(observe(retained, patch).status, 0)
+  }
+
+  withTools.tools = {
+    ...installation,
+    archives: ['create-app/asyra-whiteboard']
+  }
+  assert.equal(
+    runCheckout(shared, installation.digest, () =>
+      assert.fail('Invalid archive admission')
+    ),
+    undefined
+  )
+  assert.notEqual(observe(retained).status, 0)
 })
