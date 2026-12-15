@@ -2,6 +2,7 @@
 const { isDeepStrictEqual: same } = require('node:util')
 const { matchesFileResults, validFiles } = require('./ci-script-selection.cjs')
 const { validRoutingReceipt } = require('./routing-contract.cjs')
+const { isSameRunEvidence } = require('./browser-results.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
 function validOutcome(name, selection, result) {
@@ -164,7 +165,7 @@ function guardProof(scope, name, environment) {
   }
 }
 
-function readGuardReceipts(scope, env) {
+function readGuardReceipts(scope, env, identity) {
   const guards = {}
 
   for (const name of Object.values(dependencyChecks)) {
@@ -182,7 +183,8 @@ function readGuardReceipts(scope, env) {
     const receipt = JSON.parse(data)
 
     if (
-      !same(receipt.identity, scope.identity) ||
+      !isSameRunEvidence(scope.identity, receipt.identity) ||
+      !isSameRunEvidence(receipt.identity, identity) ||
       receipt.name !== name ||
       receipt.status !== 'success' ||
       receipt.digest !== scope.relationshipMapDigest ||

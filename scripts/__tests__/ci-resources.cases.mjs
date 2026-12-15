@@ -33,7 +33,7 @@ const jobs = yaml.load(
 const digest = (value) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
-test('empty shared work skips the runner only when every guard and archive is unselected', () => {
+test('empty tool preparation skips the runner only when every guard and archive is unselected', () => {
   const p = plan(['.gitignore'])
 
   assert.equal(p.relationshipMap.checkToolsRequired, false)
@@ -616,7 +616,10 @@ test('independent producers never run another source command and collect exactly
     assert.equal(cmd.evidence.name, name)
   }
 
-  assert.ok(!commands.some((c) => c.id === 'shared'))
+  assert.deepEqual(
+    commands.filter((c) => c.evidence.type === 'source-check').map((c) => c.id),
+    matrix.map((c) => c.id)
+  )
   const { collectChecks } = await import('../ci/check-receipts.cjs')
   const { checkResultsFor } = await import('./workflow-fixtures.cjs')
   const evidence = { ...scope, identity, version: 2 }
@@ -807,4 +810,30 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
   for (const name of names) {
     assert.ok(!guardProof(evidence, name, environment))
   }
+})
+test('the naming worker uses its exact Node test list without downloading the toolchain', async () => {
+  const p = plan(['CHANGELOG.md'])
+  const scheduled = workflowScheduling(p)
+
+  assert.equal(scheduled.checkInstall, 'none')
+  assert.deepEqual(scheduled.sourceChecks, [
+    { id: 'naming', name: 'naming', tools: false }
+  ])
+  assert.ok(
+    jobs['source-checks'].steps
+      .filter(
+        (step) =>
+          step.with?.name?.startsWith('source-tools') ||
+          step.run?.includes('tar --zstd')
+      )
+      .every((step) => step.if === 'matrix.check.tools')
+  )
+  const { namingFiles } = await import('../ci/ci-script-selection.cjs')
+
+  assert.deepEqual(
+    namingFiles(),
+    JSON.parse(fs.readFileSync('scripts/ci-relationships.json', 'utf8'))
+      .namingTests
+  )
+  assert.equal(namingFiles('node scripts/unrelated.mjs'), null)
 })

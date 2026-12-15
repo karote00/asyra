@@ -373,8 +373,11 @@ if (require.main === module) {
 
     jobs.executionPlan = scope?.relationshipMap?.executionPlan ?? null
     checkHistoryDigest(scope, process.env.CI_CHECK_HISTORY)
-    if (scope?.relationshipMap?.checkToolsRequired) {
-      jobs.guards = readGuardReceipts(scope, process.env)
+    if (
+      scope?.relationshipMap?.checkToolsRequired ||
+      (jobs.executionPlan && sourceChecks(jobs.executionPlan).length)
+    ) {
+      jobs.guards = readGuardReceipts(scope, process.env, runtimeIdentity())
       const directory = process.env.CI_CHECK_RESULTS_DIRECTORY
       const id = runtimeIdentity()
       const reports = []
@@ -382,7 +385,7 @@ if (require.main === module) {
       if (fs.existsSync(directory)) {
         for (const entry of fs.readdirSync(directory)) {
           const owner = sourceChecks(jobs.executionPlan).find(
-            (c) => entry === 'source-result-' + id.attempt + '-' + c.id
+            (c) => entry === 'source-result-' + c.id
           )
           const folder = path.join(directory, entry)
 

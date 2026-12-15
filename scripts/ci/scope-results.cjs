@@ -17,6 +17,7 @@ const {
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
   needsCheckTools,
+  sourceChecks,
   validRepositoryScriptPlan,
   matchesWorkspacePlan,
   matchesTestResult,
@@ -337,7 +338,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const selectedCheckResults = jobs.selectedCheckResults
   const checkResultsValid =
     admitted &&
-    (relationshipMap.checkToolsRequired
+    (relationshipMap.checkToolsRequired || sourceChecks(executionPlan).length
       ? validCheckResults(evidence, identity, selectedCheckResults)
       : jobs.validate === 'skipped' && selectedCheckResults == null)
 

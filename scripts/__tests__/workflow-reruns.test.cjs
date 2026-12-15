@@ -181,3 +181,32 @@ test('local evidence stays local and never enters a GitHub rerun', () => {
     'passed'
   )
 })
+test('isolated check artifacts survive only successful same-run partial retries', () => {
+  const { collectChecks } = require('../ci/check-receipts.cjs')
+  const { sourceChecks } = require('../ci/ci-script-selection.cjs')
+  const scope = structuredClone(designScopeEvidence)
+  const current = { ...identity, attempt: '3' }
+  const all = checkResultsFor(scope)
+  const reports = sourceChecks(scope.relationshipMap.executionPlan).map(
+    ({ name }, index) => ({
+      ...all,
+      identity: { ...identity, attempt: String(index + 1) },
+      checks: { [name]: { ...all.checks[name], durationMs: 1 } }
+    })
+  )
+
+  assert.deepEqual(collectChecks(scope, current, reports).identity, current)
+  for (const attempt of ['4', '0', 'unknown']) {
+    const stale = structuredClone(reports)
+
+    stale[0].identity.attempt = attempt
+    assert.throws(() => collectChecks(scope, current, stale))
+  }
+
+  for (const status of ['failure', 'cancelled', 'skipped', '']) {
+    assert.notEqual(
+      assess(envelopes(), { sourceChecks: status }, scope, current).status,
+      'passed'
+    )
+  }
+})

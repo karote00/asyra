@@ -6,6 +6,7 @@ const {
   matchesFileResults
 } = require('./ci-script-selection.cjs')
 const { validOutcome, reuseProof } = require('./check-reuse.cjs')
+const { isSameRunEvidence } = require('./browser-results.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
 function envelope(scope, identity, checks) {
@@ -18,9 +19,22 @@ function envelope(scope, identity, checks) {
   }
 }
 
+function admittedIdentity(producer, current) {
+  if (!producer || !current || Object.values(current).some((v) => !v)) {
+    return false
+  }
+
+  return current.repository === 'local'
+    ? same(producer, current)
+    : isSameRunEvidence(producer, current)
+}
+
 function current(scope, identity, report) {
   return (
-    !!report?.checks && same(report, envelope(scope, identity, report.checks))
+    !!report?.checks &&
+    admittedIdentity(report.identity, identity) &&
+    admittedIdentity(scope.identity, report.identity) &&
+    same(report, envelope(scope, report.identity, report.checks))
   )
 }
 
@@ -138,4 +152,9 @@ function validCheckResults(scope, identity, report) {
   )
 }
 
-module.exports = { validCheckResults, validReceipt, collectChecks }
+module.exports = {
+  admittedIdentity,
+  validCheckResults,
+  validReceipt,
+  collectChecks
+}

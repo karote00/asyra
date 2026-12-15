@@ -52,7 +52,7 @@ test('the workflow CLI needs only the integrated source and successful product j
   } of require('../ci/ci-script-selection.cjs').sourceChecks(
     scope.relationshipMap.executionPlan
   )) {
-    const folder = 'checks/source-result-' + current.attempt + '-' + id
+    const folder = 'checks/source-result-' + id
 
     fs.mkdirSync(path.join(cwd, folder), { recursive: true })
     save(folder + '/' + id + '.json', {

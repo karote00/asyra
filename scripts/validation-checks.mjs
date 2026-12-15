@@ -1,3 +1,4 @@
+import { admittedIdentity } from './ci/check-receipts.cjs'
 import {
   dependencyChecks,
   guardProof,
@@ -267,16 +268,15 @@ function main() {
   const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8'))
   const keys = ['repository', 'base', 'head', 'integration', 'run', 'attempt']
 
+  const current = Object.fromEntries(
+    keys.map((key) => [key, process.env['CI_SCOPE_' + key.toUpperCase()]])
+  )
+
   if (
     evidence.version !== 2 ||
     evidence.relationshipMap?.executionPlan?.cadence !==
       executionCadence(process.env) ||
-    keys.some(
-      (key) =>
-        !process.env[`CI_SCOPE_${key.toUpperCase()}`] ||
-        evidence.identity?.[key] !==
-          process.env[`CI_SCOPE_${key.toUpperCase()}`]
-    ) ||
+    !admittedIdentity(evidence.identity, current) ||
     evidence.relationshipMapDigest !== process.env.CI_RELATIONSHIP_MAP_DIGEST
   ) {
     throw new Error(
@@ -288,7 +288,7 @@ function main() {
     readValidationPlan(evidence),
     path.dirname(evidenceFile),
     process.cwd(),
-    evidence.identity
+    current
   )
   const [option, id, ...extra] = process.argv.slice(2)
   const command = commands.find((entry) => entry.id === id)
@@ -333,7 +333,7 @@ function main() {
 
   if (guard && process.env.GITHUB_OUTPUT) {
     const receipt = {
-      identity: evidence.identity,
+      identity: current,
       digest: evidence.relationshipMapDigest,
       name: guard,
       environment,

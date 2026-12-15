@@ -1,3 +1,4 @@
+import { admittedIdentity } from './check-receipts.cjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -26,9 +27,7 @@ export function runtimeIdentity(environment) {
 export function verifyScope(evidence, identity, mapDigest) {
   if (
     evidence.version !== 2 ||
-    Object.entries(identity).some(
-      ([key, value]) => !value || evidence.identity?.[key] !== value
-    )
+    !admittedIdentity(evidence.identity, identity)
   ) {
     throw new Error('Workspace evidence identity does not match this execution')
   }

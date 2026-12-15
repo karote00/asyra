@@ -1,3 +1,4 @@
+import { admittedIdentity } from './ci/check-receipts.cjs'
 import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
@@ -294,9 +295,7 @@ async function main() {
     JSON.stringify(evidence.executionPlan) !==
       JSON.stringify(evidence.relationshipMap.executionPlan) ||
     evidence.relationshipMapDigest !== relationshipMapDigest ||
-    Object.entries(identity).some(
-      ([key, value]) => evidence.identity?.[key] !== value
-    )
+    !admittedIdentity(evidence.identity, identity)
   ) {
     throw new Error(
       'CI scope evidence does not match the expected execution identity'
@@ -347,7 +346,16 @@ async function main() {
             : presentFiles(selection.inputs, process.cwd())
 
         if (!files || files.length) {
-          execute('yarn', [selection.command], { stdio: 'inherit' })
+          const filesToTest =
+            identity.repository !== 'local' && scriptSelection.namingFiles()
+
+          if (filesToTest) {
+            execute(process.execPath, ['--test', ...filesToTest], {
+              stdio: 'inherit'
+            })
+          } else {
+            execute('yarn', [selection.command], { stdio: 'inherit' })
+          }
         }
 
         if (!files) {

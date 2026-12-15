@@ -121,7 +121,7 @@ test('non-workspace release owners require their actual workflow gates', () => {
   )
 })
 
-test('Changesets and root documentation pass only through shared validation', () => {
+test('Changesets and root documentation require their selected source checks', () => {
   const sharedScope = makeScope({ workspaceMatrix: [], e2eSuites: [] })
   const sharedJobs = {
     executionPlan: sharedScope.executionPlan,
@@ -197,7 +197,10 @@ test('formal path owners reach their selected gates through the final aggregate'
       ['e2e', selectedE2E.length ? 'success' : 'skipped'],
       ['designSelected', designSelected ? 'true' : 'false'],
       ['executionPlan', plan],
-      ['selectedCheckResults', shared ? checkResultsFor(scope) : null],
+      [
+        'selectedCheckResults',
+        shared || scheduled.sourceChecks.length ? checkResultsFor(scope) : null
+      ],
       [
         'frameworkDeclarationResult',
         plan.checks.frameworkDeclarations.mode === 'full'

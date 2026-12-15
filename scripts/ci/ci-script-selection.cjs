@@ -36,10 +36,19 @@ const checkOwners = [
   { id: 'repository-tests', name: 'repositoryScripts' }
 ]
 
+function namingFiles(command = scripts['lint:naming']) {
+  const files = policy.namingTests
+
+  return command === ['node', '--test', ...files].join(' ') ? files : null
+}
+
 function sourceChecks(plan) {
-  return checkOwners.filter(
-    ({ name }) => plan.checks[name].mode !== 'not-selected'
-  )
+  return checkOwners
+    .filter(({ name }) => plan.checks[name].mode !== 'not-selected')
+    .map((owner) => ({
+      ...owner,
+      tools: owner.name !== 'naming' || !namingFiles()
+    }))
 }
 
 function needsCheckTools(plan, archives) {
@@ -51,17 +60,19 @@ function needsCheckTools(plan, archives) {
       'securityAudit',
       'dependencyValidation',
       'turboValidation',
-      'frameworkDeclarations',
-      'lint',
-      'naming',
-      'repositoryScripts'
-    ].some((key) => plan.checks?.[key]?.mode !== 'not-selected')
+      'frameworkDeclarations'
+    ].some((key) => plan.checks?.[key]?.mode !== 'not-selected') ||
+    sourceChecks(plan).some((owner) => owner.tools)
   )
 }
 
 // Only known root-tool tests may use the focused install. Product builds,
 // manifest checks and new test owners retain the project installation.
 function checkInstall(plan) {
+  if (!needsCheckTools(plan, [])) {
+    return 'none'
+  }
+
   const { checks, cadence } = plan
   const { lint, naming, repositoryScripts: scripts, turboValidation } = checks
   // The generator reads manifests from disk. Graph-only checks and their
@@ -91,7 +102,7 @@ function checkInstall(plan) {
     return 'project'
   }
 
-  return needsCheckTools(plan, []) ? 'tools' : 'none'
+  return 'tools'
 }
 
 function validRepositoryScriptSelection(selection) {
@@ -268,7 +279,7 @@ function matchesFileResults(selection, result) {
 
 // The same root manifest declares direct workspaces and wildcard families.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector.
-const { workspaces, name: rootName } = require('../../package.json')
+const { scripts, workspaces, name: rootName } = require('../../package.json')
 
 function toolWorkspaces(plan) {
   const owners = new Set()
@@ -323,6 +334,7 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
+  namingFiles,
   checkOwners,
   sourceChecks,
   checkInstall,

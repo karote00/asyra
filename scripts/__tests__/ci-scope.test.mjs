@@ -1265,7 +1265,7 @@ test('explicit documentation relationships select their actual workspace consume
   assert.deepEqual(names(packageDocs), [])
 })
 
-test('shared contract documents and tracked root documents require shared validation', () => {
+test('contract documents and tracked root documents require naming coverage', () => {
   for (const input of [
     'README.md',
     'AGENTS.md',
@@ -1274,13 +1274,18 @@ test('shared contract documents and tracked root documents require shared valida
   ]) {
     const result = classifyChanges([input], manifests)
 
-    assert.equal(result.relationshipMap.checkToolsRequired, true, input)
+    assert.equal(result.executionPlan.checks.naming.mode, 'files', input)
+    assert.equal(
+      result.relationshipMap.checkToolsRequired,
+      result.executionPlan.checks.repositoryScripts.mode !== 'not-selected',
+      input
+    )
     assert.deepEqual(names(result), [], input)
     assert.deepEqual(result.unknownPaths, [], input)
   }
 })
 
-test('non-workflow GitHub configuration and templates use the shared CI owner', () => {
+test('non-workflow GitHub configuration and templates retain naming coverage', () => {
   for (const input of [
     '.github/dependabot.yml',
     '.github/pull_request_template.md'
@@ -1288,7 +1293,12 @@ test('non-workflow GitHub configuration and templates use the shared CI owner', 
     const result = classifyChanges([input], manifests)
 
     assert.deepEqual(result.workspaceMatrix, [], input)
-    assert.equal(result.relationshipMap.checkToolsRequired, true, input)
+    assert.equal(result.executionPlan.checks.naming.mode, 'files', input)
+    assert.equal(
+      result.relationshipMap.checkToolsRequired,
+      result.executionPlan.checks.repositoryScripts.mode !== 'not-selected',
+      input
+    )
     assert.deepEqual(result.unknownPaths, [], input)
   }
 })
@@ -2477,7 +2487,7 @@ test('data-only root knowledge participates in consumer invalidation without a f
   )
 })
 
-test('shared-check CLI reads a plan larger than Linux environment limits and rejects stale evidence', (t) => {
+test('the naming CLI reads a plan larger than Linux environment limits and rejects stale evidence', (t) => {
   const parent = path.join(repositoryRoot, 'tmp')
 
   fs.mkdirSync(parent, { recursive: true })

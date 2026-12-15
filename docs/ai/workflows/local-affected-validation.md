@@ -140,8 +140,12 @@ workers. Each one runs its own `node scripts/validation-checks.mjs --check`
 command, reports elapsed milliseconds and uploads a single result. The
 `dependency-validation` job prepares the selected tools once and runs the
 selected audit, dependency scans, graph check, declarations and archive
-checks. Source workers verify the installation archive digest from the
-same run and attempt before extraction. Their source checkouts are separate.
+checks. Workers verify the installation archive digest from the same run
+before extraction. The built-in naming tests use Node directly when the
+manifest command exactly matches the registered tests. They need no tool
+archive. Each worker checks out its own source. Partial retries may retain
+earlier successful receipts only within the same run and selection. A
+later failure, cancellation or missing producer always blocks the aggregate.
 `validate` checks the matrix outcome, job identity, exact membership and
 per-owner coverage. A sibling's success cannot replace a missing result.
 
