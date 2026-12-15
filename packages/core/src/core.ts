@@ -199,6 +199,8 @@ class Core implements CoreAPIs {
 
   private propertyTypeRedefinitionInProgress = false
 
+  private readonly elementLifetimeTokens = new WeakMap<object, object>()
+
   private readonly redefinedPropertyTypes = new Set<string>()
 
   private readonly dataChannelObservers: dataChannelObserver.DataChannelObserverRegistry
@@ -775,6 +777,24 @@ class Core implements CoreAPIs {
     const data = this.deps.sceneTree.getElementById(elementId)?.save()
 
     return data === undefined ? undefined : cloneLoadObservation(data)
+  }
+
+  /** Opaque weak key for host data tied to this exact scene instance. */
+  getElementLifetimeToken(elementId: string): object | undefined {
+    const element = this.deps.sceneTree.getElementById(elementId)
+
+    if (!element) {
+      return undefined
+    }
+
+    let token = this.elementLifetimeTokens.get(element)
+
+    if (!token) {
+      token = Object.freeze({})
+      this.elementLifetimeTokens.set(element, token)
+    }
+
+    return token
   }
 
   getElementMetadata(elementId: string) {

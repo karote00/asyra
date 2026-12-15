@@ -6,6 +6,7 @@ import {
   RenderEngineCapabilities,
   isSpatialQuery,
   UnsupportedRenderEngineCapabilityError,
+  type ObjectPositionRow,
   type RenderEngine,
   type RenderEngineCapability,
   type RenderEngineCommand,
@@ -78,6 +79,26 @@ const isAppendHost = (value: unknown): value is AppendHost =>
   'appendChild' in value &&
   typeof value.appendChild === 'function'
 
+const isTranslation = (
+  fields: RenderEngineObjectProperties
+): fields is RenderEngineObjectProperties & { x: number; y: number } => {
+  if (!Number.isFinite(fields.x) || !Number.isFinite(fields.y)) {
+    return false
+  }
+
+  // Only plain position records can skip the general property handler.
+  // Preserve inherited or non-enumerable styles on other input shapes.
+  const prototype = Object.getPrototypeOf(fields)
+
+  if (prototype !== Object.prototype && prototype !== null) {
+    return false
+  }
+
+  const keys = Object.getOwnPropertyNames(fields)
+
+  return keys.length === 2 && keys.includes('x') && keys.includes('y')
+}
+
 const toFiniteNumber = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined
 
@@ -140,6 +161,14 @@ export class PixiRenderEngine implements RenderEngine {
 
   private nextHandleId = 1
 
+  private releasePointerMove?: () => void
+
+  constructor(
+    private readonly bindPointerMove?: (
+      enable: (value: boolean) => void
+    ) => () => void
+  ) {}
+
   async initialize(
     options: RenderEngineInitializeOptions
   ): Promise<RenderEngineInitializeResult> {
@@ -169,8 +198,8 @@ export class PixiRenderEngine implements RenderEngine {
             Math.min(runtimeWindow?.devicePixelRatio ?? 1, 2)),
         autoDensity: target ? false : (options.autoDensity ?? true),
         autoStart: false,
-        // InputSystem owns native wheel input; the engine publishes only pointers.
-        eventFeatures: { wheel: false },
+        // Only targeted pointer events have engine consumers. InputSystem owns the wheel.
+        eventFeatures: { wheel: false, globalMove: false },
         ...(options.backgroundColor !== undefined
           ? { backgroundColor: options.backgroundColor }
           : {}),
@@ -186,6 +215,13 @@ export class PixiRenderEngine implements RenderEngine {
       this.rootHandle = this.createObjectHandle('root')
       this.objectHandles.set(app.stage, this.rootHandle)
       this.attachInteractionEvents(app.stage)
+      this.releasePointerMove = this.bindPointerMove?.((enabled) => {
+        const features = app.renderer.events.features
+
+        if (features.move !== enabled) {
+          features.move = enabled
+        }
+      })
 
       if (!target && isAppendHost(options.host)) {
         options.host.appendChild(app.canvas)
@@ -198,6 +234,8 @@ export class PixiRenderEngine implements RenderEngine {
         root: this.rootHandle
       }
     } catch (error) {
+      this.releasePointerMove?.()
+      this.releasePointerMove = undefined
       this.detachInteractionEvents(app.stage)
       try {
         app.destroy(!this.borrowedCanvas)
@@ -211,6 +249,49 @@ export class PixiRenderEngine implements RenderEngine {
       this.objectHandles = new WeakMap()
       throw error
     }
+  }
+
+  updateObjectPositions(
+    handles: readonly RenderEngineObjectHandle[],
+    rows: readonly ObjectPositionRow[]
+  ): boolean {
+    this.assertReady()
+    if (!rows.length || handles.length !== rows.length) {
+      return false
+    }
+
+    // Resolve every handle and admit both axes before the first native write.
+    const objects: PixiObject[] = []
+
+    for (let i = 0; i < rows.length; i++) {
+      const fields = rows[i].changes
+
+      if (
+        fields.length !== 2 ||
+        !(
+          (fields[0].key === 'x' && fields[1].key === 'y') ||
+          (fields[0].key === 'y' && fields[1].key === 'x')
+        ) ||
+        !Number.isFinite(fields[0].after) ||
+        !Number.isFinite(fields[1].after)
+      ) {
+        return false
+      }
+
+      objects.push(this.getOwnedObject(handles[i]))
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      const fields = rows[i].changes
+      const x = fields[0].key === 'x' ? 0 : 1
+
+      objects[i].position.set(
+        fields[x].after as number,
+        fields[1 - x].after as number
+      )
+    }
+
+    return true
   }
 
   execute(command: RenderEngineCommand): RenderEngineCommandResult {
@@ -234,13 +315,21 @@ export class PixiRenderEngine implements RenderEngine {
         }
       }
 
-      case 'update-object':
-        this.applyObjectProperties(
-          this.getOwnedObject(command.object),
-          command.properties
-        )
+      case 'update-object': {
+        const object = this.getOwnedObject(command.object)
+        const fields = command.properties
+
+        // A translation changes neither text density nor geometry. Apply both
+        // axes with one native notification, keeping mixed commands intact.
+        if (isTranslation(fields)) {
+          object.position.set(fields.x, fields.y)
+        } else {
+          this.applyObjectProperties(object, fields)
+        }
 
         return { commandType: command.type, status: 'applied' }
+      }
+
       case 'destroy-object': {
         const object = this.getOwnedObject(command.object)
 
@@ -556,6 +645,8 @@ export class PixiRenderEngine implements RenderEngine {
     }
 
     this.cancelFrame()
+    this.releasePointerMove?.()
+    this.releasePointerMove = undefined
     if (this.app) {
       this.detachInteractionEvents(this.app.stage)
     }

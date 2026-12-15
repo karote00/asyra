@@ -26,6 +26,12 @@ export const basicApiDispositions = [
   coreRenderLifecycleDisposition,
   {
     owner: 'core',
+    methods: ['getElementLifetimeToken'],
+    reason:
+      'The host uses an opaque instance key to scope local state to a live element. This key cannot identify a target in a model request.'
+  },
+  {
+    owner: 'core',
     methods: ['suspendElementPresentation'],
     reason:
       'The Canvas editor owns the temporary presentation lease and its synchronous release callback. Model actions must not hide canonical glyphs or acquire host editing lifecycle handles.'

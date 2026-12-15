@@ -1,3 +1,4 @@
+import { groupSelectionRelations } from '@asyra/preset'
 import { bindToolBar } from './tool-bar.js'
 import type { ElementViewMap, InspectorLayout } from '../derived-state/ui.js'
 import { applyTheme, restoreTheme } from './theme.js'
@@ -35,7 +36,10 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   const runtime = await startModel(
     element('viewport'),
     undefined,
-    initialDocument
+    initialDocument,
+    async (value) => {
+      await replaceDocument(value, 'Model file opened')
+    }
   )
   const { apis, actions } = runtime
   const releases: (() => void)[] = []
@@ -121,19 +125,49 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   let visibleIds: string[] = []
   let focusedRow: string | undefined
   let selectedSet = new Set(selectedIds())
+
+  const relations = () => {
+    const map = tree()
+
+    return groupSelectionRelations(selectedSet, (id) => map[id])
+  }
+
+  let relationFor = relations()
+
+  const projectSelection = (id: string, button: HTMLElement) => {
+    const pressed = selectedSet.has(id)
+    const relation = relationFor(id)
+
+    if (button.dataset.selectionRelation !== relation) {
+      if (relation) {
+        button.dataset.selectionRelation = relation
+      } else {
+        delete button.dataset.selectionRelation
+      }
+    }
+
+    if (button.getAttribute('aria-selected') === String(pressed)) {
+      return
+    }
+
+    button.classList.toggle('selected', pressed)
+    button.setAttribute('aria-pressed', String(pressed))
+    button.setAttribute('aria-selected', String(pressed))
+  }
+
   const siblingPosition = new Map<string, { index: number; size: number }>()
 
   let visibleIndex = new Map<string, number>()
 
-  releases.push(
-    bindTreePointer(
-      memberList,
-      runtime,
-      () => visibleIds,
-      rowHeight,
-      selectedIds
-    )
+  const treePointer = bindTreePointer(
+    memberList,
+    runtime,
+    () => visibleIds,
+    rowHeight,
+    selectedIds
   )
+
+  releases.push(treePointer.dispose)
 
   const rename = (id: string) => {
     const row = rows.get(id)
@@ -405,11 +439,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       String(siblingPosition.get(id)?.size ?? 1)
     )
     button.tabIndex = id === focusedRow ? 0 : -1
-    const pressed = selectedSet.has(id)
-
-    button.classList.toggle('selected', pressed)
-    button.setAttribute('aria-pressed', String(pressed))
-    button.setAttribute('aria-selected', String(pressed))
+    projectSelection(id, button)
     button.toggleAttribute(
       'data-hovered',
       apis.getUIProperty(ViewKeys.hovered) === id
@@ -606,16 +636,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
     selectedSet = new Set(next)
 
+    relationFor = relations()
     for (const [id, button] of rows) {
-      const pressed = selectedSet.has(id)
-
-      if (button.getAttribute('aria-pressed') === String(pressed)) {
-        continue
-      }
-
-      button.classList.toggle('selected', pressed)
-      button.setAttribute('aria-pressed', String(pressed))
-      button.setAttribute('aria-selected', String(pressed))
+      projectSelection(id, button)
     }
   }
 
@@ -627,8 +650,18 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
         (id) => previousTree[id] !== next[id]
       )
 
+      const moved = changed.some(
+        (id) => previousTree[id]?.parentId !== next[id]?.parentId
+      )
+
       previousTree = next
-      renderMembers(changed, false)
+      if (moved) {
+        updateSelection()
+      }
+
+      // Reparenting can leave the flattened order identical. Sibling
+      // positions and collapsed branches also depend on the parent map.
+      renderMembers(changed, moved)
     })
   )
   releases.push(
@@ -770,21 +803,27 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     })
   })
 
-  const demo = async (
-    members: readonly Member[],
-    landmark: 'taipei' | 'bridge'
-  ) => {
+  async function replaceDocument(
+    document: string,
+    status: string
+  ): Promise<void> {
     if (switching) {
       return
     }
-
-    const document = landmarkDocument(members, landmark)
 
     switching = true
     await studio.dispose()
     const next = await mountStudio(root, document)
 
-    next.runtime.status(
+    next.runtime.status(status)
+  }
+
+  const demo = async (
+    members: readonly Member[],
+    landmark: 'taipei' | 'bridge'
+  ) => {
+    await replaceDocument(
+      landmarkDocument(members, landmark),
       landmark === 'taipei'
         ? 'Taipei 101 - public-source reconstruction'
         : 'Danjiang Bridge - public-source reconstruction'
@@ -949,7 +988,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
 
       if (id === 'cancel-selection') {
-        actions.select(null)
+        if (!treePointer.interrupt()) {
+          actions.select(null)
+        }
       } else if (memberCommands.has(id)) {
         memberCommands.get(id)?.()
       } else {

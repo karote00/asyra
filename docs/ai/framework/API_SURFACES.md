@@ -411,6 +411,9 @@ Managed property bridges:
     writes on ordinary failure while keeping cancellation rollback.
     Retained failures expose committed transaction status, completed redacted
     `actionResults`, and optional `failedAction`; they remain failed results.
+- optional `CreateAiAgentRuntimeInput.batchRunner` accepts an `AiActionBatchRunner`
+  for confirmed steps. The host must await each step once in order and return
+  the original receipts. Runtime has no dependency on Preset.
 - terminal output: `AiRuntimeResult`, `AiRuntimeExecutedResult`,
   `AiRuntimeCancelledResult`, `AiRuntimeFailedResult`, `AiRuntimeStage`, and
   `AiRuntimeFailureCode`
@@ -510,6 +513,8 @@ See `packages/collaboration.md` and
   - `CoreConcreteAPIs`
   - `CorePresetInstallAPIs`
   - `CorePresetDependencies`
+- `getElementLifetimeToken(id)` returns an opaque per-instance key for local
+  host state, or `undefined` when the element is absent.
 - render lifecycle facade:
   - `setRenderEngineProvider(provider)`
   - `hasRenderEngineProvider()`
@@ -577,6 +582,14 @@ See `packages/collaboration.md` and
 - `EngineNeutralRenderStrategy<TAppData>` receives
   `RenderElementData & TAppData`; the app strategy owns custom-field drawing
   semantics and Render adds no engine-specific type or fallback behavior
+- A strategy may declare `directPropertyBatch` with `keys` and `update`.
+  Render can supply one graphic and an ordered list of `key`, `before` and
+  `after` values from one element update. Declare only keys also supported by
+  `directPropertyKeys`. Render resolves batch membership at registration.
+  To change the declared keys, unregister the strategy and register its
+  replacement. Keep ordinary dispatch available for single fields,
+  repeated keys, mixed groups and strategies that do not opt in. Render
+  retains per-field diagnostics and schedules presentation.
 - `prepareEvenOddShape(shape)` prepares the shared engine-neutral segment
   representation used by even-odd raster and hit-test consumers
 - `isPointInsidePreparedEvenOddShape(point, preparedShape)` evaluates the same
@@ -787,6 +800,14 @@ See `packages/collaboration.md` and
 - managed-property `runtime` flag:
   - `runtime: true` (default) => runtime-only, excluded from save/load persistence
   - `runtime: false` => included in save/load persistence
+
+`@asyra/preset/batch-actions` (independent subpath)
+
+- `batchActions(actions, registry, signal?)` accepts `BatchAction` entries and a
+  `BatchActionRegistry` of `BatchActionHandler` functions. It resolves the whole
+  list before execution and returns ordered `BatchActionResult` entries.
+- `executeBatchActions(steps, signal?)` awaits already bound functions in order.
+  The caller owns authorization, transactions and history grouping.
 
 `@asyra/preset`
 

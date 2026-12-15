@@ -46,7 +46,7 @@ An agent may create local commits without requesting separate approval for each
 commit when all of the following are true:
 
 - the work is on a non-main feature branch;
-- the commit closes one bounded implementation step, Inspector owner step,
+- the commit closes one bounded implementation step,
   stage, or independently reviewable documentation stage;
 - the scoped validation required by that step or stage has passed;
 - the staged diff has been reviewed and contains only files belonging to that
@@ -67,6 +67,29 @@ Before every commit:
 5. confirm the step/stage gates and `git diff --check` pass;
 6. create one cohesive commit;
 7. report the commit hash and remaining worktree state.
+
+## Local E2E gate
+
+The task owner must complete affected E2E locally before every branch push,
+including the first push without a PR, before opening a PR (including a
+draft) and before marking it ready. Test during implementation. PR checks,
+ordinary source tests and their child processes must never launch E2E or
+browser discovery. Explicit E2E commands own that work.
+Fetch the intended target and verify coverage on the clean candidate with
+`yarn validate:local --verify-e2e <run-id>` immediately before the operation.
+For the first run use `yarn validate:local --e2e --run`. After a rebase or edit,
+verify again. If coverage changed, use
+`yarn validate:local --e2e --run --reuse <run-id>` to run the affected commands
+and verify the new run. Use the same environment throughout. Record the
+candidate commit, run ID, reused producers, scenarios, commands and results.
+
+A failed, incomplete, stale or unavailable check blocks handoff. A
+`not-required` result requires an explanation and a review of task-specific
+coverage. Run any additional affected scenarios, including manual or hardware
+contracts in their required environment. Never substitute discovery for a
+behavior test or use PR CI to finish E2E. See
+[local affected validation](local-affected-validation.md#local-e2e-before-a-pr).
+Remote authorization and the limits on unrelated local testing still apply.
 
 ## Push Authority
 
@@ -104,11 +127,26 @@ owner waiver for each indirect advisory or hide it from the retained report.
 
 ## Source Synchronization
 
-Fetch the intended PR target and source branches before pushing. If the target
-contains commits not included in the source, rebase onto the fetched target.
-Recheck target freshness immediately before pushing. Necessary source-branch
-history updates follow Push Authority; use the inspected remote commit as the
-exact lease.
+Fetch the intended target and source before pushing and again before merging.
+On the exact clean PR head, run `yarn validate:local --check-target` against
+the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
+to all three local operations. Check for conflicts and confirm both remote
+SHAs are still the ones reviewed immediately before the operation.
+
+The main ruleset requires an up-to-date branch and all four required checks.
+For independent target changes, synchronize with GitHub's Update branch action
+or merge the exact target into the PR branch. Keep the previous PR head as
+the first parent. CI can reuse a successful check set for a clean two-parent
+sync when source or internal documentation paths, consumers and tests are
+independent. It verifies the run, attempt, environment, selection and merge
+tree. Unresolved evidence falls back to affected checks. The required
+aggregate rejects inconsistent evidence. Only ready PR runs publish the
+required check names. Local browser evidence stays on the author's machine.
+A rebase also works but may require fresh CI. For overlapping changes, resolve
+the overlap, verify local coverage on the updated branch and wait for normal
+affected CI. Recheck both SHAs before merging. An unresolved target or scope
+blocks handoff. Use the inspected remote commit as the exact lease for any
+authorized source-branch history update.
 
 After pushing, inspect CI for the exact head. Pending, skipped required, or
 failed checks are not completed validation. Passing checks do not grant merge,

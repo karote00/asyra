@@ -30,14 +30,14 @@ const scenario = (name) => {
 }
 
 test('AI runtime Gherkin scenarios are executable contract inputs', () => {
-  assert.equal(scenarios.size, 15)
-  ;[
+  const expected = [
     'AI-disabled startup has zero AI side effects',
     'Provider-disabled invocation fails before planning',
     'Action registration is deterministic and duplicate-safe',
     'Unknown or schema-invalid action rejects the complete plan',
     'Permission denial rejects the complete plan',
-    'Required confirmation can be accepted or cancelled',
+    'App editing operations execute without approval',
+    'External-tool or security permission is requested in conversation',
     'Valid multi-action plan creates one undo commit',
     'Recoverable item failure may commit a partial app result',
     'Fatal executor failure rolls back without a canonical prefix',
@@ -46,8 +46,27 @@ test('AI runtime Gherkin scenarios are executable contract inputs', () => {
     'Secret values are redacted from failures and audit output',
     'Runtime instances remain isolated',
     'Collaboration uses the ordinary canonical publication route',
-    'Generic HTTP and fake providers are replaceable'
-  ].forEach((name) => assert.ok(scenarios.has(name), name))
+    'Generic HTTP and fake providers are replaceable',
+    'Local edits select current regional candidates',
+    "Relative placement does not transfer the parent's child list",
+    'Repair a rejected draft without retransmitting unchanged source',
+    'Delete a requested forest in one canonical owner preparation',
+    'Correct all matching elements within a region without metadata pages',
+    'Preserve failed review findings for a targeted correction',
+    'Recover only the missing tool definition scope',
+    'Recover an original reference with diagnostic bounded attempts',
+    'Attribute runs to the actual source snapshot',
+    'Correct a derived measurement without discarding an accepted drawing',
+    'Recheck a changed fact through its affected criteria',
+    'Distinguish drawing completion from durable storage'
+  ]
+  assert.equal(source.match(/^  Scenario: /gm).length, scenarios.size)
+  assert.deepEqual([...scenarios.keys()].sort(), expected.sort())
+  for (const [name, body] of scenarios) {
+    assert.match(body, /^    Given /m, name)
+    assert.match(body, /^    When /m, name)
+    assert.match(body, /^    Then /m, name)
+  }
 })
 
 test('disabled routes assert zero side effects before planning', () => {
@@ -82,13 +101,17 @@ test('registry schema permission and confirmation scenarios complete preflight b
     scenario('Permission denial rejects the complete plan'),
     /before confirmation or transaction execution/
   )
-  assert.match(
-    scenario('Required confirmation can be accepted or cancelled'),
-    /one immutable redacted confirmation input/
+  const editing = scenario('App editing operations execute without approval')
+  assert.match(editing, /no Approve interaction is required/)
+  assert.match(editing, /schema validation and canonical locks still apply/)
+  assert.match(editing, /ordinary Undo boundary/)
+  const external = scenario(
+    'External-tool or security permission is requested in conversation'
   )
+  assert.match(external, /request_clarification and waits for the answer/)
   assert.match(
-    scenario('Required confirmation can be accepted or cancelled'),
-    /does not require a low-level or visual user preview/
+    external,
+    /host and external-service security enforcement remains authoritative/
   )
 })
 

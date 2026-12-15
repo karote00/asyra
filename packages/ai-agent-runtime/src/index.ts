@@ -71,8 +71,6 @@ export type {
   AiAgentRuntime,
   AiActionBatchPreview,
   AiActionBatchPreviewAction,
-  AiActionExecutionBatch,
-  AiActionExecutionResult,
   AiConfirmationErrorCode,
   AiConfirmationHandler,
   ConfirmedAiActionBatch,
@@ -100,8 +98,11 @@ export type {
   CreateAiAgentRuntimeInput
 } from './runtime.js'
 export type {
+  AiActionBatchRunner,
   AiActionDefinition,
   AiActionDescription,
+  AiActionExecutionBatch,
+  AiActionExecutionResult,
   AiActionRegistry,
   AiActionRegistryErrorCode,
   AiVersionedActionRegistry,

@@ -36,18 +36,22 @@ import {
 import type {
   AllEvent,
   FileLoadCompleteEvent,
-  SceneTreeChangedEvent,
   UpdateComputedDataBatchEvent,
   UpdateComputedDataEvent,
   UpdateComputedDataPatchEvent
 } from '@asyra/reactive-events'
 import {
+  getTransactionReplayMode,
   subscribeToEventBatches,
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
+import { createPlanarUIProjection } from './planar-ui-source.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
-import { spatialSceneChanges } from './spatial-scene-changes.js'
+import {
+  createSpatialSceneReader as createAppliedSceneReader,
+  spatialSceneChanges as readSceneChanges
+} from './spatial-scene-changes.js'
 import type {
   PresetCoreAPIs,
   PresetDependencies,
@@ -1167,23 +1171,22 @@ const planProjectedTailAdditions = (
 }
 
 // List metadata has a different dependency set from selected computed fields.
-const updatesElementList = (change: SceneTreeChange): boolean => {
-  const owns = (key: string) =>
-    isProjectedHierarchyKey(key) ||
-    shouldUpdateElementDataMapForComputedKey(key)
+const isElementListKey = (key: string) =>
+  isProjectedHierarchyKey(key) || shouldUpdateElementDataMapForComputedKey(key)
 
+const updatesElementList = (change: SceneTreeChange): boolean => {
   switch (change.action) {
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA:
-      return owns((change as UpdateElementChange).key)
+      return isElementListKey((change as UpdateElementChange).key)
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA:
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH:
       return (change as UpdateElementBatchChange).changes.some(({ key }) =>
-        owns(key)
+        isElementListKey(key)
       )
     case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH:
       return Object.keys(
         (change as UpdateElementPatchChange).patch.values ?? {}
-      ).some(owns)
+      ).some(isElementListKey)
     default:
       return true
   }
@@ -2034,6 +2037,7 @@ const createPendingUIContextSync = (): PendingUIContextSync => ({
 
 interface UIContextSyncLifetime {
   profile: PresetProfile
+  liveComputedUI?: boolean
   computedProjection?: ReturnType<
     PresetDependencies['uiContext']['createComputedProjection']
   >
@@ -2249,6 +2253,7 @@ export interface PresetDataChannelObserverOptions {
   readonly selection?: boolean
   readonly vectorEditing?: boolean
   readonly uiContext?: boolean
+  readonly liveComputedUI?: boolean
   readonly profile?: PresetProfile
 }
 
@@ -2276,8 +2281,12 @@ export const registerDefaultDataChannelObservers = (
   const profile = options.profile ?? PresetProfiles['2D']
   const uiContextSyncLifetime = createUIContextSyncLifetime(profile)
 
+  uiContextSyncLifetime.liveComputedUI =
+    profile === PresetProfiles['2D'] && options.liveComputedUI === true
   if (uiContextEnabled && profile === PresetProfiles['3D']) {
     uiContextSyncLifetime.computedProjection = createSpatialUIProjection(deps)
+  } else if (uiContextEnabled && uiContextSyncLifetime.liveComputedUI) {
+    uiContextSyncLifetime.computedProjection = createPlanarUIProjection(deps)
   }
 
   let disposed = false
@@ -2404,41 +2413,45 @@ export const registerDefaultDataChannelObservers = (
       registerObserver(canonicalPropertyDataChannelObserver)
     }
 
-    const localSceneChangesFromEvents = (events: readonly AllEvent[]) =>
-      profile === PresetProfiles['3D']
-        ? spatialSceneChanges(events, deps.sceneTree.projectionOwner)
-        : events.flatMap((event) => {
-            if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-              const { projectionOwner, changes } = (
-                event as SceneTreeChangedEvent
-              ).payload
+    // Render and immediate UI share the same event dispatch. A deferred
+    // subscriber reads its own committed batch at the transaction boundary.
+    const appliedReader = () => {
+      const reader = createAppliedSceneReader(deps.sceneTree)
 
-              return projectionOwner === deps.sceneTree.projectionOwner
-                ? changes.filter(
-                    (change) => !isLocalComputedSceneTreeChange(change)
-                  )
-                : []
-            }
+      eventSubscriptions.push(reader)
 
-            const computedEvent = toLocalComputedProjectionEvent(event)
-
-            if (!computedEvent) {
-              return []
-            }
-
-            const change = toLocalComputedSceneTreeChange(computedEvent)
-
-            return change ? [change] : []
-          })
+      return reader.read
+    }
 
     if (renderSceneEnabled) {
+      const localSceneChangesFromEvents = appliedReader()
+
       eventSubscriptions.push(
         subscribeToAppliedEventBatches((events) => {
           if (!disposed) {
-            updateRenderSceneTreeBatch(
-              localSceneChangesFromEvents(events),
-              renderSceneTreeStore
-            )
+            const changes = localSceneChangesFromEvents(events)
+
+            if (
+              changes.length > 1 &&
+              changes.every(
+                (change) =>
+                  change.action ===
+                  SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
+              ) &&
+              renderSceneTreeStore.tryUpdateFieldRows?.(
+                changes as UpdateElementBatchChange[]
+              )
+            ) {
+              emitDiagnosticCounter(
+                'render-projection-outcome-applied',
+                changes.length
+              )
+              emitDiagnosticCounter('render-projection-field-submission', 1)
+
+              return
+            }
+
+            updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
           }
         })
       )
@@ -2446,10 +2459,71 @@ export const registerDefaultDataChannelObservers = (
     }
 
     if (uiContextEnabled) {
+      const localSceneChangesFromEvents =
+        profile === PresetProfiles['3D']
+          ? appliedReader()
+          : (events: readonly AllEvent[]) =>
+              readSceneChanges(events, deps.sceneTree.projectionOwner)
       const subscribe =
         profile === PresetProfiles['3D']
           ? subscribeToAppliedEventBatches
           : subscribeToEventBatches
+
+      const live = uiContextSyncLifetime.liveComputedUI
+
+      const apply = (changes: readonly SceneTreeChange[]) => {
+        if (disposed || !changes.length) {
+          return
+        }
+
+        for (const change of changes) {
+          handleUIContextSceneTreeChange(
+            change,
+            core,
+            deps,
+            uiContextSyncLifetime
+          )
+        }
+
+        flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
+      }
+
+      // The event bus retains the same events until commit. Only mark replay
+      // fields for that boundary. Gesture fields still project on application.
+      const replayFields = live ? new WeakSet<AllEvent>() : undefined
+
+      if (replayFields) {
+        // Consume derived field updates on application. Canonical structure,
+        // list metadata and selection keep their normal delivery boundary.
+        const readApplied = appliedReader()
+
+        eventSubscriptions.push(
+          subscribeToAppliedEventBatches((events) => {
+            const mode = getTransactionReplayMode()
+
+            if (mode === 'undo' || mode === 'redo') {
+              for (const event of events) {
+                if (toLocalComputedProjectionEvent(event)) {
+                  replayFields.add(event)
+                }
+              }
+
+              return
+            }
+
+            const changes = readApplied(events)
+            const fields = changes.every(isLocalComputedSceneTreeChange)
+              ? changes
+              : changes.filter(isLocalComputedSceneTreeChange)
+
+            if (uiContextSyncLifetime.computedProjection) {
+              uiContextSyncLifetime.computedProjection.apply(fields)
+            } else {
+              apply(fields)
+            }
+          })
+        )
+      }
 
       eventSubscriptions.push(
         subscribe((events) => {
@@ -2457,21 +2531,36 @@ export const registerDefaultDataChannelObservers = (
             return
           }
 
-          const changes = localSceneChangesFromEvents(events)
+          if (!replayFields) {
+            apply(localSceneChangesFromEvents(events))
 
-          if (changes.length === 0) {
             return
           }
 
-          changes.forEach((change) =>
-            handleUIContextSceneTreeChange(
-              change,
-              core,
-              deps,
-              uiContextSyncLifetime
-            )
-          )
-          flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
+          // Keep committed list changes without replaying the gesture's fields.
+          const remaining = events.filter((event) => {
+            const computed = toLocalComputedProjectionEvent(event)
+
+            if (!computed || replayFields.delete(event)) {
+              return true
+            }
+
+            const { payload } = computed
+
+            if ('changes' in payload) {
+              return payload.changes.some(({ key }) => isElementListKey(key))
+            }
+
+            if ('patch' in payload) {
+              return Object.keys(payload.patch.values ?? {}).some(
+                isElementListKey
+              )
+            }
+
+            return isElementListKey(payload.key)
+          })
+
+          apply(localSceneChangesFromEvents(remaining))
         })
       )
       cleanupReporter.report()
@@ -2641,7 +2730,10 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled) {
       registerObserver(uiContextSelectionDataChannelObserver)
-      if (uiContextSyncLifetime.computedProjection) {
+      if (
+        uiContextSyncLifetime.computedProjection ||
+        uiContextSyncLifetime.liveComputedUI
+      ) {
         syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
       }
     }

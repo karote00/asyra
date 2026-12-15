@@ -1,9 +1,19 @@
+import { validFileSelection, validDirectSelection } from './ci/direct-tests.cjs'
+import { runDirectTests } from './ci/direct-tests.mjs'
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
+import { executionCadence } from './ci-cadence.mjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
+import {
+  validSupervisedSelection,
+  matchesScheduledFiles
+} from './ci/supervised-policy.cjs'
+import { validObservation, validSelection } from './ci/browser-policy.cjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { cadencePolicy, verifyBrowserFiles } from './ci-cadence.mjs'
+import { validateFiles } from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
@@ -26,7 +36,10 @@ function validateWorkspaceEntry(workspace) {
   const hasInvalidTestSelection =
     !hasInvalidIdentity &&
     !hasInvalidLintSelection &&
-    (workspace.testTask !== 'test:ci' ||
+    (workspace.testTask !==
+      (workspace.directory.startsWith('sdk/')
+        ? 'test:e2e:consumer'
+        : 'test:ci') ||
       !['full', 'related', 'files', 'not-selected'].includes(
         workspace.testSelection?.mode
       ) ||
@@ -37,17 +50,7 @@ function validateWorkspaceEntry(workspace) {
           workspace.testSelection.runner?.command !== 'vitest' ||
           !Array.isArray(workspace.testSelection.runner.args))) ||
       (workspace.testSelection.mode === 'files' &&
-        (!(
-          (workspace.testSelection.runner?.command === 'test:affected' &&
-            !workspace.testSelection.runner.argumentStyle) ||
-          (workspace.testSelection.runner?.command === 'test:ci' &&
-            workspace.testSelection.runner.argumentStyle === 'positional')
-        ) ||
-          !workspace.testSelection.inputs.length ||
-          workspace.testSelection.inputs.some(
-            (f) =>
-              !/^src\/.*\.test\.[jt]sx?$/.test(f) || f.split('/').includes('..')
-          ))))
+        !validFileSelection(workspace.directory, workspace.testSelection)))
   const hasInvalidE2eSelection =
     !hasInvalidIdentity &&
     !hasInvalidLintSelection &&
@@ -55,14 +58,10 @@ function validateWorkspaceEntry(workspace) {
     ((workspace.e2eTask !== null &&
       workspace.e2eTask !== undefined &&
       workspace.e2eTask !== 'test:e2e:ci') ||
-      !['full', 'related', 'not-selected'].includes(
-        workspace.e2eSelection?.mode
-      ) ||
-      ![null, 'has:test'].includes(workspace.hasTestTask ?? null) ||
+      !['related', 'not-selected'].includes(workspace.e2eSelection?.mode) ||
       typeof workspace.e2eSelection?.reason !== 'string' ||
       !Array.isArray(workspace.e2eSelection?.inputs) ||
       (workspace.e2eTask &&
-        workspace.e2eSelection.mode !== 'not-selected' &&
         workspace.e2eSelection.mode === 'related' &&
         (workspace.e2eSelection.inputs.length === 0 ||
           workspace.e2eSelection.runner?.command !== 'playwright')) ||
@@ -122,7 +121,6 @@ async function executeWorkspaceChecks(
     lintSelection: workspace.lintSelection,
     buildTask: workspace.buildTask,
     testTask: workspace.testTask,
-    hasTestTask: workspace.hasTestTask ?? null,
     testSelection: workspace.testSelection,
     buildStatus: 'pending',
     testStatus: 'pending',
@@ -143,6 +141,10 @@ async function executeWorkspaceChecks(
         workspace.lintTask,
         workspace.lintSelection
       )
+      if (!scriptSelection.matchesLintResult(workspace, record.lintResult)) {
+        throw new Error('Missing or invalid lint evidence')
+      }
+
       record.lintStatus = 'success'
     }
   } catch {
@@ -172,26 +174,23 @@ async function executeWorkspaceChecks(
     if (workspace.testSelection.mode === 'not-selected') {
       record.testStatus = 'not-selected'
     } else {
-      if (workspace.hasTestTask === 'has:test') {
-        record.taskSequence.push('has:test')
-        try {
-          await runTask(workspace.name, 'has:test')
-        } catch {
-          record.testStatus = 'zero-tests'
-          record.testResult = { status: 'zero-tests' }
-          record.e2eStatus = 'skipped'
-          record.status = 'failed'
-
-          return record
-        }
-      }
-
       record.taskSequence.push(workspace.testTask)
       record.testResult = await runTask(
         workspace.name,
         workspace.testTask,
         workspace.testSelection
       )
+      if (
+        !scriptSelection.matchesTestResult(
+          workspace.testSelection,
+          record.testResult
+        )
+      ) {
+        throw new Error(
+          'Workspace test result does not match the selected inputs'
+        )
+      }
+
       record.testStatus = 'success'
     }
   } catch {
@@ -219,8 +218,10 @@ async function executeWorkspaceChecks(
       )
 
       record.e2eResult = result
-      record.e2eStatus = result?.testCount > 0 ? 'passed' : 'zero-tests'
-      if (record.e2eStatus === 'zero-tests') {
+      if (validObservation(workspace, result)) {
+        record.e2eStatus = 'passed'
+      } else {
+        record.e2eStatus = result?.testCount > 0 ? 'failure' : 'zero-tests'
         record.status = 'failed'
       }
     }
@@ -295,10 +296,52 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
     throw new Error('Scheduled workspace does not match the admitted evidence')
   }
 
-  return validateWorkspaceEntry(matches[0])
+  const entry = validateWorkspaceEntry(matches[0])
+  const selection = entry.e2eSelection
+  const plan = evidence.relationshipMap.executionPlan
+
+  if (identity.repository !== 'local') {
+    requireHostedPlan(plan)
+  }
+
+  const scheduled = plan?.checks?.workspaces?.filter(
+    (item) =>
+      item.workspace === entry.name && item.directory === entry.directory
+  )
+
+  if (
+    scheduled?.length !== 1 ||
+    !scriptSelection.validRepositoryScriptPlan(plan) ||
+    !scriptSelection.matchesWorkspacePlan(entry, scheduled[0]) ||
+    (entry.directory === 'apps/asyra-bim' &&
+      selection.mode !== 'not-selected') ||
+    plan?.unknownRelations?.length !== 0 ||
+    !validDirectSelection(entry, plan) ||
+    !validSupervisedSelection(entry, plan) ||
+    !matchesScheduledFiles(entry, plan.cadence) ||
+    !validSelection(
+      selection.mode,
+      selection.inputs,
+      plan?.localOnly ? 'local' : plan?.cadence,
+      entry.directory
+    )
+  ) {
+    throw new Error('Unresolved or unauthorized workspace scope')
+  }
+
+  if (selection.mode === 'related') {
+    validateFiles(selection.inputs)
+    if (
+      !selection.inputs.every((file) => file.startsWith(entry.directory + '/'))
+    ) {
+      throw new Error('Foreign browser input')
+    }
+  }
+
+  return entry
 }
 
-async function main() {
+export async function runWorkspace(browserRunner) {
   const relationshipMapDigest = process.env.CI_RELATIONSHIP_MAP_DIGEST ?? ''
 
   if (!/^[a-f0-9]{64}$/.test(relationshipMapDigest)) {
@@ -306,6 +349,13 @@ async function main() {
   }
 
   const identity = runtimeIdentity(process.env)
+
+  if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    process.env.HIERARCHY_PROBE_BROWSER = '0'
+    if (identity.repository === 'local') {
+      throw new Error('Pull requests cannot execute local workspaces')
+    }
+  }
 
   if (
     Object.values(identity).some((value) => !value) ||
@@ -317,12 +367,32 @@ async function main() {
   }
 
   const repositoryRoot = process.cwd()
+  const evidence = JSON.parse(
+    fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
+  )
+
+  if (
+    evidence.relationshipMap?.executionPlan?.cadence !==
+    executionCadence(process.env)
+  ) {
+    throw new Error('Workspace cadence does not match this workflow')
+  }
+
   const workspace = resolveWorkspaceEvidence(
     JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? ''),
-    JSON.parse(fs.readFileSync(process.env.CI_SCOPE_EVIDENCE_FILE, 'utf8')),
+    evidence,
     identity,
     relationshipMapDigest
   )
+  const expectsBrowser =
+    workspace.e2eSelection.mode !== 'not-selected' ||
+    (workspace.testTask === 'test:e2e:consumer' &&
+      workspace.testSelection.mode !== 'not-selected')
+
+  if (Boolean(browserRunner) !== expectsBrowser) {
+    throw new Error('Incorrect workspace command for the admitted selection')
+  }
+
   const record = await executeWorkspaceChecks(workspace, {
     identity,
     relationshipMapDigest,
@@ -358,16 +428,25 @@ async function main() {
         return { mode: 'full' }
       }
 
-      if (task === 'has:test') {
-        execFileSync('yarn', ['workspace', name, 'has:test'], {
-          cwd: repositoryRoot,
-          stdio: 'ignore'
-        })
+      const additional = task === 'test:ci' && selection.additional
 
-        return { mode: 'preflight' }
+      const receipt = () => ({
+        mode: selection.mode,
+        inputs: selection.inputs,
+        ...(additional ? { additional } : {})
+      })
+
+      if (additional) {
+        runDirectTests(repositoryRoot, workspace.directory, additional)
       }
 
       if (task === 'test:ci' && selection.mode === 'files') {
+        if (selection.runner.command === 'direct') {
+          runDirectTests(repositoryRoot, workspace.directory, selection.inputs)
+
+          return receipt()
+        }
+
         execFileSync(
           'yarn',
           [
@@ -381,7 +460,7 @@ async function main() {
           { cwd: repositoryRoot, stdio: 'inherit' }
         )
 
-        return { mode: 'files', inputs: selection.inputs }
+        return receipt()
       }
 
       if (task === 'test:ci' && selection.mode === 'related') {
@@ -404,77 +483,15 @@ async function main() {
           { cwd: repositoryRoot, stdio: 'inherit' }
         )
 
-        return { mode: 'related', inputs: selection.inputs }
+        return receipt()
       }
 
-      if (task === 'test:e2e:ci') {
-        const resultDirectory = resolveWorkspaceResultDirectory(
-          repositoryRoot,
-          process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
-        )
-
-        fs.mkdirSync(resultDirectory, { recursive: true })
-        const reportPath = path.join(
-          resultDirectory,
-          `${e2eContext.artifactId}.playwright.json`
-        )
-        let reportReadSuccessfully = false
-
-        try {
-          execFileSync(
-            'yarn',
-            [
-              'workspace',
-              name,
-              task,
-              ...(selection.mode === 'related' ? selection.inputs : [])
-            ],
-            {
-              cwd: repositoryRoot,
-              stdio: 'inherit',
-              env: {
-                ...process.env,
-                PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath
-              }
-            }
-          )
-          const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
-
-          const observations = playwrightObservations(report)
-
-          if (workspace.directory === 'apps/asyra-bim') {
-            const { bimSmoke, bimDaily, bimLarge } = cadencePolicy
-            const files =
-              selection.mode === 'related'
-                ? selection.inputs
-                : [...bimSmoke, ...bimDaily, ...bimLarge].map(
-                    (item) => item + '.spec.ts'
-                  )
-
-            verifyBrowserFiles(files, report)
-          }
-
-          reportReadSuccessfully = true
-          const digest = crypto
-            .createHash('sha256')
-            .update(JSON.stringify(report))
-            .digest('hex')
-
-          return {
-            mode: selection.mode,
-            inputs: selection.inputs,
-            reportDigest: digest,
-            testCount: observations.testCount,
-            passedCount: observations.passedCount,
-            failedCount: observations.failedCount
-          }
-        } finally {
-          if (reportReadSuccessfully) {
-            fs.rmSync(reportPath, { force: true })
-          } else {
-            console.error(`Preserving failed Playwright report: ${reportPath}`)
-          }
+      if (task === workspace.e2eTask || task === 'test:e2e:consumer') {
+        if (!browserRunner) {
+          throw new Error('Explicit browser entry required')
         }
+
+        return browserRunner(workspace, task, selection, e2eContext)
       }
 
       execFileSync(
@@ -483,7 +500,7 @@ async function main() {
         { cwd: repositoryRoot, stdio: 'inherit' }
       )
 
-      return { mode: 'full' }
+      return task === 'test:ci' ? receipt() : { mode: 'full' }
     }
   })
 
@@ -492,39 +509,6 @@ async function main() {
   if (record.status !== 'success') {
     process.exitCode = 1
   }
-}
-
-function playwrightObservations(report) {
-  let testCount = 0
-  let passedCount = 0
-  let failedCount = 0
-
-  const visit = (suites) => {
-    for (const suite of suites ?? []) {
-      for (const spec of suite.specs ?? []) {
-        for (const test of spec.tests ?? []) {
-          for (const result of test.results ?? []) {
-            if (result.status === 'passed') {
-              testCount++
-              passedCount++
-            } else if (['failed', 'timedOut'].includes(result.status)) {
-              testCount++
-              failedCount++
-            }
-          }
-        }
-      }
-
-      visit(suite.suites)
-    }
-  }
-
-  visit(report?.suites)
-  if (report?.errors?.length) {
-    failedCount += report.errors.length
-  }
-
-  return { testCount, passedCount, failedCount }
 }
 
 export {
@@ -538,7 +522,7 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  main().catch((error) => {
+  runWorkspace().catch((error) => {
     console.error(error.message)
     process.exitCode = 1
   })

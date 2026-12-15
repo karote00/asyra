@@ -75,5 +75,6 @@ Cargo.lock
 /apps/asyra-design/e2e/fixtures/large-document/document.json.gz
 
 # Framework website static export outputs
+/apps/asyra-framework-site/next-env.d.ts
 /apps/asyra-framework-site/.next/
 /apps/asyra-framework-site/out/

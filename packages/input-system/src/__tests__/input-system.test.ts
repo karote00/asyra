@@ -72,7 +72,7 @@ describe('InputSystem', () => {
       expect.any(Function),
       true
     )
-    expect(canvasAddSpy).toHaveBeenCalledTimes(5)
+    expect(canvasAddSpy).toHaveBeenCalledTimes(7)
     ;['mousedown', 'mouseup', 'mousemove', 'dblclick'].forEach((eventName) => {
       expect(canvasAddSpy).toHaveBeenCalledWith(eventName, expect.any(Function))
     })
@@ -102,8 +102,8 @@ describe('InputSystem', () => {
 
     expect(addEventListenerSpy).not.toHaveBeenCalled()
     expect(removeEventListenerSpy).not.toHaveBeenCalled()
-    expect(firstRemoveSpy).toHaveBeenCalledTimes(5)
-    expect(secondAddSpy).toHaveBeenCalledTimes(5)
+    expect(firstRemoveSpy).toHaveBeenCalledTimes(7)
+    expect(secondAddSpy).toHaveBeenCalledTimes(7)
   })
 
   it('switches keyboard and pointer ownership together across documents', () => {
@@ -127,10 +127,10 @@ describe('InputSystem', () => {
 
     inputSystem.switchWatchedElement(second)
 
-    expect(firstRemoveSpy).toHaveBeenCalledTimes(5)
+    expect(firstRemoveSpy).toHaveBeenCalledTimes(7)
     expect(removeEventListenerSpy).toHaveBeenCalledTimes(7)
     expect(nextWindowAdd).toHaveBeenCalledTimes(7)
-    expect(secondAdd).toHaveBeenCalledTimes(5)
+    expect(secondAdd).toHaveBeenCalledTimes(7)
   })
 
   it('keeps browser attachment on reset and removes it on dispose', () => {
@@ -153,7 +153,7 @@ describe('InputSystem', () => {
       expect.any(Function),
       true
     )
-    expect(canvasRemoveSpy).toHaveBeenCalledTimes(5)
+    expect(canvasRemoveSpy).toHaveBeenCalledTimes(7)
   })
 
   it.each(['MetaLeft', 'ControlLeft'])(
@@ -336,6 +336,68 @@ describe('InputSystem', () => {
     expect(inputSystem['activeKeys'].has('leftMouseDown')).toBe(false)
   })
 
+  it.each([
+    [0, 1, PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
+    [1, 4, PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE],
+    [2, 2, PointerKey.RIGHT_MOUSE_DOWN, PointerKey.RIGHT_MOUSE_MOVE]
+  ] as const)(
+    'admits button %i once per drag and delivers the return to the origin',
+    (button, buttons, down, move) => {
+      const canvas = document.createElement('canvas')
+      const positions: number[] = []
+      const custom: number[] = []
+
+      inputSystem.registry.register('test.move', [
+        {
+          type: InputType.POINTER,
+          keys: [down, move],
+
+          callback: (e) => {
+            positions.push(e.pointer.clientX)
+          }
+        },
+        {
+          type: InputType.POINTER,
+          keys: [down, move],
+          dragThreshold: 5,
+
+          callback: (e) => {
+            custom.push(e.pointer.clientX)
+          }
+        }
+      ])
+      inputSystem.attachBrowserHost(window, canvas)
+
+      const emit = (type: string, clientX: number) =>
+        canvas.dispatchEvent(
+          new MouseEvent(type, {
+            button,
+            buttons: type === 'mouseup' ? 0 : buttons,
+            clientX,
+            clientY: 0
+          })
+        )
+
+      try {
+        emit('mousedown', 0)
+        for (const x of [2, 3, 5, 1, 0]) {
+          emit('mousemove', x)
+        }
+
+        emit('mouseup', 0)
+        emit('mousedown', 0)
+        emit('mousemove', 1)
+        emit('mousemove', 3)
+        canvas.dispatchEvent(new Event('pointercancel'))
+        emit('mousemove', 7)
+        expect(positions).toEqual([3, 5, 1, 0, 3])
+        expect(custom).toEqual([5, 1, 0])
+      } finally {
+        inputSystem.detachBrowserHost()
+      }
+    }
+  )
+
   // Test handleMouseMove
   it('should add mouse move key and trigger checkCombinations if dragging beyond threshold', () => {
     inputSystem['_startPos'] = { clientX: 0, clientY: 0 }
@@ -343,7 +405,7 @@ describe('InputSystem', () => {
       button: 0,
       clientX: 10,
       clientY: 10
-    }) // Distance > CLICK_THRESHOLD (5)
+    }) // Distance > CLICK_THRESHOLD (3)
 
     Object.defineProperty(event, 'target', { value: mockHTMLElement })
     inputSystem['handleMouseMove'](event)
@@ -356,7 +418,7 @@ describe('InputSystem', () => {
       button: 0,
       clientX: 1,
       clientY: 1
-    }) // Distance < CLICK_THRESHOLD (5)
+    }) // Distance < CLICK_THRESHOLD (3)
 
     Object.defineProperty(event, 'target', { value: mockHTMLElement })
     inputSystem['handleMouseMove'](event)

@@ -73,7 +73,11 @@ test('compares public property routing while preserving full BIM gesture cancell
 
           return core.updateElementPropertyTargets(
             updates.map(({ elementId, values }) => {
-              if (Object.keys(values).some((key) => key !== 'position')) {
+              if (
+                Object.keys(values).some(
+                  (key) => !['x', 'y', 'z'].includes(key)
+                )
+              ) {
                 throw new Error('This comparison admits position intent only')
               }
 
@@ -106,6 +110,15 @@ test('compares public property routing while preserving full BIM gesture cancell
             .get(id)
             ?.member.position.some((v, axis) => v !== position[axis])
         )
+        if (durations.length || targets || bindings) {
+          throw new Error('Preview admitted a canonical mutation')
+        }
+
+        await r.actions.finishGesture(true)
+        if (core.getUndoHistoryDepth() !== history + 1) {
+          throw new Error('Release did not commit exactly once')
+        }
+
         shapes = before.every(
           ({ id, shape }) => r.model.rows.get(id)?.shape === shape
         )
@@ -115,6 +128,8 @@ test('compares public property routing while preserving full BIM gesture cancell
         scene.resolveElementPropertyBindings = originalBindings
         await r.actions.finishGesture(false)
       }
+
+      await r.actions.undo()
 
       results.push({
         route,
@@ -138,12 +153,14 @@ test('compares public property routing while preserving full BIM gesture cancell
     }
 
     let rejected = false
-    const notifications = window.renderCounters.uiFlushes
+    let publications = 0
+    const unsubscribe = core.subscribeToSharedPublication(() => publications++)
+    const beforeRelease = window.renderCounters.elementUpdates
 
     core.updateElementProperties = (updates, options) => {
       const invalid = updates.map((update, index) =>
         index === updates.length - 1
-          ? { ...update, values: { position: [Infinity, 0, 0] } }
+          ? { ...update, values: { x: Infinity } }
           : update
       )
 
@@ -157,18 +174,21 @@ test('compares public property routing while preserving full BIM gesture cancell
 
     try {
       await r.actions.updateGesture({ x: point.x + 25, y: point.y + 12 })
+      await r.actions.finishGesture(true)
     } catch {
       // The assertion below requires rejection by Core, not an unrelated session error.
     } finally {
       core.updateElementProperties = originalUpdate
       await r.actions.finishGesture(false)
+      unsubscribe()
     }
 
     return {
       routes: results,
       rejection: {
         rejected,
-        projections: window.renderCounters.uiFlushes - notifications,
+        publications,
+        rendered: window.renderCounters.elementUpdates - beforeRelease,
         unchanged: before.every(({ id, position }) =>
           r.model.rows
             .get(id)
@@ -185,13 +205,14 @@ test('compares public property routing while preserving full BIM gesture cancell
   )
   expect(results.rejection).toEqual({
     rejected: true,
-    projections: 0,
+    publications: 0,
+    rendered: 4512 * 2,
     unchanged: true,
     historyUnchanged: true
   })
   for (const result of results.routes) {
     expect(result.count).toBe(4512)
-    expect(result.durations).toHaveLength(3)
+    expect(result.durations).toHaveLength(1)
     expect(result).toMatchObject({
       moved: true,
       shapes: true,

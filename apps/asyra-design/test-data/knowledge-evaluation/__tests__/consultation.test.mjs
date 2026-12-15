@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import {
   consultationScenario,
   runConsultationPhases
-} from '../run-consultation.mjs'
+} from '../consultation-phases.mjs'
 
 test('consultation shares one deadline and preserves ordinary prompts', async () => {
   const seen = []

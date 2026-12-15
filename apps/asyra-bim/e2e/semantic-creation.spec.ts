@@ -186,22 +186,55 @@ for (const item of [
     expect(member?.geometry).toMatchObject(item.geometry)
     const placement = await page.evaluate(() => {
       const r = window.modelStudio
-      const position = [...r.model.rows.values()][0].member.position
+      const { position, scale, rotation, geometry } = [
+        ...r.model.rows.values()
+      ][0].member
+
+      if (geometry.kind !== 'prism' && geometry.kind !== 'round') {
+        throw new Error('Expected a primitive')
+      }
+
+      // The catalog origin is the base center. The pointer fixes the first
+      // signed envelope corner, including for a circular footprint.
+      const dx =
+        (geometry.kind === 'prism' ? geometry.width / 2 : geometry.radius) *
+        scale[0]
+      const dz =
+        (geometry.kind === 'prism' ? geometry.depth / 2 : geometry.radius) *
+        scale[2]
+      const anchor: [number, number, number] = [
+        position[0] - dx,
+        position[1],
+        position[2] - dz
+      ]
+      const opposite: [number, number, number] = [
+        position[0] + dx,
+        position[1],
+        position[2] + dz
+      ]
       const camera = r.getCamera()
       const direction = camera.target.map(
         (value, i) => value - camera.position[i]
       )
       const depthError =
         direction.reduce(
-          (sum, value, i) => sum + value * (position[i] - camera.target[i]),
+          (sum, value, i) => sum + value * (anchor[i] - camera.target[i]),
           0
         ) / Math.hypot(...direction)
 
-      return { depthError, point: r.core.projectSpatialPoint(position).point }
+      return {
+        depthError,
+        rotation,
+        point: r.core.projectSpatialPoint(anchor).point,
+        end: r.core.projectSpatialPoint(opposite).point
+      }
     })
 
     expect(Math.abs(placement.depthError)).toBeLessThan(1e-7)
 
+    expect(placement.rotation).toEqual([0, 0, 0, 1])
+    expect(placement.end?.x).toBeCloseTo(500, 1)
+    expect(placement.end?.y).toBeCloseTo(450, 1)
     expect(placement.point?.x).toBeCloseTo(250, 1)
     expect(placement.point?.y).toBeCloseTo(250, 1)
     expect(
@@ -222,7 +255,7 @@ for (const item of [
 }
 
 for (const tool of ['box', 'cylinder']) {
-  test(`semantic creation ${tool} drag preview cancels without history`, async ({
+  test(`semantic creation ${tool} interruption preserves current geometry in one undo step`, async ({
     page
   }) => {
     await page.goto('/')
@@ -250,6 +283,11 @@ for (const tool of ['box', 'cylinder']) {
     )
     await page.keyboard.press('Escape')
     await page.mouse.up()
+    await expect(page.locator('#count')).toHaveText('1')
+    expect(
+      await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+    ).toBe(1)
+    await page.evaluate(() => window.modelStudio.actions.undo())
     await expect(page.locator('#count')).toHaveText('0')
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())

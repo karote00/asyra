@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { relativeFile } = require('../ci/browser-policy.cjs')
 const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
@@ -21,7 +22,6 @@ function workspaceEntry(
     directory,
     buildTask,
     lintTask: 'eslint',
-    hasTestTask: null,
     e2eTask: null,
     lintSelection: { mode: 'full', inputs: [], reason: 'test fixture' },
     e2eSelection: { mode: 'not-selected', inputs: [], reason: 'no-e2e-owner' },
@@ -33,6 +33,9 @@ function workspaceEntry(
 
 function makeScope({
   identity: scopeIdentity = identity,
+  cadence: requestedCadence,
+  functionalFiles = ['e2e/delete-element.spec.ts'],
+  functionalCases = [],
   workspaceMatrix = [
     workspaceEntry('@asyra/asyra-design', 'apps/asyra-design')
   ],
@@ -40,8 +43,16 @@ function makeScope({
   createAppPackages = [],
   changedPaths = [],
   productionApps = [],
+  postMergeApps = [],
   unknownPaths = []
 } = {}) {
+  const cadence =
+    requestedCadence ??
+    (e2eSuites.length ||
+    productionApps.length ||
+    workspaceMatrix.some((w) => w.e2eSelection.mode !== 'not-selected')
+      ? 'daily'
+      : 'change')
   const graph = workspaceMatrix.map((entry) => ({
     ...entry,
     group: entry.directory.split('/')[0],
@@ -52,25 +63,31 @@ function makeScope({
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
   const executionPlan = {
     version: 1,
-    mode:
-      e2eSuites.length === 4 &&
-      workspaceMatrix.every(
-        ({ testSelection }) => testSelection.mode === 'full'
-      )
-        ? 'full'
-        : 'incremental',
-    cadence: 'change',
+    mode: 'incremental',
+    cadence,
     changedPaths,
     unknownRelations: unknownPaths,
     checks: {
-      productionArtifacts: { apps: productionApps, inputs: [] },
+      productionArtifacts: {
+        bim: 'not-selected',
+        apps: productionApps,
+        postMergeApps,
+        inputs: []
+      },
       securityAudit: { mode: 'not-selected', inputs: [] },
       dependencyValidation: { mode: 'not-selected', inputs: [] },
-      turboValidation: { mode: 'not-selected', inputs: [] },
+      turboValidation: {
+        mode: cadence === 'daily' ? 'full' : 'not-selected',
+        inputs: []
+      },
       lint: { mode: 'full', inputs: [], reason: 'test fixture' },
       repositoryScripts: {
-        mode: 'full',
-        command: 'test:scripts',
+        mode: 'files',
+        tests:
+          cadence === 'daily'
+            ? require('../ci/ci-script-selection.cjs').dailyTests
+            : ['scripts/__tests__/ci-scope.test.mjs'],
+        command: 'test:scripts:ci',
         inputs: [],
         reason: 'test fixture'
       },
@@ -81,13 +98,7 @@ function makeScope({
         reason: 'test fixture'
       },
       frameworkDeclarations: {
-        mode:
-          e2eSuites.length === 4 &&
-          workspaceMatrix.every(
-            ({ testSelection }) => testSelection.mode === 'full'
-          )
-            ? 'full'
-            : 'not-selected',
+        mode: 'not-selected',
         tasks: frameworkDeclarationTasks,
         reason: 'test fixture'
       },
@@ -105,6 +116,17 @@ function makeScope({
       })),
       e2e: {
         selected: e2eSuites,
+        bimBrowser: { files: [], shards: [] },
+        bimHardware: [],
+        bimLandmarks: [],
+        workspaces: [],
+        functionalMode: e2eSuites.includes('functional')
+          ? 'related'
+          : 'not-selected',
+        functionalFiles: e2eSuites.includes('functional')
+          ? functionalFiles
+          : [],
+        functionalCases,
         notSelected: ['collaboration', 'functional', 'render-contracts'].filter(
           (suite) => !e2eSuites.includes(suite)
         ),
@@ -220,11 +242,12 @@ function checkResultsFor(scope) {
             ...(name === 'repositoryScripts' && selection.mode === 'files'
               ? { executedTests: selection.tests }
               : {}),
-            ...(name === 'lint' && selection.mode !== 'not-selected'
+            ...((name === 'lint' && selection.mode !== 'not-selected') ||
+            (name === 'naming' && selection.mode === 'files')
               ? {
                   executedFiles: selection.inputs.length
                     ? selection.inputs
-                    : ['scripts/ci-scope.mjs']
+                    : ['.']
                 }
               : {})
           }
@@ -245,10 +268,20 @@ function workspaceResult(entry, scope, result = {}) {
     directory: entry.directory,
     buildTask: entry.buildTask,
     testTask: entry.testTask,
-    hasTestTask: entry.hasTestTask,
     testSelection: entry.testSelection,
     lintTask: entry.lintTask,
     lintSelection: entry.lintSelection,
+    ...(entry.lintSelection.mode === 'not-selected'
+      ? {}
+      : {
+          lintResult:
+            entry.lintTask === 'eslint'
+              ? {
+                  mode: 'full',
+                  executedFiles: [entry.directory + '/src/index.ts']
+                }
+              : { mode: 'full' }
+        }),
     lintStatus:
       entry.lintSelection.mode === 'not-selected' ? 'not-selected' : 'success',
     e2eTask: entry.e2eTask ?? null,
@@ -272,10 +305,7 @@ function workspaceResult(entry, scope, result = {}) {
             entry.buildTask,
             ...(entry.testSelection.mode === 'not-selected'
               ? []
-              : [
-                  ...(entry.hasTestTask ? [entry.hasTestTask] : []),
-                  entry.testTask
-                ]),
+              : [entry.testTask]),
             ...(entry.e2eSelection.mode === 'not-selected'
               ? []
               : [entry.e2eTask])
@@ -289,9 +319,18 @@ function workspaceResult(entry, scope, result = {}) {
           e2eResult: {
             mode: entry.e2eSelection.mode,
             inputs: entry.e2eSelection.inputs,
+            ...(entry.e2eSelection.mode === 'related'
+              ? {
+                  observed: entry.e2eSelection.inputs
+                    .map((f) => relativeFile(f, entry.directory))
+                    .sort(),
+                  caseCount: entry.e2eSelection.inputs.length,
+                  caseDigest: 'a'.repeat(64)
+                }
+              : {}),
             reportDigest: 'a'.repeat(64),
-            testCount: 1,
-            passedCount: 1,
+            testCount: entry.e2eSelection.inputs.length || 1,
+            passedCount: entry.e2eSelection.inputs.length || 1,
             failedCount: 0
           }
         }),
@@ -326,11 +365,12 @@ function assess(
           ...(name === 'repositoryScripts' && selection.mode === 'files'
             ? { executedTests: selection.tests }
             : {}),
-          ...(name === 'lint' && selection.mode !== 'not-selected'
+          ...((name === 'lint' && selection.mode !== 'not-selected') ||
+          (name === 'naming' && selection.mode === 'files')
             ? {
                 executedFiles: selection.inputs.length
                   ? selection.inputs
-                  : ['scripts/ci-scope.mjs']
+                  : ['.']
               }
             : {})
         }
@@ -348,6 +388,7 @@ function assess(
     records,
     currentIdentity,
     {
+      cadence: plan.cadence,
       validate: 'success',
       e2e: selectedSuites.length ? 'success' : 'skipped',
       designSelected: selectedScope.relationshipMap.designE2ERequired
@@ -373,7 +414,8 @@ function assess(
       productionArtifacts: 'skipped',
       securityAudit: 'skipped',
       dependencyValidation: 'skipped',
-      turboValidation: 'skipped',
+      turboValidation:
+        plan.checks.turboValidation.mode === 'full' ? 'success' : 'skipped',
       designForwarder: 'success',
       collaborationForwarder: 'success',
       createAppReadiness: 'skipped',

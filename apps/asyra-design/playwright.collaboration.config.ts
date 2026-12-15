@@ -13,9 +13,17 @@ const collaborationWebSocketURL = new URL(
 
 collaborationWebSocketURL.protocol = 'ws:'
 
+const includeRecording =
+  process.env.RUN_HIGH_DETAIL_AI_CRDT === '1' ||
+  process.env.RUN_HIGH_DETAIL_UNDO_REPRO === '1' ||
+  process.env.RUN_AI_CRDT_VIDEO === '1'
+
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['collaboration.spec.ts', 'collaboration-ai-agent-video.spec.ts'],
+  testMatch: [
+    'collaboration.spec.ts',
+    ...(includeRecording ? ['collaboration-ai-agent-video.spec.ts'] : [])
+  ],
   timeout: 0,
   fullyParallel: false,
   reporter: 'line',

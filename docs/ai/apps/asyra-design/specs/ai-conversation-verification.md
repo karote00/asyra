@@ -12,9 +12,7 @@ Product behavior remains owned by [conversation experience](ai-conversation-expe
 [execution flow](ai-execution-flow.md), [local provider](local-ai-provider.md),
 [design preparation](design-preparation.md), the Runtime
 [tool specification](../../../../../packages/ai-agent-runtime/TOOL_SPECIFICATION.md),
-and their referenced canonical owners. The current Inspector defines architecture;
-the [Flow document contract](../../../tools/flow-inspector/FLOW_DOCUMENT.md) owns
-evidence admission and evaluation. A plan, fixture, implementation, old report or
+and their referenced canonical owners. A plan, fixture, implementation, old report or
 passing test cannot override these authorities. Conflicting current requirements
 remain unresolved until the owning specification is clarified, before changing
 assertions or product behavior.

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   elementApis,
+  movementApis,
   selectionApis,
   systemContextApis,
   transactionApis
@@ -58,14 +59,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       unavailableIds: [],
       changed: true
     }))
-    vi.spyOn(elementApis, 'setElementPositions').mockImplementation(
-      (updates) => ({
-        value: null,
-        acceptedIds: Object.keys(updates),
-        unavailableIds: [],
-        changed: true
-      })
-    )
+    vi.spyOn(movementApis, 'commit').mockImplementation(() => undefined)
     vi.spyOn(selectionApis, 'selectElements').mockImplementation(
       () => undefined
     )
@@ -129,6 +123,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     createElementSession.onUpdate?.(
       {
         ...createStartSnapshot,
+        mouseDragging: false,
         mousePosition: { x: 2, y: 2 }
       } as never,
       state as never
@@ -194,12 +189,21 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
   it('delivers multi-element drag positions immediately without a restore-final mouse-up replay', () => {
     const state = {
       dragStartWorkspacePos: { x: 0, y: 0 },
-      initialPositions: {
-        'element-a': { x: 10, y: 20 },
-        'element-b': { x: 30, y: 40 }
-      },
-      latestPositions: null,
-      isMoving: false,
+      targets: [
+        {
+          elementId: 'element-a',
+          authored: { x: 10, y: 20 },
+          presented: { x: 10, y: 20 }
+        },
+        {
+          elementId: 'element-b',
+          authored: { x: 30, y: 40 },
+          presented: { x: 30, y: 40 }
+        }
+      ],
+      latest: null,
+      delivery: { immediate: true },
+      published: false,
       startedFromSelectionBounds: true
     }
     const snapshot = {
@@ -208,14 +212,14 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       mouseDragStart: { x: 0, y: 0 },
       mouseDragging: true
     }
-    const target = {
-      'element-a': { x: 15, y: 27 },
-      'element-b': { x: 35, y: 47 }
-    }
+    const target = [
+      { elementId: 'element-a', values: { x: 15, y: 27 } },
+      { elementId: 'element-b', values: { x: 35, y: 47 } }
+    ]
 
     moveElementsSession.onUpdate?.(snapshot as never, state as never)
 
-    expect(elementApis.setElementPositions).toHaveBeenLastCalledWith(target, {
+    expect(movementApis.commit).toHaveBeenLastCalledWith(target, {
       sharedDelivery: 'immediate',
       history: {
         mode: 'replace-latest',
@@ -223,24 +227,30 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       }
     })
 
-    vi.mocked(elementApis.setElementPositions).mockClear()
+    vi.mocked(movementApis.commit).mockClear()
     moveElementsSession.onEnd?.(snapshot as never, state as never)
-    expect(elementApis.setElementPositions).not.toHaveBeenCalled()
+    expect(movementApis.commit).not.toHaveBeenCalled()
     expect(elementApis.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
   })
 
   it('delivers a newer final multi-element pointer position on mouse up', () => {
     const state = {
       dragStartWorkspacePos: { x: 0, y: 0 },
-      initialPositions: {
-        'element-a': { x: 10, y: 20 },
-        'element-b': { x: 30, y: 40 }
-      },
-      latestPositions: {
-        'element-a': { x: 15, y: 27 },
-        'element-b': { x: 35, y: 47 }
-      },
-      isMoving: true,
+      targets: [
+        {
+          elementId: 'element-a',
+          authored: { x: 10, y: 20 },
+          presented: { x: 10, y: 20 }
+        },
+        {
+          elementId: 'element-b',
+          authored: { x: 30, y: 40 },
+          presented: { x: 30, y: 40 }
+        }
+      ],
+      latest: { x: 5, y: 7 },
+      delivery: { immediate: true },
+      published: true,
       startedFromSelectionBounds: true
     }
 
@@ -254,11 +264,11 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       state as never
     )
 
-    expect(elementApis.setElementPositions).toHaveBeenCalledWith(
-      {
-        'element-a': { x: 16, y: 28 },
-        'element-b': { x: 36, y: 48 }
-      },
+    expect(movementApis.commit).toHaveBeenCalledWith(
+      [
+        { elementId: 'element-a', values: { x: 16, y: 28 } },
+        { elementId: 'element-b', values: { x: 36, y: 48 } }
+      ],
       {
         sharedDelivery: 'immediate',
         history: {

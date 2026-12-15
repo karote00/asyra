@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 for (const tool of ['box', 'cylinder']) {
-  test(`${tool} reverses across the fixed anchor and cancels one session`, async ({
+  test(`${tool} reverses across the fixed anchor and preserves the last resize through interruption`, async ({
     page
   }) => {
     await page.goto('/')
@@ -51,6 +51,8 @@ for (const tool of ['box', 'cylinder']) {
 
     await page.keyboard.press('Escape')
     await page.mouse.up()
+    await expect(page.locator('#count')).toHaveText('1')
+    await page.evaluate(() => window.modelStudio.actions.undo())
     await expect(page.locator('#count')).toHaveText('0')
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())

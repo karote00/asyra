@@ -1291,7 +1291,7 @@ export const createAiActions = (
       hostYield,
       paintYield
     ).map((action) =>
-      publishBulkMutationReceipt(action, options.retainReceipt)
+      Object.freeze(publishBulkMutationReceipt(action, options.retainReceipt))
     ),
     visibility,
     selection

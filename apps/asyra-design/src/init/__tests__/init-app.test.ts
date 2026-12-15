@@ -116,12 +116,15 @@ describe('initApp preset composition', () => {
     vi.restoreAllMocks()
   })
 
-  it('applies the default preset with the production AI lifecycle', async () => {
+  it('installs live selection and drag targeting with the production AI lifecycle', async () => {
     const initialization = initApp()
 
     expect(presetModuleState.applyPreset).toHaveBeenCalledOnce()
     expect(textCapability.initText).toHaveBeenCalledExactlyOnceWith(core)
-    expect(presetModuleState.applyPreset).toHaveBeenCalledWith(core)
+    expect(presetModuleState.applyPreset).toHaveBeenCalledWith(core, {
+      liveComputedUI: true,
+      pointerMoveDuringDrag: false
+    })
     expect(features.initFeatures).toHaveBeenCalledWith({
       aiRuntime: expect.objectContaining({
         run: expect.any(Function)

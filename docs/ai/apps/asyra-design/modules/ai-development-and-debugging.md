@@ -1,9 +1,7 @@
 # AI Development and Debugging Reference
 
 This is the human-readable reference for extending and diagnosing the Agent
-drawing flow when an AI assistant is unavailable. The active Inspector remains
-the exact architecture authority; this document explains how to work within
-that contract.
+drawing flow when an AI assistant is unavailable. Follow the current product specifications and implementation contracts.
 
 ## Fixed full-building Taipei 101 test prompt
 
@@ -420,7 +418,7 @@ Every method must satisfy the
 [AI conversation verification contract](../specs/ai-conversation-verification.md).
 The plan's full-flow boundary table is navigation, not an exhaustive coverage
 authority. Derive obligations from all current normative clauses. Read and compare
-the current conversation/provider/execution specifications and Inspector before
+the current conversation/provider/execution specifications before
 tracing implementations. A contradiction is an unresolved contract finding; do
 not pick whichever document makes a test pass.
 
@@ -448,10 +446,8 @@ total failure. A regression must fail before its product correction. A test with
 a mocked consumer establishes only the mocked boundary; pair it with actual-owner
 and provider-received evidence before claiming that handoff works.
 
-The old feature command is removed; the current entry is implemented, while
-conformance to the verification standard and renewed acceptance remain pending as
-documented in [App Workflow](../WORKFLOW.md#ai-conversation-verification). Focused
-tests and file inventories cannot establish whole-feature acceptance. Null-input rejection, valid schema examples, structural Inspector checks
+Focused
+tests and file inventories cannot establish whole-feature acceptance. Null-input rejection, valid schema examples, schema shape checks
 and successful selected cases must never stand in for legal behavior across all
 tools. Preserve the exact failed and unexecuted cases. Classify old assertions
 against the current specification before changing or removing them.

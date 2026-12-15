@@ -47,7 +47,7 @@ export function createEditorCommands(
     selectArea: (value: Marquee, additive?: boolean) => void
     fit: (ids?: string | readonly string[]) => void
     reopen: () => Promise<void>
-    load: (value: string) => Promise<void>
+    prepareLoad: (value: string) => Promise<void>
     view: (direction: CameraView) => void
     orbit: (dx: number, dy: number) => void
   }
@@ -189,7 +189,7 @@ export function createEditorCommands(
     save: () => documentStorage.save(),
 
     reopen: ports.reopen,
-    load: ports.load,
+    prepareLoad: ports.prepareLoad,
 
     beginNavigation: navigation.beginNavigation,
     endNavigation: navigation.endNavigation,

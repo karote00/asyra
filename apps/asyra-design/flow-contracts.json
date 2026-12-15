@@ -585,6 +585,7 @@
             "packages/core/src/apis/property-intents.ts",
             "packages/core/src/apis/props.ts",
             "apps/asyra-design/src/ai/transaction.ts",
+            "packages/ai-agent-runtime/src/batch-runner.ts",
             "packages/ai-agent-runtime/src/runtime.ts"
           ]
         },
@@ -716,6 +717,8 @@
             "apps/asyra-design/server/local-tool-host.ts",
             "packages/ai-agent-runtime/src/schema/tool-leases.ts",
             "apps/asyra-design/src/ai/runtime-input.ts",
+            "packages/ai-agent-runtime/src/batch-runner.ts",
+            "packages/preset/src/batch-actions.ts",
             "apps/asyra-design/src/common-apis/retained-design-context.ts"
           ]
         },
@@ -812,6 +815,7 @@
           "testName": "execution proof preserves interrupted owner results without replay",
           "implementationPaths": [
             "apps/asyra-design/src/ai/design-actions.ts",
+            "packages/ai-agent-runtime/src/batch-runner.ts",
             "packages/ai-agent-runtime/src/runtime.ts"
           ]
         },

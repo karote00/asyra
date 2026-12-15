@@ -3,17 +3,19 @@ import type { Core } from '@asyra/core'
 import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { defaultMember } from '../../domain/member.js'
 import { createMemberCommands } from '../members.js'
+import { modelingOperation } from '../modeling-gesture.js'
 import { readMemberSource } from '../member-source.js'
 
 it('uses the canonical owner result as the authored gesture baseline without readmission', () => {
-  const position = [1, 2, 3]
   const core = {
-    readElementPropertyTargets: () => [{ effective: { position } }]
+    readElementPropertyTargets: () => [{ effective: { x: 1, y: 2, z: 3 } }]
   } as unknown as Core
 
-  expect(readMemberSource(core, ['a'], ['position']).get('a')?.position).toBe(
-    position
-  )
+  const position = readMemberSource(core, ['a'], ['position']).get(
+    'a'
+  )?.position
+
+  expect(position).toEqual([1, 2, 3])
   expect(Object.isFrozen(position)).toBe(false)
 })
 
@@ -38,20 +40,20 @@ it('submits admitted movement intent without rereading authored targets or prese
   const commands = createMemberCommands(core, model)
 
   const coordinateReads = vi.fn()
-  const a = new Proxy([1, 2, 3] as const, {
+  const a = new Proxy({ x: 1, y: 2, z: 3 } as const, {
     get(target, key, receiver) {
-      if (typeof key === 'string' && /^[0-2]$/.test(key)) {
+      if (typeof key === 'string' && /^[xyz]$/.test(key)) {
         coordinateReads(key)
       }
 
       return Reflect.get(target, key, receiver)
     }
   })
-  const b = [4, 5, 6] as const
+  const b = { x: 4, y: 5, z: 6 } as const
 
   const updates = [
-    { elementId: 'a', values: { position: a } },
-    { elementId: 'b', values: { position: b } }
+    { elementId: 'a', values: a },
+    { elementId: 'b', values: b }
   ]
 
   commands.move(updates)
@@ -59,24 +61,16 @@ it('submits admitted movement intent without rereading authored targets or prese
     coordinateReads,
     'Core owns registered coordinate admission'
   ).not.toHaveBeenCalled()
-  const [submitted] = write.mock.calls[0] as unknown as [
-    { values: { position: unknown } }[]
-  ]
+  const [submitted] = write.mock.calls[0] as unknown as [{ values: unknown }[]]
 
-  expect(submitted[0].values.position).toBe(a)
-  expect(submitted[1].values.position).toBe(b)
+  expect(submitted[0].values).toBe(a)
+  expect(submitted[1].values).toBe(b)
   expect(submitted).toBe(updates)
   expect(Object.isFrozen(a) || Object.isFrozen(b)).toBe(false)
-  expect(write).toHaveBeenCalledExactlyOnceWith(
-    [
-      { elementId: 'a', values: { position: [1, 2, 3] } },
-      { elementId: 'b', values: { position: [4, 5, 6] } }
-    ],
-    {
-      sharedDelivery: 'immediate',
-      history: { mode: 'replace-latest', key: 'model.move:positions' }
-    }
-  )
+  expect(write).toHaveBeenCalledExactlyOnceWith([
+    { elementId: 'a', values: { x: 1, y: 2, z: 3 } },
+    { elementId: 'b', values: { x: 4, y: 5, z: 6 } }
+  ])
   expect(read).not.toHaveBeenCalled()
   write.mockClear()
   write.mockImplementationOnce(() => {
@@ -84,8 +78,8 @@ it('submits admitted movement intent without rereading authored targets or prese
   })
   expect(() =>
     commands.move([
-      { elementId: 'a', values: { position: [2, 3, 4] } },
-      { elementId: 'b', values: { position: [Infinity, 0, 0] } }
+      { elementId: 'a', values: { x: 2, y: 3, z: 4 } },
+      { elementId: 'b', values: { x: Infinity, y: 0, z: 0 } }
     ])
   ).toThrow('Schema admission rejected the batch')
   expect(write).toHaveBeenCalledTimes(1)
@@ -115,7 +109,36 @@ it('inspector translation submits only position without accessing the graphic or
   commands.edit('a', { position })
   expect(read).not.toHaveBeenCalled()
   expect(write.mock.calls[0][0]).toEqual([
-    { elementId: 'a', values: { position } }
+    { elementId: 'a', values: { x: 4, y: 5, z: 6 } }
   ])
-  expect(write.mock.calls[0][0][0].values.position).toBe(position)
+  expect(write.mock.calls[0][0][0].values).not.toHaveProperty('position')
+})
+
+it('restores only returned presentation axes and writes the remaining release displacement once', () => {
+  const preview = vi.fn()
+  const move = vi.fn()
+  const operation = modelingOperation(
+    { updateLocalComputedData: preview } as unknown as Core,
+    {} as MemberGeometry,
+    { move } as never,
+    vi.fn(),
+    vi.fn(),
+    ({ x, y }) => ({ origin: [x, y, 5], direction: [0, 0, -1] }) as never,
+    vi.fn()
+  )
+
+  operation.commitGesture(
+    {
+      start: [0, 0, 0],
+      latest: [4, 3, 0],
+      normal: [0, 0, 1],
+      offset: 0,
+      signs: [1, 1, 1],
+      fixed: [],
+      targets: [{ elementId: 'a', authored: [2, 3, 4], presented: [8, 9, 10] }]
+    },
+    { x: 0, y: 5 }
+  )
+  expect(preview.mock.calls).toEqual([[[{ elementId: 'a', values: { x: 8 } }]]])
+  expect(move.mock.calls).toEqual([[[{ elementId: 'a', values: { y: 8 } }]]])
 })

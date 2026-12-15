@@ -11,12 +11,17 @@ handoff. Follow `docs/ai/workflows/task-context.md`. Explicitly select
 standalone. Keep the plan path, exact task heading and closeout owner for
 plan-related work. Do not mark a partial task as whole-plan completion.
 
-## Flow design and verification
+## Local E2E
 
-For plan-driven development, reference the flow design reviewed before
-implementation: plan/specification, Inspector revision, selected owner step/route,
-prerequisites, acceptance cases and accepted behavior to preserve. Summarize any
-design changes and their review. Report current source-bound evidence separately
-for this work, its prerequisites, whole-target integration and preservation of
-existing behavior; keep pending target work visible. Reference the existing
-contract and Flow Inspector records rather than creating another readiness ledger.
+Verify the clean candidate with `yarn validate:local --verify-e2e <run-id>`
+after fetching the target. Record the candidate commit, run ID, any reused
+producers, scenarios, commands and outcomes. Explain `not-required` and
+include any task-specific manual or hardware evidence. Keep logs and secrets
+local. Follow [local validation](../docs/ai/workflows/local-affected-validation.md).
+
+## Integration review
+
+Summarize the affected owners, acceptance cases and preserved behavior.
+Before merging, fetch both branches and run `yarn validate:local --check-target`
+on the exact PR head. Synchronize with the latest target, resolve any overlap
+and verify the updated candidate. Wait for all required checks on that head.

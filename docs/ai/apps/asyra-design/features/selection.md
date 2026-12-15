@@ -38,7 +38,8 @@
 - finite selection mutations use `runTransaction`; the drag session remains one
   outer transaction boundary
 - user interruption clears runtime-only area-selection state through `onEnd`
-  and commits the current selection as one undoable action
+  and commits the last applied selection as one undoable action. Interruption
+  must never synthesize a click from the cancellation coordinates.
 - handler failure or timeout uses `onCancel` cleanup and Factory reverses
   rollbackable canonical selection changes without creating undo history
 

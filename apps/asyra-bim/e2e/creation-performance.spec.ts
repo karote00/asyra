@@ -39,7 +39,7 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
       await r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
       await new Promise((resolve) => requestAnimationFrame(resolve))
       const createdId = r.core.getUIProperty<string[]>(
-        'model.selected-members'
+        'model.movement-targets'
       )?.[0]
 
       let enumerations = 0

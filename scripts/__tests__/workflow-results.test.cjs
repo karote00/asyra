@@ -7,10 +7,90 @@ const { collect } = require('../ci/workflow-results.cjs')
 const {
   identity,
   makeScope,
+  workspaceResult,
   report,
   envelopes,
   assess
 } = require('./workflow-fixtures.cjs')
+
+test('an incremental plan cannot satisfy a full cadence', () => {
+  for (const cadence of ['weekly', 'release', 'full']) {
+    assert.notEqual(
+      assess(envelopes(), {}, makeScope({ cadence })).status,
+      'passed',
+      cadence
+    )
+  }
+})
+
+test('an unexpected failed lint receipt cannot be marked successful', () => {
+  const scope = makeScope()
+  const record = workspaceResult(scope.workspaceMatrix[0], scope)
+
+  record.lintResult = { mode: 'full', status: 'failed' }
+  assert.notEqual(
+    assess(envelopes(), { workspaceResults: [record] }, scope).status,
+    'passed'
+  )
+})
+
+test('a successful workspace requires exactly the selected test receipt', () => {
+  const scope = makeScope()
+  const record = workspaceResult(scope.workspaceMatrix[0], scope)
+
+  for (const extra of [
+    { status: 'failed' },
+    { status: 'zero-tests' },
+    { inputs: ['other'] }
+  ]) {
+    const testResult = { ...record.testResult, ...extra }
+
+    assert.notEqual(
+      assess(
+        envelopes(),
+        {
+          workspaceResults: [{ ...record, testResult }]
+        },
+        scope
+      ).status,
+      'passed',
+      JSON.stringify(extra)
+    )
+  }
+})
+
+test('a passing observation cannot overrule a contradictory producer status', () => {
+  const evidence = envelopes()
+
+  evidence[0].cases[0].status = 'failed'
+  assert.notEqual(assess(evidence).status, 'passed')
+})
+
+test('every reported browser case must pass even outside the critical case list', () => {
+  for (const results of [
+    [],
+    ['failed'],
+    ['interrupted'],
+    ['skipped'],
+    ['timedOut'],
+    ['failed', 'passed']
+  ]) {
+    const r = report([1, 2])
+    const specs = r.suites[0].suites[0].specs
+    const extra = structuredClone(specs[0])
+
+    extra.title = 'additional browser case'
+    extra.tests[0].results = results.map((status) => ({ status }))
+    specs.push(extra)
+    const collected = collect(r, 'collaboration', identity)
+
+    assert.notEqual(
+      assess([envelopes()[0], collected]).status,
+      'passed',
+      JSON.stringify(results)
+    )
+  }
+})
 
 test('selected E2E suites require exact outcomes and unselected suites stay skipped', () => {
   const scope = makeScope({ e2eSuites: ['collaboration'] })
@@ -258,4 +338,57 @@ test('existing required E2E check names succeed for producers or declared skips'
       )
     }
   }
+})
+
+test('a focused functional plan requires exact evidence even without the delete sentinel', () => {
+  const scope = makeScope({ functionalFiles: ['e2e/app.spec.ts'] })
+  const current = report([0])
+
+  current.suites[0].suites[0].specs[0].file = 'app.spec.ts'
+  const evidence = collect(current, 'design', identity)
+  const collaboration = envelopes()[1]
+
+  assert.equal(assess([evidence, collaboration], {}, scope).status, 'passed')
+  for (const records of [
+    [collaboration],
+    envelopes(),
+    [evidence, evidence, collaboration],
+    [{ ...evidence, reportValid: false }, collaboration],
+    [
+      { ...evidence, observedFiles: ['app.spec.ts', 'extra.spec.ts'] },
+      collaboration
+    ]
+  ]) {
+    assert.equal(assess(records, {}, scope).status, 'unverified')
+  }
+})
+
+test('same-file Design substitutions fail the selected journey digest', () => {
+  const file = 'e2e/app.spec.ts'
+  const scope = makeScope({
+    functionalFiles: [file],
+    functionalCases: [
+      { file, id: 'startup', title: 'Editor loads', project: 'chromium' }
+    ]
+  })
+  const actual = report([0])
+
+  actual.suites[0].title = 'app.spec.ts'
+  const suite = actual.suites[0].suites[0]
+
+  suite.title = 'Editor'
+  const spec = suite.specs[0]
+
+  spec.file = 'app.spec.ts'
+  spec.title = 'loads'
+
+  const result = () =>
+    assess([collect(actual, 'design', identity), envelopes()[1]], {}, scope)
+
+  assert.equal(result().status, 'passed')
+  spec.title = 'different'
+  assert.equal(result().status, 'unverified')
+  spec.title = 'loads'
+  suite.specs.push({ ...spec, title: 'extra' })
+  assert.equal(result().status, 'unverified')
 })

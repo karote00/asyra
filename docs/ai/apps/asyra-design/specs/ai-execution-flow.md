@@ -520,6 +520,11 @@ bind current values; Runtime owns admitted recurring iteration.
 
 ## Preparation and execution
 
+Design injects `executeBatchActions` from `@asyra/preset/batch-actions` for
+ordered dispatch of confirmed browser steps. Runtime validates the complete
+provider batch and preserves each action's original receipt. The App transaction
+runner continues to group mutations across batches in one invocation.
+
 ### Component selection and bounded repetition
 
 Before the first scoped query, existing owner selection explains two independent
@@ -1009,6 +1014,10 @@ Unknown or missing access is exclusive. The provider consumes this declaration;
 it does not maintain a list of parallel tool names. Internal access metadata is
 not exposed as a native tool schema field. A request owns one barrier queue and
 disposes it on Stop or settlement; no cross-request scheduling state is retained.
+
+Design keys the original attachment basis by the root's opaque Core lifetime
+token. When a replacement reuses a root ID, it cannot inherit the earlier
+attachment basis. Continuations read current ancestor geometry through Core.
 
 ### Creation batch UI projection
 
@@ -2146,17 +2155,10 @@ Keep source metadata and required dependency links; retrieval still resolves nec
 constraints outside the chosen catalog. No automatic descendant-body reads, higher
 limits, mandatory Knowledge step or additional preliminary request.
 
-The repository-local `verify:conversation` entry verifies current Runtime, App,
-server, Knowledge and browser consumers through formal runner evidence. Required
-specification cases, selected files, independently collected case identities and
-actual execution results are separate inputs. Every selected file and collected
-case must execute successfully; missing or extra identities, collection errors and
-source drift prevent acceptance. Vitest and Playwright collect without execution;
-Node separately executes declaration collection because dynamic subtests require
-running their parents. The subsequent Node execution is reconciled against those
-registrations, not against its own totals. Standalone Inspector proves only its
-mapped cases. The independent clause review remains required and is never accepted
-by the command. No CI request, live model or 101 benchmark is part of this gate.
+Verify Runtime, App, server, Knowledge and browser consumers through formal
+runner evidence. Compare selected cases with the actual execution results.
+Missing, skipped or failed required cases and source drift prevent acceptance.
+Keep the independent clause review separate from the executable results.
 
 Discovery exposes selectable child IDs, descriptions and revisions through the
 existing metadata catalog. `children` means optional navigation, never automatic

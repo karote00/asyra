@@ -16,6 +16,14 @@ with a complete App. Starter is an accessible Framework starting point, not the
 architecture standard. Adapt the reference to the user's capabilities and scope;
 see the [complete data-driven contract](ARCHITECTURE.md#complete-data-driven-contract).
 
+## Composability review
+
+When designing or reviewing a Framework change, use the
+[composability questions](rules/composability-review.md) to check how the
+affected behavior fits into a larger operation or a different host. Keep
+domain choices in the App. Extract shared mechanisms when actual use across
+Apps demonstrates a common architectural need.
+
 ## Core Tenets
 
 1. Framework Core vs App Domain
@@ -108,7 +116,7 @@ The framework guarantees:
 - Only `create-app/<app>/template` is generated output; maintain each CLI's
   package, executable, tests, and documentation in `create-app/<app>` directly.
 - Framework Changesets target fixed-allowlist packages under `packages/*`.
-  Flow Inspector has independent public-tool Changesets; CLI and root versions
+  CLI and root versions
   follow the manual staged contract in
   `rules/release-version-topology.md`.
 - Pre-release legacy behavior must be upgraded or deleted; do not keep unreleased old flows as product fallbacks. See `rules/pre-release-legacy-removal.md`.

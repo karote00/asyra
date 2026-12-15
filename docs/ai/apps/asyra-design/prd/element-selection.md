@@ -29,12 +29,18 @@ Users need predictable single-selection behavior from both canvas and layer/cont
 13. Drag start on an unselected unlocked element in select mode should select and move that element.
 14. Shift-drag on empty canvas adds area selection to existing selection.
 15. Area selection excludes locked or hidden elements.
+16. Select a group as one target. Selecting a subset of its children replaces
+    the group with those children. Completing a sibling set promotes it to its
+    group, including nested sets. A direct single-row click keeps its exact target.
+17. Contents shows a separate tint and edge for ancestors of a partial
+    selection and descendants covered by a selected group. Related rows
+    remain unselected. Mod-click toggles and Shift-click extends a visible range.
 
 ## Constraints
 
 - renderer geometry hit testing used by app (`elementApis.getElementIdAtClientPos`)
 - selection feature wraps selection mutations in transaction boundary
-- move behavior owns drag-to-position updates through `move-elements` feature and `elementApis.setElementPositions(...)`
+- move behavior owns drag-to-position updates through `move-elements` feature and `movementApis` for computed previews and authored writes
 
 ## Success Criteria
 

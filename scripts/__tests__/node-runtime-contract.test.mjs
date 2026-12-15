@@ -164,8 +164,7 @@ test('current public support records require Node.js 24 without a legacy-major f
     'apps/asyra-design/README.md',
     'create-app/asyra-design/template/README.md',
     'docs/ai/framework/RELEASE_SUPPORT.md',
-    'docs/ai/workflows/package-release-validation.md',
-    'scripts/release-records.js'
+    'docs/ai/workflows/package-release-validation.md'
   ]
 
   for (const supportPath of supportPaths) {

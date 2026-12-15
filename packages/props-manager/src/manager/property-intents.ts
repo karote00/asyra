@@ -4,6 +4,7 @@ import {
   isRecord,
   type ElementPropertyRelation,
   type PropertyComponentRawData,
+  type PropertyComponentInstanceTypes,
   type PropertyLayerEdit,
   type EVENT_OPTIONS
 } from '@asyra/utils'
@@ -110,36 +111,17 @@ const requireCapability = (raw: Raw) => {
   return { config, schema }
 }
 
-const createDraft = (manager: PropsManager) => {
-  const originals = new Map<string, Raw>()
-  const drafts = new Map<string, Raw>()
-  const created = new Map<string, Raw>()
-
-  const read = (propertyId: string): Raw => {
-    const known = drafts.get(propertyId)
-
-    if (known) {
-      return known
-    }
-
-    const property = manager.getPropertyById(propertyId)
-
-    if (!property) {
-      return fail(`Missing property "${propertyId}"`)
-    }
-
-    const raw = structuredClone(property.save()) as Raw
-
-    requireCapability(raw)
-    originals.set(propertyId, structuredClone(raw))
-    drafts.set(propertyId, raw)
-
-    return raw
-  }
-
-  const fields = (raw: Raw): Record<string, unknown> => {
+// Path validation and logical child binding must agree for reads and writes.
+// Only the mutation owner needs detached field values.
+const createTargetAccess = (
+  read: (propertyId: string) => Raw,
+  project: (value: unknown) => unknown
+) => {
+  const fields = (
+    raw: Raw,
+    basis = raw.inheritance ? read(raw.inheritance.sourceId) : raw
+  ): Record<string, unknown> => {
     const { config } = requireCapability(raw)
-    const basis = raw.inheritance ? read(raw.inheritance.sourceId) : raw
     const result: Record<string, unknown> = {}
 
     for (const key of resolvePropertyComponentConfigRoles(config).persistKeys) {
@@ -149,7 +131,7 @@ const createDraft = (manager: PropsManager) => {
           : basis[key]
 
       if (value !== undefined) {
-        result[key] = structuredClone(value)
+        result[key] = project(value)
       }
     }
 
@@ -162,53 +144,6 @@ const createDraft = (manager: PropsManager) => {
     }
 
     return result
-  }
-
-  const allocate = (raw: Omit<Raw, 'id'>, requestedId?: string): Raw => {
-    if (
-      requestedId !== undefined &&
-      (!requestedId ||
-        manager.getPropertyById(requestedId) ||
-        manager.getRestoreComponentById(requestedId) ||
-        drafts.has(requestedId))
-    ) {
-      return fail('Unavailable explicit child identity')
-    }
-
-    let propertyId = requestedId ?? id(IDTypes.PROPS)
-
-    while (
-      manager.getPropertyById(propertyId) ||
-      manager.getRestoreComponentById(propertyId) ||
-      drafts.has(propertyId)
-    ) {
-      propertyId = id(IDTypes.PROPS)
-    }
-
-    const value = { ...raw, id: propertyId } as Raw
-
-    created.set(propertyId, value)
-    drafts.set(propertyId, value)
-
-    return value
-  }
-
-  const inherit = (raw: Raw, isolate = false): Raw => {
-    if (raw.inheritance) {
-      return isolate
-        ? allocate({
-            type: raw.type,
-            inheritance: structuredClone(raw.inheritance)
-          })
-        : raw
-    }
-
-    raw.sharedSource = true
-
-    return allocate({
-      type: raw.type,
-      inheritance: { sourceId: raw.id, overrides: {}, childBindings: {} }
-    })
   }
 
   const locate = (
@@ -286,17 +221,117 @@ const createDraft = (manager: PropsManager) => {
     return { raw, chain }
   }
 
-  return { originals, drafts, created, read, fields, allocate, inherit, locate }
+  return { fields, locate }
+}
+
+const createDraft = (manager: PropsManager) => {
+  const originals = new Map<string, Raw>()
+  const drafts = new Map<string, Raw>()
+  const created = new Map<string, Raw>()
+
+  const read = (propertyId: string): Raw => {
+    const known = drafts.get(propertyId)
+
+    if (known) {
+      return known
+    }
+
+    const property = manager.getPropertyById(propertyId)
+
+    if (!property) {
+      return fail(`Missing property "${propertyId}"`)
+    }
+
+    const raw = structuredClone(property.save()) as Raw
+
+    requireCapability(raw)
+    originals.set(propertyId, structuredClone(raw))
+    drafts.set(propertyId, raw)
+
+    return raw
+  }
+
+  const allocate = (raw: Omit<Raw, 'id'>, requestedId?: string): Raw => {
+    if (
+      requestedId !== undefined &&
+      (!requestedId ||
+        manager.getPropertyById(requestedId) ||
+        manager.getRestoreComponentById(requestedId) ||
+        drafts.has(requestedId))
+    ) {
+      return fail('Unavailable explicit child identity')
+    }
+
+    let propertyId = requestedId ?? id(IDTypes.PROPS)
+
+    while (
+      manager.getPropertyById(propertyId) ||
+      manager.getRestoreComponentById(propertyId) ||
+      drafts.has(propertyId)
+    ) {
+      propertyId = id(IDTypes.PROPS)
+    }
+
+    const value = { ...raw, id: propertyId } as Raw
+
+    created.set(propertyId, value)
+    drafts.set(propertyId, value)
+
+    return value
+  }
+
+  const inherit = (raw: Raw, isolate = false): Raw => {
+    if (raw.inheritance) {
+      return isolate
+        ? allocate({
+            type: raw.type,
+            inheritance: structuredClone(raw.inheritance)
+          })
+        : raw
+    }
+
+    raw.sharedSource = true
+
+    return allocate({
+      type: raw.type,
+      inheritance: { sourceId: raw.id, overrides: {}, childBindings: {} }
+    })
+  }
+
+  return {
+    originals,
+    drafts,
+    created,
+    read,
+    allocate,
+    inherit,
+    ...createTargetAccess(read, (value) => structuredClone(value))
+  }
 }
 
 export const readPropertyTargets = (
   manager: PropsManager,
   targets: readonly PropertyTarget[]
 ): readonly PropertyTargetView[] => {
-  const draft = createDraft(manager)
+  const read = (propertyId: string): Raw => {
+    const component = manager.getPropertyById(propertyId)
+
+    if (!component) {
+      return fail(`Missing property "${propertyId}"`)
+    }
+
+    // Resolve logical slots from the canonical owner before applying child bindings.
+    const raw = (component as unknown as { data: Raw }).data
+
+    requireCapability(raw)
+
+    return raw
+  }
+
+  const { locate, fields } = createTargetAccess(read, (value) => value)
 
   return targets.map((target) => {
-    const { raw } = draft.locate(target)
+    const { raw } = locate(target)
     let mode: PropertyTargetView['mode'] = 'independent'
 
     if (raw.sharedSource) {
@@ -308,7 +343,7 @@ export const readPropertyTargets = (
     }
 
     const relation = requireCapability(raw).config.children
-    const basis = raw.inheritance ? draft.read(raw.inheritance.sourceId) : raw
+    const basis = raw.inheritance ? read(raw.inheritance.sourceId) : raw
     let members: unknown = []
 
     if (relation) {
@@ -328,13 +363,13 @@ export const readPropertyTargets = (
         : []
 
     return {
-      target: structuredClone(target),
+      target,
       propertyId: raw.id,
       type: raw.type,
       mode,
       ...(raw.inheritance ? { sourceId: raw.inheritance.sourceId } : {}),
-      overrides: structuredClone(raw.inheritance?.overrides ?? {}),
-      effective: draft.fields(raw),
+      overrides: raw.inheritance?.overrides ?? {},
+      effective: fields(raw, basis),
       children
     }
   })
@@ -970,10 +1005,15 @@ export const prepareOwnerPropertyMutations = (
   manager: PropsManager,
   updates: readonly OwnerPropertyMutation[],
   options: EVENT_OPTIONS | undefined,
-  hasOtherOwners: (propertyId: string, parentId: string) => boolean
+  hasOtherOwners: (propertyId: string, parentId: string) => boolean,
+  prepareDirect: (
+    operations: PropertyMutation[],
+    owners: PropertyComponentInstanceTypes[]
+  ) => PreparedPropertyMutationBatch
 ): PreparedPropertyIntentBatch => {
   const intents: PropertyIntent[] = []
   const direct: PropertyMutation[] = []
+  const owners: PropertyComponentInstanceTypes[] = []
 
   for (const { target, mutation } of updates) {
     if (
@@ -1016,6 +1056,7 @@ export const prepareOwnerPropertyMutations = (
     }
 
     if (!isolated) {
+      owners.push(component)
       direct.push(mutation)
       continue
     }
@@ -1032,6 +1073,16 @@ export const prepareOwnerPropertyMutations = (
         set: mutation.set,
         remove: mutation.remove
       })
+    }
+  }
+
+  if (!intents.length) {
+    return {
+      properties: prepareDirect(direct, owners),
+      rootBindings: [],
+      releasedRootPropertyIds: [],
+      retainedExistingPropertyIds: [],
+      createdPropertyIds: []
     }
   }
 

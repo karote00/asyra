@@ -336,13 +336,13 @@ export const elementApis = {
   },
 
   isElementLocked: (elementId: string): boolean => {
-    const lockValue = core.getElementData(elementId)?.lock
+    const lockValue = core.getElementMetadata(elementId)?.lock
 
     return lockValue === true
   },
 
   isElementVisible: (elementId: string): boolean => {
-    const visibleValue = core.getElementData(elementId)?.visible
+    const visibleValue = core.getElementMetadata(elementId)?.visible
 
     return visibleValue !== false
   },
@@ -406,7 +406,12 @@ export const elementApis = {
   },
 
   getElementBounds: (elementId: string): ElementBounds | null => {
-    const computed = core.getElementComputedData(elementId)
+    const computed = core.getElementComputedData(elementId, [
+      'x',
+      'y',
+      'width',
+      'height'
+    ])
 
     if (!computed) {
       return null
@@ -815,18 +820,11 @@ export const elementApis = {
     clientCurrentPos: { x: number; y: number },
     threshold: number
   ) => {
-    const dragStartWorkspace = core.getMousePosInWorkspace({
-      clientX: clientDragStart.x,
-      clientY: clientDragStart.y
-    })
-    const currentWorkspace = core.getMousePosInWorkspace({
-      clientX: clientCurrentPos.x,
-      clientY: clientCurrentPos.y
-    })
-
     return (
-      Math.abs(currentWorkspace.x - dragStartWorkspace.x) > threshold ||
-      Math.abs(currentWorkspace.y - dragStartWorkspace.y) > threshold
+      Math.hypot(
+        clientCurrentPos.x - clientDragStart.x,
+        clientCurrentPos.y - clientDragStart.y
+      ) >= threshold
     )
   },
 

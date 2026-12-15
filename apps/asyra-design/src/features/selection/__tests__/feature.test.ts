@@ -165,6 +165,22 @@ describe('selection canvas hierarchy target handoff', () => {
     expect(mocks.runTransaction).toHaveBeenCalledOnce()
   })
 
+  it('keeps the last live selection without turning an interruption into a click or a second area query', () => {
+    const interrupted = { ...startSnapshot, detail: { cancelled: true } }
+    const before = selectionSession.onStart(startSnapshot)
+
+    selectionSession.onEnd(interrupted, before)
+    expect(mocks.selectElements).not.toHaveBeenCalled()
+    const state = selectionSession.onStart(startSnapshot)
+
+    mocks.getElementIdsInBounds.mockReturnValue(['held'])
+    selectionSession.onUpdate({ ...startSnapshot, mouseDragging: true }, state)
+    selectionSession.onEnd(interrupted, state)
+    expect(mocks.getElementIdsInBounds).toHaveBeenCalledOnce()
+    expect(mocks.selectElements).toHaveBeenCalledOnce()
+    expect(mocks.selectElements.mock.calls[0][0]).toEqual(['held'])
+  })
+
   it('clears a cancelled preview and starts a fresh replacement gesture', () => {
     mocks.getSelectedIds.mockReturnValue(['original'])
     mocks.getElementIdsInBounds.mockReturnValue(['hit'])

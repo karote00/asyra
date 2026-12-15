@@ -1,3 +1,11 @@
+import {
+  hash,
+  identityKeys,
+  inspectBrowserReport
+} from './ci/browser-results.cjs'
+import { validSharedResult, validWorkspaceResult } from './ci/scope-results.cjs'
+import { verifyBrowserCases } from './ci/browser-evidence.mjs'
+import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -84,7 +92,7 @@ function signalOwnedGroups(groups, signal) {
   }
 }
 
-function checkEvidence(evidence, logPath) {
+function checkEvidence({ evidence, env }, logPath) {
   if (evidence.type === 'exit') {
     return
   }
@@ -106,30 +114,38 @@ function checkEvidence(evidence, logPath) {
 
   const report = JSON.parse(fs.readFileSync(evidence.path, 'utf8'))
 
-  if (evidence.type === 'shared') {
+  if (evidence.type === 'shared' || evidence.type === 'workspace') {
+    const scope = JSON.parse(
+      fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
+    )
+    const map = scope.relationshipMap
+    const identity = scope.identity
+
     if (
-      !report.checks ||
-      !['lint', 'repositoryScripts', 'naming'].every((name) =>
-        ['passed', 'not-selected'].includes(report.checks[name]?.status)
-      )
+      scope.version !== 2 ||
+      !identityKeys.every(
+        (key) =>
+          identity[key] &&
+          identity[key] === env['CI_SCOPE_' + key.toUpperCase()]
+      ) ||
+      scope.relationshipMapDigest !== env.CI_RELATIONSHIP_MAP_DIGEST ||
+      hash(JSON.stringify(map)) !== scope.relationshipMapDigest
     ) {
-      throw new Error('Shared checks are missing or failed')
+      throw new Error('Local validation scope does not match this execution')
     }
 
-    return
-  }
+    if (evidence.type === 'shared') {
+      if (!validSharedResult(scope, identity, report)) {
+        throw new Error('Shared checks are missing or failed')
+      }
+    } else {
+      const entry = map.workspaceMatrix.find(
+        (item) => item.name === evidence.workspace
+      )
 
-  if (evidence.type === 'workspace') {
-    if (
-      report.status !== 'success' ||
-      report.workspace !== evidence.workspace ||
-      report.buildStatus !== 'success' ||
-      !['success', 'not-selected'].includes(report.lintStatus) ||
-      !['success', 'not-selected'].includes(report.testStatus) ||
-      !['passed', 'not-selected'].includes(report.e2eStatus) ||
-      (report.e2eStatus === 'passed' && !(report.e2eResult?.testCount > 0))
-    ) {
-      throw new Error('Workspace checks are missing or failed')
+      if (!entry || !validWorkspaceResult(scope, identity, entry, report)) {
+        throw new Error('Workspace checks are missing or failed')
+      }
     }
 
     return
@@ -139,50 +155,22 @@ function checkEvidence(evidence, logPath) {
     throw new Error('Unknown result evidence contract')
   }
 
-  let executed = 0
-  let expectedFailures = 0
-  let flaky = 0
-  let failed = report.errors?.length ?? 0
-
-  const visit = (suites) => {
-    for (const suite of suites ?? []) {
-      for (const spec of suite.specs ?? []) {
-        for (const test of spec.tests ?? []) {
-          const result = test.results?.at(-1)
-
-          if (!result || result.status === 'skipped') {
-            continue
-          }
-
-          executed++
-          const expectedStatus = test.expectedStatus ?? 'passed'
-
-          if (
-            !['passed', 'failed'].includes(result.status) ||
-            result.status !== expectedStatus ||
-            test.status === 'unexpected'
-          ) {
-            failed++
-          } else if (expectedStatus === 'failed') {
-            expectedFailures++
-          }
-
-          if (test.status === 'flaky') {
-            flaky++
-          }
-        }
-      }
-
-      visit(suite.suites)
-    }
+  if (evidence.files) {
+    verifyBrowserCases(
+      evidence.directory ?? 'apps/asyra-design',
+      evidence.files,
+      evidence.cases,
+      report
+    )
   }
 
-  visit(report.suites)
-  if (executed === 0 || failed > 0) {
-    throw new Error('E2E has zero executed tests or unexpected results')
+  const { executed, reportValid } = inspectBrowserReport(report)
+
+  if (!reportValid) {
+    throw new Error('E2E has zero executed tests or incomplete results')
   }
 
-  return { executed, expectedFailures, flaky }
+  return { executed }
 }
 
 function executeOwnedCommand(
@@ -277,6 +265,9 @@ export async function runLocalChecks({
   repositoryRoot,
   outputDirectory,
   commands,
+  emptyIsNotRequired = false,
+  discoverBrowserCases,
+  reuse,
   signal,
   verifyInputs,
   onStarted,
@@ -284,6 +275,12 @@ export async function runLocalChecks({
 }) {
   fs.mkdirSync(outputDirectory, { recursive: true, mode: 0o700 })
   const result = { authority: 'local', status: 'running', checks: [] }
+  const keys =
+    emptyIsNotRequired && commands.length
+      ? JSON.parse(
+          fs.readFileSync(path.join(outputDirectory, 'plan.json'), 'utf8')
+        ).browserKeys
+      : null
 
   const save = () =>
     fs.writeFileSync(
@@ -298,6 +295,15 @@ export async function runLocalChecks({
       break
     }
 
+    if (reuse?.has(command.id)) {
+      const check = reuse.get(command.id)
+
+      result.checks.push(check)
+      onProgress?.('Reusing ' + command.id + ' from ' + check.reusedFrom)
+      save()
+      continue
+    }
+
     const logPath = path.join(outputDirectory, `${index + 1}.log`)
     const record = {
       id: command.id,
@@ -307,9 +313,35 @@ export async function runLocalChecks({
       args: command.args
     }
 
+    if (keys) {
+      record.browserKey = keys[index]
+      beginBrowserAttempt(outputDirectory, index, keys[index])
+    }
+
     result.checks.push(record)
     save()
     onProgress?.(`Running ${command.id}`)
+    if (command.evidence?.files) {
+      try {
+        if (!keys || !discoverBrowserCases) {
+          throw new Error(
+            'Local browser discovery requires explicit E2E execution'
+          )
+        }
+
+        command.evidence.cases = discoverBrowserCases(
+          command.evidence.directory ?? 'apps/asyra-design',
+          command.evidence.files,
+          { env: command.env, cases: command.evidence.cases }
+        )
+      } catch (error) {
+        record.error = error.message
+        record.status = 'failed'
+        result.status = 'failed'
+        break
+      }
+    }
+
     const outcome = await executeOwnedCommand(command, {
       repositoryRoot,
       logPath,
@@ -329,7 +361,7 @@ export async function runLocalChecks({
       record.status = 'failed'
     } else {
       try {
-        record.evidenceSummary = checkEvidence(command.evidence, logPath)
+        record.evidenceSummary = checkEvidence(command, logPath)
         record.status = 'passed'
       } catch (error) {
         record.status = 'failed'
@@ -353,6 +385,16 @@ export async function runLocalChecks({
 
   if (result.status === 'running') {
     result.status = result.sourceVerified ? 'passed' : 'unverified'
+    if (result.sourceVerified && emptyIsNotRequired && !commands.length) {
+      result.status = 'not-required'
+    }
+  }
+
+  if (
+    emptyIsNotRequired &&
+    ['passed', 'not-required'].includes(result.status)
+  ) {
+    result.digest = sealBrowserRun(outputDirectory, result)
   }
 
   save()

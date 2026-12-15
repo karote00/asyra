@@ -18,6 +18,7 @@ import {
   type TransactionStatusPayload
 } from '@asyra/utils'
 import DataTransact from '../data-transact.js'
+import type { SharedPublication } from '../shared-delivery.js'
 import { SharedDataChannelRegistry } from '../shared-data-channel.js'
 import {
   TransactionRollbackError,
@@ -329,7 +330,16 @@ describe('DataTransact user action completion', () => {
     transact.update(createUpdateEvent({ shared: 'sceneTree' }))
     transact.update(createUpdateEvent({ undoable: false, rollbackable: true }))
     transact.update(createUpdateEvent({ rollbackable: false }))
+    const settlement = transact as unknown as {
+      journal: unknown[]
+      validationContext(): unknown
+    }
+    const scans = vi.spyOn(settlement.journal, 'filter')
+    const counts = vi.spyOn(settlement, 'validationContext')
+
     transact.end()
+    expect(scans).toHaveBeenCalledTimes(1)
+    expect(counts).toHaveBeenCalledTimes(1)
 
     expect(pushBatchToSharedChannel).toHaveBeenCalledTimes(1)
     expect(statuses[statuses.length - 1]).toMatchObject({
@@ -3146,4 +3156,259 @@ describe('DataTransact user action completion', () => {
 
     subscription.unsubscribe()
   })
+})
+
+it('admits shared field inverses once and reuses unmodified canonical evidence for delivery', () => {
+  const pushBatchToSharedChannel = vi.fn().mockReturnValue(true)
+  const transact = new DataTransact({ pushBatchToSharedChannel })
+  const owner = transact as unknown as {
+    prepareEntryInverses(entry: unknown): void
+    journal: {
+      inverseEvents: AllEvent[]
+      shared: { records: { inverseEvents: AllEvent[] }[] }
+    }[]
+  }
+  const prepare = vi.spyOn(owner, 'prepareEntryInverses')
+
+  transact.start()
+  const batch = Array.from({ length: 128 }, () =>
+    createUpdateEvent({ shared: SharedDataChannelNames.PROPS })
+  )
+
+  transact.updateBatch(batch)
+  expect(prepare).toHaveBeenCalledTimes(128)
+  const journal = owner.journal
+
+  transact.end()
+  expect(prepare).toHaveBeenCalledTimes(128)
+  expect(pushBatchToSharedChannel.mock.calls[0][1]).toHaveLength(128)
+  for (const entry of journal) {
+    expect(entry.shared.records[0].inverseEvents).toBe(entry.inverseEvents)
+    expect(entry.inverseEvents[0]).toMatchObject({
+      payload: { before: 1, after: 0 }
+    })
+  }
+})
+
+it('resolves the immediate slice once while delivering every admitted field in order', () => {
+  const pushBatchToSharedChannel = vi.fn().mockReturnValue(true)
+  const transact = new DataTransact({ pushBatchToSharedChannel })
+  const owner = transact as unknown as {
+    deliverySliceIdForRecord(record: unknown): string
+  }
+  const lookup = vi.spyOn(owner, 'deliverySliceIdForRecord')
+  const batch = Array.from({ length: 128 }, (_, i) => {
+    const event = createUpdateEvent({
+      shared: SharedDataChannelNames.PROPS,
+      sharedDelivery: 'immediate'
+    })
+
+    return {
+      ...event,
+      payload: { ...(event.payload as object), id: 'item-' + i }
+    } as UpdateTransactionEvent
+  })
+
+  transact.start()
+  transact.updateBatch(batch)
+  expect(lookup).toHaveBeenCalledTimes(1)
+  expect(pushBatchToSharedChannel).toHaveBeenCalledTimes(1)
+  expect(
+    pushBatchToSharedChannel.mock.calls[0][1].map(
+      ({ id }: { id: string }) => id
+    )
+  ).toEqual(batch.map(({ payload }) => Reflect.get(payload as object, 'id')))
+  transact.end()
+  expect(pushBatchToSharedChannel).toHaveBeenCalledTimes(1)
+})
+
+it('reuses delivered record references and bounds window indexing without dropping repeated fields', async () => {
+  const pushBatchToSharedChannel = vi.fn(() => true)
+  const published = vi.fn((_publication: SharedPublication) => true)
+  const transact = new DataTransact(
+    { pushBatchToSharedChannel },
+    { onSharedPublication: published }
+  )
+  const owner = transact as unknown as {
+    sharedRecordRefs(entries: unknown[]): { record: { orderedIds: string[] } }[]
+  }
+  const resolve = vi.spyOn(owner, 'sharedRecordRefs')
+  const options = {
+    shared: SharedDataChannelNames.PROPS,
+    sharedDelivery: 'immediate' as const
+  }
+  const events = Array.from({ length: 768 * 3 }, (_, index) => {
+    const id = 'member-' + Math.floor(index / 3)
+    const key = ['x', 'y', 'z'][index % 3]
+
+    return {
+      ...createUpdateEvent(options),
+      canonicalEvidence: { orderedIds: [id] },
+      payload: { id, key, before: index, after: index + 1 }
+    } as UpdateTransactionEvent
+  })
+
+  transact.start()
+  transact.updateBatch(events)
+  expect(pushBatchToSharedChannel).toHaveBeenCalledTimes(1)
+  const records = resolve.mock.results[0].value as ReturnType<
+    typeof owner.sharedRecordRefs
+  >
+  const tail = records[records.length - 1].record
+  const identity = tail.orderedIds
+  const read = vi.fn(() => identity)
+
+  Object.defineProperty(tail, 'orderedIds', { configurable: true, get: read })
+  await Promise.resolve()
+  expect(published).toHaveBeenCalledTimes(1)
+  const [[publication]] = published.mock.calls
+  const deliveries = publication.slices.flatMap((slice) =>
+    slice.batches.flatMap((batch) => batch.deliveries)
+  )
+
+  expect(
+    deliveries.map(({ payload }) => (payload as { after: number }).after)
+  ).toEqual(events.map((_, i) => i + 1))
+  expect(resolve).toHaveBeenCalledTimes(1)
+  expect(read).not.toHaveBeenCalled()
+  transact.end()
+  expect(published).toHaveBeenCalledTimes(1)
+})
+
+it('publishes every staged property without expanding reverse records until evidence is read', async () => {
+  const published = vi.fn((_publication: SharedPublication) => true)
+  const received = vi.fn()
+  const transact = new DataTransact(
+    { pushBatchToSharedChannel: () => true },
+    { onSharedDeliveryBatch: received, onSharedPublication: published }
+  )
+  const owner = transact as unknown as {
+    journal: { shared: { records: { evidence?: unknown }[] } }[]
+  }
+  const key = 'field-gesture'
+  const options = {
+    shared: SharedDataChannelNames.PROPS,
+    sharedDelivery: 'immediate' as const,
+    history: { mode: 'replace-latest' as const, key }
+  }
+  const events = Array.from({ length: 768 }, (_, index) => {
+    const id = 'source-' + index
+
+    return {
+      ...createUpdateEvent(options),
+      canonicalEvidence: { orderedIds: [id] },
+      payload: { id, key: 'x', before: index, after: index + 1 }
+    } as UpdateTransactionEvent
+  })
+
+  transact.start()
+  transact.getActiveStagedDeliveryController()?.setDeliverySequence({
+    mode: 'atomic',
+    batchPublications: false,
+    slices: []
+  })
+  transact.updateBatch([
+    { ...events[0], historyCandidate: { key, events } },
+    ...events.slice(1)
+  ])
+  await Promise.resolve()
+  const batch = received.mock.calls[0][0]
+
+  expect(batch.changes).toHaveLength(768)
+  expect(
+    published.mock.calls[0][0].slices[0].batches[0].deliveries
+  ).toHaveLength(768)
+  expect(
+    owner.journal.filter((entry) => entry.shared.records[0].evidence)
+  ).toHaveLength(0)
+  const live = owner.journal
+
+  transact.end()
+  expect(live).toHaveLength(768)
+  expect(live.filter((entry) => entry.shared.records[0].evidence)).toHaveLength(
+    0
+  )
+  transact.start()
+  transact.end()
+  const records = batch.records
+
+  expect(records).toHaveLength(768)
+  expect(batch.records).toBe(records)
+  expect(batch.deliveries[1].record).toBe(records[1])
+  expect(records[1].deliveryId).toBe(
+    published.mock.calls[0][0].slices[0].batches[0].deliveries[1].deliveryId
+  )
+  expect(records[1].inverseEvents[0].payload).toMatchObject({
+    before: 2,
+    after: 1,
+    options: { sharedDelivery: 'immediate' }
+  })
+  expect(batch.deliveries[1].compensationDeliveryIds[0]).toBe(
+    batch.transactionId + ':1:compensation:0'
+  )
+})
+
+it('rolls back every staged change and compensates published fields when validation fails before evidence access', () => {
+  const observed: unknown[] = []
+  const received = vi.fn()
+  const transact = new DataTransact(
+    { pushBatchToSharedChannel: () => true },
+    {
+      onSharedDeliveryBatch: received,
+
+      onReplayEvent: (event) => {
+        observed.push((event as unknown as ObservedPayloadEvent).payload)
+
+        return true
+      }
+    }
+  )
+  const key = 'field-round-trip'
+  const options = {
+    shared: SharedDataChannelNames.PROPS,
+    sharedDelivery: 'immediate' as const,
+    history: { mode: 'replace-latest' as const, key }
+  }
+
+  transact.registerValidator('deny', () => ({
+    valid: false,
+    code: 'invalid',
+    message: 'Rejected'
+  }))
+  transact.start()
+  for (const [before, after] of [
+    [1, 9],
+    [9, 1]
+  ]) {
+    const event: UpdateTransactionEvent = {
+      ...createUpdateEvent(options),
+      canonicalEvidence: { orderedIds: ['node'] },
+      payload: { id: 'node', key: 'x', before, after }
+    }
+
+    transact.updateBatch([
+      { ...event, historyCandidate: { key, events: [event] } }
+    ])
+  }
+
+  expect(() => transact.end()).toThrow(TransactionValidationError)
+  expect(observed).toMatchObject([
+    { before: 1, after: 9 },
+    { before: 9, after: 1 }
+  ])
+  expect(received).toHaveBeenCalledTimes(4)
+  for (let i = 0; i < 2; i++) {
+    const forward = received.mock.calls[1 - i][0].deliveries[0]
+    const compensation = received.mock.calls[2 + i][0].deliveries[0]
+
+    expect(compensation.deliveryId).toBe(forward.compensationDeliveryIds[0])
+    expect(compensation.compensatesDeliveryId).toBe(forward.deliveryId)
+    expect(compensation.payload).toEqual(
+      forward.record.inverseEvents[0].payload
+    )
+  }
+
+  expect(
+    (transact as unknown as { undoStack: unknown[] }).undoStack
+  ).toHaveLength(0)
 })

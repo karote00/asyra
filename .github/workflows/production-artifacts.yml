@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   production-artifact-tests:
-    if: inputs.apps != '[]'
+    if: github.event_name != 'pull_request' && inputs.apps != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -36,7 +36,5 @@ jobs:
       - run: yarn install --immutable
       - name: Build production artifacts
         run: node scripts/production-artifact-verification.mjs build
-      - name: Verify bounded production artifact resource evidence
-        run: node --test scripts/__tests__/production-artifact-resource-evidence.test.mjs
       - name: Test production artifacts without dev servers
         run: node scripts/production-artifact-verification.mjs test

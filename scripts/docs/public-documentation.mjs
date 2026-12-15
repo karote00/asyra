@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { publicSourceDigest } from './public-source-digest.mjs'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -321,7 +322,7 @@ export const createPublicDocumentationBundle = async ({ repositoryRoot }) => {
       pageSha256: pages.find(({ id }) => id === page.id).contentSha256,
       sources: page.sources.map((sourcePath) => ({
         path: sourcePath,
-        sha256: sha256(readSource(root, sourcePath))
+        sha256: publicSourceDigest(sourcePath, readSource(root, sourcePath))
       }))
     })),
     schemaVersion: 1

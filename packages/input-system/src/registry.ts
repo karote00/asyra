@@ -10,6 +10,19 @@ export class InputSystemRegistry {
    * @param combos - Array of input combinations that trigger this event
    */
   register(eventName: string, combos: InputEventCombo[]): void {
+    for (const combo of combos) {
+      if (
+        combo.dragThreshold !== undefined &&
+        (combo.type !== InputType.POINTER ||
+          !Number.isFinite(combo.dragThreshold) ||
+          combo.dragThreshold < 0)
+      ) {
+        throw new RangeError(
+          'Pointer drag threshold must be finite and nonnegative'
+        )
+      }
+    }
+
     this.mappings.register(eventName, combos, {
       duplicateErrorMessage: `Input event "${eventName}" is already registered`
     })

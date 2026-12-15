@@ -193,6 +193,9 @@ release. The replacement and migration timing remain open.
 - The future task must distinguish Node-safe import, one process-scoped
   non-visible runtime, dependency-neutral kernel composition, and multi-runtime
   isolation rather than treating all four as “headless.”
+- The [technology evolution roadmap](plans/headless-core-and-core-kernel-future-plan.md#technology-evolution)
+  explores how AI could maintain product behavior across execution targets.
+  Headless Core can proceed independently of compiler research.
 - Future plan:
   `docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md`.
 - Research index:
@@ -228,3 +231,9 @@ release. The replacement and migration timing remain open.
 - Mixed values and mixed units (`MIX`) helpers.
 - App-level registration remains first-class.
 - Reference: `docs/ai/framework/plans/unit-conversion-and-ui-aggregation-plan.md`
+
+### Composer research (unscheduled)
+
+- [Composer research](plans/composer-future-plan.md) can use existing Apps to
+  study reusable definitions, interaction and ownership independently of
+  Headless Core and compiler work.

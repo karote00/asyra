@@ -14,7 +14,7 @@ export const workspaceParts = {
     'textToolIcon'
   ],
   view: ['themeToggle', 'zoomReadout'],
-  layers: ['layersHeading', 'layerTree'],
+  layers: ['layerTree'],
   properties: ['inspectorExtensions', 'selectionProperties', 'vectorPoint'],
   selectionProperties: [
     'selectionHeading',

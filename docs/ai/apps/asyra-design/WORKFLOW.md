@@ -91,32 +91,12 @@ sensitivity and verifier conformance. The existing command and conformance corre
 Passing results alone cannot establish compliance with that standard; the separate
 semantic review and source-specific evidence remain required.
 
-Run `yarn workspace @asyra/asyra-design verify:conversation --list` to inspect the
-maintained owner test selection and separately authored required handoff selectors.
-Run the same command without `--list` at the completed feature checkpoint. It cleans
-and builds the generated App dependency closure, records loaded-source/export
-identity, then runs App server/UI, Runtime, Knowledge/shared verification and real
-browser tests with structured reports. It does not run a live model or 101.
-
-The [active plan](plans/completed/agent-context-and-report-continuity-plan.md#uniform-verification-contract)
-and current product specs own semantic requirements. The standard Flow-file at
-`test-data/conversation-verification/flow/conversation.flow.json` records required
-handoff criteria independently of file selection. Complete admission must use the
-shared Flow Inspector producers; the plan records a currently missing diagnostic
-in the App runner's path. The command cannot accept the separate spec-coverage
-review, infer complete semantics from test counts, or excuse missing evidence.
-
-Evidence is retained under `tmp/conversation-proof-*`. Exit 1 means execution failed
-or evidence was incomplete; exit 2 means executed checks passed but whole-feature
-acceptance remains unproved; exit 0 requires both execution and current Flow-file
-acceptance. Failed, skipped, duplicated, interrupted or mismatched-source evidence
-cannot pass. Inspect individual reports and the independent coverage review before
-claiming whole-conversation correctness.
-
-The former verifier and saved-reply dispatcher remain deleted. There is no fallback,
-forwarding wrapper or old command. Review current specifications using the
-[verification procedure](modules/ai-development-and-debugging.md#conversation-contract-review).
-A focused run establishes only its observed boundary.
+Select the affected Runtime, App, server, Knowledge and browser tests from
+the current product specifications. Verify native handoffs with the configured
+test executable. Record any unexecuted cases separately. Use
+[conversation contract review](modules/ai-development-and-debugging.md#conversation-contract-review)
+for the independent semantic review. A focused run establishes only its
+observed boundary.
 
 ## Phase 5: Docs Sync
 

@@ -356,7 +356,24 @@ export function createDocumentStorage(
 ) {
   let queue: Promise<void> = Promise.resolve()
 
+  const preflight = (serialized: string) => {
+    if (!alive()) {
+      throw new Error('Document session is closed')
+    }
+
+    const admitted = admitDocument(serialized, model)
+    const diagnostics = core.preflightLoad(admitted.core)
+
+    if (diagnostics.length) {
+      throw new Error(diagnostics.map((d) => d.message).join('; '))
+    }
+
+    return admitted
+  }
+
   return {
+    preflight,
+
     save(): Promise<void> {
       if (!alive()) {
         return Promise.reject(new Error('Document session is closed'))
@@ -394,16 +411,7 @@ export function createDocumentStorage(
     },
 
     load(serialized: string, alreadyStored = false): void {
-      if (!alive()) {
-        throw new Error('Document session is closed')
-      }
-
-      const admitted = admitDocument(serialized, model)
-      const diagnostics = core.preflightLoad(admitted.core)
-
-      if (diagnostics.length) {
-        throw new Error(diagnostics.map((d) => d.message).join('; '))
-      }
+      const admitted = preflight(serialized)
 
       model.reset()
       core.load(admitted.core)

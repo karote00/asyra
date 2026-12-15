@@ -1,4 +1,4 @@
-import { getPropertyComponentAccessor } from '@asyra/core'
+import { getPropertyComponentAccessor, runTransaction } from '@asyra/core'
 
 /** Observe accepted property changes separately from full-record reads. */
 export function observeOwnerChanges(id: string) {
@@ -87,4 +87,14 @@ export function observeOwnerChanges(id: string) {
       counters.forEach(({ release }) => release())
     }
   }
+}
+
+/** Contrast an authored, non-undoable change with a presentation-only frame. */
+export function writeWithoutHistory(elementId: string, x: number) {
+  return runTransaction(() =>
+    window.modelStudio.core.updateElementProperties(
+      [{ elementId, values: { x } }],
+      { undoable: false, sharedDelivery: 'immediate' }
+    )
+  )
 }

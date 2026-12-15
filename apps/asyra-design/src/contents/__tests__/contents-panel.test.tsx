@@ -222,9 +222,13 @@ describe('Layers pointer hierarchy presentation', () => {
     resetLayerFixture()
   })
 
-  it('keeps Group and Ungroup command buttons out of the Layers header', () => {
+  it('starts the panel with the layer tree without a heading or command row', () => {
     render(<Contents />)
 
+    expect(screen.queryByText('Layers')).toBeNull()
+    expect(screen.getByTestId('contents-panel').firstElementChild).toBe(
+      screen.getByTestId('contents-scroll-container')
+    )
     expect(screen.queryByTestId('layers-group-button')).toBeNull()
     expect(screen.queryByTestId('layers-ungroup-button')).toBeNull()
   })

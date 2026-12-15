@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import {
+  authoredInputs,
+  checkHomePaths,
+  trackedFiles
+} from '../ci/authored-files.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -61,16 +65,9 @@ const brandedTokenPattern = new RegExp(
   'giu'
 )
 
-const sourceFiles = execFileSync(
-  'git',
-  ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-  {
-    cwd: repositoryRoot,
-    encoding: 'utf8'
-  }
-)
-  .split('\0')
-  .filter(Boolean)
+const selected = authoredInputs()
+const files = selected ?? trackedFiles()
+const sourceFiles = files
   .filter((relativePath) => {
     const pathSegments = relativePath.split('/')
 
@@ -90,9 +87,17 @@ const sourceFiles = execFileSync(
   .map((relativePath) => path.join(repositoryRoot, relativePath))
   .filter((filePath) => fs.existsSync(filePath))
 
-const manifestPaths = sourceFiles.filter(
-  (filePath) => path.basename(filePath) === 'package.json'
+// Identity allowlists depend on the public names in other manifests.
+const manifestPaths = (
+  selected ? trackedFiles('package.json', '*/package.json') : files
 )
+  .filter(
+    (file) =>
+      path.basename(file) === 'package.json' &&
+      !file.split('/').some((part) => ignoredDirectories.has(part))
+  )
+  .map((file) => path.join(repositoryRoot, file))
+  .filter((file) => fs.existsSync(file))
 const manifests = manifestPaths.map(readJson)
 const publicNames = new Set(
   manifests.flatMap((manifest) => [
@@ -633,7 +638,27 @@ test('historical live evidence schema is retained only at its exact artifact pat
   )
 })
 
+test('authored paths reject absolute home paths while original evidence stays unchanged', () => {
+  const candidates =
+    selected ??
+    files.filter((file) => fs.existsSync(path.join(repositoryRoot, file)))
+
+  assert.deepEqual(checkHomePaths(candidates), [])
+})
+
 test('Public-facing surfaces preserve the official project identities', () => {
+  if (
+    selected &&
+    !selected.some(
+      (file) =>
+        file.startsWith('apps/asyra-design/') ||
+        file.startsWith('create-app/asyra-design/') ||
+        ['package.json', 'packages/core/package.json'].includes(file)
+    )
+  ) {
+    return
+  }
+
   const appReadme = fs.readFileSync(
     path.join(repositoryRoot, 'apps/asyra-design/README.md'),
     'utf8'
@@ -711,12 +736,8 @@ test('Active docs do not replace the Asyra Design name with a generic label', ()
     `(?<!${repositoryDisplayName} )Design App`,
     'u'
   )
-  const violations = execFileSync('git', ['ls-files', '-z', 'docs/ai'], {
-    cwd: repositoryRoot,
-    encoding: 'utf8'
-  })
-    .split('\0')
-    .filter(Boolean)
+  const violations = files
+    .filter((file) => file.startsWith('docs/ai/'))
     .filter((relativePath) =>
       fs.existsSync(path.join(repositoryRoot, relativePath))
     )
@@ -766,7 +787,9 @@ test('Active entry docs position Asyra Design as one product use, not the Framew
   const legacyPositioning =
     /reference[- ](?:app|product)|recommended beginner entrance/iu
 
-  for (const relativePath of positioningPaths) {
+  for (const relativePath of positioningPaths.filter(
+    (file) => !selected || selected.includes(file)
+  )) {
     const source = fs.readFileSync(
       path.join(repositoryRoot, relativePath),
       'utf8'
@@ -789,7 +812,9 @@ test('Active product positioning does not claim generic VR support', () => {
     'docs/public/start/custom-composition.md'
   ]
 
-  for (const relativePath of positioningPaths) {
+  for (const relativePath of positioningPaths.filter(
+    (file) => !selected || selected.includes(file)
+  )) {
     const source = fs.readFileSync(
       path.join(repositoryRoot, relativePath),
       'utf8'

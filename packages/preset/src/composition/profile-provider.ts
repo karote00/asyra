@@ -1,4 +1,7 @@
-import { createPixiRenderEngine } from '@asyra/render-engine-pixi'
+import {
+  createPixiRenderEngine,
+  PixiRenderEngine
+} from '@asyra/render-engine-pixi'
 import { PresetCatalog } from '../catalog.js'
 import { PRESET_APPLY_ERROR_CODES, PresetProfiles } from '../constants.js'
 import type { PresetCoreAPIs, PresetProfile } from '../types.js'
@@ -14,7 +17,10 @@ export interface PresetProfileProviderResult {
 export const bindPresetProfileProvider = (
   core: Pick<PresetCoreAPIs, 'setRenderEngineProvider'>,
   profile: PresetProfile,
-  spatial?: SpatialPresentationOptions
+  spatial?: SpatialPresentationOptions,
+  dragging?: {
+    subscribe: (next: (active: boolean) => void) => { unsubscribe: () => void }
+  }
 ): PresetProfileProviderResult => {
   const descriptor = PresetCatalog.profiles.find(({ id }) => id === profile)
 
@@ -33,10 +39,16 @@ export const bindPresetProfileProvider = (
     const spatialProvider = spatial
       ? () => createSpatialRenderEngine({}, spatial)
       : createSpatialRenderEngine
+    const planarProvider = dragging
+      ? () =>
+          new PixiRenderEngine((enable) => {
+            const binding = dragging.subscribe((active) => enable(!active))
+
+            return () => binding.unsubscribe()
+          })
+      : createPixiRenderEngine
     const cleanup = core.setRenderEngineProvider(
-      profile === PresetProfiles['3D']
-        ? spatialProvider
-        : createPixiRenderEngine
+      profile === PresetProfiles['3D'] ? spatialProvider : planarProvider
     )
 
     return Object.freeze({

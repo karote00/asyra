@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import DataTransact from '../data-transact.js'
+import { describe, expect, it, vi } from 'vitest'
 import {
   EventTypes,
   TransactionEventTypes,
@@ -887,4 +888,227 @@ describe('Factory journal-backed action history', () => {
       })
     ])
   })
+})
+
+it('uses complete replacement-stage coverage without revisiting every historical index', () => {
+  const transact = new DataTransact()
+
+  transact.start()
+  for (let i = 0; i < 4; i++) {
+    transact.updateBatch(
+      createReplaceLatestBatch('move', [{ id: 'x', before: i, after: i + 1 }])
+    )
+  }
+
+  const { journal, replaceLatestHistoryStages } = transact as unknown as {
+    journal: { historyStaged: boolean }[]
+    replaceLatestHistoryStages: Map<string, { entryCount: number }>
+  }
+
+  expect(replaceLatestHistoryStages.get('move')?.entryCount).toBe(4)
+  const lookups = vi.fn(() => true)
+
+  for (const entry of journal) {
+    expect(entry.historyStaged).toBe(true)
+    Object.defineProperty(entry, 'historyStaged', { get: lookups })
+  }
+
+  transact.end()
+  expect(lookups).not.toHaveBeenCalled()
+})
+
+it('retains every immediate field but indexes replace-latest history only by distinct keys', () => {
+  const publish = vi.fn().mockReturnValue(true)
+  const transaction = new DataTransact({ pushBatchToSharedChannel: publish })
+  const owner = transaction as unknown as {
+    journal: { options: object; inverseEvents: AllEvent[] }[]
+    replaceLatestHistoryStages: Map<
+      string,
+      {
+        entryCount: number
+        firstEventsByKey: Map<string, unknown>
+        latestEventsByKey: Map<string, unknown>
+      }
+    >
+  }
+
+  transaction.start()
+  const ids = ['member:x', 'member:y', 'member:z']
+
+  for (let step = 0; step < 32; step++) {
+    const batch = createReplaceLatestBatch(
+      'move',
+      ids.map((id) => ({ id, before: step, after: step + 1 })),
+      {
+        shared: SharedDataChannelNames.PROPS,
+        sharedDelivery: 'immediate'
+      }
+    )
+
+    transaction.updateBatch(batch)
+    expect(
+      publish.mock.calls[step][1].map(({ id }: { id: string }) => id)
+    ).toEqual(ids)
+  }
+
+  const stage = owner.replaceLatestHistoryStages.get('move')
+
+  if (!stage) {
+    throw new Error('Missing replacement history stage')
+  }
+
+  expect(owner.journal).toHaveLength(96)
+  expect(stage.entryCount).toBe(96)
+  expect(stage.firstEventsByKey.size).toBe(3)
+  expect(stage.latestEventsByKey.size).toBe(3)
+  expect(
+    Object.values(stage).some((value) => value instanceof Set && value.size > 3)
+  ).toBe(false)
+  expect(new Set(owner.journal.map((entry) => entry.options)).size).toBe(32)
+  for (const [index, entry] of owner.journal.entries()) {
+    const step = Math.floor(index / 3)
+
+    expect(entry.inverseEvents).toMatchObject([
+      { payload: { id: ids[index % 3], before: step + 1, after: step } }
+    ])
+  }
+
+  transaction.end()
+  expect(publish).toHaveBeenCalledTimes(32)
+})
+
+it('promotes only earlier deferred entries when the same policy occurs on either side of the frontier', () => {
+  const publish = vi.fn().mockReturnValue(true)
+  const transaction = new DataTransact({ pushBatchToSharedChannel: publish })
+  const deferred = { shared: SharedDataChannelNames.PROPS }
+  const immediate = { ...deferred, sharedDelivery: 'immediate' as const }
+
+  transaction.start()
+  transaction.updateBatch([
+    createUpdateEvent('a', deferred),
+    createUpdateEvent('b', immediate),
+    createUpdateEvent('c', deferred)
+  ])
+  expect(
+    publish.mock.calls.flatMap((call) => call[1]).map(({ id }) => id)
+  ).toEqual(['a', 'b'])
+  transaction.end()
+  expect(
+    publish.mock.calls.flatMap((call) => call[1]).map(({ id }) => id)
+  ).toEqual(['a', 'b', 'c'])
+})
+
+it('reuses ordered history keys between consecutive deliveries and admits reordered fields', () => {
+  const transmit = vi.fn().mockReturnValue(true)
+  const transaction = new DataTransact({ pushBatchToSharedChannel: transmit })
+  const owner = transaction as unknown as {
+    replaceLatestHistoryStages: Map<
+      string,
+      { firstEventsByKey: Map<string, unknown> }
+    >
+  }
+
+  const move = (ids: string[], step: number) =>
+    transaction.updateBatch(
+      createReplaceLatestBatch(
+        'placement',
+        ids.map((id) => ({ id, before: step, after: step + 1 })),
+        { shared: SharedDataChannelNames.PROPS, sharedDelivery: 'immediate' }
+      )
+    )
+
+  transaction.start()
+  move(['a', 'b', 'c'], 0)
+  const stage = owner.replaceLatestHistoryStages.get('placement')
+
+  if (!stage) {
+    throw new Error('Missing staged history')
+  }
+
+  const search = vi.spyOn(stage.firstEventsByKey, 'has')
+  const origin = vi.spyOn(
+    transaction as unknown as { transactionOrigin(): string },
+    'transactionOrigin'
+  )
+
+  move(['a', 'b', 'c'], 1)
+  const smallCount = origin.mock.calls.length
+  const repeats = search.mock.calls.length
+
+  origin.mockClear()
+  move(
+    Array.from({ length: 128 }, (_, i) => 'b' + i),
+    1
+  )
+  const largeCount = origin.mock.calls.length
+
+  move(['b', 'a', 'c'], 2)
+  expect(transmit).toHaveBeenCalledTimes(4)
+  expect(stage.firstEventsByKey.size).toBe(131)
+  transaction.end()
+  expect(largeCount).toBe(smallCount)
+  expect(repeats).toBe(0)
+})
+
+const policy = {
+  shared: SharedDataChannelNames.PROPS,
+  sharedDelivery: 'immediate'
+} as const
+
+it('resolves one built-in field policy for an immediate owner batch and keeps each inverse and occurrence', () => {
+  const publish = vi.fn().mockReturnValue(true)
+  const transaction = new DataTransact({ pushBatchToSharedChannel: publish })
+  const owner = transaction as unknown as {
+    inverters: Map<string, unknown>
+    journal: { inverseEvents: AllEvent[] }[]
+  }
+  const has = vi.spyOn(owner.inverters, 'has')
+  const changes = Array.from({ length: 128 }, (_, i) => ({
+    id: 'id-' + i,
+    before: i,
+    after: i + 3
+  }))
+  const events = createReplaceLatestBatch('placement', changes, policy)
+
+  transaction.start()
+  has.mockClear()
+  transaction.updateBatch(events)
+  const resolved = has.mock.calls.length
+
+  expect(publish).toHaveBeenCalledTimes(1)
+  expect(publish.mock.calls[0][1]).toMatchObject(changes)
+  expect(owner.journal).toHaveLength(changes.length)
+  for (const [index, entry] of owner.journal.entries()) {
+    expect(entry.inverseEvents).toMatchObject([
+      { payload: { before: index + 3, after: index } }
+    ])
+  }
+
+  transaction.end()
+  expect(resolved).toBeLessThanOrEqual(2)
+})
+
+it('does not publish a valid prefix when the last immediate field has invalid canonical evidence', () => {
+  const publish = vi.fn().mockReturnValue(true)
+  const transaction = new DataTransact({ pushBatchToSharedChannel: publish })
+  const events = createReplaceLatestBatch(
+    'placement',
+    [
+      { id: 'a', before: 0, after: 1 },
+      { id: 'b', before: 0, after: 1 }
+    ],
+    policy
+  )
+
+  transaction.start()
+  expect(() =>
+    transaction.updateBatch([
+      events[0],
+      { ...events[1], canonicalEvidence: { orderedIds: [''] } }
+    ])
+  ).toThrow(/empty canonical ordered id/)
+  expect(publish).not.toHaveBeenCalled()
+  expect(
+    (transaction as unknown as { journal: unknown[] }).journal
+  ).toHaveLength(0)
 })

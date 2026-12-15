@@ -8,6 +8,7 @@ import type {
   HierarchyMove,
   SceneTreeDataOwner,
   SubtreeChange,
+  UpdateElementBatchChange,
   UpdateElementPropertyBindingsChange,
   WorkspaceRawData
 } from '@asyra/utils'
@@ -28,6 +29,8 @@ const DIRECT_RENDER_PROPERTY_KEYS = new Set(['x', 'y', 'rotation'])
 const SCENE_TREE_PENDING_RENDER_LAYER = 'render-scene-tree-pending-updates'
 
 interface ComputedDataMirrorEntry {
+  /** Each admission uses a fresh identity containing only its diagnostic count. */
+  lastAdmission?: { hits: number }
   rawDataSnapshot: Record<string, unknown>
   computedDataSnapshot: Record<string, DataTypes>
   renderDataSnapshot: RenderElementData
@@ -40,7 +43,7 @@ interface EffectiveTopLevelChange {
 }
 
 interface TopLevelApplyResult {
-  effectiveChanges: EffectiveTopLevelChange[]
+  effectiveChanges: readonly EffectiveTopLevelChange[]
 }
 
 type ChildMembershipAction = 'add' | 'remove'
@@ -375,11 +378,18 @@ class ComputedDataMirror {
     }
   }
 
-  get(elementId: string): ComputedDataMirrorEntry | null {
+  get(
+    elementId: string,
+    batch?: { hits: number }
+  ): ComputedDataMirrorEntry | null {
     const entry = this.entries.get(elementId)
 
     if (entry) {
-      emitDiagnosticCounter('computed-mirror-hit')
+      if (batch) {
+        batch.hits++
+      } else {
+        emitDiagnosticCounter('computed-mirror-hit')
+      }
 
       return entry
     }
@@ -458,24 +468,21 @@ class ComputedDataMirror {
 
   applyTopLevelChanges(
     elementId: string,
+    entry: ComputedDataMirrorEntry,
     changes: {
       owner: SceneTreeDataOwner
       key: string
       before: DataTypes
       after: DataTypes
-    }[]
+    }[],
+    distinctKeys: boolean
   ): TopLevelApplyResult | null {
-    const entry = this.get(elementId)
-
-    if (!entry) {
-      return null
-    }
-
     const result = applyComputedFieldChanges(
       elementId,
       entry,
       changes,
-      isDataEqual
+      isDataEqual,
+      distinctKeys
     )
 
     if (result) {
@@ -1817,6 +1824,145 @@ class RenderSceneTree {
     ])
   }
 
+  /** An entire homogeneous publication either qualifies up front or uses
+   * ordinary ordered dispatch. Never split a reversal or a structural edit. */
+  tryUpdateFieldRows(
+    rows: readonly Pick<UpdateElementBatchChange, 'id' | 'changes'>[]
+  ): boolean {
+    if (rows.length < 2) {
+      return false
+    }
+
+    const batch = { hits: 0 }
+
+    try {
+      return this.applyFieldRows(rows, batch)
+    } finally {
+      // Count the successful lookups even if admission stopped partway.
+      if (batch.hits) {
+        emitDiagnosticCounter('computed-mirror-hit', batch.hits)
+      }
+    }
+  }
+
+  private applyFieldRows(
+    rows: readonly Pick<UpdateElementBatchChange, 'id' | 'changes'>[],
+    batch: { hits: number }
+  ): boolean {
+    const first = rows[0]
+    const head = this.computedDataMirror.get(first.id, batch)
+    const type = head?.renderDataSnapshot.type
+
+    if (!head || typeof type !== 'string' || type === EntityTypes.WORKSPACE) {
+      return false
+    }
+
+    const registry = this.renderer.strategies
+    const group = registry?.get?.(type)?.directPropertyBatch
+
+    if (
+      !group?.updateMany ||
+      registry.resolveDirectBatch(type, first.changes) !== group.update
+    ) {
+      return false
+    }
+
+    const entries: ComputedDataMirrorEntry[] = []
+    const width = first.changes.length
+
+    for (let i = 0; i < rows.length; i++) {
+      const { id, changes } = rows[i]
+      const entry = i === 0 ? head : this.computedDataMirror.get(id, batch)
+
+      if (!entry || changes.length !== width || entry.lastAdmission === batch) {
+        return false
+      }
+
+      entry.lastAdmission = batch
+      const computed = entry.computedDataSnapshot
+      const rendered = entry.renderDataSnapshot
+
+      if (
+        rendered.type !== type ||
+        rendered.id !== id ||
+        (hasOwn(computed, 'id') ? computed.id : entry.rawDataSnapshot.id) !==
+          id ||
+        (hasOwn(computed, 'type')
+          ? computed.type
+          : entry.rawDataSnapshot.type) !== type
+      ) {
+        return false
+      }
+
+      for (let j = 0; j < width; j++) {
+        const { owner, key, before, after } = changes[j]
+
+        if (
+          owner !== 'computed' ||
+          key !== first.changes[j].key ||
+          key === 'id' ||
+          key === 'type' ||
+          !hasOwn(computed, key) ||
+          !hasOwn(rendered, key) ||
+          typeof before !== 'number' ||
+          !Number.isFinite(after) ||
+          !Object.is(computed[key], before) ||
+          Object.is(before, after)
+        ) {
+          return false
+        }
+      }
+
+      entries.push(entry)
+    }
+
+    if (!this.renderer.updateElementFieldRows(rows, group.updateMany)) {
+      return false
+    }
+
+    let dirtyElements = this.pendingElementUpdates.size ? 0 : rows.length
+
+    for (let i = 0; i < rows.length; i++) {
+      const entry = entries[i]
+      const rendered = entry.renderDataSnapshot as unknown as Record<
+        string,
+        DataTypes
+      >
+
+      for (const { key, after } of rows[i].changes) {
+        entry.computedDataSnapshot[key] = after
+        rendered[key] = after
+      }
+
+      if (
+        this.pendingElementUpdates.size &&
+        !this.pendingElementUpdates.has(rows[i].id)
+      ) {
+        dirtyElements++
+      }
+    }
+
+    // Each admitted row has the same width and a unique identity. Preserve
+    // the individual field updates and publish only their diagnostic totals.
+    const count = rows.length * width
+
+    emitDiagnosticCounter('dirty-change-count', count)
+    emitDiagnosticCounter(
+      'dirty-change-coalesced-count',
+      this.pendingFrameFlush ? count : count - width
+    )
+    if (dirtyElements) {
+      emitDiagnosticCounter('dirty-element-count', dirtyElements)
+    }
+
+    emitDiagnosticCounter('computed-mirror-staged-change-count', count)
+    emitDiagnosticCounter('computed-mirror-batch-apply-count', rows.length)
+    this.pendingFrameFlush = true
+    this.scheduleFlush()
+
+    return true
+  }
+
   updateElementBatch(
     elementId: string,
     changes: {
@@ -1827,9 +1973,25 @@ class RenderSceneTree {
     }[],
     _options?: { undoable?: boolean }
   ) {
+    const entry = this.computedDataMirror.get(elementId)
+
+    if (!entry) {
+      return this.resyncElement(elementId)
+    }
+
+    // Registration proves distinct membership for this exact input only.
+    // Re-resolve after shadowing or structural changes alter the effective group.
+    const registry = this.renderer.strategies
+    const type = entry.renderDataSnapshot.type
+    const direct =
+      changes.length > 1 && typeof type === 'string'
+        ? registry?.resolveDirectBatch?.(type, changes)
+        : undefined
     const applyResult = this.computedDataMirror.applyTopLevelChanges(
       elementId,
-      changes
+      entry,
+      changes,
+      direct !== undefined
     )
 
     if (!applyResult) {
@@ -1839,6 +2001,31 @@ class RenderSceneTree {
     const { effectiveChanges } = applyResult
 
     if (effectiveChanges.length === 0) {
+      return this.projectionOutcome(elementId, 'applied')
+    }
+
+    const currentType = entry.renderDataSnapshot.type
+    let update = direct
+
+    if (effectiveChanges !== changes || type !== currentType) {
+      update =
+        effectiveChanges.length > 1 && typeof currentType === 'string'
+          ? registry?.resolveDirectBatch?.(currentType, effectiveChanges)
+          : undefined
+    }
+
+    if (
+      update &&
+      this.renderer.updateElementFields(elementId, effectiveChanges, update)
+    ) {
+      this.recordDirtyChange(
+        elementId,
+        effectiveChanges.length,
+        this.pendingFrameFlush
+      )
+      this.pendingFrameFlush = true
+      this.scheduleFlush()
+
       return this.projectionOutcome(elementId, 'applied')
     }
 

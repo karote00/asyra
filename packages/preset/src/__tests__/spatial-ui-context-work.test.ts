@@ -1,9 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import { BaseSelection } from '@asyra/core'
 import { UIContext } from '@asyra/ui-context'
-import { SCENE_TREE_ACTIONS } from '@asyra/utils'
+import { EntityTypes, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import {
   EventTypes,
+  endTransaction,
+  publishLocalProjectionEvents,
+  runInTransactionReplayMode,
+  startTransaction,
   publishAppliedEventBatch,
   type AllEvent
 } from '@asyra/reactive-events'
@@ -206,16 +210,33 @@ it('spatial position UI consumes changed values without reading complete selecte
   }
 })
 
-it.each(['3D', '2D'] as const)(
-  'uses the delivery boundary selected by profile %s',
-  (profile) => {
+it.each([
+  ['3D', false, true],
+  ['2D', false, false],
+  ['2D', true, true]
+] as const)(
+  'uses the delivery boundary for %s with live computed UI %s',
+  (profile, liveComputedUI, applied) => {
     const uiContext = new UIContext()
     const selection = new BaseSelection({
       selectionType: SelectionChannels.ELEMENT,
       selectAction: SelectionActions.SELECT_ELEMENTS,
       eventName: SelectionEventNames.SELECT_ELEMENTS
     })
+
+    uiContext.registerProperty('elementSelection', {
+      defaultValue: new Set<string>()
+    })
+    uiContext.registerProperty('elementDataMap', { defaultValue: {} })
     const value = { position: [0, 0, 0] }
+    const resolve = vi.fn(() => ({
+      get: () => 'spatial-member',
+
+      computed: { data: value },
+      getAllComputedData: vi.fn(() => {
+        throw new Error('Unexpected full read')
+      })
+    }))
     const core = {
       getSelection: () => selection,
 
@@ -226,13 +247,7 @@ it.each(['3D', '2D'] as const)(
     const dependencies = {
       uiContext,
       sceneTree: {
-        getElementById: () => ({
-          get: () => 'spatial-member',
-
-          computed: { data: value },
-
-          getAllComputedData: () => value
-        })
+        getElementById: resolve
       }
     } as unknown as PresetDependencies
 
@@ -253,9 +268,10 @@ it.each(['3D', '2D'] as const)(
       core,
       dependencies,
       undefined,
-      { uiContext: true, profile: profile }
+      { uiContext: true, profile, liveComputedUI }
     )
 
+    resolve.mockClear()
     try {
       for (const x of [3, 7, 0]) {
         const before = value.position
@@ -273,9 +289,10 @@ it.each(['3D', '2D'] as const)(
             }
           }
         ])
-        expect(uiContext.get('x')).toBe(profile === '3D' ? x : 0)
+        expect(uiContext.get('x')).toBe(applied ? x : 0)
       }
 
+      expect(resolve).not.toHaveBeenCalled()
       dispose()
       value.position = [9, 0, 0]
       publishAppliedEventBatch([
@@ -296,3 +313,172 @@ it.each(['3D', '2D'] as const)(
     }
   }
 )
+
+it('retains one planar group input across translation and invalidates descendant content only for geometry', () => {
+  const uiContext = new UIContext()
+  const selection = new BaseSelection({
+    selectionType: SelectionChannels.ELEMENT,
+    selectAction: SelectionActions.SELECT_ELEMENTS,
+    eventName: SelectionEventNames.SELECT_ELEMENTS
+  })
+  const group = {
+    id: 'g',
+    type: EntityTypes.GROUP,
+    x: 10,
+    y: 5,
+    children: ['child', 'fixed']
+  }
+  let childX = 3
+  const width = vi.fn(() => 12)
+  const child = {
+    id: 'child',
+    type: 'vector',
+
+    get x() {
+      return childX
+    },
+
+    y: 0,
+
+    get width() {
+      return width()
+    },
+
+    height: 4
+  }
+  const fixed = {
+    id: 'fixed',
+    type: 'vector',
+    x: 25,
+    y: 0,
+    width: 5,
+    height: 5
+  }
+  const tree: Record<string, Record<string, unknown>> = {
+    g: group,
+    child,
+    fixed
+  }
+  const resolve = vi.fn((id: string) => ({
+    get: (key: string) => tree[id][key],
+
+    computed: {
+      data: tree[id],
+
+      get: (key: string) => tree[id][key]
+    }
+  }))
+
+  uiContext.registerProperty('elementDataMap', { defaultValue: tree })
+  uiContext.registerProperty('elementSelection', {
+    defaultValue: new Set<string>()
+  })
+  const rows: unknown[] = []
+
+  for (const key of ['x', 'width'] as const) {
+    uiContext.registerProperty(key, {
+      defaultValue: 0,
+      aggregate: true,
+      triggers: {
+        action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+        key,
+        onSelectionChange: true
+      },
+
+      compute: ({ elements }) => {
+        expect(elements).toHaveLength(1)
+        rows.push(elements[0])
+
+        return elements[0][key]
+      }
+    })
+  }
+
+  selection.select(['g'])
+  const stop = registerDefaultDataChannelObservers(
+    {
+      getSelection: () => selection,
+
+      registerDataChannelObserver: () => undefined,
+
+      unregisterDataChannelObserver: () => undefined
+    } as unknown as PresetCoreAPIs,
+    {
+      uiContext,
+      sceneTree: { getElementById: resolve }
+    } as unknown as PresetDependencies,
+    undefined,
+    { uiContext: true, profile: '2D', liveComputedUI: true }
+  )
+
+  const emit = (id: string, key: string, before: number, after: number) =>
+    publishAppliedEventBatch([
+      {
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: { id, owner: 'computed', key, before, after }
+      } as AllEvent
+    ])
+
+  try {
+    expect(uiContext.get('x')).toBe(13)
+    expect(uiContext.get('width')).toBe(27)
+    resolve.mockClear()
+    width.mockClear()
+    group.x = 45
+    emit('g', 'x', 10, 45)
+    expect(uiContext.get('x')).toBe(48)
+    emit('child', 'opacity', 1, 0.5)
+    expect(width).not.toHaveBeenCalled()
+    childX = 7
+    emit('child', 'x', 3, 7)
+    expect(uiContext.get('x')).toBe(52)
+    expect(uiContext.get('width')).toBe(23)
+    expect(new Set(rows).size).toBe(1)
+    expect(resolve).not.toHaveBeenCalled()
+    expect(width).toHaveBeenCalledTimes(1)
+
+    // Replay can project each child property in its own applied batch.
+    // The selected group must consume the committed union once.
+    for (const mode of ['undo', 'redo'] as const) {
+      width.mockClear()
+      const initialX = childX
+      const targetX = mode === 'undo' ? 3 : 7
+
+      startTransaction()
+      try {
+        for (const next of [4, 5, targetX]) {
+          const before = childX
+
+          childX = next
+          runInTransactionReplayMode(mode, () =>
+            publishLocalProjectionEvents([
+              {
+                type: EventTypes.UPDATE_COMPUTED_DATA,
+                payload: {
+                  id: 'child',
+                  owner: 'computed',
+                  key: 'x',
+                  before,
+                  after: next
+                }
+              } as AllEvent
+            ])
+          )
+        }
+
+        expect(uiContext.get('x')).toBe(group.x + initialX)
+        expect(width).not.toHaveBeenCalled()
+      } finally {
+        endTransaction()
+      }
+
+      expect(uiContext.get('x')).toBe(group.x + targetX)
+      expect(uiContext.get('width')).toBe(30 - targetX)
+      expect(width).toHaveBeenCalledTimes(1)
+    }
+
+    expect(resolve).not.toHaveBeenCalled()
+  } finally {
+    stop()
+  }
+})

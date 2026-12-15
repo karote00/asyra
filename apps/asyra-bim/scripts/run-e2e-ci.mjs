@@ -1,96 +1,12 @@
 import process from 'node:process'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { browserInvocations, requireModelResult } from './browser-batches.mjs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 const app = fileURLToPath(new URL('../', import.meta.url))
-const { browserCadence: policy } = JSON.parse(
-  readFileSync(
-    new URL('../../../scripts/ci-relationships.json', import.meta.url),
-    'utf8'
-  )
-)
-
-// Each ordinary group has a five-minute guard and one owned server.
-// Cold starts for a complete landmark use the separate artifact job budget.
-export function browserBatches(inputs) {
-  const files = inputs.length
-    ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
-    : [...policy.bimSmoke, ...policy.bimDaily, ...policy.bimLarge].map(
-        (name) => 'e2e/' + name + '.spec.ts'
-      )
-
-  if (!files.length || new Set(files).size !== files.length) {
-    throw new Error('Empty or duplicate BIM browser selection')
-  }
-
-  const groups = new Map()
-
-  for (const file of files) {
-    if (
-      !/^e2e\/[a-z0-9-]+\.spec\.ts$/.test(file) ||
-      !existsSync(path.join(app, file))
-    ) {
-      throw new Error('Invalid BIM browser selection ' + file)
-    }
-
-    const name = path.basename(file, '.spec.ts')
-    let key = name
-
-    if (policy.bimSmoke.includes(name)) {
-      key = 'smoke'
-    } else if (
-      policy.bimDaily.includes(name) &&
-      !['group-disclosure', 'landmark-group-hover', 'tree-pointer'].includes(
-        name
-      )
-    ) {
-      key = 'editor'
-    }
-
-    if (!groups.has(key)) {
-      groups.set(key, [])
-    }
-
-    groups.get(key).push(file)
-  }
-
-  return [...groups.values()]
-}
-
-export function browserInvocations(inputs) {
-  const file = 'e2e/' + policy.bimInstance + '.spec.ts'
-
-  if (inputs[0] === '--landmark') {
-    if (inputs.length !== 2 || !policy.bimLandmarks.includes(inputs[1])) {
-      throw new Error('Unknown BIM landmark')
-    }
-
-    return [{ files: [file], model: inputs[1] }]
-  }
-
-  return browserBatches(inputs).flatMap((files) =>
-    files.length === 1 && files[0] === file
-      ? policy.bimLandmarks.map((model) => ({ files, model }))
-      : [{ files }]
-  )
-}
-
-export function requireModelResult(model, report) {
-  const specs = report.suites.flatMap((suite) => suite.specs)
-
-  if (
-    specs.length !== 1 ||
-    !specs[0].title.startsWith(model + ' full App keeps instance identity') ||
-    specs[0].tests.length !== 1 ||
-    specs[0].tests[0].results.length !== 1 ||
-    specs[0].tests[0].results[0].status !== 'passed'
-  ) {
-    throw new Error('Missing or ambiguous instance result - ' + model)
-  }
-}
 
 async function run() {
   const batches = browserInvocations(process.argv.slice(2))

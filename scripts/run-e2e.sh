@@ -1,11 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
-E2E_SUITE="${E2E_SUITE:-all}"
-case "$E2E_SUITE" in
-  all|functional|render-contracts) ;;
-  *) echo "Unknown E2E_SUITE: $E2E_SUITE" >&2; exit 2 ;;
+case "${E2E_SUITE:-}" in
+  functional|render-contracts) ;;
+  *) echo "An explicit CI suite is required before browser setup" >&2; exit 2 ;;
 esac
+
+if [ "${GITHUB_EVENT_NAME:-}" = pull_request ]; then
+  echo "PRs cannot start Design browser checks" >&2
+  exit 2
+fi
 
 E2E_APP_SERVER_PID=''
 E2E_COLLABORATION_SERVER_PID=''
@@ -48,7 +52,18 @@ if [ "$E2E_SUITE" = "functional" ]; then
     *) E2E_REPORT="$PWD/$E2E_REPORT" ;;
   esac
   export E2E_SUITE E2E_REPORT
-  mkdir -p "$(dirname "$E2E_REPORT")"
+  filter="$(node scripts/ci/design-browser.mjs plan)"
+  # Reject missing filters before building or starting any service.
+  set --
+  functional_mode=''
+  while IFS= read -r line; do
+    if [ -z "$functional_mode" ]; then
+      functional_mode="$line"
+    elif [ -n "$line" ]; then
+      set -- "$@" "$line"
+    fi
+  done <<< "$filter"
+  [ "$functional_mode" = "related" ] && [ "$#" -gt 0 ] || exit 2
 fi
 
 read -r E2E_HOST E2E_PORT E2E_APP_URL \
@@ -81,7 +96,7 @@ read -r E2E_HOST E2E_PORT E2E_APP_URL \
 # 1. Build project
 if [ "${E2E_DESIGN_BUILT:-}" != "true" ]; then
   echo "Step 1: Building project..."
-  yarn react:build
+  yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2
 fi
 
 # 2. Build and start the formal document backend.
@@ -125,43 +140,12 @@ echo "Step 9: Waiting for App server to be ready..."
 node scripts/wait-for-http.mjs "$E2E_APP_URL" HEAD 60000
 
 # Independent CI jobs use the same PID-owned services and cleanup guards.
-if [ "$E2E_SUITE" = "render-contracts" ] || { [ "$E2E_SUITE" = "all" ] && [ "${CI:-}" = "true" ]; }; then
+if [ "$E2E_SUITE" = "render-contracts" ]; then
   echo "Running render contracts and collecting timing observations..."
   yarn workspace @asyra/asyra-design playwright test --config playwright.config.ts e2e/render-delta-performance.spec.ts --workers=1
-fi
-if [ "$E2E_SUITE" = "render-contracts" ]; then
   exit 0
 fi
 
-if [ "$E2E_SUITE" = "functional" ] || [ "${CI:-}" = "true" ]; then
-  echo "Running functional Playwright tests..."
-  if [ -n "${E2E_REPORT:-}" ]; then
-    filter="$(node --input-type=module -e "
-      import { functionalFilters } from './scripts/ci-cadence.mjs'
-      process.stdout.write(functionalFilters(process.env.E2E_FUNCTIONAL_FILES).join('\\n'))
-    ")"
-    set --
-    while IFS= read -r file; do
-      if [ -n "$file" ]; then set -- "$@" "$file"; fi
-    done <<< "$filter"
-    E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
-    node --input-type=module -e "
-      import { readFileSync } from 'node:fs'
-      import { verifyFunctionalReport } from './scripts/ci-cadence.mjs'
-      verifyFunctionalReport(process.env.E2E_FUNCTIONAL_FILES, JSON.parse(readFileSync(process.argv[1],'utf8')))
-    " "$E2E_REPORT"
-  else
-    E2E_SKIP_PERFORMANCE=true yarn test:e2e:asyra-design
-  fi
-else
-  echo "Running Playwright tests..."
-  yarn test:e2e:asyra-design
-fi
-
-echo "Final step: Running isolated unavailable-service status toast test..."
-if [ "$E2E_SUITE" = "functional" ]; then
-  E2E_STATUS_REPORT="${E2E_REPORT%.json}-status.json"
-  PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_STATUS_REPORT" yarn workspace @asyra/asyra-design test:e2e:status-toast --reporter=line,json
-else
-  yarn workspace @asyra/asyra-design test:e2e:status-toast
-fi
+echo "Running functional Playwright tests..."
+E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
+node scripts/ci/design-browser.mjs verify

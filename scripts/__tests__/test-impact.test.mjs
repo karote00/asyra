@@ -64,6 +64,22 @@ test('new tests and cyclic imports are discovered without a name list', (t) => {
   assert.deepEqual(selected.profiles, ['src/__tests__/new.profile.test.ts'])
   assert.equal(selected.work.parsedFiles, 3)
   assert.equal(selected.work.traversedFiles, 3)
+
+  const query = () => selectTestImpact(root, dir, [dir + '/src/b.ts'])
+
+  const again = query()
+
+  assert.equal(again.work.parsedFiles, 0)
+  assert.equal(again.work.reusedFiles, 3)
+  assert.deepEqual(again.profiles, selected.profiles)
+  fs.writeFileSync(path.join(folder, 'src/a.ts'), "export * from './a'")
+  assert.equal(query().work.parsedFiles, 1)
+  assert.deepEqual(query().profiles, [])
+  fs.writeFileSync(path.join(folder, 'src/a.ts'), "export * from './b'")
+  assert.deepEqual(query().profiles, selected.profiles)
+  fs.unlinkSync(path.join(folder, 'src/a.ts'))
+  assert.equal(query().work.sourceFiles, 2)
+  assert.equal(query().reason, 'source-graph-with-conservative-edges')
 })
 
 test('resource edits and upstream dependencies retain profiles, E2E is separately owned', () => {
@@ -305,12 +321,12 @@ test('named type-only imports do not execute upstream sources', (t) => {
     path.join(folder, 'tsconfig.json'),
     JSON.stringify({ compilerOptions: { verbatimModuleSyntax: true } })
   )
-  assert.deepEqual(
-    selectTestImpact(root, dir, [input], false, {
-      sourcePaths: new Set([input])
-    }).ordinary,
-    ['src/__tests__/type.test.ts']
-  )
+  const changedConfig = selectTestImpact(root, dir, [input], false, {
+    sourcePaths: new Set([input])
+  })
+
+  assert.equal(changedConfig.work.parsedFiles, 2)
+  assert.deepEqual(changedConfig.ordinary, ['src/__tests__/type.test.ts'])
 })
 
 test('declared browser proof inputs retain dependencies without unrelated upstream work', (t) => {

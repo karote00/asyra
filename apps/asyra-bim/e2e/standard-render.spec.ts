@@ -58,15 +58,22 @@ for (const kind of ['member', 'spatial'] as const) {
     expect(result.sameMesh).toBe(true)
     expect(result.initial).toEqual([0, 0, 0])
     expect(result.canonical).toEqual(result.expected)
-    expect(result.moveCalls).toEqual([
-      expect.objectContaining({
+    const expected =
+      kind === 'spatial'
+        ? [{ key: 'position', before: result.initial, after: result.expected }]
+        : ['x', 'y', 'z'].map((key, index) => ({
+            key,
+            before: 0,
+            after: result.expected[index]
+          }))
+
+    expect(result.moveCalls).toEqual(
+      expected.map((field) => ({
         id: result.id,
-        key: 'position',
-        argumentCount: 4
-      })
-    ])
-    expect(result.moveCalls[0].before).toEqual(result.initial)
-    expect(result.moveCalls[0].after).toEqual(result.expected)
+        argumentCount: kind === 'member' ? 3 : 4,
+        ...field
+      }))
+    )
 
     expect.soft(result.moved).toEqual(result.expected)
     expect.soft(result.undone).toEqual(result.initial)

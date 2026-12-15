@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { relativeFile } = require('./browser-policy.cjs')
 const { createHash } = require('node:crypto')
 const inventory = Object.freeze(
   [
@@ -85,38 +86,90 @@ function classify(observations, reportValid) {
     : 'unverified'
 }
 
+function passedOnce(test) {
+  return (
+    test?.expectedStatus === 'passed' &&
+    (test.status === undefined || test.status === 'expected') &&
+    Array.isArray(test.results) &&
+    test.results.length === 1 &&
+    test.results[0]?.status === 'passed'
+  )
+}
+
+function inspectBrowserReport(report, observe) {
+  let complete = Array.isArray(report?.errors) && report.errors.length === 0
+  let executed = 0
+
+  function walk(suites, parents = []) {
+    if (!Array.isArray(suites)) {
+      complete = false
+
+      return
+    }
+
+    for (const suite of suites) {
+      if (
+        !suite ||
+        (!Array.isArray(suite.specs) && !Array.isArray(suite.suites)) ||
+        (suite.specs !== undefined && !Array.isArray(suite.specs))
+      ) {
+        complete = false
+        continue
+      }
+
+      const titles = suite.title ? [...parents, suite.title] : parents
+
+      for (const spec of suite.specs ?? []) {
+        if (
+          typeof spec?.file !== 'string' ||
+          !spec.file ||
+          !spec.title ||
+          !Array.isArray(spec.tests) ||
+          !spec.tests.length
+        ) {
+          complete = false
+          continue
+        }
+
+        if (spec.ok === false || !spec.tests.every(passedOnce)) {
+          complete = false
+        }
+
+        executed += spec.tests.length
+        observe?.(spec, titles)
+      }
+
+      if (suite.suites !== undefined) {
+        walk(suite.suites, titles)
+      }
+    }
+  }
+
+  walk(report?.suites)
+
+  return { executed, reportValid: complete && executed > 0 }
+}
+
 function collect(report, producer, identity) {
   if (!['design', 'collaboration'].includes(producer)) {
     throw new Error('Unknown workflow producer')
   }
 
   const specs = []
+  const observed = new Map()
+  const { reportValid } = inspectBrowserReport(report, (spec, titles) => {
+    specs.push(spec)
+    if (producer === 'design') {
+      const file = relativeFile(spec.file, 'apps/asyra-design')
+      const keys = observed.get(file) ?? []
 
-  function walk(suites) {
-    if (!Array.isArray(suites)) {
-      return
-    }
-
-    for (const suite of suites) {
-      if (!suite || typeof suite !== 'object') {
-        continue
+      for (const t of spec.tests.filter(passedOnce)) {
+        keys.push([t.projectName, ...titles.slice(1), spec.title].join(' '))
       }
 
-      if (Array.isArray(suite.specs)) {
-        specs.push(...suite.specs)
-      }
-
-      walk(suite.suites)
+      observed.set(file, keys)
     }
-  }
-
-  walk(report?.suites)
-  const reportValid = Boolean(
-    report &&
-    Array.isArray(report.suites) &&
-    Array.isArray(report.errors) &&
-    report.errors.length === 0
-  )
+  })
   const cases = inventory
     .filter((c) => c.producer === producer)
     .map((c) => {
@@ -129,9 +182,9 @@ function collect(report, producer, identity) {
         )
         .flatMap((s) => (Array.isArray(s.tests) ? s.tests : []))
         .map((t) => ({
-          project: t.projectName === 'chromium' ? 'chromium' : 'unknown',
-          expected: t.expectedStatus === 'passed' ? 'passed' : 'unknown',
-          results: Array.isArray(t.results)
+          project: t?.projectName === 'chromium' ? 'chromium' : 'unknown',
+          expected: t?.expectedStatus === 'passed' ? 'passed' : 'unknown',
+          results: Array.isArray(t?.results)
             ? t.results
                 .map((r) =>
                   [
@@ -162,6 +215,17 @@ function collect(report, producer, identity) {
     identity: Object.fromEntries(identityKeys.map((k) => [k, identity[k]])),
     reportDigest: hash(JSON.stringify(report ?? null)),
     reportValid,
+    ...(producer === 'design'
+      ? {
+          observedFiles: [...observed.keys()].sort(),
+          passedCases: Object.fromEntries(
+            [...observed].map(([file, keys]) => [
+              file,
+              hash(JSON.stringify(keys.sort()))
+            ])
+          )
+        }
+      : {}),
     cases
   }
 }
@@ -172,6 +236,8 @@ module.exports = {
   e2eSuiteNames,
   hash,
   classify,
+  passedOnce,
+  inspectBrowserReport,
   collect,
   inventory
 }

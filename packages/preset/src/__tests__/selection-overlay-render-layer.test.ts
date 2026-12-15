@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { EntityTypes, setElementGeometryLocalBounds } from '@asyra/utils'
-import type { RenderLayerRegistration } from '@asyra/core'
+import { RenderGraphics, type RenderLayerRegistration } from '@asyra/core'
 import { registerSelectionOverlayRenderLayer } from '../render-layers/selection-overlay-render-layer.js'
 import { PresetSystemPropertyKeys } from '../system-property-keys.js'
 
@@ -12,6 +12,7 @@ interface OverlayGraphicsProbe {
 interface OverlayProbeInput {
   renderElement: object
   sceneElement: object
+  renderById?: (id: string) => object
   selectedIds?: string[]
   hoveredElementId?: string | null
 }
@@ -19,6 +20,7 @@ interface OverlayProbeInput {
 const createOverlayProbe = ({
   renderElement,
   sceneElement,
+  renderById,
   selectedIds = [],
   hoveredElementId = null
 }: OverlayProbeInput) => {
@@ -31,7 +33,7 @@ const createOverlayProbe = ({
     {
       renderSelectionStore: { elementSelection: new Set<string>() },
       render: {
-        getElementById: vi.fn(() => renderElement),
+        getElementById: vi.fn(renderById ?? (() => renderElement)),
         getViewportPosition: vi.fn(() => ({ x: 0, y: 0 })),
         getViewportScale: vi.fn(() => 1)
       },
@@ -67,6 +69,133 @@ const createOverlayProbe = ({
 }
 
 describe('selection overlay render layer', () => {
+  it('projects the visible union once without reading multi-selected vector topology', () => {
+    const a = new RenderGraphics()
+    const b = new RenderGraphics()
+    const getAllComputedData = vi.fn(() => ({}))
+    const ids = ['a', 'b']
+
+    for (const element of [a, b]) {
+      setElementGeometryLocalBounds(
+        element as Parameters<typeof setElementGeometryLocalBounds>[0],
+        { x: 0, y: 0, width: 20, height: 10 }
+      )
+      element.width = 20
+      element.height = 10
+    }
+
+    b.position.set(70, 30)
+    const renderById = vi.fn((id: string) => (id === 'a' ? a : b))
+    const matrix = vi.spyOn(a, 'worldTransform', 'get')
+    const { registration, graphics } = createOverlayProbe({
+      renderElement: a,
+      renderById,
+      sceneElement: {
+        get: () => 'vector',
+
+        getAllComputedData
+      },
+      selectedIds: ids,
+      hoveredElementId: 'a'
+    })
+    const line = vi.spyOn(graphics, 'lineTo')
+
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls).toEqual([
+      [90, 0],
+      [90, 40],
+      [0, 40],
+      [0, 0]
+    ])
+    expect(getAllComputedData).not.toHaveBeenCalled()
+    expect(matrix).toHaveBeenCalledTimes(1)
+    expect(registration.update?.()).toBe(false)
+    b.position.set(80, 11)
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls.slice(-4)).toEqual([
+      [100, 0],
+      [100, 21],
+      [0, 21],
+      [0, 0]
+    ])
+    expect(getAllComputedData).not.toHaveBeenCalled()
+    expect(matrix).toHaveBeenCalledTimes(3)
+    expect(renderById.mock.calls.flat()).toEqual(['a', 'b', 'a', 'b', 'a', 'b'])
+    b.rotation = Math.PI / 2
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls.at(-3)?.[0]).toBeCloseTo(80)
+    expect(line.mock.calls.at(-3)?.[1]).toBeCloseTo(31)
+    b.rotation = 0
+    b.scale.set(-2, 1)
+    b.position.set(30, 10)
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls.slice(-4)).toEqual([
+      [30, 0],
+      [30, 20],
+      [-10, 20],
+      [-10, 0]
+    ])
+    ids.pop()
+    expect(registration.update?.()).toBe(true)
+    expect(getAllComputedData).toHaveBeenCalled()
+  })
+
+  it('resolves a shared parent once per union and follows parent transforms and reparenting', () => {
+    const parent = new RenderGraphics()
+    const a = parent.addChild(new RenderGraphics())
+    const b = parent.addChild(new RenderGraphics())
+    const read = vi.fn(() => 'vector')
+    const world = vi.spyOn(parent, 'worldTransform', 'get')
+
+    for (const element of [a, b]) {
+      setElementGeometryLocalBounds(
+        element as Parameters<typeof setElementGeometryLocalBounds>[0],
+        { x: 0, y: 0, width: 10, height: 5 }
+      )
+      element.width = 10
+      element.height = 5
+    }
+
+    b.position.set(20, 10)
+    parent.position.set(100, 30)
+    parent.scale.set(-2, 3)
+    const { registration, graphics } = createOverlayProbe({
+      renderElement: a,
+
+      renderById: (id) => (id === 'a' ? a : b),
+
+      sceneElement: { get: read },
+      selectedIds: ['a', 'b']
+    })
+    const line = vi.spyOn(graphics, 'lineTo')
+
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls).toEqual([
+      [100, 30],
+      [100, 75],
+      [40, 75],
+      [40, 30]
+    ])
+    expect(world).toHaveBeenCalledTimes(1)
+
+    parent.rotation = Math.PI / 2
+    b.rotation = -Math.PI / 2
+    expect(registration.update?.()).toBe(true)
+    expect(world).toHaveBeenCalledTimes(2)
+    expect(line.mock.calls.at(-1)?.[0]).toBeCloseTo(70)
+    expect(line.mock.calls.at(-1)?.[1]).toBeCloseTo(-20)
+    expect(line.mock.calls.at(-3)?.[0]).toBeCloseTo(100)
+    expect(line.mock.calls.at(-3)?.[1]).toBeCloseTo(30)
+
+    parent.removeChild(b)
+    b.rotation = 0
+    expect(registration.update?.()).toBe(true)
+    expect(line.mock.calls.at(-1)?.[0]).toBeCloseTo(20)
+    expect(line.mock.calls.at(-1)?.[1]).toBeCloseTo(10)
+    expect(world).toHaveBeenCalledTimes(3)
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it('projects selected bounds with the current transform during frame-aligned geometry updates', () => {
     const renderElement = {
       getBounds: vi.fn(() => ({ x: 40, y: 20, width: 240, height: 160 })),

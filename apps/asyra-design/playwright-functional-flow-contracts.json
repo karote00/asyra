@@ -701,6 +701,19 @@
           ]
         },
         {
+          "id": "functional.group-interaction.selection-roots",
+          "stepId": "select-elements",
+          "testFile": "apps/asyra-design/e2e/group-interaction.spec.ts",
+          "testName": "only selected roots are active and related layers keep distinct highlights",
+          "projectName": "chromium",
+          "implementationPaths": [
+            "apps/asyra-design/src/common-apis/selection.ts",
+            "apps/asyra-design/src/contents/contents-panel.tsx",
+            "apps/asyra-design/src/contents/Element.tsx",
+            "packages/preset/src/selection/groups.ts"
+          ]
+        },
+        {
           "id": "functional.selection.70cef0afc1ce",
           "stepId": "select-elements",
           "testFile": "apps/asyra-design/e2e/selection.spec.ts",
@@ -840,7 +853,7 @@
     {
       "id": "functional-move-elements",
       "title": "Move elements",
-      "goal": "Apply parent-local positions throughout one pointer gesture.",
+      "goal": "Preview parent-local positions and commit one solo move or deliver live shared updates.",
       "stepIds": ["move-elements"],
       "cases": [
         {
@@ -862,6 +875,7 @@
           "projectName": "chromium",
           "implementationPaths": [
             "apps/asyra-design/src/features/move-elements/feature.ts",
+            "apps/asyra-design/src/common-apis/movement.ts",
             "apps/asyra-design/src/common-apis/element/apis.ts"
           ]
         },
@@ -873,6 +887,7 @@
           "projectName": "chromium",
           "implementationPaths": [
             "apps/asyra-design/src/features/move-elements/feature.ts",
+            "apps/asyra-design/src/common-apis/movement.ts",
             "apps/asyra-design/src/common-apis/element/apis.ts"
           ]
         },
@@ -884,6 +899,7 @@
           "projectName": "chromium",
           "implementationPaths": [
             "apps/asyra-design/src/features/move-elements/feature.ts",
+            "apps/asyra-design/src/common-apis/movement.ts",
             "apps/asyra-design/src/common-apis/element/apis.ts"
           ]
         }

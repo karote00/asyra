@@ -36,7 +36,7 @@ Before the first relevant slice, identify:
 Keep enduring decisions in the app's existing architecture/spec documents.
 A short explanation in the bounded task contract is enough for a small change;
 do not create extra plans, matrices, or audit ledgers to satisfy this rule.
-Preserve applicable Inspector contracts rather than inventing another owner.
+Preserve existing product contracts at their canonical owner.
 
 ## 2. Organize by Responsibility, Not by Another App's Folder Names
 
@@ -117,10 +117,7 @@ affected app path, not only to its React components.
 - Localized updates must preserve fresh callbacks, validation, errors, geometry,
   numerical meaning, and transaction behavior. Reduced fidelity, hidden failures,
   stale results, or fixture-specific shortcuts are not performance fixes.
-- For Inspector-governed caches, follow
-  [Inspector step execution](inspector-step-execution.md#performance-and-cache-work):
-  profiling and exact equivalence evidence are required; this rule grants no
-  new cache owner or dimensions.
+- Require profiling and exact equivalence evidence before reusing cached output.
 
 ## 5. Keep Styling and Source Readable
 

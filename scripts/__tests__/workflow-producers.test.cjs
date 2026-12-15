@@ -3,11 +3,12 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { aggregate } = require('../ci/workflow-results.cjs')
+const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
 const {
   identity,
+  report,
   workspaceEntry,
   makeScope,
   envelopes,
@@ -67,6 +68,7 @@ test('a documented owner with no affected workspace requires the app job to stay
 })
 test('Framework development validates consumers without a publication readiness job', () => {
   const frameworkScope = makeScope({
+    e2eSuites: [],
     workspaceMatrix: [
       workspaceEntry('@asyra/core', 'packages/core'),
       workspaceEntry('@asyra/asyra-fieldscope', 'apps/asyra-fieldscope')
@@ -171,9 +173,10 @@ test('formal path owners reach their selected gates through the final aggregate'
       ...['securityAudit', 'dependencyValidation', 'turboValidation'].map(
         (name) => [
           name,
-          plan.checks[name].mode === 'full' ? 'success' : 'skipped'
+          plan.checks[name].mode === 'not-selected' ? 'skipped' : 'success'
         ]
       ),
+      ['cadence', plan.cadence],
       ['validate', 'success'],
       ['e2e', selectedE2E.length ? 'success' : 'skipped'],
       ['designSelected', designSelected ? 'true' : 'false'],
@@ -210,7 +213,7 @@ test('formal path owners reach their selected gates through the final aggregate'
     ])
   }
 
-  for (const changedPath of [
+  const paths = [
     'domain-knowledge/components.button.md',
     '.changeset/example.md',
     '.github/dependabot.yml',
@@ -221,21 +224,46 @@ test('formal path owners reach their selected gates through the final aggregate'
     'turbo.base.json',
     'docs/ai/apps/asyra-fieldscope/PLANS.md',
     'docs/public/index.md'
-  ]) {
+  ]
+  const scenarios = [
+    ...paths.map((file) => ({ changes: [file], cadence: 'change' })),
+    ...['daily', 'weekly', 'release', 'full'].map((cadence) => ({
+      changes: [],
+      cadence
+    }))
+  ]
+
+  for (const { changes, cadence } of scenarios) {
+    const label = changes[0] ?? cadence
     const scope = {
       version: 2,
       identity,
       ...classifyChanges(
-        [changedPath],
+        changes,
         manifests,
         manifests,
-        createAppManifests
+        createAppManifests,
+        createAppManifests,
+        undefined,
+        undefined,
+        { cadence }
       )
     }
 
-    assert.deepEqual(scope.unknownPaths, [], changedPath)
+    assert.deepEqual(scope.unknownPaths, [], label)
+    const records = envelopes()
+    const files = scope.executionPlan.checks.e2e.functionalFiles
+
+    if (files.length) {
+      const actual = report([0])
+      const suite = actual.suites[0].suites[0]
+
+      suite.specs = files.map((file) => ({ ...suite.specs[0], file }))
+      records[0] = collect(actual, 'design', identity)
+    }
+
     const result = aggregate(
-      envelopes(),
+      records,
       identity,
       jobsFor(scope),
       scope,
@@ -245,9 +273,18 @@ test('formal path owners reach their selected gates through the final aggregate'
     assert.equal(
       result.status,
       'passed',
-      `${changedPath}: ${result.blockers.join('; ')}`
+      `${label}: ${result.blockers.join('; ')}`
     )
-    assert.equal(result.producerResults.validate, 'success', changedPath)
+    assert.equal(result.producerResults.validate, 'success', label)
+    if (cadence !== 'change') {
+      const jobs = { ...jobsFor(scope), cadence: 'change' }
+
+      assert.notEqual(
+        aggregate(records, identity, jobs, scope, ARTIFACT_APPS).status,
+        'passed'
+      )
+    }
+
     for (const invalid of [
       { buildTask: 'build:knowledge' },
       { dependencies: ['@asyra/ai-agent-runtime'] },
@@ -288,7 +325,7 @@ test('formal path owners reach their selected gates through the final aggregate'
           aggregate(envelopes(), identity, incomplete, scope, ARTIFACT_APPS)
             .status,
           'passed',
-          changedPath + ' mismatched script receipt'
+          label + ' mismatched script receipt'
         )
       }
     }
@@ -309,14 +346,14 @@ test('formal path owners reach their selected gates through the final aggregate'
           ARTIFACT_APPS
         ).status,
         'passed',
-        changedPath + ' missing declarations'
+        label + ' missing declarations'
       )
     }
 
     assert.equal(
       result.producerResults.workspaceValidation,
       scope.workspaceMatrix.length > 0 ? 'success' : 'skipped',
-      changedPath
+      label
     )
     if (scope.createAppPackages.length > 0) {
       assert.equal(
@@ -328,7 +365,7 @@ test('formal path owners reach their selected gates through the final aggregate'
           ARTIFACT_APPS
         ).status,
         'unverified',
-        changedPath + ' missing selected owner gate'
+        label + ' missing selected owner gate'
       )
     }
   }
@@ -347,6 +384,24 @@ test('selected lint cannot pass without at least one executed-file result', () =
     assess(envelopes(), { selectedCheckResults: null }, scope).status,
     'passed'
   )
+})
+
+test('matching receipts cannot authorize skipped graph work or duplicate the naming owner', () => {
+  for (const file of [
+    'workspace-graph',
+    'brand-neutral-code',
+    'unregistered'
+  ]) {
+    const scope = makeScope()
+
+    scope.executionPlan.checks.repositoryScripts.tests = [
+      'scripts/__tests__/' + file + '.test.mjs'
+    ]
+    scope.relationshipMapDigest = createHash('sha256')
+      .update(JSON.stringify(scope.relationshipMap))
+      .digest('hex')
+    assert.notEqual(assess(envelopes(), {}, scope).status, 'passed', file)
+  }
 })
 
 test('root lint producer evidence survives aggregation and rejects execution failure', async () => {
@@ -446,7 +501,7 @@ test('workflow wires non-workspace owners to their concrete readiness producers'
   assert.match(main, /^ {2}validate:/m)
   assert.match(
     main,
-    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
+    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-browser,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
   )
   assert.match(
     main,
@@ -472,6 +527,7 @@ test('missing, unknown, duplicate, or future-attempt scope evidence cannot pass'
       envelopes(),
       identity,
       {
+        cadence: 'change',
         validate: 'success',
         e2e: 'success',
         designSelected: 'true',

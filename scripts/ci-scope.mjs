@@ -1,11 +1,31 @@
 import {
+  browserConsumers,
+  browserTests,
+  requireHostedPlan
+} from './ci/pull-request-policy.cjs'
+import { selectDirectTests } from './ci/direct-tests.mjs'
+import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
+import { workspaceCommandInputs } from './ci/workspace-commands.mjs'
+import {
+  requiresSupervisedFiles,
+  supervisedFiles
+} from './ci/supervised-policy.cjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
+import { sharedGuards } from './ci/shared-guards.mjs'
+import {
+  browserPlanner,
+  isTestData,
+  selectLocalSmoke
+} from './ci/browser-routing.mjs'
+import {
+  testCadence,
+  manualWorkspaceTests,
   partitionLandmarkProofs,
+  partitionBimBrowser,
+  bimArtifact,
   bimHardwareSelection,
   validationCadence,
-  workspaceBrowserSelection,
-  designFunctionalFiles,
-  isSpatialChange,
-  bimArtifact
+  workflowCadence
 } from './ci-cadence.mjs'
 import { bundleInputPaths } from './developer-agent-bundle.mjs'
 import crypto from 'node:crypto'
@@ -40,19 +60,23 @@ function workspaceEntry(group, slug, manifest) {
   }
 
   const scripts = manifest.scripts ?? {}
+  const directory = slug ? `${group}/${slug}` : group
+  const testTask = browserConsumers.has(directory)
+    ? 'test:e2e:consumer'
+    : 'test:ci'
 
   return {
+    manifest,
     name: manifest.name,
-    directory: slug ? `${group}/${slug}` : group,
+    directory,
     contentOnly: manifest.contentOnly === true,
     group,
     buildTask: workspaceBuildTaskCandidates(manifest.name).find(
       (task) => scripts[task]
     ),
     lintTask: scripts.lint ? 'lint' : 'eslint',
-    testTask: scripts['test:ci'] ? 'test:ci' : undefined,
-    testCommand: scripts['test:ci'],
-    hasTestTask: scripts['has:test'] ? 'has:test' : null,
+    testTask: scripts[testTask] ? testTask : undefined,
+    testCommand: scripts[testTask],
     testRunner: vitestRunnerContract(scripts['test:ci']),
     e2eTask: scripts['test:e2e:ci'] ? 'test:e2e:ci' : null,
     dependencySpecs: {
@@ -75,11 +99,7 @@ function vitestRunnerContract(script) {
     return null
   }
 
-  const direct = script.match(/^vitest run((?:\s+--[a-z-]+(?:=[a-z0-9-]+)?)*)$/)
-  const guarded = script.match(
-    /^yarn has:test && vitest run((?:\s+--[a-z-]+(?:=[a-z0-9-]+)?)*)$/
-  )
-  const match = direct ?? guarded
+  const match = script.match(/^vitest run((?:\s+--[a-z-]+(?:=[a-z0-9-]+)?)*)$/)
 
   if (!match) {
     return null
@@ -87,8 +107,7 @@ function vitestRunnerContract(script) {
 
   return {
     command: 'vitest',
-    args: match[1].trim().split(/\s+/).filter(Boolean),
-    hasTestGuard: Boolean(guarded)
+    args: match[1].trim().split(/\s+/).filter(Boolean)
   }
 }
 
@@ -131,134 +150,20 @@ function isVitestRelatedInput(changedPath) {
   )
 }
 
-function selectedE2ESuites(changedPaths, options) {
-  const suites = relationshipPolicy.e2eSuites
-
-  if (options.fullValidation || options.selectEveryWorkspace) {
-    return suites.map((suite) => suite.id).sort()
-  }
-
-  if (options.spatialOnly) {
-    return ['render-contracts']
-  }
-
-  const selected = new Set()
-  const design = options.runtimeWorkspaceDirectories.has('apps/asyra-design')
-
-  if (design) {
-    for (const suite of suites) {
-      selected.add(suite.id)
-    }
-  }
-
-  for (const input of changedPaths.filter((file) => !file.endsWith('.md'))) {
-    const exact = suites.filter((suite) =>
-      suite.inputs.some(
-        (pattern) => !pattern.includes('*') && pattern === input
-      )
-    )
-
-    if (exact.length) {
-      for (const suite of exact) {
-        selected.add(suite.id)
-      }
-
-      continue
-    }
-
-    for (const suite of suites) {
-      if (
-        suite.inputs.some((pattern) => matchesPattern(input, pattern).matched)
-      ) {
-        selected.add(suite.id)
-      }
-
-      if (
-        !testFilePattern.test(input) &&
-        suite.supportInputs?.some(
-          (pattern) => matchesPattern(input, pattern).matched
-        )
-      ) {
-        selected.add(suite.id)
-      }
-    }
-  }
-
-  return [...selected].sort()
-}
-
-function e2eOwnerSelection(workspace, ownerPaths, sharedOwnerInput) {
-  if (
-    !workspace.e2eTask ||
-    (!sharedOwnerInput && ownerPaths.length === 0) ||
-    (!sharedOwnerInput &&
-      ownerPaths.length > 0 &&
-      ownerPaths.every(
-        (changedPath) =>
-          changedPath.endsWith('.md') ||
-          (testFilePattern.test(changedPath) &&
-            !changedPath.includes('/e2e/') &&
-            !changedPath.includes('/__tests__/e2e/'))
-      ))
-  ) {
-    return {
-      mode: 'not-selected',
-      inputs: [],
-      reason: workspace.e2eTask ? 'documentation-only' : 'no-e2e-owner'
-    }
-  }
-
-  const relatedInputs = ownerPaths.filter(
-    (changedPath) =>
-      changedPath.startsWith(`${workspace.directory}/e2e/`) &&
-      /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(changedPath) &&
-      fs.existsSync(path.join(process.cwd(), changedPath))
-  )
-
-  if (
-    !sharedOwnerInput &&
-    relatedInputs.length > 0 &&
-    relatedInputs.length === ownerPaths.length
-  ) {
-    return {
-      mode: 'related',
-      inputs: relatedInputs.sort(),
-      reason: 'changed E2E specs owned by workspace',
-      runner: { command: 'playwright' }
-    }
-  }
-
-  return {
-    mode: 'full',
-    inputs: [],
-    reason: sharedOwnerInput ? 'shared-input' : 'affected-e2e-owner'
-  }
-}
-
 function selectUpstreamBrowserProofs(
   directory,
   inputs,
   workspaces,
   root,
-  fallback,
+  registered,
   contract = relationshipPolicy.isolatedBrowserProofs?.[directory]
 ) {
-  if (
-    !contract ||
-    !inputs.length ||
-    inputs.some((input) => {
-      const owner = workspaceForPath(input, workspaces)
+  if (!contract || !inputs.length) {
+    return null
+  }
 
-      return (
-        !owner ||
-        owner.directory === directory ||
-        !input.startsWith(`${owner.directory}/src/`) ||
-        !/\.[cm]?[jt]sx?$/.test(input) ||
-        !fs.existsSync(path.join(root, input))
-      )
-    })
-  ) {
-    return fallback
+  const invalid = (message) => {
+    throw new Error(message + ' - ' + directory)
   }
 
   const inventory = contract.inventoryRoots.flatMap((relative) => {
@@ -295,7 +200,7 @@ function selectUpstreamBrowserProofs(
       )
     )
   ) {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
   const targets = contract.groups.flatMap((group) => {
@@ -323,7 +228,7 @@ function selectUpstreamBrowserProofs(
     targets.some(({ inputs }) => !inputs.length) ||
     new Set(targets.map(({ file }) => file)).size !== targets.length
   ) {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
   const proofs = targets.map(({ file }) => file)
@@ -334,19 +239,21 @@ function selectUpstreamBrowserProofs(
   })
 
   if (impact.reason === 'full-owner-input') {
-    return fallback
+    return invalid('Unresolved browser proof mapping')
   }
 
-  const selected = new Set([
-    ...specs.filter((file) => !proofs.includes(file)),
-    ...impact.ordinary
-  ])
+  const unknown = specs.filter(
+    (file) => !proofs.includes(file) && !registered.has(file)
+  )
+
+  if (unknown.length) {
+    return invalid('Unregistered browser proof: ' + unknown.join(', '))
+  }
 
   return {
-    mode: selected.size ? 'related' : 'not-selected',
-    inputs: [...selected].map((file) => `${directory}/${file}`).sort(),
-    reason: 'upstream source graph with declared isolated browser proofs',
-    ...(selected.size ? { runner: { command: 'playwright' } } : {})
+    inputs: impact.ordinary.map((file) => directory + '/' + file).sort(),
+    source: inputs.join(', '),
+    reason: 'isolated-browser-dependency'
   }
 }
 
@@ -565,7 +472,7 @@ function workspaceForPath(changedPath, manifests) {
     .sort((left, right) => right.directory.length - left.directory.length)[0]
 }
 
-function matchesPattern(changedPath, pattern) {
+function patternExpression(pattern) {
   const expression = pattern
     .split(/(\*\*|\*|\{slug\})/)
     .map((part) => {
@@ -584,7 +491,23 @@ function matchesPattern(changedPath, pattern) {
       return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     })
     .join('')
-  const match = changedPath.match(new RegExp(`^${expression}$`))
+
+  return new RegExp(`^${expression}$`)
+}
+
+export function isWorkspaceLocalInput(file) {
+  return (
+    relationshipPolicy.workspaceLocalInputPatterns.some(
+      (pattern) => matchesPattern(file, pattern).matched
+    ) ||
+    /^(?:apps|packages|sdk)\/[^/]+\/(?:vitest|jest)(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
+      file
+    )
+  )
+}
+
+export function matchesPattern(changedPath, pattern) {
+  const match = changedPath.match(patternExpression(pattern))
 
   return match ? { matched: true, slug: match[1] } : { matched: false }
 }
@@ -628,25 +551,32 @@ function digest(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
-function projectInput(file) {
-  return (
-    !file.startsWith('tools/flow-inspector/') &&
-    !file.startsWith('docs/ai/tools/flow-inspector/') &&
-    !/(^|\/)(?:conversation-)?flow-inspector\.config\.json$/.test(file) &&
-    !file.endsWith('.flow.json') &&
-    !/^(?:apps|packages)\/[^/]+\/(?:[\w-]+-)?flow-contracts\.json$/.test(
-      file
-    ) &&
-    file !== 'scripts/__tests__/plan-flow-documents.test.mjs'
-  )
+const standalonePatterns =
+  relationshipPolicy.standaloneInputs.map(patternExpression)
+
+export function projectInput(file) {
+  return !standalonePatterns.some((pattern) => pattern.test(file))
 }
 
 const projectManifests = (manifests) =>
   new Map(
-    [...manifests].filter(
-      ([, owner]) => owner.directory !== 'tools/flow-inspector'
+    [...manifests].filter(([, owner]) =>
+      projectInput(owner.directory + '/package.json')
     )
   )
+
+export function artifactImpact(paths, head, base = head, options = {}) {
+  return classifyChanges(
+    paths,
+    head,
+    base,
+    options.templates,
+    options.baseTemplates,
+    options.docs,
+    options.baseDocs,
+    { baseRevision: options.baseRevision, artifactsOnly: true }
+  )
+}
 
 function classifyChanges(
   changedPaths,
@@ -662,14 +592,47 @@ function classifyChanges(
   headManifests = projectManifests(headManifests)
   baseManifests = projectManifests(baseManifests)
   const cadence = validationCadence(options)
+  const pullRequest =
+    cadence === 'change' && !options.local && !options.artifactsOnly
+
+  const sourceOnly = pullRequest || options.sourceOnly === true
+
+  if (
+    options.e2eOnly &&
+    (sourceOnly || !options.local || cadence !== 'change')
+  ) {
+    throw new Error('E2E preflight requires local changes')
+  }
+
   const daily = cadence === 'daily'
   const root = options.repositoryRoot ?? process.cwd()
 
-  options = {
-    ...options,
-    fullValidation: ['weekly', 'release', 'full'].includes(cadence)
-  }
+  const complete = ['weekly', 'release', 'full'].includes(cadence)
   const unknownPaths = []
+  const scriptGroups = relationshipPolicy.repositoryScriptGroups
+  const { commandInputs, changedTestTasks } = workspaceCommandInputs(
+    changedPaths,
+    baseManifests,
+    headManifests
+  )
+  const contractOwners = Object.values(scriptGroups).filter(
+    (group) => group.contractOnly
+  )
+  // Contract inputs still participate in checks on authored files. Remove them
+  // before propagation, including when the same PR changes a product owner.
+  const productPaths = changedPaths.filter(
+    (file) =>
+      !commandInputs.has(file) &&
+      !browserTests.has(file) &&
+      !testCadence.browserChecks.localTests.includes(file) &&
+      !contractOwners.some(
+        (group) =>
+          group.tests.includes(file) ||
+          group.patterns.some(
+            (pattern) => matchesPattern(file, pattern).matched
+          )
+      )
+  )
   const changedWorkspaceNames = new Set()
   const runtimeNames = new Set()
   const changedCreateAppDirectories = new Set()
@@ -679,7 +642,7 @@ function classifyChanges(
     ...documentationRoots,
     ...baseDocumentationRoots
   ])
-  let selectEveryWorkspace = Boolean(options.fullValidation)
+  let selectEveryWorkspace = complete
   let rootImpact = {
     workspaces: new Set(),
     rootDependencies: [],
@@ -698,6 +661,12 @@ function classifyChanges(
   }
 
   selectEveryWorkspace ||= rootImpact.all
+  for (const file of changedTestTasks) {
+    const owner = workspaceForPath(file, headManifests)
+
+    changedWorkspaceNames.add(owner.name)
+  }
+
   for (const name of rootImpact.workspaces) {
     changedWorkspaceNames.add(name)
     runtimeNames.add(name)
@@ -708,17 +677,19 @@ function classifyChanges(
     file.startsWith('apps/asyra-design/knowledge/')
 
   const isRuntime = (file) =>
-    !relationshipPolicy.workspaceLocalInputPatterns.some(
-      (pattern) => matchesPattern(file, pattern).matched
-    ) &&
+    !changedTestTasks.has(file) &&
+    !isTestData(file) &&
+    !isWorkspaceLocalInput(file) &&
     (!file.endsWith('.md') || isKnowledgeInput(file)) &&
     !testFilePattern.test(file) &&
     !/(?:^|\/)(?:__tests__|e2e|fixtures?|__fixtures__|__mocks__|test-utils)\//.test(
       file
     ) &&
-    !/(?:playwright|vitest|jest)\.config\./.test(file)
+    !/^(?:apps|packages|sdk)\/[^/]+\/playwright(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
+      file
+    )
 
-  for (const changedPath of changedPaths) {
+  for (const changedPath of productPaths) {
     if (
       ['package.json', 'yarn.lock', 'turbo.json', 'turbo.base.json'].includes(
         changedPath
@@ -851,9 +822,9 @@ function classifyChanges(
   if (daily) {
     for (const { name, directory } of headManifests.values()) {
       if (
-        directory.startsWith('apps/') ||
-        directory.startsWith('sdk/') ||
-        directory === 'packages/preset'
+        testCadence.workspaces.daily.some(
+          (pattern) => matchesPattern(directory, pattern).matched
+        )
       ) {
         affectedNames.add(name)
         propagatedNames.add(name)
@@ -881,16 +852,53 @@ function classifyChanges(
     }
   }
 
-  if (unknownPaths.length) {
-    for (const name of headManifests.keys()) {
-      affectedNames.add(name)
-      propagatedNames.add(name)
-    }
-  }
-
   const affectedWorkspaces = [...headManifests.values()]
     .filter(({ name }) => affectedNames.has(name))
     .sort((left, right) => left.name.localeCompare(right.name))
+
+  // Product evidence follows runtime consumers. The verifier itself has
+  // command and registry tests on changes and runs every App on a schedule.
+  const productionApps = []
+  const postMergeApps = []
+
+  for (const app of ARTIFACT_APPS) {
+    const workspace = affectedWorkspaces.find(
+      (w) => w.directory === app.root && propagatedNames.has(w.name)
+    )
+    const direct =
+      workspace &&
+      (daily ||
+        rootImpact.workspaces.has(workspace.name) ||
+        productPaths.some(
+          (file) =>
+            file.startsWith(workspace.directory + '/') && isRuntime(file)
+        ))
+
+    if (
+      daily
+        ? testCadence.production.daily.includes(app.id)
+        : selectEveryWorkspace || direct
+    ) {
+      if (sourceOnly) {
+        postMergeApps.push(app.id)
+      } else {
+        productionApps.push(app.id)
+      }
+    } else if (cadence === 'change' && workspace) {
+      postMergeApps.push(app.id)
+    }
+  }
+
+  // Stop at the shared dependency graph. Main never plans PR tests or commands.
+  if (options.artifactsOnly) {
+    if (cadence !== 'change' || unknownPaths.length) {
+      throw new Error(
+        'Unresolved main artifact selection - ' + unknownPaths.join(', ')
+      )
+    }
+
+    return { apps: productionApps, postMergeApps }
+  }
 
   for (const workspace of affectedWorkspaces) {
     if (workspace.contentOnly) {
@@ -910,287 +918,419 @@ function classifyChanges(
     }
   }
 
+  // Only a path present in the verified base and absent in this checkout
+  // can retire. A missing or unregistered new proof is a planning failure.
+  const missing = changedPaths.filter(
+    (file) => file.includes('/e2e/') && !fs.existsSync(path.join(root, file))
+  )
+  const deletedPaths = new Set(
+    options.deletedPaths ??
+      (missing.length && /^[a-f0-9]{40}$/.test(options.baseRevision ?? '')
+        ? execFileSync(
+            'git',
+            [
+              'ls-tree',
+              '-r',
+              '--name-only',
+              '-z',
+              options.baseRevision,
+              '--',
+              ...missing
+            ],
+            { cwd: root, encoding: 'utf8' }
+          )
+            .split('\0')
+            .filter(Boolean)
+        : [])
+  )
+  const browser = browserPlanner({
+    root,
+    cadence,
+    policy: relationshipPolicy,
+    matchesPattern,
+    unknownPaths,
+    head: headManifests,
+    base: baseManifests,
+    changedPaths: productPaths,
+    deletedPaths,
+    isRuntime
+  })
   const workspaceMatrix = affectedWorkspaces
     .filter((workspace) => workspace.buildTask && workspace.testTask)
-    .map(
-      ({
-        name,
-        directory,
-        buildTask,
-        lintTask,
-        testTask,
-        hasTestTask,
-        e2eTask
-      }) => {
-        const dependencyOwners = new Set([name])
-        let expanded = true
+    .map(({ name, directory, buildTask, lintTask, testTask, e2eTask }) => {
+      const dependencyOwners = new Set([name])
+      let expanded = true
 
-        while (expanded) {
-          expanded = false
-          for (const { dependency, consumer } of dependencyEdges) {
-            if (
-              dependencyOwners.has(consumer) &&
-              !dependencyOwners.has(dependency)
-            ) {
-              dependencyOwners.add(dependency)
-              expanded = true
-            }
+      while (expanded) {
+        expanded = false
+        for (const { dependency, consumer } of dependencyEdges) {
+          if (
+            dependencyOwners.has(consumer) &&
+            !dependencyOwners.has(dependency)
+          ) {
+            dependencyOwners.add(dependency)
+            expanded = true
           }
-        }
-
-        const ownerPaths = changedPaths.filter((changedPath) => {
-          const pathOwner = allManifestViews
-            .map((manifests) => workspaceForPath(changedPath, manifests))
-            .find(Boolean)
-
-          if (pathOwner) {
-            return (
-              pathOwner.name === name ||
-              (dependencyOwners.has(pathOwner.name) && isRuntime(changedPath))
-            )
-          }
-
-          return relationshipPolicy.workspaceInputRules.some((rule) => {
-            const matched = matchesPattern(changedPath, rule.pattern)
-
-            return (
-              matched.matched &&
-              rule.workspaceDirectory.replace('{slug}', matched.slug) ===
-                directory
-            )
-          })
-        })
-        const relatedInputs = ownerPaths.filter(
-          (changedPath) =>
-            isVitestRelatedInput(changedPath) &&
-            fs.existsSync(path.join(process.cwd(), changedPath))
-        )
-        const relatedInputsAreConsumerOwned = ownerPaths.every(
-          (changedPath) => {
-            const pathOwner = allManifestViews
-              .map((manifests) => workspaceForPath(changedPath, manifests))
-              .find(Boolean)
-
-            return pathOwner?.name === name
-          }
-        )
-        const e2eOnlyInputs =
-          ownerPaths.length > 0 &&
-          ownerPaths.every(
-            (changedPath) =>
-              changedPath.startsWith(`${directory}/e2e/`) ||
-              changedPath.startsWith(`${directory}/playwright.`) ||
-              changedPath.startsWith(`${directory}/e2e.`)
-          )
-        const onlyDocumentation =
-          ownerPaths.length > 0 &&
-          ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
-        const sharedOwnerInput =
-          daily ||
-          rootImpact.workspaces.has(name) ||
-          selectEveryWorkspace ||
-          options.fullValidation ||
-          unknownPaths.length > 0
-        const testRunner = headManifests.get(name)?.testRunner
-        const lintSelection =
-          !sharedOwnerInput &&
-          ownerPaths.length > 0 &&
-          ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
-            ? {
-                mode: 'not-selected',
-                inputs: [],
-                reason: 'documentation-only'
-              }
-            : {
-                mode: 'full',
-                inputs: [],
-                reason: sharedOwnerInput
-                  ? 'shared-input'
-                  : 'affected-workspace-owner'
-              }
-        let testSelection
-
-        if (sharedOwnerInput) {
-          testSelection = { mode: 'full', inputs: [], reason: 'shared-input' }
-        } else if (e2eOnlyInputs) {
-          testSelection = {
-            mode: 'not-selected',
-            inputs: [],
-            reason: 'separate-e2e-owner'
-          }
-        } else if (onlyDocumentation) {
-          testSelection = {
-            mode: 'not-selected',
-            inputs: [],
-            reason: 'documentation-only'
-          }
-        } else if (
-          relatedInputs.length > 0 &&
-          relatedInputs.length === ownerPaths.length &&
-          testRunner &&
-          relatedInputsAreConsumerOwned
-        ) {
-          testSelection = {
-            mode: 'related',
-            inputs: relatedInputs.sort(),
-            reason: 'Vitest related-file graph',
-            runner: testRunner
-          }
-        } else {
-          testSelection = {
-            mode: 'full',
-            inputs: [],
-            reason: 'owner-input-or-runner-unresolved'
-          }
-        }
-
-        const supervised = relationshipPolicy.supervisedTestOwners?.[directory]
-        let profileSelection
-
-        if (supervised) {
-          const upstreamSourcePaths = new Set(
-            ownerPaths.filter((input) => {
-              const owner = workspaceForPath(input, headManifests)
-
-              return (
-                owner &&
-                owner.name !== name &&
-                input.startsWith(`${owner.directory}/src/`) &&
-                isVitestRelatedInput(input) &&
-                isRuntime(input)
-              )
-            })
-          )
-          const impact = selectTestImpact(
-            options.repositoryRoot ?? process.cwd(),
-            directory,
-            !sharedOwnerInput && (e2eOnlyInputs || onlyDocumentation)
-              ? []
-              : ownerPaths,
-            sharedOwnerInput,
-            {
-              sourcePaths: upstreamSourcePaths,
-              workspaces: headManifests
-            }
-          )
-
-          if (supervised.profileCommand) {
-            profileSelection = {
-              files: impact.profiles,
-              reason: impact.reason,
-              command: supervised.profileCommand
-            }
-          }
-
-          const selectedTests = supervised.profileCommand
-            ? impact.ordinary
-            : [...impact.ordinary, ...impact.profiles].sort()
-
-          if (impact.reason !== 'full-owner-input') {
-            testSelection = {
-              mode: selectedTests.length ? 'files' : 'not-selected',
-              inputs: selectedTests,
-              reason: impact.reason,
-              ...(selectedTests.length
-                ? {
-                    runner: {
-                      command: supervised.task,
-                      ...(supervised.argumentStyle
-                        ? { argumentStyle: supervised.argumentStyle }
-                        : {})
-                    }
-                  }
-                : {})
-            }
-          }
-        }
-
-        let e2eSelection = e2eOwnerSelection(
-          { directory, e2eTask },
-          ownerPaths,
-          sharedOwnerInput
-        )
-
-        if (!sharedOwnerInput && e2eSelection.mode === 'full') {
-          e2eSelection = selectUpstreamBrowserProofs(
-            directory,
-            ownerPaths,
-            headManifests,
-            options.repositoryRoot ?? process.cwd(),
-            e2eSelection
-          )
-        }
-
-        if (daily || !sharedOwnerInput) {
-          e2eSelection = workspaceBrowserSelection(
-            directory,
-            ownerPaths,
-            e2eSelection,
-            cadence,
-            root
-          )
-        }
-
-        return {
-          name,
-          directory,
-          inputPaths: [
-            ...new Set([
-              ...ownerPaths,
-              ...(rootImpact.workspaces.has(name)
-                ? changedPaths.filter(
-                    (file) =>
-                      file === 'yarn.lock' ||
-                      file === 'package.json' ||
-                      file.startsWith('.yarn/patches/') ||
-                      file.startsWith('turbo')
-                  )
-                : []),
-              ...(selectEveryWorkspace
-                ? changedPaths.filter(
-                    (file) =>
-                      relationshipPolicy.sharedInputPaths.includes(file) ||
-                      file === 'package.json' ||
-                      file.startsWith('turbo')
-                  )
-                : [])
-            ])
-          ].sort(),
-          buildTask,
-          lintTask,
-          lintSelection,
-          testTask,
-          hasTestTask,
-          testSelection,
-          ...(profileSelection ? { profileSelection } : {}),
-          e2eTask,
-          e2eSelection,
-          artifactId: crypto
-            .createHash('sha256')
-            .update(name)
-            .digest('hex')
-            .slice(0, 16)
         }
       }
-    )
-  const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
 
-  // A workflow-only change must exercise the profile runner even without an app matrix owner.
+      const ownerPaths = productPaths.filter((changedPath) => {
+        const pathOwner = allManifestViews
+          .map((manifests) => workspaceForPath(changedPath, manifests))
+          .find(Boolean)
+
+        if (pathOwner) {
+          return (
+            pathOwner.name === name ||
+            (dependencyOwners.has(pathOwner.name) && isRuntime(changedPath))
+          )
+        }
+
+        return relationshipPolicy.workspaceInputRules.some((rule) => {
+          const matched = matchesPattern(changedPath, rule.pattern)
+
+          return (
+            matched.matched &&
+            rule.workspaceDirectory.replace('{slug}', matched.slug) ===
+              directory
+          )
+        })
+      })
+      const manifestPath = directory + '/package.json'
+
+      if (changedTestTasks.has(manifestPath)) {
+        ownerPaths.push(manifestPath)
+      }
+
+      const unitPaths = ownerPaths.filter(
+        (file) => !manualWorkspaceTests.has(file)
+      )
+      const relatedInputs = unitPaths.filter(
+        (changedPath) =>
+          isVitestRelatedInput(changedPath) &&
+          fs.existsSync(path.join(process.cwd(), changedPath))
+      )
+      const relatedInputsAreConsumerOwned = ownerPaths.every((changedPath) => {
+        const pathOwner = allManifestViews
+          .map((manifests) => workspaceForPath(changedPath, manifests))
+          .find(Boolean)
+
+        return pathOwner?.name === name
+      })
+      const e2eOnlyInputs =
+        unitPaths.length > 0 &&
+        unitPaths.every(
+          (changedPath) =>
+            changedPath.startsWith(`${directory}/e2e/`) ||
+            changedPath.startsWith(`${directory}/__tests__/e2e/`) ||
+            changedPath.startsWith(`${directory}/playwright.`) ||
+            changedPath.startsWith(`${directory}/e2e.`)
+        )
+      const onlyDocumentation =
+        ownerPaths.length > 0 &&
+        ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
+      const sharedOwnerInput =
+        daily ||
+        rootImpact.workspaces.has(name) ||
+        selectEveryWorkspace ||
+        complete
+      const testRunner = headManifests.get(name)?.testRunner
+      const lintCommand = headManifests.get(name)?.manifest?.scripts?.lint
+      // Keep independent commands. On changes the shared check owns ESLint.
+      const sharedLint =
+        lintTask === 'eslint' ||
+        /^(?:eslint|node [^ ]*eslint\/bin\/eslint\.js|yarn --cwd \.\.\/\.\. eslint)(?: [\w*./-]+)*$/.test(
+          lintCommand
+        )
+      let lintSelection = {
+        mode: 'full',
+        inputs: [],
+        reason: sharedOwnerInput ? 'shared-input' : 'affected-workspace-owner'
+      }
+
+      if (!sharedOwnerInput && onlyDocumentation) {
+        lintSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'documentation-only'
+        }
+      } else if (cadence === 'change' && sharedLint) {
+        lintSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'shared-file-lint'
+        }
+      }
+
+      let testSelection
+
+      if (sharedOwnerInput) {
+        testSelection = { mode: 'full', inputs: [], reason: 'shared-input' }
+      } else if (ownerPaths.length && !unitPaths.length) {
+        testSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'explicit-environment'
+        }
+      } else if (e2eOnlyInputs) {
+        testSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'separate-e2e-owner'
+        }
+      } else if (onlyDocumentation) {
+        testSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'documentation-only'
+        }
+      } else if (
+        relatedInputs.length > 0 &&
+        relatedInputs.length === unitPaths.length &&
+        testRunner &&
+        relatedInputsAreConsumerOwned
+      ) {
+        testSelection = {
+          mode: 'related',
+          inputs: relatedInputs.sort(),
+          reason: 'Vitest related-file graph',
+          runner: testRunner
+        }
+      } else {
+        testSelection = {
+          mode: 'full',
+          inputs: [],
+          reason: 'owner-input-or-runner-unresolved'
+        }
+      }
+
+      const supervised = relationshipPolicy.supervisedTestOwners?.[directory]
+      let profileSelection
+
+      if (supervised) {
+        const upstreamSourcePaths = new Set(
+          ownerPaths.filter((input) => {
+            const owner = workspaceForPath(input, headManifests)
+
+            return (
+              owner &&
+              owner.name !== name &&
+              input.startsWith(`${owner.directory}/src/`) &&
+              isVitestRelatedInput(input) &&
+              isRuntime(input)
+            )
+          })
+        )
+        const impact = selectTestImpact(
+          options.repositoryRoot ?? process.cwd(),
+          directory,
+          !sharedOwnerInput && (e2eOnlyInputs || onlyDocumentation)
+            ? []
+            : ownerPaths.filter(
+                (file) =>
+                  !['unchanged-manifest', 'additive-exports'].includes(
+                    browser.manifestChanges.get(file)
+                  ) || file.startsWith(directory + '/')
+              ),
+          sharedOwnerInput,
+          {
+            sourcePaths: upstreamSourcePaths,
+            workspaces: headManifests
+          }
+        )
+
+        if (supervised.profileCommand) {
+          profileSelection = {
+            files:
+              cadence === 'change'
+                ? impact.profiles.filter((file) =>
+                    ownerPaths.includes(directory + '/' + file)
+                  )
+                : impact.profiles,
+            reason: cadence === 'change' ? 'edited-profiles' : impact.reason,
+            command: supervised.profileCommand
+          }
+        }
+
+        const selectedTests = supervisedFiles(
+          directory,
+          cadence,
+          changedPaths,
+          supervised.profileCommand
+            ? impact.ordinary
+            : [...impact.ordinary, ...impact.profiles].sort()
+        )
+
+        if (
+          impact.reason !== 'full-owner-input' ||
+          requiresSupervisedFiles(directory, cadence)
+        ) {
+          testSelection = {
+            mode: selectedTests.length ? 'files' : 'not-selected',
+            inputs: selectedTests,
+            reason: impact.reason,
+            ...(selectedTests.length
+              ? {
+                  runner: {
+                    command: supervised.task,
+                    ...(supervised.argumentStyle
+                      ? { argumentStyle: supervised.argumentStyle }
+                      : {})
+                  }
+                }
+              : {})
+          }
+        }
+      }
+
+      if (
+        cadence === 'change' &&
+        !options.e2eOnly &&
+        testCadence.workspaces.direct[directory]
+      ) {
+        testSelection = selectDirectTests(
+          root,
+          headManifests.get(name),
+          unitPaths,
+          testSelection,
+          sharedOwnerInput
+        )
+      }
+
+      const skipBrowser = {
+        mode: 'not-selected',
+        inputs: [],
+        reason: 'local-before-pr'
+      }
+
+      if (sourceOnly && browserConsumers.has(directory)) {
+        testSelection = skipBrowser
+      }
+
+      if (options.e2eOnly) {
+        lintSelection = {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'local-e2e-only'
+        }
+        if (!browserConsumers.has(directory)) {
+          testSelection = lintSelection
+        }
+      }
+
+      let isolated
+
+      if (
+        !sourceOnly &&
+        cadence === 'change' &&
+        relationshipPolicy.isolatedBrowserProofs[directory]
+      ) {
+        const sourceInputs = ownerPaths.filter((input) => {
+          const owner = workspaceForPath(input, headManifests)
+
+          return (
+            owner &&
+            input.startsWith(owner.directory + '/src/') &&
+            isRuntime(input) &&
+            isVitestRelatedInput(input) &&
+            browser.needsIsolatedProofs(input) &&
+            fs.existsSync(path.join(root, input))
+          )
+        })
+
+        try {
+          isolated = selectUpstreamBrowserProofs(
+            directory,
+            sourceInputs,
+            headManifests,
+            root,
+            browser.inventory(directory)
+          )
+        } catch (error) {
+          unknownPaths.push(error.message)
+        }
+      }
+
+      const e2eSelection = sourceOnly
+        ? skipBrowser
+        : browser.workspace(
+            directory,
+            ownerPaths,
+            e2eTask,
+            sharedOwnerInput,
+            isolated
+          )
+
+      return {
+        name,
+        directory,
+        inputPaths: [
+          ...new Set([
+            ...ownerPaths,
+            ...(rootImpact.workspaces.has(name)
+              ? changedPaths.filter(
+                  (file) =>
+                    file === 'yarn.lock' ||
+                    file === 'package.json' ||
+                    file.startsWith('.yarn/patches/') ||
+                    file.startsWith('turbo')
+                )
+              : []),
+            ...(selectEveryWorkspace
+              ? changedPaths.filter(
+                  (file) =>
+                    relationshipPolicy.sharedInputPaths.includes(file) ||
+                    file === 'package.json' ||
+                    file.startsWith('turbo')
+                )
+              : [])
+          ])
+        ].sort(),
+        buildTask,
+        lintTask,
+        lintSelection,
+        testTask,
+        testSelection,
+        ...(profileSelection ? { profileSelection } : {}),
+        e2eTask,
+        e2eSelection,
+        artifactId: crypto
+          .createHash('sha256')
+          .update(name)
+          .digest('hex')
+          .slice(0, 16)
+      }
+    })
+
+  if (sourceOnly && workspaceMatrix.length) {
+    const rootFile = path.join(root, 'package.json')
+    const rootManifest = fs.existsSync(rootFile)
+      ? JSON.parse(fs.readFileSync(rootFile, 'utf8'))
+      : {}
+
+    unknownPaths.push(
+      ...forbiddenBrowserCommands(headManifests, workspaceMatrix, rootManifest)
+    )
+  }
+
+  const bimLandmarks = sourceOnly
+    ? []
+    : partitionLandmarkProofs(workspaceMatrix, cadence)
+  const bimBrowser = sourceOnly
+    ? { files: [], shards: [] }
+    : partitionBimBrowser(workspaceMatrix, cadence)
+
+  if (options.e2eOnly) {
+    selectLocalSmoke(workspaceMatrix, bimBrowser, bimLandmarks, isRuntime)
+  }
+
   const profileDirectory =
     relationshipPolicy.fieldscopeProfilesWorkspaceDirectory
   const fieldscopeProfileCommand =
     relationshipPolicy.supervisedTestOwners[profileDirectory].profileCommand
-  let fieldscopeProfileFiles = changedPaths.includes(
-    '.github/workflows/fieldscope-profile.yml'
-  )
-    ? selectTestImpact(
-        options.repositoryRoot ?? process.cwd(),
-        profileDirectory,
-        [],
-        true
-      ).profiles
-    : (workspaceMatrix.find((w) => w.directory === profileDirectory)
-        ?.profileSelection?.files ?? [])
+  let fieldscopeProfileFiles =
+    workspaceMatrix.find((w) => w.directory === profileDirectory)
+      ?.profileSelection?.files ?? []
   const fieldscopeProfileGroups = { heavy: [], source: [], remaining: [] }
 
   if (fieldscopeProfileFiles.length) {
@@ -1202,16 +1342,20 @@ function classifyChanges(
       )
     )
 
-    if (daily) {
-      fieldscopeProfileFiles = fieldscopeProfileFiles.filter(
-        (file) => !inventory.heavy.includes(file)
+    if (daily || cadence === 'change') {
+      fieldscopeProfileFiles = fieldscopeProfileFiles.filter((file) =>
+        testCadence.profiles.daily.some((group) =>
+          inventory[group].includes(file)
+        )
       )
       const owner = workspaceMatrix.find(
         (entry) => entry.directory === profileDirectory
       )
 
       owner.profileSelection.files = fieldscopeProfileFiles
-      owner.profileSelection.reason = 'daily standard profiles'
+      if (daily) {
+        owner.profileSelection.reason = 'daily standard profiles'
+      }
     }
 
     for (const group of Object.keys(fieldscopeProfileGroups)) {
@@ -1271,7 +1415,6 @@ function classifyChanges(
         buildTask,
         lintTask,
         testTask,
-        hasTestTask,
         e2eTask,
         dependencies
       }) => ({
@@ -1282,7 +1425,6 @@ function classifyChanges(
         buildTask,
         lintTask,
         testTask,
-        hasTestTask,
         e2eTask,
         dependencies: [...dependencies]
           .filter((dependency) => headManifests.has(dependency))
@@ -1290,18 +1432,24 @@ function classifyChanges(
       })
     )
     .sort((left, right) => left.name.localeCompare(right.name))
-  const e2eSuites = selectedE2ESuites(changedPaths, {
-    ...options,
-    selectEveryWorkspace:
-      selectEveryWorkspace || daily || unknownPaths.length > 0,
-    spatialOnly: isSpatialChange(changedPaths, root),
-    runtimeWorkspaceDirectories: new Set(
-      affectedWorkspaces
-        .filter((workspace) => propagatedNames.has(workspace.name))
-        .map((workspace) => workspace.directory)
+  const designPlan = sourceOnly
+    ? {
+        selected: [],
+        functionalFiles: [],
+        functionalCases: [],
+        functionalMode: 'not-selected'
+      }
+    : browser.designPlan()
+  const e2eSuites = designPlan.selected
+  const commandGroups = Object.entries(scriptGroups).filter(
+    ([, group]) => group.commands
+  )
+  const registeredScriptsOnly =
+    rootImpact.onlyScripts &&
+    rootImpact.changedScripts.every((command) =>
+      commandGroups.some(([, group]) => group.commands.includes(command))
     )
-  })
-  const scriptGroups = relationshipPolicy.repositoryScriptGroups
+  const graphInputs = new Set()
   const selectedGroups = new Set()
   const directTests = new Set()
   const publicSources = new Set(
@@ -1317,6 +1465,51 @@ function classifyChanges(
   )
 
   for (const file of changedPaths) {
+    if (publicSources.has(file)) {
+      selectedGroups.add('publicSources')
+      if (file.startsWith('packages/') && file.endsWith('/package.json')) {
+        selectedGroups.add('publicPackageReference')
+      }
+    }
+
+    if (
+      pullRequest &&
+      file.startsWith('apps/') &&
+      (file.includes('/e2e/') || file.includes('.browser.spec.'))
+    ) {
+      selectedGroups.add('testInventory')
+    }
+
+    if (testCadence.browserChecks.localTests.includes(file)) {
+      selectedGroups.add('cadenceInventory')
+    }
+
+    if (manualWorkspaceTests.has(file) || commandInputs.has(file)) {
+      selectedGroups.add('validationInventory')
+    }
+
+    if (commandInputs.has(file)) {
+      for (const group of commandInputs.get(file)) {
+        selectedGroups.add(group)
+      }
+
+      continue
+    }
+
+    if (file === 'package.json' && registeredScriptsOnly) {
+      for (const [id, group] of commandGroups) {
+        if (
+          rootImpact.changedScripts.some((command) =>
+            group.commands.includes(command)
+          )
+        ) {
+          selectedGroups.add(id)
+        }
+      }
+
+      continue
+    }
+
     if (skillSources.has(file)) {
       selectedGroups.add('developerAgent')
     }
@@ -1326,13 +1519,17 @@ function classifyChanges(
       continue
     }
 
-    if (publicSources.has(file)) {
-      selectedGroups.add('publicSources')
-    }
-
     for (const [id, group] of Object.entries(scriptGroups)) {
       if (
         !group.patterns.some((pattern) => matchesPattern(file, pattern).matched)
+      ) {
+        continue
+      }
+
+      if (
+        id === 'buildExecution' &&
+        file === 'turbo.json' &&
+        rootImpact.detachedTurboOnly
       ) {
         continue
       }
@@ -1342,47 +1539,72 @@ function classifyChanges(
       }
 
       selectedGroups.add(id)
+      if (id === 'workspaceGraph') {
+        graphInputs.add(file)
+      }
+
       if (
         (file.endsWith('.md') &&
           !relationshipPolicy.contractOnlyInputs.includes(file)) ||
-        file === 'docs/public/generated/source-map.json'
+        (group.contractOnly && file.startsWith('docs/public/generated/'))
       ) {
         break
       }
     }
   }
 
-  const repositoryScriptsInputs = [...new Set(changedPaths)].sort()
-  const repositoryScriptsRequired = Boolean(
-    options.fullValidation ||
-    unknownPaths.length ||
-    rootImpact.rootDependencies.some(
-      (name) =>
-        !['eslint', 'prettier'].includes(name) &&
-        !name.startsWith('@eslint/') &&
-        !name.startsWith('eslint-')
-    )
+  const uniquePaths = [...new Set(changedPaths)].sort()
+  const repositoryScriptsRequired = complete
+
+  for (const [id, group] of Object.entries(scriptGroups)) {
+    if (
+      group.dependencies?.some((name) =>
+        rootImpact.rootDependencies.includes(name)
+      )
+    ) {
+      selectedGroups.add(id)
+    }
+  }
+
+  const testingWorkspaces = new Set(
+    workspaceMatrix
+      .filter(
+        (entry) => entry.testTask && entry.testSelection.mode !== 'not-selected'
+      )
+      .map((entry) => entry.directory)
   )
-  const repositoryScriptTests = [
-    ...new Set([
-      ...directTests,
-      ...[...selectedGroups].flatMap((id) => scriptGroups[id].tests)
-    ])
-  ].sort()
+  const repositoryScriptTests = daily
+    ? scriptSelection.dailyTests
+    : [
+        ...new Set([
+          ...directTests,
+          ...[...selectedGroups].flatMap((id) => scriptGroups[id].tests)
+        ])
+      ]
+        .filter(
+          (file) =>
+            !browserTests.has(file) &&
+            !relationshipPolicy.namingTests.includes(file) &&
+            !testingWorkspaces.has(scriptSelection.workspaceTests.get(file))
+        )
+        .sort()
   let repositoryScriptsMode = 'not-selected'
   let repositoryScriptsReason = 'no-script-owner-inputs'
 
   if (repositoryScriptTests.length) {
     repositoryScriptsMode = 'files'
-    repositoryScriptsReason = 'registered-input-contracts'
+    repositoryScriptsReason = daily
+      ? 'daily-contracts'
+      : 'registered-input-contracts'
   }
 
   if (repositoryScriptsRequired) {
     repositoryScriptsMode = 'full'
-    repositoryScriptsReason = 'full-validation-or-root-test-runtime'
+    repositoryScriptsReason = 'scheduled-or-full-validation'
   }
 
   const frameworkDeclarationsRequired =
+    daily ||
     repositoryScriptsRequired ||
     [...selectedGroups].some(
       (id) => scriptGroups[id].requiresFrameworkDeclarations
@@ -1392,114 +1614,43 @@ function classifyChanges(
       ({ group }) => frameworkDeclarationsRequired && group === 'packages'
     )
     .map(({ name, buildTask }) => ({ workspace: name, task: buildTask }))
-  const namingInputs = [...new Set(changedPaths)]
-    .filter(
-      (changedPath) =>
-        sourceExtensions.has(path.extname(changedPath)) ||
-        /^(?:apps|packages|tools|sdk|create-app)\/[^/]+\/package\.json$/.test(
-          changedPath
-        )
-    )
-    .sort()
-  const manifestInputs = changedPaths.filter((file) =>
-    /^(?:apps|packages|tools|sdk|create-app)\/[^/]+\/package\.json$/.test(file)
-  )
-  const dependencyManifestInputs = manifestInputs.filter((file) => {
-    const before =
-      workspaceForPath(file, baseManifests) ??
-      workspaceForPath(file, baseCreateAppManifests)
-    const after =
+  const guards = sharedGuards({
+    productPaths,
+    graphInputs,
+    uniquePaths,
+    complete: daily || complete,
+    rootImpact,
+    relationshipPolicy,
+
+    afterOwner: (file) =>
       workspaceForPath(file, headManifests) ??
-      workspaceForPath(file, createAppManifests)
+      workspaceForPath(file, createAppManifests),
 
-    return (
-      JSON.stringify(before?.dependencySpecs) !==
-      JSON.stringify(after?.dependencySpecs)
-    )
+    beforeOwner: (file) =>
+      workspaceForPath(file, baseManifests) ??
+      workspaceForPath(file, baseCreateAppManifests),
+
+    isSource: (file) => sourceExtensions.has(path.extname(file))
   })
-  const securityInputs = changedPaths
-    .filter(
-      (file) =>
-        file === 'yarn.lock' ||
-        file === '.yarnrc.yml' ||
-        file.startsWith('.yarn/patches/')
-    )
-    .concat(dependencyManifestInputs)
-
-  if (rootImpact.rootDependencies.length) {
-    securityInputs.push('package.json')
-  }
-
-  const dependencyInputs = changedPaths.filter(
-    (file) =>
-      (/^(?:apps|packages|tools|sdk|create-app)\//.test(file) &&
-        (sourceExtensions.has(path.extname(file)) ||
-          file.endsWith('/package.json'))) ||
-      file === 'scripts/deps-validate.js'
-  )
-  const turboInputs = changedPaths
-    .filter((file) =>
-      [
-        'package.json',
-        'turbo.json',
-        'turbo.base.json',
-        'scripts/gen-turbo.js'
-      ].includes(file)
-    )
-    .concat(manifestInputs)
-
-  const guard = (inputs) => ({
-    mode:
-      daily || options.fullValidation || inputs.length
-        ? 'full'
-        : 'not-selected',
-    inputs: [...new Set(inputs)].sort()
-  })
-
   const executionPlan = {
     cadence,
+    ...(options.local && (cadence === 'change' || options.sourceOnly)
+      ? { localOnly: true }
+      : {}),
     version: 1,
-    mode: options.fullValidation ? 'full' : 'incremental',
+    mode: complete ? 'full' : 'incremental',
     changedPaths: [...changedPaths].sort(),
     unknownRelations: [...new Set(unknownPaths)].sort(),
     checks: {
-      securityAudit: guard(securityInputs),
-      dependencyValidation: guard(dependencyInputs),
-      turboValidation: guard(turboInputs),
-      lint: {
-        mode: 'full',
-        inputs: [],
-        reason: 'repository-wide-lint-required'
-      },
+      ...guards,
       repositoryScripts: {
         mode: repositoryScriptsMode,
-        command: 'test:scripts',
+        command: 'test:scripts:ci',
         ...(repositoryScriptsMode === 'files'
           ? { tests: repositoryScriptTests }
           : {}),
-        inputs: unknownPaths.length
-          ? [...new Set([...repositoryScriptsInputs, ...changedPaths])].sort()
-          : [
-              ...new Set([
-                ...repositoryScriptsInputs,
-                ...changedPaths.filter(
-                  (file) =>
-                    /\.(?:md|mdx)$/.test(file) || file.startsWith('docs/')
-                )
-              ])
-            ].sort(),
+        inputs: uniquePaths,
         reason: repositoryScriptsReason
-      },
-      naming: {
-        mode:
-          options.fullValidation || namingInputs.length
-            ? 'full'
-            : 'not-selected',
-        command: 'lint:naming',
-        inputs: namingInputs,
-        reason: namingInputs.length
-          ? 'cross-file-name-and-persisted-identity-contract'
-          : 'full-validation-entry-or-no-identifier-source-inputs'
       },
       frameworkDeclarations: {
         mode: frameworkDeclarationsRequired ? 'full' : 'not-selected',
@@ -1516,7 +1667,6 @@ function classifyChanges(
           lintTask,
           lintSelection,
           testTask,
-          hasTestTask,
           testSelection,
           e2eTask,
           e2eSelection
@@ -1527,7 +1677,6 @@ function classifyChanges(
           lint: lintSelection,
           buildTask,
           testTask,
-          hasTestTask,
           reason: changedWorkspaceNames.has(name)
             ? 'direct-owner-input'
             : 'shared-or-transitive-consumer',
@@ -1538,14 +1687,29 @@ function classifyChanges(
       ),
       e2e: {
         selected: e2eSuites,
+        discovery: sourceOnly
+          ? []
+          : Object.entries(relationshipPolicy.browserCadence.discovery)
+              .filter(
+                ([test, rule]) =>
+                  cadence !== 'change' ||
+                  changedPaths.some(
+                    (file) =>
+                      file === test ||
+                      rule.patterns.some(
+                        (pattern) => matchesPattern(file, pattern).matched
+                      )
+                  )
+              )
+              .map(([test]) => test)
+              .sort(),
         bimLandmarks,
         ...bimHardwareSelection(changedPaths, cadence),
-        functionalFiles: designFunctionalFiles(
-          changedPaths,
-          root,
-          e2eSuites,
-          cadence
-        ),
+        bimBrowser,
+        functionalFiles: designPlan.functionalFiles,
+        functionalMode: designPlan.functionalMode,
+        functionalCases: designPlan.functionalCases,
+        decisions: browser.decisions,
         notSelected: relationshipPolicy.e2eSuites
           .map(({ id }) => id)
           .filter((id) => !e2eSuites.includes(id)),
@@ -1562,25 +1726,11 @@ function classifyChanges(
     }
   }
 
-  const productionApps = ARTIFACT_APPS.filter(
-    (app) =>
-      selectEveryWorkspace ||
-      affectedWorkspaces.some(
-        (workspace) =>
-          workspace.directory === app.root &&
-          propagatedNames.has(workspace.name)
-      ) ||
-      changedPaths.some((file) =>
-        relationshipPolicy.productionArtifactInputs.some(
-          (pattern) => matchesPattern(file, pattern).matched
-        )
-      )
-  ).map((app) => app.id)
-
   executionPlan.checks.productionArtifacts = {
+    postMergeApps,
     apps: productionApps,
-    bim: bimArtifact(productionApps, changedPaths, cadence),
-    inputs: changedPaths.filter(
+    bim: bimArtifact(productionApps, cadence),
+    inputs: productPaths.filter(
       (file) => !file.endsWith('.md') || file.startsWith('docs/public/')
     )
   }
@@ -1646,6 +1796,7 @@ function loadChangedPaths(base, head, root = process.cwd()) {
 }
 
 function workflowScheduling(classification) {
+  requireHostedPlan(classification.executionPlan)
   const checks = {}
 
   for (const name of [
@@ -1657,21 +1808,69 @@ function workflowScheduling(classification) {
     checks[name] = { mode: classification.executionPlan.checks[name].mode }
   }
 
+  const plan = classification.executionPlan
+  const sharedInstall = classification.createAppPackages.length
+    ? 'project'
+    : scriptSelection.sharedInstall(plan)
+
   return {
-    workspaceMatrix: classification.workspaceMatrix.map((workspace) => ({
-      name: workspace.name,
-      directory: workspace.directory,
-      artifactId: workspace.artifactId,
-      e2eSelection: { mode: workspace.e2eSelection.mode }
-    })),
+    sharedInstall,
+    toolWorkspaces:
+      sharedInstall === 'tools' ? scriptSelection.toolWorkspaces(plan) : [],
+    sourceCheckout:
+      sharedInstall !== 'project' &&
+      !plan.changedPaths.some((file) => file.startsWith('assets/')),
+    workspaceMatrix: classification.unknownPaths.length
+      ? []
+      : classification.workspaceMatrix.map((workspace) => ({
+          name: workspace.name,
+          directory: workspace.directory,
+          artifactId: workspace.artifactId,
+          e2eSelection: { mode: workspace.e2eSelection.mode }
+        })),
     executionPlan: { checks }
   }
+}
+
+export function parserInstall(paths, cadence, directories, manifest) {
+  if (cadence !== 'change') {
+    return 'project'
+  }
+
+  if (
+    !requiresTestParser(
+      paths.filter(projectInput),
+      Object.keys(relationshipPolicy.supervisedTestOwners),
+      directories
+    )
+  ) {
+    return 'none'
+  }
+
+  // Focus can execute workspace lifecycle scripts. Use the immutable skip-build
+  // install for changes to resolution inputs or a root lifecycle hook.
+  if (
+    paths.some(
+      (file) =>
+        /(^|\/)package\.json$/.test(file) ||
+        ['yarn.lock', '.yarnrc.yml'].includes(file) ||
+        file.startsWith('.yarn/')
+    ) ||
+    ['preinstall', 'install', 'postinstall'].some(
+      (hook) => manifest.scripts?.[hook]
+    )
+  ) {
+    return 'project'
+  }
+
+  return 'tools'
 }
 
 function main() {
   const root = process.cwd()
   const base = process.env.CI_SCOPE_BASE
   const head = process.env.CI_SCOPE_HEAD
+  const cadence = workflowCadence(process.env)
   const diffBase = process.env.CI_SCOPE_DIFF_BASE ?? base
   // The candidate SHA identifies the author. Both parser and planner see the
   // exact integrated tree that the jobs build, including merge resolutions.
@@ -1680,17 +1879,15 @@ function main() {
   }).trim()
   const changedPaths = loadChangedPaths(diffBase, integration)
 
-  if (process.argv.includes('--needs-parser')) {
+  if (process.argv.includes('--parser-install')) {
     process.stdout.write(
-      String(
-        process.env.CI_SCOPE_FULL_VALIDATION !== 'true' &&
-          requiresTestParser(
-            changedPaths.filter(projectInput),
-            Object.keys(relationshipPolicy.supervisedTestOwners),
-            [...readWorkspaceManifests(root).values()].map(
-              (owner) => owner.directory
-            )
-          )
+      parserInstall(
+        changedPaths,
+        cadence,
+        [...readWorkspaceManifests(root).values()].map(
+          (owner) => owner.directory
+        ),
+        JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
       )
     )
 
@@ -1706,8 +1903,7 @@ function main() {
     readDocumentationDirectories(root),
     readDocumentationDirectoriesAtCommit(diffBase, root),
     {
-      cadence: process.env.CI_CADENCE || undefined,
-      fullValidation: process.env.CI_SCOPE_FULL_VALIDATION === 'true',
+      cadence,
       baseRevision: diffBase,
       repositoryRoot: root
     }
@@ -1728,9 +1924,10 @@ function main() {
 
   if (summary) {
     const { cadence, checks } = classification.executionPlan
-    const functional = checks.e2e.selected.includes('functional')
-      ? checks.e2e.functionalFiles.length || 'full'
-      : 'not selected'
+    const functional =
+      checks.e2e.functionalMode === 'related'
+        ? checks.e2e.functionalFiles.length
+        : checks.e2e.functionalMode
 
     fs.appendFileSync(
       summary,
@@ -1741,6 +1938,11 @@ function main() {
         'Workspaces - ' + classification.workspaceMatrix.length,
         'Browser suites - ' + (checks.e2e.selected.join(', ') || 'none'),
         'Design functional files - ' + functional,
+        'Design individually selected journeys - ' +
+          checks.e2e.functionalCases.length,
+        'Production integration on main - ' +
+          (checks.productionArtifacts.postMergeApps.join(', ') || 'none'),
+        'Unresolved inputs - ' + classification.unknownPaths.length,
         'BIM instance cases - ' +
           (checks.e2e.bimLandmarks.join(', ') || 'not selected'),
         'BIM changed hardware contracts - ' +
@@ -1776,7 +1978,9 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
+      `source_checkout=${scheduling.sourceCheckout}\ntool_workspaces=${scheduling.toolWorkspaces.join(' ')}\n` +
+        `shared_install=${scheduling.sharedInstall}\n` +
+        `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(
       outputPath,
@@ -1791,7 +1995,7 @@ function main() {
       outputPath,
       `bim_hardware=${JSON.stringify(classification.executionPlan.checks.e2e.bimHardware)}\n` +
         `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
-        `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
+        `bim_browser_shards=${JSON.stringify(classification.executionPlan.checks.e2e.bimBrowser.shards)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
     )
@@ -1826,6 +2030,7 @@ function main() {
 }
 
 export {
+  relationshipPolicy,
   loadChangedPaths,
   workflowScheduling,
   selectUpstreamBrowserProofs,

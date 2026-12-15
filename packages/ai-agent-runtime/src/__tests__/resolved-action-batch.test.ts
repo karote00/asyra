@@ -77,6 +77,77 @@ const serverAction = (
 })
 
 describe('server-prepared AiActionBatch resolution boundary', () => {
+  it('hands one whole approved batch to an injected runner and retains a completed prefix on failure', async () => {
+    const events: string[] = []
+    const runtime = createAiAgentRuntime(
+      runtimeInput(
+        [
+          serverAction(async (id) => {
+            events.push('execute-' + id)
+            if (id === 'b') {
+              throw new Error('Rejected')
+            }
+
+            return { token: 'private', value: id }
+          })
+        ],
+        actionBatch(
+          ['a', 'b', 'c'].map((id) => ({
+            id,
+            name: 'insert_composition',
+            arguments: id,
+            summary: id
+          }))
+        ),
+        {
+          options: { failurePolicy: 'preserve-progress' },
+          permissionPolicy: {
+            evaluate: ({ action }) => {
+              events.push('allow-' + action.id)
+
+              return 'allow'
+            }
+          },
+
+          batchRunner: async (steps) => {
+            events.push('batch-' + steps.length)
+            const results = []
+
+            for (const step of steps) {
+              results.push(await step())
+            }
+
+            return results
+          }
+        }
+      )
+    )
+
+    try {
+      const result = await runtime.run({
+        intent: 'Insert',
+        signal: new AbortController().signal
+      })
+
+      expect(events).toEqual([
+        'allow-a',
+        'allow-b',
+        'allow-c',
+        'batch-3',
+        'execute-a',
+        'execute-b'
+      ])
+      expect(result).toMatchObject({
+        status: 'failed',
+        actionResults: [
+          { actionId: 'a', result: { token: AI_REDACTED_VALUE, value: 'a' } }
+        ]
+      })
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
   it('exposes the action-batch contract without any product Plan API', async () => {
     const runtime = createAiAgentRuntime(
       runtimeInput([serverAction(vi.fn(async () => null))], actionBatch([]))

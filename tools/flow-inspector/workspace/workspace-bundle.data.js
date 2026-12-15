@@ -11026,6 +11026,8 @@
               "apps/asyra-design/src/features/selection/feature.ts",
               "apps/asyra-design/src/render-layers/area-selection-render-layer.ts",
               "apps/asyra-design/src/common-apis/selection.ts",
+              "apps/asyra-design/src/contents/Element.tsx",
+              "packages/preset/src/selection/groups.ts",
               "apps/asyra-design/src/controllers/canvas-hierarchy-target.ts",
               "apps/asyra-design/src/contents/contents-panel.tsx",
               "apps/asyra-design/src/contents/layer-selection.ts",
@@ -11108,6 +11110,7 @@
             "cacheDimensions": [],
             "implementationBoundary": [
               "apps/asyra-design/src/features/move-elements/feature.ts",
+              "apps/asyra-design/src/common-apis/movement.ts",
               "apps/asyra-design/src/common-apis/element/apis.ts"
             ],
             "specRefs": [

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { createHash } from 'node:crypto'
+import { publicSourceDigest } from './public-source-digest.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,7 +25,7 @@ const REQUIRED_GUIDE_HEADINGS = [
 ]
 
 const sha256File = (filePath) =>
-  createHash('sha256').update(fs.readFileSync(filePath)).digest('hex')
+  publicSourceDigest(path.basename(filePath), fs.readFileSync(filePath))
 
 export const createPublicPackageReference = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)

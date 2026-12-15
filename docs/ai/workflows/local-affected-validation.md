@@ -2,11 +2,55 @@
 
 ## Product contract
 
-`yarn validate:local` previews affected security audit, local lint, tests and E2E. Add `--run`
-to execute the previewed obligations. `--base <ref>` selects an explicit commit;
-otherwise use the merge base of HEAD and origin/main. `--full` selects full
-validation. No fetch, push, remote CI, dependency installation or tool upgrade
-is performed. Existing whole-repository commands remain available.
+Use `yarn validate:local` to preview affected source checks and add `--run` to execute them.
+The default base is the merge base of HEAD and origin/main. Use `--base <ref>`
+for an explicit comparison. Even `--full` covers source checks only.
+Normal commands cannot run E2E or browser discovery through a changed file,
+an alias, an environment variable, a helper or a child process.
+
+## Local E2E before a PR
+
+The task owner runs affected browser checks locally before every branch push,
+including the first push, and before opening or updating a PR, including a draft. Preview with `yarn validate:local --e2e` and run
+`yarn validate:local --e2e --run`. Fetch the target and use
+`yarn validate:local --verify-e2e <run-id>` on the clean candidate. This
+recomputes current obligations and also checks the target. Use
+`--target origin/<branch>` for another target. An explicit `--base` is for
+local exploration and must match the main merge base for handoff. Run
+`yarn validate:local --check-target` before merging. It compares paths,
+shared validation inputs, workspace consumers and repository contracts.
+Fetch again if either ref moves. GitHub requires an up-to-date branch even when the target changes are independent. See [source synchronization](git-commit-push-policy.md#source-synchronization).
+
+### Reusing local results
+
+A new commit, rebase or changed index alone does not expire browser results.
+The input digest includes relative imports of selected runner and browser
+modules. A retry must have intact results, logs and evidence before an earlier
+pass for the same inputs can be reused.
+For each currently selected command, compare its executable, arguments,
+selectors, runner, relevant configuration, working files, transitive workspace
+and resolved lockfile inputs. Keep the same runtime and browser environment,
+including `CI` and `PLAYWRIGHT_CHANNEL`. Changes to external services, browser
+installations, hardware or test accounts require a fresh run when they can
+affect the scenario. No elapsed-time shortcut certifies those inputs.
+
+If only some commands still match, run
+`yarn validate:local --e2e --run --reuse <run-id>`. This explicitly selects
+one previous successful local run. The runner records each original producer,
+executes missing or changed checks and rebuilds prerequisites for fresh tests.
+Each real attempt supersedes earlier success for the same command and input
+key while pending or unsuccessful. It leaves other keys usable. Keep the
+original directories and the local attempt index intact. Missing, failed, partial, cancelled,
+altered or unverifiable evidence cannot supply a passing result. Run without
+`--reuse` to start fresh. Logs and hashes are local integrity checks, not
+signed attestations. Hosted CI, release and publication receipts stay separate.
+
+An empty selection records `not-required`. Explain it in the PR and check the
+task's acceptance scenarios. Discovery, skipped cases and software companions
+cannot certify missing behavior, manual checks or hardware results. Run any
+additional required scenarios locally. Record the commit, run ID, scenarios
+and outcomes. A failed or stale result blocks handoff. GitHub cannot inspect
+these local files. PR CI independently enforces zero browser execution.
 
 ## Local inputs
 
@@ -26,7 +70,110 @@ without an E2E contract report not-defined. Existing separately-owned E2E groups
 use local command contracts in the same relationship map. Unknown relationships
 or missing command contracts block execution rather than silently skipping work.
 
+## Shared validation
+
+Local and hosted runs use the same plan and check catalog. File ESLint runs
+without glob expansion. It reports checked files and explicitly accounts for
+deleted or ignored inputs. A skipped check never implies a full command.
+Naming checks read scoped inputs from the digest-verified plan file, including
+documentation for the home-path rule. Identity resolution still reads the
+manifest index. The aggregate requires exact coverage of selected inputs.
+
+Dependency validation discovers all manifests for import resolution and scans
+source only in selected workspaces. Changes to the dependency validator or the
+workspace inventory require full scans. Repository tests use isolated dependency
+fixtures. Workflow edits do not implicitly invoke deployment, release, dependency
+or Turbo graph checks. The normal audit and Turbo checks retain their independent
+input guards. The shared plan owns graph validation for PR jobs. Design,
+FieldScope and selected production artifact builds call Turbo directly.
+Standalone artifact builds and Pages publication retain the graph precheck.
+Daily validation includes shared contracts and the dependency scan. Weekly,
+release and explicit full runs add the serial build fixtures. The naming gate
+owns its two tests. Each selected supervisor runs its own command fixtures.
+The shared runner skips those fixtures when the workspace runs them. A
+supervisor-only edit selects the fixtures directly.
+
+Compare all fields in both workspace manifests. Independent test command changes
+in a single file retain each command's contract checks. Adding result reporting
+or removing a redundant file probe preserves the actual invocation. A change to
+case selection still runs the owning workspace tests. A simultaneous build,
+dependency or export change retains product propagation and graph validation.
+
+## Adjusting the test schedule
+
+Edit [test-cadence.json](../../../scripts/ci/test-cadence.json) to change
+when a test runs. [ci-relationships.json](../../../scripts/ci-relationships.json)
+owns the links between changed inputs, registered tests and their consumers.
+Each command reads its selection from the plan or the same registry.
+
+| Area | Change validation | Scheduled coverage |
+| --- | --- | --- |
+| Workspaces | Affected owners and runtime consumers | `workspaces.daily` and consumers first. Weekly adds remaining workspace families. |
+| Repository scripts | Registered input groups and directly edited contracts | `repository.weeklyGroups` adds expensive fixtures to daily coverage once a week. Standalone and release tests stay separate. |
+| Sim supervised proofs | Directly edited numerical proofs. Other source tests follow their consumers. | `supervised` adds the three numerical proofs weekly. Every cadence passes a file list that excludes the manual experiments. |
+| Edited source tests | `workspaces.direct` maps test directories to Node, Vitest with Node or Vitest with jsdom. Test-only changes select the files. Mixed changes retain the normal suite and add files missing from its list. | The scheduled workspace command owns its fixed set. An edited-only file has no implied nightly coverage. |
+| Environment-dependent tests | Edits to `workspaces.manual` files check the registration and its conditions. | The named environment enables the native client or browser probe. A skipped probe provides no coverage. |
+| FieldScope profiles | Directly edited files from daily groups | `profiles.daily` and `profiles.weekly` use the group names returned by the profile runner. |
+| Production artifacts | Local preflight checks direct consumers. Main checks affected direct and transitive consumers once per batch. | Assign each target ID to one of `production.daily` or `production.weekly`. |
+| SDK browser consumers and discovery | Local preflight uses `browserChecks`, including Design discovery. PRs keep builds and static contracts. | Daily and weekly cover the consumers and discovery. `browserChecks.localTests` identifies separate manual Chrome tests. |
+| Browser files | PRs run no E2E. Local preflight uses affected routes or the scheduled owner's `localSmoke` and directly edited specs. | Each App lists relative paths in `daily`, `weekly`, `hardware` or `manual`. Weekly includes daily. |
+
+Use `yarn workspace <sdk-name> test:e2e:consumer` for an explicit packed SDK browser
+check after its build. For Design recording or capture work, run `node --test <file>`
+for the affected paths in `browserChecks.localTests`. The knowledge source command
+excludes those files. Scheduled discovery uses `node scripts/ci/run-browser-discovery.mjs`.
+
+For example, move one Office spec from `weekly` to `daily` in its App entry.
+Keep a single copy. A new browser spec needs a group and any applicable local
+routes. Design functional journeys and Sim isolated proofs inherit their
+existing case registries. Design lists explicit-environment files in `manual`
+and individual case exceptions in `manualTitles`.
+BIM landmarks, preview and hardware timing overlays
+keep dedicated runners. Hardware and manual entries require the appropriate
+environment. Only the BIM hardware lane has an automatic GPU schedule.
+
+Use `node scripts/ci/cadence-inventory.mjs --files` for each file's
+`pullRequest` and `local` rules, earliest schedule and owner. Omit `--files`
+for counts. The `affected` rule follows consumers, `edited` means a direct
+edit, `companion` selects a software proof and `none` excludes execution.
+A scheduled owner's registered smoke also runs locally for runtime changes.
+The report describes
+selection policy. Actual execution requires the corresponding runner evidence.
+`owner-only` files have a separate command or sit outside the default test
+entry. Template archives have a separate release check.
+Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
+assignments and rejection of malformed selections. Preview local browser work
+with `yarn validate:local --e2e` before running affected checks.
+
+### Auditing CI entry points
+
+Run `node scripts/ci/validation-inventory.mjs` from the repository root for a
+read-only JSON report. It enumerates package commands, direct script calls,
+workflow triggers, jobs, steps, test assignments, tool sources and configuration
+paths. Follow the `calls` identifiers to check indirect commands. The risks of a
+nested command propagate to its callers. Fixture and template manifests cannot
+replace a workspace with the same name.
+
+An inspection marked `syntax` records JavaScript or TypeScript declarations,
+assertion calls, conditional test controls and child-process call sites. A
+`path` entry records presence and classification only. Dynamic commands,
+generated cases and assertion quality require separate review. Use the report
+to locate controls and compare them with run evidence. The report never starts
+a product test, browser or build.
+
+Keep files with unconditional cases in the ordinary schedule. List only
+environment-dependent files in `workspaces.manual` or the supervisor's
+`manual` list. A change to these files selects the inventory test. The Sim
+worker independently checks scheduled file lists against the checkout before
+starting the supervisor. A missing ordinary file fails validation.
+
 ## Owned execution
+
+Local and hosted checks validate shared and workspace receipts against the same
+plan, run identity, selected tasks and exact inputs. Local commands carry their
+own cadence, including an explicit full run. Every selected Playwright case
+must pass on its only attempt. A skipped, retried, expected-failure or incomplete
+case invalidates the report even when the process exits successfully.
 
 Run selected checks and their declared build prerequisites sequentially through
 existing CI runners or the E2E owner's local command. Keep owner resource guards
@@ -52,10 +199,10 @@ yarn validate:local --full --run
 The JSON preview includes each CI selection reason and the exact local command.
 Default base uses the existing local origin/main reference; this command never
 refreshes it over the network. A wide branch diff can legitimately select many
-owners. `--full` intentionally selects all local owners. Run from the repository
+owners. `--full` intentionally selects all source owners. Run from the repository
 root. Press Ctrl+C to cancel; the result retains cancellation and completed-check
 evidence. A failed check stops later commands and its numbered log remains in the
-reported evidence directory. Changing code during a run requires a fresh run.
+reported evidence directory. Recheck current coverage before handoff.
 
 Existing CI runner identity fields
 are used only as an adapter format with repository authority `local`; no GitHub
@@ -64,8 +211,9 @@ check, artifact upload or successful remote run is created.
 Each run stores the plan, command logs, child process IDs and results under
 `tmp/local-validation/`. Cancellation stops only the owned process groups, waits
 for cleanup and prevents subsequent commands. No global process/port cleanup.
-Recheck input identity after execution; edits during validation make the result
-unverified. Logs are evidence files; terminal output stays concise. Local results
+Recheck the input identity after execution. For browser-only runs, recompute
+the affected commands and their input digests. A change to required coverage
+or consumed inputs makes the result unverified. Logs are evidence files; terminal output stays concise. Local results
 are never represented as GitHub CI evidence.
 
 ## Acceptance
@@ -87,16 +235,21 @@ changes resolve discovered workspace exports and subpaths through the compiler's
 source-to-output mapping, including when dist artifacts do not exist. Runtime
 imports and re-exports propagate upstream changes; explicit type-only declarations
 do not execute the imported module. Owner-local edits retain type and value edges,
-and owner lint/build remains complete. Each reached source is parsed once and
-workspace output maps live only for that classifier invocation.
+and owner builds remain complete. Shared validation owns changed-file ESLint.
+The parser retains import syntax for up to 4,096 files per process. Reuse
+requires the same absolute path, source digest and type-erasure policy.
+Rebuild resolution, workspace output maps, uncertainty and test selection
+for every query so that additions, deletions and changed exports take effect.
 
 Missing or unsupported package entry mappings retain their importing consumers.
 Owner-local or unknown-workspace deletions, shared configuration and unknown
-non-code resources retain complete owner coverage. No workspace names or numerical-test filenames are allowlisted. The
-classifier never executes app modules or reuses a graph across source revisions.
+non-code resources retain complete owner coverage. The schedule owns the
+explicit proof and experiment lists. The classifier never executes app modules or reuses a graph across source revisions.
 CI installs the declared parser before classification when a discovered local or
-upstream workspace source path needs parsing; unrelated PRs retain pre-install
-selection.
+upstream workspace source path needs parsing. Other PRs skip this install.
+Source-only plans can focus Yarn on the root workspace. Scheduled runs,
+resolution changes and root install hooks use the immutable parser installation
+with lifecycle builds disabled.
 
 Asyra FieldScope's ordinary files run through `test:affected` and its existing
 supervisor. Profile selection is partitioned by the existing profile owner;
@@ -105,62 +258,76 @@ the same selected files sequentially. Each process remains single-worker for
 profiles with unchanged guards. Empty selections are explicit, never empty test
 invocations. Selected profile runs cannot claim full-suite coverage.
 
-Browser spec edits select exact specs within their existing process groups.
-Runtime changes keep the complete browser suite because browser-to-app feature
-relationships are not inferred from TypeScript imports.
+Each changed input contributes its declared browser contracts. The planner
+unions them independently of the affected build graph. A workspace may build
+and run source tests with zero browser cases. A missing browser relationship
+blocks the change before execution.
 
 Workspace-local tests and registered `workspaceLocalInputPatterns` remain inputs
 of their own validation owner. They do not broaden a downstream runtime owner's
 selection when mixed with source changes. Coverage/navigation flow manifests
-use this relationship-map contract; unknown resources still select conservatively.
+use this relationship-map contract. Unknown runtime inputs require classification.
 
 A removed source in a known upstream workspace broadens to all value-import
 consumers of that workspace, including subpaths and transitive re-exports.
 It never assumes that a removed file was unused. Owner-local or unknown-workspace
-deletions still select the full owner. No historical implementation is required.
+deletions still select the full source-test owner. Browser selection stays separate.
 
 ### Browser selection and cadence
 
-Local previews and CI use the same change classification. See
+Local and hosted plans share dependency analysis. Browser routes apply locally and on explicit or scheduled runs. A hosted change plan must have empty browser selections. See
 [validation cadence](package-release-validation.md#validation-cadence) for
 scheduled and manual checks. A local full run keeps its explicit full scope.
 
-- The Design functional manifest maps implementation paths to browser files.
-  A focused selection adds the editor smoke cases, including the required
-  deletion observation. Collaboration has its own producer. An empty filter
-  on a selected suite runs the full suite. An unselected suite never runs.
-- An isolated 3D Preset change retains downstream builds, unit checks and
-  render contracts. Sim and FieldScope use their spatial interaction files.
-  Mixed runtime changes retain the other affected owners. Missing source
-  files cannot authorize spatial narrowing.
-- BIM UI changes exercise creation, selection and mapped controls. The built
-  App must create, undo, redo and reopen a document. Model and shared changes
-  also exercise Taipei and Danjiang. The BIM browser runner splits ordinary
-  interactions and model loads into serial groups with separate hang guards.
-  The full persisted instance cases run as two independent required jobs on
-  selected changes, daily, weekly and full runs. Each owns a 30-minute guard
-  matching the static artifact job. Neither case is charged to the ordinary
-  five-minute browser batches. The local plan runs the same two commands.
-  An independent page reads the edited document from same-origin storage.
-  Hosted functional checks use a 1024 by 480 viewport with both panels and
-  original model data. The independent layout, visual and hardware contracts keep
-  their own viewport settings.
-  The standard CI inventory is recorded in `browserCadence`. Explicitly edited
-  specs are included even outside that inventory. Research and hardware runs
-  are separate from the ordinary browser suite.
-- Review the execution plan and actual reports. A selected browser file with
-  no executed proof fails verification. The standard profile inventory runs
-  daily. Heavy FieldScope profiles run weekly and on affected changes.
+- Inspect `executionPlan.checks.e2e.decisions` for the input, owner, reason
+  and files. `not-selected` contributes no browser command. `related` requires
+  an exact nonempty list. Scheduled and manual runs also resolve explicit files.
+  Add new browser files to `scripts/ci/test-cadence.json` and maintain the matching
+  routes in `scripts/ci-relationships.json`. Remove retired entries together
+  with their files. A deletion needs evidence from the base revision.
+- Design uses registered functional journeys for mapped implementation paths.
+  Direct spec edits retain the file's ordinary cases. Some cases require an
+  explicit environment or recorded document. The deletion check applies when
+  its file is selected. Each suite declares the setup files it consumes in
+  `e2eSuites[].supportInputs`. The ordinary configuration selects functional
+  cases and render contracts. The collaboration configuration selects only
+  collaboration. CI wrapper edits run their contract tests. Shared App
+  environment changes select all three suites with an explicit functional
+  file list. Run the status toast experiment through its own App command.
+- A new package subpath leaves unchanged import contracts intact. Changes
+  to existing exports, wildcard conflicts and other manifest changes require
+  the declared package boundary checks. Transitive consumers keep their
+  builds and relevant source tests.
+- Spatial changes select the relevant interaction and rendering consumers.
+  FieldScope desktop GPU files stay in the hardware group. A direct edit
+  selects their software-renderer companion locally.
+  The plan records the desktop requirement separately. A passing interaction
+  does not certify GPU performance or pixel equivalence.
+- BIM keeps its dedicated [test schedule](package-release-validation.md#bim-test-selection).
+  PRs check the inventory and affected source tests. The owner runs the
+  local smoke, edited browser cases and applicable production reopen check.
+  Daily, weekly and explicit larger runs have separate browser and model jobs.
+- A site browser spec under `__tests__/e2e/` and a named Playwright config
+  select their browser owners independently from source tests and production
+  artifacts. Site analytics registers only the configured mode. Starter touch
+  cases run on the narrow viewport. Design collaboration recordings require
+  their explicit opt-in flags.
+- Before a related run, Playwright discovery must match the selected files
+  and any named journeys. The report must contain exactly the discovered
+  identities, each passing once. A missing, additional, duplicated, skipped or
+  retried case fails verification. The standard profile inventory runs daily.
+  Heavy FieldScope profiles run on weekly, release and explicit full validation.
 
 ### Isolated browser proofs and supervised consumers
 
 The relationship map may declare an isolated browser proof's source inputs.
 Those inputs describe its tested computation, while ordinary App E2E retain
-startup and rendering integration coverage. Only known upstream source changes
-may narrow these proofs through the shared source graph. Unregistered specs,
-including newly added specs, stay selected. Local edits, configuration, missing
-inputs and unknown source edges retain conservative coverage. No App is excluded
-by name or rendering engine. Workspace lint/build remains complete.
+startup and rendering integration coverage. The shared source graph selects
+isolated browser proofs per input. A domain that supplies its own worker
+proof, such as Sim wafer processing, does not also select general solver
+experiments for that input. Other edits in the same change retain their own
+obligations. Unregistered specs block classification. Workspace lint and
+build obligations remain separate.
 
 Supervised test owners declare their existing task and argument style. Exact
 file selections preserve the supervisor's resource limits and full-file proofs.
@@ -168,9 +335,3 @@ Without a separate profile runner, profile-named tests remain in that owner's
 supervised selection.
 Grouped browser runners must consume the exact selected files, reject duplicate
 or unknown paths, and retain their process isolation and result checks.
-
-### Optional tooling
-
-Local and remote validation use the same product selections. Inspector files
-and reports do not select tests or require admission. The standalone tool
-and its historical data remain available outside the development workflow.

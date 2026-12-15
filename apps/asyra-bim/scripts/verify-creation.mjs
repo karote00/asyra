@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 import console from 'node:console'
@@ -12,12 +11,6 @@ const root = path.resolve(app, '../..')
 const output = path.join(app, 'test-results/creation-verification')
 
 fs.mkdirSync(output, { recursive: true })
-const require = createRequire(import.meta.url)
-const store = require(
-  path.join(root, 'tools/flow-inspector/flow-files/api.cjs')
-).openProject(
-  path.join(root, 'docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling')
-)
 
 const fingerprint = () => {
   const hash = createHash('sha256')
@@ -39,18 +32,15 @@ const fingerprint = () => {
       path.join(root, 'docs/ai/apps/asyra-bim/specs/semantic-creation.md')
     )
   )
-  hash.update(JSON.stringify(store.snapshot().documents[0].definition))
 
   return hash.digest('hex')
 }
 
 const revision = fingerprint()
 
-store.update('modeling', {
-  expectedRevision: store.snapshot().documents[0].revision,
-  kind: 'source',
-  value: { nodeId: 'commands', revision }
-})
+for (const report of ['unit.json', 'browser.json']) {
+  fs.rmSync(path.join(output, report), { force: true })
+}
 
 const run = (name, executable, args, timeout) => {
   const result = spawnSync(process.execPath, [executable, ...args], {
@@ -153,27 +143,8 @@ const passed =
       s.tests[0].results.length === 1 &&
       s.tests[0].results[0].status === 'passed'
   )
-const snapshot = store.snapshot()
-const node = snapshot.evaluation.flows[0].nodes.find((n) => n.id === 'commands')
 const summary = `${unitCases.length} domain/integration cases; ${specs.length} browser cases; source ${revision === fingerprint() ? 'current' : 'changed'}`
 
-store.update('modeling', {
-  expectedRevision: snapshot.documents[0].revision,
-  kind: 'observation',
-  value: {
-    nodeId: 'commands',
-    criterionId: 'creation-catalog',
-    kind: 'automated',
-    status: passed ? 'passed' : 'failed',
-    binding: node.criteria.find((c) => c.id === 'creation-catalog').binding,
-    actor: 'creation-verifier',
-    executionId: `creation-${process.pid}-${Date.now()}`,
-    caseId: 'creation-catalog',
-    summary,
-    at: new Date().toISOString(),
-    details: specs.map((s) => `${s.ok ? 'passed' : 'failed'}: ${s.title}`)
-  }
-})
 console.log(`${passed ? 'PASS' : 'FAIL'}: ${summary}`)
 console.log(`Evidence: ${output}`)
 process.exitCode = passed ? 0 : 1

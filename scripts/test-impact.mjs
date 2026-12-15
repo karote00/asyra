@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { createWorkspaceSourceResolver } from './test-impact-workspaces.mjs'
@@ -7,6 +8,111 @@ const require = createRequire(import.meta.url)
 const code = /\.[cm]?[jt]sx?$/
 const testFile = /\.test\.[jt]sx?$/
 const profileFile = /\.profile\.test\.ts$/
+
+// A command can classify many owners and revisions. Keep only syntax facts,
+// never resolution, filesystem existence, affected paths or test outcomes.
+const syntaxByFile = new Map()
+
+function readImports(ts, file, erasesTypes) {
+  const text = fs.readFileSync(file, 'utf8')
+  const digest = createHash('sha256').update(text).digest('hex')
+  const saved = syntaxByFile.get(file)
+
+  if (saved?.digest === digest && saved.erasesTypes === erasesTypes) {
+    return { ...saved, reused: true }
+  }
+
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+  let uncertain = source.parseDiagnostics.length > 0
+  const specifiers = []
+
+  const add = (name, typeOnly = false) =>
+    specifiers.push([name, Boolean(typeOnly)])
+
+  const visit = (node) => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier
+    ) {
+      if (ts.isStringLiteralLike(node.moduleSpecifier)) {
+        add(
+          node.moduleSpecifier.text,
+          ts.isImportDeclaration(node)
+            ? node.importClause?.isTypeOnly ||
+                (erasesTypes &&
+                  !node.importClause?.name &&
+                  node.importClause?.namedBindings &&
+                  ts.isNamedImports(node.importClause.namedBindings) &&
+                  node.importClause.namedBindings.elements.length > 0 &&
+                  node.importClause.namedBindings.elements.every(
+                    (entry) => entry.isTypeOnly
+                  ))
+            : node.isTypeOnly ||
+                (erasesTypes &&
+                  node.exportClause &&
+                  ts.isNamedExports(node.exportClause) &&
+                  node.exportClause.elements.length > 0 &&
+                  node.exportClause.elements.every((entry) => entry.isTypeOnly))
+        )
+      } else {
+        uncertain = true
+      }
+    }
+
+    if (ts.isImportEqualsDeclaration(node)) {
+      const expression = node.moduleReference.expression
+
+      if (expression && ts.isStringLiteralLike(expression)) {
+        add(expression.text, node.isTypeOnly)
+      } else {
+        uncertain = true
+      }
+    }
+
+    if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        node.expression.getText(source) === 'require')
+    ) {
+      if (
+        node.arguments.length === 1 &&
+        ts.isStringLiteralLike(node.arguments[0])
+      ) {
+        add(node.arguments[0].text)
+      } else {
+        uncertain = true
+      }
+    }
+
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText(source).startsWith('import.meta.glob')
+    ) {
+      uncertain = true
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  visit(source)
+  const parsed = { digest, erasesTypes, uncertain, specifiers }
+
+  if (syntaxByFile.size >= 4096 && !syntaxByFile.has(file)) {
+    syntaxByFile.delete(syntaxByFile.keys().next().value)
+  }
+
+  syntaxByFile.set(file, parsed)
+
+  return parsed
+}
+
+// Resolve relative executable inputs using the same syntax facts as the
+// affected-test traversal. Resolution stays local to the current snapshot.
+export function relativeImports(file) {
+  return readImports(require('typescript'), file, false)
+    .specifiers.filter(([name, typeOnly]) => !typeOnly && name.startsWith('.'))
+    .map(([name]) => name.split(/[?#]/)[0])
+}
 
 function discover(directory) {
   if (!fs.existsSync(directory)) {
@@ -188,9 +294,19 @@ export function selectTestImpact(
   }
 
   const erasedTypeImports = new Map()
+  const configsByDirectory = new Map()
 
   const erasesNamedTypes = (file) => {
-    const configPath = ts.findConfigFile(path.dirname(file), ts.sys.fileExists)
+    const folder = path.dirname(file)
+
+    if (!configsByDirectory.has(folder)) {
+      configsByDirectory.set(
+        folder,
+        ts.findConfigFile(folder, ts.sys.fileExists)
+      )
+    }
+
+    const configPath = configsByDirectory.get(folder)
 
     if (!configPath) {
       return true
@@ -214,15 +330,13 @@ export function selectTestImpact(
   }
 
   for (const file of pendingFiles) {
-    parsedFiles++
-    const source = ts.createSourceFile(
-      file,
-      fs.readFileSync(file, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true
-    )
+    const imports = readImports(ts, file, erasesNamedTypes(file))
 
-    if (source.parseDiagnostics.length) {
+    if (!imports.reused) {
+      parsedFiles++
+    }
+
+    if (imports.uncertain) {
       uncertain.add(file)
     }
 
@@ -298,74 +412,9 @@ export function selectTestImpact(
       }
     }
 
-    const visit = (node) => {
-      if (
-        (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-        node.moduleSpecifier
-      ) {
-        if (ts.isStringLiteralLike(node.moduleSpecifier)) {
-          add(
-            node.moduleSpecifier.text,
-            ts.isImportDeclaration(node)
-              ? node.importClause?.isTypeOnly ||
-                  (erasesNamedTypes(file) &&
-                    !node.importClause?.name &&
-                    node.importClause?.namedBindings &&
-                    ts.isNamedImports(node.importClause.namedBindings) &&
-                    node.importClause.namedBindings.elements.length > 0 &&
-                    node.importClause.namedBindings.elements.every(
-                      (entry) => entry.isTypeOnly
-                    ))
-              : node.isTypeOnly ||
-                  (erasesNamedTypes(file) &&
-                    node.exportClause &&
-                    ts.isNamedExports(node.exportClause) &&
-                    node.exportClause.elements.length > 0 &&
-                    node.exportClause.elements.every(
-                      (entry) => entry.isTypeOnly
-                    ))
-          )
-        } else {
-          uncertain.add(file)
-        }
-      }
-
-      if (ts.isImportEqualsDeclaration(node)) {
-        const expression = node.moduleReference.expression
-
-        if (expression && ts.isStringLiteralLike(expression)) {
-          add(expression.text, node.isTypeOnly)
-        } else {
-          uncertain.add(file)
-        }
-      }
-
-      if (
-        ts.isCallExpression(node) &&
-        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-          node.expression.getText(source) === 'require')
-      ) {
-        if (
-          node.arguments.length === 1 &&
-          ts.isStringLiteralLike(node.arguments[0])
-        ) {
-          add(node.arguments[0].text)
-        } else {
-          uncertain.add(file)
-        }
-      }
-
-      if (
-        ts.isCallExpression(node) &&
-        node.expression.getText(source).startsWith('import.meta.glob')
-      ) {
-        uncertain.add(file)
-      }
-
-      ts.forEachChild(node, visit)
+    for (const [specifier, typeOnly] of imports.specifiers) {
+      add(specifier, typeOnly)
     }
-
-    visit(source)
   }
 
   const closure = (roots, edges) => {
@@ -407,6 +456,7 @@ export function selectTestImpact(
     ),
     work: {
       parsedFiles,
+      reusedFiles: pendingFiles.length - parsedFiles,
       sourceFiles: pendingFiles.length,
       traversedFiles: affected.size
     }

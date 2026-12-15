@@ -75,6 +75,10 @@ const sourceAliases = [
     replacement: resolve(sourceRoot, 'packages/ai-agent-runtime/src/index.ts')
   },
   {
+    find: /^@asyra\/preset\/batch-actions$/,
+    replacement: resolve(sourceRoot, 'packages/preset/src/batch-actions.ts')
+  },
+  {
     find: /^@asyra\/preset\/group-bounds$/,
     replacement: resolve(sourceRoot, 'packages/preset/src/group-bounds.ts')
   }

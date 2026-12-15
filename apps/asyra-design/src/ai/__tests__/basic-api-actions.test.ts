@@ -511,7 +511,8 @@ it('versions selected-owner property semantics separately from read and structur
     }
 
     if (name === 'api_element_setElementsVisible') {
-      revision = 7
+      // Visibility publishes the status-items receipt contract.
+      revision = 12
     }
 
     expect(actions.find((action) => action.name === name)?.revision, name).toBe(

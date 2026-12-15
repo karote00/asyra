@@ -13,7 +13,6 @@ device pixel ratio, antialiasing, or coarse screenshots.
 This rule complements:
 
 - `bugfix-test-first.md`
-- `inspector-step-execution.md`
 - `no-patch-fixes.md`
 
 ## Required Process
@@ -23,7 +22,7 @@ This rule complements:
 2. Before changing production code, verify whether current formal tests detect
    the defect. If they do not, add or strengthen a formal unit/integration
    oracle that fails on the current behavior.
-3. For inspector-backed work, map the defect to the first canonical owner step
+3. Map the defect to the first canonical owner step
    and route before editing production code.
 4. Use E2E or screenshot probes only after the source-space/formal assertion is
    in place, unless the defect is exclusively renderer projection or

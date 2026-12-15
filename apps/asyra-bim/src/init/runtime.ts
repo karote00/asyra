@@ -18,6 +18,7 @@ import {
   type ModelTool
 } from '../domain/tools.js'
 import {
+  createMemberPicking,
   nextSelection,
   type SelectionIntent
 } from '../common-apis/selection.js'
@@ -26,7 +27,12 @@ import {
   type Marquee
 } from '../render-layers/selection-feedback.js'
 import initialCore from '@asyra/core'
-import { applyPreset, PresetProfiles, PresetDefaults } from '@asyra/preset'
+import {
+  applyPreset,
+  normalizeGroupSelection,
+  PresetProfiles,
+  PresetDefaults
+} from '@asyra/preset'
 import {
   SpatialLayer,
   readSpatialCamera,
@@ -65,7 +71,8 @@ const empty = (): CoreRawData =>
 export async function startModel(
   host: HTMLElement,
   storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
-  initialDocument?: string
+  initialDocument?: string,
+  replaceDocument?: (value: string) => Promise<void>
 ) {
   if (active) {
     throw new Error('Dispose the previous model session first')
@@ -120,6 +127,8 @@ export async function startModel(
       ids:
         core.getSelection(ViewKeys.selection)?.getSelectedIds() ??
         emptySelection,
+      memberCount: core.getUIProperty<string[]>(ViewKeys.movementTargets)
+        ?.length,
       hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
     }),
     invalidate
@@ -225,10 +234,22 @@ export async function startModel(
     model.hierarchy.listeners.add(projectFlags)
     releases.push(() => model.hierarchy.listeners.delete(projectFlags))
 
-    const selectMany = (ids: readonly string[]) => {
-      const accepted = [...new Set(ids)].filter(
-        (id) =>
-          model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
+    const selectMany = (ids: readonly string[], preferredGroup?: string) => {
+      const workspace = core.getCurrentWorkspaceId()
+      const accepted = normalizeGroupSelection(
+        ids.filter((id) => id !== workspace && model.hierarchy.rows.has(id)),
+        (id) => {
+          const row = model.hierarchy.rows.get(id)
+
+          if (!row || id === workspace) {
+            return
+          }
+
+          return row.group
+            ? { parentId: row.parentId, groupSize: row.children.length }
+            : row
+        },
+        preferredGroup
       )
       const previous = rawSelectionIds()
 
@@ -251,7 +272,10 @@ export async function startModel(
     )
 
     const select = (id: string | null, intent: SelectionIntent = {}) => {
-      selectMany(nextSelection(selectionIds(), id, intent, anchor))
+      selectMany(
+        nextSelection(selectionIds(), id, intent, anchor),
+        intent.toggle && id ? id : undefined
+      )
       anchor = id && model.hierarchy.rows.has(id) ? id : null
     }
 
@@ -374,38 +398,12 @@ export async function startModel(
         tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
         target: camera.target,
         cameraPosition: camera.position,
-        ids: core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+        ids: core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? []
       }),
       selectMany,
       (point) => cameraRay(camera, host.getBoundingClientRect(), point),
       (message) => core.setUIProperty(ViewKeys.status, message)
     )
-
-    const resolveMoveTarget = (point: { x: number; y: number }) => {
-      const picked = core.pickSpatialAtClientPoint(point)
-      const selected =
-        core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-
-      if (
-        picked?.kind === 'spatial' &&
-        selected.includes(picked.hit.elementId ?? '')
-      ) {
-        return null
-      }
-
-      const rect = host.getBoundingClientRect()
-      const plane = feedback.moveAnchor({
-        x: point.x - rect.left,
-        y: point.y - rect.top
-      })
-      const id = core
-        .getUIProperty<string[]>(ViewKeys.selectedMembers)
-        ?.find(
-          (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
-        )
-
-      return plane && id ? { id, plane } : null
-    }
 
     const selectArea = (value: Marquee, additive = false) => {
       selectMany([
@@ -421,31 +419,27 @@ export async function startModel(
 
     const gesture = createGestureCommands(core)
 
+    const picking = createMemberPicking(
+      core,
+      () => core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? [],
+      (point) => {
+        const rect = host.getBoundingClientRect()
+
+        return feedback.moveAnchor({
+          x: point.x - rect.left,
+          y: point.y - rect.top
+        })
+      },
+      (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
+    )
+
     canvasGesture(core, operation, {
       tool: () => core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
 
       rect: () => host.getBoundingClientRect(),
 
-      pick(point, alternateId) {
-        if (alternateId) {
-          const ray = core.getSpatialRayAtClientPoint(point)
-
-          if (
-            ray &&
-            core
-              .raycastSpatial(ray)
-              .some((hit) => hit.elementId === alternateId)
-          ) {
-            return alternateId
-          }
-        }
-
-        const hit = core.pickSpatialAtClientPoint(point)
-
-        return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
-      },
-
-      moveTarget: resolveMoveTarget,
+      pick: picking.pick,
+      moveTarget: picking.moveTarget,
       select,
       selectArea,
 
@@ -480,6 +474,22 @@ export async function startModel(
     }
 
     const hierarchyCommands = createHierarchyCommands(core, model, commands)
+
+    const loadInitial = (value: string) => {
+      loading = true
+      try {
+        commands.endEdit()
+        documentStorage.load(value)
+      } finally {
+        loading = false
+      }
+
+      // Import creates a new unsaved revision, even when Core load has no publication.
+      revision++
+      core.setUIProperty(ViewKeys.dirty, true)
+      autosave()
+    }
+
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
       exclusive: true,
@@ -494,7 +504,7 @@ export async function startModel(
         select,
         selectMany,
         hover,
-        resolveMoveTarget,
+        resolveMoveTarget: picking.resolveMoveTarget,
         setTool,
         selectArea,
         fit,
@@ -512,20 +522,14 @@ export async function startModel(
           }
         },
 
-        async load(value: string) {
+        async prepareLoad(value: string) {
           await gesture.finishGesture()
-          loading = true
-          try {
-            commands.endEdit()
-            documentStorage.load(value)
-          } finally {
-            loading = false
+          commands.endEdit()
+          if (replaceDocument) {
+            documentStorage.preflight(value)
+          } else {
+            loadInitial(value)
           }
-
-          // Import creates a new unsaved revision, even when Core load has no publication.
-          revision++
-          core.setUIProperty(ViewKeys.dirty, true)
-          autosave()
         },
 
         view(direction: CameraView) {
@@ -565,7 +569,7 @@ export async function startModel(
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
-      await feature.api.load(initialDocument)
+      loadInitial(initialDocument)
     } else if (storage.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()
@@ -592,7 +596,16 @@ export async function startModel(
     return {
       core,
       model,
-      actions: feature.api,
+      actions: {
+        ...feature.api,
+
+        // Runtime replacement must wait for the last Feature API to settle.
+        // Disposing from inside it would wait on its own active invocation.
+        async load(value: string) {
+          await feature.api.prepareLoad(value)
+          await replaceDocument?.(value)
+        }
+      },
       apis: createViewAPIs(core),
       dispose,
 

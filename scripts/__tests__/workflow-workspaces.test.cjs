@@ -35,6 +35,7 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
     })
 
   const jobs = {
+    cadence: 'change',
     validate: 'success',
     e2e: 'skipped',
     designSelected: 'false',
@@ -157,97 +158,33 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
 })
 
 test('selected workspace E2E owners require one passing run and reject zero tests', () => {
-  const workspace = workspaceEntry('@fixture/e2e-owner', 'apps/e2e-owner')
+  const workspace = workspaceEntry('@asyra/starter-app', 'apps/starter-app')
 
   workspace.e2eTask = 'test:e2e:ci'
   workspace.e2eSelection = {
-    mode: 'full',
-    inputs: [],
-    reason: 'affected E2E owner'
+    mode: 'related',
+    inputs: ['apps/starter-app/e2e/starter-app.spec.ts'],
+    runner: { command: 'playwright' },
+    reason: 'daily'
   }
   const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
-  const jobs = {
-    workspaceValidation: 'success',
-    workspaceResults: [
-      workspaceResult(workspace, scope, {
-        e2eStatus: 'zero-tests',
-        e2eResult: { status: 'zero-tests', testCount: 0 }
-      })
-    ]
-  }
+  const record = workspaceResult(workspace, scope)
+  const jobs = { workspaceValidation: 'success', workspaceResults: [record] }
+  const result = assess(envelopes(), jobs, scope)
 
-  assert.notEqual(assess(envelopes(), jobs, scope).status, 'passed')
-  assert.equal(
-    assess(
-      envelopes(),
-      {
-        ...jobs,
-        workspaceResults: [
-          workspaceResult(workspace, scope, {
-            e2eStatus: 'passed',
-            e2eResult: {
-              mode: 'full',
-              inputs: [],
-              reportDigest: 'a'.repeat(64),
-              testCount: 1,
-              passedCount: 1,
-              failedCount: 0
-            }
-          })
-        ]
-      },
-      scope
-    ).status,
-    'passed',
-    assess(
-      envelopes(),
-      {
-        ...jobs,
-        workspaceResults: [
-          workspaceResult(workspace, scope, {
-            e2eStatus: 'passed',
-            e2eResult: {
-              mode: 'full',
-              inputs: [],
-              reportDigest: 'a'.repeat(64),
-              testCount: 1,
-              passedCount: 1,
-              failedCount: 0
-            }
-          })
-        ]
-      },
-      scope
-    ).blockers.join('; ')
-  )
-  for (const result of ['missing', 'not-selected', 'failed']) {
+  assert.equal(result.status, 'passed', result.blockers.join(', '))
+
+  for (const status of ['missing', 'not-selected', 'failed', 'zero-tests']) {
+    const failed = workspaceResult(workspace, scope, {
+      e2eStatus: status,
+      e2eResult: { ...record.e2eResult, testCount: 0, passedCount: 0 }
+    })
+
     assert.notEqual(
-      assess(
-        envelopes(),
-        {
-          ...jobs,
-          workspaceResults: [
-            workspaceResult(workspace, scope, {
-              e2eStatus: result,
-              ...(result === 'missing'
-                ? {}
-                : {
-                    e2eResult: {
-                      mode: 'full',
-                      inputs: [],
-                      reportDigest: 'a'.repeat(64),
-                      testCount: result === 'passed' ? 1 : 0,
-                      passedCount: result === 'passed' ? 1 : 0,
-                      failedCount: result === 'failed' ? 1 : 0
-                    }
-                  })
-            })
-          ]
-        },
-        scope
-      ).status,
+      assess(envelopes(), { ...jobs, workspaceResults: [failed] }, scope)
+        .status,
       'passed',
-      result
+      status
     )
   }
 
@@ -281,6 +218,35 @@ test('selected workspace E2E owners require one passing run and reject zero test
       ).status,
       'passed',
       JSON.stringify(invalid)
+    )
+  }
+})
+
+test('a scheduled run cannot double-count an artifact or delegate an unregistered app', () => {
+  for (const [postMergeApps, pass] of [
+    [[], true],
+    [['asyra-design'], true],
+    [['asyra-bim'], false],
+    [['missing'], false],
+    [['asyra-design', 'asyra-design'], false],
+    [null, false]
+  ]) {
+    const selected = makeScope({
+      workspaceMatrix: [],
+      e2eSuites: [],
+      productionApps: ['asyra-bim'],
+      postMergeApps
+    })
+    const result = assess(
+      envelopes(),
+      { workspaceValidation: 'skipped', productionArtifacts: 'success' },
+      selected
+    )
+
+    assert.equal(
+      result.status === 'passed',
+      pass,
+      JSON.stringify({ postMergeApps, blockers: result.blockers })
     )
   }
 })
@@ -385,4 +351,54 @@ test('positional supervised file selections preserve exact aggregate evidence', 
     assess([], { workspaceResults: [record] }, scope).status,
     'passed'
   )
+})
+
+test('related browser receipts require the exact observed file inventory and cannot promote a daily selection to full', () => {
+  const workspace = workspaceEntry('@asyra/starter-app', 'apps/starter-app')
+
+  workspace.e2eTask = 'test:e2e:ci'
+  workspace.e2eSelection = {
+    mode: 'related',
+    inputs: ['apps/starter-app/e2e/starter-app.spec.ts'],
+    runner: { command: 'playwright' },
+    reason: 'source contract'
+  }
+
+  function result(extra) {
+    const scope = makeScope({ workspaceMatrix: [workspace], e2eSuites: [] })
+    const record = workspaceResult(workspace, scope)
+
+    Object.assign(record.e2eResult, extra)
+
+    return assess(
+      envelopes(),
+      { workspaceValidation: 'success', workspaceResults: [record] },
+      scope
+    ).status
+  }
+
+  const exact = {
+    observed: ['starter-app.spec.ts'],
+    caseCount: 1,
+    caseDigest: 'a'.repeat(64)
+  }
+
+  assert.equal(result(exact), 'passed')
+  assert.notEqual(result({ ...exact, status: 'failed' }), 'passed')
+  for (const observed of [
+    [],
+    ['bar.spec.ts'],
+    ['starter-app.spec.ts', 'extra.spec.ts']
+  ]) {
+    assert.notEqual(result({ ...exact, observed }), 'passed')
+  }
+
+  assert.notEqual(result({ ...exact, caseDigest: null }), 'passed')
+  workspace.e2eSelection.inputs = ['apps/starter-app/e2e/camera-flight.spec.ts']
+  assert.notEqual(
+    result({ ...exact, observed: ['camera-flight.spec.ts'] }),
+    'passed'
+  )
+  workspace.e2eSelection = { mode: 'full', inputs: [], reason: 'unexpected' }
+  assert.notEqual(result({}), 'passed')
 })

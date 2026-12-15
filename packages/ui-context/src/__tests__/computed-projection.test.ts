@@ -420,3 +420,45 @@ it('renews selected-group membership on add/remove and ancestor dependencies on 
     values.get('member-0')
   ])
 })
+
+it('indexes derived inputs separately from selection and retires their dependencies on reselection', () => {
+  const ui = new UIContext()
+  const invalidate = vi.fn(() => ['width'])
+  const compute = vi.fn(() => 1)
+
+  ui.registerProperty('width', {
+    defaultValue: 0,
+    aggregate: true,
+    triggers: {
+      action: Actions.UPDATE_ELEMENT_COMPUTED_DATA,
+      key: 'width',
+      onSelectionChange: true
+    },
+    compute
+  })
+  const projection = ui.createComputedProjection({
+    resolve: (id) => ({ id }) as ComputedAttrs,
+
+    project: (id, value, track) => {
+      if (id === 'root') {
+        track('child', invalidate)
+      }
+
+      return value
+    }
+  })
+
+  projection.select(new Set(['root']))
+  compute.mockClear()
+  projection.apply([
+    change('child', 'x'),
+    change('child', 'y'),
+    change('other', 'x')
+  ])
+  expect(invalidate).toHaveBeenCalledTimes(2)
+  expect(compute).toHaveBeenCalledTimes(1)
+  projection.select(new Set(['other']))
+  projection.apply([change('child', 'x')])
+  expect(invalidate).toHaveBeenCalledTimes(2)
+  projection.dispose()
+})

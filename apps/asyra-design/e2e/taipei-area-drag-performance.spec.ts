@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { MIXED_STRING } from '@asyra/utils'
 import { expect, test } from '@playwright/test'
 import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
 
@@ -154,6 +155,28 @@ test('records full Taipei area selection and real movement without substituting 
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps: 15 })
   await page.mouse.up()
+  const comparison = process.env.DESIGN_DRAG_COMPARISON === '1'
+
+  if (comparison) {
+    await page.evaluate(async () => {
+      const { core } = await import('../src/testing/runtime-access')
+      const { selectionApis, transactionApis } =
+        await import('../src/common-apis')
+
+      await new Promise(requestAnimationFrame)
+      const ids = core.getSelectedElementIds()
+
+      if (ids.length !== 8407) {
+        throw new Error('The source marquee changed')
+      }
+
+      transactionApis.runTransaction(() =>
+        selectionApis.selectElements(ids.slice(0, 4512))
+      )
+      await new Promise(requestAnimationFrame)
+    })
+  }
+
   const selected = await page.evaluate(async () => {
     const { core, elementApis } = await import('../src/testing/runtime-access')
 
@@ -185,12 +208,18 @@ test('records full Taipei area selection and real movement without substituting 
     }
   })
 
+  // A faster result on a different selection is not a comparable run.
+  const count = comparison ? 4512 : 8407
+
+  expect(selected.types).toEqual({ vector: count })
+  expect(new Set(selected.ids).size).toBe(count)
   await page.screenshot({ path: info.outputPath('selected.png') })
   await writeFile(
     info.outputPath('selection.json'),
     JSON.stringify({ manifest, identity, canvas, ...selected }, null, 2)
   )
   const trace = await page.context().newCDPSession(page)
+  const countWork = process.env.DESIGN_DRAG_WORK === '1'
   const profile = process.env.DESIGN_DRAG_STAGES === '1'
 
   if (profile) {
@@ -206,9 +235,13 @@ test('records full Taipei area selection and real movement without substituting 
   await page.mouse.move(selected.point.x, selected.point.y)
   await page.mouse.down()
   const result = await page.evaluate(
-    async ({ selected, profile }) => {
-      const { core, elementApis, subscribeToBrowserDragPhases } =
-        await import('../src/testing/runtime-access')
+    async ({ selected, profile, countWork }) => {
+      const {
+        core,
+        elementApis,
+        subscribeToBrowserDragPhases,
+        subscribeToDiagnosticCounters
+      } = await import('../src/testing/runtime-access')
       const before = selected.ids.map((id) =>
         elementApis.getElementPosition(id)
       )
@@ -226,11 +259,19 @@ test('records full Taipei area selection and real movement without substituting 
           })
         : () => undefined
       const update = core.updateElementProperties.bind(core)
+      const preview = core.updateLocalComputedData.bind(core)
+      const previews: number[] = []
       const writes: number[] = []
       const host = document.querySelector('canvas')
 
       if (!host) {
         throw new Error('Missing canvas input surface')
+      }
+
+      core.updateLocalComputedData = (updates) => {
+        previews.push(updates.length)
+
+        return preview(updates)
       }
 
       core.updateElementProperties = (...args) => {
@@ -240,6 +281,17 @@ test('records full Taipei area selection and real movement without substituting 
       }
 
       const move = (i: number) => {
+        host.dispatchEvent(
+          new PointerEvent('pointermove', {
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            bubbles: true,
+            buttons: 1,
+            clientX: selected.point.x + 6 + i * 2,
+            clientY: selected.point.y + 3 + i
+          })
+        )
         host.dispatchEvent(
           new MouseEvent('mousemove', {
             bubbles: true,
@@ -263,6 +315,52 @@ test('records full Taipei area selection and real movement without substituting 
       }
 
       await new Promise(requestAnimationFrame)
+      const work: Record<string, number> = {}
+
+      const count = (name: string, value = 1) => {
+        work[name] = (work[name] ?? 0) + value
+      }
+
+      let releaseWork: (() => void) | undefined
+
+      if (countWork) {
+        const { PixiRenderEngine } =
+          await import('../e2e/fixtures/__tests__/render-engine-access')
+        const engine = PixiRenderEngine.prototype
+        const execute = engine.execute
+        const updatePositions = engine.updateObjectPositions
+        const unsubscribe = subscribeToDiagnosticCounters(count)
+
+        engine.execute = function (command) {
+          if (
+            command.type === 'update-object' &&
+            typeof command.properties.x === 'number' &&
+            typeof command.properties.y === 'number'
+          ) {
+            count('xy-commands')
+          }
+
+          return execute.call(this, command)
+        }
+
+        engine.updateObjectPositions = function (handles, rows) {
+          const accepted = updatePositions.call(this, handles, rows)
+
+          if (accepted) {
+            count('xy-batches')
+            count('xy-rows', rows.length)
+          }
+
+          return accepted
+        }
+
+        releaseWork = () => {
+          engine.updateObjectPositions = updatePositions
+          unsubscribe()
+          engine.execute = execute
+        }
+      }
+
       let completed = 0
       const release = core.subscribeToFrameComplete(() => completed++)
       const tasks = new MessageChannel()
@@ -297,10 +395,14 @@ test('records full Taipei area selection and real movement without substituting 
         await new Promise(requestAnimationFrame)
 
         return {
+          intervals: slots.slice(1).map((time, i) => time - slots[i]),
           span: slots[120] - slots[0],
           completed,
+          inspector: { x: core.getUIProperty('x'), y: core.getUIProperty('y') },
           firstMovementFrame,
           phases,
+          work,
+          previews,
           writes,
           moved: selected.ids.filter(
             (id, i) =>
@@ -310,14 +412,16 @@ test('records full Taipei area selection and real movement without substituting 
           selected: core.getSelectedElementIds().length
         }
       } finally {
+        core.updateLocalComputedData = preview
         core.updateElementProperties = update
         release()
+        releaseWork?.()
         releaseProfile()
         tasks.port1.close()
         tasks.port2.close()
       }
     },
-    { selected, profile }
+    { selected, profile, countWork }
   )
   const done = new Promise<{ stream: string }>((resolve) =>
     trace.once('Tracing.tracingComplete', resolve)
@@ -363,11 +467,41 @@ test('records full Taipei area selection and real movement without substituting 
       2
     )
   )
+  await page.evaluate(async () => {
+    const { startSharedPublicationCapture } =
+      await import('../src/testing/runtime-access')
+
+    startSharedPublicationCapture('release')
+  })
   await page.mouse.move(selected.point.x + 260, selected.point.y + 130)
   await page.mouse.up()
   await page.screenshot({ path: info.outputPath('moved.png') })
+  if (countWork) {
+    const rows = selected.ids.length * 120
+
+    expect(result.work['render-projection-field-submission']).toBe(120)
+    expect(result.work['dirty-change-count']).toBe(rows * 2)
+    expect(result.work['computed-mirror-batch-apply-count']).toBe(rows)
+    expect(result.work['xy-batches']).toBe(120)
+    expect(result.work['xy-rows']).toBe(rows)
+    expect(result.work['xy-commands'] ?? 0).toBe(0)
+  }
+
+  expect(result.inspector).toEqual({ x: MIXED_STRING, y: MIXED_STRING })
+  expect(result.completed).toBeGreaterThanOrEqual(120)
   expect(result.selected).toBe(selected.ids.length)
   expect(result.moved).toBe(selected.ids.length)
-  expect(result.writes).toHaveLength(128)
-  expect(new Set(result.writes)).toEqual(new Set([selected.ids.length]))
+  expect(result.writes).toHaveLength(0)
+  expect(result.previews).toHaveLength(128)
+  expect(new Set(result.previews)).toEqual(new Set([selected.ids.length]))
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { readTestCapture } =
+          await import('../src/testing/runtime-access')
+
+        return readTestCapture('release').length
+      })
+    )
+    .toBe(1)
 })

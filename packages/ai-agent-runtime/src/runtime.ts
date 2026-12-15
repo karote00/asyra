@@ -1,3 +1,4 @@
+import { runConfirmedActions } from './batch-runner.js'
 import { detachAiJsonValue } from './json-value.js'
 import { AiToolContractError } from './tool-contract.js'
 import { isExecutionActivity } from './provider.js'
@@ -39,7 +40,10 @@ import {
   type AiRedactionOptions
 } from './redaction.js'
 import type {
+  AiActionBatchRunner,
   AiActionDefinition,
+  AiActionExecutionBatch,
+  AiActionExecutionResult,
   AiActionRegistry,
   AiActionRegistryErrorCode,
   AiJsonValue,
@@ -106,16 +110,6 @@ export class AiTransactionError extends Error {
     super('AI action batch transaction was aborted.')
     this.name = 'AiTransactionError'
   }
-}
-
-export interface AiActionExecutionResult {
-  readonly actionId: string
-  readonly actionName: string
-  readonly result: AiJsonValue
-}
-
-export interface AiActionExecutionBatch {
-  readonly actionResults: readonly AiActionExecutionResult[]
 }
 
 export class AiExecutionError extends Error {
@@ -192,6 +186,7 @@ export interface AiRuntimeOptions {
 }
 
 export interface CreateAiAgentRuntimeInput {
+  batchRunner?: AiActionBatchRunner
   createRecordingSink?: () => ExecutionRecordSink
   provider: AiProvider
   actionDefinitions: readonly AiActionDefinition[]
@@ -664,6 +659,28 @@ export const runAiMutation = async <T>(
   return value
 }
 
+const executeAiAction = async (
+  action: AiPermissionReadyAction,
+  context: AiExecutionContext,
+  redactionOptions: AiRedactionOptions
+): Promise<AiActionExecutionResult> => {
+  assertExecutionNotAborted(context.signal)
+  const result = await action.execute(action.arguments, context)
+
+  if (context.signal.aborted) {
+    throw new AiExecutionError({
+      result: redactAiValue(result, redactionOptions),
+      settlement: 'completed'
+    })
+  }
+
+  return Object.freeze({
+    actionId: action.id,
+    actionName: action.name,
+    result: redactAiValue(result, redactionOptions)
+  })
+}
+
 export const executeAiActions = async (
   batch: ConfirmedAiActionBatch,
   signal: AbortSignal,
@@ -671,35 +688,18 @@ export const executeAiActions = async (
   runMutation?: AiMutationExecutor,
   observation?: Pick<AiExecutionContext, 'observe' | 'reportProgress'>
 ): Promise<AiActionExecutionBatch> => {
-  const actionResults: AiActionExecutionResult[] = []
   const context = Object.freeze({
     ...observation,
     signal,
     ...(runMutation ? { runMutation } : {})
   })
 
-  for (const action of batch.actions) {
-    assertExecutionNotAborted(signal)
-    const result = await action.execute(action.arguments, context)
-
-    if (signal.aborted) {
-      throw new AiExecutionError({
-        result: redactAiValue(result, redactionOptions),
-        settlement: 'completed'
-      })
-    }
-
-    actionResults.push(
-      Object.freeze({
-        actionId: action.id,
-        actionName: action.name,
-        result: redactAiValue(result, redactionOptions)
-      })
-    )
-  }
-
   return Object.freeze({
-    actionResults: Object.freeze(actionResults)
+    actionResults: await runConfirmedActions(
+      batch.actions,
+      (action) => executeAiAction(action, context, redactionOptions),
+      signal
+    )
   })
 }
 
@@ -1088,6 +1088,8 @@ class DefaultAiAgentRuntime implements AiAgentRuntime {
 
   private readonly createRecordingSink?: () => ExecutionRecordSink
 
+  private readonly batchRunner?: AiActionBatchRunner
+
   private readonly transactionRunner: AiTransactionRunner
 
   private disposal: Promise<void> | undefined
@@ -1103,6 +1105,7 @@ class DefaultAiAgentRuntime implements AiAgentRuntime {
     this.contextProvider = input.contextProvider
     this.permissionPolicy = input.permissionPolicy
     this.confirmationHandler = input.confirmationHandler
+    this.batchRunner = input.batchRunner
     this.transactionRunner = input.transactionRunner
     this.redactionOptions = options.redaction
     this.retryPolicy = options.retryPolicy
@@ -1562,9 +1565,8 @@ class DefaultAiAgentRuntime implements AiAgentRuntime {
 
         currentStage = 'execution'
         evidence = { ...evidence, executionStarted: true }
-        const actionResults: AiActionExecutionResult[] = []
 
-        for (const action of confirmed.actions) {
+        const execute = async (action: AiPermissionReadyAction) => {
           const actionCallId = globalThis.crypto.randomUUID()
           const description = action.summary
           const authored =
@@ -1654,40 +1656,43 @@ class DefaultAiAgentRuntime implements AiAgentRuntime {
                 }
               }
             : undefined
-          let completed: AiActionExecutionBatch
+          let completed: AiActionExecutionResult
 
           try {
-            completed = await executeAiActions(
-              { ...confirmed, actions: [action] },
+            const context: AiExecutionContext = {
               signal,
-              this.redactionOptions,
-              actionMutation,
-              {
-                reportProgress: (update) =>
-                  emitProgress({ ...update, attempt, tool: action.name }),
+              ...(actionMutation ? { runMutation: actionMutation } : {}),
 
-                observe: async (stage, purpose, work) => {
-                  const end = recording?.span({
-                    callId: `${actionCallId}:${stage}-${++childSequence}`,
-                    parentCallId: actionCallId,
-                    owner: 'app',
-                    purpose
-                  })
+              reportProgress: (update) =>
+                emitProgress({ ...update, attempt, tool: action.name }),
 
-                  try {
-                    return await work()
-                  } finally {
-                    end?.()
-                  }
+              observe: async (stage, purpose, work) => {
+                const end = recording?.span({
+                  callId: `${actionCallId}:${stage}-${++childSequence}`,
+                  parentCallId: actionCallId,
+                  owner: 'app',
+                  purpose
+                })
+
+                try {
+                  return await work()
+                } finally {
+                  end?.()
                 }
               }
+            }
+
+            completed = await executeAiAction(
+              action,
+              Object.freeze(context),
+              this.redactionOptions
             )
             recording?.trace('action_completed', {
               actionId: action.id,
               batchId: confirmed.batchId,
               callId: actionCallId,
               actionName: action.name,
-              result: completed.actionResults[0]?.result
+              result: completed.result
             })
           } catch (error) {
             const receipt =
@@ -1734,14 +1739,19 @@ class DefaultAiAgentRuntime implements AiAgentRuntime {
             }
           }
 
-          allResults.push(...completed.actionResults)
-          actionResults.push(...completed.actionResults)
+          allResults.push(completed)
           failedAction = undefined
+
+          return completed
         }
 
-        const execution = Object.freeze({
-          actionResults: Object.freeze(actionResults)
-        })
+        const actionResults = await runConfirmedActions(
+          confirmed.actions,
+          execute,
+          signal,
+          this.batchRunner
+        )
+        const execution = Object.freeze({ actionResults })
 
         return { confirmed, execution }
       }

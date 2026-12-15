@@ -159,9 +159,11 @@ supply package names or an architecture design you can establish yourself.
    For session or gesture work, use the Feature guide's cancellation-policy
    section before choosing interruption behavior. Inspect the installed exports
    for `SessionCancelPolicies` and its derived policy/outcome types in
-   `@asyra/utils`; Apps import this pure contract directly. Choose `COMMIT_CURRENT`,
-   `ROLLBACK`, or `FEATURE_DEFINED` from the product requirement. Feature System
-   owns execution; Core exposes runtime helpers, not these policy definitions.
+   `@asyra/utils`. Default every Feature to `COMMIT_CURRENT`. Discuss the
+   specific exception and get explicit approval before using `ROLLBACK` for
+   interruption, including a `FEATURE_DEFINED` outcome. Feature System invokes
+   `onEnd` with `detail.cancelled` to settle the latest valid work. A rejected
+   mutation or handler failure still requires atomic rollback and cleanup.
    Reuse the existing session finalizer and Factory history controls; do not add
    an App queue or busy-state mirror. A Skill update does not install newer APIs.
 
@@ -408,6 +410,49 @@ of IDs alone makes later consumers reread everything to rediscover what changed.
 Do not replace that lost contract with checks for the active tool. Mixed changes
 and replay must obey the same field dependencies as ordinary edits.
 
+### When the product supports dragging many objects
+
+Before optimizing, [measure a multi-selection drag](references/docs/public/start/custom-composition.md#measure-a-multi-selection-drag).
+Use the actual editor with both selection feedback and its normal UI. Establish
+a failing work-count or behavior test first. Separate press, held updates,
+frame presentation and release. Time comparable builds with profiling off.
+
+- Reuse Input System and Session Manager first. Map supported button phases
+  to one session. Give each intent an exclusive Feature with priority and a
+  declining start when inapplicable. Set `dragThreshold` in CSS pixels when
+  available. Once admitted, dragging back to the press remains a drag. Use
+  native glue only for an identified gap. Test zoom, reversal and capture loss.
+- On press, use metadata for flags and request named fields for bounds. Check
+  the cost inside helpers. Resolve gesture targets once, respecting locks.
+- During movement, send every changed field through the session and the
+  installed Framework route. If the product previews locally, verify that the
+  canvas and presented inspector values change before release while authored
+  Props stay unchanged. Check live peer delivery separately. Keep the declared
+  cancel policy, transaction admission, ordered reversals and Undo.
+  Observe collaboration delivery transitions once and never poll presence per sample.
+  Release subscribers on end and failure. A newer release point can go directly
+  into the final net write. Reset any axis returning to its evaluated origin.
+  Keep derived inputs distinct from selection. A group's content bounds may
+  depend on descendants while the UI still receives a single group row.
+- Count owner work per sample, element and field. Batch supported fields through
+  the registered strategy. Count submissions at both Render and the concrete
+  engine. One batch can still split into thousands of commands. For N objects
+  moving on both axes verify N native positions and 2N changes. The default
+  UI Context aggregate can stop comparing a field once it is mixed. Keep
+  every change for other consumers. Preserve the general path for mixed or repeated
+  fields. Do not collapse different samples or skip a return to the origin.
+- Profile selection overlays independently. One enclosing box needs the
+  visible union once per frame. It does not need sorted points, segments,
+  networks or a serialized signature for every selected vector. Still test
+  exact single outlines, hover, nested transforms and mode changes.
+- Exercise pointer and compatibility mouse events together. Count unused
+  global broadcasts and hit tests separately. Suspend hover targeting only
+  when the product ignores it while dragging. Preserve explicit hit tests,
+  drag events and hover recovery. Check installed Preset options first.
+- Report changed IDs, render completions, frame timing and any missed frames.
+  Verify the same document, selection, gesture, viewport, pixel ratio, device
+  and build mode. Do not claim displayed FPS from update throughput alone.
+
 ### A projection is a maintained view, not another editable model
 
 Initialize a projection from its declared source at load; presented values use
@@ -539,11 +584,15 @@ Make these decisions yourself from the request and installed composition:
   test cancel and Undo independently.
   Keep canonical data in its owner and incomplete drafts local. Defining a UI
   property is not wiring its recomputation. Inspect actual upstream reads.
-  On the 3D incremental route, UI Context owns selected input lifetime and
+  On incremental routes, UI Context owns selected input lifetime and
   declared dependencies. Preset forwards existing detail; it does not gather
   all selected records or even a replacement reference array on every edit.
   Declare all actual dependencies (for example geometry and scale), then prove
-  a position change performs zero source reads and no unrelated UI computation.
+  a position change does not rebuild retained records or run unrelated UI
+  computations. Separate necessary transaction validation from UI reads.
+  Where supported, 2D editors needing held computed values can enable
+  `liveComputedUI` with the UI Context default. Check the installed version
+  and the actual group bounds dependencies before choosing delivery timing.
   Selection, affected membership/ancestry, load and retirement must renew/release
   that input; unrelated hierarchy changes must not rebuild it.
 - **Definition lifetime:** update values normally. Unregister then redefine only

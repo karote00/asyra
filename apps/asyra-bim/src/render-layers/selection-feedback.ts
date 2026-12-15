@@ -1,6 +1,15 @@
+import {
+  coordinateKeys,
+  type CoordinateKey
+} from '../domain/member-properties.js'
 import { createOverlayLayerRegistration, type Core } from '@asyra/core'
 import type { SpatialBounds } from '@asyra/preset/spatial'
 import type { MemberGeometry } from './member-geometry.js'
+
+export type CoordinateChanges = readonly {
+  readonly key: string
+  readonly after: unknown
+}[]
 
 interface Point {
   x: number
@@ -29,7 +38,11 @@ export const boxEdges = Array.from({ length: 8 }, (_, i) =>
 export function createSelectionFeedback(
   core: Core,
   model: MemberGeometry,
-  read: () => { ids: ReadonlySet<string>; hover: string | null },
+  read: () => {
+    ids: ReadonlySet<string>
+    memberCount?: number
+    hover: string | null
+  },
   invalidate: () => void = () => undefined
 ) {
   let dirty = true
@@ -38,15 +51,40 @@ export function createSelectionFeedback(
   let hoveredId: string | null = null
   let hoveredBounds: SpatialBounds | null = null
   let selectedBounds: SpatialBounds | null = null
+  // Retain only the extremities and coverage for the pending draw. Independent
+  // floating point rounding of translated positions must not drift the box.
+  let coverage:
+    | {
+        ids: ReadonlySet<string>
+        seen: Map<string, number>
+        counts: number[]
+        min: [number, number, number]
+        max: [number, number, number]
+      }
+    | undefined
   let marquee: Marquee | null = null
   let snapshot = { selected: 0, hovered: 0, edges: 0, draws: 0 }
 
   const project = (bounds: SpatialBounds) =>
     boundsCorners(bounds).map((point) => core.projectSpatialPoint(point))
 
-  const resolveSelectedBounds = (ids: ReadonlySet<string>) => {
+  const resolveSelectedBounds = ({
+    ids,
+    memberCount = ids.size
+  }: ReturnType<typeof read>) => {
     if (boundsDirty) {
-      selectedBounds = ids.size ? model.readBounds(ids) : null
+      if (
+        coverage &&
+        ids === coverage.ids &&
+        ids.size > 0 &&
+        coverage.counts.every((count) => count === 0 || count === memberCount)
+      ) {
+        selectedBounds = { min: coverage.min, max: coverage.max }
+      } else {
+        selectedBounds = ids.size ? model.readBounds(ids) : null
+      }
+
+      coverage = undefined
       boundsDirty = false
     }
   }
@@ -62,7 +100,8 @@ export function createSelectionFeedback(
 
       dirty = false
       canvas.clear()
-      const { ids, hover } = read()
+      const selection = read()
+      const { ids, hover } = selection
       let edges = 0
 
       if (hoverBoundsDirty || hoveredId !== hover) {
@@ -71,7 +110,7 @@ export function createSelectionFeedback(
         hoverBoundsDirty = false
       }
 
-      resolveSelectedBounds(ids)
+      resolveSelectedBounds(selection)
 
       const draw = (
         bounds: SpatialBounds | null | undefined,
@@ -132,6 +171,10 @@ export function createSelectionFeedback(
   })
 
   const refresh = (invalidateBounds = true) => {
+    if (invalidateBounds) {
+      coverage = undefined
+    }
+
     boundsDirty ||= invalidateBounds
     hoverBoundsDirty ||= invalidateBounds
     dirty = true
@@ -143,39 +186,95 @@ export function createSelectionFeedback(
     refresh,
 
     // Render has scheduled this frame already. Only invalidate the affected overlay.
-    markBounds(id: string) {
-      if (boundsDirty && (hoverBoundsDirty || !hoveredId)) {
+    markBounds(
+      id: string,
+      linear?: SpatialBounds,
+      axis?: number | CoordinateChanges,
+      coordinate?: number
+    ) {
+      if (boundsDirty && !coverage && (hoverBoundsDirty || !hoveredId)) {
         return
       }
 
-      const selected = boundsDirty ? null : read().ids
+      const selected = coverage?.ids ?? (boundsDirty ? null : read().ids)
 
+      // Changes identify leaves, while selection and feedback identify roots.
       let current: string | undefined = id
+      let covered = false
 
       while (current) {
-        if (selected?.has(current)) {
-          dirty = boundsDirty = true
-        }
-
         if (hoveredId === current) {
           dirty = hoverBoundsDirty = true
         }
 
-        if (
-          (boundsDirty || !selected?.size) &&
-          (hoverBoundsDirty || !hoveredId)
-        ) {
-          return
+        if (selected?.has(current)) {
+          covered = true
+        }
+
+        if ((covered || !selected?.size) && (hoverBoundsDirty || !hoveredId)) {
+          break
         }
 
         current = model.hierarchy.rows.get(current)?.parentId
+      }
+
+      if (covered && selected) {
+        dirty = boundsDirty = true
+        if (
+          linear &&
+          selectedBounds &&
+          axis !== undefined &&
+          (typeof axis !== 'number' || coordinate !== undefined)
+        ) {
+          coverage ??= {
+            ids: selected,
+            seen: new Map(),
+            counts: [0, 0, 0],
+            min: [...selectedBounds.min],
+            max: [...selectedBounds.max]
+          }
+          const { seen, min, max, counts } = coverage
+          let mask = seen.get(id) ?? 0
+          const count = typeof axis === 'number' ? 1 : axis.length
+
+          for (let i = 0; i < count; i++) {
+            const index =
+              typeof axis === 'number'
+                ? axis
+                : coordinateKeys.indexOf(axis[i].key as CoordinateKey)
+            const value =
+              typeof axis === 'number'
+                ? (coordinate as number)
+                : (axis[i].after as number)
+
+            if (index < 0 || mask & (1 << index)) {
+              coverage = undefined
+              break
+            }
+
+            const first = counts[index]++ === 0
+
+            mask |= 1 << index
+            const low = linear.min[index] + value
+            const high = linear.max[index] + value
+
+            min[index] = first ? low : Math.min(min[index], low)
+            max[index] = first ? high : Math.max(max[index], high)
+          }
+
+          if (coverage) {
+            seen.set(id, mask)
+          }
+        } else {
+          coverage = undefined
+        }
       }
     },
 
     snapshot: () => ({ ...snapshot }),
 
     moveAnchor(point: Point): [number, number, number] | null {
-      resolveSelectedBounds(read().ids)
+      resolveSelectedBounds(read())
       if (!selectedBounds) {
         return null
       }

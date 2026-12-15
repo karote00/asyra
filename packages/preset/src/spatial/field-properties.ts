@@ -15,7 +15,39 @@ export const SpatialFieldKeys = Object.freeze(
     SpatialFields.map((field) => [field, `${SPATIAL_PROPERTY}.${field}`])
   ) as Record<SpatialField, string>
 )
-export const SpatialPropertyKeys = new Set(Object.values(SpatialFieldKeys))
+// Independent model coordinates are namespaced away from the screen transform.
+export const SpatialCoordinateKeys = {
+  x: `${SPATIAL_PROPERTY}.x`,
+  y: `${SPATIAL_PROPERTY}.y`,
+  z: `${SPATIAL_PROPERTY}.z`
+} as const
+
+export type SpatialCoordinate = keyof typeof SpatialCoordinateKeys
+
+/** The registered coordinate adapter validates the whole group before delivery.
+ * Only supplied, namespaced keys are enumerable for retained mesh attachment. */
+export class SpatialCoordinateUpdate {
+  [key: string]: number
+
+  constructor(changes: readonly { key: string; after: unknown }[]) {
+    for (const { key, after } of changes) {
+      if (
+        (key !== 'x' && key !== 'y' && key !== 'z') ||
+        typeof after !== 'number' ||
+        !Number.isFinite(after) ||
+        SpatialCoordinateKeys[key] in this
+      ) {
+        throw new Error('Invalid coordinate batch')
+      }
+
+      this[SpatialCoordinateKeys[key]] = after
+    }
+  }
+}
+export const SpatialPropertyKeys = new Set([
+  ...Object.values(SpatialFieldKeys),
+  ...Object.values(SpatialCoordinateKeys)
+])
 
 export function spatialFieldProperties(
   descriptor: SpatialDescriptor,
@@ -48,8 +80,25 @@ export function spatialFieldInput(
     }
   }
 
-  const keys = Object.keys(values)
   const base = full ? patch[SPATIAL_PROPERTY] : previous
+
+  const own = (key: string) => Object.prototype.hasOwnProperty.call(patch, key)
+
+  const { x, y, z } = SpatialCoordinateKeys
+
+  if (own(x) || own(y) || own(z)) {
+    if ('position' in values || (values.kind ?? previous?.kind) !== 'mesh') {
+      throw new Error('Expected independent mesh coordinates')
+    }
+
+    values.position = [
+      own(x) ? patch[x] : previous?.position[0],
+      own(y) ? patch[y] : previous?.position[1],
+      own(z) ? patch[z] : previous?.position[2]
+    ]
+  }
+
+  const keys = Object.keys(values)
 
   if (!keys.length) {
     return full && base !== undefined

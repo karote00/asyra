@@ -170,7 +170,11 @@ export const acquireUIContextProjection = (
       context.core,
       context.dependencies,
       undefined,
-      { uiContext: true, profile: context.profile }
+      {
+        uiContext: true,
+        profile: context.profile,
+        liveComputedUI: context.liveComputedUI
+      }
     )
   )
 }

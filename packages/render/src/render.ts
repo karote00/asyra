@@ -1,3 +1,8 @@
+import type {
+  DirectFieldChange,
+  DirectFieldRow,
+  DirectFieldRowsUpdate
+} from './types/render-strategy.js'
 import { SpatialQueries } from './queries/spatial-query.js'
 import type {
   SpatialVector,
@@ -752,6 +757,64 @@ class Render {
     }))
     this.viewport.projectHierarchy(parentId, childIds)
     this.requestRender()
+  }
+
+  updateElementFieldRows(
+    rows: readonly DirectFieldRow[],
+    update: DirectFieldRowsUpdate
+  ): boolean {
+    // The ordinary dispatch records each element for the pipeline debugger.
+    if (hasCanvasPipelineEvidenceSubscribers(this)) {
+      return false
+    }
+
+    const graphics: RenderGraphics[] = []
+
+    for (const row of rows) {
+      const graphic = this.viewport.getElementById(row.id)
+
+      if (!(graphic instanceof RenderGraphics)) {
+        return false
+      }
+
+      graphics.push(graphic)
+    }
+
+    return update(graphics, rows)
+  }
+
+  updateElementFields(
+    elementId: string,
+    changes: readonly DirectFieldChange[],
+    update: (
+      graphic: RenderGraphics,
+      changes: readonly DirectFieldChange[]
+    ) => void
+  ): boolean {
+    const graphic = this.viewport.getElementById(elementId)
+
+    if (!(graphic instanceof RenderGraphics)) {
+      return false
+    }
+
+    if (hasCanvasPipelineEvidenceSubscribers(this)) {
+      for (const { key, before, after } of changes) {
+        this.publishElementEvidence('update', elementId, () => ({
+          key,
+          before,
+          after,
+          data: undefined
+        }))
+      }
+    }
+
+    update(graphic, changes)
+    // Every field is applied synchronously. Only the pending frame is shared.
+    if (this.flushingFrame || !this.frameScheduled || !this.renderDirty) {
+      this.requestRender()
+    }
+
+    return true
   }
 
   updateElement(

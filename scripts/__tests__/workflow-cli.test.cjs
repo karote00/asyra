@@ -9,8 +9,7 @@ const {
   identity,
   makeScope,
   checkResultsFor,
-  workspaceResult,
-  report
+  workspaceResult
 } = require('./workflow-fixtures.cjs')
 
 test('the workflow CLI needs only the integrated source and successful product jobs', (t) => {
@@ -27,7 +26,7 @@ test('the workflow CLI needs only the integrated source and successful product j
     execFileSync('git', ['rev-parse', ref], { cwd, encoding: 'utf8' }).trim()
 
   const current = { ...identity, integration: git('HEAD') }
-  const scope = makeScope({ identity: current })
+  const scope = makeScope({ identity: current, e2eSuites: [] })
 
   const save = (name, value) => {
     const file = path.join(cwd, name)
@@ -47,6 +46,7 @@ test('the workflow CLI needs only the integrated source and successful product j
   const env = {
     PATH: process.env.PATH,
     GITHUB_EVENT_NAME: 'pull_request',
+    CI_CADENCE: 'change',
     GITHUB_STEP_SUMMARY: path.join(cwd, 'summary.md'),
     ...Object.fromEntries(
       Object.entries(current).map(([k, v]) => [
@@ -59,9 +59,10 @@ test('the workflow CLI needs only the integrated source and successful product j
     CI_WORKSPACE_RESULTS_DIR: directory,
     CI_VALIDATE_RESULT: 'success',
     CI_WORKSPACE_VALIDATION_RESULT: 'success',
-    CI_E2E_RESULT: 'success',
-    CI_DESIGN_SELECTED: 'true',
+    CI_E2E_RESULT: 'skipped',
+    CI_DESIGN_SELECTED: 'false',
     CI_DIFF_BASE: current.base,
+    CI_PULL_REQUEST: '14',
     CI_PRODUCTION_ARTIFACT_RESULT: 'skipped',
     CI_FRAMEWORK_DECLARATION_RESULT:
       scope.relationshipMap.executionPlan.checks.frameworkDeclarations.mode ===
@@ -74,26 +75,9 @@ test('the workflow CLI needs only the integrated source and successful product j
     CI_SECURITY_AUDIT_RESULT: 'skipped',
     CI_DEPENDENCY_VALIDATION_RESULT: 'skipped',
     CI_TURBO_VALIDATION_RESULT: 'skipped',
-    CI_E2E_FUNCTIONAL_RESULT: 'success',
-    CI_E2E_RENDER_CONTRACTS_RESULT: 'success',
-    CI_E2E_COLLABORATION_RESULT: 'success'
-  }
-
-  for (const [producer, indices] of [
-    ['design', [0]],
-    ['collaboration', [1, 2]]
-  ]) {
-    const output = path.join(cwd, producer + '.out')
-
-    execFileSync(
-      process.execPath,
-      [runner, 'collect', producer, save(producer + '.json', report(indices))],
-      { cwd, env: { ...env, GITHUB_OUTPUT: output } }
-    )
-    env['CI_' + producer.toUpperCase() + '_EVIDENCE'] = fs
-      .readFileSync(output, 'utf8')
-      .trim()
-      .slice('evidence='.length)
+    CI_E2E_FUNCTIONAL_RESULT: 'skipped',
+    CI_E2E_RENDER_CONTRACTS_RESULT: 'skipped',
+    CI_E2E_COLLABORATION_RESULT: 'skipped'
   }
 
   const workflow = yaml.load(
@@ -104,7 +88,7 @@ test('the workflow CLI needs only the integrated source and successful product j
   )
 
   for (const key of Object.keys(env).filter((k) => k.startsWith('CI_'))) {
-    assert.ok(Object.hasOwn(step.env, key), key)
+    assert.ok(Object.hasOwn({ ...workflow.env, ...step.env }, key), key)
   }
 
   const run = (overrides) =>
@@ -128,6 +112,17 @@ test('the workflow CLI needs only the integrated source and successful product j
 
   assert.equal(result().validation.tree, git('HEAD^{tree}'))
   assert.equal(result().status, 'passed')
+  const { verifiedArtifacts } = require('../ci/main-integration.mjs')
+
+  assert.deepEqual(
+    verifiedArtifacts(result(), {
+      ...current,
+      tree: git('HEAD^{tree}'),
+      number: 14
+    }),
+    scope.executionPlan.checks.productionArtifacts
+  )
+
   assert.doesNotMatch(
     fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
     /Inspector|currentFlows|missing/
@@ -136,10 +131,12 @@ test('the workflow CLI needs only the integrated source and successful product j
   fs.writeFileSync(path.join(cwd, 'flows/obsolete.flow.json'), '{')
   assert.equal(run({}).status, 0)
   for (const missing of [
-    { CI_DESIGN_EVIDENCE: '' },
+    { GITHUB_EVENT_NAME: 'schedule', CI_CADENCE: 'weekly' },
+    { CI_CADENCE: '' },
+    { CI_DESIGN_SELECTED: 'true' },
     { CI_SECURITY_AUDIT_RESULT: 'failure' },
     { CI_WORKSPACE_RESULTS_DIR: 'absent' },
-    { CI_E2E_COLLABORATION_RESULT: 'skipped' }
+    { CI_E2E_COLLABORATION_RESULT: 'success' }
   ]) {
     assert.equal(run(missing).status, 1)
     assert.notEqual(result().status, 'passed')

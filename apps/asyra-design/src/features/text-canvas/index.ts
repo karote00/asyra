@@ -2,7 +2,6 @@ import { defaultPrimaryTool } from '../../workspace-features'
 import { defineFeature } from '@asyra/core'
 import {
   rectFromPoints,
-  SessionCancelPolicies,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail
 } from '@asyra/utils'
@@ -82,7 +81,6 @@ export const createTextFeature = defineFeature(
   {
     priority: 20,
     exclusive: true,
-    cancelPolicy: SessionCancelPolicies.ROLLBACK,
     session: {
       onStart: (snapshot: SystemContextSnapshot) => {
         if (snapshot.primaryTool !== PrimaryToolType.TEXT) {

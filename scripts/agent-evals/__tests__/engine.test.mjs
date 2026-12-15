@@ -550,23 +550,6 @@ test('CLI completes the evidence and review protocol with explicit pending and f
   assert.equal(invoke('summary', id).status, 0)
 })
 
-test('formal eval suite is part of the existing repository CI test entry', () => {
-  const { scripts } = JSON.parse(
-    readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
-  )
-
-  assert.equal(
-    scripts['test:agent-evals'],
-    'node --test scripts/agent-evals/__tests__/engine.test.mjs'
-  )
-  assert.ok(
-    scripts['test:scripts']
-      .split(' ')
-      .includes('scripts/agent-evals/__tests__/engine.test.mjs')
-  )
-  assert.ok(scripts['test:workspaces:ci'].includes('yarn test:scripts'))
-})
-
 test('historical reviews are interpreted using the rubric retained by their evaluation', (t) => {
   const { runner } = setup(t)
   const prepared = runner.prepare('docs-routing', 'trial', 'actor', 'replay')

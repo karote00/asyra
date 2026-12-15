@@ -1,3 +1,7 @@
+import { requireHostedPlan } from './ci/pull-request-policy.cjs'
+import scriptSelection from './ci/ci-script-selection.cjs'
+import { designArgs } from './ci/browser-evidence.mjs'
+import { functionalFilters, executionCadence } from './ci-cadence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -21,12 +25,24 @@ export function readValidationPlan(evidence) {
     const command =
       policy.e2eSuites.find((suite) => suite.id === id)?.localCommand ?? null
 
-    if (command && id === 'functional' && selection.functionalFiles?.length) {
+    if (command && id === 'functional') {
+      const files = functionalFilters(
+        JSON.stringify(selection.functionalFiles),
+        selection.functionalMode
+      )
+
       return {
         id,
         command: {
           ...command,
-          args: [...command.args, ...selection.functionalFiles]
+          args: [
+            ...command.args,
+            ...designArgs(files, selection.functionalCases),
+            ...files
+          ],
+          cases: selection.functionalCases,
+          files,
+          env: { ...command.env, E2E_SKIP_PERFORMANCE: 'true' }
         }
       }
     }
@@ -65,6 +81,10 @@ export function validationCheckCommands(
     )
   }
 
+  if (executionIdentity.repository !== 'local') {
+    requireHostedPlan(plan.executionPlan)
+  }
+
   const checks = plan.executionPlan.checks
   const commands = []
 
@@ -78,6 +98,9 @@ export function validationCheckCommands(
         value
       ])
     ),
+    ...(executionIdentity.repository === 'local'
+      ? { CI_CADENCE: plan.executionPlan.cadence }
+      : {}),
     CI_RELATIONSHIP_MAP_DIGEST: plan.relationshipMapDigest
   }
 
@@ -86,8 +109,23 @@ export function validationCheckCommands(
     ['dependencyValidation', 'dependencies', 'deps:validate'],
     ['turboValidation', 'build-graph', 'gen:turbo:check']
   ]) {
-    if (checks[name].mode !== 'not-selected') {
+    const selection = checks[name]
+
+    if (name === 'dependencyValidation' && selection.mode === 'workspaces') {
+      const dirs = selection.directories
+
+      if (!scriptSelection.validDependencyWorkspaces(selection)) {
+        throw new Error('Missing or invalid dependency workspace selection')
+      }
+
+      add(id, process.execPath, [
+        'scripts/deps-validate.js',
+        ...dirs.flatMap((dir) => ['--workspace', dir])
+      ])
+    } else if (selection.mode === 'full') {
       add(id, 'yarn', [command])
+    } else if (selection.mode !== 'not-selected') {
+      throw new Error('Invalid validation selection for ' + name)
     }
   }
 
@@ -104,6 +142,7 @@ export function validationCheckCommands(
   }
 
   if (
+    plan.executionPlan.cadence === 'change' ||
     ['lint', 'repositoryScripts', 'naming'].some(
       (name) => checks[name].mode !== 'not-selected'
     )
@@ -132,7 +171,13 @@ export function validationCheckCommands(
     add(
       workspace.name,
       process.execPath,
-      ['scripts/run-workspace-checks.mjs'],
+      [
+        workspace.e2eSelection.mode !== 'not-selected' ||
+        (workspace.testTask === 'test:e2e:consumer' &&
+          workspace.testSelection.mode !== 'not-selected')
+          ? 'scripts/ci/run-browser-workspace.mjs'
+          : 'scripts/run-workspace-checks.mjs'
+      ],
       {
         ...identity,
         CI_SCOPE_EVIDENCE_FILE: path.join(
@@ -155,6 +200,26 @@ export function validationCheckCommands(
       ...plan.profileCommand.slice(1),
       ...plan.profileFiles.flatMap((file) => ['--file', file])
     ])
+  }
+
+  const browser = checks.e2e.bimBrowser
+
+  if (browser.files.length) {
+    const id = 'e2e-bim-browser'
+    const reportPath = path.join(outputDirectory, id + '.json')
+
+    add(
+      id,
+      'yarn',
+      ['workspace', '@asyra/asyra-bim', 'test:e2e:ci', ...browser.files],
+      { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
+      {
+        type: 'playwright',
+        path: reportPath,
+        files: browser.files,
+        directory: 'apps/asyra-bim'
+      }
+    )
   }
 
   for (const model of checks.e2e.bimLandmarks) {
@@ -183,7 +248,13 @@ export function validationCheckCommands(
           ? { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath }
           : {})
       },
-      { type: command.evidence, path: reportPath }
+      {
+        type: command.evidence,
+        path: reportPath,
+        ...(command.files?.length
+          ? { files: command.files, cases: command.cases }
+          : {})
+      }
     )
   }
 
@@ -197,6 +268,8 @@ function main() {
 
   if (
     evidence.version !== 2 ||
+    evidence.relationshipMap?.executionPlan?.cadence !==
+      executionCadence(process.env) ||
     keys.some(
       (key) =>
         !process.env[`CI_SCOPE_${key.toUpperCase()}`] ||

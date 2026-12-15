@@ -1,11 +1,11 @@
-import type { MemberPropertyField } from './member.js'
+import type { MemberPropertyField, Member } from './member.js'
 
 /** Runtime ownership follows independent edit semantics, not the stored envelope. */
 export const MemberPropertyOwners = {
   position: {
     type: 'model-member-position',
     slot: 'memberPosition',
-    kind: 'array'
+    kind: 'number'
   },
   rotation: {
     type: 'model-member-rotation',
@@ -26,5 +26,29 @@ export const MemberPropertyOwners = {
   role: { type: 'model-member-role', slot: 'memberRole', kind: 'string' }
 } as const satisfies Record<
   MemberPropertyField,
-  { type: string; slot: string; kind: 'array' | 'object' | 'string' }
+  { type: string; slot: string; kind: 'number' | 'array' | 'object' | 'string' }
 >
+
+export const coordinateKeys = ['x', 'y', 'z'] as const
+
+export type CoordinateKey = (typeof coordinateKeys)[number]
+export type MemberCoordinates = Record<CoordinateKey, number>
+
+export const positionFields = ([
+  x,
+  y,
+  z
+]: Member['position']): MemberCoordinates => ({ x, y, z })
+
+export const positionTuple = (
+  fields: Readonly<Record<string, unknown>>
+): Member['position'] => [
+  fields.x as number,
+  fields.y as number,
+  fields.z as number
+]
+
+export const ownerValues = (key: MemberPropertyField, value: unknown) =>
+  key === 'position'
+    ? positionFields(value as Member['position'])
+    : { [key]: value }

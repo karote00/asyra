@@ -449,7 +449,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "7917c410996d735f7bdbf929a5fa18056177ba68c25b98c091f0a82091124be3",
+      "contentSha256": "043d43eb2394e519f524c2a526751c3b10b7918d8709ff896ea1edf9edfd8d64",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -487,6 +487,10 @@
         {
           "depth": 2,
           "title": "Carry change detail through the complete editor path"
+        },
+        {
+          "depth": 2,
+          "title": "Measure a multi-selection drag"
         },
         {
           "depth": 2,
@@ -585,7 +589,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 6626
+      "wordCount": 7175
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -1006,7 +1010,7 @@
       "wordCount": 491
     },
     {
-      "contentSha256": "91bcc101100bc3ea991fb247e7e0bf5c0a5a08f56fa76294c5fb3bfa14eb9284",
+      "contentSha256": "fbc97096b3345124fb854d364872003ff32d3252e94c611e342f64063a324b73",
       "description": "Map start, update, end, and cancellation to exactly one intended undo commit.",
       "headings": [
         {
@@ -1071,7 +1075,7 @@
       "path": "build/feature-session.md",
       "section": "Extend",
       "title": "Build a transaction-safe Feature session",
-      "wordCount": 726
+      "wordCount": 842
     },
     {
       "contentSha256": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",
@@ -2042,7 +2046,7 @@
       "wordCount": 818
     },
     {
-      "contentSha256": "d3055c70289126e85af568ed4ed8e21d895f5a6d95c6b0e6ca986948554dc995",
+      "contentSha256": "1dc29f985e0a142220ef021964f57393a1678d8db0f9eb8d1505ccf37aa34170",
       "description": "Optional registry, schema, permission, and execution boundary for app-approved AI actions.",
       "headings": [
         {
@@ -2068,6 +2072,10 @@
         {
           "depth": 2,
           "title": "Lifecycle, inputs, outputs, and failure"
+        },
+        {
+          "depth": 3,
+          "title": "Choose a batch runner"
         },
         {
           "depth": 3,
@@ -2114,7 +2122,7 @@
       "path": "reference/packages/ai-agent-runtime.md",
       "section": "Reference",
       "title": "@asyra/ai-agent-runtime",
-      "wordCount": 1281
+      "wordCount": 1359
     },
     {
       "contentSha256": "d89bff16e1372b77541c570df2d78a8ec84f4159d0e20f3919e77bc44b621cd5",
@@ -2176,7 +2184,7 @@
       "wordCount": 399
     },
     {
-      "contentSha256": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
+      "contentSha256": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
       "description": "The strict composition facade for Framework capabilities and lifecycle.",
       "headings": [
         {
@@ -2244,7 +2252,7 @@
       "path": "reference/packages/core.md",
       "section": "Reference",
       "title": "@asyra/core",
-      "wordCount": 854
+      "wordCount": 896
     },
     {
       "contentSha256": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
@@ -2546,7 +2554,7 @@
       "wordCount": 372
     },
     {
-      "contentSha256": "d0e28b6a0cdbaf3f228822415f6426b3ebe008cb754bd96cb9b264a4884e8aa8",
+      "contentSha256": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
       "description": "Optional official design-tool baseline with selectable defaults and replaceable providers.",
       "headings": [
         {
@@ -2568,6 +2576,10 @@
         {
           "depth": 2,
           "title": "Public entrypoints and prerequisites"
+        },
+        {
+          "depth": 2,
+          "title": "Run an ordered batch"
         },
         {
           "depth": 2,
@@ -2646,7 +2658,7 @@
       "path": "reference/packages/preset.md",
       "section": "Reference",
       "title": "@asyra/preset",
-      "wordCount": 2282
+      "wordCount": 2399
     },
     {
       "contentSha256": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",

@@ -1,10 +1,15 @@
+import {
+  scopes,
+  inspectCases,
+  frameworkChecks,
+  inspectFramework
+} from './modeling-cases.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import console from 'node:console'
 import { fileURLToPath, URL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { createRequire } from 'node:module'
 import { spawnSync, execFileSync } from 'node:child_process'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const app = path.join(root, 'apps/asyra-bim')
@@ -18,109 +23,6 @@ const output = path.join(
 )
 
 fs.mkdirSync(output, { recursive: true })
-const require = createRequire(import.meta.url)
-const store = require(
-  path.join(root, 'tools/flow-inspector/flow-files/api.cjs')
-).openProject(
-  path.join(root, 'docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling')
-)
-const scopes = {
-  renderer: [],
-  depth: ['separated surfaces', 'millimetre members', 'landmark underside'],
-  commands: [
-    'semantic creation',
-    'parameter ',
-    'beam dialog',
-    'component and geometry',
-    'default creation',
-    'zoom-aware creation',
-    'zoom-aware member drag',
-    'publishes only that semantic field',
-    'drag creation',
-    'member drag follows',
-    'moving multiple members',
-    'incomplete drag creation',
-    'creation updates retain',
-    'moving 211',
-    'direct properties',
-    'one-shot creation',
-    'normal member editing',
-    'consecutive public commands',
-    'awaited teardown',
-    'editor selection bulk'
-  ],
-  projection: [
-    'semantic creation',
-    'parameter ',
-    'beam dialog',
-    'component and geometry',
-    'default creation',
-    'zoom-aware',
-    'filtered scene-tree DOM untouched',
-    'non-geometric edits',
-    'Inspector position changes',
-    'normal partial edits',
-    'adding and undoing',
-    'creation updates retain',
-    'moving 211',
-    'member drag follows',
-    'view cube',
-    'direct properties',
-    'one-shot creation',
-    'selection updates',
-    '1000-member',
-    'camera work budget',
-    'viewport picking',
-    'navigation',
-    'editor selection',
-    'declared model capacity',
-    'detailed document fits'
-  ],
-  storage: [
-    'semantic creation',
-    'parameter ',
-    'beam dialog',
-    'component and geometry',
-    'default creation',
-    'creation updates retain',
-    'moving 211',
-    'moving multiple members',
-    'direct properties',
-    'one-shot creation',
-    'normal member editing',
-    'invalid files',
-    'captured saves',
-    'autosave',
-    'camera work budget',
-    'declared model capacity',
-    'detailed document fits'
-  ],
-  demos: [
-    'landmark underside',
-    'camera work budget',
-    'engineering reconstruction detail review',
-    'detailed document fits'
-  ],
-  visual: [
-    'semantic creation',
-    'parameter ',
-    'beam dialog',
-    'component and geometry',
-    'default creation',
-    'zoom-aware',
-    'landmark underside',
-    'member drag follows',
-    'view cube',
-    'direct properties',
-    'one-shot creation',
-    'camera work budget',
-    'render resolution',
-    'viewport picking',
-    'responsive workspace',
-    'responsive property errors',
-    'editor selection'
-  ]
-}
 
 const fingerprint = () => {
   const hash = createHash('sha256')
@@ -153,43 +55,31 @@ const fingerprint = () => {
     'docs/ai/apps/asyra-bim/specs/semantic-creation.md',
     'packages/render/src/render.ts',
     'packages/render/src/types/render-layer.ts',
-    'packages/render/src/__tests__/state-driven-layers.test.ts',
     'packages/core/src/core.ts',
-    'packages/core/src/__tests__/app-runtime-facade.test.ts',
-    'packages/core/src/__tests__/core-runtime-reset.integration.test.ts',
+    ...frameworkChecks.flatMap((check) =>
+      check.files.map((file) => check.directory + '/' + file)
+    ),
     'packages/render/src/renderer.ts',
-    'packages/render/src/__tests__/render-engine-adapter.test.ts',
     'packages/preset/src/spatial/three-engine.ts',
+    'packages/preset/src/spatial/mesh-batches.ts',
+    'packages/preset/src/spatial/webgpu-platform.ts',
+    'packages/preset/src/spatial/spatial-sampling.ts',
+    'packages/preset/src/spatial/raster-edges.ts',
+    'packages/preset/src/spatial/triangle-depth.ts',
+    'packages/preset/src/spatial/webgpu-depth.ts',
+    'packages/preset/src/spatial/sampling-directions.ts',
     'packages/preset/src/spatial/transmission-capture.ts',
-    'packages/preset/src/__tests__/spatial-engine.test.ts',
-    'packages/preset/src/__tests__/spatial-camera.test.ts',
-    'packages/preset/src/__tests__/opaque-frame.test.ts',
-    'packages/preset/src/__tests__/shadow-frame.test.ts',
-    'packages/preset/src/__tests__/transmission-capture.test.ts',
 
-    'packages/preset/src/__tests__/spatial-query.test.ts',
     'packages/preset/src/spatial/spatial-layer.ts',
-    'packages/preset/src/__tests__/spatial-layer.test.ts',
-    'packages/preset/src/spatial/graphics.ts',
-    'packages/preset/src/__tests__/spatial-graphics.test.ts'
+    'packages/preset/src/spatial/graphics.ts'
   ]) {
     hash.update(file).update(fs.readFileSync(path.join(root, file)))
   }
-
-  hash.update(JSON.stringify(store.snapshot().documents[0].definition))
 
   return hash.digest('hex')
 }
 
 const revision = fingerprint()
-
-for (const nodeId of Object.keys(scopes)) {
-  store.update('modeling', {
-    expectedRevision: store.snapshot().documents[0].revision,
-    kind: 'source',
-    value: { nodeId, revision }
-  })
-}
 
 const unitPath = path.join(output, 'app-unit-report.json'),
   browserPath = path.join(output, 'app-browser-report.json')
@@ -212,48 +102,6 @@ fs.writeFileSync(
   path.join(output, 'app-unit-runner.log'),
   (unit.stdout ?? '') + (unit.stderr ?? '')
 )
-const frameworkChecks = [
-  {
-    name: 'core',
-    directory: 'packages/core',
-    files: [
-      'src/__tests__/app-runtime-facade.test.ts',
-      'src/__tests__/core-runtime-reset.integration.test.ts'
-    ],
-    minimum: 15
-  },
-  { name: 'render', directory: 'packages/render', files: [], minimum: 302 },
-  {
-    name: 'spatial',
-    directory: 'packages/preset',
-    files: [
-      'src/__tests__/spatial-engine.test.ts',
-      'src/__tests__/spatial-camera.test.ts',
-      'src/__tests__/opaque-frame.test.ts',
-      'src/__tests__/shadow-frame.test.ts',
-      'src/__tests__/transmission-capture.test.ts',
-
-      'src/__tests__/spatial-query.test.ts',
-      'src/__tests__/spatial-graphics.test.ts',
-      'src/__tests__/spatial-layer.test.ts',
-      'src/__tests__/spatial-entries.test.ts'
-    ],
-    minimum: 62
-  },
-  {
-    name: 'pixi',
-    directory: 'packages/render-engine-pixi',
-    // Retained hierarchy and shared-program GPU proofs own separate contracts.
-    // This handoff verifies ordinary initialization without changing those owners.
-    files: [
-      '--exclude',
-      'src/__tests__/retained-hierarchy-browser.test.ts',
-      '--exclude',
-      'src/__tests__/shared-program-browser.test.ts'
-    ],
-    minimum: 63
-  }
-]
 const frameworkResults = frameworkChecks.map((check) => {
   const reportPath = path.join(output, `${check.name}-report.json`)
 
@@ -265,6 +113,8 @@ const frameworkResults = frameworkChecks.map((check) => {
       'run',
       ...check.files,
       '--no-file-parallelism',
+      '--testTimeout=0',
+      '--hookTimeout=0',
       '--reporter=json',
       '--outputFile',
       reportPath
@@ -289,20 +139,7 @@ const frameworkResults = frameworkChecks.map((check) => {
     /* Missing evidence cannot pass. */
   }
 
-  const assertions =
-    report?.testResults?.flatMap((file) => file.assertionResults) ?? []
-
-  return {
-    name: check.name,
-    pid: run.pid,
-    count: assertions.length,
-    passed:
-      run.status === 0 &&
-      report?.success === true &&
-      assertions.length >= check.minimum &&
-      report.numTotalTests === assertions.length &&
-      assertions.every((test) => test.status === 'passed')
-  }
+  return { ...inspectFramework(check, report, run.status, root), pid: run.pid }
 })
 const rendererPassed = frameworkResults.every((result) => result.passed)
 const browserRuns = [
@@ -387,59 +224,12 @@ for (const suite of browserReport?.suites ?? []) {
 const current = revision === fingerprint()
 let all = unitPassed && current && rendererPassed && browserPassed
 
-for (const [nodeId, patterns] of Object.entries(scopes)) {
-  const selected = specs.filter((spec) =>
-    patterns.some((pattern) => spec.title.includes(pattern))
-  )
+for (const nodeId of Object.keys(scopes)) {
+  const { passed: observed } = inspectCases(nodeId, specs)
   const passed =
-    nodeId === 'renderer'
-      ? rendererPassed && current
-      : unitPassed &&
-        current &&
-        patterns.every((pattern) =>
-          specs.some((spec) => spec.title.includes(pattern))
-        ) &&
-        selected.every(
-          (spec) =>
-            spec.ok &&
-            spec.tests.length > 0 &&
-            spec.tests.every(
-              (t) =>
-                t.status === 'expected' &&
-                t.results.length === 1 &&
-                t.results[0].status === 'passed'
-            )
-        )
+    current && observed && (nodeId === 'renderer' ? rendererPassed : unitPassed)
 
   all &&= passed
-  const snapshot = store.snapshot(),
-    node = snapshot.evaluation.flows[0].nodes.find((n) => n.id === nodeId)
-
-  store.update('modeling', {
-    expectedRevision: snapshot.documents[0].revision,
-    kind: 'observation',
-    value: {
-      nodeId,
-      criterionId: 'verified',
-      kind: 'automated',
-      status: passed ? 'passed' : 'failed',
-      binding: node.criteria[0].binding,
-      actor: 'app-verifier',
-      executionId: `app-${browserRuns.map(({ pid }) => pid).join('-')}-${Date.now()}`,
-      caseId: nodeId,
-      summary: `${cases.length} unit cases; ${selected.length} selected browser cases; source ${current ? 'current' : 'changed'}`,
-      at: new Date().toISOString(),
-      details:
-        nodeId === 'renderer'
-          ? frameworkResults.map(
-              (result) =>
-                `${result.name}: ${result.count} cases - ${result.passed ? 'passed' : 'failed'}`
-            )
-          : selected.map(
-              (spec) => `${spec.ok ? 'passed' : 'failed'}: ${spec.title}`
-            )
-    }
-  })
   console.log(`${nodeId}: ${passed ? 'passed' : 'failed'}`)
 }
 

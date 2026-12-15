@@ -5,6 +5,41 @@ import { gunzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
 
+// The archived document predates explicit position scale. Verify its recorded
+// digest first, then derive the expected save independently of the App loader.
+function expectedLoadedDigest(
+  document: { props: Record<string, { type: string }> },
+  recordedDigest: string
+) {
+  const digest = (includeScale: boolean) =>
+    createHash('sha256')
+      .update(
+        JSON.stringify(document, (key, value) => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            return value
+          }
+
+          const record =
+            includeScale &&
+            value.type === 'position' &&
+            document.props[key] === value
+              ? { scaleX: 1, scaleY: 1, ...value }
+              : value
+
+          return Object.fromEntries(
+            Object.keys(record)
+              .sort()
+              .map((key) => [key, record[key]])
+          )
+        })
+      )
+      .digest('hex')
+
+  expect(digest(false)).toBe(recordedDigest)
+
+  return digest(true)
+}
+
 const canonicalDigest = async (page: Page) =>
   page.evaluate(async () => {
     const document = await (
@@ -63,6 +98,10 @@ for (const recoverInitialFailure of [false, true]) {
       manifest.sha256
     )
     const document = JSON.parse(bytes.toString())
+    const loadedDigest = expectedLoadedDigest(
+      document,
+      manifest.canonicalSha256
+    )
     const identity = createTestDocumentIdentity()
     const storage = resolve('test-results/document-backend')
 
@@ -132,7 +171,7 @@ for (const recoverInitialFailure of [false, true]) {
             )
           )
           .toBe('disconnected')
-        expect(await canonicalDigest(page)).not.toBe(manifest.canonicalSha256)
+        expect(await canonicalDigest(page)).not.toBe(loadedDigest)
         expect(
           errors.some((error) =>
             error.includes('initial document session failed')
@@ -177,7 +216,7 @@ for (const recoverInitialFailure of [false, true]) {
           { timeout: 30000 }
         )
         .toEqual({ count: manifest.elements, status: 'connected' })
-      expect(await canonicalDigest(page)).toBe(manifest.canonicalSha256)
+      expect(await canonicalDigest(page)).toBe(loadedDigest)
       const review = JSON.parse(
         await readFile(
           resolve('server/__tests__/fixtures/recorded-101/review-handoff.json'),
@@ -280,7 +319,7 @@ for (const recoverInitialFailure of [false, true]) {
       expect(result.correctedCrown).toBeDefined()
       const changed = await canonicalDigest(page)
 
-      expect(changed).not.toBe(manifest.canonicalSha256)
+      expect(changed).not.toBe(loadedDigest)
       beforeReloadTimings = await page.evaluate(() =>
         Reflect.get(window, 'recordedBootstrapTimings')
       )
@@ -442,7 +481,6 @@ test('profiles the recorded checkpoint at the real transport worker boundary', a
   )
 
   expect(evidence.elements).toBe(manifest.elements)
-  console.info(JSON.stringify(evidence))
   await testInfo.attach('transport-timings', {
     body: JSON.stringify(evidence),
     contentType: 'application/json'
@@ -471,6 +509,8 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
   const bytes = gunzipSync(await readFile(resolve(root, 'document.fixture.gz')))
 
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(manifest.sha256)
+  const document = JSON.parse(bytes.toString())
+  const loadedDigest = expectedLoadedDigest(document, manifest.canonicalSha256)
   const identity = createTestDocumentIdentity()
   const storage = resolve('test-results/document-backend')
 
@@ -484,7 +524,7 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
       protocolVersion: 1,
       documentId: identity.fileId,
       record: {
-        document: JSON.parse(bytes.toString()),
+        document,
         documentGeneration: 0,
         durableSequence: 0,
         publicationSequences: {},
@@ -513,7 +553,7 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
       { timeout: 30000 }
     )
     .toBe('connected')
-  expect(await canonicalDigest(page)).toBe(manifest.canonicalSha256)
+  expect(await canonicalDigest(page)).toBe(loadedDigest)
   const work = await page.evaluate(async (rootId: string) => {
     const { core } = await import('../src/testing/runtime-access')
     const { createDesignReviewer } =
@@ -606,7 +646,7 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
   expect(work.after).toEqual(work.before)
   expect(work.second).toEqual(work.first)
   expect(work.first.every((entry) => entry.available)).toBe(true)
-  expect(await canonicalDigest(page)).toBe(manifest.canonicalSha256)
+  expect(await canonicalDigest(page)).toBe(loadedDigest)
   await testInfo.attach('saved-geometry-coverage-work', {
     body: JSON.stringify({ source: manifest.sourceRun, ...work }),
     contentType: 'application/json'

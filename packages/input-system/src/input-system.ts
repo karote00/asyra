@@ -75,6 +75,8 @@ class InputSystem {
 
   private timers: Map<string, NodeJS.Timeout>
 
+  private dragDistance = 0
+
   private _startPos: MouseData | null
 
   private pointerInputBlocked: boolean
@@ -201,6 +203,7 @@ class InputSystem {
     target: Window | HTMLElement,
     attempt = (cleanup: () => void) => cleanup()
   ): void {
+    this.clearPointerState()
     this.pointerBindings().forEach((binding) =>
       attempt(() => target.removeEventListener(...binding))
     )
@@ -228,6 +231,8 @@ class InputSystem {
         'mousedown',
         this.browserListener(this.handleMouseDown as EventListener)
       ],
+      ['pointercancel', this.browserListener(this.releasePointer)],
+      ['lostpointercapture', this.browserListener(this.releasePointer)],
       ['mouseup', this.browserListener(this.handleMouseUp as EventListener)],
       [
         'mousemove',
@@ -605,6 +610,7 @@ class InputSystem {
     const key = this.getMouseEventKey(button, 'Down')
 
     if (key) {
+      this.dragDistance = 0
       this._startPos = {
         clientX: event.clientX,
         clientY: event.clientY
@@ -632,6 +638,7 @@ class InputSystem {
     if (key) {
       this.activeKeys.add(key)
       this.activeKeys.delete(key.replace('Up', 'Down'))
+      this._startPos = null
 
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
@@ -660,31 +667,34 @@ class InputSystem {
     const key = this.getMouseEventKey(button, 'Move')
 
     if (key) {
-      let canMove = true
-
+      // A threshold belongs to the press, even when the pointer returns
+      // to the origin. Different combinations can admit at different distances.
       if (this._startPos) {
-        const dx = event.clientX - this._startPos.clientX
-        const dy = event.clientY - this._startPos.clientY
-        const distance = Math.sqrt(dx * dx + dy * dy)
-
-        if (distance < CLICK_THRESHOLD) {
-          canMove = false
-        }
+        this.dragDistance = Math.max(
+          this.dragDistance,
+          Math.hypot(
+            event.clientX - this._startPos.clientX,
+            event.clientY - this._startPos.clientY
+          )
+        )
       }
 
-      if (canMove) {
-        this.activeKeys.add(key)
-
+      this.activeKeys.add(key)
+      try {
         measureBrowserDragPhase('input:pointer-move', () =>
-          this.checkCombinations(InputType.POINTER, {
-            ...DefaultPointerEventData,
-            clientX: event.clientX,
-            clientY: event.clientY,
-            button
-          })
+          this.checkCombinations(
+            InputType.POINTER,
+            {
+              ...DefaultPointerEventData,
+              clientX: event.clientX,
+              clientY: event.clientY,
+              button
+            },
+            undefined,
+            this._startPos ? this.dragDistance : undefined
+          )
         )
-
-        // No need to keep mouse up key after trigger action
+      } finally {
         this.activeKeys.delete(key)
       }
     }
@@ -725,7 +735,8 @@ class InputSystem {
   private checkCombinations(
     type: InputType,
     pointerData: PointerEventData = DefaultPointerEventData,
-    activeModifiers = this.getActiveModifiers(this.activeKeys)
+    activeModifiers = this.getActiveModifiers(this.activeKeys),
+    dragDistance?: number
   ) {
     const currentKeys = Array.from(this.activeKeys).filter((key) => {
       if (this.keyMap.isModifierKeys(key)) {
@@ -753,6 +764,13 @@ class InputSystem {
 
       for (const combo of combos) {
         if (combo.keyboardMode === 'held') {
+          continue
+        }
+
+        if (
+          dragDistance !== undefined &&
+          dragDistance < (combo.dragThreshold ?? CLICK_THRESHOLD)
+        ) {
           continue
         }
 
@@ -898,6 +916,8 @@ class InputSystem {
     this.pointerCaptureId = null
     this.clearPointerState()
   }
+
+  private releasePointer = () => this.clearPointerState()
 
   private clearPointerState() {
     this._startPos = null

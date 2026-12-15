@@ -95,8 +95,8 @@ export const originalParentPoint = (
     return point
   }
 
-  const root = core.deps.sceneTree.getElementById(rootId)
-  const original = root && partitionBases.get(root)
+  const token = core.getElementLifetimeToken(rootId)
+  const original = token && partitionBases.get(token)
   const current = readBasis(parentId)
 
   if (!original || current.boundary !== original.boundary) {
@@ -240,10 +240,10 @@ export const createPreparedSiblings = (
   })
 
   if (original) {
-    const root = core.deps.sceneTree.getElementById(attachment.rootId)
+    const token = core.getElementLifetimeToken(attachment.rootId)
 
-    if (root) {
-      partitionBases.set(root, original)
+    if (token) {
+      partitionBases.set(token, original)
     }
   }
 

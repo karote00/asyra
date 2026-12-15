@@ -2,7 +2,33 @@ import type { RenderElementData } from '../types.js'
 import type { RenderGraphics } from './render-object.js'
 import type { DataTypes } from '@asyra/utils'
 
+export interface DirectFieldChange {
+  readonly key: string
+  readonly before: DataTypes
+  readonly after: DataTypes
+}
+
+export interface DirectFieldRow {
+  readonly id: string
+  readonly changes: readonly DirectFieldChange[]
+}
+
+export type DirectFieldRowsUpdate = (
+  graphics: readonly RenderGraphics[],
+  rows: readonly DirectFieldRow[]
+) => boolean
+
 export interface RenderStrategyCapabilities {
+  /** Opt in for an ordered group of distinct direct fields. Singletons,
+   * mixed inputs and repeated keys keep their ordinary dispatch semantics. */
+  readonly directPropertyBatch?: {
+    readonly keys: readonly string[]
+    readonly updateMany?: DirectFieldRowsUpdate
+    readonly update: (
+      graphic: RenderGraphics,
+      changes: readonly DirectFieldChange[]
+    ) => void
+  }
   readonly directPropertyKeys?: readonly string[]
   readonly updateProperty?: (
     graphic: RenderGraphics,
