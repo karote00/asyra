@@ -110,10 +110,10 @@ Two views of one field may present absence differently while sharing one
 canonical value. A non-visual query returns the permitted data and its
 actual availability. Display text cannot satisfy a required action input.
 
-Verify the root and named fields together as a consumer would use them.
-Check the public types and the actual exports. A JSX parser can accept a
-member name even when the JavaScript value is a string instead of a
-component. Include names that overlap built-in function properties.
+Use PascalCase for both the root component and its named field components.
+This convention applies to JSX exports only. Keep the underlying schema
+keys and persisted identities unchanged. Verify that consumers can type-check
+and render the root and its fields together from the same export.
 
 ### Ownership
 

@@ -88,9 +88,9 @@ For a custom layout, select just the fields the panel needs.
 
 ```tsx
 <CustomPanel>
-  <FamilyCard.name />
-  <FamilyCard.relations />
-  <FamilyCard.position />
+  <FamilyCard.Name />
+  <FamilyCard.Relations />
+  <FamilyCard.Position />
 </CustomPanel>
 ```
 
@@ -98,19 +98,16 @@ For a custom layout, select just the fields the panel needs.
 in the current session. Any one of the three can stand alone without a
 parent `FamilyCard`, a full workbook snapshot or host-side conditionals.
 
-Keep `FamilyCard.name` in the consumer test. A plain function already has a
-read-only `name` property, so attaching this field with `Object.assign` can
-fail before the first render. Type-check both examples against the same
-export and render them together. Confirm that the field displays the
-permitted record value, never the component's function name.
+Use PascalCase for every component after the dot. Type-check both examples
+against the same export and render them together.
 
 | Selected field         | Example field default when the value is absent                |
 | ---------------------- | ------------------------------------------------------------- |
-| `FamilyCard.name`      | Keep the label and leave its value blank.                     |
-| `FamilyCard.relations` | Hide the label and value together, leaving no empty row.      |
-| `FamilyCard.position`  | Show a localized placeholder such as “Meeting point pending”. |
+| `FamilyCard.Name`      | Keep the label and leave its value blank.                     |
+| `FamilyCard.Relations` | Hide the label and value together, leaving no empty row.      |
+| `FamilyCard.Position`  | Show a localized placeholder such as “Meeting point pending”. |
 
-For this example, `position` displays the agreed meeting point A. A checklist
+In this example, `FamilyCard.Position` displays the agreed meeting point A. A checklist
 edit to A reaches that field directly. The placeholder never becomes a place,
 a confirmed agreement, an AI input or a saved value. The field choices above
 are illustrative defaults that a preset can customize independently.
@@ -170,8 +167,8 @@ only the meeting point and verify zero reads and subscriptions for the
 omitted fields, including private contact data. Count actual reads, updates
 and cleanup. Reorder fields and remove one without affecting its siblings.
 Render `<FamilyCard />` beside the custom panel using the same import and
-session. Verify that each named field, including `FamilyCard.name`, renders
-independently. Choose different empty presentations for the meeting point.
+session. Verify that each named field renders independently. Choose different
+empty presentations for the meeting point.
 One edit updates both views and one Undo restores their respective empty
 presentations. Unmount either view and verify the other stays current.
 No layout change edits the document.
