@@ -117,6 +117,23 @@ Remote authorization and the limits on unrelated local testing still apply.
 - When push is not authorized, finish with local commits only and state clearly
   that nothing was pushed.
 
+## Pull Request Creation
+
+Open an authorized pull request ready for review by default. Set
+`draft: false` at creation or omit `--draft` with the GitHub CLI. Use a
+draft only when the user explicitly asks for one. This preference governs
+PR state only. The existing push, validation and merge rules still apply.
+
+Read back the PR state and head SHA after creation. If a tool unexpectedly
+created a draft, verify the local E2E evidence for that head and mark the
+new PR ready as part of the same request. Preserve intentional drafts until
+the user requests a transition.
+
+The [CI workflow](../../../.github/workflows/main.yml) skips draft PRs.
+Check the run for the current head after opening or marking a PR ready.
+Report PR state and CI status separately. A skipped run does not establish
+that required checks passed.
+
 ## Dependency Audit Outcomes
 
 Apply the [shared dependency audit policy](../framework/SECURITY.md#dependency-audit-and-delivery-policy)

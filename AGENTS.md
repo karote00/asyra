@@ -35,6 +35,11 @@ These rules apply to every task without requiring additional document reads:
   validated step/stage boundaries. Never push unless the user explicitly
   requests the remote operation. Follow
   `docs/ai/workflows/git-commit-push-policy.md`.
+- **Open pull requests ready for review by default.** The project owner
+  explicitly requests direct non-draft creation for every authorized PR.
+  Set `draft: false` when the tool offers that option. Create a draft only
+  when the user explicitly requests one. Verify the resulting PR state and
+  report CI for the current head separately. Skipped CI is not a pass.
 - **Local E2E before every branch push** applies to the entire repository.
   The task owner must run and pass affected E2E locally during the task,
   before the first push, each subsequent push, opening any PR (including a
