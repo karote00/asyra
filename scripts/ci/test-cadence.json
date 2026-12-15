@@ -16,7 +16,14 @@
     ]
   },
   "workspaces": {
-    "priority": ["apps/asyra-design", "apps/asyra-sim"],
+    "pullRequest": {
+      "workers": 4,
+      "testWeights": {
+        "apps/asyra-design": 8,
+        "apps/asyra-sim": 5,
+        "apps/asyra-fieldscope": 4
+      }
+    },
     "checkout": {
       "complete": ["apps/asyra-office"],
       "source": ["apps/asyra-design", "apps/asyra-framework-site"]

@@ -106,6 +106,15 @@ for by the matching workspace declarations. The shared immutable install and
 dependency audit still run for the lock change. A shared job with no selected checks or
 archive work must be skipped. The aggregate rejects a missing selected job.
 
+On PRs, the scheduler distributes workspaces across the worker limit in
+`workspaces.pullRequest` in `scripts/ci/test-cadence.json`. Keep this limit aligned
+with the matrix concurrency in `.github/workflows/main.yml`. The scheduler assigns
+the heaviest tests first. A missing weight or a build without tests costs one
+unit. Weights affect placement only. Each worker checks out the most inclusive
+inputs of its members, installs their combined dependency closure once, and
+verifies its membership against the original plan. Each member keeps its own
+commands and result. Local and scheduled checks keep separate workspace entries.
+
 A single dependency chain with at most one test owner runs in one worker.
 A single Turbo invocation builds the chain and each selected owner still
 produces its own result. For overlapping parallel workers, one prerequisite
@@ -126,6 +135,10 @@ runtime integrations. Design keeps the native provider cases in its explicit
 `test:server-response-harness`. Source validation runs `test:server`.
 
 ## Shared validation
+
+On PRs that require full lint and selected repository tests, the two run
+concurrently in the shared job. Naming follows the repository tests. The job
+waits for all selected results and reports failures independently.
 
 Local and hosted runs use the same plan and check catalog. File ESLint runs
 without glob expansion. It reports checked files and explicitly accounts for

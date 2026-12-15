@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import scriptSelection from './ci/ci-script-selection.cjs'
 
 import { runTestFiles } from './run-repository-tests.mjs'
@@ -121,13 +121,13 @@ export async function runFileLint(selection, engine) {
     throw new Error('Expected file lint selection')
   }
 
+  const root = process.cwd()
   const eslint =
     engine ??
     new (await import('eslint')).ESLint({
       globInputPaths: false,
       overrideConfigFile: path.join(root, 'eslint.config.js')
     })
-  const root = process.cwd()
   const targets = await resolveLintFiles(selection, root, eslint)
 
   if (!targets.length) {
@@ -155,15 +155,6 @@ export async function runFileLint(selection, engine) {
   )
 }
 
-function runYarnScript(script, execute = execFileSync) {
-  execute('yarn', [script], { stdio: 'inherit' })
-
-  return {
-    status: 'passed',
-    ...(script === 'lint' ? { executedFiles: ['.'] } : {})
-  }
-}
-
 function runRepositoryScripts(selection, execute = execFileSync) {
   if (
     selection?.mode === 'not-selected' ||
@@ -187,11 +178,30 @@ function runRepositoryScripts(selection, execute = execFileSync) {
   return { status: 'passed' }
 }
 
+// Give the lint process its own output stream. The repository reporter owns
+// the pipe used for its JSON receipt. Neither result can certify the other.
+export function runFullLint(launch = spawn) {
+  return new Promise((resolve, reject) => {
+    const child = launch('yarn', ['lint'], { stdio: 'inherit' })
+
+    child.once('error', reject)
+    child.once('close', (code, signal) => {
+      if (code !== 0 || signal) {
+        reject(new Error('Root lint failed - ' + (signal ?? code)))
+
+        return
+      }
+
+      resolve({ status: 'passed', executedFiles: ['.'] })
+    })
+  })
+}
+
 async function executeSelectedChecks(plan, runners) {
   validateExecutionPlan(plan)
   const checks = {}
 
-  for (const name of checkNames) {
+  async function run(name) {
     const selection = plan.checks[name]
 
     if (selection.mode === 'not-selected') {
@@ -201,7 +211,8 @@ async function executeSelectedChecks(plan, runners) {
         inputs: selection.inputs,
         reason: selection.reason
       }
-      continue
+
+      return
     }
 
     try {
@@ -220,6 +231,22 @@ async function executeSelectedChecks(plan, runners) {
         inputs: selection.inputs,
         error: error instanceof Error ? error.message : String(error)
       }
+    }
+  }
+
+  if (
+    plan.cadence === 'change' &&
+    !plan.localOnly &&
+    plan.checks.lint.mode === 'full' &&
+    plan.checks.repositoryScripts.mode === 'files'
+  ) {
+    await Promise.all([
+      run('lint'),
+      run('repositoryScripts').then(() => run('naming'))
+    ])
+  } else {
+    for (const name of checkNames) {
+      await run(name)
     }
   }
 
@@ -297,21 +324,22 @@ async function main() {
     relationshipMapDigest,
 
     lint: (selection) =>
-      selection.mode === 'full'
-        ? runYarnScript('lint')
-        : runFileLint(selection),
+      selection.mode === 'full' ? runFullLint() : runFileLint(selection),
 
     repositoryScripts: (selection) => runRepositoryScripts(selection, execute),
 
     naming: (selection) => {
-      if (selection.mode === 'full') {
-        return runYarnScript(selection.command, execute)
+      const files =
+        selection.mode === 'full'
+          ? null
+          : presentFiles(selection.inputs, process.cwd())
+
+      if (!files || files.length) {
+        execute('yarn', [selection.command], { stdio: 'inherit' })
       }
 
-      const files = presentFiles(selection.inputs, process.cwd())
-
-      if (files.length) {
-        runYarnScript(selection.command, execute)
+      if (!files) {
+        return { status: 'passed' }
       }
 
       return fileReceipt(selection.inputs, files)
@@ -355,7 +383,6 @@ export {
   executeSelectedChecks,
   resolveLintFiles,
   validateExecutionPlan,
-  runYarnScript,
   runRepositoryScripts
 }
 

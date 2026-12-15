@@ -257,7 +257,7 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   assert.ok(workspaceJob)
   const jobName = workspaceJob.match(/^ {4}name: (.+)$/m)?.[1]
 
-  assert.equal(jobName, '${{ matrix.workspace.directory }}')
+  assert.equal(jobName, '${{ matrix.workspace.label }}')
   assert.doesNotMatch(
     jobName,
     /matrix\.workspace\.(?:buildTask|testTask|artifactId)/
@@ -331,7 +331,7 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   )
   assert.equal(
     upload.with.path,
-    ".ci-workspace-results/${{ matrix.workspace.combined && '*' || matrix.workspace.artifactId }}.json"
+    ".ci-workspace-results/${{ matrix.workspace.multiple && '*' || matrix.workspace.artifactId }}.json"
   )
   assert.equal(upload.with['if-no-files-found'], 'error')
   assert.equal(upload.with['include-hidden-files'], true)

@@ -496,3 +496,53 @@ test('a scoped script selection cannot run the dedicated naming tests', () => {
   )
   assert.throws(() => validateExecutionPlan(plan), /selection|naming/)
 })
+
+test('the default file lint adapter loads the root policy for literal inputs', async () => {
+  const { runFileLint } = await import('../run-ci-checks.mjs')
+  const inputs = ['scripts/ci/shared-guards.mjs']
+  const result = await runFileLint({ mode: 'files', inputs })
+
+  assert.deepEqual(result, {
+    status: 'passed',
+    executedFiles: inputs,
+    excludedFiles: []
+  })
+})
+
+test('PR full lint overlaps independent scripts and retains both failed outcomes', async () => {
+  const { executeSelectedChecks } = await import('../run-ci-checks.mjs')
+  const plan = planFor(['eslint.config.js', 'scripts/ci-scope.mjs'])
+  const calls = []
+  const lint = Promise.withResolvers()
+
+  assert.equal(plan.checks.lint.mode, 'full')
+  assert.equal(plan.checks.repositoryScripts.mode, 'files')
+  const running = executeSelectedChecks(plan, {
+    lint: () => {
+      calls.push('lint')
+
+      return lint.promise
+    },
+
+    repositoryScripts: () => {
+      calls.push('scripts')
+      throw new Error('script rejection')
+    },
+
+    naming: () => {
+      calls.push('naming')
+
+      return { status: 'passed' }
+    }
+  })
+  const started = [...calls]
+
+  lint.reject(new Error('lint rejection'))
+  const result = await running
+
+  assert.deepEqual(started, ['lint', 'scripts'])
+  assert.deepEqual(calls, ['lint', 'scripts', 'naming'])
+  assert.equal(result.checks.lint.status, 'failed')
+  assert.equal(result.checks.repositoryScripts.status, 'failed')
+  assert.equal(result.checks.naming.status, 'passed')
+})

@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { validateFiles } from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
+import { isDeepStrictEqual } from 'node:util'
+import { workspaceResources } from './ci/workspace-resources.cjs'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
 const workspaceDirectoryPattern =
@@ -264,6 +266,34 @@ function writeWorkspaceResult(record, artifactId, repositoryRoot) {
 function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
   verifyScope(evidence, identity, mapDigest)
 
+  return admittedWorkspace(selected, evidence, identity)
+}
+
+export function resolveWorkspaceGroup(selected, evidence, identity, mapDigest) {
+  verifyScope(evidence, identity, mapDigest)
+  const map = evidence.relationshipMap
+  const job = workspaceResources(map)
+    .jobs()
+    .find((row) => row.name === selected.name)
+
+  if (
+    !job ||
+    !isDeepStrictEqual(selected, job) ||
+    new Set(job.members).size !== job.members.length
+  ) {
+    throw new Error('Unexpected workspace group for the admitted scope')
+  }
+
+  return job.members.map((name) =>
+    admittedWorkspace(
+      map.workspaceMatrix.find((entry) => entry.name === name),
+      evidence,
+      identity
+    )
+  )
+}
+
+function admittedWorkspace(selected, evidence, identity) {
   const matches = evidence.relationshipMap.workspaceMatrix.filter(
     (entry) =>
       entry.name === selected.name &&
@@ -359,23 +389,27 @@ export async function runWorkspace(browserRunner) {
   }
 
   const selected = JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? '')
-  const workspace = resolveWorkspaceEvidence(
-    selected,
-    evidence,
-    identity,
-    relationshipMapDigest
-  )
-  const entries =
-    selected.combined === true
-      ? evidence.relationshipMap.workspaceMatrix.map((item) =>
-          resolveWorkspaceEvidence(
-            item,
-            evidence,
-            identity,
-            relationshipMapDigest
-          )
+  const local = identity.repository === 'local'
+
+  if (
+    !local &&
+    (process.env.VALIDATION_WORKSPACE !== selected.name ||
+      process.env.CI_LOCAL_BUILD_OWNERS)
+  ) {
+    throw new Error('Workspace command does not match the hosted job')
+  }
+
+  const entries = local
+    ? [
+        resolveWorkspaceEvidence(
+          selected,
+          evidence,
+          identity,
+          relationshipMapDigest
         )
-      : [workspace]
+      ]
+    : resolveWorkspaceGroup(selected, evidence, identity, relationshipMapDigest)
+  const [workspace] = entries
 
   let builds = prepareBuilds(
     evidence,

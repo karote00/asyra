@@ -96,7 +96,10 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
   assert.ok(Buffer.byteLength(before, 'utf16le') > 1048576)
   assert.ok(Buffer.byteLength(JSON.stringify(scheduling), 'utf16le') < 65536)
   assert.equal(JSON.stringify(scope), before)
-  assert.equal(scheduling.workspaceMatrix.length, scope.workspaceMatrix.length)
+  assert.deepEqual(
+    scheduling.workspaceMatrix.flatMap((row) => row.members).sort(),
+    scope.workspaceMatrix.map((item) => item.name).sort()
+  )
   for (const name of [
     'securityAudit',
     'dependencyValidation',
@@ -126,10 +129,14 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
     identity,
     relationshipMapDigest: mapDigest
   }
-  const full = scope.relationshipMap.workspaceMatrix.find(
-    (w) => w.testSelection.mode === 'full'
+  const selected = scheduling.workspaceMatrix.find((row) =>
+    scope.relationshipMap.workspaceMatrix.some(
+      (w) => w.name === row.name && w.testSelection.mode === 'full'
+    )
   )
-  const selected = scheduling.workspaceMatrix.find((w) => w.name === full.name)
+  const full = scope.relationshipMap.workspaceMatrix.find(
+    (w) => w.name === selected.name
+  )
   const resolved = resolveWorkspaceEvidence(
     selected,
     evidence,

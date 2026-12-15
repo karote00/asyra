@@ -497,6 +497,14 @@ test('9. Work counts - one producer per prerequisite and one invocation per requ
     )
   )
   assert.equal(workflowScheduling(workflow).sharedInstall, 'tools')
+  const broad = classify(['tsconfig.json'])
+  const groups = workflowScheduling(broad).workspaceMatrix
+
+  assert.ok(groups.length < broad.workspaceMatrix.length)
+  assert.deepEqual(
+    groups.flatMap((group) => group.members).sort(),
+    broad.workspaceMatrix.map((w) => w.name).sort()
+  )
   const jobs = workflowScheduling(classify([bundle, whiteboard]))
 
   assert.ok(jobs.workspaceBuilds.length > 0)

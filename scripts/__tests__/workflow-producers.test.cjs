@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { test } = require('node:test')
+const { EventEmitter } = require('node:events')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -452,7 +453,7 @@ test('matching receipts cannot authorize skipped graph work or duplicate the nam
 })
 
 test('root lint producer evidence survives aggregation and rejects execution failure', async () => {
-  const { executeSelectedChecks, runYarnScript } =
+  const { executeSelectedChecks, runFullLint } =
     await import('../run-ci-checks.mjs')
   const scope = makeScope()
   const plan = scope.relationshipMap.executionPlan
@@ -462,7 +463,15 @@ test('root lint producer evidence survives aggregation and rejects execution fai
     relationshipMapDigest: scope.relationshipMapDigest,
 
     lint: () =>
-      runYarnScript('lint', (command, args) => calls.push([command, args])),
+      runFullLint((command, args, options) => {
+        calls.push([command, args])
+        assert.equal(options.stdio, 'inherit')
+        const child = new EventEmitter()
+
+        process.nextTick(() => child.emit('close', 0, null))
+
+        return child
+      }),
 
     repositoryScripts: () => checkResultsFor(scope).checks.repositoryScripts,
 
@@ -509,13 +518,32 @@ test('root lint producer evidence survives aggregation and rejects execution fai
     ...runners,
 
     lint: () =>
-      runYarnScript('lint', () => {
-        throw new Error('Lint failed')
+      runFullLint(() => {
+        const child = new EventEmitter()
+
+        process.nextTick(() => child.emit('close', 1, null))
+
+        return child
       })
   })
 
   assert.equal(failed.checks.lint.status, 'failed')
   assert.equal(failed.checks.lint.executedFiles, undefined)
+  for (const failure of [
+    ['close', null, 'SIGTERM'],
+    ['error', new Error('missing executable')]
+  ]) {
+    await assert.rejects(
+      runFullLint(() => {
+        const child = new EventEmitter()
+
+        process.nextTick(() => child.emit(...failure))
+
+        return child
+      })
+    )
+  }
+
   assert.notEqual(
     assess(envelopes(), { selectedCheckResults: failed }, scope).status,
     'passed'

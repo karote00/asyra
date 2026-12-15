@@ -1959,19 +1959,7 @@ function workflowScheduling(classification) {
       plan.cadence === 'change' &&
       !classification.createAppPackages.length &&
       !plan.changedPaths.some((file) => file.startsWith('assets/')),
-    workspaceMatrix: classification.unknownPaths.length
-      ? []
-      : classification.workspaceMatrix
-          .filter((w) => !resources.combined || w.name === resources.combined)
-          .sort((a, b) => resources.priority(b) - resources.priority(a))
-          .map((workspace) => ({
-            combined: Boolean(resources.combined),
-            name: workspace.name,
-            directory: workspace.directory,
-            checkout: resources.checkout(workspace.name),
-            artifactId: workspace.artifactId,
-            e2eSelection: { mode: workspace.e2eSelection.mode }
-          })),
+    workspaceMatrix: classification.unknownPaths.length ? [] : resources.jobs(),
     executionPlan: { checks }
   }
 }

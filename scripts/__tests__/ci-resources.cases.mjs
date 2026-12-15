@@ -235,7 +235,7 @@ test('a single build chain with one test owner stays in one worker and keeps bot
   )
   assert.ok(
     jobs['workspace-validation'].steps.some((s) =>
-      s.with?.path?.includes('matrix.workspace.combined')
+      s.with?.path?.includes('matrix.workspace.multiple')
     )
   )
 })
@@ -460,8 +460,9 @@ test('start long-running checks first without dropping or duplicating owners', (
     jobs.slice(0, 2).map((w) => w.directory),
     ['apps/asyra-design', 'apps/asyra-sim']
   )
+  assert.equal(jobs.length, 4)
   assert.deepEqual(
-    jobs.map((w) => w.name).sort(),
+    jobs.flatMap((w) => w.members).sort(),
     scope.workspaceMatrix.map((w) => w.name).sort()
   )
 })
@@ -490,6 +491,95 @@ test('checking a profile does not require authorization for a Turbo graph change
         'scripts/__tests__/workspace-graph.test.mjs'
       ),
       file
+    )
+  }
+})
+
+test('PR workers share checkout and installation without changing individual receipts', async () => {
+  const { resolveWorkspaceGroup } = await import('../run-workspace-checks.mjs')
+  const scope = plan(['tsconfig.json'])
+  const matrix = workflowScheduling(scope).workspaceMatrix
+  const evidence = {
+    ...scope,
+    version: 2,
+    identity,
+    relationshipMapDigest: digest(scope.relationshipMap)
+  }
+  const byName = new Map(scope.workspaceMatrix.map((w) => [w.name, w]))
+  const resource = (
+    await import('../ci/workspace-resources.cjs')
+  ).workspaceResources(scope.relationshipMap)
+  const worker = jobs['workspace-validation']
+
+  assert.ok(byName.size > worker.strategy['max-parallel'])
+  assert.equal(matrix.length, worker.strategy['max-parallel'])
+  const focus = worker.steps.find((step) =>
+    step.run?.includes('yarn workspaces focus')
+  )
+
+  assert.equal(
+    focus.env.WORKSPACE_NAMES,
+    "${{ join(matrix.workspace.members, ' ') }}"
+  )
+  const actual = []
+
+  for (const selected of matrix) {
+    const modes = selected.members.map((name) => resource.checkout(name))
+
+    assert.equal(
+      selected.checkout,
+      ['complete', 'source', 'lean'].find((mode) => modes.includes(mode))
+    )
+    assert.equal(selected.multiple, selected.members.length > 1)
+    const entries = resolveWorkspaceGroup(
+      selected,
+      evidence,
+      identity,
+      evidence.relationshipMapDigest
+    )
+
+    assert.deepEqual(
+      entries,
+      selected.members.map((name) => byName.get(name))
+    )
+    actual.push(...entries.map((w) => w.name))
+  }
+
+  assert.deepEqual(actual.sort(), [...byName.keys()].sort())
+  const group = matrix.find((row) => row.multiple)
+  const other = matrix.find((row) => row !== group)
+
+  for (const mutation of [
+    { members: group.members.slice(1) },
+    { members: [...group.members, group.name] },
+    { members: [group.name, other.name] },
+    { members: [...group.members].reverse() },
+    { multiple: false },
+    { combined: true },
+    { checkout: 'unknown' },
+    { artifactId: other.artifactId }
+  ]) {
+    assert.throws(
+      () =>
+        resolveWorkspaceGroup(
+          { ...group, ...mutation },
+          evidence,
+          identity,
+          evidence.relationshipMapDigest
+        ),
+      /workspace/i
+    )
+  }
+
+  for (const cadence of ['daily', 'weekly']) {
+    const scheduled = plan([], cadence)
+    const rows = workflowScheduling(scheduled).workspaceMatrix
+
+    assert.equal(rows.length, scheduled.workspaceMatrix.length)
+    assert.ok(
+      rows.every(
+        (row) => !row.multiple && !row.combined && row.members[0] === row.name
+      )
     )
   }
 })

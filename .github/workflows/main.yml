@@ -251,7 +251,7 @@ jobs:
           done
 
   workspace-validation:
-    name: ${{ matrix.workspace.directory }}
+    name: ${{ matrix.workspace.label }}
     needs: [scope, workspace-builds]
     if: ${{ !cancelled() && ((needs.scope.outputs.workspace_builds == '' && needs.workspace-builds.result == 'skipped') || (needs.scope.outputs.workspace_builds != '' && needs.workspace-builds.result == 'success')) && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     runs-on: ubuntu-latest
@@ -289,7 +289,7 @@ jobs:
         if: needs.scope.outputs.workspace_install == 'focus'
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
-          WORKSPACE_NAMES: ${{ matrix.workspace.name }}
+          WORKSPACE_NAMES: ${{ join(matrix.workspace.members, ' ') }}
         run: |
           read -ra owners <<< "$WORKSPACE_NAMES"
           test "${#owners[@]}" -gt 0
@@ -341,7 +341,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: workspace-result-${{ matrix.workspace.artifactId }}
-          path: .ci-workspace-results/${{ matrix.workspace.combined && '*' || matrix.workspace.artifactId }}.json
+          path: .ci-workspace-results/${{ matrix.workspace.multiple && '*' || matrix.workspace.artifactId }}.json
           include-hidden-files: true
           if-no-files-found: error
 

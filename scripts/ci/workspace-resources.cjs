@@ -86,6 +86,53 @@ function buildGroups(map) {
   return { builds: parents }
 }
 
+// Relative costs affect placement only. A build without tests has unit cost.
+// Never share a test envelope with a scheduled or local browser selection.
+function workerGroups(map, combined) {
+  const { workspaceMatrix: matrix, executionPlan } = map
+  const { workers, testWeights } = workspaces.pullRequest
+
+  if (
+    !Number.isSafeInteger(workers) ||
+    workers < 1 ||
+    Object.values(testWeights).some((n) => !Number.isSafeInteger(n) || n < 1)
+  ) {
+    throw new Error('Invalid workspace scheduling weights')
+  }
+
+  if (combined) {
+    return [
+      [
+        matrix.find((w) => w.name === combined),
+        ...matrix.filter((w) => w.name !== combined)
+      ]
+    ]
+  }
+
+  if (executionPlan.cadence !== 'change' || executionPlan.localOnly) {
+    return matrix.map((entry) => [entry])
+  }
+
+  const weight = (entry) =>
+    entry.testSelection.mode === 'not-selected'
+      ? 1
+      : (testWeights[entry.directory] ?? 1)
+
+  const groups = Array.from(
+    { length: Math.min(workers, matrix.length) },
+    () => ({ cost: 0, entries: [] })
+  )
+
+  for (const entry of [...matrix].sort((a, b) => weight(b) - weight(a))) {
+    const group = groups.reduce((a, b) => (a.cost <= b.cost ? a : b))
+
+    group.entries.push(entry)
+    group.cost += weight(entry)
+  }
+
+  return groups.map((group) => group.entries)
+}
+
 function workspaceResources(map) {
   const { executionPlan: plan, workspaceGraph } = map
   const change = plan.cadence === 'change'
@@ -145,15 +192,25 @@ function workspaceResources(map) {
   return {
     install,
 
-    priority(workspace) {
-      if (!change || workspace.testSelection.mode === 'not-selected') {
-        return 0
-      }
+    jobs() {
+      return workerGroups(map, combined).map((entries) => {
+        const [first] = entries
+        const modes = new Set(entries.map((w) => checkout(w.name)))
 
-      const order = workspaces.priority
-      const index = order.indexOf(workspace.directory)
-
-      return index < 0 ? 0 : order.length - index
+        return {
+          combined: Boolean(combined),
+          multiple: entries.length > 1,
+          members: entries.map((w) => w.name),
+          label: entries.map((w) => w.directory).join(' - '),
+          name: first.name,
+          directory: first.directory,
+          checkout: ['complete', 'source', 'lean'].find((mode) =>
+            modes.has(mode)
+          ),
+          artifactId: first.artifactId,
+          e2eSelection: { mode: first.e2eSelection.mode }
+        }
+      })
     },
 
     builds: combined ? [] : builds,
