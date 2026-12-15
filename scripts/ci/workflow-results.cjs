@@ -18,6 +18,7 @@ const {
 const { sourceChecks } = require('./ci-script-selection.cjs')
 const { collectChecks } = require('./check-receipts.cjs')
 const { checkHistoryDigest, readGuardReceipts } = require('./check-reuse.cjs')
+const { workspaceProof } = require('./workspace-reuse.cjs')
 const { aggregateScope } = require('./scope-results.cjs')
 
 function aggregate(
@@ -213,6 +214,18 @@ function aggregate(
     cases,
     workspaceGroups: scope.workspaceGroups,
     jobs: {
+      ...(status === 'passed' &&
+      scopeEvidence?.relationshipMap?.executionPlan?.cadence === 'change'
+        ? {
+            workspaces: workspaceProof(
+              scopeEvidence,
+              jobs.workspaceResults ?? [],
+              jobs.buildDigest,
+              undefined,
+              jobs.buildEnvironment
+            )
+          }
+        : {}),
       guards: jobs.guards,
       selectedCheckResults: jobs.selectedCheckResults,
       frameworkDeclarationResult: jobs.frameworkDeclarationResult,
@@ -249,6 +262,18 @@ function runtimeIdentity() {
   )
 }
 
+function repositorySummary(check) {
+  const total = check.executedTests.length
+  const executed = check.reuse
+    ? (check.delta?.executedTests?.length ?? 0)
+    : total
+
+  return [
+    '| Repository test files executed | ' + executed + ' |',
+    '| Repository test files reused | ' + (total - executed) + ' |'
+  ]
+}
+
 function summary(result) {
   return [
     '## CI - ' + result.status,
@@ -276,6 +301,21 @@ function summary(result) {
             ' ms') +
         ' |'
     ),
+    ...(result.jobs?.workspaces
+      ? [
+          '| Workspaces executed | ' +
+            (result.jobs.workspaces.results.length -
+              result.jobs.workspaces.reused.length) +
+            ' |',
+          '| Workspaces reused | ' + result.jobs.workspaces.reused.length + ' |'
+        ]
+      : []),
+    ...(result.jobs?.selectedCheckResults?.checks?.repositoryScripts
+      ?.executedTests
+      ? repositorySummary(
+          result.jobs.selectedCheckResults.checks.repositoryScripts
+        )
+      : []),
     ...(result.jobs?.frameworkDeclarationResult
       ? [
           '| Framework declarations | ' +
@@ -357,6 +397,7 @@ if (require.main === module) {
       validate: process.env.CI_DEPENDENCY_JOB_RESULT,
       sourceChecks: process.env.CI_SOURCE_CHECKS_RESULT,
       buildDigest: process.env.CI_BUILD_DIGEST,
+      buildEnvironment: process.env.CI_BUILD_ENVIRONMENT ?? null,
       buildResult: process.env.CI_BUILD_RESULT,
       diffBase: process.env.CI_DIFF_BASE,
       e2e: process.env.CI_E2E_RESULT,

@@ -53,7 +53,7 @@ These rules apply to every task without requiring additional document reads:
 - Install the worktree delivery hook with `yarn hooks:install`. On a clean
   candidate use `yarn validate:delivery <run-id>` before handoff. This checks
   the fetched main target, original local evidence and the actual PR scope.
-  Routing owners must also pass all nine routing dimensions. A successful
+  Routing owners must also pass all ten routing dimensions, including cross-push reuse and invalidation. A successful
   plan preview or an unrelated passing check cannot replace these results.
 - Only explicit E2E commands and dedicated scheduled browser jobs may start
   browser checks or discovery. PR commands and ordinary checks must remain

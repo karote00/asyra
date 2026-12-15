@@ -60,6 +60,72 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
   }
 
   assert.equal(aggregate([], identity, jobs, scope).status, 'passed')
+  const { digestSelection } = require('../ci/validation-parity.cjs')
+  const { workspaceProof } = require('../ci/workspace-reuse.cjs')
+  const previous = {
+    ...identity,
+    head: '7'.repeat(40),
+    integration: '8'.repeat(40),
+    run: '121'
+  }
+  const proof = workspaceProof(
+    { ...scope, identity: previous },
+    [{ ...record(), environment: 'worker' }],
+    null,
+    'worker'
+  )
+  const history = {
+    identity: previous,
+    environment: 'worker',
+    workspaces: proof,
+    changes: ['scripts/__tests__/workflow-cli.test.cjs'],
+    selection: { [workspace.directory]: digestSelection(workspace) }
+  }
+
+  const reuse = (patch = {}, overrides = {}) =>
+    aggregate(
+      [],
+      identity,
+      {
+        ...jobs,
+        workspaceValidation: 'skipped',
+        workspaceResults: [],
+        ...overrides
+      },
+      { ...scope, checkHistory: { ...history, ...patch } }
+    )
+
+  const warm = reuse()
+
+  assert.equal(warm.status, 'passed', warm.blockers.join(', '))
+  assert.deepEqual(warm.jobs.workspaces.reused, [workspace.name])
+  assert.equal(warm.jobs.workspaces.results[0].origin, previous.run)
+  for (const patch of [
+    { selection: {} },
+    { environment: 'other' },
+    { workspaces: null },
+    { workspaces: { ...proof, results: [...proof.results, ...proof.results] } },
+    {
+      workspaces: {
+        ...proof,
+        results: [{ ...proof.results[0], status: 'failed' }]
+      }
+    },
+    { changes: [workspace.directory + '/src/index.ts'] },
+    { changes: ['yarn.lock'] }
+  ]) {
+    assert.notEqual(reuse(patch).status, 'passed')
+  }
+
+  for (const overrides of [
+    { workspaceValidation: 'success' },
+    { workspaceValidation: 'failure' },
+    { workspaceResults: [record()] },
+    { buildResult: 'success' }
+  ]) {
+    assert.notEqual(reuse({}, overrides).status, 'passed')
+  }
+
   const omittedMatrixScope = {
     ...scope,
     relationshipMap: {

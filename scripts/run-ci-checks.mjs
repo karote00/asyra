@@ -1,4 +1,4 @@
-import { admittedIdentity } from './ci/check-receipts.cjs'
+import { admittedIdentity, validFileDelta } from './ci/check-receipts.cjs'
 import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
@@ -222,17 +222,28 @@ async function executeCheck(
   try {
     if (reuse) {
       // Coverage inherits the last verified result. The delta lists only
-      // files actually submitted to ESLint by this attempt.
+      // paths actually processed by this attempt.
       const coverage = { ...scope.checkHistory.checks[name] }
 
       delete coverage.reuse
       delete coverage.delta
       Object.assign(result, coverage, { reuse })
       if (reuse.kind === 'incremental') {
-        result.delta = await runners.lint({
-          mode: 'files',
-          inputs: reuse.files
-        })
+        result.delta = await runners[name](
+          name === 'repositoryScripts'
+            ? { ...selection, tests: reuse.files }
+            : {
+                mode: 'files',
+                inputs: reuse.files
+              }
+        )
+        if (
+          name === 'repositoryScripts'
+            ? result.delta?.status !== 'passed'
+            : !validFileDelta(scope, reuse, result.delta)
+        ) {
+          throw new Error('Incomplete incremental execution')
+        }
       }
     } else {
       const observed = await runners[name](selection)
@@ -313,6 +324,7 @@ async function main() {
       ...options,
       env: {
         ...process.env,
+        ...options.env,
         CI_SOURCE_CHECK_EVIDENCE: path.resolve(
           process.env.CI_SCOPE_EVIDENCE_FILE
         )
@@ -322,6 +334,7 @@ async function main() {
   checkHistoryDigest(evidence, process.env.CI_CHECK_HISTORY)
   // Descendant fixture commands have their own evidence, never an inherited proof.
   delete process.env.CI_CHECK_HISTORY
+  delete process.env.CI_NAMING_DELTA
   if (process.argv.length !== 3) {
     throw new Error('Expected one source check')
   }
@@ -340,6 +353,8 @@ async function main() {
         runRepositoryScripts(selection, execute),
 
       naming: (selection) => {
+        const incremental =
+          plan.checks.naming.mode === 'full' && selection.mode === 'files'
         const files =
           selection.mode === 'full'
             ? null
@@ -351,6 +366,9 @@ async function main() {
 
           if (filesToTest) {
             execute(process.execPath, ['--test', ...filesToTest], {
+              ...(incremental
+                ? { env: { CI_NAMING_DELTA: JSON.stringify(selection.inputs) } }
+                : {}),
               stdio: 'inherit'
             })
           } else {

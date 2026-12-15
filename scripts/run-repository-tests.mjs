@@ -103,6 +103,6 @@ if (
   if (receipt) {
     const counts = verifyRoutingCases(receipt)
 
-    console.log('Routing dimensions 1-9 passed - ' + counts.join(', '))
+    console.log('Routing dimensions 1-10 passed - ' + counts.join(', '))
   }
 }

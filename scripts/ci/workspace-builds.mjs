@@ -1,3 +1,5 @@
+import { workspaceDispatch } from './workspace-reuse.cjs'
+import { checkHistoryDigest, runtime } from './check-reuse.cjs'
 import { admittedIdentity } from './check-receipts.cjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -227,19 +229,30 @@ export function restoreOutputs(plan, buffer, digest, root) {
 
 function readPlan(evidence) {
   return buildPlan(
-    evidence,
+    { ...evidence, relationshipMap: workspaceDispatch(evidence).map },
     JSON.parse(fs.readFileSync('turbo.json', 'utf8')).tasks
   )
 }
 
-export function buildPrerequisites(plan, root, run = execFileSync) {
+export function buildPrerequisites(
+  plan,
+  root,
+  run = execFileSync,
+  only = false
+) {
   if (plan.owners.some((w) => fs.existsSync(outputDirectory(root, w)))) {
     throw new Error('Workspace outputs already exist before build')
   }
 
   run(
     'yarn',
-    ['turbo', 'run', ...plan.owners.map((w) => w.task), '--concurrency=2'],
+    [
+      'turbo',
+      'run',
+      ...plan.owners.map((w) => w.task),
+      '--concurrency=2',
+      ...(only ? ['--only'] : [])
+    ],
     { cwd: root, stdio: 'inherit' }
   )
 
@@ -278,12 +291,100 @@ export function prepareBuilds(evidence, digest, root, workspace, combined) {
   return plan
 }
 
+// A previous result is enough until another owner needs its files. Verify
+// the old archive before projecting just the still-valid prerequisites.
+export function restorePrerequisites(
+  plan,
+  prior,
+  data,
+  root,
+  environment = runtime()
+) {
+  if (
+    !prior ||
+    !data ||
+    !environment ||
+    prior.environment !== environment ||
+    sha256(data) !== prior.digest
+  ) {
+    return []
+  }
+
+  const payload = JSON.parse(gunzipSync(data))
+  const source = payload.plan
+
+  if (
+    !isDeepStrictEqual(source.identity, prior.identity) ||
+    source.relationshipMapDigest !== prior.relationshipMapDigest ||
+    !isDeepStrictEqual(source.runtime, plan.runtime) ||
+    !Array.isArray(source.owners) ||
+    source.owners.length !== payload.outputs?.length
+  ) {
+    return []
+  }
+
+  const selected = plan.owners.filter((w) => prior.owners.includes(w.name))
+
+  if (!selected.length) {
+    return []
+  }
+
+  const outputs = selected.map((w) => {
+    const index = source.owners.findIndex((o) => isDeepStrictEqual(o, w))
+
+    if (index < 0) {
+      throw new Error('Missing verified prerequisite')
+    }
+
+    return payload.outputs[index]
+  })
+  const subset = { ...plan, owners: selected }
+  const bytes = gzipSync(JSON.stringify({ plan: subset, outputs }))
+
+  restoreOutputs(subset, bytes, sha256(bytes), root)
+
+  return selected.map((w) => w.name)
+}
+
+export function completeBuilds(plan, root, restored, run = execFileSync) {
+  if (!restored.length) {
+    return buildPrerequisites(plan, root, run)
+  }
+
+  const tasks = JSON.parse(
+    fs.readFileSync(path.join(root, 'turbo.json'), 'utf8')
+  ).tasks
+  const remaining = plan.owners.filter((w) => !restored.includes(w.name))
+  const done = new Set(
+    plan.owners.filter((w) => restored.includes(w.name)).map((w) => w.task)
+  )
+
+  // --only prevents Turbo from walking back into restored parents. Execute
+  // each topological level once, after its verified parents exist on disk.
+  while (done.size < plan.owners.length) {
+    const next = remaining.filter(
+      (w) =>
+        !done.has(w.task) && tasks[w.task].dependsOn.every((t) => done.has(t))
+    )
+
+    if (!next.length) {
+      throw new Error('Incomplete prerequisite graph')
+    }
+
+    buildPrerequisites({ ...plan, owners: next }, root, run, true)
+    for (const w of next) {
+      done.add(w.task)
+    }
+  }
+}
+
 function main(env) {
   const evidence = JSON.parse(
     fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
   )
 
   verifyScope(evidence, runtimeIdentity(env), env.CI_RELATIONSHIP_MAP_DIGEST)
+  checkHistoryDigest(evidence, env.CI_CHECK_HISTORY)
   const plan = readPlan(evidence)
 
   if (
@@ -297,12 +398,32 @@ function main(env) {
 
   const root = process.cwd()
 
-  buildPrerequisites(plan, root)
+  const prior = workspaceDispatch(evidence).bundle
+  const archive = 'tmp/previous-builds/outputs.json.gz'
+  const restored = restorePrerequisites(
+    plan,
+    prior,
+    prior && fs.existsSync(archive) ? fs.readFileSync(archive) : null,
+    root
+  )
+
+  completeBuilds(plan, root, restored)
+  console.log(
+    JSON.stringify({
+      restored,
+      compiled: plan.owners
+        .filter((w) => !restored.includes(w.name))
+        .map((w) => w.name)
+    })
+  )
   const data = packOutputs(plan, root)
 
   fs.mkdirSync(path.dirname(bundle), { recursive: true })
   fs.writeFileSync(bundle, data, { flag: 'wx' })
-  fs.appendFileSync(env.GITHUB_OUTPUT, 'digest=' + sha256(data) + '\n')
+  fs.appendFileSync(
+    env.GITHUB_OUTPUT,
+    'digest=' + sha256(data) + '\n' + 'environment=' + (runtime() ?? '') + '\n'
+  )
 }
 
 if (

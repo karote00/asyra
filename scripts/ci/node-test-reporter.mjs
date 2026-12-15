@@ -24,9 +24,11 @@ export default async function* verifyNodeTests(events) {
       data.file &&
       !data.skip &&
       !data.todo &&
-      [routingFiles[0], 'scripts/__tests__/routing-proof.mjs'].includes(
-        path.relative(process.cwd(), data.file)
-      )
+      [
+        routingFiles[0],
+        'scripts/__tests__/routing-proof.mjs',
+        'scripts/__tests__/cross-push.cases.mjs'
+      ].includes(path.relative(process.cwd(), data.file))
     ) {
       cases.push(data.name)
     }

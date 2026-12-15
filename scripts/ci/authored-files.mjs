@@ -86,6 +86,37 @@ export function trackedFiles(...paths) {
     .filter((file) => file && !browserSource(file))
 }
 
+export function repositoryTextViolations(
+  files,
+  read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
+) {
+  const invalid = []
+
+  for (const file of files) {
+    const code =
+      /^(?:scripts|packages)\/.*\.(?:cjs|mjs|js|tsx?)$/.test(file) &&
+      !file.endsWith('debug-global-boundary.test.mjs')
+    const copy =
+      /^readme(?:\.[^.]+)?$/i.test(path.basename(file)) ||
+      file.startsWith('docs/public/')
+
+    if (!code && !copy) {
+      continue
+    }
+
+    const text = read(file)
+
+    if (
+      (code && /__[A-Z][A-Za-z0-9_]*__/.test(text)) ||
+      (copy && text.includes(String.fromCodePoint(0x2014)))
+    ) {
+      invalid.push(file)
+    }
+  }
+
+  return invalid
+}
+
 export function authoredInputs() {
   const scope =
     process.env.CI_SOURCE_CHECK_EVIDENCE ?? process.env.CI_SCOPE_EVIDENCE_FILE
@@ -106,6 +137,17 @@ export function authoredInputs() {
   const { naming } = evidence.relationshipMap.executionPlan.checks
 
   if (naming.mode === 'full') {
+    if (process.env.CI_NAMING_DELTA !== undefined) {
+      if (
+        process.env.CI_NAMING_DELTA !==
+        JSON.stringify(evidence.checkHistory?.changes)
+      ) {
+        throw new Error('Unverified naming delta')
+      }
+
+      return presentFiles(evidence.checkHistory.changes, root)
+    }
+
     return null
   }
 

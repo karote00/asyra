@@ -8,13 +8,7 @@ const repositoryRoot = path.resolve(appRoot, '../..')
 const workspaceAppRoot = path.join(repositoryRoot, 'apps/asyra-design')
 const runsFromWorkspaceApp = appRoot === workspaceAppRoot
 const reportRoot = runsFromWorkspaceApp ? repositoryRoot : appRoot
-const sourceRoots = runsFromWorkspaceApp
-  ? [
-      workspaceAppRoot,
-      path.join(repositoryRoot, 'packages'),
-      path.join(repositoryRoot, 'scripts')
-    ]
-  : [appRoot]
+const sourceRoots = [appRoot]
 const sourceExtensions = new Set([
   '.cjs',
   '.js',

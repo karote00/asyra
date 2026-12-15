@@ -268,8 +268,11 @@ dependency scan uses root tooling. An empty plan skips installation. Unlisted
 tests, full checks, declarations, package archives and scheduled plans use the
 project installation. Setup cannot remove a selected check or supply its result.
 
-The workflow schedules selected workspaces through a dynamic matrix. Each
-matrix entry completes its canonical build before any selected tests. A
+The workflow schedules pending workspaces through a dynamic matrix.
+On a PR update the collector reconciles inherited receipts and fresh workers
+against the complete selection. Only verified predecessor evidence can
+replace work. The summary separates executed and inherited counts. Each
+pending entry completes its canonical build before any selected tests. A
 browser-only change can omit the source-test command. Each entry uploads a
 run-bound result record. The `validate`
 aggregate checks the exact selected matrix, relationship-map digest, execution

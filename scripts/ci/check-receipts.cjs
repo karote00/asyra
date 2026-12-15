@@ -7,6 +7,7 @@ const {
 } = require('./ci-script-selection.cjs')
 const { validOutcome, reuseProof } = require('./check-reuse.cjs')
 const { isSameRunEvidence } = require('./browser-results.cjs')
+const { validRoutingReceipt } = require('./routing-contract.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
 function envelope(scope, identity, checks) {
@@ -38,6 +39,17 @@ function current(scope, identity, report) {
   )
 }
 
+function validFileDelta(scope, proof, delta) {
+  // Exclusions must be verified deletions in the same raw Git delta.
+  return Boolean(
+    delta &&
+    matchesFileResults({ mode: 'files', inputs: proof.files }, delta) &&
+    (delta.excludedFiles ?? []).every((file) =>
+      scope.checkHistory.deleted?.includes(file)
+    )
+  )
+}
+
 function validReceipt(scope, identity, report, name) {
   const plan = scope.relationshipMap.executionPlan
 
@@ -66,10 +78,23 @@ function validReceipt(scope, identity, report, name) {
   }
 
   if (proof?.kind === 'incremental') {
-    return (
-      !!result.delta &&
-      matchesFileResults({ mode: 'files', inputs: proof.files }, result.delta)
-    )
+    if (!result.delta) {
+      return false
+    }
+
+    if (name === 'repositoryScripts') {
+      return (
+        result.delta.status === 'passed' &&
+        same(result.delta.executedTests, proof.files) &&
+        same(
+          result.routingCases,
+          scope.checkHistory.checks[name].routingCases
+        ) &&
+        validRoutingReceipt(proof.files, result.delta.routingCases)
+      )
+    }
+
+    return validFileDelta(scope, proof, result.delta)
   }
 
   if (result.delta !== undefined) {
@@ -153,6 +178,7 @@ function validCheckResults(scope, identity, report) {
 }
 
 module.exports = {
+  validFileDelta,
   admittedIdentity,
   validCheckResults,
   validReceipt,

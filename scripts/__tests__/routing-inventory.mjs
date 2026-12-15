@@ -96,10 +96,10 @@ export function coversEdit(row, plan) {
 
   if (
     checks.naming.mode === 'full' &&
-    [
-      'scripts/__tests__/brand-neutral-code.test.mjs',
-      'scripts/__tests__/display-name-separators.test.mjs'
-    ].includes(file)
+    JSON.parse(fs.readFileSync('package.json', 'utf8'))
+      .scripts['lint:naming'].split(/\s+/)
+      .slice(2)
+      .includes(file)
   ) {
     return true
   }

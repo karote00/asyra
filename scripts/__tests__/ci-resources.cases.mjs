@@ -151,6 +151,80 @@ test('shared builds bind bytes, complete output sets, graph, commit and attempt'
   const payload = packOutputs(approved, source)
   const hash = createHash('sha256').update(payload).digest('hex')
 
+  const { restorePrerequisites, completeBuilds } =
+    await import('../ci/workspace-builds.mjs')
+  const inherited = {
+    identity: approved.identity,
+    relationshipMapDigest: approved.relationshipMapDigest,
+    environment: 'node',
+    digest: hash,
+    owners: approved.owners.map((w) => w.name)
+  }
+  const subset = approved.owners.filter((w) => !tasks[w.task].dependsOn.length)
+  const fresh = {
+    ...approved,
+    identity: { ...identity, run: '204' },
+    owners: subset
+  }
+  const sandbox = path.join(root, 'inherited')
+
+  for (const w of approved.owners) {
+    fs.mkdirSync(path.join(sandbox, w.directory), { recursive: true })
+  }
+
+  fs.writeFileSync(path.join(sandbox, 'turbo.json'), JSON.stringify({ tasks }))
+
+  const inherit = (record = inherited, bytes = payload) =>
+    restorePrerequisites(fresh, record, bytes, sandbox, 'node')
+
+  assert.deepEqual(inherit(inherited, payload.subarray(2)), [])
+  assert.deepEqual(inherit({ ...inherited, environment: 'other' }), [])
+  assert.deepEqual(
+    inherit({ ...inherited, identity: { ...identity, attempt: '5' } }),
+    []
+  )
+  const restored = inherit()
+
+  assert.equal(restored.length, subset.length)
+  for (const w of approved.owners) {
+    assert.equal(
+      fs.existsSync(path.join(sandbox, w.directory, 'dist')),
+      restored.includes(w.name)
+    )
+  }
+
+  const calls = []
+
+  completeBuilds(fresh, sandbox, restored, () =>
+    assert.fail('Repeated a restored build')
+  )
+  completeBuilds(
+    { ...approved, identity: fresh.identity },
+    sandbox,
+    restored,
+    (_cmd, args) => {
+      assert.ok(args.includes('--only'))
+      for (const task of args.filter((a) => a.includes('#'))) {
+        assert.ok(
+          tasks[task].dependsOn.every(
+            (parent) =>
+              calls.includes(parent) || subset.some((w) => w.task === parent)
+          )
+        )
+        const owner = approved.owners.find((w) => w.task === task)
+
+        assert.ok(!restored.includes(owner.name))
+        const folder = path.join(sandbox, owner.directory, 'dist')
+
+        fs.mkdirSync(folder)
+        fs.writeFileSync(path.join(folder, 'result'), task)
+        calls.push(task)
+      }
+    }
+  )
+  assert.equal(new Set(calls).size, approved.owners.length - subset.length)
+  assert.equal(calls.length, new Set(calls).size)
+
   const restore = (plan, buffer = payload) =>
     restoreOutputs(plan, buffer, hash, target)
 
@@ -784,6 +858,20 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
   assert.equal(hit.checks.lint.reuse.kind, 'reuse')
   assert.equal(calls.length, 1)
   history.changes = changes
+  runners.lint = () => ({
+    status: 'not-selected',
+    reason: 'no-applicable-files',
+    executedFiles: [],
+    excludedFiles: [file]
+  })
+  assert.ok(!validReceipt(evidence, identity, await run(), 'lint'))
+  history.deleted = [file]
+  const removed = await run()
+
+  assert.equal(removed.checks.lint.status, 'passed')
+  assert.ok(validReceipt(evidence, identity, removed, 'lint'))
+  removed.checks.lint.delta.excludedFiles = []
+  assert.ok(!validReceipt(evidence, identity, removed, 'lint'))
   runners.lint = () => {
     throw new Error('invalid new file')
   }

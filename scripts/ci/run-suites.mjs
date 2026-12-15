@@ -7,6 +7,7 @@ import { runDirectTests } from './direct-tests.mjs'
 import { suiteFiles, verifySuites } from './workspace-suites.mjs'
 
 export function runSuites(root, workspace, selection, execute = execFileSync) {
+  const counts = []
   const { directory, name } = workspace
   const { scripts } = JSON.parse(
     fs.readFileSync(path.join(root, directory, 'package.json'), 'utf8')
@@ -29,7 +30,15 @@ export function runSuites(root, workspace, selection, execute = execFileSync) {
         throw new Error('Unregistered graph test')
       }
 
-      runDirectTests(root, directory, selection.runner.files, execute, declared)
+      counts.push(
+        ...runDirectTests(
+          root,
+          directory,
+          selection.runner.files,
+          execute,
+          declared
+        )
+      )
     } else {
       execute('yarn', ['workspace', name, task], {
         cwd: root,
@@ -37,4 +46,6 @@ export function runSuites(root, workspace, selection, execute = execFileSync) {
       })
     }
   }
+
+  return counts
 }

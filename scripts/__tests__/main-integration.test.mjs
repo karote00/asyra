@@ -620,6 +620,48 @@ test('source history rejects foreign, stale, failed and incomplete predecessor e
   }
 
   assert.deepEqual(admitCheckHistory(input).identity, identity)
+  const { workspaceProof } = await import('../ci/workspace-reuse.cjs')
+  const records = scope.workspaceMatrix.map((w) => ({
+    workspace: w.name,
+    status: 'success',
+    environment: 'runner'
+  }))
+  const proof = workspaceProof(scope, records, null, 'runner')
+
+  assert.ok(records.length > 1)
+
+  function history(state, patch = {}) {
+    return admitCheckHistory({
+      ...input,
+      previous: {
+        ...previous,
+        producerResults: {
+          ...previous.producerResults,
+          workspaceValidation: state
+        },
+        jobs: { ...previous.jobs, workspaces: { ...proof, ...patch } }
+      }
+    })?.workspaces
+  }
+
+  assert.deepEqual(history('success'), proof)
+  assert.equal(history('failure'), undefined)
+  assert.equal(history('skipped'), undefined)
+  assert.equal(
+    history('success', { results: proof.results.slice(1) }),
+    undefined
+  )
+  assert.equal(
+    history('success', { results: [...proof.results, proof.results[0]] }),
+    undefined
+  )
+  const inherited = {
+    reused: records.map((r) => r.workspace),
+    results: proof.results.map((r) => ({ ...r, origin: '19' }))
+  }
+
+  assert.ok(history('skipped', inherited))
+  assert.equal(history('success', inherited), undefined)
   for (const mutate of [
     (x) => (x.event.action = 'reopened'),
     (x) => (x.event.before = current.head),

@@ -120,6 +120,7 @@ export function runDirectTests(
     domFiles = new Set(suiteFiles(scripts, [graph]))
   }
 
+  const counts = []
   const groups = Object.groupBy(inputs, (file) =>
     domFiles?.has(file) ? 'vitestDom' : directRunner(directory, file)
   )
@@ -175,7 +176,10 @@ export function runDirectTests(
           (r) =>
             r.name === path.join(cwd, file) &&
             r.status === 'passed' &&
-            r.assertionResults.some((a) => a.status === 'passed')
+            r.assertionResults.some((a) => a.status === 'passed') &&
+            r.assertionResults.every((a) =>
+              ['passed', 'skipped', 'pending', 'todo'].includes(a.status)
+            )
         )
       )
     ) {
@@ -183,7 +187,21 @@ export function runDirectTests(
         'Missing or incomplete Vitest file results - ' + files.join(', ')
       )
     }
+
+    for (const entry of actual) {
+      const passed = entry.assertionResults.filter(
+        (a) => a.status === 'passed'
+      ).length
+
+      counts.push({
+        file: path.relative(cwd, entry.name),
+        passed,
+        skipped: entry.assertionResults.length - passed
+      })
+    }
   }
+
+  return counts
 }
 
 if (

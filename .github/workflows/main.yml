@@ -59,9 +59,10 @@ jobs:
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
       workspace_install: ${{ steps.scope.outputs.workspace_install }}
-      workspace_builds: ${{ steps.scope.outputs.workspace_builds }}
+      workspace_builds: ${{ steps.sync.outputs.workspace_matrix == '' && steps.scope.outputs.workspace_builds || steps.sync.outputs.workspace_builds }}
+      restore_run: ${{ steps.sync.outputs.restore_run }}
       workspace_build_checkout: ${{ steps.scope.outputs.workspace_build_checkout }}
-      workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
+      workspace_matrix: ${{ steps.sync.outputs.workspace_matrix || steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
       bim_hardware: ${{ steps.scope.outputs.bim_hardware }}
@@ -81,9 +82,12 @@ jobs:
           filter: blob:limit=1m
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ env.SOURCE_CHECKOUT }}
+      - name: Enable pinned Yarn for parser cache lookup
+        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          cache: yarn
       - name: Check whether source parsing is needed
         id: parser
         env:
@@ -390,6 +394,7 @@ jobs:
       - name: Build then test the selected workspace
         id: workspace-checks
         env:
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
           CI_BUILD_DIGEST: ${{ needs.workspace-builds.outputs.digest }}
           VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
           WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
@@ -436,12 +441,16 @@ jobs:
           if-no-files-found: warn
 
   workspace-builds:
+    permissions:
+      actions: read
+      contents: read
     needs: scope
     if: ${{ !cancelled() && needs.scope.result == 'success' && github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.scope.outputs.sync_proof == '' && needs.scope.outputs.workspace_builds != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       digest: ${{ steps.build.outputs.digest }}
+      environment: ${{ steps.build.outputs.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -471,9 +480,20 @@ jobs:
         with:
           name: ci-scope-evidence
           path: tmp/ci-scope
+      - name: Fetch previous outputs only for consumers of verified prerequisites
+        if: needs.scope.outputs.restore_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ needs.scope.outputs.restore_run }}
+        run: |
+          [[ "$PRIOR_RUN" =~ ^[1-9][0-9]*$ ]] || exit 1
+          if ! gh run download "$PRIOR_RUN" -n "workspace-builds-$PRIOR_RUN" -D tmp/previous-builds; then
+            echo "Prior outputs unavailable. Building prerequisites locally."
+          fi
       - name: Build shared workspace prerequisites once
         id: build
         env:
+          CI_CHECK_HISTORY: ${{ needs.scope.outputs.check_history }}
           NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
           CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
@@ -858,6 +878,7 @@ jobs:
           CI_TURBO_VALIDATION_RESULT: ${{ needs.dependency-validation.outputs.turbo_validation_result }}
           CI_BUILD_DIGEST: ${{ needs.workspace-builds.outputs.digest }}
           CI_BUILD_RESULT: ${{ needs.workspace-builds.result }}
+          CI_BUILD_ENVIRONMENT: ${{ needs.workspace-builds.outputs.environment }}
           CI_GUARD_DEPENDENCYVALIDATION: ${{ needs.dependency-validation.outputs.dependency_receipt }}
           CI_GUARD_TURBOVALIDATION: ${{ needs.dependency-validation.outputs.graph_receipt }}
           CI_DEPENDENCY_JOB_RESULT: ${{ needs.dependency-validation.result }}

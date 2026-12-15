@@ -738,7 +738,10 @@ test('direct Vitest execution requires a real result per file and isolates outpu
 
   const run = () => runDirectTests(process.cwd(), design, files, execute)
 
-  run()
+  assert.deepEqual(run(), [{ file: files[0], passed: 1, skipped: 0 }])
+  report.testResults[0].assertionResults.push({ status: 'failed' })
+  assert.throws(run, /incomplete/)
+  report.testResults[0].assertionResults.pop()
   report.testResults[0].assertionResults[0].status = 'skipped'
   assert.throws(run, /incomplete/)
   report.testResults = []

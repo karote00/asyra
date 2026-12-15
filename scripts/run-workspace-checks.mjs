@@ -6,6 +6,7 @@ import {
   runtimeIdentity,
   verifyScope
 } from './ci/workspace-builds.mjs'
+import { verifySuites } from './ci/workspace-suites.mjs'
 import { runSuites } from './ci/run-suites.mjs'
 import { runDirectTests } from './ci/direct-tests.mjs'
 import {
@@ -27,6 +28,8 @@ import { execFileSync } from 'node:child_process'
 import { validateFiles } from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
 import { isDeepStrictEqual } from 'node:util'
+import { workspaceDispatch } from './ci/workspace-reuse.cjs'
+import { runtime, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { workspaceResources } from './ci/workspace-resources.cjs'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
@@ -272,7 +275,7 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
 export function resolveWorkspaceGroup(selected, evidence, identity, mapDigest) {
   verifyScope(evidence, identity, mapDigest)
   const map = evidence.relationshipMap
-  const job = workspaceResources(map)
+  const job = workspaceResources(workspaceDispatch(evidence).map)
     .jobs()
     .find((row) => row.name === selected.name)
 
@@ -391,6 +394,11 @@ export async function runWorkspace(browserRunner) {
   const selected = JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? '')
   const local = identity.repository === 'local'
 
+  if (!local) {
+    checkHistoryDigest(evidence, process.env.CI_CHECK_HISTORY)
+    delete process.env.CI_CHECK_HISTORY
+  }
+
   if (
     !local &&
     (process.env.VALIDATION_WORKSPACE !== selected.name ||
@@ -429,8 +437,13 @@ export async function runWorkspace(browserRunner) {
     )
   }
 
+  const { unitOnly } = workspaceDispatch(evidence)
+
   for (const entry of entries) {
     const record = await runEntry(entry, {
+      typeProof: unitOnly.includes(entry.name)
+        ? evidence.checkHistory.identity
+        : undefined,
       browserRunner,
       identity,
       relationshipMapDigest,
@@ -438,6 +451,7 @@ export async function runWorkspace(browserRunner) {
       builds
     })
 
+    record.environment = runtime()
     writeWorkspaceResult(record, entry.artifactId, repositoryRoot)
     console.log(JSON.stringify(record))
     if (record.status !== 'success') {
@@ -449,7 +463,14 @@ export async function runWorkspace(browserRunner) {
 
 async function runEntry(
   workspace,
-  { browserRunner, identity, relationshipMapDigest, repositoryRoot, builds }
+  {
+    browserRunner,
+    identity,
+    relationshipMapDigest,
+    repositoryRoot,
+    builds,
+    typeProof
+  }
 ) {
   const expectsBrowser =
     workspace.e2eSelection.mode !== 'not-selected' ||
@@ -460,6 +481,7 @@ async function runEntry(
     throw new Error('Incorrect workspace command for the admitted selection')
   }
 
+  const directCounts = []
   const record = await executeWorkspaceChecks(workspace, {
     identity,
     relationshipMapDigest,
@@ -506,18 +528,43 @@ async function runEntry(
       })
 
       if (additional) {
-        runDirectTests(repositoryRoot, workspace.directory, additional)
+        directCounts.push(
+          ...runDirectTests(repositoryRoot, workspace.directory, additional)
+        )
+      }
+
+      if (task === 'test:ci' && typeProof) {
+        const { scripts } = JSON.parse(
+          fs.readFileSync(
+            path.join(repositoryRoot, workspace.directory, 'package.json'),
+            'utf8'
+          )
+        )
+
+        verifySuites(workspace.directory, scripts, repositoryRoot)
+        execFileSync('yarn', ['workspace', name, 'test:unit'], {
+          cwd: repositoryRoot,
+          stdio: 'inherit'
+        })
+
+        return receipt()
       }
 
       if (task === 'test:ci' && selection.mode === 'files') {
         if (selection.runner.command === 'suites') {
-          runSuites(repositoryRoot, workspace, selection)
+          directCounts.push(...runSuites(repositoryRoot, workspace, selection))
 
           return receipt()
         }
 
         if (selection.runner.command === 'direct') {
-          runDirectTests(repositoryRoot, workspace.directory, selection.inputs)
+          directCounts.push(
+            ...runDirectTests(
+              repositoryRoot,
+              workspace.directory,
+              selection.inputs
+            )
+          )
 
           return receipt()
         }
@@ -588,6 +635,14 @@ async function runEntry(
       return task === 'test:ci' ? receipt() : { mode: 'full' }
     }
   })
+
+  if (typeProof) {
+    record.typeReuse = { from: typeProof, executed: 'test:unit' }
+  }
+
+  if (directCounts.length) {
+    record.directCounts = directCounts
+  }
 
   if (builds && !builds.combined) {
     record.buildDigest = process.env.CI_BUILD_DIGEST

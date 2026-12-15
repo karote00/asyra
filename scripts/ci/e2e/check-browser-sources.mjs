@@ -9,6 +9,7 @@ import {
   discoverDependencies,
   validateSourceImports
 } from '../../deps-validate.js'
+import { repositoryTextViolations } from '../authored-files.mjs'
 import { repositoryFiles } from '../cadence-inventory.mjs'
 import {
   checkDeadlines,
@@ -51,6 +52,14 @@ checkDeadlines(files)
 checkBrowserDefaults(files)
 checkHosting(files.filter((file) => /^(?:apps|packages|scripts)\//.test(file)))
 assertDebugHandles(browserSource)
+const invalidHandles = repositoryTextViolations(files)
+
+if (invalidHandles.length) {
+  throw new Error(
+    'Unexpected browser debug handles in ' + invalidHandles.join(', ')
+  )
+}
+
 assertLocalNames(browserSource)
 
 const lint = new ESLint({

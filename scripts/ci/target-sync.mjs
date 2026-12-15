@@ -11,6 +11,9 @@ import {
   readWorkspaceManifestsAtCommit
 } from '../ci-scope.mjs'
 import { verifiedArtifacts, readResult } from './main-integration.mjs'
+import { admittedWorkspaces, workspaceDispatch } from './workspace-reuse.cjs'
+import { workspaceResources } from './workspace-resources.cjs'
+import { runtime } from './check-reuse.cjs'
 import { latestSuccess } from './validation-history.cjs'
 import { validPullRequestPlan } from './pull-request-policy.cjs'
 import { validationRecord, digestSelection } from './validation-parity.cjs'
@@ -220,6 +223,8 @@ export function admitCheckHistory({
   return {
     identity: previous.identity,
     selection: previous.validation.selection,
+    environment: runtime(),
+    workspaces: admittedWorkspaces(previous),
     checks: record.checks,
     guards: Object.fromEntries(
       Object.entries(previous.jobs.guards ?? {}).filter(
@@ -270,6 +275,7 @@ function checkHistory(scope, event, env) {
 
   assert.equal(parts.pop(), '')
   const changes = []
+  const deleted = []
 
   for (let i = 0; i < parts.length; i += 2) {
     if (
@@ -279,9 +285,12 @@ function checkHistory(scope, event, env) {
     }
 
     changes.push(parts[i + 1])
+    if (parts[i].endsWith(' D')) {
+      deleted.push(parts[i + 1])
+    }
   }
 
-  return admitCheckHistory({
+  const history = admitCheckHistory({
     event,
     repository,
     identity: scope.identity,
@@ -289,6 +298,10 @@ function checkHistory(scope, event, env) {
     previous,
     changes
   })
+
+  if (history) {
+    return { ...history, deleted }
+  }
 }
 
 function prepare(scope, event, env) {
@@ -417,6 +430,32 @@ function main(env) {
 
       if (history) {
         scope.checkHistory = history
+        const dispatch = workspaceDispatch(scope)
+        const resources = workspaceResources(dispatch.map)
+        const matrix = resources.jobs()
+        const restore = resources.builds.some((n) =>
+          dispatch.bundle?.owners.includes(n)
+        )
+
+        fs.appendFileSync(
+          env.GITHUB_OUTPUT,
+          [
+            'workspace_matrix=' + JSON.stringify(matrix),
+            'workspace_builds=' + resources.builds.join(' '),
+            'restore_run=' + (restore ? dispatch.bundle.identity.run : ''),
+            ''
+          ].join('\n')
+        )
+        console.log(
+          JSON.stringify({
+            workspaceReuse: {
+              run: history.identity.run,
+              reused: dispatch.reused,
+              workers: matrix.map((j) => j.members),
+              prerequisites: resources.builds
+            }
+          })
+        )
         fs.writeFileSync(file, JSON.stringify(scope))
         fs.appendFileSync(
           env.GITHUB_OUTPUT,

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Shared with the workflow collector. */
 const { isDeepStrictEqual: same } = require('node:util')
 const { matchesFileResults, validFiles } = require('./ci-script-selection.cjs')
-const { validRoutingReceipt } = require('./routing-contract.cjs')
+const { routingFiles, validRoutingReceipt } = require('./routing-contract.cjs')
 const { isSameRunEvidence } = require('./browser-results.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
@@ -52,7 +52,11 @@ function runtime(env = process.env) {
     process.cwd(),
     env.CI,
     env.LANG,
-    env.TZ
+    env.TZ,
+    env.APP_URL,
+    env.COLLABORATION_WS_HOST,
+    env.COLLABORATION_WS_PORT,
+    env.VITE_COLLABORATION_WS_URL
   ])
 }
 
@@ -88,13 +92,41 @@ function decideReuse(name, selection, prior, environment) {
     return reuse
   }
 
-  // Repository tests can read arbitrary tree fixtures, including documentation.
+  // A registered test is a leaf. Keep the independent repository inspectors
+  // which parse other tests. Helpers, configs and unregistered inputs stay cold.
   if (name === 'repositoryScripts') {
-    return fresh
+    if (
+      selection.mode !== 'files' ||
+      !prior.changes.every(
+        (file) =>
+          /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
+          selection.tests.includes(file)
+      )
+    ) {
+      return fresh
+    }
+
+    const required = new Set([
+      ...prior.changes,
+      ...routingFiles,
+      'scripts/__tests__/validation-timing.test.cjs',
+      'scripts/__tests__/hosting-retirement.test.mjs',
+      'scripts/__tests__/cadence-inventory.test.mjs',
+      'scripts/__tests__/ci-independence.test.mjs'
+    ])
+    const files = selection.tests.filter((file) => required.has(file))
+
+    return files.length < selection.tests.length
+      ? { kind: 'incremental', files }
+      : fresh
   }
 
   if (name === 'naming') {
-    // Full naming reads all tracked text. File mode also reads fixed root
+    if (selection.mode === 'full' && prior.changes.every(independentFile)) {
+      return { kind: 'incremental', files: prior.changes }
+    }
+
+    // File mode also reads fixed root
     // branding inputs and workspace manifests, never ignore edits to these.
     return selection.mode === 'files' &&
       prior.changes.every(

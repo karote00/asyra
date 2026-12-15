@@ -4,6 +4,7 @@ const {
   validDirectSelection
 } = require('./direct-tests.cjs')
 const { validCheckResults } = require('./check-receipts.cjs')
+const { workspaceDispatch } = require('./workspace-reuse.cjs')
 const { buildGroups } = require('./workspace-resources.cjs')
 const {
   validPullRequestPlan,
@@ -30,6 +31,35 @@ const {
   e2eSuiteNames,
   hash
 } = require('./browser-results.cjs')
+
+function matchesDirectCounts(selection, counts) {
+  const files = [
+    ...(selection.additional ?? []),
+    ...(selection.runner?.files ?? []),
+    ...(selection.runner?.command === 'direct' ? selection.inputs : [])
+  ].filter((file) => /\.tsx?$/.test(file))
+
+  if (!files.length) {
+    return counts === undefined
+  }
+
+  return (
+    Array.isArray(counts) &&
+    counts.length === files.length &&
+    files.every((file) => {
+      const matches = counts.filter((x) => x?.file === file)
+      const [row] = matches
+
+      return (
+        matches.length === 1 &&
+        Number.isSafeInteger(row.passed) &&
+        row.passed > 0 &&
+        Number.isSafeInteger(row.skipped) &&
+        row.skipped >= 0
+      )
+    })
+  )
+}
 
 function validWorkspaceResult(evidence, identity, entry, record) {
   return (
@@ -75,7 +105,8 @@ function validWorkspaceResult(evidence, identity, entry, record) {
         : 'passed') &&
     validObservation(entry, record.e2eResult) &&
     matchesLintResult(entry, record.lintResult) &&
-    matchesTestResult(entry.testSelection, record.testResult)
+    matchesTestResult(entry.testSelection, record.testResult) &&
+    matchesDirectCounts(entry.testSelection, record.directCounts)
   )
 }
 
@@ -396,8 +427,9 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     )
   }
 
-  const selectedMatrix = validMatrix ? relationshipMap.workspaceMatrix : []
-  const groups = admitted ? buildGroups(relationshipMap) : null
+  const dispatch = admitted ? workspaceDispatch(evidence) : null
+  const selectedMatrix = dispatch?.map.workspaceMatrix ?? []
+  const groups = admitted ? buildGroups(dispatch.map) : null
   const sharedBuilds = groups?.builds.length > 0 && !groups.combined
 
   if (
@@ -456,6 +488,12 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     const recordValid =
       admitted &&
       record?.buildDigest === (sharedBuilds ? jobs.buildDigest : undefined) &&
+      JSON.stringify(record.typeReuse) ===
+        JSON.stringify(
+          dispatch.unitOnly.includes(entry.name)
+            ? { from: evidence.checkHistory.identity, executed: 'test:unit' }
+            : undefined
+        ) &&
       validWorkspaceResult(evidence, identity, entry, record)
 
     if (!recordValid) {
@@ -531,7 +569,9 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     workspaceGroups: admitted
       ? [
           ...new Set(
-            selectedMatrix.map(({ directory }) => directory.split('/')[0])
+            relationshipMap.workspaceMatrix.map(
+              ({ directory }) => directory.split('/')[0]
+            )
           )
         ].sort()
       : [],

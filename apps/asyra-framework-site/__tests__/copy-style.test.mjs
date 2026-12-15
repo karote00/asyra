@@ -17,20 +17,16 @@ const trackedFiles = execFileSync(
   .split('\0')
   .filter(Boolean)
 
-const isReadme = (file) => /^readme(?:\.[^.]+)?$/i.test(path.basename(file))
-
 const isWebsiteCopy = (file) =>
-  file.startsWith('docs/public/') ||
-  (/^apps\/asyra-framework-site\/(?:app|components)\//.test(file) &&
-    /\.(?:ts|tsx|md)$/.test(file))
+  /^apps\/asyra-framework-site\/(?:app|components)\//.test(file) &&
+  /\.(?:ts|tsx|md)$/.test(file)
 
 const existsInWorkingTree = (file) =>
   existsSync(path.join(repositoryRoot, file))
 
-test('website copy and tracked READMEs use spaced ASCII hyphens', async () => {
+test('website components and pages use spaced ASCII hyphens', async () => {
   const candidateFiles = trackedFiles.filter(
-    (file) =>
-      existsInWorkingTree(file) && (isReadme(file) || isWebsiteCopy(file))
+    (file) => existsInWorkingTree(file) && isWebsiteCopy(file)
   )
   const violations = []
 

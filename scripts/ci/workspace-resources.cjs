@@ -1,5 +1,5 @@
 // The planner, producer and worker derive the same set from the admitted
-// workspace graph. No build outputs survive a workflow run or rerun.
+// workspace graph. Only verified prerequisite owners can supply saved outputs.
 /* eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the dependency-free collector. */
 const testCadence = require('./test-cadence.json')
 const { workspaces } = testCadence
@@ -7,12 +7,13 @@ const { workspaces } = testCadence
 function prerequisiteBuilds({
   executionPlan,
   workspaceMatrix,
-  workspaceGraph
+  workspaceGraph,
+  availableBuilds
 }) {
   if (
     executionPlan.cadence !== 'change' ||
     executionPlan.localOnly ||
-    workspaceMatrix.length < 2
+    (!availableBuilds && workspaceMatrix.length < 2)
   ) {
     return []
   }
@@ -56,7 +57,10 @@ function prerequisiteBuilds({
     visit(name, name, new Set())
   }
 
-  if (![...owners.values()].some((users) => users.size > 1)) {
+  if (
+    !availableBuilds?.some((n) => parents.has(n)) &&
+    ![...owners.values()].some((users) => users.size > 1)
+  ) {
     return []
   }
 
@@ -79,7 +83,11 @@ function buildGroups(map) {
     (w) => w.testSelection.mode !== 'not-selected'
   )
 
-  if (leaves.length === 1 && tests.length <= 1) {
+  if (
+    !map.availableBuilds?.some((n) => parents.includes(n)) &&
+    leaves.length === 1 &&
+    tests.length <= 1
+  ) {
     return { combined: leaves[0].name, builds: [...parents, leaves[0].name] }
   }
 

@@ -160,16 +160,34 @@ Local and scheduled checks never consume PR history.
 
 The scope artifact binds the previous receipts and the complete Git delta
 to a digest. Both the worker and the collector check that digest. Each
-owner compares its command selection and runtime. Repository tests can
-read arbitrary fixtures and need an unchanged tree. Full naming reads
-tracked text, including documentation. Dependency scans depend on source
-imports. Turbo generation depends on manifests and the graph tools. The
-security audit always queries the current advisory database when selected.
+owner compares its command selection and runtime. The required workspace
+matrix stays intact. The scheduler removes a worker only when a successful
+receipt covers the same selection and its inputs remain valid. Production
+changes invalidate downstream consumers. Test leaves and app documentation
+invalidate their owning suites. Unknown inputs and shared tooling changes
+force fresh results. The collector rejects a missing worker, an extra worker
+or a skipped producer without complete inherited coverage.
 
-For full ESLint coverage the verified previous tree is the cache. With
-only independent source edits the runner applies the current ESLint policy
-to the literal changed paths. Its delta receipt lists checked and excluded
-files. Configuration, plugin, lockfile, command, workflow, unsupported path
+Only pending workers request prerequisites. The build job verifies the
+source run, archive digest, environment and task identities before restoring
+still-valid outputs. It builds the remaining tasks in dependency order.
+An unavailable archive yields fresh builds. A later push cannot revive an
+invalidated owner. For a registered split suite, a change confined to an
+ordinary unit test outside its type inputs can reuse the type check. Direct
+test results retain the files and passed and skipped case counts.
+
+When only registered repository test leaves change and selection is stable,
+rerun those leaves and the selected routing and inventory checks. Preserve
+the original coverage and record the actual test files in the delta. A
+helper or configuration change invalidates that shortcut. The root naming
+checks own repository text rules. Product suites own their local rules.
+Dependency scans depend on source imports. Turbo generation depends on
+manifests and graph tools. The security audit always queries the current
+advisory database when selected.
+
+Full ESLint and naming checks use the verified previous tree and apply
+their policies to independent changed paths. A delta receipt lists every
+checked file and proves deletions from the same Git diff. Configuration, plugin, lockfile, command, workflow, unsupported path
 or environment changes require fresh lint. A failed delta blocks delivery.
 The original selection, inherited coverage and work performed on this
 attempt are visible separately. No runner can substitute a cache entry
@@ -290,7 +308,7 @@ can still consume shared non-executable fixtures. Run
 and check their internal workspace imports. Scheduled browser verification
 runs this command independently of product test execution.
 
-Use the same nine checks on every revision.
+Use the same ten checks on every revision.
 
 | Check             | Required evidence                                                                                                                                        |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -303,6 +321,7 @@ Use the same nine checks on every revision.
 | Freshness         | Changing a consumed input invalidates its result. Unrelated edits preserve it.                                                                           |
 | Failure handling  | Reject empty, partial, duplicate or expanded results and propagate runner failures.                                                                      |
 | Work counts       | Schedule a prerequisite build once and pass each selected file to its runner once.                                                                       |
+| Cross-push reuse | Compare two consecutive revisions. Prove the retained coverage, invalidated owners, actual commands and origin of each reused result. |
 
 Keep a failing example and a passing counterexample for each new routing
 defect. Compare the reported inventory counts and failing paths between

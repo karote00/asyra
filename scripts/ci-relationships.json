@@ -55,7 +55,8 @@
   ],
   "namingTests": [
     "scripts/__tests__/brand-neutral-code.test.mjs",
-    "scripts/__tests__/display-name-separators.test.mjs"
+    "scripts/__tests__/display-name-separators.test.mjs",
+    "scripts/__tests__/repository-text.test.mjs"
   ],
   "lintFullInputPaths": [
     "scripts/eslint-readability.mjs",
@@ -1389,7 +1390,8 @@
       "tests": [
         "scripts/__tests__/test-file-placement.test.mjs",
         "scripts/__tests__/brand-neutral-code.test.mjs",
-        "scripts/__tests__/display-name-separators.test.mjs"
+        "scripts/__tests__/display-name-separators.test.mjs",
+        "scripts/__tests__/repository-text.test.mjs"
       ]
     },
     "dependencies": {
@@ -1461,6 +1463,7 @@
         "scripts/workspace-catalog.mjs",
         "scripts/__tests__/routing-inventory.mjs",
         "scripts/__tests__/routing-proof.mjs",
+        "scripts/__tests__/cross-push.cases.mjs",
         "scripts/git-hooks/pre-push",
         "eslint.config.js",
         "apps/*/tsconfig*.json",
@@ -1717,6 +1720,7 @@
     "scripts/__tests__/developer-agent-bundle.test.mjs",
     "scripts/__tests__/developer-agent-practices.test.mjs",
     "scripts/__tests__/display-name-separators.test.mjs",
+    "scripts/__tests__/repository-text.test.mjs",
     "scripts/__tests__/framework-release-artifacts.test.mjs",
     "scripts/__tests__/release-sdk.test.mjs",
     "scripts/__tests__/framework-release-publisher.test.mjs",

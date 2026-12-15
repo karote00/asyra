@@ -59,7 +59,9 @@ const requiredCases = Object.freeze([
   '8. Failure handling - reject empty, partial, duplicate and expanded selections and propagate failure',
   '8. Failure handling - routing files alone cannot substitute for executed named cases',
   '9. Work counts - one producer per prerequisite and one invocation per requested file',
-  '9. Work counts - overlapping local builds execute each task once and reject false summaries'
+  '9. Work counts - overlapping local builds execute each task once and reject false summaries',
+  '10. Cross-push reuse - only independent successful owners leave the worker matrix',
+  '10. Cross-push reuse - an incremental receipt proves the changed tests and retains required routing'
 ])
 
 function verifyRoutingCases(cases) {
@@ -77,10 +79,10 @@ function verifyRoutingCases(cases) {
     throw new Error('Missing, duplicate or unexpected routing acceptance case')
   }
 
-  const counts = Array(9).fill(0)
+  const counts = Array(10).fill(0)
 
   for (const name of names) {
-    const match = /^([1-9])\. .+/.exec(name)
+    const match = /^(10|[1-9])\. .+/.exec(name)
 
     if (!match) {
       throw new Error('Invalid routing dimension')
