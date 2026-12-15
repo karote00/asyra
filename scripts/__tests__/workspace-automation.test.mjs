@@ -69,20 +69,27 @@ const readText = (relativePath) =>
 test('the local naming command runs the same formal gate retained in CI', () => {
   const scripts = readJSON('package.json').scripts
 
+  const { namingTests, registeredScriptTests } = readJSON(
+    'scripts/ci-relationships.json'
+  )
+  const required = [
+    'scripts/__tests__/brand-neutral-code.test.mjs',
+    'scripts/__tests__/display-name-separators.test.mjs',
+    'scripts/__tests__/repository-text.test.mjs'
+  ]
+
+  assert.deepEqual(namingTests, required)
   assert.equal(
     scripts['lint:naming'],
-    'node --test scripts/__tests__/brand-neutral-code.test.mjs scripts/__tests__/display-name-separators.test.mjs'
+    ['node', '--test', ...namingTests].join(' ')
   )
-  assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'scripts/__tests__/brand-neutral-code.test.mjs'
+  for (const file of required) {
+    assert.equal(
+      registeredScriptTests.filter((entry) => entry === file).length,
+      1,
+      file
     )
-  )
-  assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'scripts/__tests__/display-name-separators.test.mjs'
-    )
-  )
+  }
 })
 
 test('the committed lockfile retains canonical descriptor order after workspace renames', () => {

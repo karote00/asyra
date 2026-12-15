@@ -76,7 +76,7 @@ test('10. Cross-push reuse - only independent successful owners leave the worker
     }
 
     const consumers = [...graph.keys()].filter((name) => depends(name))
-    const product = owner.directory + '/src/index.ts'
+    const product = owner.directory + '/src/component.ts'
     const testFile = owner.directory + '/src/__tests__/owner.test.ts'
 
     assert.deepEqual(
@@ -105,6 +105,25 @@ test('10. Cross-push reuse - only independent successful owners leave the worker
     )
   }
 
+  const website = [...graph.values()].find(
+    (w) => w.directory === 'apps/asyra-framework-site'
+  ).name
+
+  assert.deepEqual(
+    invalidatedOwners(map, ['docs/public/generated/source-map.json']),
+    new Set([website])
+  )
+  assert.deepEqual(
+    invalidatedOwners(map, ['docs/public/reference/support-release.md']),
+    new Set([website])
+  )
+  assert.ok(invalidatedOwners(map, ['packages/core/src/index.ts']).has(website))
+  assert.ok(
+    invalidatedOwners(map, ['docs/ai/framework/ARCHITECTURE.md']).has(website)
+  )
+  assert.ok(
+    !invalidatedOwners(map, ['docs/ai/workflows/example.md']).has(website)
+  )
   const unit = { directory: 'packages/utils', testSelection: { mode: 'full' } }
 
   assert.ok(

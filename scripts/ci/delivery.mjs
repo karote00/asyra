@@ -10,7 +10,11 @@ import { validateExecutionPlan } from '../run-ci-checks.mjs'
 import { validPullRequestPlan } from './pull-request-policy.cjs'
 import { requireSourceBoundary } from './source-test-boundary.mjs'
 import { routingRequired, routingFiles } from './routing-contract.cjs'
-import { confirmDelivery, requirePushTip } from './delivery-policy.mjs'
+import {
+  confirmDelivery,
+  deliveryContracts,
+  requirePushTip
+} from './delivery-policy.mjs'
 
 const root = process.cwd()
 
@@ -48,21 +52,27 @@ function review({ head }) {
 
   validateExecutionPlan(plan)
   requireSourceBoundary(scope)
+  const guard = path.join(root, 'scripts/ci/source-test-guard.cjs')
+  const options = {
+    stdio: 'inherit',
+    env: { ...process.env, NODE_OPTIONS: '--require="' + guard + '"' }
+  }
+  const contracts = deliveryContracts(scope.relationshipMap)
+
+  if (contracts.length) {
+    execFileSync(process.execPath, ['--test', ...contracts], options)
+  }
+
   if (
     routingRequired(inputs.changedPaths) ||
     plan.checks.repositoryScripts.tests?.some((file) =>
       routingFiles.includes(file)
     )
   ) {
-    const guard = path.join(root, 'scripts/ci/source-test-guard.cjs')
-
     execFileSync(
       process.execPath,
       ['scripts/run-repository-tests.mjs', 'routing'],
-      {
-        stdio: 'inherit',
-        env: { ...process.env, NODE_OPTIONS: '--require="' + guard + '"' }
-      }
+      options
     )
   }
 }

@@ -19,7 +19,29 @@ function invalidatedOwners(map, changes) {
     return all()
   }
 
+  const sources = new Set(map.publicSources)
+
   for (const file of changes) {
+    // The site verifies each canonical source when it loads the public pages.
+    const publicPage =
+      /^docs\/public\/(?:[\w./-]+\.md|generated\/[\w-]+\.json|content-manifest\.json)$/.test(
+        file
+      )
+
+    if (publicPage || sources.has(file)) {
+      const site = graph.find(
+        (w) => w.directory === 'apps/asyra-framework-site'
+      )
+
+      if (site) {
+        local.add(site.name)
+      }
+
+      if (publicPage) {
+        continue
+      }
+    }
+
     if (
       /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
       registeredScriptTests.includes(file)

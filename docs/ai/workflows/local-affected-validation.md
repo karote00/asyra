@@ -26,7 +26,9 @@ Fetch again if either ref moves. GitHub requires an up-to-date branch even when 
 Install the worktree hook and run `yarn validate:delivery <run-id>` as
 described in [delivery verification](git-commit-push-policy.md#delivery-verification).
 It rejects a dirty tree, a mismatched push, a moving candidate or target,
-missing proof and unclassified PR work. The hosted collector checks the
+missing proof and unclassified PR work. Changes to a canonical public
+source, its manifest or the generated source map also require the selected
+source map test before delivery. The hosted collector checks the
 required routing files against the PR plan. GitHub cannot attest to a local
 browser run through this hook.
 
@@ -164,7 +166,8 @@ owner compares its command selection and runtime. The required workspace
 matrix stays intact. The scheduler removes a worker only when a successful
 receipt covers the same selection and its inputs remain valid. Production
 changes invalidate downstream consumers. Test leaves and app documentation
-invalidate their owning suites. Unknown inputs and shared tooling changes
+invalidate their owning suites. Framework Site also consumes the sources
+listed in the public content manifest. Unknown inputs and shared tooling changes
 force fresh results. The collector rejects a missing worker, an extra worker
 or a skipped producer without complete inherited coverage.
 

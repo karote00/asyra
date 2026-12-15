@@ -1863,6 +1863,7 @@ function classifyChanges(
     documentationRoots: [...recognizedDocumentationRoots].sort(),
     excludedRoots: relationshipPolicy.excludedRoots,
     workspaceGraph,
+    publicSources: [...publicSources].sort(),
     dependencyEdges,
     rootInputReasons: rootImpact.reasons,
     ...(rootImpact.focusedInstallInputs && {

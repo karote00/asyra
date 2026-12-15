@@ -19,6 +19,28 @@ export function requirePushTip(updates, branch, head) {
   }
 }
 
+// A changed public source must match the digest consumed by the site before
+// publishing. Only invoke the registered test when the plan selected it.
+export function deliveryContracts({ executionPlan, publicSources }) {
+  const inputs = new Set([
+    ...publicSources,
+    'docs/public/generated/source-map.json',
+    'docs/public/content-manifest.json'
+  ])
+
+  if (!executionPlan.changedPaths.some((file) => inputs.has(file))) {
+    return []
+  }
+
+  const test = 'scripts/docs/__tests__/public-source-map.test.mjs'
+
+  if (!executionPlan.checks.repositoryScripts.tests?.includes(test)) {
+    throw new Error('Missing public source map validation')
+  }
+
+  return [test]
+}
+
 export function confirmDelivery({ snapshot, verify, review }) {
   const before = snapshot()
 

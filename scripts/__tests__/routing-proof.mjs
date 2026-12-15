@@ -365,7 +365,28 @@ test('8. Failure handling - a push must carry the reviewed branch tip and no sec
 })
 
 test('8. Failure handling - a failed check or a moving candidate cannot complete delivery', async () => {
-  const { confirmDelivery } = await import('../ci/delivery-policy.mjs')
+  const { confirmDelivery, deliveryContracts } =
+    await import('../ci/delivery-policy.mjs')
+  const sourceMap = 'scripts/docs/__tests__/public-source-map.test.mjs'
+  const source = 'package.json'
+
+  const check = (changedPaths, tests) =>
+    deliveryContracts({
+      publicSources: [source],
+      executionPlan: { changedPaths, checks: { repositoryScripts: { tests } } }
+    })
+
+  assert.deepEqual(check([source], [sourceMap]), [sourceMap])
+  assert.deepEqual(
+    check(['docs/public/generated/source-map.json'], [sourceMap]),
+    [sourceMap]
+  )
+  assert.deepEqual(
+    check(['scripts/__tests__/workflow-cli.test.cjs'], [sourceMap]),
+    []
+  )
+  assert.throws(() => check([source], []), /source map/)
+
   const snapshot = {
     branch: 'refs/heads/codex/routing',
     head: 'a'.repeat(40),
