@@ -1,3 +1,4 @@
+import './routing-proof.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -20,7 +21,10 @@ import {
   selectLocalValidation
 } from '../local-validation-inputs.mjs'
 import { workspaceFixture } from './local-validation-fixtures.mjs'
-import { matchesTestResult } from '../ci/ci-script-selection.cjs'
+import {
+  matchesTestResult,
+  validRepositoryScriptPlan
+} from '../ci/ci-script-selection.cjs'
 import { runTestFiles, repositoryTests } from '../run-repository-tests.mjs'
 import { replayRouting, coversEdit } from './routing-inventory.mjs'
 
@@ -103,6 +107,9 @@ test('1. Completeness - routing changes run the same acceptance files once each'
     'scripts/test-impact-workspaces.mjs',
     'scripts/workspace-catalog.mjs',
     'scripts/ci/source-test-links.mjs',
+    'eslint.config.js',
+    'apps/asyra-design/tsconfig.pen-handoff.json',
+    'scripts/deps-validate.js',
     runner,
     'scripts/__tests__/routing-inventory.mjs',
     '.github/workflows/main.yml'
@@ -148,9 +155,61 @@ test('1. Completeness - unrelated successful checks cannot stand in for a missin
   assert.equal(coversEdit(row, plan), false)
 })
 
+test('1. Completeness - the hosted collector rejects a missing routing file even with green sibling tests', () => {
+  for (const input of [
+    'scripts/ci/browser-freshness.mjs',
+    'scripts/local-validation-inputs.mjs',
+    '.github/workflows/main.yml'
+  ]) {
+    const { executionPlan: plan } = classify([input])
+
+    assert.ok(validRepositoryScriptPlan(plan))
+    for (const test of repositoryTests('routing')) {
+      const incomplete = structuredClone(plan)
+      const scripts = incomplete.checks.repositoryScripts
+
+      scripts.tests = scripts.tests.filter((file) => file !== test)
+      assert.equal(validRepositoryScriptPlan(incomplete), false, test)
+    }
+  }
+})
+
 test('2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests', () => {
+  const before = structuredClone(workspaces)
+  const after = structuredClone(workspaces)
+  const owner = '@asyra/asyra-bim'
+  const manifest = 'apps/asyra-bim/package.json'
+  const lint = 'node ../../node_modules/eslint/bin/eslint.js src scripts *.ts'
+
+  before.get(owner).manifest.scripts.lint = lint + ' e2e'
+  after.get(owner).manifest.scripts.lint = lint.replace('*.ts', "'*.ts'")
+  const source = classifyChanges([manifest], after, before)
+
+  assert.deepEqual(
+    source.workspaceMatrix.map((w) => w.name),
+    []
+  )
+  assert.ok(
+    source.executionPlan.checks.repositoryScripts.tests.includes(ordinary)
+  )
+  after.get(owner).manifest.scripts.lint =
+    'node ../../node_modules/eslint/bin/eslint.js src'
+  assert.ok(classifyChanges([manifest], after, before).workspaceMatrix.length)
   assert.deepEqual(selections(['.gitignore']), [])
   assert.deepEqual(selections([browser]), [])
+  for (const input of [
+    design + '/tsconfig.browser-handoff.json',
+    design + '/__tests__/playwright-handoff.cases.mjs'
+  ]) {
+    assert.deepEqual(selections([input]), [], input)
+    assert.deepEqual(selections([bundle, input]), selections([bundle]), input)
+    const { executionPlan } = classify([input], { local: true, e2eOnly: true })
+
+    assert.deepEqual(executionPlan.checks.e2e.discovery, [
+      design + '/__tests__/playwright-config.test.mjs'
+    ])
+  }
+
   assert.deepEqual(selections([bundle]), [[design, 'files', ['test:bundles']]])
   const supervisor = classify([
     'apps/asyra-fieldscope/scripts/supervise-tests.py'
@@ -450,4 +509,33 @@ test('9. Work counts - one producer per prerequisite and one invocation per requ
     calls.push(args.filter((arg) => files.includes(arg)))
   )
   assert.deepEqual(calls, [files])
+})
+
+test('8. Failure handling - routing files alone cannot substitute for executed named cases', async () => {
+  const { runRepositoryScripts } = await import('../run-ci-checks.mjs')
+  const { validSharedResult } = await import('../ci/scope-results.cjs')
+  const { identity, checkResultsFor } = await import('./workflow-fixtures.cjs')
+  const scope = { ...classify(['scripts/ci/command-inventory.mjs']), identity }
+  const { repositoryScripts: selection } = scope.executionPlan.checks
+  const evidence = checkResultsFor(scope)
+  const result = evidence.checks.repositoryScripts
+
+  delete result.routingCases
+  assert.equal(validSharedResult(scope, identity, evidence), false)
+  assert.throws(
+    () => runRepositoryScripts(selection, () => undefined),
+    /routing/
+  )
+  const { requiredCases } = await import('../ci/routing-contract.cjs')
+  const completed = runRepositoryScripts(selection, () =>
+    JSON.stringify(requiredCases)
+  )
+
+  Object.assign(result, completed)
+  assert.equal(validSharedResult(scope, identity, evidence), true)
+  result.routingCases = [
+    ...requiredCases.slice(1),
+    '1. Unrelated successful assertion'
+  ]
+  assert.equal(validSharedResult(scope, identity, evidence), false)
 })

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS workflow result collector. */
+const { routingFiles, routingRequired } = require('./routing-contract.cjs')
 const { browserTests } = require('./pull-request-policy.cjs')
 const { isDeepStrictEqual } = require('node:util')
 const policy = require('../ci-relationships.json')
@@ -142,6 +143,9 @@ function validRepositoryScriptPlan(plan) {
 
   if (
     plan.cadence !== 'change' ||
+    (!plan.localOnly &&
+      routingRequired(plan.changedPaths) &&
+      !routingFiles.every((file) => scripts.tests?.includes(file))) ||
     (!plan.localOnly && scripts.tests?.some((file) => browserTests.has(file)))
   ) {
     return false

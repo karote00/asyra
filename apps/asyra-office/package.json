@@ -17,7 +17,7 @@
     "test:ci": "vitest run --no-file-parallelism",
     "test:e2e": "playwright test",
     "test:e2e:ci": "APP_URL=http://127.0.0.1:5194 node ../../scripts/ci/run-scheduled-browser.mjs",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e *.ts"
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src '*.ts'"
   },
   "dependencies": {
     "@asyra/ai-agent-runtime": "workspace:*",

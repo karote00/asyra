@@ -15,7 +15,10 @@ import { requiresSuiteParser, selectSuites } from './ci/workspace-suites.mjs'
 import { selectDirectTests } from './ci/direct-tests.mjs'
 import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
 import { workspaceResources } from './ci/workspace-resources.cjs'
-import { workspaceCommandInputs } from './ci/workspace-commands.mjs'
+import {
+  lintSelectors,
+  workspaceCommandInputs
+} from './ci/workspace-commands.mjs'
 import {
   requiresSupervisedFiles,
   supervisedFiles
@@ -42,6 +45,7 @@ import crypto from 'node:crypto'
 import { selectTestImpact, requiresTestParser } from './test-impact.mjs'
 import { rootInputImpact } from './ci-input-impact.mjs'
 import { ARTIFACT_APPS } from './production-artifact-targets.mjs'
+import { browserSource } from './ci/source-test-policy.cjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1062,6 +1066,7 @@ function classifyChanges(
       // file must never turn a targeted source edit into a full-suite fallback.
       const sourcePaths = ownerPaths.filter(
         (file) =>
+          !browserSource(file) &&
           !file.startsWith(directory + '/e2e/') &&
           !file.startsWith(directory + '/__tests__/e2e/') &&
           !file.startsWith(directory + '/playwright.') &&
@@ -1098,7 +1103,7 @@ function classifyChanges(
       const sharedLint =
         lintTask === 'eslint' ||
         /^(?:eslint|node [^ ]*eslint\/bin\/eslint\.js|yarn --cwd \.\.\/\.\. eslint)(?: [\w*./-]+)*$/.test(
-          lintCommand
+          lintSelectors(lintCommand)
         )
       let lintSelection = {
         mode: 'full',

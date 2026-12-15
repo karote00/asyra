@@ -163,28 +163,6 @@ test('allows test imports declared in devDependencies', () => {
   )
 })
 
-test('validates the real E2E browser helper against its development dependencies', () => {
-  const directory = path.join(repositoryRoot, 'apps/asyra-design')
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(directory, 'package.json'), 'utf8')
-  )
-  const relativeFile = 'e2e/hierarchy-handoff-probe.ts'
-
-  assert.ok(manifest.devDependencies['@asyra/reactive-events'])
-  assert.equal(manifest.dependencies['@asyra/reactive-events'], undefined)
-  assert.deepEqual(
-    validateSourceImports({
-      workspaceName: manifest.name,
-      relativeFile,
-      source: fs.readFileSync(path.join(directory, relativeFile), 'utf8'),
-      dependencies: Object.keys(manifest.dependencies),
-      devDependencies: Object.keys(manifest.devDependencies),
-      workspaceNames
-    }),
-    []
-  )
-})
-
 test('allows declared development imports in workspace-root E2E helpers', () => {
   for (const relativeFile of [
     'e2e/browser-probe.ts',

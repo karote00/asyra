@@ -122,7 +122,11 @@ export async function runFileLint(selection, engine) {
   }
 
   const eslint =
-    engine ?? new (await import('eslint')).ESLint({ globInputPaths: false })
+    engine ??
+    new (await import('eslint')).ESLint({
+      globInputPaths: false,
+      overrideConfigFile: path.join(root, 'eslint.config.js')
+    })
   const root = process.cwd()
   const targets = await resolveLintFiles(selection, root, eslint)
 
@@ -169,9 +173,13 @@ function runRepositoryScripts(selection, execute = execFileSync) {
   }
 
   if (selection.mode === 'files') {
-    runTestFiles(selection.tests, execute)
+    const routingCases = runTestFiles(selection.tests, execute)
 
-    return { status: 'passed', executedTests: selection.tests }
+    return {
+      status: 'passed',
+      executedTests: selection.tests,
+      ...(routingCases ? { routingCases } : {})
+    }
   }
 
   execute('yarn', [selection.command], { stdio: 'inherit' })

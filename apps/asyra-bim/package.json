@@ -12,7 +12,7 @@
     "test:local": "vitest run --no-file-parallelism",
     "test:ci": "vitest run --no-file-parallelism",
     "verify:geometry": "node scripts/verify-geometry.mjs",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e scripts *.ts",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src scripts '*.ts'",
     "build:asyra-bim": "tsc --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "vite",

@@ -68,6 +68,24 @@ Before every commit:
 6. create one cohesive commit;
 7. report the commit hash and remaining worktree state.
 
+## Delivery verification
+
+Run `yarn hooks:install` in each checkout that uses Git worktree configuration.
+The installer changes only the current worktree. It refuses to replace other
+hooks. If a hook already exists, have its owner chain `scripts/git-hooks/pre-push`
+with the original arguments and standard input. A fresh clone, a checkout
+without this hook and a push with Git hook verification disabled have no
+local enforcement. Hosted checks independently validate the PR scope.
+
+Fetch origin/main, commit the validated edits, then run
+`yarn validate:delivery <run-id>` from a clean feature branch. The hook checks
+one update from that branch or HEAD to the same branch on origin. It can use
+the last accepted run ID or `LOCAL_BROWSER_RUN_ID`. The ID is a lookup hint. Every
+invocation rechecks the actual evidence and the candidate. No hook runs E2E,
+fetches, pushes or grants permission. Keep the same browser environment.
+This hook covers feature delivery to main. Release tags and administrative
+ref changes need their own authorized workflow.
+
 ## Local E2E gate
 
 The task owner must complete affected E2E locally before every branch push,

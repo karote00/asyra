@@ -36,6 +36,7 @@
     "apps/asyra-design/tsconfig.conversation-verification.json",
     "apps/asyra-design/tsconfig.flow-proof.json",
     "apps/asyra-design/tsconfig.pen-handoff.json",
+    "apps/asyra-design/tsconfig.browser-handoff.json",
     "apps/asyra-design/tsconfig.typecheck.json",
     "apps/asyra-sim/evidence/**",
     "apps/asyra-sim/scripts/notices/**"
@@ -85,25 +86,36 @@
       }
     },
     "testDataRoots": ["apps/asyra-design/test-data/"],
-    "runnerInputs": [
-      "scripts/local-validation.mjs",
-      "scripts/local-validation-inputs.mjs",
-      "scripts/local-validation-runner.mjs",
-      "scripts/run-workspace-checks.mjs",
-      "scripts/validation-checks.mjs",
-      "scripts/ci-cadence.mjs",
-      "scripts/ci/browser-evidence.mjs",
-      "scripts/ci/discover-browser-cases.mjs",
-      "scripts/ci/browser-policy.cjs",
-      "scripts/ci/browser-results.cjs",
-      "scripts/ci/browser-freshness.mjs",
-      "scripts/ci/browser-receipts.mjs",
-      "scripts/ci/local-browser.mjs",
-      "scripts/ci/node-test-reporter.mjs",
-      "scripts/ci/scope-results.cjs",
-      "scripts/ci/supervised-policy.cjs",
-      "scripts/ci/run-scheduled-browser.mjs"
-    ],
+    "runnerInputs": {
+      "common": [
+        "scripts/local-validation-runner.mjs",
+        "scripts/ci/browser-results.cjs"
+      ],
+      "workspace": [
+        "scripts/run-workspace-checks.mjs",
+        "scripts/ci/workspace-builds.mjs",
+        "scripts/ci/local-workspace-builds.mjs",
+        "scripts/ci-cadence.mjs",
+        "scripts/ci/scope-results.cjs",
+        "scripts/ci/supervised-policy.cjs"
+      ],
+      "playwright": [
+        "scripts/ci/browser-evidence.mjs",
+        "scripts/ci/discover-browser-cases.mjs",
+        "scripts/ci/browser-policy.cjs"
+      ],
+      "production": [
+        "scripts/ci/node-test-reporter.mjs"
+      ],
+      "planning": [
+        "scripts/local-validation.mjs",
+        "scripts/local-validation-inputs.mjs",
+        "scripts/validation-checks.mjs",
+        "scripts/ci/browser-freshness.mjs",
+        "scripts/ci/browser-receipts.mjs",
+        "scripts/ci/local-browser.mjs"
+      ]
+    },
     "spatialConsumers": {
       "apps/asyra-sim": [
         "e2e/__tests__/viewport-navigation.spec.ts",
@@ -598,6 +610,21 @@
       "apps/starter-app": ["e2e/starter-app.spec.ts"]
     },
     "discovery": {
+      "scripts/__tests__/browser-source-contracts.test.mjs": {
+        "patterns": [
+          "scripts/ci/run-browser-workspace.mjs",
+          "apps/asyra-fieldscope/playwright.config.ts",
+          "apps/asyra-framework-site/playwright.config.ts",
+          "apps/starter-app/playwright.config.ts",
+          "apps/asyra-sim/playwright.config.ts",
+          "apps/asyra-sim/scripts/e2e-ci-groups.mjs",
+          "apps/asyra-sim/scripts/run-e2e-ci.mjs",
+          "apps/asyra-design/e2e/render-delta-performance.spec.ts",
+          "apps/asyra-design/e2e/render-contracts.mjs",
+          "apps/asyra-sim/e2e/__tests__/mechanical-review.spec.ts"
+        ],
+        "owners": ["apps/asyra-fieldscope","apps/asyra-framework-site","apps/starter-app","apps/asyra-sim","apps/asyra-design"]
+      },
       "scripts/__tests__/browser-discovery.test.mjs": {
         "patterns": [
           "apps/asyra-whiteboard/playwright.config.ts",
@@ -618,7 +645,9 @@
       "apps/asyra-fieldscope/scripts/__tests__/browser-runner.test.mjs": {
         "patterns": [
           "apps/asyra-fieldscope/scripts/run-e2e-ci.mjs",
-          "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs"
+          "apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs",
+          "apps/asyra-fieldscope/playwright*.ts",
+          "apps/asyra-fieldscope/e2e/**"
         ],
         "owners": ["apps/asyra-fieldscope"]
       },
@@ -626,6 +655,9 @@
         "patterns": [
           "scripts/run-e2e.sh",
           "apps/asyra-design/__tests__/playwright-*.mjs",
+          "apps/asyra-design/src/types.d.ts",
+          "apps/asyra-design/tsconfig.browser-handoff.json",
+          "apps/asyra-design/tsconfig.json",
           "apps/asyra-design/vite.config.ts",
           "apps/asyra-design/playwright*.ts",
           "apps/asyra-design/e2e/**"
@@ -1402,7 +1434,7 @@
       "tests": ["scripts/__tests__/hosting-retirement.test.mjs"]
     },
     "routingAcceptance": {
-      "commands": ["validate:routing"],
+      "commands": ["validate:routing", "validate:delivery", "hooks:install"],
       "patterns": [
         "scripts/ci/**",
         "scripts/ci-*.mjs",
@@ -1416,6 +1448,11 @@
         "scripts/test-impact-workspaces.mjs",
         "scripts/workspace-catalog.mjs",
         "scripts/__tests__/routing-inventory.mjs",
+        "scripts/__tests__/routing-proof.mjs",
+        "scripts/git-hooks/pre-push",
+        "eslint.config.js",
+        "apps/asyra-design/tsconfig.pen-handoff.json",
+        "scripts/deps-validate.js",
         "scripts/__tests__/local-validation-fixtures.mjs",
         ".github/workflows/main.yml",
         ".github/workflows/main-integration.yml",

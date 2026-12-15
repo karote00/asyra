@@ -31,6 +31,7 @@ function forbiddenSource(input) {
 
   return (
     blocked.has(file) ||
+    browserSource(file) ||
     /(?:^|\/)(?:e2e\/|playwright(?:[.-][^/]*)?\.config\.|playwright\.config$|playwright-selection\.|browser-batches\.|browser-shards\.|run-(?:collaboration-)?e2e(?:-ci)?\.|run-(?:browser-discovery|browser-workspace|scheduled-browser)\.)/.test(
       file
     ) ||
@@ -43,4 +44,21 @@ function forbiddenSource(input) {
   )
 }
 
-module.exports = { forbiddenSource }
+function browserSource(input) {
+  const file = path.normalize(input).replaceAll('\\', '/')
+
+  // Non-executable input shared by source and browser suites.
+  if (/\/?e2e\/fixtures\/.*\.(?:png|jpe?g|json|svg|webp)$/i.test(file)) {
+    return false
+  }
+
+  return (
+    browserTests.has(file) ||
+    browserChecks.localTests.includes(file) ||
+    /(?:^|\/)(?:e2e(?:\/|$)|playwright(?:[.-][^/]*)?\.config\.|tsconfig\.browser-[^/]+\.json$|__tests__\/playwright-[^/]*\.mjs$)|\.browser\.spec\.|production-artifacts\.browser\.test\./.test(
+      file
+    )
+  )
+}
+
+module.exports = { forbiddenSource, browserSource }

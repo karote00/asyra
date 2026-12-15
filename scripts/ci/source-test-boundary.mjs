@@ -7,7 +7,7 @@ import {
   shellCommands,
   unboundedNodeTests
 } from './command-inventory.mjs'
-import { forbiddenSource } from './source-test-policy.cjs'
+import { browserSource, forbiddenSource } from './source-test-policy.cjs'
 import { repositoryFiles, testInventory } from './cadence-inventory.mjs'
 import { workspaceCatalog } from '../workspace-catalog.mjs'
 
@@ -314,7 +314,19 @@ export function reviewSourceTests(
       }
     }
 
-    for (const { specifier, argv } of executableLinks(file, read(file))) {
+    for (const { specifier, argv, read: input } of executableLinks(
+      file,
+      read(file)
+    )) {
+      if (
+        input &&
+        (browserSource(input) ||
+          browserSource(path.join(directory, input)) ||
+          browserSource(path.join(cwd, input)))
+      ) {
+        reject([...chain, input])
+      }
+
       if (specifier) {
         inspect(specifier)
       }

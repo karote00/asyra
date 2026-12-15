@@ -131,7 +131,7 @@ function outputDirectory(root, owner) {
   return path.join(workspace, 'dist')
 }
 
-function readOutputs(root, owner) {
+export function readOutputs(root, owner, contents = true) {
   const dir = outputDirectory(root, owner)
 
   if (!fs.lstatSync(dir).isDirectory()) {
@@ -154,7 +154,10 @@ function readOutputs(root, owner) {
 
     const file = path.join(item.parentPath, item.name)
 
-    files.push([path.relative(dir, file), fs.readFileSync(file, 'base64')])
+    files.push([
+      path.relative(dir, file),
+      contents ? fs.readFileSync(file, 'base64') : null
+    ])
   }
 
   if (!files.length) {

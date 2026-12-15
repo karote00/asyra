@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { requiredCases, routingFiles } = require('../ci/routing-contract.cjs')
 const { relativeFile } = require('../ci/browser-policy.cjs')
 const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
@@ -240,7 +241,12 @@ function checkResultsFor(scope) {
             mode: selection.mode,
             inputs: selection.inputs,
             ...(name === 'repositoryScripts' && selection.mode === 'files'
-              ? { executedTests: selection.tests }
+              ? {
+                  executedTests: selection.tests,
+                  ...(selection.tests.includes(routingFiles[0])
+                    ? { routingCases: [...requiredCases] }
+                    : {})
+                }
               : {}),
             ...((name === 'lint' && selection.mode !== 'not-selected') ||
             (name === 'naming' && selection.mode === 'files')
@@ -363,7 +369,12 @@ function assess(
           mode: selection.mode,
           inputs: selection.inputs,
           ...(name === 'repositoryScripts' && selection.mode === 'files'
-            ? { executedTests: selection.tests }
+            ? {
+                executedTests: selection.tests,
+                ...(selection.tests.includes(routingFiles[0])
+                  ? { routingCases: [...requiredCases] }
+                  : {})
+              }
             : {}),
           ...((name === 'lint' && selection.mode !== 'not-selected') ||
           (name === 'naming' && selection.mode === 'files')

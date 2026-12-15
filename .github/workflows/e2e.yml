@@ -59,6 +59,10 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      - name: Lint browser sources and validate their workspace dependencies
+        if: github.event_name != 'workflow_dispatch'
+        run: node scripts/ci/e2e/check-browser-sources.mjs
+
       - name: Check browser suite discovery
         if: github.event_name != 'workflow_dispatch'
         run: node scripts/ci/run-browser-discovery.mjs --all

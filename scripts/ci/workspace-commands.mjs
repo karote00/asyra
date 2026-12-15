@@ -1,6 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
+import { browserSource } from './source-test-policy.cjs'
 import { reporterOptions } from './node-test-reporter.mjs'
 import { testCadence } from '../ci-cadence.mjs'
+
+// Let ESLint expand top-level globs after loading its ignore configuration.
+export const lintSelectors = (command) =>
+  command?.replace(/ '(\*\.m?ts|\*\.mjs)'(?= |$)/g, ' $1')
 
 // Compare the actual runner and selectors across the two snapshots. Only a
 // stronger reporter or the removal of a redundant file probe is metadata.
@@ -133,6 +138,29 @@ export function workspaceCommandInputs(paths, base, head) {
       ) {
         Reflect.deleteProperty(normalized, key)
         groups.add('ownerVerification')
+      }
+    }
+
+    // Removing browser-only lint arguments preserves every source target.
+    // Never suppress a new executable, shell operator or lost source selector.
+    const lint = lintSelectors(normalized.lint)
+
+    if (
+      lint &&
+      current.lint &&
+      current.lint !== normalized.lint &&
+      /^(?:node \.\.\/\.\.\/node_modules\/eslint\/bin\/eslint\.js|eslint)(?: [\w*./-]+)+$/.test(
+        lint
+      )
+    ) {
+      const selectors = lint.split(' ').filter((arg) => !browserSource(arg))
+
+      if (
+        selectors.includes('src') &&
+        selectors.join(' ') === lintSelectors(current.lint)
+      ) {
+        normalized.lint = current.lint
+        groups.add('routingAcceptance')
       }
     }
 

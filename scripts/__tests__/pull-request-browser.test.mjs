@@ -318,6 +318,15 @@ test('production proof is reusable per app and rebuilds only a newly required pr
 
   fs.writeFileSync(directory + '/plan.json', JSON.stringify(prior.plan))
   fs.writeFileSync(directory + '/scope-evidence.json', '{}')
+  assert.throws(() => sealBrowserRun(directory, prior.result), /local-builds/)
+  fs.writeFileSync(
+    directory + '/local-builds.json',
+    JSON.stringify({
+      names: commands
+        .filter((c) => c.evidence.type === 'workspace')
+        .map((c) => c.id)
+    })
+  )
   prior.result.digest = sealBrowserRun(directory, prior.result)
   fs.writeFileSync(root + '/first/result.json', JSON.stringify(prior.result))
   const hits = reusableBrowserChecks(

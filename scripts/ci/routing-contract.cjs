@@ -1,0 +1,120 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Used in the sparse, install-free collector. */
+const path = require('node:path')
+const { repositoryScriptGroups } = require('../ci-relationships.json')
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const routingFiles = [
+  'scripts/__tests__/routing-acceptance.test.mjs',
+  'scripts/__tests__/validation-inventory.test.mjs'
+]
+
+function requireRoutingFiles() {
+  const files = repositoryScriptGroups.routingAcceptance.tests
+
+  if (
+    files.length !== routingFiles.length ||
+    !routingFiles.every((file) => files.includes(file))
+  ) {
+    throw new Error('Incomplete routing acceptance registration')
+  }
+
+  return [...files]
+}
+
+function routingRequired(changes) {
+  return changes?.some(
+    (file) =>
+      /^scripts\/(?:ci\/|ci-[^/]+\.mjs$|ci-relationships\.json$|git-hooks\/|local-validation[^/]*\.mjs$)/.test(
+        file
+      ) ||
+      repositoryScriptGroups.routingAcceptance.patterns.some((pattern) =>
+        path.matchesGlob(file, pattern)
+      )
+  )
+}
+
+// The committed list is independent of runtime discovery. Replacing a missing
+// case with a different green assertion in the same dimension is not evidence.
+const requiredCases = Object.freeze([
+  '1. Completeness - reconcile the inventory and replay every validation input',
+  '1. Completeness - routing changes run the same acceptance files once each',
+  '1. Completeness - the hosted collector rejects a missing routing file even with green sibling tests',
+  '1. Completeness - unrelated successful checks cannot stand in for a missing test',
+  '2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests',
+  '3. Required coverage - an explicit local preview exercises each changed discovery runner',
+  '4. Isolation - PR and local source plans exclude browser work while schedule owners remain active',
+  '4. Isolation - inherited guards reject computed reads before opening even an absent spec',
+  '4. Isolation - ordinary lint excludes all browser sources and still checks ordinary tests',
+  '4. Isolation - resolve the ordinary TypeScript project instead of matching script names',
+  '4. Isolation - runtime rejects computed package loads before evaluating any module body',
+  '5. Recursion - child process aliases and implicit whole-suite discovery must be rejected',
+  '5. Recursion - ordinary test helpers cannot read browser source as data',
+  '6. Composition - mixed edits retain exact owner selections in either order',
+  '7. Freshness - discovery keys track the selected adapter and its shared entry',
+  '7. Freshness - independent changes keep evidence and a changed dependency invalidates its consumer',
+  '7. Freshness - runner-only changes invalidate only the consuming local commands',
+  '8. Failure handling - a failed check or a moving candidate cannot complete delivery',
+  '8. Failure handling - a push must carry the reviewed branch tip and no second update',
+  '8. Failure handling - every required routing dimension must complete',
+  '8. Failure handling - reject empty, partial, duplicate and expanded selections and propagate failure',
+  '8. Failure handling - routing files alone cannot substitute for executed named cases',
+  '9. Work counts - one producer per prerequisite and one invocation per requested file',
+  '9. Work counts - overlapping local builds execute each task once and reject false summaries'
+])
+
+function verifyRoutingCases(cases) {
+  if (!Array.isArray(cases)) {
+    throw new Error('Missing routing acceptance cases')
+  }
+
+  const names = new Set(cases)
+
+  if (
+    names.size !== cases.length ||
+    names.size !== requiredCases.length ||
+    requiredCases.some((name) => !names.has(name))
+  ) {
+    throw new Error('Missing, duplicate or unexpected routing acceptance case')
+  }
+
+  const counts = Array(9).fill(0)
+
+  for (const name of names) {
+    const match = /^([1-9])\. .+/.exec(name)
+
+    if (!match) {
+      throw new Error('Invalid routing dimension')
+    }
+
+    counts[Number(match[1]) - 1]++
+  }
+
+  if (counts.includes(0)) {
+    throw new Error('Missing routing dimension')
+  }
+
+  return counts
+}
+
+function validRoutingReceipt(files, cases) {
+  if (!files.includes(routingFiles[0])) {
+    return cases === undefined
+  }
+
+  try {
+    verifyRoutingCases(cases)
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+module.exports = {
+  requiredCases,
+  validRoutingReceipt,
+  requireRoutingFiles,
+  routingFiles,
+  routingRequired,
+  verifyRoutingCases
+}

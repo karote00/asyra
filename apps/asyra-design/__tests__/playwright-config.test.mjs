@@ -12,6 +12,7 @@ import {
   endpointPerformanceEnvironment
 } from './playwright-discovery.mjs'
 import './playwright-recording.cases.mjs'
+import './playwright-handoff.cases.mjs'
 import './playwright-endpoint-discovery.cases.mjs'
 import './playwright-endpoint-interactions.cases.mjs'
 import './playwright-endpoint-setup.cases.mjs'

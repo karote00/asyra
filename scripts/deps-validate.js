@@ -11,6 +11,7 @@ import fs from 'fs'
 import path from 'path'
 import process from 'process'
 import { fileURLToPath, URL } from 'url'
+import { browserSource } from './ci/source-test-policy.cjs'
 import { glob } from 'glob'
 import ts from 'typescript'
 
@@ -346,6 +347,10 @@ export async function validateDependencies({
     })
 
     for (const file of files.sort()) {
+      if (browserSource(path.relative(root, file))) {
+        continue
+      }
+
       const relativeFile = path.relative(workspace.directory, file)
       const source = fs.readFileSync(file, 'utf-8')
       const missing = validateSourceImports({

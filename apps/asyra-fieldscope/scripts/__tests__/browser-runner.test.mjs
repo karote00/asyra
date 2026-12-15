@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
 
-import { CI_E2E_GROUPS } from '../e2e-ci-groups.mjs'
+import { CI_E2E_GROUPS, collectBrowserSpecFiles } from '../e2e-ci-groups.mjs'
 
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser runner integration requires an explicit non-PR run')
@@ -95,4 +95,100 @@ test('CI browser temporary sockets fit the Linux path limit after the workspace 
     Buffer.byteLength(socket) < 108,
     `Chrome socket exceeds Linux sun_path: ${socket}`
   )
+})
+
+test('Asyra FieldScope CI groups cover every browser spec exactly once', () => {
+  const assigned = CI_E2E_GROUPS.flatMap((group) => group.files)
+
+  assert.ok(CI_E2E_GROUPS.length > 1)
+  assert.ok(CI_E2E_GROUPS.every((group) => group.files.length > 0))
+  assert.equal(new Set(assigned).size, assigned.length)
+  assert.deepEqual(assigned.toSorted(), collectBrowserSpecFiles(appRoot))
+  assert.ok(
+    assigned.every((file) => fs.statSync(path.join(appRoot, file)).isFile())
+  )
+})
+
+test('a browser spec with a custom time limit contains one Playwright case', () => {
+  for (const file of collectBrowserSpecFiles(appRoot)) {
+    const source = fs.readFileSync(path.join(appRoot, file), 'utf8')
+
+    if (!/test\.setTimeout\s*\(/u.test(source)) {
+      continue
+    }
+
+    const cases = source.match(/^\s*test\s*\(/gmu) ?? []
+
+    assert.equal(
+      cases.length,
+      1,
+      `${file} has a custom timeout and must contain one test case`
+    )
+  }
+})
+
+test('CI E2E runner does not override each case timeout globally', () => {
+  const runner = fs.readFileSync(
+    path.join(appRoot, 'scripts/run-e2e-ci.mjs'),
+    'utf8'
+  )
+
+  assert.doesNotMatch(runner, /--timeout(?:=|\s)/u)
+})
+
+test('only the hardware renderer reads pixels for supplementary review images', async () => {
+  const original = process.env.WEBGL_RENDERER
+
+  try {
+    for (const [renderer, expected] of [
+      ['metal', 1],
+      ['swiftshader', 0]
+    ]) {
+      process.env.WEBGL_RENDERER = renderer
+      const { captureReviewImage } = await import(
+        `../../e2e/renderer-environment.ts?renderer=${renderer}`
+      )
+      const captured = []
+      const surface = { screenshot: (options) => captured.push(options.path) }
+      const info = { outputPath: (name) => name }
+
+      await captureReviewImage(surface, info, 'cut.png')
+      assert.deepEqual(captured, expected ? ['cut.png'] : [])
+    }
+  } finally {
+    if (original === undefined) {
+      delete process.env.WEBGL_RENDERER
+    } else {
+      process.env.WEBGL_RENDERER = original
+    }
+  }
+})
+
+test('software-rendered browser cases budget pixels and keep desktop CSS layout', () => {
+  const config = fs.readFileSync(
+    path.join(appRoot, 'playwright.config.ts'),
+    'utf8'
+  )
+
+  assert.match(
+    config,
+    /deviceScaleFactor:\s*usesCpuSoftwareRenderer\s*\?\s*0\.25\s*:\s*1/
+  )
+  assert.match(config, /viewport:\s*\{\s*width:\s*1440,\s*height:\s*1100\s*\}/)
+})
+
+test('Software-rendered sources have desktop companion coverage', () => {
+  const { browserCadence } = JSON.parse(
+    fs.readFileSync(
+      path.join(appRoot, '../../scripts/ci-relationships.json'),
+      'utf8'
+    )
+  )
+
+  for (const source of Object.keys(browserCadence.desktopGpuCompanions)) {
+    assert.match(
+      fs.readFileSync(path.join(appRoot, source), 'utf8'),
+      /usesCpuSoftwareRenderer/
+    )
+  }
 })

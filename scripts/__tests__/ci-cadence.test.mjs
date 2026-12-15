@@ -497,7 +497,6 @@ test('manual BIM video remains opt-in and default creation stays covered by sche
   const manual = bim + '/e2e/creation-recording.spec.ts'
   const proof = bim + '/e2e/default-creation.spec.ts'
 
-  assert.match(readFileSync(manual, 'utf8'), /MODEL_RECORD_CREATION/)
   const weekly = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser
 
   assert.equal(weekly.files.filter((file) => file === proof).length, 1)

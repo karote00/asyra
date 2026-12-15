@@ -1,3 +1,4 @@
+import { requiredCases } from '../ci/routing-contract.cjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
@@ -35,9 +36,13 @@ test('shared routing keeps workflow edits away from broad validators, release an
   assert.equal(dependencyValidation.mode, 'not-selected')
   const calls = []
 
-  runRepositoryScripts(repositoryScripts, (command, args) =>
+  const result = runRepositoryScripts(repositoryScripts, (command, args) => {
     calls.push([command, ...args])
-  )
+
+    return JSON.stringify(requiredCases)
+  })
+
+  assert.deepEqual(result.routingCases, requiredCases)
   assert.ok(
     calls.flat().includes('scripts/__tests__/workflow-results.test.cjs')
   )

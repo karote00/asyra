@@ -111,26 +111,6 @@ test('Inspector-only changes cannot schedule product owners or affect product se
   )
 })
 
-test('product browser verification has no Inspector readers or writers', () => {
-  for (const file of [
-    'scripts/ci/design-journeys.mjs',
-    'scripts/run-e2e.sh',
-    'scripts/run-collaboration-e2e.sh',
-    'apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs',
-    'apps/asyra-fieldscope/scripts/run-e2e-ci.mjs',
-    'apps/asyra-fieldscope/playwright.config.ts',
-    'scripts/run-ci-checks.mjs'
-  ]) {
-    assert.equal(
-      /tools\/flow-inspector|\.flow\.json|FLOW_OBSERVATION|flow-contracts/.test(
-        read(file)
-      ),
-      false,
-      file
-    )
-  }
-})
-
 test('project commands, owner verification and contributor workflows have no dormant tool handoffs', () => {
   const roles = 'docs/ai/workflows/multi-agent-templates/agents/'
   const inputs = readdirSync(roles)

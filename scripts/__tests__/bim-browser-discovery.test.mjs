@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { testCadence } from '../ci-cadence.mjs'
 import { browserInvocations } from '../../apps/asyra-bim/scripts/browser-batches.mjs'
@@ -122,4 +122,37 @@ test('BIM CI never interprets empty input as the combined daily and weekly suite
     await import('../../apps/asyra-bim/scripts/browser-batches.mjs')
 
   assert.throws(() => browserInvocations([]), /Empty/)
+})
+
+test('Manual BIM capture requires explicit opt-in', () => {
+  assert.match(
+    readFileSync(bim + '/e2e/creation-recording.spec.ts', 'utf8'),
+    /MODEL_RECORD_CREATION/
+  )
+})
+
+test('BIM hardware scheduling covers every measured frame budget', () => {
+  const prefix = bim + '/e2e/'
+  const proofs = readdirSync(prefix)
+    .filter(
+      (file) =>
+        file.endsWith('.spec.ts') &&
+        /1000\s*\/\s*60/.test(readFileSync(prefix + file, 'utf8'))
+    )
+    .map((file) => file.slice(0, -8))
+
+  // Some files check structural costs on software and timing only on a GPU.
+  proofs.push(
+    'creation-performance',
+    'landmark-edit-performance',
+    'landmark-performance',
+    'multi-drag-performance'
+  )
+  proofs.sort()
+  const { hardware, timingOnHardware } = testCadence.browser[bim]
+
+  assert.deepEqual(
+    proofs,
+    [...hardware, ...timingOnHardware].map((file) => file.slice(4, -8)).sort()
+  )
 })

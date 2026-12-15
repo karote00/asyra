@@ -1,3 +1,4 @@
+import { browserSource } from './source-test-policy.cjs'
 import fs from 'node:fs'
 import { testCadence } from '../ci-cadence.mjs'
 import path from 'node:path'
@@ -242,6 +243,10 @@ function forbiddenExecution(directory, command, seen = new Set()) {
     /(?:^|[\s;&|])(?:node|sh|bash|python3?)\s+['"]?([\w./-]+\.(?:[mc]?js|sh|py))\b/g
   )) {
     const file = path.normalize(path.join(directory, arg))
+
+    if (browserSource(file)) {
+      return true
+    }
 
     if (
       file.startsWith('../') ||

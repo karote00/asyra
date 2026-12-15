@@ -1,3 +1,4 @@
+import { browserSource } from './ci/source-test-policy.cjs'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
@@ -164,7 +165,10 @@ export function selectTestImpact(
     (upstream.targets ?? []).map(({ file }) => path.resolve(app, file))
   )
   const files = discover(path.join(app, 'src')).filter(
-    (file) => code.test(file) && !targetFiles.has(file)
+    (file) =>
+      code.test(file) &&
+      !targetFiles.has(file) &&
+      !browserSource(path.relative(root, file))
   )
   const tests =
     upstream.targets?.map(({ file }) => path.resolve(app, file)) ??

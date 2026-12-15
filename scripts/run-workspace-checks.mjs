@@ -1,3 +1,4 @@
+import { prepareLocalBuilds } from './ci/local-workspace-builds.mjs'
 import { validFileSelection, validDirectSelection } from './ci/direct-tests.cjs'
 import {
   buildArguments,
@@ -376,13 +377,23 @@ export async function runWorkspace(browserRunner) {
         )
       : [workspace]
 
-  const builds = prepareBuilds(
+  let builds = prepareBuilds(
     evidence,
     process.env.CI_BUILD_DIGEST,
     repositoryRoot,
     workspace,
     selected.combined === true
   )
+
+  if (process.env.CI_LOCAL_BUILD_OWNERS) {
+    builds = prepareLocalBuilds(
+      evidence,
+      workspace,
+      JSON.parse(process.env.CI_LOCAL_BUILD_OWNERS),
+      repositoryRoot,
+      path.dirname(process.env.CI_SCOPE_EVIDENCE_FILE)
+    )
+  }
 
   for (const entry of entries) {
     const record = await runEntry(entry, {

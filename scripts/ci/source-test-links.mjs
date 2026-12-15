@@ -135,6 +135,31 @@ export function executableLinks(file, text) {
   }
 
   const walk = (node) => {
+    if (
+      ts.isBlock(node) ||
+      ts.isForOfStatement(node) ||
+      ts.isForInStatement(node) ||
+      ts.isFunctionLike(node)
+    ) {
+      const outer = new Map(bindings)
+      const names = new Map(aliases)
+
+      for (const param of node.parameters ?? []) {
+        if (ts.isIdentifier(param.name)) {
+          bindings.delete(param.name.text)
+          aliases.delete(param.name.text)
+        }
+      }
+
+      ts.forEachChild(node, walk)
+      bindings.clear()
+      aliases.clear()
+      outer.forEach((value, key) => bindings.set(key, value))
+      names.forEach((value, key) => aliases.set(key, value))
+
+      return
+    }
+
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const kind = ts.isImportDeclaration(node) ? node.importClause : node
 
@@ -153,11 +178,7 @@ export function executableLinks(file, text) {
       }
     }
 
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.initializer
-    ) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       bindings.set(node.name.text, node.initializer)
       aliases.delete(node.name.text)
     }
@@ -177,7 +198,13 @@ export function executableLinks(file, text) {
       const expr = node.expression.getText(tree)
       const name = callee(node.expression)
 
-      if (['import', 'require'].includes(name)) {
+      if (
+        /^(?:readFileSync|readFile|createReadStream|openSync|open)$/.test(name)
+      ) {
+        for (const read of argument(node.arguments[0])) {
+          links.push({ read })
+        }
+      } else if (['import', 'require'].includes(name)) {
         argument(node.arguments[0]).forEach(imports)
       } else if (/^(?:spawn|execFile|exec|fork)(?:Async|Sync)?$/.test(name)) {
         const argv = node.arguments

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { testCadence } from '../ci-cadence.mjs'
 
 export function checkHardwareRouting({
   gate,
@@ -9,22 +9,11 @@ export function checkHardwareRouting({
   bim
 }) {
   const prefix = bim + '/e2e/'
-  const proofs = readdirSync(prefix)
-    .filter(
-      (file) =>
-        file.endsWith('.spec.ts') &&
-        /1000\s*\/\s*60/.test(readFileSync(prefix + file, 'utf8'))
-    )
-    .map((file) => file.slice(0, -8))
+  const { hardware, timingOnHardware } = testCadence.browser[bim]
+  const proofs = [...hardware, ...timingOnHardware]
+    .map((file) => file.slice(4, -8))
+    .sort()
 
-  // Some files check structural costs on software and timing only on a GPU.
-  proofs.push(
-    'creation-performance',
-    'landmark-edit-performance',
-    'landmark-performance',
-    'multi-drag-performance'
-  )
-  proofs.sort()
   assert.ok(proofs.includes('landmark-admission'))
   const paths = proofs.map((name) => prefix + name + '.spec.ts')
   const ordinary = prefix + 'selection.spec.ts'

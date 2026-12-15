@@ -256,6 +256,19 @@ export function browserKeys(plan, commands, root, env = process.env) {
           ])
       : []
     const production = Boolean(command.env?.ARTIFACT_APPS)
+    const inputs = relationshipPolicy.browserCadence.runnerInputs
+    const workspace = command.evidence.type === 'workspace'
+    const runners = new Set([
+      ...inputs.common,
+      ...(workspace ? inputs.workspace : []),
+      ...(production ? inputs.production : []),
+      ...(command.evidence.type === 'playwright' ||
+      (workspace &&
+        !browserConsumers.has(roots[0]) &&
+        contract.selection?.e2eSelection.mode !== 'not-selected')
+        ? inputs.playwright
+        : [])
+    ])
     const website = owners.has('apps/asyra-framework-site')
     const selected =
       contract.proof.files ?? contract.selection?.e2eSelection.inputs ?? []
@@ -283,8 +296,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
       )
       const shared =
         relationshipPolicy.sharedInputPaths.includes(file) ||
-        ((!discovery || !runnerSpecific.has(file)) &&
-          relationshipPolicy.browserCadence.runnerInputs.includes(file)) ||
+        runners.has(file) ||
         file.startsWith('.yarn/patches/')
       const runner =
         command.args.includes(file) ||
@@ -328,6 +340,12 @@ export function browserKeys(plan, commands, root, env = process.env) {
               selected.includes(proof) || selected.includes(dir + '/' + proof)
           )
         ) {
+          continue
+        }
+
+        // Discovery helpers do not execute in the product runner. If a spec
+        // imports one directly the dependency walk below still includes it.
+        if (!discovery && /\/__tests__\/playwright-[^/]+\.mjs$/.test(file)) {
           continue
         }
 
@@ -434,7 +452,12 @@ export function browserKeys(plan, commands, root, env = process.env) {
           ])
         ].find((f) => tracked.has(f))
 
-        if (!dependency) {
+        if (
+          !dependency ||
+          (runnerSpecific.has(dependency) &&
+            !runners.has(dependency) &&
+            !discoveryInputs.includes(dependency))
+        ) {
           continue
         }
 

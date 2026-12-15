@@ -3,6 +3,7 @@ const {
   validFileSelection,
   validDirectSelection
 } = require('./direct-tests.cjs')
+const { validRoutingReceipt } = require('./routing-contract.cjs')
 const { buildGroups } = require('./workspace-resources.cjs')
 const {
   validPullRequestPlan,
@@ -59,6 +60,7 @@ function validSharedResult(evidence, identity, selectedCheckResults) {
       if (selection.mode === 'not-selected') {
         return (
           result.status === 'not-selected' &&
+          result.routingCases === undefined &&
           result.executedTests === undefined &&
           result.executedFiles === undefined
         )
@@ -67,6 +69,7 @@ function validSharedResult(evidence, identity, selectedCheckResults) {
       if (name === 'repositoryScripts' && selection.mode === 'files') {
         return (
           result.status === 'passed' &&
+          validRoutingReceipt(selection.tests, result.routingCases) &&
           JSON.stringify(result.executedTests) ===
             JSON.stringify(selection.tests)
         )

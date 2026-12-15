@@ -1,3 +1,4 @@
+import { browserSource } from '../../../scripts/ci/source-test-policy.cjs'
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -467,7 +468,6 @@ test('removed synthetic verification entry points stay unavailable', () => {
 test('formal AI suites do not enable live model inference', () => {
   const directories = [
     path.join(appDirectory, 'server/__tests__'),
-    path.join(appDirectory, 'e2e'),
     path.resolve(appDirectory, '../../scripts/__tests__')
   ]
   const failures = []
@@ -475,6 +475,17 @@ test('formal AI suites do not enable live model inference', () => {
   for (const directory of directories) {
     for (const name of readdirSync(directory)) {
       if (!/\.(test|spec)\.(ts|tsx|mjs)$/.test(name)) {
+        continue
+      }
+
+      if (
+        browserSource(
+          path.relative(
+            path.resolve(appDirectory, '../..'),
+            path.join(directory, name)
+          )
+        )
+      ) {
         continue
       }
 

@@ -1,5 +1,6 @@
 // Offline, read-only review. No project module, workflow step or command
 // described in the report is evaluated by this inventory.
+import { browserSource } from './source-test-policy.cjs'
 import fs from 'node:fs'
 import { commandInventory, risks } from './command-inventory.mjs'
 import path from 'node:path'
@@ -183,7 +184,11 @@ function workflowInventory(file) {
   return { file, triggers: workflow.on, jobs }
 }
 
-export function validationDeclarations(files, tests = testInventory(files)) {
+export function validationDeclarations(
+  files,
+  tests = testInventory(files),
+  includeBrowser = false
+) {
   const root = manifest('package.json')
   const packages = files
     .filter((f) => path.basename(f) === 'package.json')
@@ -228,9 +233,10 @@ export function validationDeclarations(files, tests = testInventory(files)) {
       continue
     }
 
-    const analysis = source.test(file)
-      ? inspectSource(file, read(file))
-      : undefined
+    const analysis =
+      source.test(file) && (includeBrowser || !browserSource(file))
+        ? inspectSource(file, read(file))
+        : undefined
 
     sources.push({
       file,
@@ -261,7 +267,7 @@ export function validationInventory() {
   const tests = testInventory(files)
 
   return {
-    ...validationDeclarations(files, tests),
+    ...validationDeclarations(files, tests, true),
     sourceTests: reviewSourceTests(tests, { paths: files })
   }
 }

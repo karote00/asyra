@@ -1,3 +1,5 @@
+import cadence from './scripts/ci/test-cadence.json' with { type: 'json' }
+import { browserTests } from './scripts/ci/pull-request-policy.cjs'
 import tseslint from 'typescript-eslint'
 import js from '@eslint/js'
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
@@ -7,7 +9,7 @@ import path from 'path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-export default tseslint.config(
+export const sharedLintConfig = tseslint.config(
   js.configs.recommended,
   {
     languageOptions: {
@@ -161,3 +163,18 @@ export default tseslint.config(
     }
   }
 )
+
+export default [
+  {
+    ignores: [
+      '**/e2e/**',
+      '**/*.browser.spec.*',
+      '**/playwright*.config.*',
+      '**/__tests__/playwright-*.mjs',
+      ...cadence.browserChecks.localTests,
+      'scripts/__tests__/production-artifacts.browser.test.mjs',
+      ...browserTests
+    ]
+  },
+  ...sharedLintConfig
+]

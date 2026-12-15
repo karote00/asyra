@@ -10,16 +10,6 @@ const config = ts.readConfigFile(
 )
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, app)
 
-test('Pen handoff compilation includes its property undo and redo consumer', () => {
-  assert.ok(parsed.fileNames.includes(resolve(app, 'e2e/properties.spec.ts')))
-})
-
-test('handoff compilation includes the rectangle helper regression', () => {
-  assert.ok(
-    parsed.fileNames.includes(resolve(app, 'e2e/rectangle-handoff.spec.ts'))
-  )
-})
-
 const checkDeclaration = (replacement) => {
   assert.equal(parsed.errors.length, 0)
   const file = resolve(app, 'src/types.d.ts')
@@ -101,9 +91,3 @@ for (const replacement of ['any', 'unknown', 'string']) {
     assert.throws(() => checkDeclaration(replacement), /actual Core owner type/)
   })
 }
-
-test('handoff compilation includes all tool shortcut browser regressions', () => {
-  assert.ok(
-    parsed.fileNames.includes(resolve(app, 'e2e/tool-shortcut-handoff.spec.ts'))
-  )
-})

@@ -289,6 +289,13 @@ export async function runLocalChecks({
       { mode: 0o600 }
     )
 
+  const fresh = keys
+    ? commands.filter(
+        (c) => c.evidence.type === 'workspace' && !reuse?.has(c.id)
+      )
+    : []
+  const group = fresh.length > 1 ? fresh.map((c) => c.id) : []
+
   for (const [index, command] of commands.entries()) {
     if (signal?.aborted) {
       result.status = 'cancelled'
@@ -315,7 +322,15 @@ export async function runLocalChecks({
 
     if (keys) {
       record.browserKey = keys[index]
-      beginBrowserAttempt(outputDirectory, index, keys[index])
+      if (!group.includes(command.id)) {
+        beginBrowserAttempt(outputDirectory, index, keys[index])
+      } else if (group[0] === command.id) {
+        for (const target of fresh) {
+          const i = commands.indexOf(target)
+
+          beginBrowserAttempt(outputDirectory, i, keys[i])
+        }
+      }
     }
 
     result.checks.push(record)
@@ -342,7 +357,13 @@ export async function runLocalChecks({
       }
     }
 
-    const outcome = await executeOwnedCommand(command, {
+    const worker = group.includes(command.id)
+      ? {
+          ...command,
+          env: { ...command.env, CI_LOCAL_BUILD_OWNERS: JSON.stringify(group) }
+        }
+      : command
+    const outcome = await executeOwnedCommand(worker, {
       repositoryRoot,
       logPath,
       signal,

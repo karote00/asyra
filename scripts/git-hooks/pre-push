@@ -1,0 +1,4 @@
+#!/bin/sh
+# Keep nested repository fixtures independent of the calling Git process.
+unset $(git rev-parse --local-env-vars) || exit 1
+exec node scripts/ci/delivery.mjs --pre-push "$@"

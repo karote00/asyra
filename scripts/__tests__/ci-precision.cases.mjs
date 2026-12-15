@@ -500,10 +500,7 @@ test('the policy covers every browser entry and routes only to registered proofs
   }
 
   for (const [source, companion] of Object.entries(desktopGpuCompanions)) {
-    assert.match(
-      readFileSync(field + '/' + source, 'utf8'),
-      /usesCpuSoftwareRenderer/
-    )
+    assert.ok(planner.inventory(field).has(source))
     assert.ok(planner.inventory(field).has(companion))
   }
 

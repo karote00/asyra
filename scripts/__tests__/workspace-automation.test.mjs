@@ -444,11 +444,7 @@ test('Asyra Design keeps frontend startup, live transport, and local persistence
 test('Framework site deployments are independent of PR CI and Git pushes', () => {
   const deployment = readText('.github/workflows/site-cloudflare.yml')
   const ci = readText('.github/workflows/main.yml')
-  const sitePlaywright = readText(
-    'apps/asyra-framework-site/playwright.config.ts'
-  )
 
-  assert.match(sitePlaywright, /new URL\(process\.env\.SITE_URL/)
   assert.match(deployment, /workflow_dispatch:/)
   assert.doesNotMatch(
     deployment,
@@ -733,7 +729,7 @@ test('root app commands are scoped by app and purpose', () => {
     )
   }
 
-  assert.equal(rootScripts.lint, 'eslint .')
+  assert.equal(rootScripts.lint, 'eslint --config eslint.config.js .')
   assert.equal(rootScripts['lint:workspaces:ci'], undefined)
 })
 

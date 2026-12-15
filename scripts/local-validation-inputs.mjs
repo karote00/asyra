@@ -127,6 +127,24 @@ export function collectLocalInputs({
   return { ...inputs, identity: fingerprint(JSON.stringify(inputs)) }
 }
 
+export function candidateScope(repositoryRoot, inputs, options = {}) {
+  return classifyChanges(
+    inputs.changedPaths,
+    readWorkspaceManifests(repositoryRoot),
+    readWorkspaceManifestsAtCommit(inputs.baseRevision, repositoryRoot),
+    readCreateAppManifests(repositoryRoot),
+    readCreateAppManifestsAtCommit(inputs.baseRevision, repositoryRoot),
+    readDocumentationDirectories(repositoryRoot),
+    readDocumentationDirectoriesAtCommit(inputs.baseRevision, repositoryRoot),
+    {
+      cadence: 'change',
+      ...options,
+      baseRevision: inputs.baseRevision,
+      repositoryRoot
+    }
+  )
+}
+
 export function selectLocalValidation({
   repositoryRoot = process.cwd(),
   inputs,
@@ -137,23 +155,12 @@ export function selectLocalValidation({
     throw new Error('Cannot combine --e2e with --full')
   }
 
-  const scope = classifyChanges(
-    inputs.changedPaths,
-    readWorkspaceManifests(repositoryRoot),
-    readWorkspaceManifestsAtCommit(inputs.baseRevision, repositoryRoot),
-    readCreateAppManifests(repositoryRoot),
-    readCreateAppManifestsAtCommit(inputs.baseRevision, repositoryRoot),
-    readDocumentationDirectories(repositoryRoot),
-    readDocumentationDirectoriesAtCommit(inputs.baseRevision, repositoryRoot),
-    {
-      local: true,
-      sourceOnly: !e2e,
-      e2eOnly: e2e,
-      cadence: full ? 'full' : 'change',
-      baseRevision: inputs.baseRevision,
-      repositoryRoot
-    }
-  )
+  const scope = candidateScope(repositoryRoot, inputs, {
+    local: true,
+    sourceOnly: !e2e,
+    e2eOnly: e2e,
+    cadence: full ? 'full' : 'change'
+  })
   const selected = readValidationPlan(scope)
 
   return {
@@ -218,7 +225,9 @@ export function checkTarget(
   const shared = targetPaths.find(
     (file) =>
       sourcePaths.includes(file) ||
-      relationshipPolicy.browserCadence.runnerInputs.includes(file) ||
+      Object.values(relationshipPolicy.browserCadence.runnerInputs)
+        .flat()
+        .includes(file) ||
       /^(?:\.github\/workflows\/main\.yml|scripts\/(?:ci-scope\.mjs|ci-relationships\.json|ci-input-impact\.mjs|validation-checks\.mjs|run-(?:ci|workspace)-checks\.mjs|ci\/(?:test-cadence\.json|pull-request-policy\.cjs)))$/.test(
         file
       )

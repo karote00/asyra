@@ -2,6 +2,11 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import {
+  requireRoutingFiles,
+  routingFiles,
+  verifyRoutingCases
+} from './ci/routing-contract.cjs'
 import selection from './ci/ci-script-selection.cjs'
 import { reporterOptions } from './ci/node-test-reporter.mjs'
 
@@ -9,7 +14,8 @@ const policy = JSON.parse(
   fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
 )
 const registered = new Set(policy.registeredScriptTests)
-export const nodeTestArgs = Object.freeze(['--test', ...reporterOptions('.')])
+const entry = ['--require', './scripts/ci/source-test-guard.cjs', '--test']
+export const nodeTestArgs = Object.freeze([...entry, ...reporterOptions('.')])
 
 export function repositoryTests(mode) {
   switch (mode) {
@@ -20,7 +26,7 @@ export function repositoryTests(mode) {
     case 'daily':
       return [...selection.dailyTests]
     case 'routing':
-      return [...policy.repositoryScriptGroups.routingAcceptance.tests]
+      return requireRoutingFiles()
     case 'builds':
       return [...selection.serialBuildTests]
     default:
@@ -41,7 +47,31 @@ export function runTestFiles(files, execute = execFileSync) {
   const parallel = files.filter((file) => !selection.serialBuildTests.has(file))
   const serial = files.filter((file) => selection.serialBuildTests.has(file))
 
-  if (parallel.length) {
+  let routingCases
+
+  if (parallel.includes(routingFiles[0])) {
+    const output = execute(
+      process.execPath,
+      [
+        ...entry,
+        '--test-reporter=spec',
+        '--test-reporter-destination=stderr',
+        '--test-reporter=./scripts/ci/node-test-reporter.mjs',
+        '--test-reporter-destination=stdout',
+        ...parallel
+      ],
+      { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' }
+    )
+
+    if (!output) {
+      throw new Error('Missing routing receipt')
+    }
+
+    routingCases = JSON.parse(output)
+    const counts = verifyRoutingCases(routingCases)
+
+    console.log('Routing dimensions 1-9 passed - ' + counts.join(', '))
+  } else if (parallel.length) {
     execute(process.execPath, [...nodeTestArgs, ...parallel], {
       stdio: 'inherit'
     })
@@ -56,6 +86,8 @@ export function runTestFiles(files, execute = execFileSync) {
       }
     )
   }
+
+  return routingCases
 }
 
 if (

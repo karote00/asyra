@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import { browserSource } from './source-test-policy.cjs'
 import selection from './ci-script-selection.cjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -48,6 +49,10 @@ export function presentFiles(files, repositoryRoot) {
   const base = fs.realpathSync(repositoryRoot)
 
   return files.filter((file) => {
+    if (browserSource(file)) {
+      return false
+    }
+
     const target = path.join(base, file)
     const stat = fs.lstatSync(target, { throwIfNoEntry: false })
 
@@ -78,7 +83,7 @@ export function trackedFiles(...paths) {
     { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
   )
     .split('\0')
-    .filter(Boolean)
+    .filter((file) => file && !browserSource(file))
 }
 
 export function authoredInputs() {

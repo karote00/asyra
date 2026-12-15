@@ -21,6 +21,24 @@ local exploration and must match the main merge base for handoff. Run
 shared validation inputs, workspace consumers and repository contracts.
 Fetch again if either ref moves. GitHub requires an up-to-date branch even when the target changes are independent. See [source synchronization](git-commit-push-policy.md#source-synchronization).
 
+### Checking delivery
+
+Install the worktree hook and run `yarn validate:delivery <run-id>` as
+described in [delivery verification](git-commit-push-policy.md#delivery-verification).
+It rejects a dirty tree, a mismatched push, a moving candidate or target,
+missing proof and unclassified PR work. The hosted collector checks the
+required routing files against the PR plan. GitHub cannot attest to a local
+browser run through this hook.
+
+For multiple fresh local browser workspaces a single Turbo run builds their
+combined dependencies. Its task IDs and exit codes must match the workspace
+graph exactly. Each worker verifies the same run and output directories.
+The receipt includes the build summary. Reused results supply no build files.
+The runner inputs in `browserCadence.runnerInputs` distinguish shared,
+workspace, Playwright, production and planning work. Recompute planning and
+check effective selections on every verification. A planner edit alone does
+not invalidate a matching browser result.
+
 ### Reusing local results
 
 A new commit, rebase or changed index alone does not expire browser results.
@@ -210,6 +228,19 @@ routing change. The command and the PR selector share the two test files in
 adding a routing owner. A direct edit to one registered test still selects
 that file alone. Product edits and deployment-only workflow changes do not
 request the repository-wide replay.
+
+The reporter records the passing case names from the acceptance suite and
+its proof helpers. The collector compares those names with the reviewed
+list in `scripts/ci/routing-contract.cjs`. Change that list together with
+an intentional acceptance change. The collector rejects omitted routing files. A missing
+dimension, skipped case, duplicate, cancellation or empty summary blocks
+acceptance. The source runner prevents browser source imports and reads
+even when child processes construct file names at runtime. Browser-specific
+type proofs and source checks run through explicit discovery. Ordinary tests
+can still consume shared non-executable fixtures. Run
+`node scripts/ci/e2e/check-browser-sources.mjs` to lint browser sources
+and check their internal workspace imports. Scheduled browser verification
+runs this command independently of product test execution.
 
 Use the same nine checks on every revision.
 
