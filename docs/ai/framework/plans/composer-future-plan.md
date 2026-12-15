@@ -91,19 +91,11 @@ navigation, then a successful edit and Undo. A machine caller should receive
 the same domain rejection or committed change without needing a mounted
 control. Keep visual layout and pointer capture in the presentation adapter.
 
-## Lightweight review during App development
+## Evidence from App development
 
-Use relevant questions in ordinary reviews. Record concrete friction in the
-owning App or Framework tests when it occurs. No new approval step is needed.
-
-1. Which decisions depend on the App's domain?
-2. Can the host provide dependencies without hidden default lookups?
-3. Can two instances use identical keys without interference?
-4. Who creates, cancels and releases each resource?
-5. Can a larger intent reuse this operation with correct failure and history?
-6. Can the definition be saved independently of live instance state?
-7. Which interaction rules survive reuse in a different host?
-8. What ordering or binding knowledge exists only in the author's head?
+Use the Framework's [composability review](../rules/composability-review.md)
+when assessing mechanisms found during App development. The experiments
+below belong to future Composer research.
 
 Before proposing a shared abstraction, compare actual App cases with
 [AI recipes](../../../../packages/ai-agent-runtime/src/recipe-types.ts)

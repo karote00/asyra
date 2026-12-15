@@ -44,7 +44,7 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
+          "sha256": "e1d39358a8bf467ce3d7a8508c5426964f0a6413743251303fa57705ddc329cb"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
+          "sha256": "e1d39358a8bf467ce3d7a8508c5426964f0a6413743251303fa57705ddc329cb"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
