@@ -16,6 +16,14 @@ with a complete App. Starter is an accessible Framework starting point, not the
 architecture standard. Adapt the reference to the user's capabilities and scope;
 see the [complete data-driven contract](ARCHITECTURE.md#complete-data-driven-contract).
 
+## Composability review
+
+When designing or reviewing a Framework change, use the
+[composability questions](rules/composability-review.md) to check how the
+affected behavior fits into a larger operation or a different host. Keep
+domain choices in the App. Extract shared mechanisms when actual use across
+Apps demonstrates a common architectural need.
+
 ## Core Tenets
 
 1. Framework Core vs App Domain

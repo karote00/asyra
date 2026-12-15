@@ -212,7 +212,9 @@ Examples:
 Required context:
 
 - `AGENTS.md`
-- Directly relevant files only.
+- Directly relevant files only. For a read-only review of a Framework change,
+  include the [composability review](docs/ai/framework/rules/composability-review.md)
+  and use the relevant questions.
 
 Do not load the full framework or app docs unless the answer depends on them.
 
@@ -247,6 +249,9 @@ Required context:
 2. **[docs/ai/framework/FRAMEWORK_ESSENTIALS.md](docs/ai/framework/FRAMEWORK_ESSENTIALS.md)** - Core framework rules and constraints.
 3. **[docs/ai/framework/CODING_STANDARDS.md](docs/ai/framework/CODING_STANDARDS.md)** - **MONOREPO IMPORT RULE** and implementation standards.
 4. Relevant package, app, or workflow docs based on the touched files.
+5. For Framework implementation and review, read the
+   [composability review](docs/ai/framework/rules/composability-review.md)
+   and apply only the questions relevant to the change.
 
 #### Level 3: Architecture, cross-package, or product-flow change
 

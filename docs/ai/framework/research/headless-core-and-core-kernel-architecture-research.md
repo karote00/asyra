@@ -2,9 +2,8 @@
 
 ## Research Status
 
-Retained architecture research and future-work index. This report records the
-2026-08-10 release-scope decision; it is not an active implementation plan, an
-Inspector, a public support promise, or a delivery schedule.
+This report records the 2026-08-10 release decision and the research behind
+it. Implementation, public support and scheduling remain open decisions.
 
 The corresponding unscheduled target is
 [`../plans/headless-core-and-core-kernel-future-plan.md`](../plans/headless-core-and-core-kernel-future-plan.md).
@@ -242,8 +241,8 @@ task must:
 
 - re-audit the current code rather than treating this dated report as current
   behavior authority;
-- freeze a new thin product contract, exact Inspector, executable product
-  cases, bounded scope, and Definition of Done;
+- define the product contract, affected owners, bounded scope and Definition
+  of Done, with executable cases in the tests for each affected owner;
 - add failing isolation/startup/replay tests before implementation;
 - decide migration and semver impact before publishing any entrypoint; and
 - prove clean Node, worker where applicable, browser compatibility, and any

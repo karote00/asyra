@@ -44,7 +44,7 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
+          "sha256": "e1d39358a8bf467ce3d7a8508c5426964f0a6413743251303fa57705ddc329cb"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "49279730a0f13ec1c6b350f1e5eec06de5f91aab9ccdc42f8d713db34d55528a"
+          "sha256": "e1d39358a8bf467ce3d7a8508c5426964f0a6413743251303fa57705ddc329cb"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -258,11 +258,11 @@
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
-          "sha256": "4f2674cdc19dc2c665baca515cb5bf994b9c5489d9d4a58538a322b252070b16"
+          "sha256": "8ffe5212038764ba8a6a7786c800519018fdd3c13086c9986734575e86a5746a"
         },
         {
           "path": "docs/ai/framework/research/headless-core-and-core-kernel-architecture-research.md",
-          "sha256": "0a665342e860c1809770677eb6cd01f8b2ab11840b3dbe7a44a64fefec1bae54"
+          "sha256": "157f63069b226e079149521da93addfd2e4c1e5a2786fde585b2a61202841015"
         }
       ]
     },
