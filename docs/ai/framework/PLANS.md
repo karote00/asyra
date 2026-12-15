@@ -231,3 +231,9 @@ release. The replacement and migration timing remain open.
 - Mixed values and mixed units (`MIX`) helpers.
 - App-level registration remains first-class.
 - Reference: `docs/ai/framework/plans/unit-conversion-and-ui-aggregation-plan.md`
+
+### Composer research (unscheduled)
+
+- [Composer research](plans/composer-future-plan.md) can use existing Apps to
+  study reusable definitions, interaction and ownership independently of
+  Headless Core and compiler work.
