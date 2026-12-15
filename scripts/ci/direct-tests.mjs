@@ -150,7 +150,9 @@ export function runDirectTests(
           'run',
           '--environment',
           environment,
-          '--no-file-parallelism',
+          ...(runner === 'vitestDom'
+            ? ['--pool=threads', '--maxWorkers=2', '--minWorkers=1']
+            : ['--no-file-parallelism']),
           '--passWithNoTests=false',
           '--reporter=json',
           '--outputFile=' + output,

@@ -113,3 +113,37 @@ test('only the explicit server harness selects native provider tests', () => {
     )
   }
 })
+
+test('DOM checks run in bounded, isolated workers and bundle assertions share one process', () => {
+  assert.match(
+    scripts['test:dom'],
+    /--pool=threads --maxWorkers=2 --minWorkers=1/
+  )
+  assert.doesNotMatch(scripts['test:dom'], /--no-isolate|--no-file-parallelism/)
+  assert.match(scripts['test:bundles'], /^node --test --test-isolation=none /)
+})
+
+test('production output is built once per configuration in each bundle suite', async () => {
+  const { createProductionBundles } =
+    await import('../scripts/production-bundle.mjs')
+  const calls = []
+  const build = createProductionBundles(async (options) => {
+    calls.push(options.define)
+
+    return { output: [{}] }
+  })
+  const [first, second] = await Promise.all([build(), build()])
+
+  assert.equal(first, second)
+  await build({ endpoint: undefined })
+  await build({ endpoint: 'wss://example.test' })
+  await build({ endpoint: undefined })
+  assert.deepEqual(calls, [
+    undefined,
+    { 'import.meta.env.VITE_COLLABORATION_WS_URL': 'undefined' },
+    { 'import.meta.env.VITE_COLLABORATION_WS_URL': '"wss://example.test"' }
+  ])
+  const next = createProductionBundles(async () => ({ output: [{}] }))
+
+  assert.notEqual(await next(), first)
+})

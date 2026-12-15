@@ -85,7 +85,7 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
 
   scope.executionPlan.changedPaths = inputs
   for (const workspace of scope.relationshipMap.workspaceMatrix) {
-    if (workspace.testSelection.mode !== 'not-selected') {
+    if (workspace.testSelection.mode === 'full') {
       workspace.testSelection.inputs = inputs
     }
   }
@@ -126,7 +126,10 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
     identity,
     relationshipMapDigest: mapDigest
   }
-  const selected = scheduling.workspaceMatrix[0]
+  const full = scope.relationshipMap.workspaceMatrix.find(
+    (w) => w.testSelection.mode === 'full'
+  )
+  const selected = scheduling.workspaceMatrix.find((w) => w.name === full.name)
   const resolved = resolveWorkspaceEvidence(
     selected,
     evidence,
@@ -160,7 +163,7 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
   }
 
   assert.deepEqual(resolved.testSelection.inputs, inputs)
-  assert.deepEqual(resolved, scope.relationshipMap.workspaceMatrix[0])
+  assert.deepEqual(resolved, full)
   assert.throws(
     () =>
       resolveWorkspaceEvidence(
@@ -1204,7 +1207,7 @@ test('selected CI checks run only planned owners and record declared skips', asy
 })
 
 test('global compiler and package-manager configuration selects every workspace', () => {
-  for (const file of ['tsconfig.json', '.yarnrc.yml', 'scripts/gen-turbo.js']) {
+  for (const file of ['tsconfig.json', '.yarnrc.yml']) {
     const result = classifyChanges([file], manifests)
 
     assert.deepEqual(
@@ -1923,8 +1926,8 @@ for (const scenario of [
 }
 
 test('selected build regression files retain the serial resource boundary', () => {
-  const selection = classifyChanges(['scripts/gen-turbo.js'], manifests)
-    .executionPlan.checks.repositoryScripts
+  const selection = classifyChanges(['turbo.json'], manifests).executionPlan
+    .checks.repositoryScripts
   const calls = []
   const result = runRepositoryScripts(selection, (command, args) =>
     calls.push({ command, args })

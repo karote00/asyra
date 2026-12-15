@@ -16,7 +16,7 @@
     "packages/*/flow-contracts.json",
     "packages/*/*-flow-contracts.json"
   ],
-  "sharedInputPaths": [".yarnrc.yml", "tsconfig.json", "scripts/gen-turbo.js"],
+  "sharedInputPaths": [".yarnrc.yml", "tsconfig.json"],
   "sharedInputPatterns": [],
   "workspaceLocalInputPatterns": [
     "apps/asyra-design/scripts/*.mjs",
@@ -41,6 +41,8 @@
     "apps/asyra-sim/scripts/notices/**"
   ],
   "rootDocumentationPaths": [
+    "docs/README.md",
+    "docs/workspace-map.html",
     "README.md",
     "sdk/README.md",
     "SUPPORT.md",
@@ -938,6 +940,7 @@
       "dependencies": ["typescript", "js-yaml"],
       "patterns": [
         "scripts/ci-*",
+        "scripts/workspace-catalog.mjs",
         "scripts/run-ci-checks.mjs",
         "scripts/run-workspace-checks.mjs",
         ".github/workflows/main.yml",
@@ -1024,11 +1027,40 @@
         "scripts/__tests__/workflow-definition.test.mjs"
       ]
     },
+    "productProfiles": {
+      "patterns": [
+        "apps/asyra-bim/src/init/runtime.ts",
+        "apps/asyra-design/src/init/init-design.ts",
+        "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+        "apps/asyra-office/src/spatial/host.ts",
+        "apps/asyra-quake/src/runtime/surface.ts",
+        "apps/asyra-relief/src/runtime/surface.ts",
+        "apps/asyra-sim/src/init/custom-renderer.ts",
+        "apps/asyra-whiteboard/src/init/session.ts",
+        "apps/starter-app/src/init/init-app.ts",
+        "packages/preset/src/composition/resolve.ts"
+      ],
+      "tests": ["scripts/__tests__/workspace-map.test.mjs"]
+    },
+    "workspaceIndex": {
+      "patterns": [
+        "scripts/workspace-index.mjs",
+        "scripts/workspace-map/**",
+        "docs/workspace-map.html"
+      ],
+      "tests": ["scripts/__tests__/workspace-map.test.mjs"]
+    },
     "workspaceGraph": {
       "dependencies": ["turbo"],
       "patterns": [
         "turbo*.json",
         "scripts/gen-turbo.js",
+        "scripts/workspace-catalog.mjs",
+        "release-configs/sdk/*.json",
+        "domain-knowledge/package.json",
+        "release-configs/*.json",
+        "create-app/*/template/package.json",
+        "create-app/*/bin/*.js",
         "package.json",
         "apps/*/package.json",
         "packages/*/package.json",
@@ -1068,7 +1100,6 @@
     "buildExecution": {
       "patterns": [
         "turbo*.json",
-        "scripts/gen-turbo.js",
         "scripts/workspace-build*",
         "scripts/build-workspace*"
       ],
@@ -1491,6 +1522,7 @@
     "scripts/__tests__/wait-for-http.test.mjs",
     "scripts/__tests__/workspace-automation.test.mjs",
     "scripts/__tests__/workspace-graph.test.mjs",
+    "scripts/__tests__/workspace-map.test.mjs",
     "scripts/__tests__/workflow-definition.test.mjs",
     "scripts/__tests__/workspace-build-direct-ci.test.mjs",
     "scripts/__tests__/workspace-build-direct-local.test.mjs",

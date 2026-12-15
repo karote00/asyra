@@ -17,6 +17,7 @@
     ]
   },
   "workspaces": {
+    "priority": ["apps/asyra-design", "apps/asyra-sim"],
     "checkout": {
       "complete": ["apps/asyra-office"],
       "source": ["apps/asyra-design", "apps/asyra-framework-site"]
@@ -77,7 +78,8 @@
         ],
         "graph": "test:dom",
         "routes": {
-          "scripts/": ["test:contracts"],
+          "scripts/native-client-admission.mjs": ["test:contracts"],
+          "scripts/production-bundle.mjs": ["test:bundles"],
           "__tests__/": ["test:contracts"],
           "test-data/knowledge-evaluation/": ["test:knowledge"],
           "test-data/ai-drawing/": ["test:drawing", "test:knowledge"],
@@ -129,6 +131,8 @@
   },
   "repository": {
     "rootToolGroups": [
+      "workspaceIndex",
+      "workspaceGraph",
       "ci",
       "testInventory",
       "validationInventory",

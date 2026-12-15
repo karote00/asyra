@@ -1,3 +1,4 @@
+import { workspaceCatalog } from './workspace-catalog.mjs'
 import { fileURLToPath } from 'url'
 import fs from 'fs'
 import path from 'path'
@@ -9,90 +10,16 @@ const workspaceRoot = path.resolve(__dirname, '..')
 const turboJsonPath = path.join(workspaceRoot, 'turbo.json')
 const baseConfigPath = path.join(workspaceRoot, 'turbo.base.json')
 
-const ignorePackages = ['create-app/*']
-
-const getBuildTask = (pkg) => {
-  if (pkg.contentOnly) {
-    return null
-  }
-
-  const repoName = pkg.name.split('/').pop()
-  const packageBuildTask = `build:${repoName}`
-  const task = [packageBuildTask, 'react:build', 'build'].find(
-    (candidate) => pkg.scripts[candidate]
-  )
-
-  if (!task) {
-    throw new Error(`${pkg.name} must declare a canonical build task`)
-  }
-
-  return task
-}
-
-// Scan all packages in the monorepo workspaces
-function getWorkspacePackages() {
-  const rootPkgJson = JSON.parse(
-    fs.readFileSync(path.join(workspaceRoot, 'package.json'), 'utf-8')
-  )
-  const workspaces = rootPkgJson.workspaces
-  const pkgs = []
-
-  for (const pattern of workspaces) {
-    if (ignorePackages.includes(pattern)) {
-      continue
-    }
-
-    const baseDir = pattern.replace('/*', '')
-    const dirs = pattern.endsWith('/*')
-      ? fs.readdirSync(path.join(workspaceRoot, baseDir))
-      : ['']
-
-    for (const dir of dirs) {
-      const pkgDir = path.join(workspaceRoot, baseDir, dir)
-      const pkgJsonPath = path.join(pkgDir, 'package.json')
-
-      if (!fs.existsSync(pkgJsonPath)) {
-        continue
-      }
-
-      const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf-8'))
-
-      pkgs.push({
-        name: pkgJson.name,
-        contentOnly: pkgJson.contentOnly === true,
-        dir: path.relative(workspaceRoot, pkgDir),
-        scripts: pkgJson.scripts ?? {},
-        dependencies: Object.keys({
-          ...pkgJson.dependencies,
-          ...pkgJson.devDependencies
-        }).filter((dep) => dep.startsWith('@asyra/'))
-      })
-    }
-  }
-
-  return pkgs.sort((left, right) => left.name.localeCompare(right.name))
-}
-
 // Generate build task config for each package based on its dependencies
 function generateTurboJson(packages) {
   const tasks = {}
   const packagesByName = new Map(packages.map((pkg) => [pkg.name, pkg]))
 
   for (const pkg of packages) {
-    const buildCmd = getBuildTask(pkg)
+    const buildCmd = pkg.buildTask
 
-    if (buildCmd === null) {
-      if (Object.keys(pkg.scripts).length || pkg.dependencies.length) {
-        throw new Error(
-          `${pkg.name} content-only workspace cannot declare scripts or workspace dependencies`
-        )
-      }
-
+    if (!buildCmd) {
       continue
-    }
-
-    if (!pkg.scripts[buildCmd]) {
-      throw new Error(`${pkg.name} must declare the canonical ${buildCmd} task`)
     }
 
     tasks[`${pkg.name}#${buildCmd}`] = {
@@ -105,7 +32,7 @@ function generateTurboJson(packages) {
           throw new Error(`${pkg.name} references unknown workspace ${dep}`)
         }
 
-        const dependencyBuild = getBuildTask(dependency)
+        const dependencyBuild = dependency.buildTask
 
         return dependencyBuild ? [`${dep}#${dependencyBuild}`] : []
       })
@@ -135,7 +62,7 @@ if (args.length !== 1 || !['--write', '--check'].includes(args[0])) {
   process.exit(1)
 }
 
-const packages = getWorkspacePackages()
+const packages = workspaceCatalog(workspaceRoot)
 const generated = `${JSON.stringify(generateTurboJson(packages), null, 2)}\n`
 
 if (args[0] === '--write') {

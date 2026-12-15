@@ -329,6 +329,11 @@ test('local impact - test harness edits avoid product propagation without hiding
     )
   )
   assert.ok(
+    !guards.repositoryScripts.tests.includes(
+      'scripts/__tests__/workspace-map.test.mjs'
+    )
+  )
+  assert.ok(
     guards.repositoryScripts.tests.includes(
       'scripts/__tests__/workspace-automation.test.mjs'
     )
@@ -372,7 +377,8 @@ test('a scheduled command edit is not a product manifest or build graph change',
   assert.equal(result.workspaceMatrix.length, 0)
   assert.deepEqual(result.executionPlan.checks.repositoryScripts.tests, [
     'scripts/__tests__/cadence-inventory.test.mjs',
-    'scripts/__tests__/validation-inventory.test.mjs'
+    'scripts/__tests__/validation-inventory.test.mjs',
+    'scripts/__tests__/workspace-map.test.mjs'
   ])
   for (const guard of ['turboValidation', 'dependencyValidation']) {
     assert.equal(result.executionPlan.checks[guard].mode, 'not-selected')

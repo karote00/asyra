@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  color: #202746;
+  background: #f5f6fa;
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+nav,
+.switch,
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+nav {
+  padding: 12px 3vw;
+  border-bottom: 1px solid #d8dcea;
+  background: white;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline-offset: 2px;
+  padding: 7px 11px;
+  border-radius: 7px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:hover {
+  background: #e1e6f4;
+}
+input,
+.switch,
+.zoom,
+#home {
+  background: #f2f4fa;
+}
+.switch,
+.zoom {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+}
+input {
+  margin-left: auto;
+  width: 230px;
+  border: 1px solid #d9ddeb;
+  background: white;
+}
+button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #323d6026;
+  color: #4f3bb4;
+}
+#save {
+  background: #24294b;
+  color: white;
+}
+main {
+  overflow: auto;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: safe center;
+  justify-items: safe center;
+  overscroll-behavior: contain;
+}
+svg {
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+dialog {
+  border: 1px solid #d2d5e1;
+  border-radius: 18px;
+  padding: 24px;
+  color: inherit;
+  max-width: min(440px, 94vw);
+}
+dialog::backdrop {
+  background: #141b3e57;
+}
+form {
+  float: right;
+}
+h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+h3 {
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+code {
+  background: #f6f7fb;
+  font-size: 13px;
+  border-radius: 5px;
+  padding: 5px;
+  display: block;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  nav {
+    gap: 5px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  input {
+    order: 5;
+    flex: 1;
+    width: 130px;
+  }
+  button {
+    padding: 7px 8px;
+  }
+}
+@page {
+  size: A3 landscape;
+  margin: 8mm;
+}
+@media print {
+  body,
+  main {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+  nav,
+  dialog {
+    display: none;
+  }
+  svg {
+    width: 100% !important;
+    height: auto !important;
+    print-color-adjust: exact;
+  }
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

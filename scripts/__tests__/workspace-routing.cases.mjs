@@ -385,3 +385,11 @@ test('ordinary Node entry points exclude every manual file and never dispatch th
 
   assert.equal(mixed.workspaces[0].tests.additional, undefined)
 })
+
+test('bundle fixtures run the production oracles without the rest of Design', () => {
+  assert.deepEqual(
+    checks(design + '/scripts/production-bundle.mjs').workspaces[0].tests
+      .inputs,
+    ['test:bundles']
+  )
+})

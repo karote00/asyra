@@ -1,4 +1,9 @@
 import {
+  buildTaskFor,
+  dependencySpecs,
+  isWorkspaceShortcut
+} from './workspace-catalog.mjs'
+import {
   browserConsumers,
   workspaceTestTask,
   browserTests,
@@ -46,12 +51,6 @@ const relationshipPolicy = JSON.parse(
 )
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
 
-const workspaceBuildTaskCandidates = (name) => [
-  `build:${name.split('/').pop()}`,
-  'react:build',
-  'build'
-]
-
 function workspaceEntry(group, slug, manifest) {
   if (
     typeof manifest.name !== 'string' ||
@@ -63,6 +62,7 @@ function workspaceEntry(group, slug, manifest) {
   }
 
   const scripts = manifest.scripts ?? {}
+  const specs = dependencySpecs(manifest)
   const directory = slug ? `${group}/${slug}` : group
   const testTask = workspaceTestTask(directory)
 
@@ -72,9 +72,7 @@ function workspaceEntry(group, slug, manifest) {
     directory,
     contentOnly: manifest.contentOnly === true,
     group,
-    buildTask: workspaceBuildTaskCandidates(manifest.name).find(
-      (task) => scripts[task]
-    ),
+    buildTask: buildTaskFor(manifest),
     lintTask: scripts.lint ? 'lint' : 'eslint',
     testTask: scripts[testTask] ? testTask : undefined,
     testCommand: scripts[testTask],
@@ -84,18 +82,8 @@ function workspaceEntry(group, slug, manifest) {
         : scripts['test:ci']
     ),
     e2eTask: scripts['test:e2e:ci'] ? 'test:e2e:ci' : null,
-    dependencySpecs: {
-      ...manifest.dependencies,
-      ...manifest.devDependencies,
-      ...manifest.peerDependencies,
-      ...manifest.optionalDependencies
-    },
-    dependencies: new Set([
-      ...Object.keys(manifest.dependencies ?? {}),
-      ...Object.keys(manifest.devDependencies ?? {}),
-      ...Object.keys(manifest.peerDependencies ?? {}),
-      ...Object.keys(manifest.optionalDependencies ?? {})
-    ])
+    dependencySpecs: specs,
+    dependencies: new Set(Object.keys(specs))
   }
 }
 
@@ -1475,6 +1463,23 @@ function classifyChanges(
   const commandGroups = Object.entries(scriptGroups).filter(
     ([, group]) => group.commands
   )
+  const directories = new Set(
+    [...headManifests.values(), ...baseManifests.values()].map(
+      (w) => w.directory
+    )
+  )
+  const rootShortcuts =
+    rootImpact.changedScripts?.filter((key) =>
+      isWorkspaceShortcut(key, directories)
+    ) ?? []
+
+  if (rootShortcuts.length) {
+    commandGroups.push(
+      ['workspaceGraph', { commands: rootShortcuts }],
+      ['validationInventory', { commands: rootShortcuts }]
+    )
+  }
+
   const registeredScriptsOnly =
     rootImpact.onlyScripts &&
     rootImpact.changedScripts.every((command) =>
@@ -1520,6 +1525,16 @@ function classifyChanges(
     }
 
     if (commandInputs.has(file)) {
+      const after = workspaceForPath(file, headManifests)
+      const before = workspaceForPath(file, baseManifests)
+
+      if (
+        JSON.stringify(Object.keys(after.manifest.scripts).sort()) !==
+        JSON.stringify(Object.keys(before.manifest.scripts).sort())
+      ) {
+        selectedGroups.add('workspaceIndex')
+      }
+
       for (const group of commandInputs.get(file)) {
         selectedGroups.add(group)
       }
@@ -1528,6 +1543,10 @@ function classifyChanges(
     }
 
     if (file === 'package.json' && registeredScriptsOnly) {
+      if (rootShortcuts.length) {
+        graphInputs.add(file)
+      }
+
       for (const [id, group] of commandGroups) {
         if (
           rootImpact.changedScripts.some((command) =>
@@ -1595,6 +1614,10 @@ function classifyChanges(
     ) {
       selectedGroups.add(id)
     }
+  }
+
+  if (selectedGroups.has('workspaceGraph')) {
+    selectedGroups.add('workspaceIndex')
   }
 
   const repositoryScriptTests = daily
@@ -1760,6 +1783,10 @@ function classifyChanges(
     workspaceGraph,
     dependencyEdges,
     rootInputReasons: rootImpact.reasons,
+    commandOnlyManifests: [
+      ...commandInputs.keys(),
+      ...(registeredScriptsOnly ? ['package.json'] : [])
+    ].sort(),
     productionApps,
     frameworkDeclarationTasks,
     changedWorkspaceNames: changedNames,
@@ -1851,6 +1878,7 @@ function workflowScheduling(classification) {
       ? []
       : classification.workspaceMatrix
           .filter((w) => !resources.combined || w.name === resources.combined)
+          .sort((a, b) => resources.priority(b) - resources.priority(a))
           .map((workspace) => ({
             combined: Boolean(resources.combined),
             name: workspace.name,

@@ -1,42 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import path from 'node:path'
-import { build } from 'vite'
-
-const appRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../../..'
-)
-
-const buildProductionBundle = async (collaborationEndpoint) => {
-  const result = await build({
-    root: appRoot,
-    configFile: path.resolve(appRoot, 'vite.config.ts'),
-    mode: 'production',
-    logLevel: 'silent',
-    define: {
-      'import.meta.env.VITE_COLLABORATION_WS_URL':
-        collaborationEndpoint === undefined
-          ? 'undefined'
-          : JSON.stringify(collaborationEndpoint)
-    },
-    build: {
-      emptyOutDir: false,
-      write: false
-    }
-  })
-
-  return (Array.isArray(result) ? result : [result]).flatMap(
-    (buildResult) => buildResult.output
-  )
-}
+import { productionBundle } from '../../../scripts/production-bundle.mjs'
 
 test('production bundle keeps local-only and configured collaboration modes distinct', async () => {
   const configuredEndpoint = 'wss://collaboration.example.test/socket'
   const [localOnlyChunks, configuredChunks] = await Promise.all([
-    buildProductionBundle(undefined),
-    buildProductionBundle(configuredEndpoint)
+    productionBundle({ endpoint: undefined }),
+    productionBundle({ endpoint: configuredEndpoint })
   ])
   const localChunks = new Map(
     localOnlyChunks

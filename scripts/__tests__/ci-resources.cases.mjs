@@ -361,3 +361,135 @@ test('independent owners and metadata changes keep explicit install and checkout
     )
   }
 })
+
+test('index and generator inputs prove the graph without executing builds or product checks', () => {
+  for (const file of [
+    'scripts/gen-turbo.js',
+    'scripts/workspace-catalog.mjs',
+    'scripts/workspace-index.mjs',
+    'scripts/workspace-map/index.html',
+    'scripts/workspace-map/map.css',
+    'scripts/workspace-map/map.js',
+    'scripts/workspace-map/diagram.js',
+    'scripts/workspace-map/overview.js',
+    'scripts/workspace-map/products.js',
+    'scripts/workspace-map/profiles.json',
+    'docs/workspace-map.html'
+  ]) {
+    const scope = plan([file])
+
+    assert.deepEqual(scope.unknownPaths, [], file)
+    assert.equal(scope.workspaceMatrix.length, 0, file)
+    const { repositoryScripts, turboValidation } = scope.executionPlan.checks
+
+    assert.ok(
+      repositoryScripts.tests?.includes(
+        'scripts/__tests__/workspace-map.test.mjs'
+      ),
+      file
+    )
+    assert.equal(
+      repositoryScripts.tests.some((test) => test.includes('workspace-build-')),
+      false,
+      file
+    )
+    if (file.includes('workspace-map') || file.includes('workspace-index')) {
+      assert.equal(workflowScheduling(scope).sharedInstall, 'tools', file)
+      assert.equal(turboValidation.mode, 'not-selected', file)
+    } else {
+      assert.equal(turboValidation.mode, 'full', file)
+      assert.ok(
+        repositoryScripts.tests.includes(
+          'scripts/__tests__/workspace-graph.test.mjs'
+        )
+      )
+    }
+  }
+})
+
+test('a root shortcut is checked without treating it as an input to product builds', () => {
+  const headRoot = JSON.parse(fs.readFileSync('package.json'))
+  const baseRoot = structuredClone(headRoot)
+
+  baseRoot.scripts['react:build'] = 'turbo run react:build'
+  delete baseRoot.scripts['build:sdk:design']
+  const result = classifyChanges(
+    ['package.json'],
+    manifests,
+    manifests,
+    new Map(),
+    new Map(),
+    undefined,
+    undefined,
+    { inputChanges: { baseRoot, headRoot } }
+  )
+
+  assert.deepEqual(result.unknownPaths, [])
+  assert.equal(result.workspaceMatrix.length, 0)
+  const guards = result.executionPlan.checks
+
+  assert.equal(guards.turboValidation.mode, 'full')
+  assert.ok(
+    guards.repositoryScripts.tests.includes(
+      'scripts/__tests__/workspace-graph.test.mjs'
+    )
+  )
+  assert.equal(workflowScheduling(result).workspaceInstall, 'focus')
+})
+
+test('a changed test command alone keeps focused installs but dependency edits invalidate them', () => {
+  const file = 'apps/asyra-design/package.json'
+  const base = structuredClone(manifests)
+  const manifest = base.get('@asyra/asyra-design').manifest
+
+  manifest.scripts['test:dom'] += ' --reporter=verbose'
+
+  const schedule = () =>
+    workflowScheduling(classifyChanges([file], manifests, base))
+
+  assert.equal(schedule().workspaceInstall, 'focus')
+  manifest.dependencies['new-package'] = '*'
+  assert.equal(schedule().workspaceInstall, 'project')
+})
+
+test('start long-running checks first without dropping or duplicating owners', () => {
+  const scope = plan(['tsconfig.json'])
+  const jobs = workflowScheduling(scope).workspaceMatrix
+
+  assert.deepEqual(
+    jobs.slice(0, 2).map((w) => w.directory),
+    ['apps/asyra-design', 'apps/asyra-sim']
+  )
+  assert.deepEqual(
+    jobs.map((w) => w.name).sort(),
+    scope.workspaceMatrix.map((w) => w.name).sort()
+  )
+})
+
+test('checking a profile does not require authorization for a Turbo graph change', async () => {
+  const { validateExecutionPlan } = await import('../run-ci-checks.mjs')
+  const { productProfiles } = JSON.parse(
+    fs.readFileSync('scripts/ci-relationships.json')
+  ).repositoryScriptGroups
+
+  for (const file of productProfiles.patterns) {
+    const { executionPlan } = plan([file])
+
+    validateExecutionPlan(executionPlan)
+    const { turboValidation, repositoryScripts } = executionPlan.checks
+
+    assert.equal(turboValidation.mode, 'not-selected', file)
+    assert.ok(
+      repositoryScripts.tests.includes(
+        'scripts/__tests__/workspace-map.test.mjs'
+      ),
+      file
+    )
+    assert.ok(
+      !repositoryScripts.tests.includes(
+        'scripts/__tests__/workspace-graph.test.mjs'
+      ),
+      file
+    )
+  }
+})

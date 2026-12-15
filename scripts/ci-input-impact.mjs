@@ -254,13 +254,6 @@ export function rootInputImpact(changedPaths, manifests, options = {}) {
     result.onlyScripts =
       result.changedScripts.length > 0 &&
       JSON.stringify(baseFields) === JSON.stringify(headFields)
-    if (
-      baseRoot.scripts?.['react:build'] !== headRoot.scripts?.['react:build']
-    ) {
-      result.all = true
-      result.reasons.push('package.json:scripts.react:build')
-    }
-
     const removedTools =
       Array.isArray(baseRoot.workspaces) &&
       baseRoot.workspaces.includes('tools/*') &&

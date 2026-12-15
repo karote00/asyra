@@ -50,11 +50,21 @@ function needsSharedValidation(plan, archives) {
 // manifest checks and new test owners retain the project installation.
 function sharedInstall(plan) {
   const { checks, cadence } = plan
-  const { lint, naming, repositoryScripts: scripts } = checks
+  const { lint, naming, repositoryScripts: scripts, turboValidation } = checks
+  // The generator reads manifests from disk. Graph-only checks and their
+  // TypeScript profile assertions use root tools without installing products.
+  const graphOnly =
+    turboValidation?.mode === 'full' &&
+    Array.isArray(turboValidation.inputs) &&
+    turboValidation.inputs.length > 0 &&
+    policy.repositoryScriptGroups.workspaceGraph.tests.every((file) =>
+      scripts.tests?.includes(file)
+    )
 
   if (
     cadence !== 'change' ||
-    ['securityAudit', 'turboValidation', 'frameworkDeclarations'].some(
+    (turboValidation?.mode !== 'not-selected' && !graphOnly) ||
+    ['securityAudit', 'frameworkDeclarations'].some(
       (k) => checks[k]?.mode !== 'not-selected'
     ) ||
     (checks.dependencyValidation?.mode !== 'not-selected' &&

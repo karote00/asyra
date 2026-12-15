@@ -1,5 +1,7 @@
 # Documentation Map
 
+- [Product architecture and dependency map](workspace-map.html) compares the Apps, follows dependencies and shows the Turbo build graph. Open the HTML locally or share the standalone file. See the [workspace guide](ai/workflows/workspace-map.md) for commands, graph rules and maintenance.
+
 - **Build an App with Core:** start with the
   [App implementation guide](public/start/custom-composition.md#build-one-complete-data-path).
   Learn the complete transaction, publication, persistence, projection and

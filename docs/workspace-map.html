@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asyra - Workspace architecture</title>
+<style>* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  color: #202746;
+  background: #f5f6fa;
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+nav,
+.switch,
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+nav {
+  padding: 12px 3vw;
+  border-bottom: 1px solid #d8dcea;
+  background: white;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline-offset: 2px;
+  padding: 7px 11px;
+  border-radius: 7px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:hover {
+  background: #e1e6f4;
+}
+input,
+.switch,
+.zoom,
+#home {
+  background: #f2f4fa;
+}
+.switch,
+.zoom {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+}
+input {
+  margin-left: auto;
+  width: 230px;
+  border: 1px solid #d9ddeb;
+  background: white;
+}
+button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #323d6026;
+  color: #4f3bb4;
+}
+#save {
+  background: #24294b;
+  color: white;
+}
+main {
+  overflow: auto;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: safe center;
+  justify-items: safe center;
+  overscroll-behavior: contain;
+}
+svg {
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+dialog {
+  border: 1px solid #d2d5e1;
+  border-radius: 18px;
+  padding: 24px;
+  color: inherit;
+  max-width: min(440px, 94vw);
+}
+dialog::backdrop {
+  background: #141b3e57;
+}
+form {
+  float: right;
+}
+h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+h3 {
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+code {
+  background: #f6f7fb;
+  font-size: 13px;
+  border-radius: 5px;
+  padding: 5px;
+  display: block;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  nav {
+    gap: 5px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  input {
+    order: 5;
+    flex: 1;
+    width: 130px;
+  }
+  button {
+    padding: 7px 8px;
+  }
+}
+@page {
+  size: A3 landscape;
+  margin: 8mm;
+}
+@media print {
+  body,
+  main {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: white;
+  }
+  nav,
+  dialog {
+    display: none;
+  }
+  svg {
+    width: 100% !important;
+    height: auto !important;
+    print-color-adjust: exact;
+  }
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+</style>
+</head>
+<body>
+<nav aria-label="Diagram controls">
+ <div class="switch"><button data-mode="products" aria-pressed="true">Products</button><button data-mode="dependencies" aria-pressed="false">Dependencies</button><button data-mode="build" aria-pressed="false">Turbo builds</button></div>
+ <button id="depth" aria-pressed="false" title="Follow indirect consumers and dependencies">All paths</button>
+ <button id="details">Details</button>
+ <input type="search" list="owners" id="search" placeholder="Find a workspace…" aria-label="Find a workspace"><datalist id="owners"></datalist>
+ <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="fit" title="Fit to screen">Fit</button><button id="in" aria-label="Zoom in">+</button></div>
+ <button id="save">Save SVG ↓</button>
+</nav>
+<main aria-label="Workspace architecture" tabindex="0"></main>
+<dialog id="commands"><form method="dialog"><button aria-label="Close">×</button></form><h2></h2><section></section></dialog>
+<script id="graph" type="application/json">[{"id":"@asyra/ai-agent-runtime","dir":"packages/ai-agent-runtime","group":"packages","edges":[],"external":["@types/lodash","@vitest/coverage-v8","lodash","typescript","vitest"],"scripts":["build:ai-agent-runtime","clean","dev","test","test:ci","test:local"],"slug":"ai-agent-runtime","aliases":[],"task":"@asyra/ai-agent-runtime#build:ai-agent-runtime","builds":[]},{"id":"@asyra/asyra-bim","dir":"apps/asyra-bim","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/design-system","dependencies"],["@asyra/preset","dependencies"],["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","react","react-dom","tailwindcss","typescript","vite","vitest"],"scripts":["build:asyra-bim","dev","lint","test:ci","test:e2e","test:e2e:ci","test:local","typecheck","verify:app","verify:catalog","verify:creation","verify:geometry"],"slug":"bim","profile":"3D","position":0,"domain":"Model studio","aliases":["start:asyra-bim","build:asyra-bim","lint:asyra-bim","typecheck:asyra-bim","test:asyra-bim","test:asyra-bim:ci","test:e2e:asyra-bim","test:e2e:asyra-bim:ci"],"task":"@asyra/asyra-bim#build:asyra-bim","builds":["@asyra/core","@asyra/design-system","@asyra/preset","@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/asyra-design","dir":"apps/asyra-design","group":"apps","edges":[["@asyra/ai-agent-runtime","dependencies"],["@asyra/collaboration","dependencies"],["@asyra/core","dependencies"],["@asyra/design-system","dependencies"],["@asyra/domain-knowledge","dependencies"],["@asyra/preset","dependencies"],["@asyra/ui-context","dependencies"],["@asyra/utils","dependencies"],["@asyra/factory","devDependencies"],["@asyra/feature-system","devDependencies"],["@asyra/input-system","devDependencies"],["@asyra/props-manager","devDependencies"],["@asyra/reactive-events","devDependencies"],["@asyra/render","devDependencies"],["@asyra/render-engine-pixi","devDependencies"],["@asyra/scene-tree","devDependencies"]],"external":["@playwright/test","@preact/signals-react","@tailwindcss/vite","@tanstack/react-virtual","@testing-library/dom","@testing-library/react","@testing-library/user-event","@types/bezier-js","@types/lodash","@types/node","@types/react","@types/react-dom","@types/ws","@visioncortex/vtracer","@vitejs/plugin-react","bezier-js","eslint","fake-indexeddb","jsdom","lodash","playwright","react","react-dom","sharp","tailwindcss","typescript","vite","vitest","ws"],"scripts":["ai:report","ai:report:build","build:collaboration-server","build:document-backend","collaboration:server","collaboration:server:start","document:backend","document:backend:start","generate:crdt-7076-document","prepare:e2e:endpoint-performance","preview","react:build","start","test","test:bundles","test:ci","test:consultation","test:contracts","test:dom","test:drawing","test:e2e","test:e2e:ai-attribution:1280","test:e2e:ai-attribution:16","test:e2e:ai-attribution:16-reduced-motion","test:e2e:ai-attribution:maximum","test:e2e:ai-crdt-activity:16","test:e2e:ai-crdt-attribution:1280","test:e2e:ai-crdt-attribution:320","test:e2e:ai-crdt-video","test:e2e:collaboration","test:e2e:crdt-7076","test:e2e:crdt-endpoint-performance","test:e2e:debug","test:e2e:headed","test:e2e:status-toast","test:e2e:ui","test:framework-runtime-boundary","test:knowledge","test:knowledge-dom","test:knowledge-evidence","test:knowledge-server","test:knowledge-sources","test:live:taipei-101","test:local","test:server","test:server-response-harness","typecheck","typecheck:pen-handoff"],"slug":"design","profile":"2D","position":0,"domain":"Vector editing","aliases":["start:asyra-design","build:asyra-design","lint:asyra-design","typecheck:asyra-design","test:asyra-design","test:asyra-design:ci","test:e2e:asyra-design"],"task":"@asyra/asyra-design#react:build","builds":["@asyra/ai-agent-runtime","@asyra/collaboration","@asyra/core","@asyra/design-system","@asyra/preset","@asyra/ui-context","@asyra/utils","@asyra/factory","@asyra/feature-system","@asyra/input-system","@asyra/props-manager","@asyra/reactive-events","@asyra/render","@asyra/render-engine-pixi","@asyra/scene-tree"]},{"id":"@asyra/asyra-fieldscope","dir":"apps/asyra-fieldscope","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/render","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@types/three","@vitejs/plugin-react","jsdom","react","react-dom","tailwindcss","three","typescript","vite","vitest"],"scripts":["build","dev","lint","react:build","test:affected","test:ci","test:e2e","test:e2e:ci","test:e2e:contracts","test:local","test:profile-runner","test:profiles","test:supervisor","typecheck"],"slug":"fieldscope","profile":"Custom","position":0,"domain":"Greenhouse","aliases":["start:asyra-fieldscope","build:asyra-fieldscope","lint:asyra-fieldscope","typecheck:asyra-fieldscope","test:asyra-fieldscope","test:asyra-fieldscope:ci","test:e2e:asyra-fieldscope","test:e2e:asyra-fieldscope:ci"],"task":"@asyra/asyra-fieldscope#react:build","builds":["@asyra/core","@asyra/preset","@asyra/render","@asyra/render-engine","@asyra/utils"]},{"id":"@asyra/asyra-framework-site","dir":"apps/asyra-framework-site","group":"apps","edges":[["@asyra/ai-agent-runtime","dependencies"],["@asyra/collaboration","dependencies"],["@asyra/factory","dependencies"],["@asyra/feature-system","dependencies"],["@asyra/system-context","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/postcss","@types/node","@types/react","@types/react-dom","next","react","react-dom","shiki","tailwindcss","typescript"],"scripts":["build:asyra-framework-site","build:static","dev","lint","media:encode","react:build","start","test","test:artwork:local","test:ci","test:e2e","test:e2e:ci","test:google-services","test:local","test:production","test:routes","typecheck"],"slug":"framework-site","profile":"Web","position":0,"domain":"Documentation","aliases":["start:asyra-framework-site","build:asyra-framework-site","lint:asyra-framework-site","typecheck:asyra-framework-site","test:asyra-framework-site","test:asyra-framework-site:ci","test:e2e:asyra-framework-site","test:e2e:asyra-framework-site:ci"],"task":"@asyra/asyra-framework-site#build:asyra-framework-site","builds":["@asyra/ai-agent-runtime","@asyra/collaboration","@asyra/factory","@asyra/feature-system","@asyra/system-context","@asyra/utils"]},{"id":"@asyra/asyra-office","dir":"apps/asyra-office","group":"apps","edges":[["@asyra/ai-agent-runtime","dependencies"],["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@vitejs/plugin-react","jsdom","react","react-dom","tailwindcss","typescript","vite","vitest"],"scripts":["build","dev","lint","react:build","test:ci","test:e2e","test:e2e:ci","test:local","typecheck"],"slug":"office","profile":"3D","position":1,"domain":"Office preview","aliases":["start:asyra-office","build:asyra-office","lint:asyra-office","typecheck:asyra-office","test:asyra-office","test:asyra-office:ci","test:e2e:asyra-office","test:e2e:asyra-office:ci"],"task":"@asyra/asyra-office#react:build","builds":["@asyra/ai-agent-runtime","@asyra/core","@asyra/preset","@asyra/utils"]},{"id":"@asyra/asyra-quake","dir":"apps/asyra-quake","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/render-engine-pixi","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@types/node","@types/react","@types/react-dom","@types/three","@vitejs/plugin-react","react","react-dom","three","typescript","vite","vitest"],"scripts":["build","build:dependencies","dev","lint","preview","react:build","test:ci","test:e2e","test:e2e:ci","test:local","test:performance","typecheck"],"slug":"quake","profile":"Custom","position":2,"domain":"Earthquake drill","aliases":["start:asyra-quake","build:asyra-quake","lint:asyra-quake","typecheck:asyra-quake","test:asyra-quake","test:asyra-quake:ci","test:e2e:asyra-quake","test:e2e:asyra-quake:ci"],"task":"@asyra/asyra-quake#react:build","builds":["@asyra/core","@asyra/preset","@asyra/render-engine","@asyra/render-engine-pixi","@asyra/utils"]},{"id":"@asyra/asyra-relief","dir":"apps/asyra-relief","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/render-engine-pixi","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@types/three","@vitejs/plugin-react","react","react-dom","tailwindcss","three","typescript","vite","vitest"],"scripts":["build","build:dependencies","dev","lint","preview","react:build","test:ci","test:e2e","test:e2e:ci","test:local","test:performance","typecheck"],"slug":"relief","profile":"Custom","position":3,"domain":"Rescue exercise","aliases":["start:asyra-relief","build:asyra-relief","lint:asyra-relief","typecheck:asyra-relief","test:asyra-relief","test:asyra-relief:ci","test:e2e:asyra-relief","test:e2e:asyra-relief:ci"],"task":"@asyra/asyra-relief#react:build","builds":["@asyra/core","@asyra/preset","@asyra/render-engine","@asyra/render-engine-pixi","@asyra/utils"]},{"id":"@asyra/asyra-sim","dir":"apps/asyra-sim","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/render","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/sdk-components","dependencies"],["@asyra/simulation","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@types/three","@vitejs/plugin-react","fake-indexeddb","jsdom","react","react-dom","tailwindcss","three","typescript","vite","vitest"],"scripts":["build","dev","lint","react:build","test:ci","test:e2e","test:e2e:ci","test:heavy","test:local","test:supervisor","typecheck"],"slug":"sim","profile":"Custom","position":1,"domain":"Wafer simulation","aliases":["start:asyra-sim","build:asyra-sim","lint:asyra-sim","typecheck:asyra-sim","test:asyra-sim","test:asyra-sim:ci","test:e2e:asyra-sim","test:e2e:asyra-sim:ci"],"task":"@asyra/asyra-sim#react:build","builds":["@asyra/core","@asyra/preset","@asyra/render","@asyra/render-engine","@asyra/sdk-components","@asyra/simulation","@asyra/utils"]},{"id":"@asyra/asyra-whiteboard","dir":"apps/asyra-whiteboard","group":"apps","edges":[["@asyra/collaboration","dependencies"],["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/utils","dependencies"]],"external":["@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@vitejs/plugin-react","jsdom","react","react-dom","typescript","vite","vitest"],"scripts":["build","build:dependencies","dev","lint","preview","react:build","test","test:ci","test:e2e","test:e2e:ci","test:local","typecheck"],"slug":"whiteboard","profile":"2D","position":1,"domain":"Shared drawing","aliases":["start:asyra-whiteboard","build:asyra-whiteboard","lint:asyra-whiteboard","typecheck:asyra-whiteboard","test:asyra-whiteboard","test:asyra-whiteboard:ci","test:e2e:asyra-whiteboard","test:e2e:asyra-whiteboard:ci"],"task":"@asyra/asyra-whiteboard#react:build","builds":["@asyra/collaboration","@asyra/core","@asyra/preset","@asyra/utils"]},{"id":"@asyra/collaboration","dir":"packages/collaboration","group":"packages","edges":[["@asyra/factory","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:collaboration","clean","dev","test","test:ci","test:local"],"slug":"collaboration","aliases":[],"task":"@asyra/collaboration#build:collaboration","builds":["@asyra/factory","@asyra/utils"]},{"id":"@asyra/core","dir":"packages/core","group":"packages","edges":[["@asyra/factory","dependencies"],["@asyra/feature-system","dependencies"],["@asyra/input-system","dependencies"],["@asyra/persistence","dependencies"],["@asyra/props-manager","dependencies"],["@asyra/reactive-events","dependencies"],["@asyra/render","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/scene-tree","dependencies"],["@asyra/selection","dependencies"],["@asyra/system-context","dependencies"],["@asyra/ui-context","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","rxjs","typescript","vitest"],"scripts":["build:core","clean","dev","test","test:ci","test:local"],"slug":"core","aliases":[],"task":"@asyra/core#build:core","builds":["@asyra/factory","@asyra/feature-system","@asyra/input-system","@asyra/persistence","@asyra/props-manager","@asyra/reactive-events","@asyra/render","@asyra/render-engine","@asyra/scene-tree","@asyra/selection","@asyra/system-context","@asyra/ui-context","@asyra/utils"]},{"id":"@asyra/design","dir":"sdk/design","group":"sdk","edges":[["@asyra/sdk-components","dependencies"],["@asyra/asyra-design","devDependencies"],["@asyra/core","devDependencies"],["@asyra/persistence","devDependencies"],["@asyra/preset","devDependencies"]],"external":["@types/react","react","react-dom","typescript","vite"],"scripts":["build:design","test:e2e:consumer"],"slug":"design","aliases":["build:sdk:design","release:sdk:design","test:e2e:sdk:design"],"task":"@asyra/design#build:design","builds":["@asyra/sdk-components","@asyra/asyra-design","@asyra/core","@asyra/persistence","@asyra/preset"]},{"id":"@asyra/design-system","dir":"packages/design-system","group":"packages","edges":[["@asyra/utils","dependencies"]],"external":["@chromatic-com/storybook","@storybook/addon-essentials","@storybook/addon-interactions","@storybook/addon-onboarding","@storybook/react","@storybook/react-vite","@storybook/test","@tailwindcss/vite","@testing-library/dom","@testing-library/react","@types/react","@types/react-dom","@vitejs/plugin-react","@vitest/coverage-v8","concurrently","eslint","jsdom","react","react-dom","storybook","tailwindcss","typescript","vite","vite-plugin-dts","vite-plugin-svgr","vitest"],"scripts":["build-storybook","build:design-system","clean","dev","preview","rebuild:design-system","storybook","test:ci","test:local","watch:design-system"],"slug":"design-system","aliases":[],"task":"@asyra/design-system#build:design-system","builds":["@asyra/utils"]},{"id":"@asyra/domain-knowledge","dir":"domain-knowledge","group":"domain-knowledge","edges":[],"external":[],"scripts":[],"slug":"domain-knowledge","aliases":[]},{"id":"@asyra/factory","dir":"packages/factory","group":"packages","edges":[["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:factory","clean","dev","test","test:ci","test:local"],"slug":"factory","aliases":[],"task":"@asyra/factory#build:factory","builds":["@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/feature-system","dir":"packages/feature-system","group":"packages","edges":[["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:feature-system","clean","dev","test","test:ci","test:local"],"slug":"feature-system","aliases":[],"task":"@asyra/feature-system#build:feature-system","builds":["@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/input-system","dir":"packages/input-system","group":"packages","edges":[["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:input-system","clean","dev","test","test:ci","test:local"],"slug":"input-system","aliases":[],"task":"@asyra/input-system#build:input-system","builds":["@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/persistence","dir":"packages/persistence","group":"packages","edges":[["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","fake-indexeddb","typescript","vitest"],"scripts":["build:persistence","clean","dev","test","test:ci","test:local"],"slug":"persistence","aliases":[],"task":"@asyra/persistence#build:persistence","builds":["@asyra/utils"]},{"id":"@asyra/preset","dir":"packages/preset","group":"packages","edges":[["@asyra/core","dependencies"],["@asyra/reactive-events","dependencies"],["@asyra/render","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/render-engine-pixi","dependencies"],["@asyra/ui-context","dependencies"],["@asyra/utils","dependencies"],["@asyra/factory","devDependencies"],["@asyra/input-system","devDependencies"],["@asyra/props-manager","devDependencies"],["@asyra/scene-tree","devDependencies"],["@asyra/selection","devDependencies"],["@asyra/system-context","devDependencies"]],"external":["@types/three","@vitest/coverage-v8","rxjs","three","typescript","vitest"],"scripts":["build:preset","clean","dev","test","test:ci","test:local"],"slug":"preset","aliases":[],"task":"@asyra/preset#build:preset","builds":["@asyra/core","@asyra/reactive-events","@asyra/render","@asyra/render-engine","@asyra/render-engine-pixi","@asyra/ui-context","@asyra/utils","@asyra/factory","@asyra/input-system","@asyra/props-manager","@asyra/scene-tree","@asyra/selection","@asyra/system-context"]},{"id":"@asyra/props-manager","dir":"packages/props-manager","group":"packages","edges":[["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","lodash","rxjs","typescript","vitest"],"scripts":["build:props-manager","clean","dev","test","test:ci","test:local"],"slug":"props-manager","aliases":[],"task":"@asyra/props-manager#build:props-manager","builds":["@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/reactive-events","dir":"packages/reactive-events","group":"packages","edges":[["@asyra/persistence","dependencies"],["@asyra/utils","dependencies"]],"external":["@types/node","@vitest/coverage-v8","chalk","commander","inquirer","rxjs","ts-morph","tsx","typescript","vitest"],"scripts":["add-event","build:reactive-events","clean","dev","test","test:ci","test:local"],"slug":"reactive-events","aliases":[],"task":"@asyra/reactive-events#build:reactive-events","builds":["@asyra/persistence","@asyra/utils"]},{"id":"@asyra/render","dir":"packages/render","group":"packages","edges":[["@asyra/factory","dependencies"],["@asyra/reactive-events","dependencies"],["@asyra/render-engine","dependencies"],["@asyra/scene-tree","dependencies"],["@asyra/selection","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","earcut","typescript","vitest"],"scripts":["build:render","clean","dev","test","test:ci","test:local"],"slug":"render","aliases":[],"task":"@asyra/render#build:render","builds":["@asyra/factory","@asyra/reactive-events","@asyra/render-engine","@asyra/scene-tree","@asyra/selection","@asyra/utils"]},{"id":"@asyra/render-engine","dir":"packages/render-engine","group":"packages","edges":[],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:render-engine","clean","dev","test","test:ci","test:local","test:types","test:unit"],"slug":"render-engine","aliases":[],"task":"@asyra/render-engine#build:render-engine","builds":[]},{"id":"@asyra/render-engine-pixi","dir":"packages/render-engine-pixi","group":"packages","edges":[["@asyra/render-engine","dependencies"]],"external":["@vitest/coverage-v8","pixi.js","typescript","vitest"],"scripts":["build:render-engine-pixi","clean","dev","test","test:ci","test:local"],"slug":"render-engine-pixi","aliases":[],"task":"@asyra/render-engine-pixi#build:render-engine-pixi","builds":["@asyra/render-engine"]},{"id":"@asyra/scene-tree","dir":"packages/scene-tree","group":"packages","edges":[["@asyra/props-manager","dependencies"],["@asyra/reactive-events","dependencies"],["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","lodash","typescript","vitest"],"scripts":["build:scene-tree","clean","dev","test","test:ci","test:local"],"slug":"scene-tree","aliases":[],"task":"@asyra/scene-tree#build:scene-tree","builds":["@asyra/props-manager","@asyra/reactive-events","@asyra/utils"]},{"id":"@asyra/sdk-components","dir":"sdk/sdk-components","group":"sdk","edges":[],"external":["@types/react","react","react-dom","typescript"],"scripts":["build:sdk-components","test:e2e:consumer"],"slug":"sdk-components","aliases":["build:sdk:sdk-components","release:sdk:sdk-components","test:e2e:sdk:sdk-components"],"task":"@asyra/sdk-components#build:sdk-components","builds":[]},{"id":"@asyra/selection","dir":"packages/selection","group":"packages","edges":[["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","typescript","vitest"],"scripts":["build:selection","clean","dev","test","test:ci","test:local"],"slug":"selection","aliases":[],"task":"@asyra/selection#build:selection","builds":["@asyra/utils"]},{"id":"@asyra/simulation","dir":"sdk/simulation","group":"sdk","edges":[["@asyra/sdk-components","devDependencies"],["@asyra/sdk-components","peerDependencies"]],"external":["typescript"],"scripts":["build:simulation","test:e2e:consumer"],"slug":"simulation","aliases":["build:sdk:simulation","release:sdk:simulation","test:e2e:sdk:simulation"],"task":"@asyra/simulation#build:simulation","builds":["@asyra/sdk-components"]},{"id":"@asyra/starter-app","dir":"apps/starter-app","group":"apps","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/utils","dependencies"]],"external":["@types/node","@types/react","@types/react-dom","@vitejs/plugin-react","jsdom","react","react-dom","typescript","vite","vitest"],"scripts":["build","build:dependencies","dev","lint","react:build","test","test:ci","test:e2e","test:e2e:ci","test:local","typecheck"],"slug":"starter-app","profile":"2D","position":2,"domain":"Item editor","aliases":["start:starter-app","build:starter-app","lint:starter-app","typecheck:starter-app","test:starter-app","test:starter-app:ci","test:e2e:starter-app","test:e2e:starter-app:ci"],"task":"@asyra/starter-app#react:build","builds":["@asyra/core","@asyra/preset","@asyra/utils"]},{"id":"@asyra/system-context","dir":"packages/system-context","group":"packages","edges":[["@asyra/utils","dependencies"]],"external":["@vitest/coverage-v8","rxjs","typescript","vitest"],"scripts":["build:system-context","clean","dev","test","test:ci","test:local"],"slug":"system-context","aliases":[],"task":"@asyra/system-context#build:system-context","builds":["@asyra/utils"]},{"id":"@asyra/ui-context","dir":"packages/ui-context","group":"packages","edges":[["@asyra/scene-tree","dependencies"],["@asyra/selection","dependencies"],["@asyra/utils","dependencies"]],"external":["@types/lodash","@vitest/coverage-v8","lodash","rxjs","typescript","vitest"],"scripts":["build:ui-context","clean","dev","test","test:ci","test:local"],"slug":"ui-context","aliases":[],"task":"@asyra/ui-context#build:ui-context","builds":["@asyra/scene-tree","@asyra/selection","@asyra/utils"]},{"id":"@asyra/utils","dir":"packages/utils","group":"packages","edges":[],"external":["@vitest/coverage-v8","lodash","typescript","vitest"],"scripts":["build:utils","clean","dev","test","test:ci","test:local","test:types","test:unit"],"slug":"utils","aliases":[],"task":"@asyra/utils#build:utils","builds":[]},{"id":"@asyra/whiteboard","dir":"sdk/whiteboard","group":"sdk","edges":[["@asyra/asyra-whiteboard","devDependencies"],["@asyra/core","devDependencies"],["@asyra/sdk-components","devDependencies"]],"external":["@types/react","react","react-dom","typescript","vite"],"scripts":["build:whiteboard","test:e2e:consumer"],"slug":"whiteboard","aliases":["build:sdk:whiteboard","release:sdk:whiteboard","test:e2e:sdk:whiteboard"],"task":"@asyra/whiteboard#build:whiteboard","builds":["@asyra/asyra-whiteboard","@asyra/core","@asyra/sdk-components"]},{"id":"create-asyra-app","dir":"create-app/starter-app","group":"create-app","edges":[["create-app/starter-app/template","template"]],"external":[],"scripts":[],"slug":"starter-app","aliases":["create:starter-app","release:create-app:starter-app","release:full:starter-app"]},{"id":"create-asyra-design-app","dir":"create-app/asyra-design","group":"create-app","edges":[["create-app/asyra-design/template","template"]],"external":["inquirer"],"scripts":[],"slug":"asyra-design","aliases":["create:asyra-design","release:create-app:asyra-design","release:full:asyra-design"]},{"id":"create-asyra-whiteboard-app","dir":"create-app/asyra-whiteboard","group":"create-app","edges":[["create-app/asyra-whiteboard/template","template"]],"external":["inquirer"],"scripts":[],"slug":"asyra-whiteboard","aliases":["create:asyra-whiteboard","release:create-app:asyra-whiteboard","release:full:asyra-whiteboard"]},{"id":"create-app/starter-app/template","dir":"create-app/starter-app/template","group":"templates","edges":[["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/utils","dependencies"],["@asyra/starter-app","source"]],"external":["@eslint/compat","@eslint/js","@types/node","@types/react","@types/react-dom","@vitejs/plugin-react","eslint","eslint-config-prettier","eslint-plugin-prettier","jsdom","prettier","react","react-dom","typescript","typescript-eslint","vite","vitest"],"scripts":["build","dev","lint","react:build","start","test","test:ci","test:local","typecheck"],"slug":"starter-app"},{"id":"create-app/asyra-design/template","dir":"create-app/asyra-design/template","group":"templates","edges":[["@asyra/ai-agent-runtime","dependencies"],["@asyra/collaboration","dependencies"],["@asyra/core","dependencies"],["@asyra/design-system","dependencies"],["@asyra/domain-knowledge","dependencies"],["@asyra/preset","dependencies"],["@asyra/ui-context","dependencies"],["@asyra/utils","dependencies"],["@asyra/factory","devDependencies"],["@asyra/feature-system","devDependencies"],["@asyra/input-system","devDependencies"],["@asyra/props-manager","devDependencies"],["@asyra/reactive-events","devDependencies"],["@asyra/render","devDependencies"],["@asyra/render-engine-pixi","devDependencies"],["@asyra/scene-tree","devDependencies"],["@asyra/asyra-design","source"]],"external":["@eslint/compat","@eslint/js","@playwright/test","@preact/signals-react","@tailwindcss/vite","@tanstack/react-virtual","@testing-library/dom","@testing-library/react","@testing-library/user-event","@types/bezier-js","@types/lodash","@types/node","@types/react","@types/react-dom","@types/ws","@visioncortex/vtracer","@vitejs/plugin-react","bezier-js","eslint","eslint-config-prettier","eslint-plugin-prettier","fake-indexeddb","jsdom","lodash","playwright","prettier","react","react-dom","sharp","tailwindcss","typescript","typescript-eslint","vite","vitest","ws"],"scripts":["ai:report","ai:report:build","build:collaboration-server","build:document-backend","collaboration:server","collaboration:server:start","document:backend","document:backend:start","lint","preview","react:build","start","test","test:ci","test:e2e","test:e2e:debug","test:e2e:headed","test:e2e:status-toast","test:e2e:ui","test:framework-runtime-boundary","test:local","test:server-response-harness","typecheck","typecheck:pen-handoff"],"slug":"design"},{"id":"create-app/asyra-whiteboard/template","dir":"create-app/asyra-whiteboard/template","group":"templates","edges":[["@asyra/collaboration","dependencies"],["@asyra/core","dependencies"],["@asyra/preset","dependencies"],["@asyra/utils","dependencies"],["@asyra/asyra-whiteboard","source"]],"external":["@eslint/compat","@eslint/js","@playwright/test","@tailwindcss/vite","@types/node","@types/react","@types/react-dom","@vitejs/plugin-react","eslint","eslint-config-prettier","eslint-plugin-prettier","jsdom","prettier","react","react-dom","typescript","typescript-eslint","vite","vitest"],"scripts":["build","dev","lint","preview","react:build","start","test","test:ci","test:e2e","test:e2e:ci","test:local","typecheck"],"slug":"whiteboard"}]</script>
+<script type="module">(function start(window, layout, draw, products) {
+  const { document } = window
+  const nodes = JSON.parse(document.getElementById('graph').textContent)
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const main = document.querySelector('main')
+  let diagram
+  let scale = 1
+  let mode
+  let current
+  let deep = false
+
+  function commands(n) {
+    const dialog = document.getElementById('commands')
+
+    dialog.querySelector('h2').textContent = n.id
+    const section = dialog.querySelector('section')
+
+    section.replaceChildren()
+    for (const [title, list] of [
+      ['Direct dependencies', n.edges.map(([id, type]) => id + ' - ' + type)],
+      [
+        'Used by',
+        nodes
+          .filter((other) => other.edges.some(([id]) => id === n.id))
+          .map((other) => other.id)
+      ],
+      [
+        'Root commands',
+        n.aliases?.map(
+          (k) => 'yarn ' + k + (k.startsWith('release:') ? ' --plan' : '')
+        )
+      ],
+      ['Package scripts', n.scripts],
+      ['External packages', n.external]
+    ]) {
+      if (!list?.length) {
+        continue
+      }
+
+      const heading = document.createElement('h3')
+
+      heading.textContent = title
+      section.append(heading)
+      for (const name of list) {
+        const code = document.createElement('code')
+
+        code.textContent = name
+        section.append(code)
+      }
+    }
+
+    dialog.showModal()
+  }
+
+  const get = (id) => document.getElementById(id)
+
+  const field = get('search')
+
+  function options() {
+    const list = get('owners')
+
+    list.replaceChildren()
+    for (const n of nodes) {
+      if (mode === 'build' && !n.task) {
+        continue
+      }
+
+      const item = document.createElement('option')
+
+      item.value = n.id
+      item.label = diagram.label(n)
+      list.append(item)
+    }
+  }
+
+  function reset() {
+    field.value = ''
+    current = undefined
+    render('products')
+  }
+
+  function show(n) {
+    current = n
+    field.value = n?.id ?? ''
+    if (mode === 'products') {
+      render('dependencies')
+    } else {
+      diagram.highlight?.(current, deep)
+    }
+
+    get('details').disabled = !current
+  }
+
+  function resize() {
+    const { width, height } = diagram.canvas.viewBox.baseVal
+    const factor =
+      Math.min(main.clientWidth / width, main.clientHeight / height) * scale
+
+    diagram.canvas.style.width = width * factor + 'px'
+    diagram.canvas.style.height = height * factor + 'px'
+  }
+
+  function render(next) {
+    mode = next
+    scale = 1
+    if (mode === 'products' || (mode === 'build' && !current?.task)) {
+      current = undefined
+      field.value = ''
+    }
+
+    for (const b of document.querySelectorAll('[data-mode]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
+    }
+
+    get('details').disabled = !current
+    get('depth').disabled = mode === 'products'
+    const model = layout(nodes, mode === 'build')
+
+    diagram = draw(
+      document,
+      { ...model, nodes, products: mode === 'products' ? products : null },
+      (n) => show(current === n ? undefined : n),
+      (n) => {
+        if (!current) {
+          diagram.highlight(n, deep)
+        }
+      },
+      commands
+    )
+    diagram.highlight?.(current, deep)
+    options()
+    resize()
+    main.scrollTo(0, 0)
+  }
+
+  for (const btn of document.querySelectorAll('[data-mode]')) {
+    btn.onclick = () => render(btn.dataset.mode)
+  }
+
+  get('depth').onclick = () => {
+    deep = !deep
+    get('depth').setAttribute('aria-pressed', String(deep))
+    diagram.highlight?.(current, deep)
+  }
+
+  get('details').onclick = () => {
+    if (current) {
+      commands(current)
+    }
+  }
+
+  field.oninput = () => {
+    if (!field.value && current) {
+      show()
+
+      return
+    }
+
+    const node = byId.get(field.value)
+
+    if (node && (mode !== 'build' || node.task)) {
+      show(node)
+    }
+  }
+
+  field.onkeydown = (e) => {
+    if (e.key !== 'Enter') {
+      return
+    }
+
+    const match = [...get('owners').options].find((o) =>
+      (o.value + ' ' + o.label)
+        .toLowerCase()
+        .includes(field.value.toLowerCase())
+    )
+
+    if (match) {
+      field.value = match.value
+      field.oninput()
+    }
+  }
+
+  function zoom(next) {
+    const ratio = next / scale
+    const x =
+      (main.scrollLeft + main.clientWidth / 2) * ratio - main.clientWidth / 2
+    const y =
+      (main.scrollTop + main.clientHeight / 2) * ratio - main.clientHeight / 2
+
+    scale = next
+    resize()
+    main.scrollTo(x, y)
+  }
+
+  get('in').onclick = () => zoom(Math.min(12, scale * 1.3))
+  get('out').onclick = () => zoom(Math.max(1, scale / 1.3))
+  get('fit').onclick = () => zoom(1)
+  get('save').onclick = () => {
+    const svg = diagram.canvas.cloneNode(true)
+
+    svg.removeAttribute('style')
+    const file = new window.Blob(
+      [new window.XMLSerializer().serializeToString(svg)],
+      {
+        type: 'image/svg+xml'
+      }
+    )
+    const anchor = document.createElement('a')
+
+    anchor.href = window.URL.createObjectURL(file)
+    anchor.download =
+      'workspace-' +
+      (current ? current.dir.split('/').at(-1) + '-' : '') +
+      mode +
+      '.svg'
+    anchor.click()
+    setTimeout(() => window.URL.revokeObjectURL(anchor.href), 1000)
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !get('commands').open) {
+      reset()
+    }
+  })
+  window.addEventListener('resize', resize)
+  reset()
+})(window, function layout(nodes, build) {
+  const visible = nodes.filter((n) => !build || n.task)
+  const byId = new Map(visible.map((n) => [n.id, n]))
+  const edges = []
+
+  for (const n of visible) {
+    const targets = new Map()
+
+    for (const [name, kind] of build
+      ? n.builds.map((id) => [id, 'build'])
+      : n.edges) {
+      if (!byId.has(name)) {
+        throw new Error('Unknown dependency ' + name)
+      }
+
+      if (!targets.has(name)) {
+        targets.set(name, [])
+      }
+
+      targets.get(name).push(kind)
+    }
+
+    for (const [to, kinds] of targets) {
+      edges.push({ from: n.id, to, kinds })
+    }
+  }
+
+  const rows = []
+  const titles = []
+
+  const rank = (n, order) => {
+    const i = order.indexOf(n.dir.split('/').at(-1))
+
+    return i < 0 ? order.length : i
+  }
+
+  const list = (key, order = []) =>
+    visible
+      .filter((n) => n.group === key)
+      .sort((a, b) => rank(a, order) - rank(b, order))
+
+  const put = (n, x, y, w, ref = false) => rows.push({ n, x, y, w, ref })
+
+  const packages = list('packages', [
+    'ai-agent-runtime',
+    'collaboration',
+    'design-system',
+    'feature-system',
+    'factory',
+    'input-system',
+    'ui-context',
+    'props-manager',
+    'scene-tree',
+    'reactive-events',
+    'persistence',
+    'core',
+    'preset',
+    'utils',
+    'selection',
+    'render',
+    'render-engine',
+    'render-engine-pixi',
+    'system-context'
+  ])
+  const destinations = [...list('domain-knowledge'), ...packages]
+  const owners = new Set(destinations.map((n) => n.id))
+  const targets = new Set(
+    edges.filter((e) => owners.has(e.from)).map((e) => e.to)
+  )
+  const templates = list('templates')
+  const apps = list('apps', [
+    'asyra-framework-site',
+    'asyra-design',
+    'asyra-bim',
+    'asyra-office',
+    'asyra-whiteboard',
+    'starter-app',
+    'asyra-fieldscope',
+    'asyra-sim',
+    'asyra-quake',
+    'asyra-relief'
+  ])
+  const sdk = list('sdk', [
+    'design',
+    'whiteboard',
+    'sdk-components',
+    'simulation'
+  ])
+  const blocks = [
+    ['Templates', templates],
+    ['Applications', apps],
+    ['SDK packages', sdk]
+  ].filter(([, items]) => items.length)
+  const area = Math.max(
+    destinations.length * 54,
+    targets.size * 58,
+    blocks.reduce((sum, [, items]) => sum + items.length * 53 + 51, 0) - 51
+  )
+  const height = area + 201
+
+  const span = (items, i) =>
+    155 + (i * (area - 52)) / Math.max(items.length - 1, 1)
+
+  const entryX = 410
+  const packageX = 1100
+  const mirrorX = 1740
+  let y = 155
+  const step =
+    (area - (blocks.length - 1) * 51) /
+    blocks.flatMap(([, items]) => items).length
+
+  for (const [title, items] of blocks) {
+    titles.push([entryX, y - 39, title, items.length])
+    for (const n of items) {
+      put(n, entryX, y, 266)
+      y += step
+    }
+
+    y += 51
+  }
+
+  const clis = list('create-app')
+
+  if (clis.length) {
+    titles.push([42, 116, 'Create App CLIs', clis.length])
+  }
+
+  for (const cli of clis) {
+    const template = edges.find(
+      (e) => e.from === cli.id && e.kinds.includes('template')
+    )
+
+    put(cli, 42, rows.find((r) => r.n.id === template.to).y, 312)
+  }
+
+  titles.push([packageX, 116, 'Package owners', destinations.length])
+  destinations.forEach((n, i) => put(n, packageX, span(destinations, i), 272))
+  const mirrors = [...targets].map((id) => byId.get(id))
+
+  const average = (n) => {
+    const inputs = rows.filter(
+      (r) =>
+        owners.has(r.n.id) &&
+        edges.some((e) => e.to === n.id && e.from === r.n.id)
+    )
+
+    return inputs.reduce((a, b) => a + b.y, 0) / inputs.length
+  }
+
+  mirrors.sort((a, b) => average(a) - average(b))
+  titles.push([mirrorX, 116, 'Package targets', mirrors.length])
+  mirrors.forEach((n, i) => put(n, mirrorX, span(mirrors, i), 256, true))
+  const originals = new Map(rows.filter((r) => !r.ref).map((r) => [r.n.id, r]))
+  const refs = new Map(rows.filter((r) => r.ref).map((r) => [r.n.id, r]))
+
+  if (originals.size !== visible.length) {
+    throw new Error('Assign every workspace a diagram position')
+  }
+
+  for (const e of edges) {
+    e.a = originals.get(e.from)
+    e.b = owners.has(e.from) ? refs.get(e.to) : originals.get(e.to)
+  }
+
+  // Each end has its own port. Preserve vertical order within the port to
+  // avoid crossings near labels, even on heavily used packages.
+  const loops = edges
+    .filter((e) => e.a.x === e.b.x)
+    .sort((a, b) => Math.abs(a.a.y - a.b.y) - Math.abs(b.a.y - b.b.y))
+
+  const side = (e, from) => {
+    if (e.a.x === e.b.x) {
+      return 'loop'
+    }
+
+    return from ? 'out' : 'in'
+  }
+
+  const offsets = new Map()
+
+  for (const e of edges) {
+    for (const from of [true, false]) {
+      const end = from ? e.a : e.b
+      const key = end.x + '-' + end.y + side(e, from)
+
+      if (!offsets.has(key)) {
+        offsets.set(key, [])
+      }
+
+      offsets.get(key).push({ edge: e, from, y: from ? e.b.y : e.a.y })
+    }
+  }
+
+  for (const bundle of offsets.values()) {
+    bundle.sort((a, b) => a.y - b.y)
+    bundle.forEach(({ edge, from }, i) => {
+      edge[from ? 'start' : 'end'] =
+        (i - (bundle.length - 1) / 2) * Math.min(10, 35 / bundle.length)
+    })
+  }
+
+  for (const e of edges) {
+    const start = e.a.y + e.start
+    const end = e.b.y + e.end
+
+    if (e.a.x === e.b.x) {
+      const rail = entryX - 24 - loops.indexOf(e) * 8
+      const delta = end < start ? -9 : 9
+
+      e.d =
+        'M' +
+        entryX +
+        ' ' +
+        start +
+        ' H' +
+        (rail + 9) +
+        ' q-9 0 -9 ' +
+        delta +
+        ' V' +
+        (end - delta) +
+        ' q0 ' +
+        delta +
+        ' 9 ' +
+        delta +
+        ' H' +
+        (entryX - 2)
+    } else {
+      const x = e.a.x + e.a.w
+      const endX = e.b.x - 2
+      const gap = (endX - x) * 0.45
+
+      e.d =
+        'M' +
+        x +
+        ' ' +
+        start +
+        ' C' +
+        (x + gap) +
+        ' ' +
+        start +
+        ' ' +
+        (endX - gap) +
+        ' ' +
+        end +
+        ' ' +
+        endX +
+        ' ' +
+        end
+    }
+  }
+
+  return {
+    rows,
+    titles,
+    height,
+    edges,
+    build,
+    legendY: build ? 143 : 155 + templates.length * step
+  }
+}, function draw(document, model, select, hover, details) {
+  const svgNS = 'http://www.w3.org/2000/svg'
+  const main = document.querySelector('main')
+  const ink = '#1a2546'
+  const muted = '#63718e'
+  const colors = {
+    'create-app': '#a84b17',
+    templates: '#aa4e20',
+    sdk: '#6244bb',
+    apps: '#176dbe',
+    'domain-knowledge': '#15756c',
+    packages: '#3950a4'
+  }
+  const types = {
+    dependencies: 'Runtime',
+    devDependencies: 'Development',
+    peerDependencies: 'Peer',
+    optionalDependencies: 'Optional',
+    source: 'Template source',
+    template: 'Bundled template',
+    build: 'Build'
+  }
+  const glyphs = {
+    'create-app': 'M3 5h18v14H3z M7 9l3 3-3 3m6 0h4',
+    templates: 'M9 3h11v14H9z M5 7H3v14h12v-1 M12 7h5m-5 4h3',
+    sdk: 'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
+    apps: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    'domain-knowledge': 'M12 6C9 3 5 3 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14',
+    packages: 'M12 2 1 8l11 6 11-6z M2 12l10 6 10-6 M2 16l10 6 10-6',
+    core: 'M9 3h6v6H9z M3 15h6v6H3z M15 15h6v6h-6z M6 15v-3h12v3 M12 9v3',
+    preset: 'M3 7h4m6 0h8M3 17h8m6 0h4 M7 4h6v6H7z M11 14h6v6h-6z',
+    design: 'M4 20l1-6L16 3l5 5-11 11z M13 6l5 5M5 14l5 5',
+    whiteboard: 'M3 4h18v14H3z M9 21h6M12 18v3 M6 14l4-5 3 3 4-5',
+    bim: 'M3 21V8l10-5v18M13 8l8 4v9M1 21h22M7 10v1m2 3v1m-2 2v1',
+    fieldscope: 'M3 21V3h18v18z M3 11l8 10M3 5l14 16M10 3l11 12M15 3l6 6',
+    office: 'M3 7h18v14H3z M8 7V3h8v4M3 12h18 M10 12v2h4v-2',
+    sim: 'M1 12h5l4-9 4 18 4-9h5',
+    relief: 'M2 19l7-13 5 9 3-6 5 10z M6 12l4 1 1-3',
+    quake: 'M1 12h4l2-5 3 10 3-14 3 18 2-9h5',
+    'framework-site':
+      'M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+    'starter-app': 'M12 3v18M3 12h18M5 5l14 14M5 19 19 5'
+  }
+
+  const slug = (n) => n.slug
+
+  const label = (n) => {
+    if (n.group === 'create-app') {
+      return n.id
+    }
+
+    if (n.group === 'packages') {
+      return slug(n)
+    }
+
+    const name = slug(n)
+      .replace(/^sdk-/, '')
+      .split('-')
+      .map((part) => part[0].toUpperCase() + part.slice(1))
+      .join(' ')
+
+    return { Bim: 'BIM', Fieldscope: 'FieldScope' }[name] ?? name
+  }
+
+  const el = (parent, tag, attrs = {}) => {
+    const item = document.createElementNS(svgNS, tag)
+
+    for (const [key, value] of Object.entries(attrs)) {
+      item.setAttribute(key, value)
+    }
+
+    parent.append(item)
+
+    return item
+  }
+
+  function textAt(
+    p,
+    x,
+    y,
+    text,
+    size = 18,
+    fill = ink,
+    weight = 500,
+    anchor = 'start',
+    extra = {}
+  ) {
+    const item = el(p, 'text', {
+      x,
+      y,
+      fill,
+      'font-size': size,
+      'font-weight': weight,
+      'text-anchor': anchor,
+      ...extra
+    })
+
+    item.textContent = text
+
+    return item
+  }
+
+  function cap(p, x, y, text, color = muted) {
+    return textAt(p, x, y, text.toUpperCase(), 13, color, 650, 'start', {
+      'letter-spacing': 1.6
+    })
+  }
+
+  function box(
+    p,
+    x,
+    y,
+    width,
+    height,
+    fill = 'white',
+    stroke = '#ccd4e1',
+    rx = 12
+  ) {
+    return el(p, 'rect', { x, y, width, height, fill, stroke, rx })
+  }
+
+  function icon(p, x, y, key, color, size = 22) {
+    el(p, 'path', {
+      d: glyphs[key] ?? glyphs.packages,
+      transform: 'translate(' + x + ' ' + y + ') scale(' + size / 24 + ')',
+      stroke: color,
+      'stroke-width': 1.8,
+      fill: 'none',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    })
+  }
+
+  function action(p, name, run) {
+    p.setAttribute('role', 'button')
+    p.setAttribute('tabindex', '0')
+    p.setAttribute('aria-label', name)
+    p.setAttribute('class', 'action')
+    p.onclick = run
+    p.onkeydown = (e) => {
+      if (['Enter', ' '].includes(e.key)) {
+        e.preventDefault()
+        run()
+      }
+    }
+  }
+
+  const { rows, titles, edges, build, legendY, nodes, products } = model
+  const graphTitle = build ? 'Build prerequisites' : 'Workspace dependencies'
+  const height = products ? 1170 : model.height
+
+  main.replaceChildren()
+  const canvas = el(main, 'svg', {
+    xmlns: svgNS,
+    viewBox: '0 0 2040 ' + height,
+    width: 2040,
+    height,
+    'font-family':
+      'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
+    'aria-label': 'Workspace dependencies'
+  })
+  const defs = el(canvas, 'defs')
+
+  el(defs, 'style').textContent =
+    '.action{cursor:pointer}.action:hover rect:first-child,.action:focus rect:first-child{stroke:#536ce2;stroke-width:3}.action:focus{outline:none}'
+  const dots = el(defs, 'pattern', {
+    id: 'dots',
+    width: 20,
+    height: 20,
+    patternUnits: 'userSpaceOnUse'
+  })
+
+  el(dots, 'circle', { cx: 1, cy: 1, r: 1, fill: '#e0e6f1' })
+  box(canvas, 0, 0, 2040, height, '#f5f7fc', 'none', 0)
+  box(canvas, 0, 0, 2040, height, 'url(#dots)', 'none', 0)
+  el(canvas, 'path', {
+    d: 'M44 69 65 28h12L56 69zm18 0 18-35 6 12-12 23zm20 0 8-16 8 16z',
+    fill: '#4251ba'
+  })
+  textAt(canvas, 114, 65, 'Asyra', 42, ink, 730, 'start', {
+    'letter-spacing': -1.5
+  })
+  textAt(
+    canvas,
+    262,
+    64,
+    products ? 'Product architecture' : graphTitle,
+    35,
+    ink,
+    540,
+    'start',
+    { 'letter-spacing': -1 }
+  )
+  el(canvas, 'path', { d: 'M239 32v40', stroke: '#a8b3cc' })
+  if (products) {
+    products({
+      canvas,
+      nodes,
+      box,
+      textAt,
+      icon,
+      action,
+      el,
+      colors,
+      ink,
+      muted,
+      select
+    })
+
+    return {
+      canvas,
+      label
+    }
+  }
+
+  textAt(
+    canvas,
+    1994,
+    57,
+    rows.filter((r) => !r.ref).length +
+      ' NODES     /     ' +
+      edges.length +
+      ' DIRECT LINKS',
+    18,
+    muted,
+    640,
+    'end',
+    { 'letter-spacing': 1.4 }
+  )
+  for (const [x, y, title, count] of titles) {
+    textAt(
+      canvas,
+      x,
+      y,
+      title + '   ' + String(count).padStart(2, '0'),
+      18,
+      muted,
+      650
+    )
+  }
+
+  const palette = [
+    '#257aab',
+    '#8064be',
+    '#169389',
+    '#bd674f',
+    '#5764bc',
+    '#377d79',
+    '#a55587'
+  ]
+  const wireLayer = el(canvas, 'g', {})
+  const edgeItems = edges.map((e) => {
+    const i = rows.findIndex((r) => r.n.id === e.to)
+    const color = e.kinds.some((k) => k === 'template' || k === 'source')
+      ? '#c56825'
+      : palette[i % palette.length]
+    const group = el(wireLayer, 'g', { 'data-from': e.from, 'data-to': e.to })
+    const pattern = e.kinds.includes('source') ? '4 3' : 'none'
+    const dash = e.kinds.includes('devDependencies') ? '6 4' : pattern
+
+    el(group, 'title').textContent =
+      e.from + ' → ' + e.to + ' - ' + e.kinds.map((k) => types[k]).join(', ')
+    el(group, 'path', {
+      d: e.d,
+      fill: 'none',
+      stroke: '#f5f7fc',
+      'stroke-width': 4
+    })
+    const stroke = el(group, 'path', {
+      d: e.d,
+      fill: 'none',
+      stroke: color,
+      'stroke-width': 1.7,
+      'stroke-dasharray': dash
+    })
+    const direction = e.a.x === e.b.x ? -1 : 1
+    const sy = e.a.y + e.start
+    const ty = e.b.y + e.end
+
+    el(group, 'circle', {
+      cx: direction === 1 ? e.a.x + e.a.w : e.a.x,
+      cy: sy,
+      r: 2.4,
+      fill: color
+    })
+    el(group, 'path', {
+      d: 'M' + (e.b.x - 1) + ' ' + ty + 'l-9 -3.9v7.8z',
+      fill: color
+    })
+
+    return { e, group, stroke }
+  })
+  const badges = {
+    'domain-knowledge': '#d8f3e9',
+    templates: '#ffebd9',
+    'create-app': '#ffebd9',
+    apps: '#e1f0ff',
+    sdk: '#eee8ff',
+    packages: '#e6eafc'
+  }
+  const tiles = rows.map(({ n, x, y, w, ref }) => {
+    const g = el(canvas, 'g', { 'data-node': n.id, 'data-ref': String(ref) })
+    const hero = ['core', 'preset'].includes(slug(n)) && !ref
+    const rect = box(
+      g,
+      x,
+      y - 21,
+      w,
+      42,
+      hero ? '#222f56' : '#fff',
+      hero ? '#222f56' : '#c3ccde',
+      9
+    )
+    const key = n.group === 'apps' ? slug(n) : n.group
+
+    box(g, x + 8, y - 15, 30, 30, hero ? '#455884' : badges[n.group], 'none', 7)
+    icon(
+      g,
+      x + 13,
+      y - 10,
+      hero ? slug(n) : key,
+      hero ? 'white' : colors[n.group],
+      20
+    )
+    const name = label(n)
+    const fontsize = n.group === 'create-app' ? 17 : 20
+    const txt = textAt(
+      g,
+      x + 47,
+      y + fontsize * 0.33,
+      name,
+      fontsize,
+      hero ? 'white' : ink,
+      570
+    )
+
+    if (txt.getComputedTextLength() > w - 65) {
+      txt.setAttribute(
+        'font-size',
+        (fontsize * (w - 65)) / txt.getComputedTextLength()
+      )
+    }
+
+    el(g, 'title').textContent = n.id + ' - ' + n.dir
+    action(g, n.id, () => select(n))
+    g.onmouseenter = () => hover(n)
+    g.onmouseleave = () => hover()
+    g.onfocus = () => hover(n)
+    g.onblur = () => hover()
+
+    return { n, g, rect }
+  })
+  const keyY = legendY + 41
+
+  box(canvas, 42, keyY, 272, build ? 119 : 187, '#edf1fa', '#dce2f0', 14)
+  cap(canvas, 61, keyY + 31, 'Reading the links')
+  for (const [i, caption] of (build
+    ? ['Builds first']
+    : ['Runtime', 'Development', 'Template']
+  ).entries()) {
+    const y = keyY + 60 + i * 32
+    const color = i === 2 ? '#ba6029' : '#475f9c'
+
+    el(canvas, 'path', {
+      d: 'M61 ' + y + 'h48',
+      stroke: color,
+      'stroke-width': 2.4,
+      'stroke-dasharray': i === 1 ? '6 4' : 'none'
+    })
+    el(canvas, 'path', { d: 'M116 ' + y + 'l-10 -5v10z', fill: color })
+    textAt(canvas, 132, y + 6, caption, 18, ink)
+  }
+
+  textAt(
+    canvas,
+    62,
+    keyY + (build ? 97 : 164),
+    'Consumer → dependency',
+    17,
+    muted
+  )
+  const info = el(canvas, 'g', {})
+  const panelY = keyY + (build ? 153 : 218)
+
+  textAt(
+    canvas,
+    42,
+    height - 34,
+    'Right-hand targets repeat the package owners so every internal dependency has a named endpoint.',
+    18,
+    muted
+  )
+  textAt(
+    canvas,
+    1994,
+    height - 34,
+    'Select a node to pin its links. Press Esc to reset.',
+    18,
+    muted,
+    500,
+    'end'
+  )
+
+  function highlight(n, deep) {
+    const related = new Set()
+    const paths = new Set()
+
+    if (n) {
+      related.add(n.id)
+      for (const reverse of [false, true]) {
+        const queue = new Set([n.id])
+
+        for (const id of queue) {
+          for (const edge of edges) {
+            if ((reverse ? edge.to : edge.from) !== id) {
+              continue
+            }
+
+            const target = reverse ? edge.from : edge.to
+
+            related.add(target)
+            paths.add(edge)
+            if (deep) {
+              queue.add(target)
+            }
+          }
+        }
+      }
+    }
+
+    for (const item of edgeItems) {
+      const on = paths.has(item.e)
+
+      const inactive = n ? 0.055 : 0.82
+
+      item.group.setAttribute('opacity', on ? 1 : inactive)
+      item.stroke.setAttribute('stroke-width', on ? 3 : 1.7)
+      if (on) {
+        wireLayer.append(item.group)
+      }
+    }
+
+    for (const tile of tiles) {
+      tile.g.setAttribute('opacity', n && !related.has(tile.n.id) ? 0.38 : 1)
+      tile.rect.setAttribute('stroke-width', tile.n === n ? 4 : 1)
+      tile.rect.setAttribute('stroke', tile.n === n ? '#4455ea' : '#c9d2e5')
+    }
+
+    info.replaceChildren()
+    if (!n) {
+      cap(info, 44, panelY + 15, 'Explore')
+      for (const [i, line] of [
+        'Hover to trace links.',
+        'Click to pin a node.',
+        'Switch to All paths for',
+        'indirect connections.'
+      ].entries()) {
+        textAt(info, 44, panelY + 51 + i * 28, line, 19, muted)
+      }
+
+      return
+    }
+
+    cap(info, 44, panelY + 10, deep ? 'All paths' : 'Direct links')
+    textAt(
+      info,
+      44,
+      panelY + 47,
+      label(n),
+      Math.min(25, 435 / label(n).length),
+      ink,
+      660
+    )
+    const button = el(info, 'g', {})
+
+    box(button, 43, panelY + 64, 258, 39, '#e6e9ff', '#b7c3ee', 8)
+    textAt(
+      button,
+      59,
+      panelY + 90,
+      'Commands and details ↗',
+      17,
+      '#3a4799',
+      600
+    )
+    action(button, 'View commands', () => details(n))
+    const outgoing = edges.filter((e) => e.from === n.id)
+    const incoming = edges.filter((e) => e.to === n.id)
+    const names = outgoing.length
+      ? outgoing.map((e) => e.b.n)
+      : incoming.map((e) => e.a.n)
+
+    cap(
+      info,
+      44,
+      panelY + 143,
+      (outgoing.length ? 'Depends on' : 'Used by') + '   ' + names.length
+    )
+    const limit = Math.floor((height - panelY - 240) / 24)
+
+    for (const [i, other] of names.slice(0, limit).entries()) {
+      textAt(info, 46, panelY + 175 + 24 * i, label(other), 17, muted)
+    }
+
+    if (names.length > limit) {
+      textAt(
+        info,
+        46,
+        panelY + 175 + 24 * limit,
+        '+ ' + (names.length - limit) + ' more',
+        17,
+        muted
+      )
+    }
+  }
+
+  return { highlight, canvas, label }
+}, function products({
+  canvas,
+  nodes,
+  box,
+  textAt,
+  icon,
+  action,
+  el,
+  colors,
+  ink,
+  muted,
+  select
+}) {
+  const apps = nodes.filter((n) => n.group === 'apps')
+  const groups = [
+    ['2D', 'Canvas editors', '#275dbe', '#e6efff'],
+    ['3D', 'Spatial applications', '#136e68', '#def3ed'],
+    ['Custom', 'Custom surfaces', '#6942a7', '#efe9fc'],
+    ['Web', 'Website', '#a05122', '#fceddf']
+  ].map((group) => [
+    ...group,
+    apps
+      .filter((n) => n.profile === group[0])
+      .sort((a, b) => a.position - b.position)
+      .map((n) => [n.slug, n.domain])
+  ])
+  const base = ['core', 'preset', 'utils']
+
+  const short = (n) => n.id.split('/').at(-1)
+
+  const order = groups.flatMap((g) =>
+    g[4].map(([id, domain]) => ({
+      app: apps.find((n) => n.slug === id),
+      id,
+      domain
+    }))
+  )
+  const seen = new Set(order.map((o) => o.app))
+
+  if (seen.has(undefined) || seen.size !== apps.length) {
+    throw new Error('Assign each app to a product profile')
+  }
+
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+
+  const targets = (n) =>
+    n.edges
+      .filter(([, kind]) => kind === 'dependencies')
+      .map(([id]) => byId.get(id))
+
+  const has = (n, key) => targets(n).some((t) => short(t) === key)
+
+  const left = 212
+  const width = 179
+
+  const center = (i) => left + i * width + width / 2
+
+  const title = (x, y, str, size = 20, color = ink, weight = 600) =>
+    textAt(canvas, x, y, str, size, color, weight, 'middle')
+
+  function line(x, y, end, color = '#7688ad') {
+    el(canvas, 'path', {
+      d: 'M' + x + ' ' + y + 'V' + (end - 6),
+      stroke: color,
+      'stroke-width': 2.5
+    })
+    el(canvas, 'path', { d: 'M' + x + ' ' + end + 'l-6 -10h12z', fill: color })
+  }
+
+  function row(y, number, name, subtitle) {
+    textAt(canvas, 42, y, number, 16, '#586eae', 650)
+    textAt(canvas, 42, y + 31, name, 23, ink, 650)
+    textAt(canvas, 42, y + 57, subtitle, 16, muted)
+  }
+
+  function link(n, x, y, w, h, name, fill, color, size = 18) {
+    const g = el(canvas, 'g', { 'data-node': n.id })
+
+    box(g, x, y, w, h, fill, '#cad3e5', 9)
+    textAt(
+      g,
+      x + w / 2,
+      y + h / 2 + size * 0.34,
+      name,
+      size,
+      color,
+      600,
+      'middle'
+    )
+    el(g, 'title').textContent = n.id
+    action(g, n.id, () => select(n))
+  }
+
+  function packageByName(key) {
+    return nodes.find((n) => n.group === 'packages' && short(n) === key)
+  }
+
+  textAt(
+    canvas,
+    1994,
+    57,
+    apps.length +
+      ' APPS    /    ' +
+      nodes.filter((n) => n.group === 'create-app').length +
+      ' CLIs    /    ' +
+      nodes.filter((n) => n.group === 'sdk').length +
+      ' SDK PACKAGES',
+    18,
+    muted,
+    620,
+    'end',
+    { 'letter-spacing': 1.35 }
+  )
+  row(180, '01', 'Products', 'App domains')
+  row(373, '02', 'Delivery', 'From app source')
+  row(548, '03', 'Direct use', 'Runtime packages')
+  row(842, '04', 'Preset', 'Startup profile')
+  row(965, '05', 'Foundation', 'Shared packages')
+  const labels = {
+    bim: 'BIM',
+    fieldscope: 'FieldScope',
+    'starter-app': 'Starter',
+    'framework-site': 'Site'
+  }
+
+  const display = (key) => labels[key] ?? key[0].toUpperCase() + key.slice(1)
+
+  const groupColors = []
+  let start = 0
+
+  for (const [profile, name, color, fill, items] of groups) {
+    const x = left + start * width + 5
+    const w = items.length * width - 10
+
+    box(canvas, x, 104, w, 41, fill, 'none', 10)
+    title(x + w / 2, 131, name, 19, color)
+    groupColors.push(...items.map(() => [color, fill]))
+
+    if (profile !== 'Web') {
+      const pkg = packageByName('preset')
+      const appList = order.slice(start, start + items.length)
+
+      if (!appList.every(({ app }) => has(app, 'preset'))) {
+        throw new Error('Verify the preset profile for ' + name)
+      }
+
+      link(pkg, x, 822, w, 77, 'Preset - ' + profile, fill, color, 23)
+      line(x + w / 2, 899, 943)
+    }
+
+    start += items.length
+  }
+
+  const names = {
+    'ai-agent-runtime': 'AI Agent runtime',
+    'domain-knowledge': 'Domain knowledge',
+    'render-engine-pixi': 'Pixi engine',
+    'sdk-components': 'SDK components'
+  }
+
+  for (const [i, { app, id, domain }] of order.entries()) {
+    const x = center(i)
+    const [color, fill] = groupColors[i]
+    const card = el(canvas, 'g', { 'data-node': app.id })
+
+    box(card, x - 84, 160, 168, 131, 'white', '#cbd4e7', 14)
+    box(card, x - 23, 173, 46, 46, fill, 'none', 12)
+    icon(card, x - 15, 181, id, color, 30)
+    textAt(card, x, 248, display(id), 22, ink, 650, 'middle')
+    textAt(card, x, 274, domain, 16, muted, 460, 'middle')
+    action(card, app.id, () => select(app))
+    const sharedWith = nodes.filter(
+      (n) =>
+        ['templates', 'sdk'].includes(n.group) &&
+        n.edges.some(([to]) => to === app.id)
+    )
+    const cli = nodes.find(
+      (n) =>
+        n.group === 'create-app' &&
+        n.edges.some(([to]) => sharedWith.some((t) => t.id === to))
+    )
+    const sdk = sharedWith.find((n) => n.group === 'sdk')
+
+    line(x, 291, 328, color)
+    box(canvas, x - 84, 329, 168, 125, '#fff', '#d7deee', 12)
+    title(
+      x,
+      358,
+      id === 'framework-site' ? 'Next.js site' : 'Standalone app',
+      17,
+      ink
+    )
+    if (cli) {
+      link(
+        cli,
+        x - 75,
+        373,
+        150,
+        32,
+        'Create App CLI',
+        '#fff1dc',
+        '#934608',
+        16
+      )
+    }
+
+    if (sdk) {
+      link(
+        sdk,
+        x - 75,
+        411,
+        150,
+        32,
+        display(id) + ' SDK',
+        '#ede7ff',
+        '#5737a0',
+        16
+      )
+    }
+
+    if (!sdk && !cli) {
+      title(
+        x,
+        410,
+        id === 'framework-site' ? 'Site only' : 'App only',
+        16,
+        muted,
+        440
+      )
+    }
+
+    line(x, 454, 490, color)
+    const direct = targets(app).filter((n) => !base.includes(short(n)))
+
+    box(canvas, x - 84, 491, 168, 294, 'white', '#d1d9eb', 12)
+    const extras = app.external.filter((key) => key === 'three')
+    const items = [...direct, ...extras]
+
+    if (!items.length) {
+      title(x, 633, 'Base only', 17, muted, 520)
+    }
+
+    for (const [j, t] of items.entries()) {
+      const y = 508 + j * 43
+
+      if (typeof t === 'string') {
+        title(x, y + 23, 'Three.js', 17, muted, 530)
+        continue
+      }
+
+      const key = short(t)
+      const pkgName = names[key] ?? display(key.replaceAll('-', ' '))
+
+      link(
+        t,
+        x - 78,
+        y,
+        156,
+        36,
+        pkgName,
+        t.group === 'sdk' ? '#eee8ff' : fill,
+        t.group === 'sdk' ? colors.sdk : color,
+        pkgName.length > 14 ? 15 : 17
+      )
+    }
+
+    if (has(app, 'preset')) {
+      line(x, 785, 821, color)
+    } else {
+      line(x, 785, 821, color)
+      box(canvas, x - 84, 822, 168, 77, fill, '#e3d9cb', 10)
+      title(x, 855, 'No Preset', 18, color)
+      title(x, 880, 'No Core', 16, color, 450)
+      line(x, 899, 1031, color)
+    }
+  }
+
+  const core = packageByName('core')
+  const utils = packageByName('utils')
+  const consumers = order.filter(({ app }) => has(app, 'core'))
+
+  if (
+    consumers.some((o, i) => o !== order[i]) ||
+    !order.every(({ app }) => has(app, 'utils'))
+  ) {
+    throw new Error('Update shared package spans')
+  }
+
+  const coreWidth = width * consumers.length - 10
+
+  link(
+    core,
+    left + 5,
+    944,
+    coreWidth,
+    61,
+    '@asyra/core    -    ' + consumers.length + ' Apps use Core directly',
+    '#202d54',
+    'white',
+    23
+  )
+  link(
+    utils,
+    left + 5,
+    1032,
+    width * apps.length - 10,
+    53,
+    '@asyra/utils    -    All ' + apps.length + ' Apps',
+    '#e5eaf4',
+    ink,
+    20
+  )
+  line(left + coreWidth / 2, 1005, 1031)
+  textAt(
+    canvas,
+    42,
+    1137,
+    'Direct use includes internal runtime packages and Three.js. Shared packages appear once below.',
+    17,
+    muted
+  )
+  textAt(
+    canvas,
+    1994,
+    1137,
+    'Select a product or package to trace its dependencies.',
+    17,
+    muted,
+    500,
+    'end'
+  )
+})</script>
+</body>
+</html>

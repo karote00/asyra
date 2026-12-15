@@ -94,7 +94,8 @@ function workspaceResources(map) {
     plan.checks.securityAudit.mode === 'not-selected' &&
     !plan.changedPaths.some(
       (file) =>
-        /(^|\/)(?:package\.json|yarn\.lock|\.yarnrc\.yml)$/.test(file) ||
+        (/(^|\/)(?:package\.json|yarn\.lock|\.yarnrc\.yml)$/.test(file) &&
+          !map.commandOnlyManifests?.includes(file)) ||
         file.startsWith('.yarn/')
     )
       ? 'focus'
@@ -135,6 +136,18 @@ function workspaceResources(map) {
 
   return {
     install,
+
+    priority(workspace) {
+      if (!change || workspace.testSelection.mode === 'not-selected') {
+        return 0
+      }
+
+      const order = workspaces.priority
+      const index = order.indexOf(workspace.directory)
+
+      return index < 0 ? 0 : order.length - index
+    },
+
     builds: combined ? [] : builds,
     checkout,
     buildCheckout,
