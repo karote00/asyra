@@ -245,7 +245,7 @@ export function verifyProof(scope, event, env) {
   assert.equal(digestSelection(scope), env.CI_SYNC_PROOF)
   assert.equal(
     env.CI_SYNC_JOBS,
-    'success skipped skipped success success success skipped skipped skipped skipped skipped skipped skipped skipped'
+    'success skipped skipped success success success skipped skipped skipped skipped skipped skipped skipped skipped skipped'
   )
   const result = currentRecord(scope, event, env)
 

@@ -1,4 +1,3 @@
-import { includeIgnoreFile } from '@eslint/compat'
 import tseslint from 'typescript-eslint'
 import js from '@eslint/js'
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
@@ -8,11 +7,8 @@ import path from 'path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const gitignorePath = path.resolve(__dirname, '.gitignore')
-
 export default tseslint.config(
   js.configs.recommended,
-  includeIgnoreFile(gitignorePath),
   {
     languageOptions: {
       parserOptions: {
@@ -22,6 +18,25 @@ export default tseslint.config(
   },
   {
     ignores: [
+      // Generated outputs are a lint policy. Git visibility cannot hide authored code.
+      '**/dist/**',
+      '**/coverage/**',
+      '**/tmp/**',
+      '**/.turbo/**',
+      '**/.next/**',
+      '**/.artifacts/**',
+      '**/.app-data/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
+      '**/target/**',
+      'apps/*/distribution/**',
+      'apps/*/visual-review-records/**',
+      'apps/asyra-framework-site/out/**',
+      '.ci-workspace-results/**',
+      '.worktrees/**',
+      '.context-rag/**',
+      '.yarn/**',
+      '.pnp.*',
       'create-app/*/template/**',
       '.claude/**/*',
       'docs/**/*',

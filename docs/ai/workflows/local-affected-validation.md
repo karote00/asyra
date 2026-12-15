@@ -70,6 +70,39 @@ without an E2E contract report not-defined. Existing separately-owned E2E groups
 use local command contracts in the same relationship map. Unknown relationships
 or missing command contracts block execution rather than silently skipping work.
 
+## Pull request resources
+
+Use `workspaces.checkout` in `scripts/ci/test-cadence.json` to declare
+workspace input needs. Dependencies inherit their own policy and each consumer
+uses the most inclusive checkout it needs. The default omits Office binary
+models and images, large Design samples and Design browser fixtures. The
+source checkout retains the Design inputs. Office and scheduled workspaces
+use complete checkouts. Classification retains the Git index for every path.
+
+Source changes install root tools and the selected workspace dependency
+closure. Changes to manifests, Yarn configuration, patches or lockfiles keep
+the immutable project install. A shared job with no selected checks or
+archive work must be skipped. The aggregate rejects a missing selected job.
+
+A single dependency chain with at most one test owner runs in one worker.
+A single Turbo invocation builds the chain and each selected owner still
+produces its own result. For overlapping parallel workers, one prerequisite
+job builds all required parents. Each worker verifies the graph, run, attempt,
+source identity, runtime and output digest before using those files. Only
+remaining leaf builds use `--only`. The aggregate checks every worker against
+the producer digest. Independent builds and scheduled runs use the normal
+Turbo dependency graph. No test result is shared by this mechanism.
+
+Ordinary runners exclude manual files even when their environment is inherited.
+Use `yarn workspace @asyra/asyra-framework-site test:artwork:local` for artwork.
+Run `node --test apps/asyra-framework-site/__tests__/social-preview-live.test.mjs`
+with `SITE_URL` set to a running site. The website delivery job checks the
+built export explicitly with `STATIC_EXPORT_TEST_ENABLED=1`.
+With `NATIVE_DELIVERY_CODEX` configured, use
+`yarn workspace @asyra/ai-agent-runtime vitest run --mode native` for native
+runtime integrations. Design keeps the native provider cases in its explicit
+`test:server-response-harness`. Source validation runs `test:server`.
+
 ## Shared validation
 
 Local and hosted runs use the same plan and check catalog. File ESLint runs
@@ -89,9 +122,18 @@ FieldScope and selected production artifact builds call Turbo directly.
 Standalone artifact builds and Pages publication retain the graph precheck.
 Daily validation includes shared contracts and the dependency scan. Weekly,
 release and explicit full runs add the serial build fixtures. The naming gate
-owns its two tests. Each selected supervisor runs its own command fixtures.
-The shared runner skips those fixtures when the workspace runs them. A
-supervisor-only edit selects the fixtures directly.
+owns its two tests. Shared validation owns the Sim and FieldScope supervisor
+contracts. It runs each selected contract once, including on mixed changes.
+The product commands invoke the supervisor directly. Public API inventories
+resolve source exports. Only scheduled and explicit full validation request a
+separate Framework declaration build.
+
+Git ignore rules control version control visibility. The ESLint configuration
+owns generated output exclusions independently, so an ignore edit cannot hide
+authored code or initiate a full lint. The relationship registry separates
+metadata from product inputs. Preserve specific contracts for environment
+examples, templates and fixtures. Formatting and installation policies still
+invalidate their consumers.
 
 Compare all fields in both workspace manifests. Independent test command changes
 in a single file retain each command's contract checks. Adding result reporting
@@ -105,6 +147,17 @@ Edit [test-cadence.json](../../../scripts/ci/test-cadence.json) to change
 when a test runs. [ci-relationships.json](../../../scripts/ci-relationships.json)
 owns the links between changed inputs, registered tests and their consumers.
 Each command reads its selection from the plan or the same registry.
+
+For compound workspace commands, declare the independently runnable tasks in
+the workspace manifest and register their order and input routes under
+`workspaces.suites`. Change validation runs the union of the selected tasks.
+The Design DOM command narrows its declared files with the shared import graph.
+Missing or unresolved input coverage retains the owning suite. The three
+production bundle probes have their own command for scheduled runs, build
+configuration changes and direct edits. The ordinary scheduled command
+composes all registered tasks. Keep source command contracts in
+`repository.commandGroups`. A contract check belongs to the shared runner
+only once, even if several modified files select it.
 
 | Area | Change validation | Scheduled coverage |
 | --- | --- | --- |

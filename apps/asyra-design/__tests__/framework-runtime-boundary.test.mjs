@@ -162,7 +162,7 @@ test('Asyra Design declares every production import as a direct runtime dependen
 })
 
 test('Asyra Design declares the browser-like test environment used by Vitest', () => {
-  assert.match(packageJson.scripts['test:local'], /--environment jsdom/)
+  assert.match(packageJson.scripts['test:dom'], /--environment jsdom/)
   assert.equal(typeof packageJson.devDependencies.jsdom, 'string')
   assert.equal(
     typeof packageJson.devDependencies['@testing-library/dom'],

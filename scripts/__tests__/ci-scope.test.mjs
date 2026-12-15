@@ -1,3 +1,5 @@
+import './ci-resources.cases.mjs'
+import './workspace-routing.cases.mjs'
 import './shared-validation.cases.mjs'
 import { workspaceResult } from './workflow-fixtures.cjs'
 import { bundleInputPaths } from '../developer-agent-bundle.mjs'
@@ -388,8 +390,8 @@ test('local impact - CI check selection narrows changed test inputs and declares
   assert.equal(
     source.relationshipMap.executionPlan.checks.workspaces.find(
       ({ workspace }) => workspace === '@asyra/asyra-design'
-    ).tests.mode,
-    'full'
+    ).tests.runner.command,
+    'suites'
   )
   assert.deepEqual(source.relationshipMap.executionPlan.checks.e2e.selected, [
     'functional'
@@ -629,7 +631,7 @@ test('internal workflow documentation selects contract tests without public API 
   assert.equal(checks.frameworkDeclarations.mode, 'not-selected')
 })
 
-test('public docs and mixed plan edits select public checks with their declaration prerequisites', () => {
+test('public docs and mixed plan edits select source checks without declaration prerequisites', () => {
   const { checks } = classifyChanges(
     [
       'docs/public/start/custom-composition.md',
@@ -649,20 +651,16 @@ test('public docs and mixed plan edits select public checks with their declarati
       'scripts/__tests__/plan-closeout.test.mjs'
     )
   )
-  assert.equal(checks.frameworkDeclarations.mode, 'full')
-  assert.ok(
-    checks.frameworkDeclarations.tasks.some(
-      (task) => task.workspace === '@asyra/persistence'
-    )
-  )
+  assert.equal(checks.frameworkDeclarations.mode, 'not-selected')
+  assert.deepEqual(checks.frameworkDeclarations.tasks, [])
 })
 
-test('API-dependent source checks include declarations while CI contracts do not', () => {
+test('API-dependent source checks and CI contracts run without generated declarations', () => {
   const source = classifyChanges(['packages/core/src/index.ts'], manifests)
     .executionPlan.checks
 
   assert.equal(source.repositoryScripts.mode, 'files')
-  assert.equal(source.frameworkDeclarations.mode, 'full')
+  assert.equal(source.frameworkDeclarations.mode, 'not-selected')
   assert.equal(
     classifyChanges(['scripts/ci-scope.mjs'], manifests).executionPlan.checks
       .frameworkDeclarations.mode,
@@ -712,7 +710,7 @@ test('generated package receipts select the owner contract without a site build 
     manifests
   )
 
-  assert.notEqual(
+  assert.equal(
     mixed.executionPlan.checks.frameworkDeclarations.mode,
     'not-selected'
   )
@@ -739,7 +737,7 @@ test('unclassified executable plans block scheduling without requesting full val
       'scripts/docs/__tests__/public-readme-validation.test.mjs'
     )
   )
-  assert.equal(readme.frameworkDeclarations.mode, 'full')
+  assert.equal(readme.frameworkDeclarations.mode, 'not-selected')
 })
 
 test('Framework changes follow declared workspace edges transitively', () => {
@@ -1514,7 +1512,7 @@ test('Cloudflare workflow selections execute registered GitHub tests and reject 
   }
 })
 
-test('mixed source and documentation edits combine required repository contracts and declaration build', () => {
+test('mixed source and documentation edits combine source contracts without repeating the declaration build', () => {
   const { checks } = classifyChanges(
     ['docs/ai/framework/PLANS.md', 'packages/core/src/index.ts'],
     manifests
@@ -1526,7 +1524,7 @@ test('mixed source and documentation edits combine required repository contracts
       'scripts/__tests__/plan-closeout.test.mjs'
     )
   )
-  assert.equal(checks.frameworkDeclarations.mode, 'full')
+  assert.equal(checks.frameworkDeclarations.mode, 'not-selected')
 })
 
 test('full validation does not lose repository checks on a documentation-only changed path', () => {

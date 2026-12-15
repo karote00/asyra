@@ -17,7 +17,12 @@
     "test:e2e:ai-crdt-attribution:320",
     "test:e2e:ai-crdt-video",
     "test:live:taipei-101",
-    "test:knowledge-evidence"
+    "test:knowledge-evidence",
+    "test:drawing",
+    "test:consultation",
+    "test:knowledge-sources",
+    "test:knowledge-dom",
+    "test:knowledge-server"
   ],
   "removeScriptArguments": {
     "test:server-response-harness": [
@@ -41,23 +46,24 @@
       "server/__tests__/result-delivery-handoff.test.ts",
       "server/__tests__/selected-prefix-recovery.test.ts"
     ],
-    "test:local": [
-      "__tests__/prepared-server-response-artifacts.test.mjs",
-      "__tests__/playwright-config.test.mjs",
-      "src/common-apis/element/__tests__/vector-parent-creation.test.ts",
-      "__tests__/taipei-101-live-contract.test.mjs",
-      "test-data/ai-drawing/__tests__/recorded-submissions.test.mjs",
-      "test-data/ai-drawing/__tests__/drawing-framing.test.mjs",
+    "test:contracts": [
       "scripts/__tests__/native-client-admission.test.mjs",
       "__tests__/current-feature-contracts.test.mjs",
       "__tests__/test-entrypoints.test.mjs",
+      "__tests__/taipei-101-live-contract.test.mjs",
+      "__tests__/performance-resource-guard.test.mjs",
+      "__tests__/conversation-contract-docs.test.mjs",
+      "__tests__/prepared-server-response-artifacts.test.mjs"
+    ],
+    "test:dom": [
+      "src/common-apis/element/__tests__/vector-parent-creation.test.ts"
+    ],
+    "test:knowledge": [
       "test-data/knowledge-evaluation/__tests__/assessment.test.mjs",
       "test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs",
       "test-data/knowledge-evaluation/__tests__/analysis.test.mjs",
       "test-data/knowledge-evaluation/__tests__/public-activity.test.mjs",
-      "test-data/knowledge-evaluation/__tests__/native-boundaries.test.mjs",
-      "__tests__/performance-resource-guard.test.mjs",
-      "test-data/knowledge-evaluation/__tests__/consultation.test.mjs"
+      "test-data/knowledge-evaluation/__tests__/native-boundaries.test.mjs"
     ]
   },
   "cleanFiles": [
@@ -141,5 +147,9 @@
     "test-data/knowledge-evaluation/__tests__/consultation.test.mjs",
     "test-data/knowledge-evaluation/replay-saved-document.mjs"
   ],
-  "editor": true
+  "editor": true,
+  "scriptOverrides": {
+    "test:local": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff && npm run test:bundles",
+    "test:ci": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff && npm run test:bundles"
+  }
 }

@@ -545,8 +545,6 @@ test('daily runs exclude serial workspace build regressions and do not run namin
   assert.equal(repositoryScripts.mode, 'files')
   const reserved = [
     ...policy.repositoryScriptGroups.buildExecution.tests,
-    ...policy.repositoryScriptGroups.fieldscopeSupervisor.tests,
-    ...policy.repositoryScriptGroups.simSupervisor.tests,
     ...policy.namingTests
   ]
 
@@ -950,41 +948,41 @@ test('supervised schedules match the Python phase owner and reject any wider rec
   )
 })
 
-test('workspace supervisor fixtures are selected once even on mixed changes', () => {
-  const supervisor = field + '/scripts/supervise-tests.py'
-  const fixture = policy.repositoryScriptGroups.fieldscopeSupervisor.tests[0]
+test('workspace supervisor fixtures run once through their own shared contract', () => {
+  for (const dir of [field, 'apps/asyra-sim']) {
+    const helper = dir + '/scripts/supervise-tests.py'
+    const scripts = [...manifests.values()].find((w) => w.directory === dir)
+      .manifest.scripts
 
-  for (const [paths, expected] of [
-    [[supervisor], true],
-    [[supervisor, profile], true],
-    [[supervisor, 'sdk/fieldscope/src/domain/crop-models.ts'], false]
-  ]) {
-    const result = scope(paths)
-    const shared = result.executionPlan.checks.repositoryScripts
-
-    assert.equal(shared.tests?.includes(fixture) ?? false, expected)
-    if (!expected) {
-      assert.equal(result.workspaceMatrix[0].testSelection.mode, 'files')
-    }
-  }
-
-  for (const cadence of ['daily', 'weekly']) {
-    const matrix = scope([], cadence).workspaceMatrix
-
-    for (const dir of [field, 'apps/asyra-sim']) {
-      const entry = matrix.find((w) => w.directory === dir)
-      const scripts = [...manifests.values()].find((w) => w.directory === dir)
-        .manifest.scripts
-      const command =
-        scripts[entry.testSelection.runner?.command ?? entry.testTask]
-
-      for (const file of policy.registeredScriptTests.filter((f) =>
-        f.startsWith(dir + '/scripts/__tests__/supervise-')
-      )) {
-        assert.ok(command.split(/\s+/).includes(file.slice(dir.length + 1)))
-        assert.ok(!repositoryTests('hosted').includes(file))
-        assert.ok(!repositoryTests('daily').includes(file))
+    for (const file of policy.registeredScriptTests.filter((f) =>
+      f.startsWith(dir + '/scripts/__tests__/supervise-')
+    )) {
+      for (const files of [
+        [helper],
+        [helper, profile],
+        [helper, 'sdk/fieldscope/src/domain/crop-models.ts']
+      ]) {
+        assert.deepEqual(
+          scope(files).executionPlan.checks.repositoryScripts.tests.filter(
+            (f) => f === file
+          ),
+          [file]
+        )
       }
+
+      for (const mode of ['hosted', 'daily']) {
+        assert.deepEqual(
+          repositoryTests(mode).filter((f) => f === file),
+          [file]
+        )
+      }
+
+      assert.ok(
+        scripts['test:supervisor']
+          .split(/\s+/)
+          .includes(file.slice(dir.length + 1))
+      )
+      assert.doesNotMatch(scripts['test:ci'], /node --test|test:supervisor/)
     }
   }
 })

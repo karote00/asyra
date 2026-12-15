@@ -1,15 +1,13 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Shared with the CommonJS receipt validator. */
-const { workspaces, browserChecks, repository } = require('./test-cadence.json')
-const { repositoryScriptGroups } = require('../ci-relationships.json')
+const { workspaces, browserChecks } = require('./test-cadence.json')
+const { registeredScriptTests } = require('../ci-relationships.json')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const excluded = new Set([
   ...Object.values(workspaces.manual).flat(),
   ...browserChecks.repositoryTests,
   ...browserChecks.localTests,
-  ...Object.values(repository.workspaceGroups).flatMap(
-    (group) => repositoryScriptGroups[group].tests
-  )
+  ...registeredScriptTests
 ])
 
 function directRunner(directory, file) {
@@ -43,6 +41,24 @@ function validDirectFiles(directory, inputs) {
 
 function validFileSelection(directory, selection) {
   const { runner, inputs } = selection
+
+  if (runner?.command === 'suites') {
+    const suite = workspaces.suites[directory]
+
+    return Boolean(
+      suite &&
+      Array.isArray(inputs) &&
+      inputs.length &&
+      new Set(inputs).size === inputs.length &&
+      inputs.every((task) => suite.tasks.includes(task)) &&
+      (runner.files === undefined ||
+        (inputs.includes(suite.graph) &&
+          validDirectFiles(directory, runner.files) &&
+          runner.files.every(
+            (file) => file.endsWith('.ts') || file.endsWith('.tsx')
+          )))
+    )
+  }
 
   if (runner?.command === 'direct') {
     return validDirectFiles(directory, inputs)

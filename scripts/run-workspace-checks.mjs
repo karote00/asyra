@@ -1,4 +1,11 @@
 import { validFileSelection, validDirectSelection } from './ci/direct-tests.cjs'
+import {
+  buildArguments,
+  prepareBuilds,
+  runtimeIdentity,
+  verifyScope
+} from './ci/workspace-builds.mjs'
+import { runSuites } from './ci/run-suites.mjs'
 import { runDirectTests } from './ci/direct-tests.mjs'
 import {
   requireHostedPlan,
@@ -89,17 +96,6 @@ function validateWorkspaceEntry(workspace) {
   }
 
   return workspace
-}
-
-function runtimeIdentity(environment) {
-  return {
-    repository: environment.CI_SCOPE_REPOSITORY ?? '',
-    base: environment.CI_SCOPE_BASE ?? '',
-    head: environment.CI_SCOPE_HEAD ?? '',
-    integration: environment.CI_SCOPE_INTEGRATION ?? '',
-    run: environment.CI_SCOPE_RUN ?? '',
-    attempt: environment.CI_SCOPE_ATTEMPT ?? ''
-  }
 }
 
 async function executeWorkspaceChecks(
@@ -265,24 +261,7 @@ function writeWorkspaceResult(record, artifactId, repositoryRoot) {
 }
 
 function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
-  if (
-    evidence.version !== 2 ||
-    Object.entries(identity).some(
-      ([key, value]) => evidence.identity?.[key] !== value
-    )
-  ) {
-    throw new Error('Workspace evidence identity does not match this execution')
-  }
-
-  if (
-    evidence.relationshipMapDigest !== mapDigest ||
-    crypto
-      .createHash('sha256')
-      .update(JSON.stringify(evidence.relationshipMap))
-      .digest('hex') !== mapDigest
-  ) {
-    throw new Error('Workspace evidence relationship digest does not match')
-  }
+  verifyScope(evidence, identity, mapDigest)
 
   const matches = evidence.relationshipMap.workspaceMatrix.filter(
     (entry) =>
@@ -378,12 +357,55 @@ export async function runWorkspace(browserRunner) {
     throw new Error('Workspace cadence does not match this workflow')
   }
 
+  const selected = JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? '')
   const workspace = resolveWorkspaceEvidence(
-    JSON.parse(process.env.CI_WORKSPACE_MATRIX_ITEM ?? ''),
+    selected,
     evidence,
     identity,
     relationshipMapDigest
   )
+  const entries =
+    selected.combined === true
+      ? evidence.relationshipMap.workspaceMatrix.map((item) =>
+          resolveWorkspaceEvidence(
+            item,
+            evidence,
+            identity,
+            relationshipMapDigest
+          )
+        )
+      : [workspace]
+
+  const builds = prepareBuilds(
+    evidence,
+    process.env.CI_BUILD_DIGEST,
+    repositoryRoot,
+    workspace,
+    selected.combined === true
+  )
+
+  for (const entry of entries) {
+    const record = await runEntry(entry, {
+      browserRunner,
+      identity,
+      relationshipMapDigest,
+      repositoryRoot,
+      builds
+    })
+
+    writeWorkspaceResult(record, entry.artifactId, repositoryRoot)
+    console.log(JSON.stringify(record))
+    if (record.status !== 'success') {
+      process.exitCode = 1
+      break
+    }
+  }
+}
+
+async function runEntry(
+  workspace,
+  { browserRunner, identity, relationshipMapDigest, repositoryRoot, builds }
+) {
   const expectsBrowser =
     workspace.e2eSelection.mode !== 'not-selected' ||
     (workspace.testTask === 'test:e2e:consumer' &&
@@ -433,7 +455,9 @@ export async function runWorkspace(browserRunner) {
       const receipt = () => ({
         mode: selection.mode,
         inputs: selection.inputs,
-        ...(additional ? { additional } : {})
+        ...(additional ? { additional } : {}),
+        ...(selection.runner?.files ? { files: selection.runner.files } : {}),
+        ...(selection.runner?.types ? { types: true } : {})
       })
 
       if (additional) {
@@ -441,6 +465,12 @@ export async function runWorkspace(browserRunner) {
       }
 
       if (task === 'test:ci' && selection.mode === 'files') {
+        if (selection.runner.command === 'suites') {
+          runSuites(repositoryRoot, workspace, selection)
+
+          return receipt()
+        }
+
         if (selection.runner.command === 'direct') {
           runDirectTests(repositoryRoot, workspace.directory, selection.inputs)
 
@@ -464,6 +494,13 @@ export async function runWorkspace(browserRunner) {
       }
 
       if (task === 'test:ci' && selection.mode === 'related') {
+        if (selection.runner.types) {
+          execFileSync('yarn', ['workspace', name, 'test:types'], {
+            cwd: repositoryRoot,
+            stdio: 'inherit'
+          })
+        }
+
         const files = selection.inputs.map((file) =>
           path.resolve(repositoryRoot, file)
         )
@@ -494,21 +531,24 @@ export async function runWorkspace(browserRunner) {
         return browserRunner(workspace, task, selection, e2eContext)
       }
 
-      execFileSync(
-        'yarn',
-        ['turbo', 'run', task, `--filter=${name}`, '--concurrency=2'],
-        { cwd: repositoryRoot, stdio: 'inherit' }
-      )
+      const args =
+        task === workspace.buildTask
+          ? buildArguments(builds, workspace)
+          : ['turbo', 'run', task, `--filter=${name}`, '--concurrency=2']
+
+      if (args.length) {
+        execFileSync('yarn', args, { cwd: repositoryRoot, stdio: 'inherit' })
+      }
 
       return task === 'test:ci' ? receipt() : { mode: 'full' }
     }
   })
 
-  writeWorkspaceResult(record, workspace.artifactId, repositoryRoot)
-  console.log(JSON.stringify(record))
-  if (record.status !== 'success') {
-    process.exitCode = 1
+  if (builds && !builds.combined) {
+    record.buildDigest = process.env.CI_BUILD_DIGEST
   }
+
+  return record
 }
 
 export {

@@ -17,6 +17,10 @@
     ]
   },
   "workspaces": {
+    "checkout": {
+      "complete": ["apps/asyra-office"],
+      "source": ["apps/asyra-design", "apps/asyra-framework-site"]
+    },
     "daily": ["apps/*", "sdk/*", "packages/preset"],
     "weekly": ["packages/*"],
     "manual": {
@@ -33,10 +37,18 @@
         "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
       ],
       "LOCAL_ARTWORK_TESTS": [
-        "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs"
+        "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs",
+        "apps/asyra-framework-site/__tests__/artwork-history.test.mjs",
+        "apps/asyra-framework-site/__tests__/artwork-restorations.test.mjs"
       ],
       "E2E_LARGE_DOCUMENT": [
         "apps/asyra-design/server/__tests__/recorded-bootstrap.test.ts"
+      ],
+      "SITE_URL": [
+        "apps/asyra-framework-site/__tests__/social-preview-live.test.mjs"
+      ],
+      "STATIC_EXPORT_TEST_ENABLED": [
+        "apps/asyra-framework-site/__tests__/static-delivery.test.mjs"
       ]
     },
     "direct": {
@@ -47,14 +59,75 @@
       },
       "apps/asyra-sim": {
         "node": ["scripts/__tests__"]
+      },
+      "apps/asyra-framework-site": {
+        "node": ["__tests__"]
+      }
+    },
+    "suites": {
+      "apps/asyra-design": {
+        "tasks": [
+          "test:contracts",
+          "test:drawing",
+          "test:knowledge",
+          "test:dom",
+          "test:server",
+          "typecheck:pen-handoff",
+          "test:bundles"
+        ],
+        "graph": "test:dom",
+        "routes": {
+          "scripts/": ["test:contracts"],
+          "__tests__/": ["test:contracts"],
+          "test-data/knowledge-evaluation/": ["test:knowledge"],
+          "test-data/ai-drawing/": ["test:drawing", "test:knowledge"],
+          "src/": [
+            "test:contracts",
+            "test:dom",
+            "test:server",
+            "typecheck:pen-handoff"
+          ],
+          "server/": [
+            "test:contracts",
+            "test:dom",
+            "test:server",
+            "typecheck:pen-handoff"
+          ],
+          "tsconfig.pen-handoff.json": [
+            "test:contracts",
+            "typecheck:pen-handoff"
+          ],
+          "vite.config.ts": [
+            "test:bundles",
+            "test:contracts",
+            "test:dom",
+            "test:server"
+          ],
+          "test-data/ai-drawing/taipei-101-live-contract.mjs": [
+            "test:contracts"
+          ],
+          "test-data/knowledge-evaluation/capture-source.mjs": ["test:dom"],
+          "test-data/knowledge-evaluation/fixtures/native-delivery/": [
+            "test:server"
+          ],
+          "src/ai/action-batch-endpoint.ts": ["test:knowledge"]
+        },
+        "scheduled": ["test:bundles"]
+      },
+      "packages/utils": {
+        "tasks": ["test:types", "test:unit"],
+        "types": [
+          "tsconfig.test-types.json",
+          "src/__tests__/session-cancel-policies.test.ts"
+        ]
+      },
+      "packages/render-engine": {
+        "tasks": ["test:types", "test:unit"],
+        "types": ["src/__tests__/contract-signatures.type-test.ts"]
       }
     }
   },
   "repository": {
-    "workspaceGroups": {
-      "apps/asyra-fieldscope": "fieldscopeSupervisor",
-      "apps/asyra-sim": "simSupervisor"
-    },
     "rootToolGroups": [
       "ci",
       "testInventory",
@@ -64,7 +137,8 @@
       "artifactVerification",
       "fieldscopeBrowserRunner",
       "simBrowserRunner",
-      "bimBrowserRunner"
+      "bimBrowserRunner",
+      "consultation"
     ],
     "toolWorkspaces": {
       "scripts/__tests__/vitest-config.test.mjs": "@asyra/factory",
@@ -86,7 +160,27 @@
       "scripts/__tests__/release-template-artifacts.test.mjs",
       "scripts/__tests__/release-template-readiness.test.mjs"
     ],
-    "ownerOnly": []
+    "ownerOnly": [],
+    "commandGroups": {
+      "apps/asyra-fieldscope": {
+        "test:profile-runner": "profileRunner",
+        "test:profiles": "profileRunner",
+        "test:supervisor": "fieldscopeSupervisor"
+      },
+      "apps/asyra-sim": {
+        "test:supervisor": "simSupervisor"
+      },
+      "apps/asyra-design": {
+        "test:consultation": "consultation",
+        "test:knowledge-evidence": "knowledgeCommands",
+        "test:knowledge-sources": "knowledgeCommands",
+        "test:knowledge-dom": "knowledgeCommands",
+        "test:knowledge-server": "knowledgeCommands"
+      },
+      "apps/asyra-framework-site": {
+        "test:artwork:local": "validationInventory"
+      }
+    }
   },
   "production": {
     "daily": ["asyra-bim", "asyra-sim", "asyra-design", "asyra-framework"],

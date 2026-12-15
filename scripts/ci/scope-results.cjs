@@ -3,6 +3,7 @@ const {
   validFileSelection,
   validDirectSelection
 } = require('./direct-tests.cjs')
+const { buildGroups } = require('./workspace-resources.cjs')
 const {
   validPullRequestPlan,
   workspaceTestTask
@@ -14,6 +15,7 @@ const {
 } = require('./supervised-policy.cjs')
 const { validSelection, validObservation } = require('./browser-policy.cjs')
 const {
+  needsSharedValidation,
   validRepositoryScriptPlan,
   matchesWorkspacePlan,
   matchesTestResult,
@@ -257,7 +259,8 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     Array.isArray(relationshipMap.affectedWorkspaceNames) &&
     Array.isArray(matrix) &&
     typeof relationshipMap.sharedValidationRequired === 'boolean' &&
-    relationshipMap.sharedValidationRequired &&
+    relationshipMap.sharedValidationRequired ===
+      needsSharedValidation(executionPlan, relationshipMap.createAppPackages) &&
     Array.isArray(relationshipMap.frameworkDeclarationTasks) &&
     typeof relationshipMap.designE2ERequired === 'boolean' &&
     Array.isArray(relationshipMap.createAppPackages) &&
@@ -387,7 +390,10 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
   const selectedCheckResults = jobs.selectedCheckResults
   const checkResultsValid =
-    admitted && validSharedResult(evidence, identity, selectedCheckResults)
+    admitted &&
+    (relationshipMap.sharedValidationRequired
+      ? validSharedResult(evidence, identity, selectedCheckResults)
+      : jobs.validate === 'skipped' && selectedCheckResults == null)
 
   if (!checkResultsValid) {
     blockers.push(
@@ -444,6 +450,20 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   }
 
   const selectedMatrix = validMatrix ? relationshipMap.workspaceMatrix : []
+  const groups = admitted ? buildGroups(relationshipMap) : null
+  const sharedBuilds = groups?.builds.length > 0 && !groups.combined
+
+  if (
+    sharedBuilds
+      ? jobs.buildResult !== 'success' ||
+        !/^[a-f0-9]{64}$/.test(jobs.buildDigest)
+      : jobs.buildDigest || (jobs.buildResult && jobs.buildResult !== 'skipped')
+  ) {
+    blockers.push(
+      'workspace-builds: missing or unexpected prerequisite results'
+    )
+  }
+
   const expectedNames = selectedMatrix.map(({ name }) => name)
   const resultRecords = Array.isArray(jobs.workspaceResults)
     ? jobs.workspaceResults
@@ -487,7 +507,9 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
     const record = records[0]
     const recordValid =
-      admitted && validWorkspaceResult(evidence, identity, entry, record)
+      admitted &&
+      record?.buildDigest === (sharedBuilds ? jobs.buildDigest : undefined) &&
+      validWorkspaceResult(evidence, identity, entry, record)
 
     if (!recordValid) {
       blockers.push(entry.name + ': invalid or unsuccessful matrix result')

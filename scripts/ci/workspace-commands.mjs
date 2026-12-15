@@ -166,27 +166,46 @@ export function workspaceCommandInputs(paths, base, head) {
       }
     }
 
-    // Source-only delegates still execute through the real CI entry. A
-    // production or browser caller makes the change a product input.
-    if (
-      ci === 'npm run test:local' &&
-      normalized['test:ci'] === ci &&
-      current['test:local'] &&
-      normalized['test:local'] !== current['test:local'] &&
-      !Object.entries(current).some(
-        ([key, value]) =>
-          !['test', 'test:ci', 'test:local'].includes(key) &&
-          /\btest:(?:ci|local)\b/.test(value)
-      )
-    ) {
-      normalized['test:local'] = current['test:local']
+    const suite = testCadence.workspaces.suites[directory]
+    const contracts = testCadence.repository.commandGroups[directory] ?? {}
+    const supervisor = contracts['test:supervisor']
+    const leaves = new Set([
+      ...(suite?.tasks ?? []),
+      ...(supervisor ? ['test:affected'] : []),
+      ...(supervisor || suite || testCadence.workspaces.direct[directory]
+        ? ['test:local']
+        : []),
+      ...Object.keys(contracts)
+    ])
+    const ordinary = new Set([...leaves, task, 'test'])
+
+    for (const key of leaves) {
+      if (
+        !current[key] ||
+        current[key] === normalized[key] ||
+        [current, previous.scripts].some((scripts) =>
+          Object.entries(scripts).some(
+            ([name, value]) => !ordinary.has(name) && value.includes(key)
+          )
+        )
+      ) {
+        continue
+      }
+
+      normalized[key] = current[key]
       groups.add('workspaceAutomation')
-      changed = true
+      const contract = contracts[key]
+
+      if (contract) {
+        groups.add(contract)
+      } else {
+        changed = true
+      }
     }
 
     if (ci && normalized[task] && ci !== normalized[task]) {
       groups.add('workspaceAutomation')
-      if (sameTestInvocation(normalized, current, task)) {
+      if (!changed && sameTestInvocation(normalized, current, task)) {
         inputs.set(file, groups)
         continue
       }

@@ -370,3 +370,29 @@ test('declared browser proof inputs retain dependencies without unrelated upstre
     ['e2e/math.spec.ts']
   )
 })
+
+test('explicit suite tests follow transitive imports through helpers outside src', (t) => {
+  const parent = path.join(root, 'tmp/fieldscope-routing')
+
+  fs.mkdirSync(parent, { recursive: true })
+  const folder = fs.mkdtempSync(path.join(parent, 'suite-consumers-'))
+
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }))
+  const dir = path.relative(root, folder)
+
+  fs.mkdirSync(path.join(folder, 'src'))
+  fs.writeFileSync(
+    path.join(folder, 'src/subject.ts'),
+    'export const subject = true'
+  )
+  fs.writeFileSync(
+    path.join(folder, 'helper.ts'),
+    "export * from './src/subject'"
+  )
+  fs.writeFileSync(path.join(folder, 'consumer.test.ts'), "import './helper'")
+  const result = selectTestImpact(root, dir, [dir + '/src/subject.ts'], false, {
+    targets: [{ file: 'consumer.test.ts', inputs: ['consumer.test.ts'] }]
+  })
+
+  assert.deepEqual(result.ordinary, ['consumer.test.ts'])
+})

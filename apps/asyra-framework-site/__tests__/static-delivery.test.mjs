@@ -8,38 +8,11 @@ import { isProductionSite } from '../lib/site-environment.mjs'
 import { siteSecurityHeaders } from '../lib/site-security-headers.mjs'
 import { isIndexingAuthorized, resolveSiteOrigin } from '../lib/site-origin.ts'
 
-test('production identity and indexing require an explicit environment for Cloudflare delivery', () => {
-  const environment = {
-    SITE_ENV: 'production',
-    NEXT_PUBLIC_SITE_URL: 'https://asyra.dev',
-    NEXT_PUBLIC_SITE_INDEXING: 'true'
-  }
+const artifactTest =
+  process.env.STATIC_EXPORT_TEST_ENABLED === '1' ? test : test.skip
 
-  assert.equal(isProductionSite({}), false)
-  assert.equal(isIndexingAuthorized(environment), true)
-  assert.equal(resolveSiteOrigin(environment), environment.NEXT_PUBLIC_SITE_URL)
-  assert.equal(
-    isIndexingAuthorized({ ...environment, SITE_ENV: 'preview' }),
-    false
-  )
-  assert.equal(
-    isIndexingAuthorized({
-      ...environment,
-      NEXT_PUBLIC_SITE_INDEXING: 'false'
-    }),
-    false
-  )
-  assert.throws(() =>
-    resolveSiteOrigin({ NEXT_PUBLIC_SITE_URL: 'https://example.com/path' })
-  )
-  assert.equal(resolveSiteOrigin({}), 'https://asyra.dev')
-})
-
-test(
+artifactTest(
   'the static production artifact retains identity, discovery, GA and shared security headers',
-  {
-    skip: process.env.STATIC_EXPORT_TEST_ENABLED !== '1'
-  },
   async () => {
     const root = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),

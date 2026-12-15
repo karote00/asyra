@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
+import { verifySuites } from './workspace-suites.mjs'
 import { directRunner } from './direct-tests.cjs'
 import selection from './ci-script-selection.cjs'
 import {
@@ -162,9 +163,31 @@ export function validateSchedule(
     )
   }
 
-  for (const [directory, id] of Object.entries(repository.workspaceGroups)) {
+  for (const directory of Object.keys(workspaces.suites)) {
+    const owner = scheduled.find((w) => w.directory === directory)
+
+    verifySuites(directory, owner.manifest.scripts)
+  }
+
+  for (const [directory, commands] of Object.entries(
+    repository.commandGroups
+  )) {
     const workspace = scheduled.find((w) => w.directory === directory)
     const scripts = workspace?.manifest.scripts
+
+    for (const [command, group] of Object.entries(commands)) {
+      requireAssignment(
+        directory + '#' + command,
+        scripts?.[command] && policy.repositoryScriptGroups[group]?.tests.length
+      )
+    }
+
+    const id = commands['test:supervisor']
+
+    if (!id) {
+      continue
+    }
+
     const task = policy.supervisedTestOwners[directory]?.task
     const tests = policy.repositoryScriptGroups[id]?.tests
 
@@ -174,10 +197,13 @@ export function validateSchedule(
         tests.every(
           (file) =>
             file.startsWith(directory + '/') &&
+            scripts?.['test:supervisor']
+              ?.split(/\s+/)
+              .includes(file.slice(directory.length + 1)) &&
             ['test:ci', task].every((command) =>
-              scripts?.[command]
-                ?.split(/\s+/)
-                .includes(file.slice(directory.length + 1))
+              /^python3 scripts\/supervise-tests\.py(?: --)?$/.test(
+                scripts[command]
+              )
             )
         )
     )
@@ -321,7 +347,11 @@ function workspaceCadence(workspace, file, daily) {
   }
 
   if (workspace.directory === design) {
-    if (!scripts['test:local'].split(/\s+/).includes(relative)) {
+    if (
+      !testCadence.workspaces.suites[workspace.directory].tasks.some((task) =>
+        scripts[task].split(/\s+/).includes(relative)
+      )
+    ) {
       const owner = Object.entries(scripts).find(([, command]) =>
         command.split(/\s+/).includes(relative)
       )
@@ -433,10 +463,6 @@ export function testInventory(paths) {
         pullRequest: browserOnly ? 'none' : change,
         local: change
       }
-    }
-
-    if (selection.workspaceTests.has(file)) {
-      return row('daily', 'Workspace supervisor')
     }
 
     if (testCadence.browserChecks.repositoryTests.includes(file)) {

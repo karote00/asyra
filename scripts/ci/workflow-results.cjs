@@ -138,7 +138,11 @@ function aggregate(
     }
   })
 
-  if (jobs.validate !== 'success') {
+  const sharedSkipped =
+    scope.admitted &&
+    scopeEvidence.relationshipMap.sharedValidationRequired === false
+
+  if (jobs.validate !== (sharedSkipped ? 'skipped' : 'success')) {
     blockers.push('validate: prerequisite did not succeed')
   }
 
@@ -325,6 +329,8 @@ if (require.main === module) {
     const jobs = {
       cadence,
       validate: process.env.CI_VALIDATE_RESULT,
+      buildDigest: process.env.CI_BUILD_DIGEST,
+      buildResult: process.env.CI_BUILD_RESULT,
       diffBase: process.env.CI_DIFF_BASE,
       e2e: process.env.CI_E2E_RESULT,
       designSelected: process.env.CI_DESIGN_SELECTED,
@@ -352,6 +358,21 @@ if (require.main === module) {
 
     jobs.frameworkDeclarationResult =
       process.env.CI_FRAMEWORK_DECLARATION_RESULT
+    // A skipped job exposes empty step outputs, never successful ones.
+    if (jobs.validate === 'skipped') {
+      for (const key of [
+        'frameworkDeclarationResult',
+        'securityAudit',
+        'dependencyValidation',
+        'turboValidation',
+        'createAppReadiness'
+      ]) {
+        if (!jobs[key]) {
+          jobs[key] = 'skipped'
+        }
+      }
+    }
+
     jobs.e2eSuiteResults = {
       functional: process.env.CI_E2E_FUNCTIONAL_RESULT,
       collaboration: process.env.CI_E2E_COLLABORATION_RESULT,

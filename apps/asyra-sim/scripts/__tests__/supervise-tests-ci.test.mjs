@@ -50,8 +50,7 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
   function checkEntry(script) {
     for (const entry of [
       'scripts/__tests__/supervise-tests.test.mjs',
-      'scripts/__tests__/supervise-tests-ci.test.mjs',
-      'python3 scripts/supervise-tests.py'
+      'scripts/__tests__/supervise-tests-ci.test.mjs'
     ]) {
       assert.equal(script.split(entry).length - 1, 1, entry)
     }
@@ -59,10 +58,15 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
     assert.doesNotMatch(script, /install|ln -s/)
   }
 
-  checkEntry(manifest.scripts['test:ci'])
+  checkEntry(manifest.scripts['test:supervisor'])
+  assert.equal(
+    manifest.scripts['test:ci'],
+    'python3 scripts/supervise-tests.py --'
+  )
   assert.throws(() =>
     checkEntry(
-      manifest.scripts['test:ci'] + ' && python3 scripts/supervise-tests.py --'
+      manifest.scripts['test:supervisor'] +
+        ' scripts/__tests__/supervise-tests.test.mjs'
     )
   )
 })

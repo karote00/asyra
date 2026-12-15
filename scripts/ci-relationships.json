@@ -20,8 +20,6 @@
   "sharedInputPatterns": [],
   "workspaceLocalInputPatterns": [
     "apps/asyra-design/scripts/*.mjs",
-    "apps/*/.gitignore",
-    "apps/*/.env.example",
     "apps/*/vitest.setup.ts",
     "apps/*/LICENSE",
     "packages/*/LICENSE",
@@ -68,9 +66,9 @@
     "eslint.config.cjs",
     "eslint.config.js",
     "eslint.config.mjs",
-    ".prettierignore",
-    ".gitignore",
-    "tsconfig.json"
+    "tsconfig.json",
+    ".prettierrc",
+    ".editorconfig"
   ],
   "browserCadence": {
     "testDataRoots": ["apps/asyra-design/test-data/"],
@@ -799,8 +797,7 @@
         "packages/factory/src/__tests__/history-replay.config.ts"
       ],
       "tests": ["scripts/__tests__/vitest-config.test.mjs"],
-      "dependencies": ["vitest"],
-      "requiresFrameworkDeclarations": false
+      "dependencies": ["vitest"]
     },
     "functionalTiming": {
       "ownsInputs": true,
@@ -810,8 +807,7 @@
         "**/playwright.config.ts",
         "scripts/__tests__/validation-timing.test.cjs"
       ],
-      "tests": ["scripts/__tests__/validation-timing.test.cjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/validation-timing.test.cjs"]
     },
     "appUpdateFixtures": {
       "ownsInputs": true,
@@ -820,8 +816,7 @@
         "fixtures/app-update-text-subsequent/**",
         "fixtures/app-update-text-cross-version/**"
       ],
-      "tests": ["scripts/__tests__/app-update-fixtures.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/app-update-fixtures.test.mjs"]
     },
     "developerAgent": {
       "ownsInputs": true,
@@ -845,8 +840,7 @@
       "tests": [
         "scripts/__tests__/developer-agent-bundle.test.mjs",
         "scripts/__tests__/developer-agent-practices.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "plans": {
       "patterns": [
@@ -857,8 +851,7 @@
       "tests": [
         "scripts/__tests__/plan-closeout.test.mjs",
         "scripts/__tests__/task-context.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "workflowContracts": {
       "patterns": [
@@ -871,8 +864,7 @@
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/__tests__/validation-parity.test.cjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "workflows": {
       "patterns": [
@@ -888,25 +880,21 @@
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/docs/__tests__/release-update-guidance.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "ownerVerification": {
       "patterns": ["fixtures/canvas/verify.mjs"],
       "tests": ["scripts/__tests__/ci-independence.test.mjs"],
-      "requiresFrameworkDeclarations": false,
       "contractOnly": true
     },
     "publicSourceMap": {
       "patterns": ["docs/public/generated/source-map.json"],
       "tests": ["scripts/docs/__tests__/public-source-map.test.mjs"],
-      "requiresFrameworkDeclarations": false,
       "contractOnly": true
     },
     "publicPackageReference": {
       "patterns": ["docs/public/generated/package-reference.json"],
       "tests": ["scripts/docs/__tests__/public-package-reference.test.mjs"],
-      "requiresFrameworkDeclarations": false,
       "contractOnly": true
     },
     "publicDocumentation": {
@@ -931,8 +919,7 @@
         "scripts/docs/__tests__/public-readme-validation.test.mjs",
         "scripts/docs/__tests__/support-policy-validation.test.mjs",
         "scripts/docs/__tests__/public-source-map.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": true
+      ]
     },
     "internalDocumentation": {
       "patterns": [
@@ -941,13 +928,11 @@
         "apps/**/README.md",
         "tools/**/README.md"
       ],
-      "tests": [],
-      "requiresFrameworkDeclarations": false
+      "tests": []
     },
     "publicSources": {
       "patterns": [],
-      "tests": ["scripts/docs/__tests__/public-source-map.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/docs/__tests__/public-source-map.test.mjs"]
     },
     "ci": {
       "dependencies": ["typescript", "js-yaml"],
@@ -970,7 +955,9 @@
         "scripts/__tests__/shared-validation.cases.mjs",
         "scripts/__tests__/ci-precision.cases.mjs",
         "scripts/__tests__/workflow-fixtures.cjs",
-        "scripts/__tests__/validation-history.json"
+        "scripts/__tests__/validation-history.json",
+        "scripts/__tests__/workspace-routing.cases.mjs",
+        "scripts/__tests__/ci-resources.cases.mjs"
       ],
       "tests": [
         "scripts/__tests__/ci-scope.test.mjs",
@@ -988,13 +975,11 @@
         "scripts/__tests__/workflow-reruns.test.cjs",
         "scripts/__tests__/workflow-results.test.cjs",
         "scripts/__tests__/workflow-cli.test.cjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "securityAudit": {
       "patterns": ["scripts/security-audit.mjs", "package.json"],
-      "tests": ["scripts/__tests__/security-audit.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/security-audit.test.mjs"]
     },
     "lintRules": {
       "patterns": [
@@ -1009,13 +994,11 @@
         "scripts/__tests__/eslint-readability.test.mjs",
         "scripts/__tests__/eslint-template-boundary.test.mjs"
       ],
-      "requiresFrameworkDeclarations": false,
       "ownsInputs": true
     },
     "workflowDefinition": {
       "patterns": [".github/workflows/**", "package.json"],
-      "tests": ["scripts/__tests__/workflow-definition.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/workflow-definition.test.mjs"]
     },
     "testInventory": {
       "patterns": [
@@ -1039,8 +1022,7 @@
         "scripts/__tests__/cadence-inventory.test.mjs",
         "scripts/__tests__/changeset-all-patch.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "workspaceGraph": {
       "dependencies": ["turbo"],
@@ -1054,8 +1036,7 @@
         "tools/*/package.json",
         "create-app/*/package.json"
       ],
-      "tests": ["scripts/__tests__/workspace-graph.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/workspace-graph.test.mjs"]
     },
     "workspaceAutomation": {
       "patterns": [
@@ -1079,10 +1060,10 @@
         "apps/**/tsconfig*.json",
         "packages/**/tsconfig*.json",
         "apps/**/postcss.config.*",
-        "packages/**/postcss.config.*"
+        "packages/**/postcss.config.*",
+        "apps/asyra-fieldscope/.env.example"
       ],
-      "tests": ["scripts/__tests__/workspace-automation.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/workspace-automation.test.mjs"]
     },
     "buildExecution": {
       "patterns": [
@@ -1096,8 +1077,7 @@
         "scripts/__tests__/workspace-build-direct-local.test.mjs",
         "scripts/__tests__/workspace-build-turbo-ci.test.mjs",
         "scripts/__tests__/workspace-build-direct-ci.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "release": {
       "ownsInputs": true,
@@ -1128,8 +1108,7 @@
         "scripts/__tests__/framework-release-artifacts.test.mjs",
         "scripts/__tests__/release-guidance.test.mjs",
         "scripts/__tests__/release-guidance-squash.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "sdkRelease": {
       "ownsInputs": true,
@@ -1140,8 +1119,7 @@
         "release-configs/sdk/**",
         "fixtures/canvas/release/**"
       ],
-      "tests": ["scripts/__tests__/release-sdk.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/release-sdk.test.mjs"]
     },
     "cloudflareDelivery": {
       "patterns": [
@@ -1164,14 +1142,12 @@
         "scripts/__tests__/app-cloudflare.test.mjs",
         "scripts/__tests__/cloudflare-headers.test.mjs",
         "scripts/__tests__/hosting-retirement.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "changesets": {
       "dependencies": ["@changesets/cli"],
       "patterns": [".changeset/**", "scripts/changeset-*"],
-      "tests": ["scripts/__tests__/changeset-all-patch.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/changeset-all-patch.test.mjs"]
     },
     "agentAutomation": {
       "patterns": [
@@ -1186,8 +1162,7 @@
       "tests": [
         "scripts/__tests__/agent-safety-hook.test.mjs",
         "scripts/agent-evals/__tests__/engine.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "appDelivery": {
       "patterns": [
@@ -1201,18 +1176,15 @@
         "sdk/sdk-components/src/shared/**",
         "sdk/*/app.definition.mjs"
       ],
-      "tests": ["scripts/__tests__/app-delivery.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/app-delivery.test.mjs"]
     },
     "createApp": {
       "patterns": ["create-app/**", "scripts/create-app*"],
-      "tests": ["scripts/__tests__/create-app-cli.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/create-app-cli.test.mjs"]
     },
     "http": {
       "patterns": ["scripts/wait-for-http*"],
-      "tests": ["scripts/__tests__/wait-for-http.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/wait-for-http.test.mjs"]
     },
     "naming": {
       "patterns": [
@@ -1224,8 +1196,7 @@
         "scripts/__tests__/test-file-placement.test.mjs",
         "scripts/__tests__/brand-neutral-code.test.mjs",
         "scripts/__tests__/display-name-separators.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "dependencies": {
       "dependencies": ["glob", "typescript"],
@@ -1238,16 +1209,14 @@
       "tests": [
         "scripts/__tests__/deps-validate.test.mjs",
         "scripts/__tests__/dependency-consumers.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "planImplementation": {
       "patterns": ["scripts/task-context.mjs", "scripts/plan-closeout.mjs"],
       "tests": [
         "scripts/__tests__/plan-closeout.test.mjs",
         "scripts/__tests__/task-context.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "publicApiInputs": {
       "patterns": [
@@ -1268,22 +1237,19 @@
         "scripts/docs/__tests__/support-policy-validation.test.mjs",
         "scripts/docs/__tests__/public-source-map.test.mjs",
         "scripts/docs/__tests__/release-update-guidance.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": true
+      ]
     },
     "knowledge": {
       "patterns": ["domain-knowledge/**", "scripts/release-knowledge.mjs"],
       "tests": [
         "scripts/__tests__/domain-knowledge.test.mjs",
         "scripts/__tests__/release-knowledge.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "retiredHostingInputs": {
       "patterns": ["vercel.json", ".vercelignore"],
       "ownsInputs": true,
-      "tests": ["scripts/__tests__/hosting-retirement.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/hosting-retirement.test.mjs"]
     },
     "validationInventory": {
       "patterns": [
@@ -1296,8 +1262,7 @@
         "sdk/*/package.json",
         "tools/*/package.json"
       ],
-      "tests": ["scripts/__tests__/validation-inventory.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/validation-inventory.test.mjs"]
     },
     "cadenceInventory": {
       "patterns": [
@@ -1327,8 +1292,7 @@
         "scripts/ci/discover-browser-cases.mjs",
         "scripts/ci/browser-evidence.mjs"
       ],
-      "tests": ["scripts/__tests__/cadence-inventory.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/cadence-inventory.test.mjs"]
     },
     "profileRunner": {
       "contractOnly": true,
@@ -1340,16 +1304,14 @@
       "tests": [
         "apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs",
         "scripts/__tests__/ci-scope.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "fieldscopeSupervisor": {
       "contractOnly": true,
       "patterns": ["apps/asyra-fieldscope/scripts/supervise-tests.py"],
       "tests": [
         "apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "fieldscopeBrowserRunner": {
       "contractOnly": true,
@@ -1360,8 +1322,7 @@
       "tests": [
         "apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "simSupervisor": {
       "contractOnly": true,
@@ -1369,8 +1330,7 @@
       "tests": [
         "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs",
         "apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "simBrowserRunner": {
       "contractOnly": true,
@@ -1382,8 +1342,7 @@
       "tests": [
         "apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "bimBrowserRunner": {
       "contractOnly": true,
@@ -1408,8 +1367,7 @@
         "scripts/__tests__/ci-independence.test.mjs",
         "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
-      ],
-      "requiresFrameworkDeclarations": false
+      ]
     },
     "artifactVerification": {
       "contractOnly": true,
@@ -1425,7 +1383,6 @@
         "scripts/__tests__/app-cloudflare.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
       ],
-      "requiresFrameworkDeclarations": false,
       "commands": ["build:production-artifacts", "test:production-artifacts"]
     },
     "designBrowserRunner": {
@@ -1440,8 +1397,7 @@
         "scripts/__tests__/workflow-definition.test.mjs",
         "scripts/__tests__/cadence-inventory.test.mjs"
       ],
-      "contractOnly": true,
-      "requiresFrameworkDeclarations": false
+      "contractOnly": true
     },
     "nodeRuntime": {
       "patterns": [
@@ -1453,16 +1409,14 @@
         "docs/ai/framework/RELEASE_SUPPORT.md",
         "docs/ai/workflows/package-release-validation.md"
       ],
-      "tests": ["scripts/__tests__/node-runtime-contract.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/node-runtime-contract.test.mjs"]
     },
     "pixiIdentity": {
       "patterns": [
         "scripts/pixi-proof-identity.mjs",
         "packages/render-engine-pixi/package.json"
       ],
-      "tests": ["scripts/__tests__/pixi-proof-identity.test.mjs"],
-      "requiresFrameworkDeclarations": false
+      "tests": ["scripts/__tests__/pixi-proof-identity.test.mjs"]
     },
     "runtimeScenarios": {
       "patterns": [
@@ -1470,8 +1424,34 @@
       ],
       "tests": [
         "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs"
+      ]
+    },
+    "consultation": {
+      "contractOnly": true,
+      "patterns": [
+        "apps/asyra-design/test-data/knowledge-evaluation/consultation-phases.mjs",
+        "apps/asyra-design/test-data/knowledge-evaluation/run-consultation.mjs"
       ],
-      "requiresFrameworkDeclarations": false
+      "tests": [
+        "apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs"
+      ]
+    },
+    "knowledgeCommands": {
+      "patterns": [],
+      "tests": [
+        "scripts/__tests__/pull-request-browser.test.mjs",
+        "scripts/__tests__/release-automation.test.mjs"
+      ]
+    },
+    "consultationInputs": {
+      "patterns": [
+        "apps/asyra-design/test-data/knowledge-evaluation/architecture-protocol.mjs",
+        "apps/asyra-design/test-data/knowledge-evaluation/quality.mjs",
+        "apps/asyra-design/test-data/knowledge-evaluation/architecture-101.json"
+      ],
+      "tests": [
+        "apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs"
+      ]
     }
   },
   "registeredScriptTests": [
@@ -1557,7 +1537,8 @@
     "docs/ai/framework/plans/__tests__/ai-agent-runtime-bdd.contract.test.cjs",
     "scripts/__tests__/eslint-template-boundary.test.mjs",
     "scripts/__tests__/node-runtime-contract.test.mjs",
-    "scripts/__tests__/pixi-proof-identity.test.mjs"
+    "scripts/__tests__/pixi-proof-identity.test.mjs",
+    "apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs"
   ],
   "contractOnlyInputs": [],
   "fieldscopeProfilesWorkspaceDirectory": "apps/asyra-fieldscope",
@@ -1647,5 +1628,16 @@
         }
       ]
     }
-  }
+  },
+  "metadataInputPatterns": [
+    ".gitignore",
+    ".gitattributes",
+    ".context-rag.config.json",
+    ".claude/skills/*/.openskills.json",
+    "apps/*/.env.example",
+    "apps/*/.gitignore",
+    "packages/*/.gitignore",
+    "sdk/*/.gitignore",
+    "tools/*/.gitignore"
+  ]
 }

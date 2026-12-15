@@ -148,6 +148,7 @@ export function commandInventory(packages) {
 // checked even when a caller uses a workspace-relative path.
 function forbiddenExecution(directory, command, seen = new Set()) {
   if (
+    /\bvitest\b[^;&|]*--mode(?:\s+|=)['"]?native\b/.test(command) ||
     /\b(?:playwright\s+test|test:e2e\b|test:workspaces:|turbo\s+run\s+test\b)|(?:run-(?:collaboration-)?e2e(?:-ci)?\.(?:sh|mjs)|run-(?:scheduled-browser|browser-workspace|browser-discovery)\.mjs|production-artifact-verification\.mjs|production-artifacts\.browser\.test\.mjs|fixtures\/[^/]+\/__tests__\/consumer\.test\.mjs)|(?:local-validation\.mjs|validate:local)\b[^;&|]*--run/.test(
       command
     )
@@ -162,7 +163,8 @@ function forbiddenExecution(directory, command, seen = new Set()) {
 
   for (const file of [
     ...browserTests,
-    ...testCadence.browserChecks.localTests
+    ...testCadence.browserChecks.localTests,
+    ...Object.values(testCadence.workspaces.manual).flat()
   ]) {
     if (
       command.includes(file) ||
@@ -272,16 +274,44 @@ export function forbiddenBrowserCommands(manifests, matrix, root) {
     row.calls.forEach(visit)
   }
 
+  // Turbo builds prerequisites even when they have no test matrix row.
+  const builds = new Set()
+
+  const visitBuild = (name) => {
+    const owner = manifests.get(name)
+
+    if (!owner?.buildTask || builds.has(name)) {
+      return
+    }
+
+    builds.add(name)
+    visit(owner.directory + '#' + owner.buildTask)
+    for (const dependency of owner.dependencies) {
+      visitBuild(dependency)
+    }
+  }
+
   for (const w of matrix) {
+    visitBuild(w.name)
+
     const task = (name) => visit(w.directory + '#' + name)
 
-    task(w.buildTask)
     if (w.lintSelection.mode !== 'not-selected') {
       task(w.lintTask)
     }
 
     if (w.testSelection.mode !== 'not-selected') {
-      task(w.testSelection.runner?.command ?? w.testTask)
+      if (w.testSelection.runner?.command === 'suites') {
+        // Include npm pre/post hooks and validate the composition as well.
+        task(w.testTask)
+        w.testSelection.inputs.forEach(task)
+      } else {
+        if (w.testSelection.runner?.types) {
+          task('test:types')
+        }
+
+        task(w.testSelection.runner?.command ?? w.testTask)
+      }
     }
   }
 

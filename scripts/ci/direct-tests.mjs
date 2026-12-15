@@ -1,8 +1,34 @@
 import fs from 'node:fs'
+import { fileURLToPath, URL } from 'node:url'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { directRunner, validFileSelection } from './direct-tests.cjs'
+import { testCadence } from '../ci-cadence.mjs'
+import { suiteFiles } from './workspace-suites.mjs'
 import { reporterOptions } from './node-test-reporter.mjs'
+
+const nodeEntry = 'node ../../scripts/ci/direct-tests.mjs'
+
+export function ordinaryNodeFiles(root, directory) {
+  const roots = testCadence.workspaces.direct[directory]?.node
+
+  if (!roots?.length) {
+    throw new Error('Missing Node test roots')
+  }
+
+  const files = roots
+    .flatMap((dir) =>
+      fs.globSync(dir + '/*.test.mjs', { cwd: path.join(root, directory) })
+    )
+    .filter((file) => directRunner(directory, file) === 'node')
+    .sort()
+
+  if (!files.length) {
+    throw new Error('Missing ordinary Node tests')
+  }
+
+  return files
+}
 
 export function selectDirectTests(root, workspace, paths, selection, shared) {
   const { directory, manifest } = workspace
@@ -42,9 +68,26 @@ export function selectDirectTests(root, workspace, paths, selection, shared) {
 
   // The ordinary runner must still prove product changes. Never execute files
   // already covered by its explicit list twice.
-  const normal = new Set(manifest.scripts['test:local']?.split(/\s+/))
+  let normal = []
+
+  if (selection.runner?.command === 'suites') {
+    normal = suiteFiles(manifest.scripts, selection.inputs)
+  } else if (selection.mode === 'full') {
+    const command = manifest.scripts['test:ci']
+
+    normal =
+      command === nodeEntry
+        ? ordinaryNodeFiles(root, directory)
+        : (command?.split(/\s+/) ?? [])
+  }
+
   const additional = inputs.filter(
-    (file) => selection.mode !== 'full' || !normal.has(file)
+    (file) =>
+      !normal.some(
+        (pattern) =>
+          pattern === file ||
+          (pattern.includes('*') && path.matchesGlob(file, pattern))
+      )
   )
 
   return additional.length ? { ...selection, additional } : selection
@@ -54,7 +97,8 @@ export function runDirectTests(
   root,
   directory,
   inputs,
-  execute = execFileSync
+  execute = execFileSync,
+  graphFiles
 ) {
   const cwd = path.join(root, directory)
 
@@ -65,9 +109,22 @@ export function runDirectTests(
     throw new Error('Invalid direct tests')
   }
 
-  for (const [runner, files] of Object.entries(
-    Object.groupBy(inputs, (file) => directRunner(directory, file))
-  )) {
+  const graph = testCadence.workspaces.suites[directory]?.graph
+  let domFiles = graphFiles
+
+  if (graph && !domFiles && inputs.some((file) => !file.endsWith('.mjs'))) {
+    const { scripts } = JSON.parse(
+      fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')
+    )
+
+    domFiles = new Set(suiteFiles(scripts, [graph]))
+  }
+
+  const groups = Object.groupBy(inputs, (file) =>
+    domFiles?.has(file) ? 'vitestDom' : directRunner(directory, file)
+  )
+
+  for (const [runner, files] of Object.entries(groups)) {
     if (runner === 'node') {
       execute(
         process.execPath,
@@ -125,4 +182,19 @@ export function runDirectTests(
       )
     }
   }
+}
+
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+) {
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const directory = path.relative(root, process.cwd())
+  const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts
+
+  if (process.argv.length !== 2 || scripts['test:ci'] !== nodeEntry) {
+    throw new Error('Unexpected Node test entry')
+  }
+
+  runDirectTests(root, directory, ordinaryNodeFiles(root, directory))
 }

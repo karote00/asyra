@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
-import { matchesGlob } from 'node:path'
 import test from 'node:test'
 import { URL } from 'node:url'
 
@@ -47,29 +45,21 @@ test('Pixi source discovery excludes browser probes even when a shell enables th
   assert.match(browser, /include:\s*browserFiles/)
 })
 
-test('Framework test discovery keeps sources and ignores compiled copies', async () => {
-  const packages = new URL('../../packages/', import.meta.url)
+test('ordinary runtime tests exclude native integrations regardless of the inherited environment', async () => {
+  const { default: configure } =
+    await import('../../packages/ai-agent-runtime/vitest.config.ts')
+  const { manualWorkspaceTests } = await import('../ci-cadence.mjs')
+  const prefix = 'packages/ai-agent-runtime/'
+  const files = [...manualWorkspaceTests.keys()]
+    .filter((f) => f.startsWith(prefix))
+    .map((f) => f.slice(prefix.length))
 
-  for (const entry of readdirSync(packages, { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue
-    }
+  assert.ok(files.length)
+  const ordinary = configure({ mode: 'test' }).test
 
-    const { default: config } = await import(
-      new URL(entry.name + '/vitest.config.ts', packages).href
-    )
-
-    const excluded = (file) =>
-      config.test.exclude?.some((pattern) => matchesGlob(file, pattern)) ??
-      false
-
-    assert.equal(
-      config.test.outputFile?.junit,
-      'coverage/junit.xml',
-      entry.name
-    )
-    assert.ok(excluded('dist/__tests__/unit.test.js'), entry.name)
-    assert.ok(excluded('node_modules/lib/test.spec.js'), entry.name)
-    assert.ok(!excluded('src/__tests__/unit.test.ts'), entry.name)
+  for (const file of files) {
+    assert.ok(ordinary.exclude.includes(file), file)
   }
+
+  assert.deepEqual(configure({ mode: 'native' }).test.include, files)
 })

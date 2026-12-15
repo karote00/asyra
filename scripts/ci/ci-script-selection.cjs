@@ -18,14 +18,7 @@ const weeklyTests = new Set(
     (id) => policy.repositoryScriptGroups[id].tests
   )
 )
-const workspaceTests = new Map(
-  Object.entries(repository.workspaceGroups).flatMap(([directory, group]) =>
-    policy.repositoryScriptGroups[group].tests.map((file) => [file, directory])
-  )
-)
-const hostedTests = [...registeredTests].filter(
-  (file) => !workspaceTests.has(file)
-)
+const hostedTests = [...registeredTests]
 const dailyTests = hostedTests.filter((file) => !weeklyTests.has(file)).sort()
 
 const rootToolTests = new Set([
@@ -35,6 +28,23 @@ const rootToolTests = new Set([
   ...Object.keys(repository.toolWorkspaces),
   ...repository.rootToolTests
 ])
+
+function needsSharedValidation(plan, archives) {
+  return (
+    !Array.isArray(archives) ||
+    archives.length > 0 ||
+    plan?.cadence !== 'change' ||
+    [
+      'securityAudit',
+      'dependencyValidation',
+      'turboValidation',
+      'frameworkDeclarations',
+      'lint',
+      'naming',
+      'repositoryScripts'
+    ].some((key) => plan.checks?.[key]?.mode !== 'not-selected')
+  )
+}
 
 // Only known root-tool tests may use the focused install. Product builds,
 // manifest checks and new test owners retain the project installation.
@@ -58,11 +68,7 @@ function sharedInstall(plan) {
     return 'project'
   }
 
-  return [lint, naming, scripts, checks.dependencyValidation].every(
-    (item) => item.mode === 'not-selected'
-  )
-    ? 'none'
-    : 'tools'
+  return needsSharedValidation(plan, []) ? 'tools' : 'none'
 }
 
 function validRepositoryScriptSelection(selection) {
@@ -179,7 +185,9 @@ function matchesTestResult(selection, result) {
     : isDeepStrictEqual(result, {
         mode: selection.mode,
         inputs: selection.inputs,
-        ...(selection.additional ? { additional: selection.additional } : {})
+        ...(selection.additional ? { additional: selection.additional } : {}),
+        ...(selection.runner?.files ? { files: selection.runner.files } : {}),
+        ...(selection.runner?.types ? { types: true } : {})
       })
 }
 
@@ -290,8 +298,8 @@ function validDependencyWorkspaces(selection) {
 
 module.exports = {
   sharedInstall,
+  needsSharedValidation,
   toolWorkspaces,
-  workspaceTests,
   hostedTests,
   serialBuildTests,
   dailyTests,

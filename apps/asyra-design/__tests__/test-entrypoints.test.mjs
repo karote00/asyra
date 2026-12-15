@@ -6,6 +6,17 @@ import test from 'node:test'
 const { scripts } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')
 )
+const ordinary = scripts['test:ci']
+  .split(' && ')
+  .map((call) => {
+    assert.match(call, /^npm run (?:test|typecheck):[a-z-]+$/)
+    const command = scripts[call.slice(8)]
+
+    assert.ok(command, call)
+
+    return command
+  })
+  .join(' && ')
 const appCases = [
   'src/common-apis/__tests__/stroke-transform.integration.test.ts',
   'src/init/__tests__/vector-selection-projection.integration.test.ts',
@@ -13,7 +24,9 @@ const appCases = [
 ]
 const serverCases = [
   'server/__tests__/document-checkpoint-generation.test.ts',
-  'server/__tests__/final-input-delivery.test.ts',
+  'server/__tests__/final-input-delivery.test.ts'
+]
+const nativeCases = [
   'server/__tests__/native-provider-handoff.integration.test.ts',
   'server/__tests__/native-output-observation.integration.test.ts'
 ]
@@ -52,7 +65,7 @@ test('every explicit test file in App verification scripts exists', () => {
 })
 
 test('ordinary verification selects the repaired hover, overlay and hierarchy handoffs', () => {
-  const files = selected(scripts['test:local'], 'jsdom')
+  const files = selected(ordinary, 'jsdom')
 
   for (const file of [
     'src/config/__tests__/tool-shortcuts.test.ts',
@@ -68,10 +81,9 @@ test('ordinary verification selects the repaired hover, overlay and hierarchy ha
 for (const file of [...appCases, ...serverCases]) {
   test(`product entry points select ${file}`, () => {
     assert.ok(
-      selected(
-        scripts['test:local'],
-        appCases.includes(file) ? 'jsdom' : 'node'
-      ).includes(file),
+      selected(ordinary, appCases.includes(file) ? 'jsdom' : 'node').includes(
+        file
+      ),
       `test:local omits ${file}`
     )
     if (serverCases.includes(file)) {
@@ -85,11 +97,19 @@ for (const file of [...appCases, ...serverCases]) {
   })
 }
 
-test('ordinary CI delegates to the guarded local entry and includes its entry-point regression', () => {
-  assert.equal(scripts['test:ci'], 'npm run test:local')
+test('ordinary CI and local verification compose the same registered source suites', () => {
+  assert.equal(scripts['test:ci'], scripts['test:local'])
   assert.ok(
-    scripts['test:local']
-      .split(/\s+/)
-      .includes('__tests__/test-entrypoints.test.mjs')
+    ordinary.split(/\s+/).includes('__tests__/test-entrypoints.test.mjs')
   )
+})
+
+test('only the explicit server harness selects native provider tests', () => {
+  for (const file of nativeCases) {
+    assert.ok(!selected(ordinary, 'node').includes(file), file)
+    assert.ok(
+      selected(scripts['test:server-response-harness'], 'node').includes(file),
+      file
+    )
+  }
 })

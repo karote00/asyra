@@ -153,13 +153,22 @@ test('Changesets and root documentation pass only through shared validation', ()
 })
 
 test('formal path owners reach their selected gates through the final aggregate', async () => {
-  const { classifyChanges, readCreateAppManifests, readWorkspaceManifests } =
-    await import('../ci-scope.mjs')
+  const {
+    classifyChanges,
+    readCreateAppManifests,
+    readWorkspaceManifests,
+    workflowScheduling
+  } = await import('../ci-scope.mjs')
   const root = path.resolve(__dirname, '../..')
   const manifests = readWorkspaceManifests(root)
   const createAppManifests = readCreateAppManifests(root)
 
   const jobsFor = (scope, missingSelectedGate = false) => {
+    const scheduled = workflowScheduling(scope)
+    const buildDigest = scheduled.workspaceBuilds.length
+      ? 'd'.repeat(64)
+      : undefined
+    const shared = scheduled.sharedInstall !== 'none'
     const selected = scope.relationshipMap.workspaceMatrix
     const plan = scope.relationshipMap.executionPlan
     const selectedE2E = plan.checks.e2e.selected
@@ -177,11 +186,13 @@ test('formal path owners reach their selected gates through the final aggregate'
         ]
       ),
       ['cadence', plan.cadence],
-      ['validate', 'success'],
+      ['validate', shared ? 'success' : 'skipped'],
+      ['buildDigest', buildDigest],
+      ['buildResult', buildDigest ? 'success' : 'skipped'],
       ['e2e', selectedE2E.length ? 'success' : 'skipped'],
       ['designSelected', designSelected ? 'true' : 'false'],
       ['executionPlan', plan],
-      ['selectedCheckResults', checkResultsFor(scope)],
+      ['selectedCheckResults', shared ? checkResultsFor(scope) : null],
       [
         'frameworkDeclarationResult',
         plan.checks.frameworkDeclarations.mode === 'full'
@@ -200,7 +211,7 @@ test('formal path owners reach their selected gates through the final aggregate'
       ['workspaceValidation', selected.length ? 'success' : 'skipped'],
       [
         'workspaceResults',
-        selected.map((entry) => workspaceResult(entry, scope))
+        selected.map((entry) => workspaceResult(entry, scope, { buildDigest }))
       ],
       [
         'createAppReadiness',
@@ -214,6 +225,7 @@ test('formal path owners reach their selected gates through the final aggregate'
   }
 
   const paths = [
+    '.gitignore',
     'domain-knowledge/components.button.md',
     'sdk/fieldscope/src/domain/crop-models.ts',
     '.changeset/example.md',
@@ -276,7 +288,41 @@ test('formal path owners reach their selected gates through the final aggregate'
       'passed',
       `${label}: ${result.blockers.join('; ')}`
     )
-    assert.equal(result.producerResults.validate, 'success', label)
+    assert.equal(
+      result.producerResults.validate,
+      scope.relationshipMap.sharedValidationRequired ? 'success' : 'skipped',
+      label
+    )
+    const expected = jobsFor(scope)
+
+    if (expected.buildDigest) {
+      for (const override of [
+        { buildDigest: undefined },
+        { buildResult: 'skipped' },
+        { buildResult: 'failure' },
+        { buildDigest: 'e'.repeat(64) }
+      ]) {
+        assert.notEqual(
+          aggregate(
+            records,
+            identity,
+            { ...expected, ...override },
+            scope,
+            ARTIFACT_APPS
+          ).status,
+          'passed',
+          label
+        )
+      }
+
+      delete expected.workspaceResults[0].buildDigest
+      assert.notEqual(
+        aggregate(records, identity, expected, scope, ARTIFACT_APPS).status,
+        'passed',
+        label
+      )
+    }
+
     if (cadence !== 'change') {
       const jobs = { ...jobsFor(scope), cadence: 'change' }
 
@@ -303,7 +349,7 @@ test('formal path owners reach their selected gates through the final aggregate'
         .update(JSON.stringify(forged.relationshipMap))
         .digest('hex')
       assert.notEqual(
-        aggregate(envelopes(), identity, jobsFor(forged), forged, ARTIFACT_APPS)
+        aggregate(envelopes(), identity, jobsFor(scope), forged, ARTIFACT_APPS)
           .status,
         'passed'
       )
@@ -502,7 +548,7 @@ test('workflow wires non-workspace owners to their concrete readiness producers'
   assert.match(main, /^ {2}validate:/m)
   assert.match(
     main,
-    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-browser,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
+    /validate:\s*\n\s*needs:\s*(?:\[\s*)?scope,\s*shared-validation,\s*workspace-validation,\s*workspace-builds,\s*fieldscope-profile-heavy,\s*fieldscope-profile-source,\s*fieldscope-profile-remaining,\s*production-artifacts,\s*production-artifact-tests,\s*bim-browser,\s*bim-landmarks,\s*bim-performance,\s*design-e2e,\s*e2e-tests,\s*collaboration-e2e-tests(?:\s*\])?/
   )
   assert.match(
     main,

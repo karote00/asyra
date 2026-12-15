@@ -4,8 +4,10 @@ import {
   browserTests,
   requireHostedPlan
 } from './ci/pull-request-policy.cjs'
+import { requiresSuiteParser, selectSuites } from './ci/workspace-suites.mjs'
 import { selectDirectTests } from './ci/direct-tests.mjs'
 import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
+import { workspaceResources } from './ci/workspace-resources.cjs'
 import { workspaceCommandInputs } from './ci/workspace-commands.mjs'
 import {
   requiresSupervisedFiles,
@@ -76,7 +78,11 @@ function workspaceEntry(group, slug, manifest) {
     lintTask: scripts.lint ? 'lint' : 'eslint',
     testTask: scripts[testTask] ? testTask : undefined,
     testCommand: scripts[testTask],
-    testRunner: vitestRunnerContract(scripts['test:ci']),
+    testRunner: vitestRunnerContract(
+      testCadence.workspaces.suites[directory]?.types
+        ? scripts['test:unit']
+        : scripts['test:ci']
+    ),
     e2eTask: scripts['test:e2e:ci'] ? 'test:e2e:ci' : null,
     dependencySpecs: {
       ...manifest.dependencies,
@@ -98,7 +104,9 @@ function vitestRunnerContract(script) {
     return null
   }
 
-  const match = script.match(/^vitest run((?:\s+--[a-z-]+(?:=[a-z0-9-]+)?)*)$/)
+  const match = script.match(
+    /^vitest run((?:\s+--(?:environment jsdom|[a-z-]+(?:=[a-z0-9-]+)?))*)$/
+  )
 
   if (!match) {
     return null
@@ -621,6 +629,9 @@ function classifyChanges(
   // before propagation, including when the same PR changes a product owner.
   const productPaths = changedPaths.filter(
     (file) =>
+      !relationshipPolicy.metadataInputPatterns.some(
+        (pattern) => matchesPattern(file, pattern).matched
+      ) &&
       !commandInputs.has(file) &&
       !browserTests.has(file) &&
       !testCadence.browserChecks.localTests.includes(file) &&
@@ -1103,6 +1114,27 @@ function classifyChanges(
         }
       }
 
+      if (
+        cadence === 'change' &&
+        !options.e2eOnly &&
+        testCadence.workspaces.suites[directory]
+      ) {
+        try {
+          testSelection = selectSuites(
+            root,
+            headManifests.get(name),
+            unitPaths,
+            testSelection,
+            sharedOwnerInput,
+            changedTestTasks.has(manifestPath)
+              ? baseManifests.get(name)?.manifest.scripts
+              : undefined
+          )
+        } catch (error) {
+          unknownPaths.push(error.message)
+        }
+      }
+
       const supervised = relationshipPolicy.supervisedTestOwners?.[directory]
       let profileSelection
 
@@ -1565,13 +1597,6 @@ function classifyChanges(
     }
   }
 
-  const testingWorkspaces = new Set(
-    workspaceMatrix
-      .filter(
-        (entry) => entry.testTask && entry.testSelection.mode !== 'not-selected'
-      )
-      .map((entry) => entry.directory)
-  )
   const repositoryScriptTests = daily
     ? scriptSelection.dailyTests
     : [
@@ -1583,8 +1608,7 @@ function classifyChanges(
         .filter(
           (file) =>
             !browserTests.has(file) &&
-            !relationshipPolicy.namingTests.includes(file) &&
-            !testingWorkspaces.has(scriptSelection.workspaceTests.get(file))
+            !relationshipPolicy.namingTests.includes(file)
         )
         .sort()
   let repositoryScriptsMode = 'not-selected'
@@ -1602,12 +1626,7 @@ function classifyChanges(
     repositoryScriptsReason = 'scheduled-or-full-validation'
   }
 
-  const frameworkDeclarationsRequired =
-    daily ||
-    repositoryScriptsRequired ||
-    [...selectedGroups].some(
-      (id) => scriptGroups[id].requiresFrameworkDeclarations
-    )
+  const frameworkDeclarationsRequired = daily || repositoryScriptsRequired
   const frameworkDeclarationTasks = workspaceGraph
     .filter(
       ({ group }) => frameworkDeclarationsRequired && group === 'packages'
@@ -1655,7 +1674,7 @@ function classifyChanges(
         mode: frameworkDeclarationsRequired ? 'full' : 'not-selected',
         tasks: frameworkDeclarationTasks,
         reason: frameworkDeclarationsRequired
-          ? 'selected-tests-require-framework-declarations'
+          ? 'scheduled-framework-build'
           : 'no-declaration-owner-inputs'
       },
       workspaces: workspaceMatrix.map(
@@ -1751,7 +1770,10 @@ function classifyChanges(
     fieldscopeProfileCommand,
     fieldscopeProfileGroups,
     fieldscopeProfilesRequired: fieldscopeProfileFiles.length > 0,
-    sharedValidationRequired: true,
+    sharedValidationRequired: scriptSelection.needsSharedValidation(
+      executionPlan,
+      resolvedCreateAppPackages
+    ),
     createAppPackages: resolvedCreateAppPackages,
     designE2ERequired: e2eSuites.length > 0,
     unknownPaths: [...new Set(unknownPaths)].sort()
@@ -1812,21 +1834,31 @@ function workflowScheduling(classification) {
     ? 'project'
     : scriptSelection.sharedInstall(plan)
 
+  const resources = workspaceResources(classification.relationshipMap)
+
   return {
+    workspaceBuilds: classification.unknownPaths.length ? [] : resources.builds,
+    workspaceInstall: resources.install,
+    workspaceBuildCheckout: resources.buildCheckout,
     sharedInstall,
     toolWorkspaces:
       sharedInstall === 'tools' ? scriptSelection.toolWorkspaces(plan) : [],
     sourceCheckout:
-      sharedInstall !== 'project' &&
+      plan.cadence === 'change' &&
+      !classification.createAppPackages.length &&
       !plan.changedPaths.some((file) => file.startsWith('assets/')),
     workspaceMatrix: classification.unknownPaths.length
       ? []
-      : classification.workspaceMatrix.map((workspace) => ({
-          name: workspace.name,
-          directory: workspace.directory,
-          artifactId: workspace.artifactId,
-          e2eSelection: { mode: workspace.e2eSelection.mode }
-        })),
+      : classification.workspaceMatrix
+          .filter((w) => !resources.combined || w.name === resources.combined)
+          .map((workspace) => ({
+            combined: Boolean(resources.combined),
+            name: workspace.name,
+            directory: workspace.directory,
+            checkout: resources.checkout(workspace.name),
+            artifactId: workspace.artifactId,
+            e2eSelection: { mode: workspace.e2eSelection.mode }
+          })),
     executionPlan: { checks }
   }
 }
@@ -1837,6 +1869,7 @@ export function parserInstall(paths, cadence, directories, manifest) {
   }
 
   if (
+    !requiresSuiteParser(paths.filter(projectInput)) &&
     !requiresTestParser(
       paths.filter(projectInput),
       Object.keys(relationshipPolicy.supervisedTestOwners),
@@ -1979,6 +2012,7 @@ function main() {
       outputPath,
       `source_checkout=${scheduling.sourceCheckout}\ntool_workspaces=${scheduling.toolWorkspaces.join(' ')}\n` +
         `shared_install=${scheduling.sharedInstall}\n` +
+        `workspace_build_checkout=${scheduling.workspaceBuildCheckout}\nworkspace_install=${scheduling.workspaceInstall}\nworkspace_builds=${scheduling.workspaceBuilds.join(' ')}\n` +
         `production_apps=${JSON.stringify(classification.relationshipMap.productionApps)}\nworkspace_matrix=${JSON.stringify(scheduling.workspaceMatrix)}\n`
     )
     fs.appendFileSync(

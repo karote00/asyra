@@ -24,9 +24,17 @@ env:
   CI_CADENCE: ${{ github.event_name == 'pull_request' && 'change' || inputs.cadence }}
   SOURCE_CHECKOUT: |
     /*
-    !/assets/**/*.png
-    !/assets/**/*.jpg
-    !/assets/**/*.blend
+    !/assets/asyra-office/**/*.png
+    !/assets/asyra-office/**/*.jpg
+    !/assets/asyra-office/**/*.blend
+  LEAN_CHECKOUT: |
+    /*
+    !/assets/asyra-office/**/*.png
+    !/assets/asyra-office/**/*.jpg
+    !/assets/asyra-office/**/*.blend
+    !/apps/asyra-design/samples/crdt-7076/
+    !/apps/asyra-design/e2e/fixtures/
+    !/create-app/asyra-design/template/e2e/fixtures/
 
 # Keep one PR revision active; job status gates must also permit cancellation.
 concurrency:
@@ -48,6 +56,9 @@ jobs:
       fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
+      workspace_install: ${{ steps.scope.outputs.workspace_install }}
+      workspace_builds: ${{ steps.scope.outputs.workspace_builds }}
+      workspace_build_checkout: ${{ steps.scope.outputs.workspace_build_checkout }}
       workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
@@ -111,7 +122,7 @@ jobs:
           if-no-files-found: error
 
   shared-validation:
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
+    if: ${{ !cancelled() && (needs.scope.outputs.shared_install == 'tools' || needs.scope.outputs.shared_install == 'project') && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     needs: scope
     runs-on: ubuntu-latest
     env:
@@ -240,8 +251,8 @@ jobs:
 
   workspace-validation:
     name: ${{ matrix.workspace.directory }}
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
+    needs: [scope, workspace-builds]
+    if: ${{ !cancelled() && ((needs.scope.outputs.workspace_builds == '' && needs.workspace-builds.result == 'skipped') || (needs.scope.outputs.workspace_builds != '' && needs.workspace-builds.result == 'success')) && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
     runs-on: ubuntu-latest
     # Full Simulation needs ~6 min setup and ~27 min serial browser tests plus runner variance.
     timeout-minutes: ${{ fromJSON(vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && inputs.cadence != '' && '40') || '30') }}
@@ -261,23 +272,45 @@ jobs:
           echo "TEST_IDLE_MS=$TEST_IDLE_MS" >> "$GITHUB_ENV"
           echo "TEST_CLEANUP_MS=$TEST_CLEANUP_MS" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ matrix.workspace.checkout == 'lean' && env.LEAN_CHECKOUT || matrix.workspace.checkout == 'source' && env.SOURCE_CHECKOUT || '' }}
       - name: Initialize test execution envelope
         run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
       - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: yarn
-      - run: yarn install --immutable
+      - name: Install selected workspaces and root tools
+        if: needs.scope.outputs.workspace_install == 'focus'
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
+          WORKSPACE_NAMES: ${{ matrix.workspace.name }}
+        run: |
+          read -ra owners <<< "$WORKSPACE_NAMES"
+          test "${#owners[@]}" -gt 0
+          root=$(node -p "require('./package.json').name")
+          yarn workspaces focus "$root" "${owners[@]}"
+      - if: needs.scope.outputs.workspace_install != 'focus'
+        run: yarn install --immutable
       - name: Download CI scope evidence for workspace checks
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: ci-scope-evidence
           path: tmp/ci-scope
+      - name: Download prerequisites from this run and attempt
+        if: needs.scope.outputs.workspace_builds != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: workspace-builds-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tmp/ci-builds
       - name: Build then test the selected workspace
         id: workspace-checks
         env:
+          CI_BUILD_DIGEST: ${{ needs.workspace-builds.outputs.digest }}
           VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
           WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
           CI_WORKSPACE_MATRIX_ITEM: ${{ toJSON(matrix.workspace) }}
@@ -306,8 +339,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: workspace-result-${{ matrix.workspace.artifactId }}
-          path: .ci-workspace-results/${{ matrix.workspace.artifactId }}.json
-          if-no-files-found: ignore
+          path: .ci-workspace-results/${{ matrix.workspace.combined && '*' || matrix.workspace.artifactId }}.json
+          include-hidden-files: true
+          if-no-files-found: error
 
       - name: Upload failed workspace E2E diagnostics
         if: always() && steps.workspace-checks.outcome == 'failure' && matrix.workspace.e2eSelection.mode != 'not-selected'
@@ -318,6 +352,63 @@ jobs:
             .ci-workspace-results/${{ matrix.workspace.artifactId }}*.playwright.json
             ${{ matrix.workspace.directory }}/test-results/
           if-no-files-found: warn
+
+  workspace-builds:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.result == 'success' && github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.scope.outputs.sync_proof == '' && needs.scope.outputs.workspace_builds != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ needs.scope.outputs.workspace_build_checkout == 'lean' && env.LEAN_CHECKOUT || needs.scope.outputs.workspace_build_checkout == 'source' && env.SOURCE_CHECKOUT || '' }}
+      - name: Setup Yarn
+        run: corepack enable
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: yarn
+      - name: Install selected workspaces and root tools
+        if: needs.scope.outputs.workspace_install == 'focus'
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
+          WORKSPACE_NAMES: ${{ needs.scope.outputs.workspace_builds }}
+        run: |
+          read -ra owners <<< "$WORKSPACE_NAMES"
+          test "${#owners[@]}" -gt 0
+          root=$(node -p "require('./package.json').name")
+          yarn workspaces focus "$root" "${owners[@]}"
+      - if: needs.scope.outputs.workspace_install != 'focus'
+        run: yarn install --immutable
+      - name: Download CI scope evidence for workspace checks
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ci-scope-evidence
+          path: tmp/ci-scope
+      - name: Build shared workspace prerequisites once
+        id: build
+        env:
+          CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
+          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
+          CI_SCOPE_REPOSITORY: ${{ github.repository }}
+          CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_SCOPE_INTEGRATION: ${{ github.sha }}
+          CI_SCOPE_RUN: ${{ github.run_id }}
+          CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
+        run: node scripts/ci/workspace-builds.mjs
+      - name: Upload verified prerequisites
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: workspace-builds-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tmp/ci-builds/outputs.json.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
 
   fieldscope-profile-heavy:
     if: ${{ needs.scope.result == 'success' && toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).heavy) != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
@@ -546,6 +637,7 @@ jobs:
         scope,
         shared-validation,
         workspace-validation,
+        workspace-builds,
         fieldscope-profile-heavy,
         fieldscope-profile-source,
         fieldscope-profile-remaining,
@@ -653,6 +745,7 @@ jobs:
             ${{ needs.bim-landmarks.result }}
             ${{ needs.bim-performance.result }}
             ${{ needs.design-e2e.result }}
+            ${{ needs.workspace-builds.result }}
         run: node scripts/ci/target-sync.mjs verify
       - name: Verify the selected CI jobs and browser results
         if: needs.scope.outputs.sync_proof == ''
@@ -676,6 +769,8 @@ jobs:
           CI_SECURITY_AUDIT_RESULT: ${{ needs.shared-validation.outputs.security_audit_result }}
           CI_DEPENDENCY_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.dependency_validation_result }}
           CI_TURBO_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.turbo_validation_result }}
+          CI_BUILD_DIGEST: ${{ needs.workspace-builds.outputs.digest }}
+          CI_BUILD_RESULT: ${{ needs.workspace-builds.result }}
           CI_VALIDATE_RESULT: ${{ needs.shared-validation.result }}
           CI_E2E_RESULT: ${{ needs.design-e2e.result }}
           CI_DESIGN_SELECTED: ${{ needs.scope.outputs.design_e2e_required }}

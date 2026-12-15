@@ -1,0 +1,363 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import yaml from 'js-yaml'
+import {
+  classifyChanges,
+  readWorkspaceManifests,
+  workflowScheduling
+} from '../ci-scope.mjs'
+import { assess, identity } from './workflow-fixtures.cjs'
+
+const manifests = readWorkspaceManifests(process.cwd())
+
+const plan = (files, cadence = 'change') =>
+  classifyChanges(
+    files,
+    manifests,
+    manifests,
+    new Map(),
+    new Map(),
+    undefined,
+    undefined,
+    { cadence }
+  )
+
+const pen = 'apps/asyra-design/src/features/pen-tool/feature.ts'
+const jobs = yaml.load(
+  fs.readFileSync('.github/workflows/main.yml', 'utf8')
+).jobs
+
+const digest = (value) =>
+  createHash('sha256').update(JSON.stringify(value)).digest('hex')
+
+test('empty shared work skips the runner only when every guard and archive is unselected', () => {
+  const p = plan(['.gitignore'])
+
+  assert.equal(p.relationshipMap.sharedValidationRequired, false)
+  assert.equal(workflowScheduling(p).sharedInstall, 'none')
+  assert.match(jobs['shared-validation'].if, /shared_install/)
+  const scope = { ...p, identity, version: 2 }
+  const skipped = {
+    validate: 'skipped',
+    workspaceValidation: 'skipped',
+    selectedCheckResults: null
+  }
+
+  assert.equal(assess([], skipped, scope).status, 'passed')
+  assert.notEqual(
+    assess([], { ...skipped, validate: 'success' }, scope).status,
+    'passed'
+  )
+  assert.notEqual(
+    assess([], { ...skipped, selectedCheckResults: {} }, scope).status,
+    'passed'
+  )
+  const changed = { ...plan(['scripts/ci-scope.mjs']), identity, version: 2 }
+
+  assert.equal(changed.relationshipMap.sharedValidationRequired, true)
+  changed.relationshipMap.sharedValidationRequired = false
+  changed.relationshipMapDigest = digest(changed.relationshipMap)
+  assert.notEqual(assess([], skipped, changed).status, 'passed')
+})
+test('checkout and dependency installation follow the selected consumers', () => {
+  const schedule = workflowScheduling(plan([pen]))
+
+  assert.equal(schedule.workspaceMatrix[0].checkout, 'source')
+  assert.equal(schedule.workspaceInstall, 'focus')
+  assert.match(
+    jobs['workspace-validation'].steps.find((s) =>
+      s.uses?.startsWith('actions/checkout@')
+    ).with['sparse-checkout'],
+    /matrix.workspace.checkout/
+  )
+  const ordinary = workflowScheduling(plan(['apps/asyra-bim/src/main.tsx']))
+
+  assert.equal(ordinary.workspaceMatrix[0].checkout, 'lean')
+  const office = workflowScheduling(plan(['apps/asyra-office/src/main.tsx']))
+
+  assert.equal(office.workspaceMatrix[0].checkout, 'complete')
+  for (const cadence of ['daily', 'weekly', 'full']) {
+    const scheduled = workflowScheduling(plan([], cadence))
+
+    assert.equal(scheduled.workspaceInstall, 'project')
+    assert.ok(scheduled.workspaceMatrix.every((w) => w.checkout === 'complete'))
+    assert.equal(scheduled.workspaceBuilds.length, 0)
+  }
+
+  assert.equal(
+    workflowScheduling(plan(['.yarnrc.yml'])).workspaceInstall,
+    'project'
+  )
+})
+test('a PR dependency closure builds each shared prerequisite once without packaging tests', () => {
+  const scope = plan([pen, 'apps/asyra-bim/src/main.tsx'])
+  const s = workflowScheduling(scope)
+
+  assert.equal(s.workspaceBuilds.length, 21)
+  assert.equal(new Set(s.workspaceBuilds).size, s.workspaceBuilds.length)
+  assert.ok(s.workspaceBuilds.includes('@asyra/asyra-design'))
+  assert.ok(!s.workspaceBuilds.includes('@asyra/design'))
+  assert.deepEqual(
+    workflowScheduling(
+      plan(['apps/asyra-design/__tests__/test-entrypoints.test.mjs'])
+    ).workspaceBuilds,
+    []
+  )
+  assert.ok(jobs['workspace-builds'])
+  assert.ok(jobs['workspace-validation'].needs.includes('workspace-builds'))
+})
+
+test('shared builds bind bytes, complete output sets, graph, commit and attempt', async (t) => {
+  const { buildPlan, packOutputs, restoreOutputs, buildArguments } =
+    await import('../ci/workspace-builds.mjs')
+  const scope = {
+    ...plan([pen, 'apps/asyra-bim/src/main.tsx']),
+    identity,
+    version: 2
+  }
+  const tasks = JSON.parse(fs.readFileSync('turbo.json')).tasks
+  const approved = buildPlan(scope, tasks)
+  const sdk = scope.workspaceMatrix.find((w) => w.directory === 'sdk/design')
+  const design = scope.workspaceMatrix.find(
+    (w) => w.directory === 'apps/asyra-design'
+  )
+
+  assert.deepEqual(buildArguments(approved, design), [])
+  assert.ok(buildArguments(approved, sdk).includes('--only'))
+  assert.ok(!buildArguments(null, sdk).includes('--only'))
+  const parent = path.join(process.cwd(), 'tmp/workspace-build-fixtures')
+
+  fs.mkdirSync(parent, { recursive: true })
+  const root = fs.mkdtempSync(path.join(parent, 'case-'))
+
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const source = path.join(root, 'source')
+  const target = path.join(root, 'target')
+
+  for (const { directory } of approved.owners) {
+    fs.mkdirSync(path.join(source, directory, 'dist', 'lib'), {
+      recursive: true
+    })
+    fs.mkdirSync(path.join(target, directory), { recursive: true })
+    fs.writeFileSync(
+      path.join(source, directory, 'dist', 'lib', 'data'),
+      directory
+    )
+  }
+
+  const payload = packOutputs(approved, source)
+  const hash = createHash('sha256').update(payload).digest('hex')
+
+  const restore = (plan, buffer = payload) =>
+    restoreOutputs(plan, buffer, hash, target)
+
+  assert.throws(() => restore(approved, payload.subarray(2)), /digest/)
+  for (const field of ['attempt', 'run', 'integration']) {
+    const stale = buildPlan(
+      { ...scope, identity: { ...identity, [field]: 'other' } },
+      tasks
+    )
+
+    assert.throws(() => restore(stale), /identity/)
+  }
+
+  assert.throws(
+    () => restore({ ...approved, owners: approved.owners.slice(1) }),
+    /identity/
+  )
+  assert.throws(
+    () => restore({ ...approved, relationshipMapDigest: 'other' }),
+    /identity/
+  )
+  const first = approved.owners[0]
+
+  fs.unlinkSync(path.join(source, first.directory, 'dist/lib/data'))
+  assert.throws(() => packOutputs(approved, source), /Empty/)
+  assert.throws(
+    () =>
+      buildPlan(scope, {
+        ...tasks,
+        [first.task]: { outputs: ['dist/**'], dependsOn: ['wrong'] }
+      }),
+    /graph/
+  )
+  restore(approved)
+  for (const { directory } of approved.owners) {
+    assert.equal(
+      fs.readFileSync(path.join(target, directory, 'dist/lib/data'), 'utf8'),
+      directory
+    )
+  }
+
+  assert.throws(() => restore(approved), /exist/i)
+})
+
+test('a single build chain with one test owner stays in one worker and keeps both receipts', async () => {
+  const { buildPlan, prepareBuilds } =
+    await import('../ci/workspace-builds.mjs')
+  const scope = plan([pen])
+  const sdk = scope.workspaceMatrix.find((w) => w.directory === 'sdk/design')
+
+  assert.throws(
+    () =>
+      prepareBuilds(
+        { ...scope, identity },
+        '',
+        path.join(process.cwd(), 'tmp', 'unavailable'),
+        sdk,
+        false
+      ),
+    /combined build selection/
+  )
+  const scheduled = workflowScheduling(scope)
+
+  assert.deepEqual(scheduled.workspaceBuilds, [])
+  assert.equal(scheduled.workspaceMatrix.length, 1)
+  assert.equal(scheduled.workspaceMatrix[0].name, '@asyra/design')
+  assert.equal(scheduled.workspaceMatrix[0].combined, true)
+  assert.equal(scope.workspaceMatrix.length, 2)
+  const compiled = buildPlan(
+    scope,
+    JSON.parse(fs.readFileSync('turbo.json')).tasks
+  )
+
+  assert.equal(compiled.combined, '@asyra/design')
+  assert.equal(compiled.owners.length, 22)
+  assert.deepEqual(
+    compiled.owners
+      .map((w) => w.name)
+      .filter((n) => scope.workspaceMatrix.some((w) => w.name === n))
+      .sort(),
+    scope.workspaceMatrix.map((w) => w.name).sort()
+  )
+  assert.ok(
+    jobs['workspace-validation'].steps.some((s) =>
+      s.with?.path?.includes('matrix.workspace.combined')
+    )
+  )
+})
+
+test('the full PR workspace graph builds the exact Turbo task union once without scheduling test tasks', async (t) => {
+  const { buildPlan, buildPrerequisites, buildArguments } =
+    await import('../ci/workspace-builds.mjs')
+  const scope = plan(['tsconfig.json'])
+  const tasks = JSON.parse(fs.readFileSync('turbo.json')).tasks
+  const scheduled = workflowScheduling(scope)
+  const compiled = buildPlan(scope, tasks)
+  const roots = scope.workspaceMatrix.map((w) => w.name + '#' + w.buildTask)
+  const expected = new Set()
+
+  function include(task) {
+    if (expected.has(task)) {
+      return
+    }
+
+    expected.add(task)
+    for (const parent of tasks[task].dependsOn ?? []) {
+      include(parent)
+    }
+  }
+
+  roots.forEach(include)
+  const parent = path.join(process.cwd(), 'tmp/workspace-build-fixtures')
+
+  fs.mkdirSync(parent, { recursive: true })
+  const root = fs.mkdtempSync(path.join(parent, 'graph-'))
+
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  for (const owner of compiled.owners) {
+    fs.mkdirSync(path.join(root, owner.directory), { recursive: true })
+  }
+
+  let calls = 0
+  const actual = []
+
+  buildPrerequisites(compiled, root, (runner, args) => {
+    assert.equal(runner, 'yarn')
+    assert.deepEqual(args.slice(0, 2), ['turbo', 'run'])
+    assert.equal(args.at(-1), '--concurrency=2')
+    calls++
+    actual.push(...args.slice(2, -1))
+    for (const owner of compiled.owners) {
+      const dir = path.join(root, owner.directory, 'dist')
+
+      fs.mkdirSync(dir)
+      fs.writeFileSync(path.join(dir, 'index.js'), owner.task)
+    }
+  })
+  assert.equal(calls, 1)
+  assert.deepEqual(
+    scheduled.workspaceBuilds,
+    compiled.owners.map((w) => w.name)
+  )
+  for (const w of scope.workspaceMatrix) {
+    const args = buildArguments(compiled, w)
+
+    if (args.length) {
+      assert.deepEqual(args, [
+        'turbo',
+        'run',
+        w.buildTask,
+        '--filter=' + w.name,
+        '--concurrency=2',
+        '--only'
+      ])
+      actual.push(w.name + '#' + w.buildTask)
+    }
+  }
+
+  assert.deepEqual(actual.sort(), [...expected].sort())
+  assert.throws(
+    () => buildPrerequisites(compiled, root, () => calls++),
+    /already exist/
+  )
+  assert.equal(calls, 1)
+})
+
+test('independent owners and metadata changes keep explicit install and checkout boundaries', () => {
+  const independent = workflowScheduling(plan(['apps/asyra-bim/src/main.tsx']))
+
+  assert.equal(independent.workspaceMatrix.length, 1)
+  assert.deepEqual(independent.workspaceBuilds, [])
+  for (const file of [
+    'package.json',
+    'yarn.lock',
+    'apps/asyra-design/package.json',
+    '.yarn/patches/change.patch'
+  ]) {
+    assert.equal(
+      workflowScheduling(plan([file])).workspaceInstall,
+      'project',
+      file
+    )
+  }
+
+  const app = plan(['apps/asyra-office/src/main.tsx'])
+
+  assert.equal(workflowScheduling(app).workspaceMatrix[0].checkout, 'complete')
+  const workflow = yaml.load(
+    fs.readFileSync('.github/workflows/main.yml', 'utf8')
+  )
+
+  assert.ok(workflow.env.LEAN_CHECKOUT.startsWith(workflow.env.SOURCE_CHECKOUT))
+  assert.match(
+    workflow.env.LEAN_CHECKOUT,
+    /!\/apps\/asyra-design\/samples\/crdt-7076\//
+  )
+  assert.doesNotMatch(workflow.env.SOURCE_CHECKOUT, /samples|fixtures/)
+  for (const job of [jobs['workspace-builds'], jobs['workspace-validation']]) {
+    const focus = job.steps.find((s) =>
+      s.run?.includes('yarn workspaces focus')
+    )
+
+    assert.match(focus.if, /workspace_install == 'focus'/)
+    assert.equal(focus.env.YARN_ENABLE_IMMUTABLE_INSTALLS, 'true')
+    assert.match(
+      job.steps.find((s) => s.run === 'yarn install --immutable').if,
+      /workspace_install != 'focus'/
+    )
+  }
+})

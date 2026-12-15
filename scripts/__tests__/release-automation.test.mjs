@@ -311,7 +311,12 @@ test('Asyra Design excludes repository-only fixtures and live benchmarks from th
     'test:e2e:ai-crdt-attribution:320',
     'test:e2e:ai-crdt-video',
     'test:live:taipei-101',
-    'test:knowledge-evidence'
+    'test:knowledge-evidence',
+    'test:drawing',
+    'test:consultation',
+    'test:knowledge-sources',
+    'test:knowledge-dom',
+    'test:knowledge-server'
   ])
   const generated = JSON.parse(
     readFileSync(path.join(repositoryRoot, config.dest, 'package.json'), 'utf8')
@@ -322,8 +327,44 @@ test('Asyra Design excludes repository-only fixtures and live benchmarks from th
     assert.equal(generated.scripts[name], undefined, name)
   }
 
+  const published = { ...manifest.scripts, ...config.scriptOverrides }
+
+  for (const name of config.removeScripts) {
+    Reflect.deleteProperty(published, name)
+  }
+
+  for (const entry of ['test:ci', 'test:local']) {
+    for (const call of published[entry].split(' && ')) {
+      const name = call.replace(/^npm run /, '')
+
+      assert.ok(published[name], call)
+      const files = published[name]
+        .split(/\s+/u)
+        .filter(
+          (file) =>
+            file.includes('.test.') &&
+            !config.removeScriptArguments[name]?.includes(file)
+        )
+
+      if (name.startsWith('test:')) {
+        assert.ok(files.length, name)
+      }
+
+      for (const file of files) {
+        assert.ok(
+          !config.cleanFiles.some(
+            (path) => file === path || file.startsWith(path + '/')
+          ),
+          file
+        )
+      }
+    }
+  }
+
   for (const [name, removed] of Object.entries(config.removeScriptArguments)) {
-    const retained = generated.scripts[name].split(/\s+/u)
+    const retained = Object.values(generated.scripts).join(' ').split(/\s+/u)
+
+    assert.ok(manifest.scripts[name], name)
 
     for (const file of removed) {
       assert.equal(retained.includes(file), false, file)

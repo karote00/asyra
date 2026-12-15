@@ -141,7 +141,7 @@ export function sharedGuards({
     naming: {
       ...fileCheck(
         fullNaming,
-        uniquePaths,
+        uniquePaths.filter((file) => !/(?:^|\/)\.gitignore$/.test(file)),
         'naming-policy-or-scheduled',
         'changed-authored-files'
       ),

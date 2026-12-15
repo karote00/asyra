@@ -194,6 +194,11 @@ export function selectTestImpact(
     relevant.some(
       (input) =>
         (!input.startsWith(`${directory}/src/`) &&
+          !(
+            upstream.workspaceInputs &&
+            input.startsWith(directory + '/') &&
+            !/(?:^|\/)(?:vite|vitest)\.config\./.test(input)
+          ) &&
           !(sourcePaths.has(input) && workspaces.size > 0)) ||
         !code.test(input) ||
         (!fs.existsSync(path.resolve(root, input)) &&
@@ -405,10 +410,18 @@ export function selectTestImpact(
         }
 
         runtimeDependents.get(target).add(file)
-        if (sourcePaths.size && code.test(target) && !discovered.has(target)) {
-          discovered.add(target)
-          pendingFiles.push(target)
-        }
+      }
+
+      // Explicit suite entries can reach local helpers outside the src tree.
+      const suiteHelper = upstream.targets && target.startsWith(app + path.sep)
+
+      if (
+        (suiteHelper || (sourcePaths.size && !typeOnly)) &&
+        code.test(target) &&
+        !discovered.has(target)
+      ) {
+        discovered.add(target)
+        pendingFiles.push(target)
       }
     }
 

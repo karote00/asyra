@@ -480,6 +480,13 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
     ['lint', 'node ../../scripts/local-validation.mjs --e2e --run'],
     ['test:ci', 'vitest run || true'],
     ['test:ci', 'node --test __tests__/playwright-config.test.mjs'],
+    ['test:ci', 'npm run test:server-response-harness'],
+    ['build', 'vitest run server/__tests__/*.test.ts'],
+    ['lint', 'yarn workspace @asyra/asyra-framework-site test:artwork:local'],
+    [
+      'build',
+      'yarn workspace @asyra/ai-agent-runtime vitest run --mode native'
+    ],
     ['test:ci', 'yarn workspace @asyra/design test:ci'],
     ['build', 'node ../../scripts/production-artifact-verification.mjs test'],
     ['build', 'yarn playwright test'],
@@ -507,6 +514,25 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
     assert.match(result.unknownPaths.join(' '), /browser/i, command)
     assert.deepEqual(workflowScheduling(result).workspaceMatrix, [])
   }
+})
+
+test('a transitive build cannot route a PR into browser tests through a prerequisite alias', () => {
+  const owners = structuredClone(manifests)
+  const dependency = owners.get('@asyra/core')
+
+  dependency.manifest.scripts[dependency.buildTask] = 'yarn nested-test'
+  dependency.manifest.scripts['nested-test'] = 'yarn playwright test'
+  const result = classifyChanges(
+    [design + '/__tests__/test-entrypoints.test.mjs'],
+    owners,
+    owners
+  )
+
+  assert.match(result.unknownPaths.join(' '), /browser/i)
+  const schedule = workflowScheduling(result)
+
+  assert.deepEqual(schedule.workspaceMatrix, [])
+  assert.deepEqual(schedule.workspaceBuilds, [])
 })
 
 test('direct changes run exact source tests and never substitute a fixed list or discovery', () => {
@@ -616,8 +642,9 @@ test('a changed source-test delegate runs its owner without SDK or production wo
   const pr = classifyChanges([design + '/package.json'], manifests, before)
 
   assert.equal(
-    pr.workspaceMatrix.find((w) => w.directory === design).testSelection.mode,
-    'full'
+    pr.workspaceMatrix.find((w) => w.directory === design).testSelection.runner
+      .command,
+    'suites'
   )
   prior.dependencies = { ...prior.dependencies, changed: '1.0.0' }
   assert.ok(
@@ -701,9 +728,14 @@ test('mixed edits preserve the ordinary proof and require a receipt for extra so
     (w) => w.directory === design
   ).testSelection
 
-  assert.equal(selection.mode, 'full')
+  assert.equal(selection.mode, 'files')
+  assert.equal(selection.runner.command, 'suites')
   assert.deepEqual(selection.additional, [file])
-  const ordinary = { mode: selection.mode, inputs: selection.inputs }
+  const ordinary = {
+    mode: selection.mode,
+    inputs: selection.inputs,
+    files: selection.runner.files
+  }
 
   assert.equal(matchesTestResult(selection, ordinary), false)
   assert.equal(
@@ -725,7 +757,7 @@ test('npm lifecycle hooks are included in the admission graph', () => {
   const owners = structuredClone(manifests)
   const app = owners.get('@asyra/asyra-design')
 
-  app.manifest.scripts['posttest:local'] = 'yarn test:e2e'
+  app.manifest.scripts['posttest:contracts'] = 'yarn test:e2e'
   const result = classifyChanges([design + '/package.json'], owners, manifests)
 
   assert.match(result.unknownPaths.join(' '), /browser/)
@@ -824,9 +856,18 @@ test('repository rules require current local proof before every branch push', ()
 })
 
 test('knowledge source checks cannot start local Chrome tests', () => {
-  const command = manifests.get('@asyra/asyra-design').manifest.scripts[
-    'test:knowledge-evidence'
-  ]
+  const scripts = manifests.get('@asyra/asyra-design').manifest.scripts
+  const command = scripts['test:knowledge-evidence']
+    .split(' && ')
+    .map((call) => {
+      assert.match(call, /^npm run test:knowledge-[a-z]+$/)
+      const leaf = scripts[call.slice(8)]
+
+      assert.match(leaf, /^(?:vitest run|node --test) /)
+
+      return leaf
+    })
+    .join(' ')
 
   assert.ok(command.includes('assessment.test.mjs'))
   for (const file of testCadence.browserChecks.localTests) {

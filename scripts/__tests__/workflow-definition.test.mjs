@@ -317,10 +317,23 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
     diagnosticsStep,
     /\$\{\{ matrix\.workspace\.directory \}\}\/test-results\//
   )
-  assert.match(
-    workspaceJob,
-    /name: Upload this workspace result[\s\S]*?\.ci-workspace-results\/\$\{\{ matrix\.workspace\.artifactId \}\}\.json/
+  const upload = yaml
+    .load(workflow)
+    .jobs['workspace-validation'].steps.find(
+      (step) => step.name === 'Upload this workspace result'
+    )
+
+  assert.equal(upload.if, 'always()')
+  assert.equal(
+    upload.with.name,
+    'workspace-result-${{ matrix.workspace.artifactId }}'
   )
+  assert.equal(
+    upload.with.path,
+    ".ci-workspace-results/${{ matrix.workspace.combined && '*' || matrix.workspace.artifactId }}.json"
+  )
+  assert.equal(upload.with['if-no-files-found'], 'error')
+  assert.equal(upload.with['include-hidden-files'], true)
 })
 
 test('standard manifest E2E owners use the runner Chrome in CI and locally', () => {
@@ -1097,7 +1110,7 @@ test('FieldScope browser validation uses the normal workspace runner without ext
   const { jobs } = yaml.load(readText('.github/workflows/main.yml'))
   const workspace = jobs['workspace-validation']
 
-  assert.equal(workspace.needs, 'scope')
+  assert.deepEqual(workspace.needs, ['scope', 'workspace-builds'])
   const run = workspace.steps.find((step) => step.id === 'workspace-checks')
 
   assert.match(run.run, /validation-checks\.mjs/)
