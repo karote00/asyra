@@ -1,9 +1,13 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { execFileSync } from 'node:child_process'
-import { browserTests } from './pull-request-policy.cjs'
-import { reporterOptions } from './node-test-reporter.mjs'
+import {
+  browserTests,
+  discoveryRunners,
+  discoveryRunner
+} from './pull-request-policy.cjs'
 
 const requested = process.argv.slice(2)
 const files =
@@ -20,14 +24,22 @@ if (
   throw new Error('Browser discovery requires an explicit nonempty browser run')
 }
 
-const node = files.filter((file) => file.endsWith('.test.mjs'))
-const vitest = files.filter((file) => file.endsWith('.test.ts'))
+const node = files.filter(
+  (file) => discoveryRunner(file) === discoveryRunners.node
+)
+const vitest = files.filter(
+  (file) => discoveryRunner(file) === discoveryRunners.vitest
+)
 
 if (node.length + vitest.length !== files.length) {
   throw new Error('Unknown browser contract runner')
 }
 
 if (node.length) {
+  const { reporterOptions } = await import(
+    pathToFileURL(discoveryRunners.node.input).href
+  )
+
   execFileSync(process.execPath, ['--test', ...reporterOptions('.'), ...node], {
     stdio: 'inherit'
   })
@@ -41,7 +53,7 @@ if (vitest.length) {
         'node_modules/vitest/vitest.mjs',
         'run',
         '--config',
-        'scripts/ci/browser-contracts.config.mjs',
+        discoveryRunners.vitest.input,
         '--reporter=json',
         ...vitest
       ],

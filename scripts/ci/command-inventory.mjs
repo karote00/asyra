@@ -5,8 +5,69 @@ import { browserConsumers, browserTests } from './pull-request-policy.cjs'
 const task =
   /(?:^|[\s;&|])(?:yarn(?: --cwd (\S+))?(?: workspace (\S+))?( run)?|npm( run)) ([\w@:./-]+)/g
 
+// Preserve literal arguments, especially quoted filters and paths containing
+// whitespace. Only shell strings have command separators.
+export function shellCommands(text) {
+  const commands = [[]]
+  const tokens =
+    text.match(/(?:[^\s"';&|]+|"[^"]*"|'[^']*')+|&&?|\|\|?|;/g) ?? []
+
+  for (const token of tokens) {
+    if (/^[;&|]/.test(token)) {
+      commands.push([])
+    } else {
+      commands.at(-1).push(token.replace(/["']/g, ''))
+    }
+  }
+
+  return commands.filter((args) => args.length)
+}
+
+// Node searches the current directory when no explicit test file is given.
+// Options (including reporter paths) cannot stand in for a selected file.
+export function unboundedNodeTests(words) {
+  const index = words.indexOf('--test')
+
+  if (
+    index < 0 ||
+    !words.slice(0, index).some((word) => /(?:^|\/)node(?:\.exe)?$/.test(word))
+  ) {
+    return false
+  }
+
+  const targets = []
+
+  for (let i = index + 1; i < words.length; i++) {
+    const word = words[i]
+
+    if (
+      /^(?:--test-(?:reporter|reporter-destination|name-pattern|skip-pattern|timeout|concurrency|shard|isolation)|--import|--require|--loader|-r)$/.test(
+        word
+      )
+    ) {
+      i++
+      continue
+    }
+
+    if (!word.startsWith('-')) {
+      targets.push(word)
+    }
+  }
+
+  return (
+    !targets.length ||
+    targets.some(
+      (word) => /[*?{}[\]]/.test(word) || !/\.[cm]?[jt]sx?$/.test(word)
+    )
+  )
+}
+
 export function risks(command) {
   const flags = []
+
+  if (shellCommands(command).some(unboundedNodeTests)) {
+    flags.push('implicit Node test discovery')
+  }
 
   if (/\|\|\s*(?:true|echo|exit\s+0)\b/.test(command)) {
     flags.push('masked failure')

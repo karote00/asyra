@@ -7,6 +7,8 @@ import {
   browserConsumers,
   workspaceTestTask,
   browserTests,
+  discoveryEntry,
+  discoveryRunner,
   requireHostedPlan
 } from './ci/pull-request-policy.cjs'
 import { requiresSuiteParser, selectSuites } from './ci/workspace-suites.mjs'
@@ -1803,6 +1805,8 @@ function classifyChanges(
                   changedPaths.some(
                     (file) =>
                       file === test ||
+                      file === discoveryEntry ||
+                      file === discoveryRunner(test).input ||
                       rule.patterns.some(
                         (pattern) => matchesPattern(file, pattern).matched
                       )

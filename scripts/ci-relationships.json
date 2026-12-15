@@ -73,6 +73,17 @@
     ".editorconfig"
   ],
   "browserCadence": {
+    "discoveryEntry": "scripts/ci/run-browser-discovery.mjs",
+    "discoveryRunners": {
+      "node": {
+        "suffix": ".test.mjs",
+        "input": "scripts/ci/node-test-reporter.mjs"
+      },
+      "vitest": {
+        "suffix": ".test.ts",
+        "input": "scripts/ci/browser-contracts.config.mjs"
+      }
+    },
     "testDataRoots": ["apps/asyra-design/test-data/"],
     "runnerInputs": [
       "scripts/local-validation.mjs",
@@ -1390,6 +1401,35 @@
       "ownsInputs": true,
       "tests": ["scripts/__tests__/hosting-retirement.test.mjs"]
     },
+    "routingAcceptance": {
+      "commands": ["validate:routing"],
+      "patterns": [
+        "scripts/ci/**",
+        "scripts/ci-*.mjs",
+        "scripts/ci-relationships.json",
+        "scripts/local-validation*.mjs",
+        "scripts/run-ci-checks.mjs",
+        "scripts/run-repository-tests.mjs",
+        "scripts/run-workspace-checks.mjs",
+        "scripts/test-impact.mjs",
+        "scripts/validation-checks.mjs",
+        "scripts/test-impact-workspaces.mjs",
+        "scripts/workspace-catalog.mjs",
+        "scripts/__tests__/routing-inventory.mjs",
+        "scripts/__tests__/local-validation-fixtures.mjs",
+        ".github/workflows/main.yml",
+        ".github/workflows/main-integration.yml",
+        ".github/workflows/daily.yml",
+        ".github/workflows/weekly.yml",
+        ".github/workflows/e2e.yml",
+        ".github/workflows/fieldscope-profile.yml",
+        ".github/workflows/production-artifacts.yml"
+      ],
+      "tests": [
+        "scripts/__tests__/routing-acceptance.test.mjs",
+        "scripts/__tests__/validation-inventory.test.mjs"
+      ]
+    },
     "validationInventory": {
       "patterns": [
         "scripts/ci/validation-inventory.mjs",
@@ -1601,6 +1641,7 @@
     }
   },
   "registeredScriptTests": [
+    "scripts/__tests__/routing-acceptance.test.mjs",
     "scripts/__tests__/pull-request-browser.test.mjs",
     "scripts/__tests__/validation-inventory.test.mjs",
     "scripts/__tests__/bim-display.test.mjs",

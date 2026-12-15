@@ -12,7 +12,11 @@ import {
 } from '../ci-scope.mjs'
 import { workspaceLockInputs } from '../ci-input-impact.mjs'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
-import { browserConsumers } from './pull-request-policy.cjs'
+import {
+  browserConsumers,
+  discoveryRunner,
+  discoveryRunners
+} from './pull-request-policy.cjs'
 import { publicSourceDigest } from '../docs/public-source-digest.mjs'
 import { hash } from './browser-results.cjs'
 
@@ -232,6 +236,10 @@ export function browserKeys(plan, commands, root, env = process.env) {
     manifest.scripts?.['react:build']
   ]
 
+  const runnerSpecific = new Set(
+    Object.values(discoveryRunners).map((r) => r.input)
+  )
+
   return commands.map((command) => {
     const contract = commandContract(command)
     const { roots, owners } = commandOwners(
@@ -242,7 +250,10 @@ export function browserKeys(plan, commands, root, env = process.env) {
     const discoveryInputs = discovery
       ? Object.entries(relationshipPolicy.browserCadence.discovery)
           .filter(([test]) => command.args.includes(test))
-          .flatMap(([, rule]) => rule.patterns)
+          .flatMap(([test, rule]) => [
+            discoveryRunner(test).input,
+            ...rule.patterns
+          ])
       : []
     const production = Boolean(command.env?.ARTIFACT_APPS)
     const website = owners.has('apps/asyra-framework-site')
@@ -272,15 +283,15 @@ export function browserKeys(plan, commands, root, env = process.env) {
       )
       const shared =
         relationshipPolicy.sharedInputPaths.includes(file) ||
-        relationshipPolicy.browserCadence.runnerInputs.includes(file) ||
+        ((!discovery || !runnerSpecific.has(file)) &&
+          relationshipPolicy.browserCadence.runnerInputs.includes(file)) ||
         file.startsWith('.yarn/patches/')
       const runner =
         command.args.includes(file) ||
         (discovery &&
-          (file === 'scripts/ci/browser-contracts.config.mjs' ||
-            discoveryInputs.some(
-              (pattern) => matchesPattern(file, pattern).matched
-            ))) ||
+          discoveryInputs.some(
+            (pattern) => matchesPattern(file, pattern).matched
+          )) ||
         (production &&
           [
             'scripts/app-cloudflare.mjs',
@@ -395,6 +406,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
         .filter(
           (file) =>
             command.args.includes(file) ||
+            (discovery && runnerSpecific.has(file)) ||
             file.includes('/e2e/') ||
             /\/playwright[.-]/.test(file) ||
             file.endsWith('.browser.spec.ts') ||

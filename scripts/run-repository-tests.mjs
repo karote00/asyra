@@ -19,6 +19,8 @@ export function repositoryTests(mode) {
       return [...selection.hostedTests]
     case 'daily':
       return [...selection.dailyTests]
+    case 'routing':
+      return [...policy.repositoryScriptGroups.routingAcceptance.tests]
     case 'builds':
       return [...selection.serialBuildTests]
     default:

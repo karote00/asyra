@@ -95,6 +95,18 @@ test('a workspace CI command cannot hide a global test alias, a browser suite or
   ])
 })
 
+test('the inventory cannot pass a routing run that dropped the replay', async () => {
+  // The omitted test cannot report its own absence.
+  const { repositoryTests } = await import('../run-repository-tests.mjs')
+
+  assert.ok(
+    repositoryTests('routing').includes(
+      'scripts/__tests__/routing-acceptance.test.mjs'
+    ),
+    'Missing routing replay'
+  )
+})
+
 test('active CI scripts cannot inherit hidden failures or workspace-wide test commands', () => {
   const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 
@@ -107,7 +119,7 @@ test('active CI scripts cannot inherit hidden failures or workspace-wide test co
     ...workspaces
   ])
   const active = commands.filter(({ id }) =>
-    /#(?:test(?::e2e)?:ci|test:scripts:(?:ci|daily))$/.test(id)
+    /#(?:test(?::e2e)?:ci|test:scripts:(?:ci|daily)|validate:routing)$/.test(id)
   )
 
   assert.ok(active.length)
@@ -260,9 +272,12 @@ test('source planners, validators and their contract tests cannot reach browser 
   assert.deepEqual([...violations].sort(), [])
 })
 
-test('ordinary runners cannot load browser helpers, configurations or manual tests through source files', async () => {
-  const { testInventory } = await import('../ci/cadence-inventory.mjs')
-  const entries = testInventory()
+test('ordinary runners reach every assigned test and exclude browser helpers, configurations and manual tests', async (t) => {
+  const { testInventory, repositoryFiles } =
+    await import('../ci/cadence-inventory.mjs')
+  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
+  const paths = repositoryFiles()
+  const entries = testInventory(paths)
   const browserInputs = [
     'apps/asyra-design/__tests__/document-database-middleware.test.mjs',
     'apps/asyra-design/__tests__/performance-resource-guard.test.mjs',
@@ -280,15 +295,29 @@ test('ordinary runners cannot load browser helpers, configurations or manual tes
     assert.equal(item.owner, 'Browser discovery', file)
   }
 
-  const { reviewSourceTests } = await import('../ci/source-test-boundary.mjs')
-  const result = reviewSourceTests(entries)
+  const graph = reviewSourceTests(entries, { paths })
 
-  assert.deepEqual(result.violations, [])
-  assert.ok(result.configurations.includes('apps/asyra-design/vite.config.ts'))
-  assert.ok(result.tasks.includes('apps/asyra-sim#lint'))
-  assert.ok(result.tasks.includes('apps/asyra-design#test:server'))
-  assert.ok(result.roots.length > 1000)
-  assert.equal(result.visited, new Set(result.files).size)
+  assert.deepEqual(graph.violations, [])
+  assert.ok(graph.configurations.includes('apps/asyra-design/vite.config.ts'))
+  assert.ok(graph.tasks.includes('apps/asyra-sim#lint'))
+  assert.ok(graph.tasks.includes('apps/asyra-design#test:server'))
+  assert.equal(graph.visited, new Set(graph.files).size)
+  const roots = new Set(graph.roots)
+  const reachable = new Set(graph.files)
+
+  for (const row of entries) {
+    if (row.pullRequest === 'none') {
+      assert.ok(!reachable.has(row.file), row.file)
+    } else if (row.via) {
+      assert.ok(reachable.has(row.file), row.file)
+    } else {
+      assert.ok(roots.has(row.file), row.file)
+    }
+  }
+
+  t.diagnostic(
+    roots.size + ' ordinary roots, ' + reachable.size + ' reachable files'
+  )
 })
 
 test('source graph follows aliases, re-exports, mixed extensions and subprocesses without executing fixtures', async () => {
@@ -319,6 +348,7 @@ test('source graph follows aliases, re-exports, mixed extensions and subprocesse
     "const file='./native.test.ts'; import(file)",
     "const target = './playwright' + '.config'; require(target)",
     "execFileSync('node', ['--test', './native.test.ts'])",
+    "execFileSync('node', ['--import=./native.test.ts', '--test', 'only.mjs'])",
     "import './native.test.js'"
   ]) {
     const { violations } = review(source)
@@ -352,7 +382,8 @@ test('a source test cannot select another suite through a runner, import or a pa
       scripts: {
         build: 'npm run bundle',
         bundle: 'node wrapper.ts',
-        later: 'vitest run other.test.ts'
+        later: 'vitest run other.test.ts',
+        nested: 'node ../../scripts/run-repository-tests.mjs hosted'
       }
     }
   ]
@@ -361,6 +392,8 @@ test('a source test cannot select another suite through a runner, import or a pa
     "import './other.test'",
     "spawn('node',['--test','other.test.ts'])",
     "exec('yarn later')",
+    "exec('yarn nested')",
+    "spawn('node',['../../scripts/run-repository-tests.mjs','routing'])",
     "spawn('vitest',['run'])"
   ]) {
     sources.set(first, source)

@@ -16,6 +16,13 @@ export function executableLinks(file, text) {
       return []
     }
 
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      node.getText(tree) === 'process.execPath'
+    ) {
+      return ['node']
+    }
+
     if (ts.isStringLiteralLike(node)) {
       return [node.text]
     }
@@ -84,6 +91,49 @@ export function executableLinks(file, text) {
     return []
   }
 
+  // Follow function values as well as import names. Reading the callee
+  // never evaluates the project module or executes a child process.
+  function callee(expression, seen = new Set()) {
+    if (!expression || seen.has(expression)) {
+      return ''
+    }
+
+    seen.add(expression)
+    if (ts.isIdentifier(expression)) {
+      if (aliases.has(expression.text)) {
+        return aliases.get(expression.text)
+      }
+
+      const value = bindings.get(expression.text)
+
+      if (
+        value &&
+        (ts.isIdentifier(value) ||
+          ts.isPropertyAccessExpression(value) ||
+          ts.isElementAccessExpression(value) ||
+          ts.isParenthesizedExpression(value))
+      ) {
+        return callee(value, seen)
+      }
+
+      return expression.text
+    }
+
+    if (ts.isPropertyAccessExpression(expression)) {
+      return expression.name.text
+    }
+
+    if (ts.isElementAccessExpression(expression)) {
+      return argument(expression.argumentExpression)[0]
+    }
+
+    if (ts.isParenthesizedExpression(expression)) {
+      return callee(expression.expression, seen)
+    }
+
+    return expression.getText(tree)
+  }
+
   const walk = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const kind = ts.isImportDeclaration(node) ? node.importClause : node
@@ -109,11 +159,23 @@ export function executableLinks(file, text) {
       node.initializer
     ) {
       bindings.set(node.name.text, node.initializer)
+      aliases.delete(node.name.text)
+    }
+
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isObjectBindingPattern(node.name)
+    ) {
+      for (const { name, propertyName } of node.name.elements) {
+        if (ts.isIdentifier(name) && propertyName) {
+          aliases.set(name.text, propertyName.text)
+        }
+      }
     }
 
     if (ts.isCallExpression(node)) {
       const expr = node.expression.getText(tree)
-      const name = aliases.get(expr) ?? expr.split('.').at(-1)
+      const name = callee(node.expression)
 
       if (['import', 'require'].includes(name)) {
         argument(node.arguments[0]).forEach(imports)

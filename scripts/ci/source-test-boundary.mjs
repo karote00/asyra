@@ -1,7 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { executableLinks } from './source-test-links.mjs'
-import { commandInventory, sourceTaskIds } from './command-inventory.mjs'
+import {
+  commandInventory,
+  sourceTaskIds,
+  shellCommands,
+  unboundedNodeTests
+} from './command-inventory.mjs'
 import { forbiddenSource } from './source-test-policy.cjs'
 import { repositoryFiles, testInventory } from './cadence-inventory.mjs'
 import { workspaceCatalog } from '../workspace-catalog.mjs'
@@ -116,30 +121,30 @@ export function reviewSourceTests(
       reject(chain)
     }
 
-    inspectCommand(
-      row.command.split(/\s+/),
-      row.directory,
-      row.directory,
-      chain
-    )
+    inspectShell(row.command, row.directory, row.directory, chain)
     for (const next of row.calls) {
       visitCommand(next, chain)
     }
   }
 
-  function inspectCommand(argv, cwd, directory, chain) {
-    const parts = argv.join(' ').split(/&&|\|\||[;|]/)
+  function inspectShell(command, cwd, directory, chain) {
+    for (const words of shellCommands(command)) {
+      inspectCommand(words, cwd, directory, chain)
+    }
+  }
 
-    if (parts.length > 1) {
-      for (const command of parts) {
-        inspectCommand([command], cwd, directory, chain)
-      }
+  function inspectCommand(words, cwd, directory, chain) {
+    if (
+      /^(?:.*\/)?(?:ba|z)?sh$/.test(words[0]) &&
+      words[1] === '-c' &&
+      words[2]
+    ) {
+      inspectShell(words[2], cwd, directory, chain)
 
       return
     }
 
-    const text = parts[0].trim()
-    const words = text.split(/\s+/)
+    const text = words.join(' ')
 
     // ESLint reads its targets as data. Custom configs and preload modules
     // still execute and must be traversed as code.
@@ -159,7 +164,8 @@ export function reviewSourceTests(
 
     if (
       fromTest(chain) &&
-      /(?:^|[ /])vitest(?:\.mjs)?(?=\s+(?:run\b|--run\b)|$)/.test(text)
+      (unboundedNodeTests(words) ||
+        /(?:^|[ /])vitest(?:\.mjs)?(?=\s+(?:run\b|--run\b)|$)/.test(text))
     ) {
       reject([...chain, text])
     }
@@ -173,7 +179,12 @@ export function reviewSourceTests(
     }
 
     for (const [i, word] of words.entries()) {
-      const token = word.replace(/^['"]|['"]$/g, '')
+      const token = word
+        .replace(
+          /^--(?:import|require|loader|experimental-loader|config|test-reporter)=/,
+          ''
+        )
+        .replace(/^['"]|['"]$/g, '')
 
       if (['yarn', 'npm', 'pnpm'].includes(token)) {
         let j = i + 1
@@ -211,6 +222,13 @@ export function reviewSourceTests(
 
       for (const dir of new Set([cwd, directory, '.'])) {
         const child = resolve(path.join(dir, token))
+
+        // Importing the selection API is safe. Invoking its CLI dispatches
+        // another registered group, which could include the caller itself.
+        if (fromTest(chain) && child === 'scripts/run-repository-tests.mjs') {
+          reject([...chain, child])
+          break
+        }
 
         if (blocked.has(child) || forbiddenSource(child) || names.has(child)) {
           follow(child, chain)
@@ -260,7 +278,7 @@ export function reviewSourceTests(
 
     if (wrapper.test(file)) {
       for (const command of wrapperCommands(file, read(file))) {
-        inspectCommand([command], cwd, directory, chain)
+        inspectShell(command, cwd, directory, chain)
       }
 
       return
@@ -301,7 +319,9 @@ export function reviewSourceTests(
         inspect(specifier)
       }
 
-      if (argv) {
+      if (argv?.length === 1) {
+        inspectShell(argv[0], cwd, directory, chain)
+      } else if (argv?.length) {
         inspectCommand(argv, cwd, directory, chain)
       }
     }

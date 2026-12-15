@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Also used before the workspace install. */
 const path = require('node:path')
-const { browserTests } = require('./pull-request-policy.cjs')
+const {
+  browserTests,
+  discoveryEntry,
+  discoveryRunners
+} = require('./pull-request-policy.cjs')
 const {
   browserChecks,
   workspaces,
@@ -11,6 +15,8 @@ const {
 
 const blocked = new Set([
   ...browserTests,
+  discoveryEntry,
+  discoveryRunners.vitest.input,
   ...browserChecks.localTests,
   ...Object.values(workspaces.manual).flat(),
   ...Object.entries(supervised).flatMap(([owner, group]) =>
@@ -31,7 +37,7 @@ function forbiddenSource(input) {
     /(?:\.browser\.spec\.|production-artifacts\.browser\.test\.|^fixtures\/.*\/__tests__\/consumer\.test\.)/.test(
       file
     ) ||
-    /(?:^|\/node_modules\/)(?:@playwright\/test|playwright(?:-core)?|puppeteer)(?:\/|$)/.test(
+    /(?:^|(?:^|\/)node_modules\/)(?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)(?:\/|$)/.test(
       file
     )
   )

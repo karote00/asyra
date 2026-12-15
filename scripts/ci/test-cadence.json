@@ -131,6 +131,8 @@
       "ci",
       "testInventory",
       "validationInventory",
+      "routingAcceptance",
+      "workflowContracts",
       "publicSourceMap",
       "publicPackageReference",
       "artifactVerification",

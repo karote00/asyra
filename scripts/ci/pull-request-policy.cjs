@@ -7,6 +7,19 @@ const { browserChecks } = require('./test-cadence.json')
 
 const browserConsumers = new Set(browserChecks.consumerWorkspaces)
 const browserTests = new Set(Object.keys(browserCadence.discovery))
+const { discoveryEntry, discoveryRunners } = browserCadence
+
+function discoveryRunner(file) {
+  const matches = Object.values(discoveryRunners).filter((r) =>
+    file.endsWith(r.suffix)
+  )
+
+  if (matches.length !== 1) {
+    throw new Error('Missing or ambiguous browser runner - ' + file)
+  }
+
+  return matches[0]
+}
 
 // SDK location does not determine whether a package requires a browser.
 function workspaceTestTask(directory) {
@@ -69,6 +82,9 @@ function requireHostedPlan(plan) {
 
 module.exports = {
   workspaceTestTask,
+  discoveryEntry,
+  discoveryRunners,
+  discoveryRunner,
   browserConsumers,
   browserTests,
   validPullRequestPlan,

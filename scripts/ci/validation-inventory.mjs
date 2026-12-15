@@ -183,8 +183,7 @@ function workflowInventory(file) {
   return { file, triggers: workflow.on, jobs }
 }
 
-export function validationInventory() {
-  const files = repositoryFiles()
+export function validationDeclarations(files, tests = testInventory(files)) {
   const root = manifest('package.json')
   const packages = files
     .filter((f) => path.basename(f) === 'package.json')
@@ -202,7 +201,6 @@ export function validationInventory() {
       }
     })
   const commands = commandInventory(packages)
-  const tests = testInventory(files)
   const byTest = new Map(tests.map((t) => [t.file, t]))
   const workflows = files
     .filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f))
@@ -253,9 +251,18 @@ export function validationInventory() {
       commands: Object.keys(scripts ?? {}).length
     })),
     workflows,
-    sourceTests: reviewSourceTests(tests, { paths: files }),
     commands,
     sources
+  }
+}
+
+export function validationInventory() {
+  const files = repositoryFiles()
+  const tests = testInventory(files)
+
+  return {
+    ...validationDeclarations(files, tests),
+    sourceTests: reviewSourceTests(tests, { paths: files })
   }
 }
 

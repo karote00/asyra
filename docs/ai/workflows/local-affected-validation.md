@@ -202,6 +202,35 @@ Run `node --test scripts/__tests__/cadence-inventory.test.mjs` to check
 assignments and rejection of malformed selections. Preview local browser work
 with `yarn validate:local --e2e` before running affected checks.
 
+### Routing acceptance
+
+Run `yarn validate:routing` from the repository root before accepting a
+routing change. The command and the PR selector share the two test files in
+`repositoryScriptGroups.routingAcceptance`. Edit that group's inputs when
+adding a routing owner. A direct edit to one registered test still selects
+that file alone. Product edits and deployment-only workflow changes do not
+request the repository-wide replay.
+
+Use the same nine checks on every revision.
+
+| Check             | Required evidence                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Completeness      | Reconcile repository files, manifests, commands, workflows, tools, configurations and tests with the inventory. Replay each validation input separately. |
+| Necessity         | A metadata edit, browser-only input or focused product change must not expand the ordinary suites.                                                       |
+| Required coverage | Each edited test reaches its assigned runner or stays excluded as declared. Explicit local discovery selects the affected contracts.                     |
+| Isolation         | PR and local source plans exclude browser work. Daily, weekly and release plans retain their assigned checks.                                            |
+| Indirect calls    | Follow imports, aliases, package commands and literal subprocess arguments. Reject nested repository runs and implicit test discovery.                   |
+| Combined changes  | Mixing independent changes in either order preserves each owner's expected selections.                                                                   |
+| Freshness         | Changing a consumed input invalidates its result. Unrelated edits preserve it.                                                                           |
+| Failure handling  | Reject empty, partial, duplicate or expanded results and propagate runner failures.                                                                      |
+| Work counts       | Schedule a prerequisite build once and pass each selected file to its runner once.                                                                       |
+
+Keep a failing example and a passing counterexample for each new routing
+defect. Compare the reported inventory counts and failing paths between
+revisions. A new owner needs an assignment even if older counts still match.
+The replay constructs plans and uses controlled fixtures. It does not execute
+the product suites it inspects. Run the affected local checks separately.
+
 ### Auditing CI entry points
 
 Run `node scripts/ci/validation-inventory.mjs` from the repository root for a
@@ -221,7 +250,15 @@ group and the inventory identifies that runner in `via`.
 
 Register browser contracts under `browserCadence.discovery`. Run selected
 files explicitly with `node scripts/ci/run-browser-discovery.mjs <files...>`.
-Scheduled discovery uses `--all`. The Design mock database is available
+Scheduled discovery uses `--all`. In `browserCadence`, `discoveryEntry` is
+shared by all discovery contracts. Each file must match one suffix in
+`discoveryRunners`. The Node reporter and Vitest configuration affect only
+their respective discovery files. A change to a selected adapter or its
+imported helpers invalidates that local result. Use
+`yarn validate:local --base HEAD --e2e` to preview uncommitted changes and
+add `--run` to execute the local selection.
+
+The Design mock database is available
 through `yarn workspace @asyra/asyra-design start --config e2e/vite-document-database.config.ts`.
 The default Vite configuration never loads that middleware.
 
