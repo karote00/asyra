@@ -237,3 +237,13 @@ release. The replacement and migration timing remain open.
 - [Composer research](plans/composer-future-plan.md) can use existing Apps to
   study reusable definitions, interaction and ownership independently of
   Headless Core and compiler work.
+
+### Shared schemas and optional Canvas (planned, unscheduled)
+
+- [Framework composition plan](plans/shared-schema-composition-plan.md)
+  connects the two studies. Consumers of a shared schema use the same data.
+  The first runtime scope allows adding and removing approved tools only.
+  Updating or redefining a running composition remains future research.
+- [Quake](../apps/asyra-quake/plans/preparedness-composition-plan.md)
+  owns the first product case. The browser work can begin independently of
+  the non-visible Core lifecycle.

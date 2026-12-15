@@ -25,6 +25,7 @@ revised card. A month later, both can find the agreed entrance without the app.
 - **Residents and facilitators** - [Starting points](#2-one-product-different-starting-points), [household exercises](#3-the-household-journey) and [shared decisions](#4-the-building-record-and-community-decisions).
 - **Reviewers and designers** - [Interactive models](#5-explore-a-building-in-four-dimensions), [Asyra and AI](#6-how-asyra-brings-the-experience-together) and [access and privacy](#7-trust-access-and-continuity).
 - **Pilot organizers** - [Scope and measures](#8-delivery-sequence) and [operation and expansion](#9-operation-and-expansion).
+- **App maintainers** - [Delivery plans](PLANS.md) and the [shared meeting point example](plans/preparedness-composition-plan.md#product-test).
 
 ## 1. Product scope and starting point
 
