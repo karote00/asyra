@@ -74,17 +74,51 @@ export function sourceFacts({
       issues.add('unresolved expression')
     }
 
+    function product(target) {
+      if (!Object.hasOwn(declared.artifacts ?? {}, target)) {
+        return false
+      }
+
+      const producer = declared.artifacts[target]
+
+      if (
+        typeof producer !== 'string' ||
+        !producer.trim() ||
+        names.has(target) ||
+        forbidden(target) ||
+        target.includes('\\') ||
+        target.split('/').some((part) => !part || part === '.' || part === '..')
+      ) {
+        issues.add('invalid artifact ' + target)
+      } else {
+        metadata.artifacts.set(target, producer)
+      }
+
+      return true
+    }
+
     for (const [kind, expressions, bindings, inputs] of [
       ['import', info.computedImports, declared.imports, edges],
       ['read', info.computedReads, declared.reads, data]
     ]) {
+      for (const key of [
+        ...Object.keys(bindings ?? {}),
+        ...Object.keys(declared.runtime?.[kind] ?? {})
+      ]) {
+        if (!new Set(expressions).has(key)) {
+          issues.add('unused ' + kind + ' binding ' + key)
+        }
+      }
+
       for (const expression of expressions) {
         const targets = bindings?.[expression]
         const area = declared.runtime?.[kind]?.[expression]
 
         if (Array.isArray(targets) && targets.length && !area) {
           for (const target of expand(targets, names, issues)) {
-            inputs.add(target)
+            if (kind !== 'import' || !product(target)) {
+              inputs.add(target)
+            }
           }
         } else if (
           !targets &&
@@ -120,22 +154,7 @@ export function sourceFacts({
       if (specifier.startsWith('./') || specifier.startsWith('../')) {
         const target = path.join(path.dirname(file), specifier)
 
-        if (Object.hasOwn(declared.artifacts ?? {}, target)) {
-          const producer = declared.artifacts[target]
-
-          if (
-            !producer ||
-            typeof producer !== 'string' ||
-            names.has(target) ||
-            forbidden(target) ||
-            target.startsWith('../') ||
-            target.includes('\\')
-          ) {
-            issues.add('invalid artifact ' + target)
-          } else {
-            metadata.artifacts.set(target, producer)
-          }
-
+        if (product(target)) {
           continue
         }
       }
@@ -156,6 +175,12 @@ export function sourceFacts({
         edges.add(match.file)
       } else {
         issues.add('unresolved import ' + specifier)
+      }
+    }
+
+    for (const name of Object.keys(declared.artifacts ?? {})) {
+      if (!metadata.artifacts.has(name)) {
+        issues.add('unused artifact ' + name)
       }
     }
 

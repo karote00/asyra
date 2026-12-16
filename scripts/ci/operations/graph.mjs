@@ -16,6 +16,7 @@ const runners = new Set([
   'node',
   'tsc',
   'vitest',
+  'supervised',
   'eslint',
   'naming',
   'dependency',
@@ -126,9 +127,22 @@ export function operationGraph({ files, declarations, sources }) {
 
     const materials = new Map()
 
+    const calls = new Map()
+    const runtime = new Map()
+
+    row.children = unique(row.children ?? [], id)
     row.roots = unique(row.roots ?? [], id)
     for (const root of row.roots) {
       sources.requireResolved(root)
+      for (const [target, entries] of [
+        [runtime, sources.runtime?.(root) ?? []],
+        [calls, sources.commands?.(root) ?? []]
+      ]) {
+        for (const item of entries) {
+          target.set(JSON.stringify(item), structuredClone(item))
+        }
+      }
+
       for (const { path, producer } of sources.artifacts(root)) {
         if (
           !safe(path) ||
@@ -155,6 +169,24 @@ export function operationGraph({ files, declarations, sources }) {
 
     if (!inputs.size) {
       throw new Error('Operation without inputs - ' + id)
+    }
+
+    row.runtime = [...runtime.values()]
+    row.calls = [...calls.values()]
+    if (runner === 'node') {
+      const [mode, entry] = args
+
+      if (
+        mode !== '--test' ||
+        args.length !== 2 ||
+        !safe(entry) ||
+        entry.startsWith('-') ||
+        /[*?{}[\]]/.test(entry) ||
+        !inputs.has(entry) ||
+        (row.roots.length && !row.roots.includes(entry))
+      ) {
+        throw new Error('Expected one exact Node contract - ' + id)
+      }
     }
 
     row.materials = [...materials]
@@ -219,6 +251,18 @@ export function operationGraph({ files, declarations, sources }) {
     }
 
     for (const producer of row.needs) {
+      if (
+        !['build', 'tsc', 'install'].includes(get(producer).runner) ||
+        !get(producer).outputs.length
+      ) {
+        throw new Error(
+          'Prerequisite does not produce a resource - ' +
+            producer +
+            ' for ' +
+            id
+        )
+      }
+
       for (const input of resolve(producer)) {
         all.add(input)
       }

@@ -182,3 +182,74 @@ test('build input edges name both a producer and the output it supplies', () => 
   assert.throws(() => graphFor('unit', 'package/dist/index.js'))
   assert.throws(() => graphFor('missing', 'package/dist/index.js'))
 })
+
+test('source runtime reads and child call sites survive compilation without granting launches', () => {
+  const operation = { ...contracts[1], needs: [], roots: ['app/unit.mjs'] }
+  const runtime = {
+    kind: 'read',
+    file: 'app/unit.mjs',
+    expression: 'name',
+    area: 'scratch'
+  }
+  const launch = {
+    method: 'spawn',
+    file: 'app/unit.mjs',
+    expression: 'spawn(command)',
+    argv: []
+  }
+  const sources = {
+    requireResolved: (file) => assert.equal(file, 'app/unit.mjs'),
+
+    dependencies: () => ['app/unit.mjs'],
+
+    artifacts: () => [],
+
+    absent: () => [],
+
+    tools: () => [],
+
+    runtime: () => [runtime],
+
+    commands: () => [launch]
+  }
+  const row = operationGraph({
+    files,
+    declarations: [operation],
+    sources
+  }).operation('unit')
+
+  assert.deepEqual(row.runtime, [runtime])
+  assert.deepEqual(row.calls, [launch])
+  assert.deepEqual(row.children, [])
+  row.runtime[0].area = 'project'
+  assert.equal(runtime.area, 'scratch')
+})
+
+test('source checks cannot silently launch another runner or consume a test result as setup', () => {
+  for (const args of [
+    ['--test', 'app/unit.mjs', 'app/link.mjs'],
+    ['--test', 'app/*.mjs'],
+    ['--test', '--test-name-pattern', 'case', 'app/unit.mjs'],
+    ['--test', '--import', 'app/shim.mjs', 'app/unit.mjs'],
+    ['--test', 'app/../app/unit.mjs'],
+    ['--test', 'app/link.mjs'],
+    ['--test']
+  ]) {
+    assert.throws(() =>
+      compile((rows) => {
+        rows[1].args = args
+      })
+    )
+  }
+
+  assert.throws(() =>
+    compile((rows) => {
+      rows[2].needs = ['unit']
+    })
+  )
+  assert.throws(() =>
+    compile((rows) => {
+      rows[1].events.push('pr')
+    })
+  )
+})

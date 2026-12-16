@@ -642,3 +642,41 @@ test('literal tool input identifies the installation without pretending it is tr
     }).graph.requireResolved(root)
   )
 })
+
+test('a computed product import has to resolve to a declared build output', () => {
+  const source = 'await import(pathToFileURL(target))'
+
+  const probe = (producer) =>
+    sample(source, {
+      declarations: {
+        'test.mjs': {
+          imports: { 'pathToFileURL(target)': ['build/mod.js'] },
+          artifacts: { 'build/mod.js': producer }
+        }
+      }
+    }).graph
+
+  const graph = probe('build:mod')
+
+  graph.requireResolved('test.mjs')
+  assert.deepEqual(graph.artifacts('test.mjs'), [
+    { producer: 'build:mod', path: 'build/mod.js' }
+  ])
+  assert.throws(() => probe('').requireResolved('test.mjs'))
+  assert.deepEqual(graph.dependencies('test.mjs'), ['test.mjs'])
+})
+
+test('retired dynamic access cannot leave a permanent unused grant', () => {
+  for (const stale of [
+    { runtime: { read: { filename: 'scratch' } } },
+    { imports: { expr: ['a.ts'] } },
+    { reads: { expr: ['data/good.txt'] } },
+    { artifacts: { 'build/mod.js': 'build:mod' } }
+  ]) {
+    const { graph } = sample('export {}', {
+      declarations: { 'test.mjs': stale }
+    })
+
+    assert.throws(() => graph.requireResolved('test.mjs'), /unused/)
+  }
+})
