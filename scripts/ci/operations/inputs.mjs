@@ -5,18 +5,7 @@ import { dedicatedSource } from './boundary.mjs'
 import { projectResolver } from './resolve.mjs'
 import { workspaceProviders } from './providers.mjs'
 
-export function inputGraph({
-  files,
-  roots,
-  read: load,
-  links,
-  workspace,
-  declarations = {},
-  cwd = () => '.',
-  runtimes,
-  forbidden = dedicatedSource
-}) {
-  const names = new Set(files)
+export function sourceListings(files, forbidden = dedicatedSource) {
   const listings = new Map()
 
   for (const input of files) {
@@ -39,6 +28,23 @@ export function inputGraph({
       name = parent
     }
   }
+
+  return listings
+}
+
+export function inputGraph({
+  files,
+  roots,
+  read: load,
+  links,
+  workspace,
+  declarations = {},
+  cwd = () => '.',
+  runtimes,
+  forbidden = dedicatedSource
+}) {
+  const names = new Set(files)
+  const listings = sourceListings(files, forbidden)
 
   const cache = new Map()
 
@@ -90,6 +96,8 @@ export function inputGraph({
     const absent = new Set()
     const presence = new Set()
     const directories = new Map()
+    const raw = new Set()
+    const modules = new Set()
 
     function probe({ kind, path: name, relative }) {
       const file =
@@ -130,6 +138,7 @@ export function inputGraph({
       } else if (members) {
         directories.set(file, [...members].sort())
       } else {
+        raw.add(file)
         admit(file)
       }
     }
@@ -222,6 +231,12 @@ export function inputGraph({
       }
 
       for (const input of facts.data) {
+        if (facts.resolutionOnly?.has(input)) {
+          modules.add(input)
+        } else {
+          raw.add(input)
+        }
+
         data(input, facts)
       }
 
@@ -229,6 +244,7 @@ export function inputGraph({
         if (path.isAbsolute(relative)) {
           problems.add('external input ' + relative)
         } else {
+          raw.add(path.join(directory, relative))
           data(path.join(directory, relative), facts)
         }
       }
@@ -287,6 +303,9 @@ export function inputGraph({
     }
 
     rows.set(root, {
+      resolutionOnly: [...modules]
+        .filter((f) => !raw.has(f) && !pending.has(f) && !compiled.has(f))
+        .sort(),
       presence: [...presence].sort(),
       directories: [...directories.keys()]
         .sort()
@@ -312,6 +331,8 @@ export function inputGraph({
   }
 
   return {
+    resolutionOnly: (root) => [...row(root).resolutionOnly],
+
     presence: (root) => [...row(root).presence],
 
     directories: (root) => structuredClone(row(root).directories),

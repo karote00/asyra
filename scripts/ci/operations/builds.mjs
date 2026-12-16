@@ -159,7 +159,7 @@ export function buildDeclarations({
           : project.roots.filter((f) => !emits || sourceFile(f))
       }
 
-      const { inputs, needs, external, editor } = select(
+      const { inputs, needs, external, editor, importedManifests } = select(
         ws,
         tool,
         local,
@@ -233,6 +233,7 @@ export function buildDeclarations({
         inputs: [...inputs],
         needs: [...needs],
         outputs: emits ? [outDir] : [],
+        ...(importedManifests.length ? { importedManifests } : {}),
         ...(additional ? { testRoots: true } : {}),
         ...(tool === 'next' ? { site } : {}),
         ...(editor ? { editor } : {}),

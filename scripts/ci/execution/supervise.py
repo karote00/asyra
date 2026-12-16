@@ -64,7 +64,7 @@ def main():
 
     if (result["outcome"] != "passed" or result["exitCode"] != 0 or not result["reaped"]
             or result["unknownTail"] or result["error"] or launches != [target]):
-        raise RuntimeError(str(result["error"]) + " - " + result["consoleTail"][-1800:])
+        raise RuntimeError(str(result["error"]) + " - " + result["consoleTail"][-4600:])
     observed = json.loads(receipt.read_text())
     observed["supervisor"] = {
         "pid": os.getpid(), "child": result["pid"], "files": launches,

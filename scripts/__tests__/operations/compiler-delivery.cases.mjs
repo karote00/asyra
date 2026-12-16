@@ -87,6 +87,8 @@ for (const [owner, entry] of [
           identity: identity(step + 1),
           history,
 
+          read: (_, file) => inventory.read(file),
+
           compile: () => graph,
 
           collect: () => ({ base, current }),

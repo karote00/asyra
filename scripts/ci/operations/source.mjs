@@ -197,6 +197,9 @@ export function sourceFacts({
       metadata.declarations.add(ref)
     }
 
+    metadata.resolutionOnly = new Set()
+    const raw = new Set([...data, ...info.reads])
+
     for (const specifier of info.modules) {
       if (
         isBuiltin(specifier) ||
@@ -228,6 +231,10 @@ export function sourceFacts({
       }
 
       if (match.manifest) {
+        if (!raw.has(match.manifest)) {
+          metadata.resolutionOnly.add(match.manifest)
+        }
+
         data.add(match.manifest)
         metadata.declarations.add(match.manifest)
       }

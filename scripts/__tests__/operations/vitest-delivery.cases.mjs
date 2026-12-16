@@ -85,6 +85,8 @@ test('Sim keeps weekly proofs deferred for ordinary dependency changes and selec
         authenticate: () => false
       },
 
+      read: (_, file) => inventory.read(file),
+
       compile: () => filtered,
 
       tools: api.resources
@@ -163,6 +165,8 @@ test('exact Sim, FieldScope and direct Vitest executions retain verified case ev
 
         authenticate: (r) => records.includes(r)
       },
+
+      read: (_, file) => inventory.read(file),
 
       compile: () => filtered,
 

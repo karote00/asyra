@@ -1,3 +1,5 @@
+import { initialComparison } from './transition.mjs'
+import { digest } from './identity.mjs'
 import { sourceOperations } from '../operations/catalog.mjs'
 import { snapshotBoundary } from '../operations/boundary.mjs'
 import { resourceIndex } from './resources.mjs'
@@ -7,6 +9,9 @@ export function compiler(input) {
   const index = syntaxIndex(input)
   const registry = new Map()
   const boundaries = new Map()
+  const readers = new Map()
+
+  const readInput = (snapshot, file) => readers.get(snapshot)(file)
 
   function compile(snapshot) {
     const files = [...snapshot.entries.keys()].sort()
@@ -23,6 +28,7 @@ export function compiler(input) {
 
     const forbidden = snapshotBoundary(files, read)
 
+    readers.set(snapshot, read)
     boundaries.set(snapshot, forbidden)
     const controls = files.filter(
       (file) =>
@@ -61,5 +67,60 @@ export function compiler(input) {
     return registry.get(snapshot).resources(row)
   }
 
-  return { compile, disposition, tools, save: index.save }
+  function initial(state, graph) {
+    const { base, current } = state
+    const first = initialComparison(
+      input.identity,
+      state,
+      boundaries.get(current)
+    )
+
+    if (!first) {
+      return null
+    }
+
+    // The initial inventory has no separate classification schema.
+    // The admitted graph owns both sides of the reviewed transition.
+    boundaries.set(base, boundaries.get(current))
+    const access = index.forTree(base)
+
+    readers.set(base, access.read)
+    const files = [...base.entries.keys()]
+    const previous = resourceIndex({
+      files,
+      read: access.read,
+      platform: input.identity.platform
+    })
+    const flags = new Map()
+
+    function changed(id) {
+      if (!flags.has(id)) {
+        const operation = graph.operation(id)
+
+        const keys = (items) => items.map((r) => r.key)
+
+        const selected =
+          first.affects(operation, readInput) ||
+          operation.needs.some(changed) ||
+          (operation.tools.length > 0 &&
+            digest(keys(tools(operation, current))) !==
+              digest(keys(previous.resources(operation))))
+
+        flags.set(id, selected)
+      }
+
+      return flags.get(id)
+    }
+
+    return { removed: first.removed, changed }
+  }
+
+  return {
+    compile,
+    disposition,
+    tools,
+    initial,
+    read: readInput,
+    save: index.save
+  }
 }

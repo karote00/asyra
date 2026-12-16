@@ -24,7 +24,7 @@ const requirements = [
   ['Composition', 'planning operations dispatch'],
   [
     'Freshness',
-    'planning membership resources history-reuse file-checks audit-delivery'
+    'planning membership modules resources history-reuse file-checks audit-delivery'
   ],
   [
     'Failure handling',
@@ -48,7 +48,10 @@ const requirements = [
     'Resource necessity',
     'resources installation group bootstrap bundler hosted hosted-assets'
   ],
-  ['Revision sequences', 'sequence events trees bootstrap integration browser-integration'],
+  [
+    'Revision sequences',
+    'sequence events trees bootstrap integration browser-integration transition'
+  ],
   [
     'Independent verification',
     'delivery routing cutover acceptance node-runner vitest-cases file-batch operations'

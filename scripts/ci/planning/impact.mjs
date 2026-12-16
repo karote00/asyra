@@ -1,3 +1,4 @@
+import { moduleManifest } from '../operations/module-manifest.mjs'
 import { safePath } from './paths.mjs'
 import { posix as path } from 'node:path'
 import { digest, isDigest } from './identity.mjs'
@@ -81,6 +82,16 @@ function semanticIndex(snapshot, folders, input) {
         path.basename(file) === 'package.json'
       ) {
         return [file, digest(operation.projects[file])]
+      }
+
+      if (operation.moduleManifests?.includes(file)) {
+        return [
+          file,
+          entry.mode,
+          digest(
+            moduleManifest(input.read?.(snapshot, file) ?? snapshot.read(file))
+          )
+        ]
       }
 
       return [file, entry.mode, entry.oid]
@@ -195,20 +206,24 @@ export function obligations(input, state) {
   }
 
   const currentIndex = semanticIndex(current, folders, input)
-  const old = full ? null : semanticIndex(base, previous, input)
+  const initial = !full && input.initial?.(state, currentIndex.graph)
+  const old = full || initial ? null : semanticIndex(base, previous, input)
   const reasons = Object.create(null)
 
-  if (old) {
+  if (!full) {
     for (const file of effective) {
       if (
         !currentIndex.graph.consumers(file).length &&
-        !old.graph.consumers(file).length &&
+        !old?.graph.consumers(file).length &&
+        !initial?.removed(file) &&
         !input.disposition?.(file, state)
       ) {
         throw new Error('Unclassified input - ' + file)
       }
     }
+  }
 
+  if (old) {
     for (const id of old.ids) {
       if (
         (!currentIndex.ids.has(id) ||
@@ -235,7 +250,11 @@ export function obligations(input, state) {
       continue
     }
 
-    if (!full && old.ids.has(id) && old.lookup(id).semantic === row.semantic) {
+    if (initial && !initial.changed(id)) {
+      continue
+    }
+
+    if (old?.ids.has(id) && old.lookup(id).semantic === row.semantic) {
       continue
     }
 

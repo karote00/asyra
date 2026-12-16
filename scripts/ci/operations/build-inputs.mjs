@@ -315,6 +315,10 @@ export function buildInputs(
       throw new Error('Missing editor input - ' + dir)
     }
 
-    return { inputs, needs, external, editor }
+    const importedManifests = [...sources].filter((file) =>
+      file.endsWith('/package.json')
+    )
+
+    return { inputs, needs, external, editor, importedManifests }
   }
 }

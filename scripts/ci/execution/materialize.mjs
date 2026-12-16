@@ -1,3 +1,4 @@
+import { moduleManifest } from '../operations/module-manifest.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -124,10 +125,16 @@ export function isolatedTree({ op, source, parent }, execute) {
         !writable.some((dir) => output === dir || output.startsWith(dir + '/'))
       )
       fs.mkdirSync(path.dirname(output), { recursive: true })
-      fs.writeFileSync(output, source.bytes(file), {
-        flag: 'wx',
-        mode: source.entries[file].mode === '100755' ? 0o555 : 0o444
-      })
+      const bytes = source.bytes(file)
+
+      fs.writeFileSync(
+        output,
+        op.moduleManifests?.includes(file) ? moduleManifest(bytes) : bytes,
+        {
+          flag: 'wx',
+          mode: source.entries[file].mode === '100755' ? 0o555 : 0o444
+        }
+      )
     }
 
     const env = {}

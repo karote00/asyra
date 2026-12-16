@@ -138,6 +138,10 @@ export function operationGraph({
 
     const calls = new Map()
     const runtime = new Map()
+    const raw = new Set(
+      row.tool === 'tsc' ? (row.importedManifests ?? []) : inputs
+    )
+    const linked = new Set()
 
     row.children = unique(row.children ?? [], id)
     row.roots = unique(row.roots ?? [], id)
@@ -175,8 +179,15 @@ export function operationGraph({
         absent.add(item)
       }
 
+      const projected = new Set(sources.resolutionOnly?.(root) ?? [])
+
       for (const file of sources.dependencies(root)) {
         inputs.add(file)
+        if (projected.has(file)) {
+          linked.add(file)
+        } else {
+          raw.add(file)
+        }
       }
 
       for (const name of sources.tools(root)) {
@@ -234,6 +245,19 @@ export function operationGraph({
         (!names.has(file) && !files.some((name) => name.startsWith(file + '/')))
       ) {
         throw new Error('Invalid presence input - ' + file)
+      }
+    }
+
+    if (['vitest', 'supervised'].includes(runner) || row.tool === 'tsc') {
+      const manifests = [...inputs].filter(
+        (f) =>
+          f.endsWith('/package.json') &&
+          !raw.has(f) &&
+          (linked.has(f) || row.tool === 'tsc')
+      )
+
+      if (manifests.length) {
+        row.moduleManifests = manifests.sort()
       }
     }
 
@@ -341,6 +365,14 @@ export function operationGraph({
           throw new Error('Missing producer manifest - ' + manifest)
         }
 
+        if (
+          !inputs.has(manifest) &&
+          (['vitest', 'supervised'].includes(row.runner) || row.tool === 'tsc')
+        ) {
+          row.moduleManifests ??= []
+          row.moduleManifests.push(manifest)
+        }
+
         inputs.add(manifest)
         if (row.runner === 'node') {
           const tools = runtimeTools?.get(manifest)
@@ -357,6 +389,7 @@ export function operationGraph({
         }
       }
 
+      row.moduleManifests?.sort()
       row.mounts = [...mounts].sort()
       row.inputs = [...inputs].sort()
     }
