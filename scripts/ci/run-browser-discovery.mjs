@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { execFileSync } from 'node:child_process'
 import {
@@ -36,13 +35,18 @@ if (node.length + vitest.length !== files.length) {
 }
 
 if (node.length) {
-  const { reporterOptions } = await import(
-    pathToFileURL(discoveryRunners.node.input).href
+  execFileSync(
+    process.execPath,
+    [
+      '--test',
+      '--test-reporter=spec',
+      '--test-reporter-destination=stdout',
+      '--test-reporter=./' + discoveryRunners.node.input,
+      '--test-reporter-destination=stderr',
+      ...node
+    ],
+    { stdio: 'inherit' }
   )
-
-  execFileSync(process.execPath, ['--test', ...reporterOptions('.'), ...node], {
-    stdio: 'inherit'
-  })
 }
 
 if (vitest.length) {

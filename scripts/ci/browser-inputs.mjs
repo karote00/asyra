@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { lockedPackages, protocol } from './planning/locks.mjs'
 import { readImports } from './operations/module-imports.mjs'
-import { testCadence } from '../ci-cadence.mjs'
+import testCadence from './test-cadence.json' with { type: 'json' }
 import ts from 'typescript'
 const { browserCadence, browserChecks } = testCadence
 export const browserConsumers = new Set(browserChecks.consumerWorkspaces)
