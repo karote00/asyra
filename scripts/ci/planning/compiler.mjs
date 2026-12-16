@@ -42,6 +42,7 @@ export function compiler(input) {
       files,
       read,
       prepare: access.prepare,
+      prefetch: access.prefetch,
       syntax: access.syntax
     }
     const graph = sourceOperations(source)
@@ -89,6 +90,7 @@ export function compiler(input) {
     const previous = resourceIndex({
       files,
       read: access.read,
+      prefetch: access.prefetch,
       platform: input.identity.platform
     })
     const flags = new Map()

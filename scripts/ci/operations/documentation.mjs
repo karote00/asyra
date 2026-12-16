@@ -39,7 +39,13 @@ function destinations(paths, read, fragments = false, relativeOnly = false) {
   return [...targets]
 }
 
-export function documentationSelectors(files, read, providers) {
+export function documentationSelectors(files, read, providers, prefetch) {
+  function links(paths, fragments = false, relativeOnly = false) {
+    prefetch?.(paths)
+
+    return destinations(paths, read, fragments, relativeOnly)
+  }
+
   const manifest = () =>
     JSON.parse(read('docs/public/content-manifest.json')).pages
 
@@ -65,13 +71,12 @@ export function documentationSelectors(files, read, providers) {
 
   return {
     simulationLinks: () =>
-      destinations(
+      links(
         files.filter(
           (file) =>
             file === 'apps/asyra-sim/README.md' ||
             (file.startsWith('docs/ai/apps/asyra-sim/') && file.endsWith('.md'))
         ),
-        read,
         false,
         true
       ),
@@ -83,9 +88,9 @@ export function documentationSelectors(files, read, providers) {
 
     packageContracts: () => dirs().map((d) => 'docs/ai/framework/' + d + '.md'),
 
-    documentationTargets: () => destinations(pages(), read),
+    documentationTargets: () => links(pages()),
 
-    documentationHeadings: () => destinations(pages(), read, true),
+    documentationHeadings: () => links(pages(), true),
 
     publicMarkdown: () =>
       files.filter((f) => f.startsWith('docs/public/') && f.endsWith('.md')),
@@ -98,8 +103,8 @@ export function documentationSelectors(files, read, providers) {
 
     readmes,
 
-    readmeTargets: () => destinations(readmes(), read),
+    readmeTargets: () => links(readmes()),
 
-    readmeHeadings: () => destinations(readmes(), read, true)
+    readmeHeadings: () => links(readmes(), true)
   }
 }

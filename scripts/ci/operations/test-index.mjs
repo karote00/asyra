@@ -130,6 +130,7 @@ export function testIndex({
   journeys,
   forbidden = sourceBoundary({ policy, discovery }),
   beforeSources,
+  prefetch,
   syntax: reuse,
   parse = fileLinks
 }) {
@@ -257,7 +258,13 @@ export function testIndex({
     }
   }
 
-  const declarations = accessContracts(files, read, providers, forbidden)
+  const declarations = accessContracts(
+    files,
+    read,
+    providers,
+    forbidden,
+    prefetch
+  )
   const sources = inputGraph({
     forbidden,
     files,
@@ -383,6 +390,7 @@ export function testIndex({
     sources,
     owners,
     providers,
+    bindings: declarations,
     links,
     declaration,
 

@@ -7,7 +7,13 @@ import { testIndex } from './test-index.mjs'
 import { buildDeclarations } from './builds.mjs'
 import { fileChecks, dependencySubjects } from './file-checks.mjs'
 
-export function operationIndex({ files, read: load, prepare, syntax }) {
+export function operationIndex({
+  files,
+  read: load,
+  prepare,
+  syntax,
+  prefetch
+}) {
   const contents = new Map()
   const names = new Set(files)
 
@@ -48,6 +54,31 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
     return read(file)
   }
 
+  const pending = new Set()
+
+  function request(paths) {
+    if (!prefetch) {
+      return
+    }
+
+    const selected = []
+
+    for (const file of paths) {
+      if (!names.has(file) || forbidden(file)) {
+        throw new Error('Disallowed batch input - ' + file)
+      }
+
+      if (!contents.has(file) && !pending.has(file)) {
+        pending.add(file)
+        selected.push(file)
+      }
+    }
+
+    if (selected.length) {
+      prefetch(selected)
+    }
+  }
+
   let subjects
 
   function beforeSources(providers) {
@@ -67,6 +98,7 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
     read: admitted,
     forbidden,
     beforeSources,
+    prefetch: request,
     syntax,
     ...metadata
   })
@@ -76,7 +108,10 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
     files,
     read: admitted,
     forbidden,
-    links: tests.links
+    links: tests.links,
+    prefetch: request,
+    bindings: tests.bindings,
+    providers: tests.providers
   })
   const checks = fileChecks({
     files,

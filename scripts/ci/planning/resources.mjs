@@ -46,7 +46,7 @@ function confirm(entry, manifest, file) {
   return dependencies
 }
 
-export function resourceIndex({ files, read, platform }) {
+export function resourceIndex({ files, read, platform, prefetch }) {
   const inputs = new Set(files)
   const root = JSON.parse(read('package.json'))
   const locks = lockedPackages(read('yarn.lock'), root.resolutions ?? {})
@@ -59,18 +59,18 @@ export function resourceIndex({ files, read, platform }) {
     common.map((f) => [f, digest(read(f))])
   ]
 
-  for (const file of [
-    'package.json',
-    ...files
-      .filter(
-        (f) =>
-          f.endsWith('/package.json') &&
-          root.workspaces.some((pattern) =>
-            path.matchesGlob(path.dirname(f), pattern)
-          )
-      )
-      .sort()
-  ]) {
+  const workspaceManifests = files
+    .filter(
+      (f) =>
+        f.endsWith('/package.json') &&
+        root.workspaces.some((pattern) =>
+          path.matchesGlob(path.dirname(f), pattern)
+        )
+    )
+    .sort()
+
+  prefetch?.(workspaceManifests)
+  for (const file of ['package.json', ...workspaceManifests]) {
     const owner = path.dirname(file)
     const data = file === 'package.json' ? root : JSON.parse(read(file))
     const { entry } = locks.resolve(data.name, 'workspace:' + owner)

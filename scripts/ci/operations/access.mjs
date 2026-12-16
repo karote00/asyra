@@ -11,7 +11,8 @@ export function accessContracts(
   files,
   read,
   providers = workspaceProviders(new Set(files), read),
-  forbidden = dedicatedSource
+  forbidden = dedicatedSource,
+  prefetch
 ) {
   const declarations = Object.create(null)
   const design = 'apps/asyra-design/'
@@ -32,7 +33,7 @@ export function accessContracts(
     )
 
   const selectors = {
-    ...documentationSelectors(files, read, providers),
+    ...documentationSelectors(files, read, providers, prefetch),
     ...toolingSelectors(files, providers, json),
 
     evaluationReferences: () => {

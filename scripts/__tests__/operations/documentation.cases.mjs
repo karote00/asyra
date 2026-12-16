@@ -23,7 +23,43 @@ const producer = id('api-sources')
 
 test('only the generation owner can traverse the compiler API graph and a stale checked index fails', (t) => {
   const inventory = workingSource()
-  const graph = sourceOperations(inventory)
+  const batches = []
+  const reads = new Set()
+  const graph = sourceOperations({
+    files: inventory.files,
+
+    prefetch(paths) {
+      assert.ok(paths.every((file) => !reads.has(file)))
+      batches.push(paths)
+    },
+
+    read(file) {
+      reads.add(file)
+
+      return inventory.read(file)
+    }
+  })
+
+  for (const paths of [
+    ['apps/asyra-sim/README.md', 'docs/ai/apps/asyra-sim/README.md'],
+    ['packages/core/README.md', 'README.md'],
+    [
+      'apps/asyra-framework-site/app/globals.css',
+      'apps/asyra-framework-site/app/styles/tokens.css'
+    ]
+  ]) {
+    assert.equal(
+      batches.filter((batch) => paths.every((f) => batch.includes(f))).length,
+      1,
+      paths.join(', ')
+    )
+  }
+
+  const requested = batches.flat()
+
+  assert.equal(new Set(requested).size, requested.length)
+  assert.ok(requested.every((f) => reads.has(f)))
+
   const source = 'scripts/docs/public-api-sources.mjs'
 
   assert.ok(graph.operation(producer).inputs.includes(source))

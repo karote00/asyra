@@ -16,12 +16,15 @@ export function buildInputs(
   read,
   workspaces,
   forbidden = snapshotBoundary(files, read),
-  links
+  links,
+  shared = {}
 ) {
   const byName = new Map(workspaces.map((w) => [w.name, w]))
   const names = new Set(files)
-  const providers = workspaceProviders(names, read)
-  const bindings = accessContracts(files, read, providers, forbidden)
+  const providers = shared.providers ?? workspaceProviders(names, read)
+  const bindings =
+    shared.bindings ??
+    accessContracts(files, read, providers, forbidden, shared.prefetch)
   const { project: projectAt, resolve } = projectResolver(
     names,
     read,
@@ -138,6 +141,7 @@ export function buildInputs(
         ? editorInputs({ ws, byName, inputs, include, external, read, parse })
         : undefined
 
+    shared.prefetch?.([...sources].filter((file) => file.endsWith('.css')))
     for (const file of sources) {
       inputs.add(file)
       if (file.endsWith('.css')) {

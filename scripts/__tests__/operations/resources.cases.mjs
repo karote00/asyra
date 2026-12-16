@@ -214,3 +214,27 @@ test('a Node type tool without a workspace pin follows the declared runtime and 
 
   assert.throws(() => other.resources(operation), /ambiguous tool/)
 })
+
+test('the lock resolver requests workspace manifests together without unrelated nested manifests', () => {
+  const batches = []
+  const opened = []
+
+  resourceIndex({
+    files,
+    platform: 'linux-node24-x64',
+
+    prefetch(paths) {
+      batches.push(paths)
+    },
+
+    read(file) {
+      opened.push(file)
+
+      return read(file)
+    }
+  })
+  const manifests = opened.filter((f) => f.endsWith('/package.json'))
+
+  assert.ok(manifests.length > 1)
+  assert.deepEqual(batches, [manifests])
+})

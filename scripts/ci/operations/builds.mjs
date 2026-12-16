@@ -123,10 +123,17 @@ export function buildDeclarations({
   read,
   workspaces = catalogForFiles(files, read),
   forbidden,
-  links
+  links,
+  bindings,
+  providers,
+  prefetch
 }) {
   const projects = projectFiles(files, read, forbidden)
-  const select = buildInputs(files, read, workspaces, forbidden, links)
+  const select = buildInputs(files, read, workspaces, forbidden, links, {
+    bindings,
+    providers,
+    prefetch
+  })
   const result = []
   const file = 'scripts/ci/test-cadence.json'
   const servers = files.includes(file)
