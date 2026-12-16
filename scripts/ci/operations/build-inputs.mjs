@@ -48,6 +48,7 @@ export function buildInputs(
           (f) =>
             f.startsWith(prefix) &&
             sourceFile(f) &&
+            !/\.stories\.[cm]?[jt]sx?$/.test(f) &&
             !forbidden(f) &&
             !/\.gitignore$/.test(f)
         )

@@ -15,7 +15,13 @@ export default defineConfig({
         icon: true
       }
     }),
-    dts()
+    dts({
+      afterDiagnostic(diagnostics) {
+        if (diagnostics.length) {
+          throw new Error('Library declaration generation failed')
+        }
+      }
+    })
   ],
   build: {
     lib: {

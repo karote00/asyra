@@ -135,6 +135,7 @@ export function buildDeclarations({
     const { dir } = ws
     const steps = buildSteps(ws)
     let producers = 0
+    let libraryProject
 
     for (const { tool, args, config } of steps) {
       const file = config ? dir + '/' + config : null
@@ -150,6 +151,34 @@ export function buildDeclarations({
         ? project.roots.filter((f) => !emits || sourceFile(f))
         : undefined
       const { inputs, needs, external } = select(ws, tool, local, project)
+
+      let declarations
+
+      if (tool === 'vite' && external.has('vite-plugin-dts')) {
+        external.add('typescript')
+        const library = projects(dir + '/tsconfig.json')
+
+        libraryProject = library
+        if (
+          !library.options.declaration ||
+          library.outDir !== dir + '/dist' ||
+          library.roots.some((member) => !inputs.has(member))
+        ) {
+          throw new Error('Unresolved library declaration roots - ' + dir)
+        }
+
+        for (const setting of library.configs) {
+          inputs.add(setting)
+        }
+
+        declarations = library
+          .outputs(library.roots)
+          .filter((file) => file.endsWith('.d.ts'))
+          .map((file) => file.slice(library.outDir.length + 1))
+        if (!declarations.length) {
+          throw new Error('Empty library declarations - ' + dir)
+        }
+      }
 
       for (const config of project?.configs ?? []) {
         inputs.add(config)
@@ -179,6 +208,7 @@ export function buildDeclarations({
         inputs: [...inputs],
         needs: [...needs],
         outputs: emits ? [outDir] : [],
+        ...(declarations ? { declarations } : {}),
         ...(emits && project
           ? {
               writes: project.outputs(local).map((name) => {
@@ -189,6 +219,15 @@ export function buildDeclarations({
                 return name.slice(outDir.length + 1)
               })
             }
+          : {}),
+        ...(libraryProject &&
+        !emits &&
+        isDeepStrictEqual(libraryProject.options, project.options) &&
+        local.every(
+          (root) =>
+            root.endsWith('.d.ts') || !libraryProject.roots.includes(root)
+        )
+          ? { testRoots: true }
           : {}),
         ...(local ? { project: file, members: local } : {})
       })

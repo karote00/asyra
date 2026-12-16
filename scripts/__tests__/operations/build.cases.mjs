@@ -329,3 +329,39 @@ test('Design compiler consumes the VTracer declaration without loading the serve
     !graph.consumers('apps/asyra-design/vtracer-tool-server.mjs').includes(id)
   )
 })
+
+test('library compilation excludes stories, keeps them under a dedicated check and supplies declarations to application type checks', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const list = buildDeclarations({ files, read })
+  const graph = operationGraph({ files, declarations: list })
+  const id = 'build:packages/design-system'
+  const library = graph.operation(id)
+  const story = 'packages/design-system/src/components/Button/Button.stories.ts'
+  const unit =
+    'packages/design-system/src/components/Input/__tests__/Input.test.tsx'
+  const checks = list.find(
+    (r) => r.owner === library.owner && r.runner === 'tsc'
+  )
+
+  for (const file of [story, unit]) {
+    assert.ok(!library.inputs.includes(file), file)
+    assert.ok(checks.members.includes(file), file)
+  }
+
+  assert.equal(checks.testRoots, true)
+  assert.ok(!checks.members.includes('packages/design-system/src/index.tsx'))
+  assert.ok(library.tools.includes('typescript'))
+  assert.ok(library.declarations.includes('index.d.ts'))
+  assert.ok(library.declarations.includes('components/Button/Button.d.ts'))
+  assert.ok(
+    !library.declarations.some(
+      (f) => f.includes('stories') || f.includes('__tests__')
+    )
+  )
+  for (const consumer of [
+    'apps/asyra-bim/tsconfig.json',
+    'apps/asyra-design/tsconfig.typecheck.json'
+  ]) {
+    assert.ok(graph.operation('typecheck:' + consumer).needs.includes(id))
+  }
+})
