@@ -12,13 +12,9 @@ const {
   validFiles
 } = require('./ci-script-selection.cjs')
 const { workspaceDispatch } = require('./workspace-reuse.cjs')
-const { isSameRunEvidence } = require('./browser-results.cjs')
+const { identityKeys, isSameRunEvidence } = require('./browser-results.cjs')
 
 const sha = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
-
-const leaf = (file) =>
-  /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
-  registeredScriptTests.includes(file)
 
 function installation(plan, archives) {
   const mode = archives.length ? 'project' : checkInstall(plan)
@@ -87,9 +83,14 @@ function admittedTools(previous) {
 // Inspect the installed inputs only in scope. Subsequent stages verify the
 // same checkout, tool record and raw delta via the authenticated handoff.
 function installationDecision(history, identity, environment) {
+  // The probe starts with the event, while scope starts with the merge tree.
+  // Bind every identity field without binding object insertion order.
+  const ordered = (id) =>
+    Object.fromEntries(identityKeys.map((key) => [key, id[key]]))
+
   return digestSelection([
-    identity,
-    history.identity,
+    ordered(identity),
+    ordered(history.identity),
     environment,
     history.environment,
     history.tools,
@@ -211,7 +212,10 @@ function checkoutCommands(scope) {
     !same(map.createAppPackages, tools.archives ?? []) ||
     (map.createAppPackages.length &&
       !h.changes.every(
-        (file) => leaf(file) || tests.has(file) || !projectInput(file)
+        (file) =>
+          registeredScriptTests.includes(file) ||
+          tests.has(file) ||
+          !projectInput(file)
       )) ||
     !same(installation(plan, map.createAppPackages), tools.install)
   ) {

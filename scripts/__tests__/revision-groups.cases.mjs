@@ -342,9 +342,13 @@ test('10. Cross-push reuse - an isolated direct test can use the verified checko
     digest,
     install: { mode: 'project' }
   }
+  // The probe and the scope producer serialize the same identity in different orders.
+  const { repository, run: runId, attempt, head, base, integration } = identity
+  const probe = { repository, run: runId, attempt, head, base, integration }
+
   history.installation = selectInstallation(
     history,
-    identity,
+    probe,
     environment,
     () => inputs
   )
@@ -355,10 +359,67 @@ test('10. Cross-push reuse - an isolated direct test can use the verified checko
     owners: [owner.name]
   }
   scope.checkHistory = run()
-  assert.ok(checkoutCommands(scope)?.includes('repository-tests'))
+  const admission = JSON.parse(JSON.stringify(scope))
+
+  assert.ok(checkoutCommands(admission)?.includes('repository-tests'))
+  for (const key of Object.keys(identity)) {
+    assert.equal(
+      checkoutCommands({
+        ...admission,
+        identity: { ...identity, [key]: identity[key] + '1' }
+      }),
+      undefined,
+      key
+    )
+  }
+
   assert.ok(scope.checkHistory.impact.schedule.builds.includes(owner.name))
   const production = fixture(['apps/asyra-design/src/index.ts'])
 
   production.history.workspaces.bundle = history.workspaces.bundle
   assert.equal(production.run().impact.bundle, undefined)
+})
+
+test('10. Cross-push reuse - registered repository contracts in app and tool directories do not restart products', async () => {
+  const { checkoutCommands, selectInstallation } =
+    await import('../ci/installed-tools.cjs')
+  const files = [
+    'apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs',
+    'scripts/docs/__tests__/public-content-contract.test.mjs',
+    '.github/__tests__/app-cloudflare.test.mjs'
+  ]
+
+  assert.equal(
+    plan([files[0]]).executionPlan.checks.dependencyValidation.mode,
+    'not-selected'
+  )
+  const { scope, history, run } = fixture(files, [...all, ...files])
+  const inputs = '1'.repeat(64)
+  const archives = ['create-app/asyra-design']
+
+  scope.relationshipMap.createAppPackages = archives
+  history.tools = {
+    origin: before,
+    environment,
+    inputs,
+    digest: '2'.repeat(64),
+    archives,
+    install: { mode: 'project' }
+  }
+  history.installation = selectInstallation(
+    history,
+    identity,
+    environment,
+    () => inputs
+  )
+  scope.checkHistory = run()
+  const { impact } = scope.checkHistory
+
+  assert.equal(impact.reused.length, scope.workspaceMatrix.length)
+  assert.deepEqual(impact.schedule.jobs, [])
+  assert.deepEqual(impact.dependencyWork?.files, [files[0]])
+  assert.ok(checkoutCommands(scope)?.includes('repository-tests'))
+  for (const file of files) {
+    assert.ok(impact.checks.repositoryScripts.files.includes(file), file)
+  }
 })

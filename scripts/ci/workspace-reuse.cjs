@@ -53,10 +53,7 @@ function invalidatedOwners(map, changes) {
       }
     }
 
-    if (
-      /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
-      registeredScriptTests.includes(file)
-    ) {
+    if (registeredScriptTests.includes(file)) {
       continue
     }
 

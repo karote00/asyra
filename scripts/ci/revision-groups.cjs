@@ -186,12 +186,30 @@ function projectedGuard(scope, name, delta) {
     return
   }
 
+  // Repository contracts do not select a product. If a scan is already
+  // required for their workspace, its previous coverage includes their imports.
+  const sourceInputs = new Set(change.inputs)
+  const owners = new Set(change.directories)
+
+  for (const file of h.changes) {
+    if (!registeredScriptTests.includes(file) || browserSource(file)) {
+      continue
+    }
+
+    const owner = map.workspaceGraph.find((w) =>
+      file.startsWith(w.directory + '/')
+    )
+
+    if (owner) {
+      owners.add(owner.directory)
+      sourceInputs.add(file)
+    }
+  }
+
   const directories =
-    selection.mode === 'full'
-      ? (change.directories ?? [])
-      : selection.directories
+    selection.mode === 'full' ? [...owners] : selection.directories
   const affected = directories
-    .filter((dir) => !covered(dir) || change.directories?.includes(dir))
+    .filter((dir) => !covered(dir) || owners.has(dir))
     .sort()
 
   if (!affected.length) {
@@ -204,7 +222,9 @@ function projectedGuard(scope, name, delta) {
   const fullDirectories = []
 
   for (const dir of affected) {
-    const sources = change.inputs.filter((file) => file.startsWith(dir + '/'))
+    const sources = [...sourceInputs].filter((file) =>
+      file.startsWith(dir + '/')
+    )
 
     if (
       !covered(dir) ||

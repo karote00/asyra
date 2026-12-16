@@ -72,6 +72,7 @@ const requiredCases = Object.freeze([
   '10. Cross-push reuse - every ordinary workspace isolates its own changed test and rejects stale history',
   '10. Cross-push reuse - the collector rejects extra missing and mismatched delta work',
   '10. Cross-push reuse - an isolated direct test can use the verified checkout and compiled owner',
+  '10. Cross-push reuse - registered repository contracts in app and tool directories do not restart products',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 
