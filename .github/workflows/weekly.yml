@@ -13,6 +13,6 @@ permissions:
 
 jobs:
   validate:
-    uses: ./.github/workflows/main.yml
+    uses: ./.github/workflows/scheduled.yml
     with:
       cadence: weekly

@@ -1,48 +1,69 @@
-import { functionalFilters } from '../ci-cadence.mjs'
-import { browserPlan } from './browser-commands.mjs'
-import { isSameRunEvidence } from './browser-results.cjs'
-import { validSelection } from './browser-policy.cjs'
-import { designArgs } from './browser-evidence.mjs'
+import assert from 'node:assert/strict'
+import { testCadence, functionalFilters } from '../ci-cadence.mjs'
+import { designJourneySelection, design } from './design-journeys.mjs'
+import { designArgs, validateFiles } from './browser-evidence.mjs'
 
-export function functionalPlan(mode, raw, journeys, cadence = 'change') {
-  if (mode !== 'related' || !Array.isArray(journeys)) {
-    throw new Error('Unauthorized Design browser scope')
-  }
+export function selectedDesign(raw) {
+  const requested = JSON.parse(raw)
+  const allowed = new Set(testCadence.e2eSuites.map(({ id }) => id))
 
-  const files = functionalFilters(raw, mode)
+  assert.ok(
+    Array.isArray(requested) &&
+      requested.length > 0 &&
+      requested.every((id) => allowed.delete(id)),
+    'Invalid Design suite selection'
+  )
 
-  if (!validSelection(mode, files, cadence)) {
-    throw new Error('Unauthorized Design browser scope')
-  }
-
-  const options = designArgs(files, journeys)
-
-  return { files, mode, options, journeys }
+  return requested
 }
 
-export function admittedDesignPlan(evidence, identity, digest) {
-  if (
-    !digest ||
-    evidence.version !== 2 ||
-    evidence.relationshipMapDigest !== digest ||
-    !isSameRunEvidence(evidence.identity, identity)
-  ) {
-    throw new Error(
-      'Design scope identity or relationship digest does not match'
+export function scheduledDesign(suite, event, root = process.cwd()) {
+  assert.ok(
+    ['schedule', 'workflow_dispatch'].includes(event),
+    'Design requires a scheduled or explicit run'
+  )
+  const descriptor = testCadence.e2eSuites.find((row) => row.id === suite)
+
+  assert.ok(descriptor, 'Missing Design suite')
+  if (suite !== 'functional') {
+    const files = descriptor.specs.map((file) => 'e2e/' + file)
+
+    validateFiles(files)
+    assert.ok(
+      files.every((file) => testCadence.browser[design].daily.includes(file))
     )
+
+    return {
+      mode: 'related',
+      files,
+      options: [],
+      config:
+        suite === 'collaboration'
+          ? 'playwright.collaboration.config.ts'
+          : 'playwright.config.ts'
+    }
   }
 
-  const plan = browserPlan(evidence)
+  const catalog = designJourneySelection(
+    root,
+    (file, message) => {
+      throw new Error(message + ' - ' + file)
+    },
+    []
+  )
+  const files = functionalFilters(
+    JSON.stringify(catalog.scheduledFiles()),
+    'related'
+  )
+  const other = new Set(testCadence.browser[design].daily)
 
-  if (plan.executionPlan.cadence === 'change' || plan.executionPlan.localOnly) {
-    throw new Error('Design browser jobs require a scheduled or explicit run')
+  assert.ok(files.every((file) => !other.has(file)))
+
+  return {
+    mode: 'related',
+    files,
+    options: designArgs(files, []),
+    journeys: [],
+    config: 'playwright.config.ts'
   }
-
-  const selection = plan.executionPlan.checks.e2e
-
-  if (plan.unresolved.length || !selection.selected.includes('functional')) {
-    throw new Error('Design functional producer is not admitted')
-  }
-
-  return selection
 }

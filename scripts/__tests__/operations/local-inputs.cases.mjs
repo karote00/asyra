@@ -169,7 +169,7 @@ test('browser inputs follow command, source closure and execution environment ac
 
   const policy = (tool, proof) =>
     JSON.stringify({
-      repository: { toolWorkspaces: { test: tool } },
+      repository: { ownerOnly: [tool] },
       browser: { 'apps/client': { daily: [proof] } }
     })
 
@@ -185,7 +185,7 @@ test('browser inputs follow command, source closure and execution environment ac
   const relations = (label, proof) =>
     JSON.stringify({
       browser: { 'apps/client': { daily: ['second.spec.ts'] } },
-      repository: { toolWorkspaces: { test: label } },
+      repository: { ownerOnly: [label] },
       isolatedBrowserProofs: {
         'apps/client': { groups: [{ proofPatterns: [proof] }] }
       }

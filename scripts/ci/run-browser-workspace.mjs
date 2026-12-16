@@ -11,7 +11,7 @@ if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser jobs cannot run on pull requests')
 }
 
-async function executeBrowser(workspace, task, selection, e2eContext) {
+export async function executeBrowser(workspace, task, selection, e2eContext) {
   const repositoryRoot = process.cwd()
   const { name } = workspace
 
@@ -115,23 +115,25 @@ function playwrightObservations(report) {
   return { testCount, passedCount, failedCount }
 }
 
-const { scope, entry, owners, directory, builds, stamp, file, work } =
-  browserScope(process.env)
+if (import.meta.main) {
+  const { scope, entry, owners, directory, builds, stamp, file, work } =
+    browserScope(process.env)
 
-fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-prepareLocalBuilds(scope, entry, owners, process.cwd(), directory)
-const report = { version: 1, name: entry.name, scope: stamp, work, builds }
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+  prepareLocalBuilds(scope, entry, owners, process.cwd(), directory)
+  const report = { version: 1, name: entry.name, scope: stamp, work, builds }
 
-if (work.kind === 'playwright') {
-  report.observation = await executeBrowser(
-    entry,
-    entry.e2eTask,
-    entry.e2eSelection,
-    entry
-  )
-} else if (work.kind === 'consumer') {
-  await executeBrowser(entry, entry.testTask, entry.testSelection, entry)
+  if (work.kind === 'playwright') {
+    report.observation = await executeBrowser(
+      entry,
+      entry.e2eTask,
+      entry.e2eSelection,
+      entry
+    )
+  } else if (work.kind === 'consumer') {
+    await executeBrowser(entry, entry.testTask, entry.testSelection, entry)
+  }
+
+  verifyBrowserWork(entry, report, stamp, builds)
+  fs.writeFileSync(file, JSON.stringify(report), { flag: 'wx', mode: 0o600 })
 }
-
-verifyBrowserWork(entry, report, stamp, builds)
-fs.writeFileSync(file, JSON.stringify(report), { flag: 'wx', mode: 0o600 })

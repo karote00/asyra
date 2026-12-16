@@ -36,5 +36,11 @@ jobs:
       - run: yarn install --immutable
       - name: Build production artifacts
         run: node scripts/production-artifact-verification.mjs build
+      - name: Check the Design production build
+        if: contains(fromJSON(inputs.apps), 'asyra-design')
+        run: yarn workspace @asyra/asyra-design test:bundles
+      - name: Check independent Framework bundle boundaries
+        if: contains(fromJSON(inputs.apps), 'asyra-design')
+        run: yarn workspace @asyra/asyra-design test:framework-bundles
       - name: Test production artifacts without dev servers
         run: node scripts/production-artifact-verification.mjs test

@@ -14,13 +14,15 @@ const readText = (relativePath) =>
   fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8')
 
 test('each delegated workflow is callable and respects cancellation', () => {
-  const main = yaml.load(readText('.github/workflows/main.yml'))
+  const main = yaml.load(readText('.github/workflows/scheduled.yml'))
   const direct = new Set(
     Object.values(main.jobs)
       .map((job) => job.uses)
       .filter(Boolean)
   )
 
+  assert.ok(direct.has('./.github/workflows/e2e.yml'))
+  assert.ok(direct.has('./.github/workflows/fieldscope-profile.yml'))
   for (const name of direct) {
     assert.match(name, /^\.\/\.github\/workflows\/[a-z0-9-]+\.yml$/)
     const source = readText(name.slice(2))
@@ -95,7 +97,7 @@ test('E2E automation cancels superseded runs and uses runner Chrome', () => {
   assert.match(e2e, /concurrency:/)
   assert.match(
     e2e,
-    /group: e2e-\$\{\{ github\.workflow \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/
+    /group: e2e-\$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}/
   )
   assert.match(e2e, /cancel-in-progress: true/)
   assert.deepEqual(
@@ -243,12 +245,20 @@ test('Render contracts and functional E2E have independent required jobs', () =>
   assert.doesNotMatch(functional, /Verify Flow Inspector board/)
   for (const job of [renderContracts, functional]) {
     assert.doesNotMatch(job, /continue-on-error: true/)
-    assert.doesNotMatch(job, /^ {4}needs:/m)
+    assert.match(job, /^ {4}needs: admission$/m)
   }
 
-  const main = readText('.github/workflows/main.yml')
+  const scheduled = yaml.load(readText('.github/workflows/scheduled.yml'))
 
-  assert.match(main, /CI_E2E_RESULT: \$\{\{ needs\.design-e2e\.result \}\}/)
+  assert.ok(scheduled.jobs.verify.needs.includes('design-e2e'))
+  assert.match(
+    scheduled.jobs['design-e2e'].with.selected_suites,
+    /needs.scope.outputs.design/
+  )
+  assert.match(
+    readText('scripts/ci/e2e/run-schedule.mjs'),
+    /render-contracts-result/
+  )
 })
 
 test('Design functional E2E reserves job time for setup and evidence upload', () => {

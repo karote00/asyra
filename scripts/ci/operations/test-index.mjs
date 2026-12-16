@@ -87,7 +87,7 @@ function executable(row, scripts, options, files) {
     throw new Error('Missing supervisor - ' + file)
   }
 
-  const suites = options.suites?.[owner]?.tasks ?? []
+  const suites = options.vitest?.[owner]?.tasks ?? []
   const selected = suites
     .map((name) => scripts[name]?.split(/\s+/))
     .filter((args) => args?.[0] === 'vitest' && args.includes(relative))
@@ -96,7 +96,7 @@ function executable(row, scripts, options, files) {
     throw new Error('Ambiguous Vitest source selection - ' + file)
   }
 
-  const direct = options.direct?.[owner]?.vitestDom?.some((root) =>
+  const direct = options.vitest?.[owner]?.domRoots?.some((root) =>
     relative.startsWith(root + '/')
   )
   const env =

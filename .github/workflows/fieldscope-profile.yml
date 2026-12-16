@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   profile:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Preserve the supervisor's 20-minute process limit plus setup and artifact time.
     timeout-minutes: 30
@@ -31,19 +32,16 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: 24
           cache: yarn
       - run: yarn install --immutable
       - name: Build Asyra FieldScope dependencies and app
-        env:
-          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
         run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
       - name: Run selected profile group
         env:
-          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && format('--require="{0}/scripts/ci/source-test-guard.cjs"', github.workspace) || '' }}
           PROFILE_FILES: ${{ inputs.files }}
           PROFILE_GROUP: ${{ inputs.group }}
           PROFILE_FILE: ${{ matrix.file }}
@@ -67,4 +65,4 @@ jobs:
           name: fieldscope-profile-${{ inputs.group }}-${{ strategy.job-index }}
           path: apps/asyra-fieldscope/.artifacts/test-supervision/
           include-hidden-files: true
-          if-no-files-found: ignore
+          if-no-files-found: error

@@ -142,7 +142,9 @@ node scripts/wait-for-http.mjs "$E2E_APP_URL" HEAD 60000
 # Independent CI jobs use the same PID-owned services and cleanup guards.
 if [ "$E2E_SUITE" = "render-contracts" ]; then
   echo "Running render contracts and collecting timing observations..."
-  yarn workspace @asyra/asyra-design playwright test --config playwright.config.ts e2e/render-delta-performance.spec.ts --workers=1
+  node scripts/ci/design-browser.mjs plan
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$E2E_REPORT" yarn workspace @asyra/asyra-design playwright test --config playwright.config.ts e2e/render-delta-performance.spec.ts --workers=1 --reporter=line,json
+  node scripts/ci/design-browser.mjs verify
   exit 0
 fi
 

@@ -1,5 +1,19 @@
 import { posix as path } from 'node:path'
 
+export const commandFixtures = Object.freeze([
+  'scripts/__tests__/app-update-fixtures.test.mjs',
+  ...['direct', 'turbo'].flatMap((producer) =>
+    ['ci', 'local'].map(
+      (mode) =>
+        'scripts/__tests__/workspace-build-' +
+        producer +
+        '-' +
+        mode +
+        '.test.mjs'
+    )
+  )
+])
+
 const ordinary = ['local', 'pr', 'main']
 const testName =
   /(?:\.(?:test|spec|type-test)\.[cm]?[jt]sx?$|\/e2e\/.*\.performance\.ts$|^(?:fixtures|assets)\/.*\/test[-_][^/]+\.py$|^scripts\/__tests__\/operations\/.*\.cases\.mjs$)/
@@ -189,12 +203,7 @@ function source(file, owner, policy, workspace, imports) {
     return entry(file, owner, 'tsc', 'weekly', ordinary)
   }
 
-  if (
-    file === 'scripts/__tests__/app-update-fixtures.test.mjs' ||
-    /^scripts\/__tests__\/workspace-build-(?:direct|turbo)-(?:ci|local)\.test\.mjs$/.test(
-      file
-    )
-  ) {
+  if (commandFixtures.includes(file)) {
     return entry(file, owner, 'fixture', 'weekly')
   }
 

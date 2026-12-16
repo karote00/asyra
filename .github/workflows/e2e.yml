@@ -3,9 +3,6 @@ name: E2E Tests
 on:
   workflow_call:
     inputs:
-      relationship_map_digest:
-        type: string
-        required: true
       selected_suites:
         type: string
         required: true
@@ -14,10 +11,6 @@ on:
         value: ${{ jobs.e2e-tests.result }}
       collaboration-result:
         value: ${{ jobs.collaboration-e2e-tests.result }}
-      design-evidence:
-        value: ${{ jobs.e2e-tests.outputs.evidence }}
-      collaboration-evidence:
-        value: ${{ jobs.collaboration-e2e-tests.outputs.evidence }}
       render-contracts-result:
         value: ${{ jobs.render-contracts.result }}
   workflow_dispatch:
@@ -32,12 +25,31 @@ permissions:
   contents: read
 
 concurrency:
-  group: e2e-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  admission:
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) }}
+    runs-on: ubuntu-latest
+    outputs:
+      suites: ${{ steps.select.outputs.suites }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: select
+        env:
+          DESIGN_SUITES: ${{ inputs.selected_suites }}
+        run: node scripts/ci/design-browser.mjs admit
+
   render-contracts:
-    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'render-contracts') }}
+    needs: admission
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(needs.admission.outputs.suites), 'render-contracts') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -48,7 +60,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+        run: corepack enable
 
       - name: Setup Node.js 24
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -60,30 +72,22 @@ jobs:
         run: yarn install --immutable
 
       - name: Lint browser sources and validate their workspace dependencies
-        if: github.event_name != 'workflow_dispatch'
         run: node scripts/ci/e2e/check-browser-sources.mjs
 
       - name: Check browser suite discovery
-        if: github.event_name != 'workflow_dispatch'
         run: node scripts/ci/run-browser-discovery.mjs --all
 
       - name: Run render contracts and collect timing observations
         env:
           E2E_SUITE: render-contracts
+          E2E_REPORT: ${{ github.workspace }}/tmp/ci-results/render-contracts.json
         run: bash scripts/run-e2e.sh
 
   e2e-tests:
-    outputs:
-      evidence: ${{ steps.browser-results.outputs.evidence }}
     env:
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/tmp/playwright-runtime
-      CI_RESULT_REPOSITORY: ${{ github.repository }}
-      CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-      CI_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      CI_RESULT_INTEGRATION: ${{ github.sha }}
-      CI_RESULT_RUN: ${{ github.run_id }}
-      CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'functional') }}
+    needs: admission
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(needs.admission.outputs.suites), 'functional') }}
     runs-on: ubuntu-latest
     # Setup and evidence export also need time when the serial suite uses its budget.
     timeout-minutes: 50
@@ -95,15 +99,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Download the admitted browser selection
-        if: github.workflow != 'E2E Tests' || github.event_name != 'workflow_dispatch'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ci-scope-evidence
-          path: tmp/ci-scope
-
       - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+        run: corepack enable
 
       - name: Setup Node.js 24
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -134,8 +131,6 @@ jobs:
         env:
           E2E_SUITE: functional
           E2E_DESIGN_BUILT: 'true'
-          CI_RELATIONSHIP_MAP_DIGEST: ${{ inputs.relationship_map_digest }}
-          CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
           E2E_REPORT: ${{ github.workspace }}/tmp/ci-results/design.json
         run: bash scripts/run-e2e.sh
 
@@ -150,22 +145,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Collect Design browser results
-        id: browser-results
-        if: ${{ always() }}
-        run: node scripts/ci/workflow-results.cjs collect design tmp/ci-results/design.json
-
   collaboration-e2e-tests:
-    outputs:
-      evidence: ${{ steps.browser-results.outputs.evidence }}
-    env:
-      CI_RESULT_REPOSITORY: ${{ github.repository }}
-      CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-      CI_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      CI_RESULT_INTEGRATION: ${{ github.sha }}
-      CI_RESULT_RUN: ${{ github.run_id }}
-      CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(inputs.selected_suites), 'collaboration') }}
+    needs: admission
+    if: ${{ github.event_name != 'pull_request' && contains(fromJSON(needs.admission.outputs.suites), 'collaboration') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -176,7 +158,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
+        run: corepack enable
 
       - name: Setup Node.js 24
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -192,13 +174,12 @@ jobs:
 
       - name: Run Collaboration E2E Tests
         env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/tmp/ci-results/collaboration.json
-        run: yarn workspace @asyra/asyra-design test:e2e:collaboration --reporter=line,json
-
-      - name: Collect collaboration browser results
-        id: browser-results
-        if: ${{ always() }}
-        run: node scripts/ci/workflow-results.cjs collect collaboration tmp/ci-results/collaboration.json
+          E2E_SUITE: collaboration
+          E2E_REPORT: ${{ github.workspace }}/tmp/ci-results/collaboration.json
+        run: |
+          node scripts/ci/design-browser.mjs plan
+          yarn workspace @asyra/asyra-design test:e2e:collaboration
+          node scripts/ci/design-browser.mjs verify
 
       - name: Retain collaboration browser reports
         if: ${{ always() }}

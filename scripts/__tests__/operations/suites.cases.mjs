@@ -296,3 +296,25 @@ test('build command integration owns its own clean build and never recursively b
     }
   }
 })
+
+test('ordinary source selection has one owner per task and never stores a second command or checkout plan', () => {
+  const { workspaces, repository } = JSON.parse(
+    fs.readFileSync('scripts/ci/test-cadence.json', 'utf8')
+  )
+
+  assert.deepEqual(Object.keys(workspaces).sort(), [
+    'daily',
+    'manual',
+    'vitest'
+  ])
+  assert.deepEqual(Object.keys(repository).sort(), ['ownerOnly', 'release'])
+  for (const [directory, policy] of Object.entries(workspaces.vitest)) {
+    const { scripts } = JSON.parse(
+      fs.readFileSync(directory + '/package.json', 'utf8')
+    )
+
+    for (const name of policy.tasks) {
+      assert.match(scripts[name], /^vitest run /)
+    }
+  }
+})

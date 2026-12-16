@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { parserProject, prepareParser } from './parser.mjs'
+import { digest, isDigest } from '../planning/identity.mjs'
+import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
+import { planSources } from '../planning/sources.mjs'
+import {
+  storePlan,
+  readPlan,
+  storeGroup,
+  readGroups,
+  verifyWorkerStatus
+} from './transfer.mjs'
+
+const read = (file) => fs.readFileSync(file, 'utf8')
+
+export function output(name, value) {
+  const body = typeof value === 'string' ? value : JSON.stringify(value)
+
+  assert.ok(body && !/[\r\n]/.test(body))
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + body + '\n')
+}
+
+export function runtimeInfo(env) {
+  assert.equal(env.GITHUB_ACTIONS, 'true')
+  assert.equal(process.platform, 'linux')
+  assert.equal(process.versions.node.split('.')[0], '24')
+  assert.match(env.GITHUB_SHA, /^[a-f0-9]{40}$/)
+  const head = gitBytes(['rev-parse', 'HEAD']).toString().trim()
+
+  assert.equal(head, env.GITHUB_SHA)
+  const tools = gitBytes([
+    'ls-tree',
+    '-rz',
+    head,
+    '--',
+    'scripts/ci/hosted',
+    'scripts/ci/execution',
+    'scripts/ci/planning',
+    'scripts/ci/operations',
+    'scripts/ci/naming',
+    'scripts/ci/dependency-source.mjs',
+    'scripts/ci/lint-files.mjs',
+    'scripts/ci/source-test-links.mjs',
+    'scripts/security-audit.mjs',
+    'scripts/workspace-catalog.mjs'
+  ]).toString()
+
+  assert.ok(tools.length)
+
+  return {
+    repo: env.GITHUB_REPOSITORY,
+    run: Number(env.GITHUB_RUN_ID),
+    attempt: Number(env.GITHUB_RUN_ATTEMPT),
+    integration: head,
+    producer: env.GITHUB_WORKFLOW_REF.split('@')[0],
+    policy: digest(tools),
+    platform: [env.ImageOS, process.arch, process.version].join('-')
+  }
+}
+
+// Only the plan job needs to install the two locked parser roots. Workers
+// reopen the same bytes. No step falls back to the checkout's node_modules.
+function bootstrap(dir, prior) {
+  const project = parserProject(
+    JSON.parse(read('package.json')),
+    read('yarn.lock')
+  )
+  const cwd = path.resolve(dir, 'parser')
+  const archive = path.resolve(dir, 'parser.tar.gz')
+
+  if (prior) {
+    assert.equal(prior.key, project.key)
+    fs.mkdirSync(cwd)
+    execFileSync('tar', ['-xzf', archive, '-C', cwd, 'node_modules'])
+  }
+
+  const runtime = prepareParser(cwd, project, { prior })
+
+  if (!prior) {
+    execFileSync('tar', ['-czf', archive, '-C', cwd, 'node_modules'])
+  }
+
+  fs.symlinkSync(
+    path.join(cwd, 'node_modules'),
+    path.resolve('node_modules'),
+    'dir'
+  )
+  console.log(
+    'Parser ' + runtime.action + ' - ' + runtime.tree.bytes + ' bytes'
+  )
+
+  return runtime
+}
+
+export async function planJob(dir, options) {
+  let runtime
+  const metrics = { fetched: 0, bytes: 0, parsed: 0 }
+  const plan = await planSources({
+    ...options,
+
+    async load() {
+      runtime = bootstrap(dir, options.parser)
+
+      return import('../planning/compiler.mjs')
+    },
+
+    observe({ bytes }) {
+      metrics.fetched++
+      metrics.bytes += bytes
+    },
+
+    observeSyntax() {
+      metrics.parsed++
+    }
+  })
+  const token = storePlan(dir, plan)
+
+  if (runtime) {
+    fs.writeFileSync(path.join(dir, 'parser.json'), JSON.stringify(runtime), {
+      flag: 'wx'
+    })
+    output('runtime', digest(runtime))
+  }
+
+  output('token', token)
+  output('groups', token.groups)
+  console.log(
+    JSON.stringify({
+      identity: plan.identity,
+      metrics,
+      required: plan.required.length,
+      reused: plan.reused.length,
+      executions: plan.execute.length,
+      groups: token.groups.length
+    })
+  )
+
+  return plan
+}
+
+export function receivedPlan(dir, identity, env) {
+  const plan = readPlan(dir, JSON.parse(env.PLAN_TOKEN), identity)
+
+  if (env.PARSER_DIGEST) {
+    const prior = JSON.parse(read(path.join(dir, 'parser.json')))
+
+    assert.equal(env.PARSER_DIGEST, digest(prior))
+    bootstrap(dir, prior)
+  } else {
+    assert.deepEqual(plan.required, [])
+    assert.deepEqual(plan.groups, [])
+  }
+
+  return plan
+}
+
+export async function runWorker(dir, plan, id, adapters = {}) {
+  const { executeGroup } = await import('../execution/group.mjs')
+  const checkout = plan.resources.find((item) => item.kind === 'checkout')
+  const group = plan.groups.find((row) => row.id === id)
+
+  assert.ok(checkout && group && isDigest(checkout.key))
+  const tree = gitSnapshot(new Map(Object.entries(checkout.entries)))
+  const parent = fs.mkdtempSync(path.join(dir, 'execution-'))
+
+  try {
+    const result = executeGroup(plan, id, {
+      ...adapters,
+      parent,
+      source: tree.bytes
+    })
+
+    storeGroup(dir, plan, result)
+    console.log(
+      JSON.stringify({
+        id,
+        operations: group.operations.length,
+        objects: result.objects.length,
+        bytes: result.objects.reduce((n, obj) => n + obj.bytes, 0),
+        processes: result.launches.length,
+        installations: result.effects.map((r) => r.action)
+      })
+    )
+
+    return result
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true })
+  }
+}
+
+export async function verifyJobs(dir, plan, current, workerStatus, originals) {
+  verifyWorkerStatus(plan, workerStatus)
+  const groups = readGroups(dir, plan)
+
+  assert.deepEqual(plan.identity, current)
+  if (!plan.required.length) {
+    for (const key of ['execute', 'prepare', 'groups', 'reused', 'resources']) {
+      assert.deepEqual(plan[key], [])
+    }
+
+    assert.deepEqual(Object.keys(plan.operations), [])
+
+    return { identity: current, outcomes: [], conclusion: 'success' }
+  }
+
+  const { collectGroups } = await import('../execution/group.mjs')
+  const accepted = collectGroups(plan, groups, {
+    current,
+    originals,
+
+    authenticate: (row) => groups.includes(row)
+  })
+
+  console.log(
+    JSON.stringify({
+      originals: accepted.outcomes.filter((row) => row.original).length,
+      accepted: accepted.outcomes.length
+    })
+  )
+
+  return accepted
+}

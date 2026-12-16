@@ -1,90 +1,62 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { identityKeys } from './browser-results.cjs'
-import { designJourneySelection } from './design-journeys.mjs'
-import { admittedDesignPlan, functionalPlan } from './design-admission.mjs'
+import assert from 'node:assert/strict'
+import { scheduledDesign, selectedDesign } from './design-admission.mjs'
 import { discoverBrowserCases } from './discover-browser-cases.mjs'
 import { verifyBrowserCases } from './browser-evidence.mjs'
+import { scheduleIdentity } from './e2e/schedule.mjs'
 
 const owner = 'apps/asyra-design'
+const identity = scheduleIdentity(process.env)
+const suite = process.env.E2E_SUITE
+const action = process.argv[2]
 
-function selectedPlan(env) {
-  if (
-    env.GITHUB_WORKFLOW === 'E2E Tests' &&
-    env.GITHUB_EVENT_NAME === 'workflow_dispatch'
-  ) {
-    const catalog = designJourneySelection(
-      process.cwd(),
-      (file, message) => {
-        throw new Error(message + ' - ' + file)
-      },
-      []
-    )
+if (action === 'admit') {
+  assert.ok(['schedule', 'workflow_dispatch'].includes(identity.event))
+  const suites = selectedDesign(process.env.DESIGN_SUITES)
 
-    return functionalPlan(
-      'related',
-      JSON.stringify(catalog.scheduledFiles()),
-      [],
-      'full'
-    )
-  }
-
-  const identity = Object.fromEntries(
-    identityKeys.map((k) => [k, env['CI_RESULT_' + k.toUpperCase()]])
+  fs.appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    'suites=' + JSON.stringify(suites) + '\n'
   )
-  const evidence = JSON.parse(
-    fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
-  )
-  const selection = admittedDesignPlan(
-    evidence,
-    identity,
-    env.CI_RELATIONSHIP_MAP_DIGEST
-  )
-
-  return functionalPlan(
-    selection.functionalMode,
-    JSON.stringify(selection.functionalFiles),
-    selection.functionalCases,
-    evidence.relationshipMap.executionPlan.cadence
-  )
-}
-
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+} else {
   const report = process.env.E2E_REPORT
+
+  assert.ok(report)
   const target = report + '.plan.json'
+  const { journeys, ...selection } = scheduledDesign(suite, identity.event)
 
-  if (process.argv[2] === 'plan') {
-    const { journeys, ...plan } = selectedPlan(process.env)
-
-    plan.cases = discoverBrowserCases(owner, plan.files, {
+  if (action === 'plan') {
+    const cases = discoverBrowserCases(owner, selection.files, {
+      config: selection.config,
       cases: journeys,
-      options: plan.options,
-      env: { E2E_SKIP_PERFORMANCE: 'true' }
+      options: selection.options,
+      env: suite === 'functional' ? { E2E_SKIP_PERFORMANCE: 'true' } : {}
     })
 
     fs.mkdirSync(path.dirname(target), { recursive: true })
-    fs.writeFileSync(target, JSON.stringify(plan))
-    process.stdout.write(
-      [plan.mode, ...(plan.options ?? []), ...plan.files].join('\n')
+    fs.writeFileSync(
+      target,
+      JSON.stringify({ identity, suite, selection, cases }),
+      { flag: 'wx' }
     )
-  } else if (process.argv[2] === 'verify') {
+    process.stdout.write(
+      [selection.mode, ...selection.options, ...selection.files].join('\n')
+    )
+  } else {
+    assert.equal(action, 'verify')
     const plan = JSON.parse(fs.readFileSync(target, 'utf8'))
 
-    if (plan.mode !== 'related') {
-      throw new Error('Invalid Design verification plan')
-    }
-
-    verifyBrowserCases(
+    assert.deepEqual(plan.identity, identity)
+    assert.equal(plan.suite, suite)
+    assert.deepEqual(plan.selection, selection)
+    const observed = verifyBrowserCases(
       owner,
-      plan.files,
+      selection.files,
       plan.cases,
       JSON.parse(fs.readFileSync(report, 'utf8'))
     )
-  } else {
-    throw new Error('Unknown Design validation operation')
+
+    console.log(JSON.stringify({ suite, ...observed }))
   }
 }

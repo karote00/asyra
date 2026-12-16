@@ -18,7 +18,7 @@ const requirements = [
   ],
   [
     'Isolation',
-    'boundary suites entrypoints bim sim-platform vitest-runner node-runner'
+    'boundary suites entrypoints browser-schedule bim sim-platform vitest-runner node-runner'
   ],
   ['Recursion', 'graph fixtures node-probes launcher entrypoints operations'],
   ['Composition', 'planning operations dispatch'],
@@ -44,7 +44,10 @@ const requirements = [
     'analysis-delivery node-contracts node-packages node-probes node-tools compiler compiler-inventory compiler-delivery bundler editor-delivery launcher record-sync release-fixtures sim-platform site-build vitest-delivery vitest-runner'
   ],
   ['Exclusion integrity', 'file-batch file-checks syntax-review history'],
-  ['Resource necessity', 'resources installation group bootstrap bundler'],
+  [
+    'Resource necessity',
+    'resources installation group bootstrap bundler hosted'
+  ],
   ['Revision sequences', 'sequence events trees bootstrap'],
   [
     'Independent verification',
