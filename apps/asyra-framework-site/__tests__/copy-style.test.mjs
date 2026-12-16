@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 
@@ -9,25 +7,27 @@ const siteRoot = path.resolve(import.meta.dirname, '..')
 const repositoryRoot = path.resolve(siteRoot, '../..')
 const emDash = String.fromCodePoint(0x2014)
 
-const trackedFiles = execFileSync(
-  'git',
-  ['-C', repositoryRoot, 'ls-files', '-z'],
-  { encoding: 'utf8' }
-)
-  .split('\0')
-  .filter(Boolean)
-
-const isWebsiteCopy = (file) =>
-  /^apps\/asyra-framework-site\/(?:app|components)\//.test(file) &&
-  /\.(?:ts|tsx|md)$/.test(file)
-
-const existsInWorkingTree = (file) =>
-  existsSync(path.join(repositoryRoot, file))
-
 test('website components and pages use spaced ASCII hyphens', async () => {
-  const candidateFiles = trackedFiles.filter(
-    (file) => isWebsiteCopy(file) && existsInWorkingTree(file)
-  )
+  const candidateFiles = []
+
+  for (const folder of ['app', 'components']) {
+    const directory = path.join(siteRoot, folder)
+    const entries = await readdir(directory, {
+      recursive: true,
+      withFileTypes: true
+    })
+    const files = entries.filter(
+      (entry) => entry.isFile() && /\.(?:ts|tsx|md)$/.test(entry.name)
+    )
+
+    assert.ok(files.length, 'No website copy in ' + folder)
+    for (const file of files) {
+      candidateFiles.push(
+        path.relative(repositoryRoot, path.join(file.parentPath, file.name))
+      )
+    }
+  }
+
   const violations = []
 
   for (const file of candidateFiles) {

@@ -441,12 +441,8 @@
         "apps/asyra-framework-site/{app,components}/**/*.{ts,tsx,md}"
       ]
     },
-    "probes": {
-      "presence": {
-        "path.join(repositoryRoot, file)": [
-          "apps/asyra-framework-site/{app,components}/**/*.{ts,tsx,md}"
-        ]
-      }
+    "runtime": {
+      "listing": { "directory": "inputs" }
     }
   },
   "apps/asyra-framework-site/__tests__/docs.test.mjs": {

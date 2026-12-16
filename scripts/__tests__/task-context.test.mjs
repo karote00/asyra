@@ -9,10 +9,10 @@ import {
   handoff,
   inheritContext,
   parseContext,
-  preflight,
   renderContext,
   validateContext
-} from '../task-context.mjs'
+} from '../task-contract.mjs'
+import { preflight } from '../task-context.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const planPath = 'docs/ai/framework/plans/example.md'

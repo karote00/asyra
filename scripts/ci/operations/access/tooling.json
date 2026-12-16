@@ -407,23 +407,20 @@
     }
   },
   "scripts/__tests__/release-records.test.mjs": {
-    "probes": {
-      "metadata": {
-        "path.join(repositoryRoot, file)": [
-          "packages/*/package.json",
-          "apps/*/package.json",
-          "create-app/*/package.json",
-          "package.json",
-          ".changeset/*"
-        ]
-      }
-    },
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "file": "scratch"
       }
     },
     "reads": {
+      "path.join(repositoryRoot, file)": [
+        "packages/*/package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json",
+        "package.json",
+        ".changeset/config.json"
+      ],
       "path.join(repositoryRoot, relativePath)": [
         "packages/*/package.json",
         "package.json",

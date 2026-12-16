@@ -1437,7 +1437,7 @@
       ]
     },
     "planImplementation": {
-      "patterns": ["scripts/task-context.mjs", "scripts/plan-closeout.mjs"],
+      "patterns": ["scripts/task-context.mjs", "scripts/task-contract.mjs", "scripts/plan-closeout.mjs"],
       "tests": [
         "scripts/__tests__/plan-closeout.test.mjs",
         "scripts/__tests__/task-context.test.mjs"

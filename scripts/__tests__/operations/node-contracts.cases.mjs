@@ -18,6 +18,18 @@ test('every child-free Node contract has the required real cases and works using
   const completed = new Set()
   let count = 0
 
+  for (const file of [
+    'apps/asyra-framework-site/__tests__/copy-style.test.mjs',
+    'scripts/__tests__/release-records.test.mjs',
+    'scripts/__tests__/plan-closeout.test.mjs'
+  ]) {
+    const op = graph.operation('test:' + file)
+
+    assert.deepEqual(op.calls, [], file)
+    assert.deepEqual(op.tools, [], file)
+    assert.deepEqual(op.needs, [], file)
+  }
+
   for (const id of graph.ids()) {
     if (!id.startsWith('test:')) {
       continue
