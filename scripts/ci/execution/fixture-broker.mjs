@@ -1,3 +1,4 @@
+import { serveFixture } from './server-fixture.mjs'
 import { syncRecording } from './record-sync.mjs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -11,16 +12,22 @@ const probes = probesFor(args.at(-1))
 const git = gitFixture(gitCounts(args.at(-1)))
 const commands = []
 const denied = []
+const server = probes.includes('loopback-server')
 const proc = spawn(process.execPath, args, {
   env,
-  stdio: ['ignore', 'inherit', 'inherit', 3, 'pipe']
+  stdio: ['ignore', 'inherit', 'inherit', 3, 'pipe', ...(server ? ['ipc'] : [])]
 })
+
+if (server) {
+  serveFixture(proc, commands, denied)
+}
+
 const channel = proc.stdio[4]
 const input = createInterface({ input: channel, crlfDelay: Infinity })
 
 input.on('line', (line) => {
   try {
-    if (denied.length || commands.length >= probes.length) {
+    if (server || denied.length || commands.length >= probes.length) {
       throw new Error('Unplanned process')
     }
 

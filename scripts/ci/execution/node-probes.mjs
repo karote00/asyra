@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
 import child from 'node:child_process'
@@ -27,6 +28,10 @@ export function supportedNode(op) {
 
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
+  [
+    'apps/asyra-sim/scripts/__tests__/local-server.test.mjs',
+    ['loopback-server']
+  ],
   [
     'apps/asyra-design/test-data/knowledge-evaluation/__tests__/public-activity.test.mjs',
     ['record-sync']
@@ -265,6 +270,49 @@ export function guardProbe(emit, probes) {
   }
 
   child.ChildProcess.prototype.spawn = deny
+  if (probes.includes('loopback-server')) {
+    let active = false
+
+    child.spawn = (file, args, options) => {
+      if (active) {
+        return deny()
+      }
+
+      active = true
+      const remote = new EventEmitter()
+
+      remote.exitCode = null
+      remote.stdout = new EventEmitter()
+      remote.stderr = new EventEmitter()
+      remote.kill = (signal) => process.send({ action: 'interrupt', signal })
+
+      function receive({ stream, chunk, event, signal, failure }) {
+        if (stream) {
+          remote[stream].emit('data', chunk)
+
+          return
+        }
+
+        process.off('message', receive)
+        if (failure) {
+          emit('launch', { method: 'rejected server' })
+          remote.emit('error', new Error(failure))
+
+          return
+        }
+
+        emit('probe', event)
+        remote.exitCode = event.status
+        remote.emit('exit', event.status, signal)
+      }
+
+      process.on('message', receive)
+      process.send({ file, args, options })
+
+      return remote
+    }
+  }
+
   child.execFileSync = (file, args, options = {}) => {
     if (options.shell || options.input !== undefined) {
       return deny()

@@ -13,10 +13,16 @@ export function linkFixture(target, destination) {
     : undefined
 
   if (supplied) {
-    assert.equal(
-      path.dirname(supplied),
-      fileURLToPath(new URL('../../.artifacts/consumer-tests', import.meta.url))
+    const base = fileURLToPath(new URL('../../.artifacts/', import.meta.url))
+    const scratch = path.dirname(supplied)
+
+    assert.ok(
+      ['consumer-tests', 'server-tests'].some(
+        (name) => scratch === path.join(base, name)
+      )
     )
+    assert.ok(path.resolve(destination).startsWith(scratch + '/'))
+    assert.ok(path.resolve(target).startsWith(scratch + '/'))
     assert.match(path.basename(supplied), /^links-[a-zA-Z0-9]+$/)
     const input = path.join(supplied, path.basename(target))
 

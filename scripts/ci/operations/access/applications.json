@@ -653,6 +653,10 @@
     },
     "data": ["apps/asyra-sim/scripts/notices/**/*"]
   },
+  "apps/asyra-sim/scripts/__tests__/local-server.test.mjs": {
+    "scratch": ["apps/asyra-sim/.artifacts/server-tests"],
+    "fixtureLinks": [{ "parent": "private.txt" }, { "parent": "private" }]
+  },
   "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs": {
     "runtime": {
       "read": {

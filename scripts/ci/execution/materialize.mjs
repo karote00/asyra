@@ -60,7 +60,11 @@ export function isolatedTree({ op, source, parent }, execute) {
   try {
     const writable = (op.scratch ?? []).map((dir) => {
       admissible(dir)
-      assert.ok(dir === 'tmp' || dir.endsWith('/.artifacts/consumer-tests'))
+      assert.ok(
+        dir === 'tmp' ||
+          dir.endsWith('/.artifacts/consumer-tests') ||
+          dir === 'apps/asyra-sim/.artifacts/server-tests'
+      )
       const target = path.join(cwd, dir)
 
       fs.mkdirSync(target, { recursive: true })
