@@ -110,13 +110,9 @@ test('current spatial owners separate Office presentation from editable Sim stat
     refs('camera').includes('apps/asyra-office/src/scene/controller.ts')
   )
   assert.ok(
-    refs('domain').includes(
-      'sdk/fieldscope/src/render-app/site-geometry.ts'
-    )
+    refs('domain').includes('sdk/fieldscope/src/render-app/site-geometry.ts')
   )
-  assert.ok(
-    refs('domain').includes('sdk/fieldscope/src/domain/crop-models.ts')
-  )
+  assert.ok(refs('domain').includes('sdk/fieldscope/src/domain/crop-models.ts'))
   assert.ok(
     refs('interaction').includes(
       'packages/feature-system/src/core/session-manager.ts'

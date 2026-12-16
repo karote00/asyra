@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import child from 'node:child_process'
+import path from 'node:path'
 import { syncBuiltinESMExports } from 'node:module'
+
+const modules = JSON.parse(process.env.TEST_MODULES)
 
 assert.ok(
   process.permission &&
-    !['fs.read', 'fs.write', 'addon', 'worker', 'child'].some((name) =>
+    process.permission.has('addon') === Boolean(modules.length) &&
+    !['fs.read', 'fs.write', 'worker', 'child'].some((name) =>
       process.permission.has(name)
     )
 )
@@ -17,6 +21,29 @@ function record(row) {
 }
 
 record({ type: 'worker', pid: process.pid })
+if (modules.length) {
+  const root = fs.realpathSync(process.env.TOOL_ROOT)
+  const resolve = fs.realpathSync
+  const dlopen = process.dlopen
+  const permitted = new Set(modules)
+
+  process.dlopen = function (module, filename, ...args) {
+    const absolute = resolve(filename)
+    const file = path.relative(root, absolute)
+
+    if (!permitted.has(file)) {
+      record({ type: 'denied', method: 'dlopen' })
+      throw new Error('Unregistered test module - ' + file)
+    }
+
+    const result = dlopen.call(this, module, absolute, ...args)
+
+    record({ type: 'native', file })
+
+    return result
+  }
+}
+
 for (const method of [
   'exec',
   'execSync',

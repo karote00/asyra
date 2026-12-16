@@ -70,6 +70,29 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     assert.throws(() => verifyVitest(entry.item, copy))
   }
 
+  for (const config of [
+    'apps/asyra-whiteboard/src/init/__tests__/environment.test.ts',
+    'apps/asyra-sim/src/init/__tests__/app-environment.test.ts'
+  ]) {
+    const target = request(config)
+    const result = runVitest(target)
+
+    assert.ok(
+      result.observed.nativeModules.some((name) =>
+        name.startsWith('@rollup/rollup-')
+      )
+    )
+    assert.deepEqual(result.observed.files, [config])
+    const missing = structuredClone(result)
+
+    missing.observed.nativeModules = []
+    assert.throws(() => verifyVitest(target.item, missing))
+    result.observed.nativeModules.push('../unverified.node')
+    assert.throws(() => verifyVitest(target.item, result))
+  }
+
+  assert.deepEqual(report.observed.nativeModules, [])
+
   function simulate(body) {
     const bytes = Buffer.from(body)
 

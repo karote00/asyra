@@ -348,3 +348,27 @@ test('a sparse merge ref cannot imply possession of the blobs reachable from its
   assert.deepEqual(objects(), [commit, tree, ...selected].sort())
   assert.deepEqual(refs(), before)
 })
+
+test('all source jobs use the same exact hosted Node patch across machines and cadences', () => {
+  const versions = new Set()
+
+  for (const file of ['main', 'source-schedule']) {
+    const workflow = yaml.safeLoad(
+      fs.readFileSync('.github/workflows/' + file + '.yml', 'utf8')
+    )
+
+    for (const job of Object.values(workflow.jobs)) {
+      const steps = job.steps.filter((step) =>
+        step.uses?.startsWith('actions/setup-node@')
+      )
+
+      assert.equal(steps.length, 1)
+      const version = steps[0].with['node-version']
+
+      assert.match(String(version), /^24\.\d+\.\d+$/)
+      versions.add(version)
+    }
+  }
+
+  assert.equal(versions.size, 1)
+})

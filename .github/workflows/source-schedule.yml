@@ -45,7 +45,7 @@ jobs:
             /scripts/ci/naming/
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
           package-manager-cache: false
       - id: created
         env:
@@ -105,7 +105,7 @@ jobs:
             /scripts/ci/naming/
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
           package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -150,7 +150,7 @@ jobs:
             /scripts/ci/naming/
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
           package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -173,7 +173,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
           package-manager-cache: false
       - run: corepack enable && yarn install --immutable --mode=skip-build
       - run: node scripts/ci/hosted/command-fixtures.mjs

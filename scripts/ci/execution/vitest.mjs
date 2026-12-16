@@ -15,6 +15,41 @@ const harness = script('vitest-child')
 const guard = script('vitest-observer')
 const observer = script('tool-process')
 
+function configModules(op) {
+  if (
+    !op.tools.includes('vite') ||
+    !op.inputs.some((file) =>
+      /^vite\.config\.[cm]?[jt]s$/.test(path.posix.relative(op.owner, file))
+    )
+  ) {
+    return []
+  }
+
+  const platform =
+    process.platform +
+    '-' +
+    process.arch +
+    (process.platform === 'linux' ? '-gnu' : '')
+  const names = ['@rollup/rollup-' + platform + '/rollup.' + platform + '.node']
+
+  if (process.platform === 'darwin') {
+    names.push('fsevents/fsevents.node')
+  }
+
+  if (op.tools.includes('@tailwindcss/vite')) {
+    names.push(
+      'lightningcss-' + platform + '/lightningcss.' + platform + '.node',
+      '@tailwindcss/oxide-' +
+        platform +
+        '/tailwindcss-oxide.' +
+        platform +
+        '.node'
+    )
+  }
+
+  return names
+}
+
 export function verifyVitest(
   { operation: op, tools, services },
   { pid, observed }
@@ -46,6 +81,20 @@ export function verifyVitest(
   } else {
     assert.equal(pid, observed.pid)
     assert.equal(observed.supervisor, undefined)
+  }
+
+  const allowed = configModules(op)
+
+  assert.ok(Array.isArray(observed.nativeModules))
+  if (allowed.length) {
+    assert.ok(
+      observed.nativeModules.includes(allowed[0]),
+      'Missing Rollup observation'
+    )
+  }
+
+  for (const file of observed.nativeModules) {
+    assert.ok(allowed.includes(file), 'Unexpected test module - ' + file)
   }
 
   assert.equal(observed.errors, 0)
@@ -142,6 +191,12 @@ export function runVitest({ item, source, parent, tool, archive }) {
       '--allow-fs-read=' + guard,
       '--import=' + guard
     ]
+    const nativeModules = configModules(op)
+
+    if (nativeModules.length) {
+      flags.push('--allow-addons')
+    }
+
     const supervised = op.runner === 'supervised'
     const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
     const proc = spawnSync(
@@ -165,6 +220,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
           TOOL_CACHE: cache,
           TMPDIR: cache,
           TEST_JOURNAL: journal,
+          TEST_MODULES: JSON.stringify(nativeModules),
           LANG: 'C',
           TZ: 'UTC',
           CI: 'true',
@@ -199,9 +255,14 @@ export function runVitest({ item, source, parent, tool, archive }) {
     const observed = JSON.parse(proc.output[3])
 
     assert.deepEqual(
-      events.filter((r) => r.type !== 'domain').map((r) => r.type),
+      events
+        .filter((r) => !['domain', 'native'].includes(r.type))
+        .map((r) => r.type),
       ['worker', 'environment']
     )
+    observed.nativeModules = events
+      .filter((e) => e.type === 'native')
+      .map((e) => e.file)
     observed.worker = events[0].pid
     observed.environment = events.find(
       (e) => e.type === 'environment'
