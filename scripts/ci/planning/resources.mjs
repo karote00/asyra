@@ -88,7 +88,7 @@ export function resourceIndex({ files, read, platform }) {
   }
 
   const profiles = new Map()
-  const closures = new Map()
+  const materials = new Map()
 
   function resources(row) {
     if (!row.tools?.length) {
@@ -216,20 +216,29 @@ export function resourceIndex({ files, read, platform }) {
         roots[tool] = select(tool)
       }
 
-      const signature = digest(roots)
-
-      if (!closures.has(signature)) {
-        closures.set(signature, locks.project(roots, select))
-      }
-
-      const { patches, ...project } = closures.get(signature)
+      const { patches, ...project } = locks.project(roots, select)
       const patchIds = patches.map((file) => [file, digest(read(file))])
       const inputs = [...manifests, ...common, 'yarn.lock', ...patches].sort()
       const kind = local ? 'installation' : 'tools'
       const record = { kind, inputs, project, owner: local ? row.owner : '.' }
 
+      const packageKey = digest([kind, project, patchIds, environment])
+
+      if (!materials.has(packageKey)) {
+        materials.set(packageKey, {
+          kind,
+          key: packageKey,
+          project,
+          inputs: ['package.json', ...common, 'yarn.lock', ...patches].sort()
+        })
+      }
+
       profiles.set(key, [
-        { ...record, key: digest([record, links, patchIds, environment]) }
+        {
+          ...record,
+          key: digest([record, links, packageKey]),
+          material: materials.get(packageKey)
+        }
       ])
     }
 

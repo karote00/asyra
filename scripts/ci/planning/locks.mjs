@@ -1,4 +1,6 @@
 import yaml from 'js-yaml'
+import assert from 'node:assert/strict'
+import { dedicatedSource } from '../operations/boundary.mjs'
 import { digest } from './identity.mjs'
 
 export const protocol = (range) =>
@@ -10,6 +12,7 @@ export function lockedPackages(text, resolutions) {
   const data = yaml.safeLoad(text)
   const index = new Map()
   const hashes = new Map()
+  const builtins = new Map()
 
   for (const [group, entry] of Object.entries(data)) {
     if (group === '__metadata') {
@@ -26,6 +29,15 @@ export function lockedPackages(text, resolutions) {
       }
 
       index.set(descriptor, entry)
+      const builtin =
+        /^(.+?)@patch:\1@([^#]+)#optional!builtin<compat\/\1>$/.exec(descriptor)
+
+      if (builtin) {
+        const base = builtin[1] + '@' + decodeURIComponent(builtin[2])
+
+        assert.ok(!builtins.has(base), 'Ambiguous builtin patch')
+        builtins.set(base, descriptor)
+      }
     }
 
     hashes.set(entry, digest(entry))
@@ -40,32 +52,33 @@ export function lockedPackages(text, resolutions) {
     }
 
     const descriptor = name + '@' + effective
-    const patch =
-      name +
-      '@patch:' +
-      name +
-      '@' +
-      encodeURIComponent(effective) +
-      '#optional!builtin<compat/' +
-      name +
-      '>'
+    const patch = builtins.get(descriptor)
     const entry = index.get(descriptor)
 
     if (!entry) {
       throw new Error('Missing lock descriptor - ' + descriptor)
     }
 
-    return { descriptor, entry, patch: index.get(patch), override }
+    return {
+      descriptor,
+      entry,
+      patch: index.get(patch),
+      patchName: patch,
+      override
+    }
   }
 
-  function project(roots, peer) {
+  function project(roots, peer, selected) {
     const seen = new Map()
     const replacements = {}
     const patches = new Set()
     const peers = {}
 
     function visit(name, range) {
-      const { descriptor, entry, patch, override } = resolve(name, range)
+      const { descriptor, entry, patch, patchName, override } = resolve(
+        name,
+        range
+      )
 
       if (override) {
         replacements[name + '@' + range] = override
@@ -75,8 +88,10 @@ export function lockedPackages(text, resolutions) {
         return
       }
 
+      selected?.set(descriptor, entry)
       seen.set(descriptor, hashes.get(entry))
       if (patch) {
+        selected?.set(patchName, patch)
         seen.set(patch.resolution, hashes.get(patch))
       }
 
@@ -138,5 +153,63 @@ export function lockedPackages(text, resolutions) {
     }
   }
 
-  return { resolve, project }
+  function subset(expected) {
+    const selected = new Map()
+    const actual = project(expected.dependencies, () => undefined, selected)
+
+    delete actual.patches
+    assert.deepEqual(actual, expected, 'Installation lock diverged')
+    for (const [descriptor, entry] of selected) {
+      assert.ok(
+        !dedicatedSource(descriptor.slice(0, descriptor.indexOf('@', 1))) &&
+          !descriptor.includes('workspace:') &&
+          entry.linkType === 'hard' &&
+          /^(@[^/]+\/)?[^@/]+@(?:npm:|patch:)/.test(entry.resolution),
+        'Unexpected installation row - ' + descriptor
+      )
+    }
+
+    return selected
+  }
+
+  function focus(expected) {
+    const rows = new Map()
+
+    for (const [name, entry] of subset(expected)) {
+      if (!rows.has(entry)) {
+        rows.set(entry, [])
+      }
+
+      rows.get(entry).push(name)
+    }
+
+    const result = { __metadata: data.__metadata }
+
+    for (const [entry, names] of rows) {
+      result[names.sort().join(', ')] = entry
+    }
+
+    return yaml.safeDump(result, { noRefs: true, lineWidth: -1 })
+  }
+
+  function verify(expected) {
+    const selected = subset(expected)
+
+    for (const [descriptor, entry] of index) {
+      if (descriptor === 'validation@workspace:.') {
+        assert.deepEqual(
+          entry.dependencies,
+          expected.dependencies,
+          'Unexpected installed roots'
+        )
+      } else {
+        assert.ok(
+          selected.has(descriptor),
+          'Unexpected installed package - ' + descriptor
+        )
+      }
+    }
+  }
+
+  return { resolve, project, focus, verify }
 }

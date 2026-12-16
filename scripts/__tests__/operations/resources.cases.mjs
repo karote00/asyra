@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { resourceIndex } from '../../ci/planning/resources.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { lockedPackages } from '../../ci/planning/locks.mjs'
 import { inputGraph } from '../../ci/operations/inputs.mjs'
 import { fileLinks } from '../../ci/operations/syntax.mjs'
 
@@ -122,6 +123,28 @@ test('installation identity uses reachable resolutions, workspace fields, hooks,
 
   assert.notEqual(key(utility), key(utility, changed))
   assert.equal(key(compiler), key(compiler, changed))
+  const patchChange = lock.replace(
+    /("typescript@patch:[^\n]*%3A\^[^\n]*":[\s\S]*?checksum: )[^\n]+/,
+    '$1modified'
+  )
+
+  assert.ok(patchChange !== lock)
+  assert.notEqual(
+    key(compiler),
+    key(compiler, registry({ 'yarn.lock': patchChange })),
+    'typescript builtin patch'
+  )
+  assert.notEqual(
+    key(utility),
+    key(utility, registry({ 'yarn.lock': patchChange }))
+  )
+  const standalone = { runner: 'node', tools: ['lodash'] }
+
+  assert.equal(
+    key(standalone),
+    key(standalone, registry({ 'yarn.lock': patchChange }))
+  )
+  assert.ok(lockedPackages(lock, {}).resolve('resolve', 'npm:^1.22.1').patch)
   const patch = files.find((file) => file.startsWith('.yarn/patches/'))
   const tool = { runner: 'node', owner: 'scripts', tools: ['context-rag'] }
   const patched = registry({ [patch]: read(patch) + '\n' })
@@ -138,4 +161,25 @@ test('installation identity uses reachable resolutions, workspace fields, hooks,
     /lock/i
   )
   assert.throws(() => key({ ...compiler, tools: ['missing-tool'] }), /tool/i)
+})
+
+test('identical external packages share one physical install while workspace bindings retain their own identity', () => {
+  const registryForTree = registry()
+
+  const projected = (owner) =>
+    registryForTree.resources({
+      runner: 'build',
+      owner,
+      tools: ['typescript']
+    })[0]
+
+  const a = projected('packages/factory')
+  const b = projected('packages/feature-system')
+
+  assert.notEqual(a.key, b.key)
+  assert.deepEqual(a.project, b.project)
+  assert.ok(a.material && b.material)
+  assert.deepEqual(a.material, b.material)
+  assert.notEqual(a.material.key, projected('packages/utils').material.key)
+  assert.ok(!a.material.inputs.some((name) => name.startsWith('packages/')))
 })

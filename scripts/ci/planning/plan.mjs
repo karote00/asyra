@@ -93,8 +93,10 @@ export function resolvePlan(input, snapshot) {
     }
 
     for (const tool of index.lookup(id).tools) {
-      actual.resources.push(resource(tool))
-      for (const file of tool.inputs ?? []) {
+      const material = tool.material ?? tool
+
+      actual.resources.push(resource(material))
+      for (const file of material.inputs ?? []) {
         checkout.add(file)
       }
     }
