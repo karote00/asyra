@@ -26,6 +26,27 @@ export function workspaceCatalog(root) {
   const read = (file) =>
     JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
 
+  return collect(read, (group) =>
+    fs
+      .readdirSync(path.join(root, group), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => group + '/' + entry.name)
+      .filter((dir) => fs.existsSync(path.join(root, dir, 'package.json')))
+  )
+}
+
+export function catalogForFiles(files, read) {
+  const dirs = files
+    .filter((f) => /^[^/]+\/[^/]+\/package\.json$/.test(f))
+    .map((f) => path.posix.dirname(f))
+
+  return collect(
+    (file) => JSON.parse(read(file)),
+    (group) => dirs.filter((dir) => path.posix.dirname(dir) === group)
+  )
+}
+
+function collect(read, children) {
   const manifest = read('package.json')
   const entries = []
   const names = new Set()
@@ -36,13 +57,7 @@ export function workspaceCatalog(root) {
     }
 
     const group = pattern.split('/')[0]
-    const directories = pattern.endsWith('/*')
-      ? fs
-          .readdirSync(path.join(root, group), { withFileTypes: true })
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => group + '/' + entry.name)
-          .filter((dir) => fs.existsSync(path.join(root, dir, 'package.json')))
-      : [group]
+    const directories = pattern.endsWith('/*') ? children(group) : [group]
 
     for (const dir of directories) {
       const data = read(dir + '/package.json')
