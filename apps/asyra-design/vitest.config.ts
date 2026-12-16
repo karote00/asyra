@@ -1,9 +1,18 @@
-import { configDefaults, mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import react from '@vitejs/plugin-react'
+import { configDefaults, defineConfig } from 'vitest/config'
 
-export default mergeConfig(viteConfig, {
+export default defineConfig({
+  envDir: false,
+  publicDir: false,
+  plugins: [react()],
+  esbuild: { target: 'esnext' },
   test: {
-    exclude: [...configDefaults.exclude, '**/*.manual.test.ts'],
+    include: ['{src,server,scripts,test-data}/**/*.test.{ts,tsx}'],
+    exclude: [
+      ...configDefaults.exclude,
+      '**/*.manual.test.ts',
+      '**/native-*.integration.test.ts'
+    ],
     testTimeout: 0,
     hookTimeout: 0
   }

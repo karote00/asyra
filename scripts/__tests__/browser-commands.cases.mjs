@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import test from 'node:test'
 import path from 'node:path'
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
@@ -169,14 +169,24 @@ test('the Sim command forwards explicit Playwright arguments', () => {
   )
 })
 
-test('the Pixi browser configuration runs the declared probes', () => {
-  const browser = fs.readFileSync(
-    new URL(
-      '../../packages/render-engine-pixi/vitest.browser.config.ts',
-      import.meta.url
-    ),
-    'utf8'
+test('the Pixi configuration matches exactly the registered browser probes', () => {
+  const config = readText(
+    'packages/render-engine-pixi/vitest.browser.config.ts'
   )
+  const pattern = /include:\s*\[\s*['"]([^'"]+)['"]\s*\]/.exec(config)?.[1]
 
-  assert.match(browser, /include:\s*browserFiles/)
+  assert.ok(pattern)
+  const root = 'packages/render-engine-pixi/'
+  const matches = fs
+    .readdirSync(path.join(repositoryRoot, root, 'src'), { recursive: true })
+    .map((file) => 'src/' + file)
+    .filter((file) => path.matchesGlob(file, pattern))
+    .map((file) => root + file)
+
+  assert.deepEqual(
+    matches.sort(),
+    readJSON(
+      'scripts/ci/test-cadence.json'
+    ).workspaces.manual.HIERARCHY_PROBE_BROWSER.toSorted()
+  )
 })

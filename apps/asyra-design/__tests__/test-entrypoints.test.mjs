@@ -25,6 +25,7 @@ const serverCases = [
   'server/__tests__/final-input-delivery.test.ts'
 ]
 const nativeCases = [
+  'server/__tests__/native-conversation-handoff.integration.test.ts',
   'server/__tests__/native-provider-handoff.integration.test.ts',
   'server/__tests__/native-output-observation.integration.test.ts'
 ]
@@ -194,11 +195,15 @@ test('ordinary suites cannot preload another runner or fall back to automatic te
   }
 })
 
-test('only the explicit server harness selects native provider tests', () => {
+test('only the native handoff command selects native provider tests', () => {
   for (const file of nativeCases) {
     assert.ok(!selected(ordinary, 'node').includes(file), file)
     assert.ok(
-      selected(scripts['test:server-response-harness'], 'node').includes(file),
+      !selected(scripts['test:server-response-harness'], 'node').includes(file),
+      file
+    )
+    assert.ok(
+      selected(scripts['test:manual:native-handoff'], 'node').includes(file),
       file
     )
   }

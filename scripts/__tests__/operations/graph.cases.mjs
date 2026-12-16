@@ -680,3 +680,53 @@ test('retired dynamic access cannot leave a permanent unused grant', () => {
     assert.throws(() => graph.requireResolved('test.mjs'), /unused/)
   }
 })
+
+test('source runner settings are independent of server startup, bundling and live environments', (t) => {
+  const configs = project.filter((file) =>
+    /^(?:apps|packages|tools|sdk|create-app)\/[^/]+\/vitest\.config\.[cm]?[jt]s$/.test(
+      file
+    )
+  )
+  const source = inputGraph({
+    files: project,
+    roots: configs,
+
+    read: (file) => fs.readFileSync(file, 'utf8'),
+
+    links: fileLinks
+  })
+  const invalid = []
+
+  for (const file of configs) {
+    const found = source
+      .dependencies(file)
+      .filter((path) =>
+        /(?:^|\/)(?:vite\.config\.|server\/|app-environment\.|\.env$)/.test(
+          path
+        )
+      )
+    const builds = source
+      .tools(file)
+      .filter((name) => name === 'vite-plugin-dts')
+
+    if (
+      found.length ||
+      builds.length ||
+      source.commands(file).length ||
+      source.issues(file).length
+    ) {
+      invalid.push({
+        file,
+        inputs: found.length,
+        builds,
+        calls: source.commands(file).length,
+        issues: source.issues(file).slice(0, 1)
+      })
+    }
+  }
+
+  assert.ok(configs.includes('apps/asyra-design/vitest.config.ts'))
+  assert.ok(configs.includes('packages/design-system/vitest.config.ts'))
+  t.diagnostic(configs.length + ' workspace configurations')
+  assert.deepEqual(invalid, [])
+})

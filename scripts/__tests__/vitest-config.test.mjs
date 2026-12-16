@@ -1,19 +1,7 @@
-import { readFileSync } from 'node:fs'
-import assert from 'node:assert/strict'
-import test from 'node:test'
 import { URL } from 'node:url'
-
-function manualTests() {
-  const policy = JSON.parse(
-    readFileSync(new URL('../ci/test-cadence.json', import.meta.url), 'utf8')
-  )
-
-  return new Map(
-    Object.entries(policy.workspaces.manual).flatMap(([key, files]) =>
-      files.map((file) => [file, key])
-    )
-  )
-}
+import assert from 'node:assert/strict'
+import { matchesGlob } from 'node:path'
+import test from 'node:test'
 
 for (const configPath of [
   'apps/asyra-office/vitest.config.ts',
@@ -33,35 +21,47 @@ for (const configPath of [
   })
 }
 
-test('Pixi source discovery excludes browser probes even when a shell enables them', async () => {
+function assertSource(config, excluded, allowed) {
+  assert.equal(typeof config, 'object')
+  assert.equal(config.envDir, false)
+
+  const excludes = (file) =>
+    config.test.exclude.some((pattern) => matchesGlob(file, pattern))
+
+  for (const file of excluded) {
+    assert.ok(excludes(file), file)
+  }
+
+  for (const file of allowed) {
+    assert.ok(!excludes(file), file)
+  }
+}
+
+test('Pixi source discovery excludes every browser probe regardless of environment', async () => {
   const { default: source } =
     await import('../../packages/render-engine-pixi/vitest.config.ts')
-  const manualWorkspaceTests = manualTests()
-  const files = [...manualWorkspaceTests]
-    .filter(([, gate]) => gate === 'HIERARCHY_PROBE_BROWSER')
-    .map(([file]) => file.slice('packages/render-engine-pixi/'.length))
 
-  assert.ok(files.length)
-  for (const file of files) {
-    assert.ok(source.test.exclude?.includes(file), file)
-  }
+  assertSource(
+    source,
+    ['retained-hierarchy', 'shared-program', 'future'].map(
+      (name) => 'src/__tests__/' + name + '-browser.test.ts'
+    ),
+    ['src/__tests__/ordinary.test.ts']
+  )
 })
 
-test('ordinary runtime tests exclude native integrations regardless of the inherited environment', async () => {
-  const { default: configure } =
+test('runtime settings have no mode or environment branch to native tests', async () => {
+  const { default: source } =
     await import('../../packages/ai-agent-runtime/vitest.config.ts')
-  const manualWorkspaceTests = manualTests()
-  const prefix = 'packages/ai-agent-runtime/'
-  const files = [...manualWorkspaceTests.keys()]
-    .filter((f) => f.startsWith(prefix))
-    .map((f) => f.slice(prefix.length))
 
-  assert.ok(files.length)
-  const ordinary = configure({ mode: 'test' }).test
-
-  for (const file of files) {
-    assert.ok(ordinary.exclude.includes(file), file)
-  }
-
-  assert.deepEqual(configure({ mode: 'native' }).test.include, files)
+  assertSource(
+    source,
+    ['inventory-journey', 'provider', 'session-feasibility', 'future'].map(
+      (name) => 'src/__tests__/native-' + name + '.test.mjs'
+    ),
+    [
+      'src/__tests__/native-conversation.test.ts',
+      'src/__tests__/ordinary.test.mjs'
+    ]
+  )
 })

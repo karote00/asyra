@@ -47,6 +47,7 @@
     "build:ai-agent-runtime": "tsc",
     "test": "vitest",
     "test:local": "vitest run",
+    "test:manual:native": "vitest run --config vitest.native.config.ts --no-file-parallelism",
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {

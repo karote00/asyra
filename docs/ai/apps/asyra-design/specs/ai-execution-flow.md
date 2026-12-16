@@ -1435,6 +1435,10 @@ with `LOCAL_AI_PROTOCOL_EXECUTABLE` set to verify installed native registration
 without inference. Ordinary provider tests exclude this probe even if the
 variable is set.
 
+For native handoff tests, set `NATIVE_DELIVERY_CODEX` to the pinned client
+and select `test:manual:native-handoff` in Design or `test:manual:native`
+in AI Agent Runtime. The server response harness exercises ordinary tests only.
+
 The work input excludes the host evaluation window and retrospective questions
 even when there is no other metadata. Reporting instructions belong to the
 reporting turn after settlement.
