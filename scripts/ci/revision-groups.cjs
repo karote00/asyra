@@ -131,33 +131,37 @@ function revisionInputs(files) {
   )
 }
 
-// Structural changes need a new inventory. Same-mode edits can inherit it
-// only after the relevant file checks and the executable graph were reviewed.
-function repositoryDelta(scope, before, selection, change) {
+function reviewedChanges(scope, required) {
   const { checkHistory: h, testReview: review } = scope
-  const required = new Set(change.tests ?? [])
   const tests = h.changes.filter(isTest)
   const inputs = revisionInputs(h.changes)
 
-  if (
-    !modifiedFiles(h, h.changes) ||
-    !review ||
-    !same(review.identity, scope.identity) ||
-    review.environment !== h.environment ||
-    (review.from && !same(review.from, h.identity)) ||
-    review.relationshipMapDigest !== scope.relationshipMapDigest ||
-    (inputs.length &&
-      (!validFiles(review.inputs) ||
-        !same([...inputs].sort(), review.inputs))) ||
-    (tests.length &&
-      (!validFiles(review.files) ||
-        tests.some(
+  return Boolean(
+    modifiedFiles(h, h.changes) &&
+    review &&
+    same(review.identity, scope.identity) &&
+    review.environment === h.environment &&
+    (!review.from || same(review.from, h.identity)) &&
+    review.relationshipMapDigest === scope.relationshipMapDigest &&
+    (!inputs.length ||
+      (validFiles(review.inputs) && same([...inputs].sort(), review.inputs))) &&
+    (!tests.length ||
+      (validFiles(review.files) &&
+        tests.every(
           (file) =>
-            !review.files.includes(file) ||
-            (hostedTests.includes(file) && !required.has(file)) ||
-            fixtureGroup(file)?.tests.some((via) => !required.has(via))
+            review.files.includes(file) &&
+            (!hostedTests.includes(file) || required.has(file)) &&
+            !fixtureGroup(file)?.tests.some((via) => !required.has(via))
         )))
-  ) {
+  )
+}
+
+// Structural changes need a new inventory. Same-mode edits can inherit it
+// only after the relevant file checks and the executable graph were reviewed.
+function repositoryDelta(scope, before, selection, change) {
+  const required = new Set(change.tests ?? [])
+
+  if (!reviewedChanges(scope, required)) {
     return
   }
 
@@ -210,6 +214,10 @@ function projectedCheck(scope, name, delta) {
         return
       }
 
+      if (!same({ ...before, inputs: selection.inputs }, selection)) {
+        return
+      }
+
       files = selection.inputs.filter(
         (f) =>
           change.inputs.includes(f) ||
@@ -218,6 +226,18 @@ function projectedCheck(scope, name, delta) {
       )
       if (files.length === selection.inputs.length) {
         return
+      }
+
+      // A revert can remove obligations. Every retained file must already
+      // have a result, and Git must account for every removed path.
+      if (
+        !files.length &&
+        before.inputs.every(
+          (file) => selection.inputs.includes(file) || h.changes.includes(file)
+        ) &&
+        previous.executedFiles.some((file) => selection.inputs.includes(file))
+      ) {
+        return { kind: 'reuse', from: h.identity }
       }
     }
   } else {
@@ -343,7 +363,76 @@ function projectedGuard(scope, name, delta) {
   }
 }
 
-function projectGroup(row, previous, changed, from, plan) {
+// A reviewed test leaf can leave the PR when a later push restores the
+// base content. Never send an empty selector to an underlying test runner.
+function remainingTests(scope, row, previous, changed, plan) {
+  const { checkHistory: history, relationshipMap: map } = scope
+  const selection = changed.testSelection
+  const current = row.testSelection
+  const old = previous.testSelection
+  const prefix = row.directory + '/'
+
+  const absolute = (input) =>
+    input.startsWith(prefix) ? input : prefix + input
+
+  const reverted = selection.inputs.filter((input) => {
+    const file = absolute(input)
+
+    return (
+      isTest(file) &&
+      plan.changedPaths.includes(file) &&
+      !map.executionPlan.changedPaths.includes(file)
+    )
+  })
+
+  if (!reverted.length || current.mode === 'full') {
+    return { from: history.identity, selection }
+  }
+
+  // Fall back to the current selection if any coupling (types, suites,
+  // additional work, another source or a runner change) is unproven.
+  if (
+    !modifiedTests(history, history.changes) ||
+    !reviewedChanges(
+      scope,
+      new Set(plan.checks.repositoryScripts.tests ?? [])
+    ) ||
+    current.additional ||
+    current.runner?.types ||
+    current.runner?.files ||
+    !same(
+      { ...previous, inputPaths: row.inputPaths, testSelection: current },
+      row
+    ) ||
+    !same({ ...old, inputs: current.inputs }, current) ||
+    !same({ ...selection, inputs: current.inputs }, current) ||
+    ![previous, row, changed].every((entry) => {
+      const files = entry.testSelection.inputs.map(absolute)
+
+      return files.every(isTest) && same([...files].sort(), entry.inputPaths)
+    }) ||
+    reverted.some(
+      (input) => !old.inputs.includes(input) || current.inputs.includes(input)
+    ) ||
+    old.inputs.some(
+      (input) => !current.inputs.includes(input) && !reverted.includes(input)
+    )
+  ) {
+    return
+  }
+
+  const inputs = selection.inputs.filter((input) => !reverted.includes(input))
+
+  if (inputs.some((input) => !current.inputs.includes(input))) {
+    return
+  }
+
+  return inputs.length
+    ? { from: history.identity, selection: { ...selection, inputs } }
+    : { reuse: true }
+}
+
+function projectGroup(scope, row, previous, changed, plan) {
   if (
     !changed ||
     row.testTask !== 'test:ci' ||
@@ -408,7 +497,7 @@ function projectGroup(row, previous, changed, from, plan) {
     }
   }
 
-  return { from, selection }
+  return remainingTests(scope, row, previous, changed, plan)
 }
 
 function physicalWorkspace(entry, group) {

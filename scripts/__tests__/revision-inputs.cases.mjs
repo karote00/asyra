@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { identity } from './workflow-fixtures.cjs'
-import { fixture, before, supervisor, all, sim } from './revision-fixtures.mjs'
+import {
+  fixture,
+  before,
+  supervisor,
+  all,
+  sim,
+  design,
+  field,
+  utils
+} from './revision-fixtures.mjs'
 import { planRevision } from '../ci/revision-impact.cjs'
 import { revisionMap } from '../ci/target-sync.mjs'
 
@@ -218,5 +227,107 @@ test('10. Cross-push reuse - nested fixtures select the registered parent and su
     if (file.startsWith('apps/asyra-sim/')) {
       run([file, sim])
     }
+  }
+})
+
+test('10. Cross-push reuse - reverting a checked file narrows the receipt without replaying untouched files', async () => {
+  const { executeCheck } = await import('../run-ci-checks.mjs')
+  const { validReceipt } = await import('../ci/check-receipts.cjs')
+  const source = 'apps/asyra-design/src/index.tsx'
+  const document = 'docs/ai/framework/README.md'
+
+  for (const file of [source, document]) {
+    const current = [sim, utils]
+    const { scope, run, history } = fixture([file], current, [...current, file])
+
+    scope.checkHistory = run()
+    for (const name of ['lint', 'naming']) {
+      const selected = scope.executionPlan.checks[name]
+
+      assert.equal(selected.mode, 'files')
+      assert.equal(
+        scope.checkHistory.impact.checks[name]?.kind,
+        'reuse',
+        file + ' ' + name
+      )
+      let invoked = 0
+      const report = await executeCheck(
+        scope.executionPlan,
+        name,
+        {
+          identity,
+          relationshipMapDigest: scope.relationshipMapDigest,
+
+          [name]: () => {
+            invoked++
+          }
+        },
+        scope,
+        history.environment
+      )
+
+      assert.equal(invoked, 0)
+      assert.deepEqual(report.checks[name].executedFiles, selected.inputs)
+      assert.equal(validReceipt(scope, identity, report, name), true)
+      assert.equal(
+        run({
+          checks: {
+            ...history.checks,
+            [name]: { ...history.checks[name], executedFiles: [] }
+          }
+        }).impact.checks[name],
+        undefined
+      )
+    }
+  }
+
+  const { impact } = fixture(
+    [source, sim],
+    [sim, utils],
+    [source, sim, utils]
+  ).run()
+
+  assert.deepEqual(impact.checks.lint.files, [sim])
+  assert.deepEqual(impact.checks.naming.files, [sim])
+  const full = fixture([source], all, [...all, source]).run().impact
+
+  assert.deepEqual(full.checks.lint.files, [source])
+  assert.deepEqual(full.dependencyWork.files, [source])
+})
+
+test('10. Cross-push reuse - a reverted test cannot replace a remaining group or mask a sibling edit', async () => {
+  const { workspaceProof } = await import('../ci/workspace-reuse.cjs')
+
+  for (const [keep, drop] of [
+    [sim, sim.replace('app-environment', 'bootstrap')],
+    [field, field.replace('crop-detail', 'crop-layout')],
+    [utils, utils.replace('number', 'setter')],
+    [design, 'apps/asyra-design/__tests__/current-feature-contracts.test.mjs']
+  ]) {
+    const { scope, run } = fixture([drop], [keep], [keep, drop])
+    const [row] = scope.workspaceMatrix
+
+    scope.checkHistory = run()
+    const { impact } = scope.checkHistory
+
+    assert.deepEqual(impact.reused, [row.name], drop)
+    assert.equal(impact.groups[row.name], undefined)
+    assert.deepEqual(impact.schedule.jobs, [])
+    const proof = workspaceProof(scope, [], null, scope.testReview.environment)
+
+    assert.deepEqual(proof.results[0].contract, row)
+    assert.equal(proof.results[0].origin, before.run)
+    assert.deepEqual(run({ modified: [] }).impact.reused, [])
+    assert.deepEqual(run({ deleted: [drop] }).impact.reused, [])
+    scope.testReview.files = []
+    assert.deepEqual(run().impact.reused, [])
+    const both = fixture([keep, drop], [keep], [keep, drop]).run().impact
+
+    assert.deepEqual(both.reused, [])
+    assert.deepEqual(
+      both.groups[row.name]?.selection.inputs ?? row.testSelection.inputs,
+      row.testSelection.inputs,
+      keep
+    )
   }
 })

@@ -235,14 +235,16 @@ function planWorkspaceDispatch(scope, inspect, delta) {
       }
 
       const group = projectGroup(
+        scope,
         row,
         contract,
         changed.get(row.name),
-        h.identity,
         delta?.executionPlan
       )
 
-      if (group) {
+      if (group?.reuse) {
+        reused.push(row.name)
+      } else if (group) {
         groups[row.name] = group
       } else if (
         !invalid.has(row.name) &&

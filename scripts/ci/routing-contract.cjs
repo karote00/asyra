@@ -84,6 +84,8 @@ const requiredCases = Object.freeze([
   '10. Cross-push reuse - file checks preserve hosting handoff timing and syntax contracts',
   '10. Cross-push reuse - fallback decisions reject unrelated identities even for inert paths',
   '10. Cross-push reuse - nested fixtures select the registered parent and supervisors expire their own workspace',
+  '10. Cross-push reuse - reverting a checked file narrows the receipt without replaying untouched files',
+  '10. Cross-push reuse - a reverted test cannot replace a remaining group or mask a sibling edit',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 
