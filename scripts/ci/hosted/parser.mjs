@@ -44,7 +44,7 @@ export function parserProject(root, lock) {
     return value
   }
 
-  const yaml = dependency(find('gray-matter@npm:^4.0.3'), 'js-yaml')
+  const yaml = dependency(find('@changesets/parse@npm:^0.4.2'), 'js-yaml')
   const typescript = 'npm:' + root.devDependencies.typescript
   const manifest = {
     name: 'validation-parser',
@@ -64,10 +64,8 @@ export function parserProject(root, lock) {
   }
 
   const data = include('js-yaml', yaml)
-  const args = include('argparse', dependency(data, 'argparse'))
 
-  include('sprintf-js', dependency(args, 'sprintf-js'))
-  include('esprima', dependency(data, 'esprima'))
+  include('argparse', dependency(data, 'argparse'))
   include('typescript', typescript)
   include(
     'typescript',
@@ -133,7 +131,7 @@ export function prepareParser(cwd, profile, { cache, prior } = {}) {
       .readdirSync(folder)
       .filter((s) => !s.startsWith('.'))
       .sort(),
-    ['argparse', 'esprima', 'js-yaml', 'sprintf-js', 'typescript']
+    ['argparse', 'js-yaml', 'typescript']
   )
 
   return { key, tree: inventoryTree(folder), action: 'install' }

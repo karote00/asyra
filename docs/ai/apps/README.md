@@ -2,35 +2,25 @@
 
 This folder contains app-level implementation contexts.
 
-Current apps:
+## Find the product owner
 
-- [Asyra Whiteboard](asyra-whiteboard/README.md) - implemented local/shared Whiteboard App;
-  the separately packaged SDK embeds the same workspace at v0.1.0.
+Start from the affected workspace or user-visible behavior. Read its local guide
+when present, even from the repository root. Open the linked product entry and
+follow the references for the changed behavior. Each App owns its document
+structure. Cross-App work follows each affected owner.
 
-- `asyra-design/`
-- [Asyra FieldScope](asyra-fieldscope/README.md) - greenhouse planning and crop visualization workspace.
-- [Starter App](starter-app/README.md) - maintained complete App standard for new
-  products and developer-Agent guidance.
-
-- [Asyra Sim](asyra-sim/README.md) - free, pluggable simulation and experiment
-  workbench; first product slice: local robot-workcell collision and clearance
-  experiments. The development workbench is implemented and hosted; independent
-  R0 release gates remain open. See its app-scoped closeout and release contracts.
-
-- [Asyra BIM](asyra-bim/README.md) - perspective member authoring, atomic history,
-  local persistence and editable landmark reconstructions; later roadmap stages
-  remain open.
-
-- [Asyra Quake](asyra-quake/PRODUCT.md) - household and community preparedness
-  proposal, from family exercises to building assessments. The current
-  [local exercise](../../../apps/asyra-quake/README.md) uses fictional data.
-
-Each app folder documents:
-
-- app-specific architecture and workflows
-- app interaction contracts
-- app rules/golden paths for implementation
-- app plans and app-scoped decision history (`decisions/releases/*`)
+| Workspace            | Product entry                                                  | Additional instructions                                                                             |
+| -------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| asyra-bim            | [BIM](asyra-bim/README.md)                                     | Member authoring, history and persistence                                                           |
+| asyra-design         | [Design](asyra-design/README.md)                               | [App guide](../../../apps/asyra-design/AGENTS.md) and [workflow](asyra-design/WORKFLOW.md)          |
+| asyra-fieldscope     | [FieldScope](asyra-fieldscope/README.md)                       | [Request routing](asyra-fieldscope/REQUEST_ROUTING.md) and [workflow](asyra-fieldscope/WORKFLOW.md) |
+| asyra-framework-site | [Framework site](../../../apps/asyra-framework-site/AGENTS.md) | Site-specific Next.js and screenshot rules                                                          |
+| asyra-office         | [Office](../../../apps/asyra-office/AGENTS.md)                 | [Approved references and product plan](asyra-office/plans/office-rebuild-plan.md#source-authority)  |
+| asyra-quake          | [Quake product](asyra-quake/PRODUCT.md)                        | [Local exercise](../../../apps/asyra-quake/README.md) uses fictional data                           |
+| asyra-relief         | [Relief](../../../apps/asyra-relief/README.md)                 | Simulated response exercises only                                                                   |
+| asyra-sim            | [Sim](asyra-sim/README.md)                                     | Use the workbench's own release gates                                                               |
+| asyra-whiteboard     | [Whiteboard](asyra-whiteboard/README.md)                       | Check the [SDK](../sdk/README.md) for embedding changes                                             |
+| starter-app          | [Starter](starter-app/README.md)                               | [App guide](../../../apps/starter-app/AGENTS.md) and the generated consumer                         |
 
 Framework-level contracts remain in `docs/ai/framework/*`.
 Project-owned development-tool contracts remain in `docs/ai/tools/*`.

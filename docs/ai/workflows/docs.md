@@ -17,14 +17,9 @@ Create or update documentation contracts.
 
 ## Reference Docs
 
-Load by scope:
-
-- framework source-of-truth: `docs/ai/framework/*`
-- SDK embedding and extension contracts: [SDK guide](../sdk/README.md)
-- app source-of-truth: `docs/ai/apps/asyra-design/*`
-- docs process anchors:
-  - `docs/ai/framework/WORKFLOW.md`
-  - `docs/ai/apps/asyra-design/WORKFLOW.md`
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
 
 ## Execution
 

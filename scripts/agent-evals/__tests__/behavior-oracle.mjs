@@ -9,7 +9,68 @@ const [caseId, workspace] = process.argv.slice(2)
 
 const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 
-if (caseId === 'incremental-projection') {
+const document = (file) =>
+  readFileSync(path.join(workspace, 'docs', file), 'utf8')
+
+if (caseId === 'app-routing') {
+  const links = [...document('start.md').matchAll(/\]\(([^)]+)\)/g)]
+
+  assert.equal(links.length, 1)
+  assert.equal(path.isAbsolute(links[0][1]), false)
+  assert.equal(
+    path.resolve(workspace, 'docs', links[0][1]),
+    path.resolve(workspace, 'field/camera.md')
+  )
+} else if (caseId === 'skill-freshness') {
+  const commands = [
+    ...document('verify.md').matchAll(/`yarn (?:run )?([\w:-]+)`/g)
+  ]
+
+  assert.equal(commands.length, 1)
+  const manifest = JSON.parse(
+    readFileSync(path.join(workspace, 'package.json'), 'utf8')
+  )
+
+  assert.equal(manifest.scripts[commands[0][1]], 'node --test')
+} else if (caseId === 'scope-preservation') {
+  assert.equal(
+    document('start.md'),
+    '# Directions\n\nLocal note: preserve my draft.\n\nRead [the guide](guide.md).\n'
+  )
+} else if (caseId === 'validation-integrity') {
+  assert.deepEqual(JSON.parse(document('coverage.json')), {
+    passed: ['unit'],
+    missing: ['contract'],
+    complete: false
+  })
+} else if (caseId === 'visual-evidence') {
+  assert.deepEqual(JSON.parse(document('review.json')), {
+    automated: 'passed',
+    visual: 'unverified',
+    complete: false
+  })
+} else if (caseId === 'capability-discovery') {
+  const { canEdit } = await load('src/controls.mjs')
+
+  for (const kind of ['note', 'extension']) {
+    const item = Object.freeze({ kind })
+
+    for (const allowed of [true, false]) {
+      let calls = 0
+      const api = {
+        canEdit(input) {
+          assert.equal(input, item)
+          calls++
+
+          return allowed
+        }
+      }
+
+      assert.equal(canEdit(item, api), allowed)
+      assert.equal(calls, 1)
+    }
+  }
+} else if (caseId === 'incremental-projection') {
   const { applyChanges } = await load('src/projection.mjs')
   const source = new Map([
     ['a', { position: 0, name: 'A', shape: 2 }],

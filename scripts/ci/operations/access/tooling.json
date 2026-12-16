@@ -1,5 +1,33 @@
 {
-  "scripts/__tests__/dependency-consumers.test.mjs": { "scratch": ["tmp"] },
+  "scripts/__tests__/agent-guidance.test.mjs": {
+    "reads": {
+      "file": [
+        "AGENTS.md",
+        "docs/ai/apps/README.md",
+        "docs/ai/skills/README.md",
+        "docs/ai/tools/agent-evals/README.md",
+        "docs/ai/workflows/*.md",
+        "docs/ai/framework/WORKFLOW.md",
+        "docs/ai/apps/asyra-design/WORKFLOW.md",
+        "$contributionGuides",
+        "apps/*/package.json",
+        "apps/asyra-design/AGENTS.md",
+        "apps/asyra-design/docs/development.md",
+        "create-app/asyra-design/template/AGENTS.md",
+        "create-app/asyra-design/template/docs/development.md",
+        "create-app/asyra-design/template/package.json"
+      ]
+    },
+    "probes": {
+      "presence": {
+        "`apps/${name}/package.json`": ["apps/*/package.json"],
+        "file": ["apps/*/package.json"],
+        "guide": ["$appGuides"],
+        "target": ["$guidanceTargets", "$contributionGuides"],
+        "resolve(dirname(file), link)": ["$guidanceTargets"]
+      }
+    }
+  },
   "scripts/__tests__/create-design-cli.test.mjs": {
     "tools": ["inquirer"],
     "scratch": ["tmp"]
@@ -243,7 +271,6 @@
   "scripts/__tests__/developer-agent-bundle.test.mjs": {
     "runtime": {
       "presence": {
-        "path.join(ROOT, file)": "scratch",
         "path.join(destination, '.codex-plugin')": "scratch",
         "path.join(root, 'dist/skill/private.txt')": "scratch",
         "path.join(root, 'new-skill')": "scratch",
@@ -259,13 +286,12 @@
         "path.join(root, PLUGIN)": "scratch"
       }
     },
-    "data": ["$contributionGuides", "README.md", "packages/core/package.json"],
+    "data": ["README.md", "packages/core/package.json"],
     "probes": {
       "metadata": {
         "path.join(ROOT, PLUGIN)": ["$agentRoot"]
       },
       "listing": {
-        "path.join(ROOT, '.claude/skills')": [".claude/skills"],
         "path.join(ROOT, PLUGIN, 'skills')": ["$agentSkills"]
       }
     },
@@ -621,6 +647,20 @@
   "scripts/agent-evals/__tests__/engine.test.mjs": {
     "caseSets": [
       [
+        "app-routing",
+        "skill-freshness",
+        "scope-preservation",
+        "validation-integrity",
+        "visual-evidence",
+        "capability-discovery"
+      ],
+      [
+        "app-routing",
+        "skill-freshness",
+        "scope-preservation",
+        "validation-integrity",
+        "visual-evidence",
+        "capability-discovery",
         "incremental-projection",
         "docs-routing",
         "bugfix-range",

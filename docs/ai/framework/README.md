@@ -27,7 +27,9 @@ and the [portable composition guide](../../public/start/custom-composition.md).
 Design is the best-practice reference; adapt its relevant owners to the user's
 needs. Starter provides a flexible starting point, not a substitute App standard.
 
-## Read Order
+## Reference map
+
+Use [request routing](REQUEST_ROUTING.md) to select relevant entries. The list is a reference, not a mandatory reading sequence.
 
 1. `GETTING_STARTED.md` (orientation; not an additional contract layer)
 2. `FRAMEWORK_ESSENTIALS.md`

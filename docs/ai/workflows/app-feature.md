@@ -15,15 +15,13 @@ Implement app-level feature behavior.
 
 ## Reference Docs
 
-- `docs/ai/apps/asyra-design/APP_ESSENTIALS.md`
-- `docs/ai/apps/asyra-design/API_SURFACES.md`
-- `docs/ai/apps/asyra-design/rules/*`
-- `docs/ai/apps/asyra-design/features/*`
-- `docs/ai/apps/asyra-design/WORKFLOW.md`
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
 
 ## Execution
 
-1. derive behavior contract from app docs
+1. derive behavior from the product spec, inputs and accepted outcomes, then follow the applicable [Feature contracts](feature.md#reference-docs)
 2. implement through app boundaries from app workflow
 3. validate behavior via scoped checks
 4. sync app docs that own the behavior contract

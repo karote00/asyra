@@ -23,7 +23,7 @@ test('the hosted parser bootstraps only the required locked tools without a proj
     'js-yaml',
     'typescript'
   ])
-  assert.equal(profile.sections.length, 7)
+  assert.equal(profile.sections.length, 5)
   assert.equal(
     parserProject({ ...manifest, description: 'ignored' }, lock).key,
     profile.key
@@ -40,7 +40,7 @@ test('the hosted parser bootstraps only the required locked tools without a proj
   assert.throws(() =>
     parserProject(
       manifest,
-      lock.replace('"argparse@npm:^1.0.7', '"missing@npm:^1.0.7')
+      lock.replace('"argparse@npm:^2.0.1', '"missing@npm:^2.0.1')
     )
   )
   const cwd = path.join(parent, 'bootstrap')
@@ -63,13 +63,13 @@ test('the hosted parser bootstraps only the required locked tools without a proj
       .readdirSync(path.join(cwd, 'node_modules'))
       .filter((f) => !f.startsWith('.'))
       .sort(),
-    ['argparse', 'esprima', 'js-yaml', 'sprintf-js', 'typescript']
+    ['argparse', 'js-yaml', 'typescript']
   )
   const again = prepareParser(cwd, profile, { prior: result })
 
   assert.equal(again.action, 'restore')
   const checkout = path.join(parent, 'isolated')
-  const workflow = yaml.safeLoad(read('.github/workflows/main.yml'))
+  const workflow = yaml.load(read('.github/workflows/main.yml'))
   const sparse = workflow.jobs.plan.steps[0].with['sparse-checkout']
 
   for (const item of sparse.trim().split('\n')) {
@@ -216,7 +216,7 @@ test('an inert plan touches no hosted history, parser, package manager or restor
     (error) => error === stop
   )
   assert.equal(opens, 1)
-  const workflow = yaml.safeLoad(
+  const workflow = yaml.load(
     fs.readFileSync('.github/workflows/main.yml', 'utf8')
   )
 
@@ -277,7 +277,7 @@ test('workers prepare Yarn only for audits, missing installations and the real v
   plan.groups[0].operations = ['node']
   assert.deepEqual(yarnGroups(plan, refs), [])
 
-  const workflow = yaml.safeLoad(
+  const workflow = yaml.load(
     fs.readFileSync('.github/workflows/main.yml', 'utf8')
   )
   const step = workflow.jobs.worker.steps.find((s) =>
@@ -389,7 +389,7 @@ test('all source jobs use the same exact hosted Node patch across machines and c
   const versions = new Set()
 
   for (const file of ['main', 'source-schedule']) {
-    const workflow = yaml.safeLoad(
+    const workflow = yaml.load(
       fs.readFileSync('.github/workflows/' + file + '.yml', 'utf8')
     )
 

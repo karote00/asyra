@@ -26,23 +26,7 @@ import {
   changeVersion
 } from './developer-agent-fixture.mjs'
 
-test('public Skill identity and contributor discovery metadata are consistent', () => {
-  for (const directory of fs.readdirSync(path.join(ROOT, '.claude/skills'))) {
-    const file = `.claude/skills/${directory}/SKILL.md`
-
-    if (!fs.existsSync(path.join(ROOT, file))) {
-      continue
-    }
-
-    const frontmatter = read(ROOT, file).split('---')[1]
-
-    assert.match(
-      frontmatter,
-      /metadata:\n(?: {2}[^\n]*\n)*? {2}internal: true\n/,
-      file
-    )
-  }
-
+test('public Skill identity matches the distributed instruction entry', () => {
   assert.equal(PLUGIN, 'plugins/asyra-skill')
   assert.equal(SKILL, 'skills/asyra-skill')
   assert.ok(

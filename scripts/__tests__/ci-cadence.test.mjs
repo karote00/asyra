@@ -5,9 +5,7 @@ import yaml from 'js-yaml'
 import { checkHardwareRouting } from './ci-hardware.cases.mjs'
 
 test('PR jobs cannot dispatch hardware, accept alternate commands or silence failures', () => {
-  const workflow = yaml.safeLoad(
-    readFileSync('.github/workflows/main.yml', 'utf8')
-  )
+  const workflow = yaml.load(readFileSync('.github/workflows/main.yml', 'utf8'))
 
   checkHardwareRouting(workflow)
   for (const change of [

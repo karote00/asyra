@@ -70,6 +70,31 @@ export function documentationSelectors(files, read, providers, prefetch) {
     )
 
   return {
+    guidanceTargets: () => {
+      const pages = [
+        'AGENTS.md',
+        'docs/ai/skills/README.md',
+        'docs/ai/apps/README.md',
+        'docs/ai/tools/agent-evals/README.md',
+        ...files.filter((name) => /^docs\/ai\/workflows\/[^/]+\.md$/.test(name))
+      ]
+      const skills = files.filter((name) =>
+        /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(name)
+      )
+      const targets = links(pages, false, true)
+
+      prefetch?.(skills)
+      for (const file of skills) {
+        for (const [, target] of read(file).matchAll(
+          /`((?:docs|scripts)\/[\w./-]+\.(?:md|mjs|sh))`/g
+        )) {
+          targets.push(target)
+        }
+      }
+
+      return targets
+    },
+
     simulationLinks: () =>
       links(
         files.filter(

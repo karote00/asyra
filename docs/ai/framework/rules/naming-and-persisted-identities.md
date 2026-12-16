@@ -96,3 +96,11 @@ as required by the changed contract.
 Authority for unreleased data handling remains
 `pre-release-legacy-removal.md`; released APIs also follow
 `deprecation-lifecycle.md`. Test-first corrections follow `bugfix-test-first.md`.
+
+## Registry changes
+
+Locate the producer, grouped registry, public barrel and consumers before
+adding an event or Feature identifier. Extend the existing group, preserve
+overlap checks and expose the flattened lookup through its existing export.
+Use the registered identity in producers and consumers. Verify registration,
+collision handling and persisted values in affected tests.

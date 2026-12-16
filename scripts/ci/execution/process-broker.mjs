@@ -201,13 +201,6 @@ export function processBroker(root, commands, denied, toolRoot) {
       const plan = consumer(probe, request)
       const index = commands.length
 
-      if (plan.event) {
-        commands.push(plan.event)
-        finished[index] = { pid: plan.event.pid, code: 0, signal: null }
-
-        return plan
-      }
-
       const event = launch(root, probe, plan, (result) => {
         finished[index] = result
       })

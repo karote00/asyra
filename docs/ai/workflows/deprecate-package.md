@@ -20,7 +20,7 @@ Deprecate a package/API with explicit compatibility and replacement path.
 ## Execution
 
 1. derive deprecation contract from rules
-2. implement markers and compatibility handling
+2. identify the replacement owner, mark public exports with JSDoc and apply the lifecycle warning policy. Preserve existing callers through the agreed migration window. Verify the replacement is callable and document the migration. Registry operations require separate authorization.
 3. block new ownership in deprecated path
 4. sync deprecation status docs
 

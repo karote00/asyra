@@ -74,8 +74,13 @@ export function toolingSelectors(files, providers, json) {
 
     profileEntries: () => json('scripts/workspace-map/preset-entries.json'),
 
+    appGuides: () =>
+      manifests
+        .filter((file) => file.startsWith('apps/'))
+        .map((file) => file.replace(/package\.json$/, 'AGENTS.md')),
+
     contributionGuides: () =>
-      files.filter((f) => /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(f)),
+      files.filter((f) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(f)),
 
     agentBundle: () => {
       const folder = agentFolder()

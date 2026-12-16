@@ -51,14 +51,9 @@ const allowed = new Map([
   ]),
   [
     'scripts/agent-evals/__tests__/engine.test.mjs',
-    Array(149).fill('evaluation')
+    Array(177).fill('evaluation')
   ],
-  [
-    'scripts/__tests__/dependency-consumers.test.mjs',
-    'init config config add commit branch read diff log quote'
-      .split(' ')
-      .map((n) => 'consumer-' + n)
-  ],
+  ['scripts/__tests__/dependency-consumers.test.mjs', ['consumer-quote']],
   [
     'apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs',
     'idle idle idle idle idle idle detached idle idle leader'
@@ -498,29 +493,6 @@ export function guardProbe(emit, probes) {
   if (streamed(probes)) {
     connect(exchange, emit, deny)
     child.execFileSync = deny
-    if (probes[0] === 'consumer-init') {
-      child.execFileSync = (file, args, options = {}) => {
-        if (options.shell || options.input !== undefined) {
-          return deny()
-        }
-
-        const response = exchange({
-          method: 'execFileSync',
-          file,
-          args,
-          cwd: process.cwd()
-        })
-
-        if (!response.event) {
-          return deny()
-        }
-
-        emit('probe', response.event)
-
-        return options.encoding ? response.stdout : Buffer.from(response.stdout)
-      }
-    }
-
     if (probes[0].startsWith('deadline-')) {
       deadlineGuard(exchange, emit, deny)
     }

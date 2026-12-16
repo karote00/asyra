@@ -41,27 +41,39 @@ function prepare(t, file) {
   return { file, op, source, tool, result, report, parent }
 }
 
-test('dependency consumers exercise real private Git history, source maps and quoted arguments without a general shell', (t) => {
+test('contributor guidance runs with current App, skill and workflow inputs in isolation', (t) => {
+  const { op, report } = prepare(t, 'scripts/__tests__/agent-guidance.test.mjs')
+
+  assert.equal(report.cases.length, 6)
+  for (const file of [
+    'AGENTS.md',
+    'docs/ai/apps/README.md',
+    'docs/ai/workflows/feature.md',
+    'apps/asyra-design/AGENTS.md',
+    'create-app/asyra-design/template/docs/development.md',
+    '.agents/skills/agent-improvement-eval/SKILL.md'
+  ]) {
+    assert.ok(op.inputs.includes(file), file)
+  }
+
+  assert.ok(
+    !op.inputs.some(
+      (file) =>
+        file.startsWith('apps/asyra-design/src/') || file.includes('/e2e/')
+    )
+  )
+})
+
+test('dependency consumers exercise source maps and quoted arguments without a general shell', (t) => {
   const { result, op, tool, report } = prepare(
     t,
     'scripts/__tests__/dependency-consumers.test.mjs'
   )
 
-  assert.equal(report.cases.length, 3)
+  assert.equal(report.cases.length, 2)
   assert.deepEqual(
     report.launches.filter((p) => p.probe).map((p) => p.probe),
-    [
-      'init',
-      'config',
-      'config',
-      'add',
-      'commit',
-      'branch',
-      'read',
-      'diff',
-      'log',
-      'quote'
-    ].map((n) => 'consumer-' + n)
+    ['consumer-quote']
   )
   const tamper = structuredClone(result)
 
@@ -105,8 +117,8 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     'scripts/agent-evals/__tests__/engine.test.mjs'
   )
 
-  assert.equal(report.cases.length, 27)
-  assert.equal(report.launches.length, 162)
+  assert.equal(report.cases.length, 39)
+  assert.equal(report.launches.length, 190)
   assert.equal(
     result.broker.commands.reduce(
       (n, c) =>
@@ -120,7 +132,9 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     'docs/ai/workflows/agent-task.md',
     'scripts/agent-evals/cli.mjs',
     'scripts/agent-evals/__tests__/behavior-oracle.mjs',
-    'docs/ai/workflows/feature.md'
+    'docs/ai/workflows/feature.md',
+    'docs/ai/apps/README.md',
+    '.agents/skills/app-visual-review-sync/SKILL.md'
   ]) {
     assert.ok(op.inputs.includes(f), f)
   }

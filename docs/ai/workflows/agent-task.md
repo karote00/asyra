@@ -13,13 +13,18 @@ Identify the requested outcome and the smallest semantic owner. Select the
 existing workflow below and load only its applicable contracts. Resolve scope
 from the user's request and current source, not keyword matching alone.
 
-| Requested outcome              | Workflow                                        | Additional guidance when applicable                                                                                                           |
-| ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Correct wrong behavior         | [bugfix](bugfix.md)                             | Formal failing regression before implementation; geometry routes to [geometry-clipping-bugfix](geometry-clipping-bugfix.md)                   |
-| Add behavior                   | [feature](feature.md)                           | App work routes to [app-feature](app-feature.md); Feature/session work uses `docs/ai/skills/feature-authoring-guard/`                         |
-| Change ownership or public API | [framework-api-change](framework-api-change.md) | Exact affected owner and executable product contracts                                                                                        |
-| Reorganize implementation      | [refactor](refactor.md)                         | Import boundaries use `docs/ai/skills/framework-import-boundary-auditor/`; runtime ownership uses [runtime-refactor](runtime-refactor.md)     |
-| Change documentation           | [docs](docs.md)                                 | Behavior drift uses [docs-reality-check](docs-reality-check.md); implementation/doc synchronization uses `docs/ai/skills/docs-contract-sync/` |
+| Requested outcome              | Workflow                                        | Additional guidance when applicable                                                                                                                                |
+| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Correct wrong behavior         | [bugfix](bugfix.md)                             | Formal failing regression before implementation; geometry routes to [geometry-clipping-bugfix](geometry-clipping-bugfix.md)                                        |
+| Add behavior                   | [feature](feature.md)                           | App work routes to [app-feature](app-feature.md); Feature and session changes follow [Feature System](../framework/packages/feature-system.md#authoring-a-feature) |
+| Change ownership or public API | [framework-api-change](framework-api-change.md) | Exact affected owner and executable product contracts                                                                                                              |
+| Reorganize implementation      | [refactor](refactor.md)                         | Import boundaries use `.agents/skills/framework-import-boundary-auditor/SKILL.md`; runtime ownership uses [runtime-refactor](runtime-refactor.md)                  |
+| Change documentation           | [docs](docs.md)                                 | Behavior drift uses [docs-reality-check](docs-reality-check.md); implementation/doc synchronization uses `.agents/skills/docs-contract-sync/SKILL.md`              |
+
+Resolve the workspace through [owner routes](README.md#find-the-owner) and the
+[App index](../apps/README.md). Consult the [skill index](../skills/README.md)
+only for procedures that apply to this task. For recurring work trace the
+actual computation and invalidation before selecting tests.
 
 Skills provide procedures; existing source-of-truth contracts own behavior.
 Inspect current APIs, helpers, and registries before proposing a new owner.
@@ -34,7 +39,7 @@ other agents or authorize additional tasks.
    A concise task statement is enough; do not create another governance record.
 2. Establish the plan association and preserve it through handoff and PR using
    [task context](task-context.md). For plan-driven development, complete the
-   plan-to-flow design and review of steps, handoffs, whole-flow feasibility and
+   design and review of steps, handoffs, whole-flow feasibility and
    accepted-behavior preservation before production implementation. Hand off the
    reviewed contract, test selectors and required results.
 3. Select gates from the changed behavior and its direct consumers. Apply the
@@ -64,14 +69,13 @@ mistake or expand the current task into a repository audit.
 ## Evaluate the Workflow
 
 For improvement assessments and before/after comparisons, use the
-[`agent-improvement-eval` skill](../skills/agent-improvement-eval/SKILL.md).
+[`agent-improvement-eval` skill](../../../.agents/skills/agent-improvement-eval/SKILL.md).
 Its trigger includes natural-language requests to evaluate recurring failures;
 explicit invocation is `$agent-improvement-eval`.
 
 Use the [agent eval tool](../tools/agent-evals/README.md) when changing these
-procedures or measuring repeated failures. Its three permanent fixture cases
-exercise documentation authority, regression-first bug repair, and display/model
-ownership. The tool captures real source and test evidence. A named independent
+procedures or measuring repeated failures. See the current catalog in `yarn agent:eval list`.
+The tool captures real source and test evidence. A named independent
 reviewer owns semantic acceptance; the tool does not silently treat an agent's
 self-report as success. Ordinary tasks do not need to run this suite unless
 they change this workflow or the evaluation machinery.

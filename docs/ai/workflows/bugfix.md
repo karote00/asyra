@@ -22,14 +22,11 @@ Fix incorrect behavior with minimal safe change and prevent regression.
 
 ## Reference Docs
 
-Load by scope:
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
 
-- framework source-of-truth: `docs/ai/framework/*`
 - hard test-first rule: `docs/ai/framework/rules/bugfix-test-first.md`
-- app source-of-truth: `docs/ai/apps/asyra-design/*`
-- execution process:
-  - `docs/ai/framework/WORKFLOW.md`
-  - `docs/ai/apps/asyra-design/WORKFLOW.md`
 
 ## Execution
 

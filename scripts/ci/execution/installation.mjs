@@ -12,7 +12,7 @@ import { admit } from './grants.mjs'
 function stage(record, source, cwd, locks) {
   const { project, inputs } = record
   const { dependencies, resolutions } = project
-  const settings = yaml.safeLoad(source.bytes('.yarnrc.yml').toString('utf8'))
+  const settings = yaml.load(source.bytes('.yarnrc.yml').toString('utf8'))
 
   assert.deepEqual(
     settings,

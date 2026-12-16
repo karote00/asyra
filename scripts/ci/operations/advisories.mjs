@@ -39,7 +39,7 @@ export function auditDeclaration(files, read, providers) {
     'node scripts/security-audit.mjs'
   )
   assert.equal(root.packageManager, 'yarn@4.3.1')
-  const config = yaml.safeLoad(read('.yarnrc.yml'))
+  const config = yaml.load(read('.yarnrc.yml'))
 
   assert.equal(config.nodeLinker, 'node-modules')
   assert.ok(

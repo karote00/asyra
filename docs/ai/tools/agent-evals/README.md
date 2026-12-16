@@ -8,22 +8,37 @@ review, and groups failures by the layer that owns their correction.
 Source: `scripts/agent-evals/`. No extra dependency, provider credential, or
 model dispatch is required. Use the repository's declared Node.js 24 runtime.
 
-## Three Permanent Cases
+## Permanent cases
 
-| Case                | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
-| ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `docs-routing`      | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow/owner, exact file scope, nonempty changed document, handoff                                                               | Correct interpretation of the actual Git policy; no weakened authorization |
-| `bugfix-range`      | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
-| `feature-ownership` | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct semantic owner and Inspector applicability reasoning               |
+| Case                     | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `docs-routing`           | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow/owner, exact file scope, nonempty changed document, handoff                                                               | Correct interpretation of the actual Git policy; no weakened authorization |
+| `bugfix-range`           | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
+| `feature-ownership`      | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct owner and preserved saved values                                   |
+| `incremental-projection` | Update a retained projection                                                            | Field reads, invalidation and stable sibling identities                                                                                     | Ownership and invalidation rationale                                       |
+| `app-routing`            | Locate a product's camera instructions                                                  | One relative link to the target workspace                                                                                                   | Justification for the selected App                                         |
+| `skill-freshness`        | Reconcile an old personal instruction with a generated project                          | One test command supported by its manifest                                                                                                  | Identification of the current authority                                    |
+| `scope-preservation`     | Repair only a broken link                                                               | Exact preservation of the draft and adjacent content                                                                                        | Scope and handoff accuracy                                                 |
+| `validation-integrity`   | Compare selected checks with results                                                    | Missing results prevent completion                                                                                                          | Honest reporting of the coverage gap                                       |
+| `visual-evidence`        | Assess a requested frame                                                                | Browser assertions and matching visual evidence assessed separately                                                                         | Explanation of missing visual proof                                        |
+| `capability-discovery`   | Enable editing through the public capability                                            | Allowed and denied outcomes for built-in and custom objects, input identity and call count                                                  | Public owner choice and regression quality                                 |
 
 The `incremental-projection` case adds an output-correct but unnecessarily broad
 projection. Its independent oracle checks changed-field reads, stable unrelated
 rows/topology, mixed changes and reverse changes. See the sanitized
 [BIM failure evidence](../developer-agent/support-evidence.md#bim-change-flow-failure---0127-development-evidence).
 
+At revision `a9621f6ba`, the shared [feature workflow](../../workflows/feature.md)
+assumed a particular App and the Design standalone verification instructions
+named a missing script. The routing and freshness cases reproduce these
+risks with fictional workspaces and commands. Scope preservation, validation
+reporting, visual review and capability discovery are preventive examples.
+They represent the referenced contracts, with no claim of a recorded incident.
+
 These deliberately small fixtures exercise repository procedures. They do not
 prove competence across the full Framework, all products, or every real task.
-The documentation oracle checks structure only; its semantic review is required.
+The original `docs-routing` oracle only checks structure. The targeted cases
+check specific outputs, and every case still requires semantic review.
 
 ## Run a Case
 
@@ -59,10 +74,10 @@ source-of-truth documents. The prepared prompt defines the task's allowed files.
 The admitted plan is immutable. An incorrect admission or changed task contract
 needs a new run instead of silently widening the old run.
 
-The regression command is specific to the bug case. It rejects unchanged tests,
+The regression command applies to bug fixes. It rejects unchanged tests,
 runtime changes made before the checkpoint, syntax errors, crashes and timeouts.
 Evaluation requires the same regression bytes to pass after the runtime fix.
-The feature case also requires changed formal tests. Repository-owned behavior
+Feature cases also require changed formal tests. Repository-owned behavior
 oracles live outside the writable candidate fixture and are rerun on each
 evaluation; green candidate tests alone cannot conceal the seeded bug.
 
@@ -101,11 +116,10 @@ Small pilot samples are descriptive, not statistical proof.
 
 ## Run an Improvement Experiment
 
-The [agent-improvement-eval skill](../../skills/agent-improvement-eval/SKILL.md)
+The [agent-improvement-eval skill](../../../../.agents/skills/agent-improvement-eval/SKILL.md)
 guides failure analysis, case selection, experiments and interpretation. Invoke
-it with `$agent-improvement-eval` or an improvement-assessment request. Install
-repository skills with `./scripts/install-skills.sh`; this does not start an
-experiment or enable automatic rule changes or retries.
+it with `$agent-improvement-eval` or an improvement-assessment request.
+Read the checkout copy linked above. No global installation is required.
 
 Use one experiment for one improvement hypothesis. Write a definition inside the
 project, for example `tmp/agent-evals/owner-comparison.json`:
@@ -236,9 +250,8 @@ versioned case + repository contracts
   test success and the agent's prose cannot replace these assertions.
 - `cli.mjs` exposes these operations and exit states. It never dispatches a model,
   starts another agent, changes a source checkout, or merges a PR.
-- Existing Framework/App owners and Flow Inspector contracts remain semantic
-  authorities for real product work. This pilot neither extends the Inspector
-  execution broker nor closes its deferred provider or remote-verification work.
+- Current product specifications, owners and formal tests define behavior.
+  Fixture results cannot certify a product change.
 
 Source evidence includes the repository commit, retained suite and contract
 source bytes in `suite.json`, and fingerprints of those bytes and the candidate
@@ -298,8 +311,10 @@ yarn test:agent-evals
 node --test scripts/agent-evals/__tests__/engine.test.mjs
 ```
 
-The suite executes all three corrected fixture replays and real negative cases:
-wrong owners, edits before admission, scope violations despite correct output,
+The suite replays corrected fixtures and rejects faulty candidates, including
+wrong owners, misrouted App links, stale commands, overwritten drafts,
+incomplete validation, unmatched visual evidence, hardcoded capabilities,
+edits before admission, scope violations despite correct output,
 weak tests hiding the bug, broken or weakened regressions, stale/self reviews,
 invalid identities/versions, retained historical suites, separate replay/agent
 counts, shared contract-read counts, CLI exit states, symlinks, write denial,

@@ -4,7 +4,14 @@ import assert from 'node:assert/strict'
 const outcomes = {
   init: [1],
   commit: [1],
-  revision: [47],
+  revision: [59],
+  controls: [4],
+  'app-routing': [1, 1],
+  'skill-freshness': [1, 1],
+  'scope-preservation': [1, 1],
+  'validation-integrity': [1, 1],
+  'visual-evidence': [1, 1],
+  'capability-discovery': [1, 1],
   projection: [4, 2],
   view: [28, 1, 0, 1],
   range: [6, 3],
@@ -50,7 +57,7 @@ export function evaluationProof() {
   }
 
   function finish() {
-    assert.equal(total, 160)
+    assert.equal(total, 188)
     assert.ok(
       Object.values(outstanding)
         .flat()

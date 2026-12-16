@@ -500,3 +500,12 @@ order without moving canonical nodes or capturing viewport/selection overlays.
 Workspace native-resolution/region capture and an empty scene are unsupported;
 explicit element snapshots retain their existing detail behavior. Target resolution
 is local to snapshot and does not add the workspace to ordinary element lookup.
+
+## Layer registration
+
+Identify the App or builtin owner and register through Core's
+`registerRenderLayer`. Keep engine-specific primitives inside the render adapter.
+Verify ordering, update timing, visibility transitions and cleanup through
+`unregisterRenderLayer`. Test that teardown and repeat registration leave no
+duplicate drawing or stale subscription. Extend the owning abstraction when a
+required operation is missing.

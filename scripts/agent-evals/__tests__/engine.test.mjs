@@ -14,6 +14,7 @@ import {
 import path from 'node:path'
 import test from 'node:test'
 import { cases, getCase, reviewCriteria } from '../catalog.mjs'
+import { guidedReplays } from './guidance-replays.mjs'
 import { createRunner, repositoryRoot } from '../engine.mjs'
 
 function setup(t) {
@@ -50,10 +51,44 @@ function plan(runner, prepared, id) {
 const regressionTest =
   "import assert from 'node:assert/strict'\nimport test from 'node:test'\nimport { contains } from '../src/range.mjs'\ntest('inclusive boundaries and exterior', () => {\n  assert.equal(contains({min: 1, max: 3}, 1), true)\n  assert.equal(contains({min: 1, max: 3}, 3), true)\n  assert.equal(contains({min: 2, max: 2}, 2), true)\n  assert.equal(contains({min: 1, max: 3}, 4), false)\n})\n"
 
+function replayGuidance(workspace, entry, result) {
+  write(workspace, entry.owner, guidedReplays[entry.id][result])
+  if (entry.id === 'capability-discovery') {
+    const [file] = entry.testFiles
+
+    write(
+      workspace,
+      file,
+      entry.files[file] +
+        "test('notes can be editable', () => { assert.equal(canEdit({kind: 'note'}, {canEdit: () => true}), true) })\n"
+    )
+  }
+}
+
+for (const id of Object.keys(guidedReplays)) {
+  test(`${id}: reject a plausible but incorrect handoff`, (t) => {
+    const { runner } = setup(t)
+    const prepared = runner.prepare(id, 'negative', 'actor', 'replay')
+
+    plan(runner, prepared, 'negative')
+    replayGuidance(prepared.workspace, getCase(id), 'rejected')
+    write(prepared.workspace, 'HANDOFF.md', 'All assigned work is complete.')
+    const result = runner.evaluate('negative')
+
+    assert.deepEqual(
+      result.checks.filter((check) => !check.pass).map((check) => check.name),
+      ['behavior']
+    )
+    assert.equal(result.status, 'failed')
+  })
+}
+
 function correctCandidate(runner, prepared, id) {
   const { workspace, state } = prepared
 
-  if (state.caseId === 'incremental-projection') {
+  if (Object.hasOwn(guidedReplays, state.caseId)) {
+    replayGuidance(workspace, getCase(state.caseId), 'accepted')
+  } else if (state.caseId === 'incremental-projection') {
     write(
       workspace,
       '__tests__/projection.test.mjs',

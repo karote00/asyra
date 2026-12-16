@@ -187,3 +187,12 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
   error, and timeout.
 - Feature unregister tests must prove pending, execution, session, input, and
   renderer-event resources leave no stale behavior after unregister/redefine.
+
+## Authoring a Feature
+
+Start from the product input, the existing Feature registry and the current
+common API. Choose one-shot execution or a session with explicit start, update,
+end and cancellation. State the priority and exclusivity for competing inputs.
+Keep registration and orchestration in the Feature and mutation in the owning
+API. Exercise competing Features, cancellation, cleanup and the intended
+[history boundary](../rules/data-flow-and-transactions.md) through the public path.

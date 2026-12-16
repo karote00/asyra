@@ -2,21 +2,13 @@
 
 This is the default workflow for implementation work inside `apps/asyra-design`.
 
-## Phase 0: Load Context
+## Phase 0 - Select context
 
-Read in order:
-
-1. `docs/ai/apps/asyra-design/APP_ESSENTIALS.md`
-2. `docs/ai/apps/asyra-design/CODING_STANDARDS.md`
-3. `docs/ai/apps/asyra-design/ARCHITECTURE.md`
-4. `docs/ai/apps/asyra-design/API_SURFACES.md`
-5. `docs/ai/apps/asyra-design/REQUEST_ROUTING.md`
-6. relevant `rules/*`, `modules/*`, and `features/*`
-
-Optional retrieval accelerator:
-- `npx context-rag ai "<request summary>" --top-k 8`
-- Treat retrieval as lookup support; app docs remain source-of-truth.
-- Follow global retrieval/search policy: `docs/ai/workflows/README.md` -> "Shared Retrieval and Search Policy (Global)".
+Start with [App essentials](APP_ESSENTIALS.md), [coding standards](CODING_STANDARDS.md)
+and [request routing](REQUEST_ROUTING.md). Follow the relevant spec, module or
+Feature to its implementation. Read [architecture](ARCHITECTURE.md) and
+[public surfaces](API_SURFACES.md) for changed boundaries. Use the
+[shared search guidance](../../workflows/README.md#find-the-owner).
 
 ## Phase 1: Scope
 
@@ -68,7 +60,7 @@ Run what matches scope:
 - `yarn workspace @asyra/asyra-design react:build`
 - `yarn workspace @asyra/asyra-design test:e2e` for UI/interaction behavior changes
 - focused manual checks for interactions not fully covered by E2E
-- for canvas/vector/rendering/geometry visual-correctness claims, use `docs/ai/skills/app-visual-review-sync/SKILL.md`
+- for canvas/vector/rendering/geometry visual-correctness claims, use `.agents/skills/app-visual-review-sync/SKILL.md`
   - use the app-owned `APP_URL`; Vite and Playwright resolve it
     through `apps/asyra-design/app-environment.mjs`
   - assert runtime computed data before screenshots when the review is tied to supplied computed data
