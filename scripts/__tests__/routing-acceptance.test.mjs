@@ -1,4 +1,6 @@
 import './routing-proof.mjs'
+import './operations/routing.cases.mjs'
+import './operations/history.cases.mjs'
 import './cross-push.cases.mjs'
 import './revision-impact.cases.mjs'
 import './revision-groups.cases.mjs'
