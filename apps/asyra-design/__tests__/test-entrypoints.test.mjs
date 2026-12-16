@@ -119,6 +119,81 @@ test('ordinary Design checks consume the prepared installation directly', () => 
   }
 })
 
+test('ordinary suites cannot preload another runner or fall back to automatic test discovery', () => {
+  const explicit = (command) => {
+    const [runner, action, ...args] = command.split(/\s+/)
+
+    if (runner === 'tsc') {
+      return (
+        action === '--noEmit' &&
+        args.length === 2 &&
+        args[0] === '-p' &&
+        /^tsconfig[\w.-]*\.json$/.test(args[1])
+      )
+    }
+
+    const node = runner === 'node' && action === '--test'
+
+    if (!node && (runner !== 'vitest' || action !== 'run')) {
+      return false
+    }
+
+    const files = new Set()
+
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i]
+
+      if (node && arg === '--test-isolation=none') {
+        continue
+      }
+
+      if (
+        !node &&
+        arg === '--environment' &&
+        ['node', 'jsdom'].includes(args[i + 1])
+      ) {
+        i++
+        continue
+      }
+
+      if (
+        !node &&
+        /^--(?:pool=threads|(?:min|max)Workers=\d+|no-file-parallelism)$/.test(
+          arg
+        )
+      ) {
+        continue
+      }
+
+      if (
+        !/^(?:[\w-]+\/)+[\w.-]+\.test\.[cm]?[jt]sx?$/.test(arg) ||
+        files.has(arg)
+      ) {
+        return false
+      }
+
+      files.add(arg)
+    }
+
+    return files.size > 0
+  }
+
+  for (const name of ordinarySuites) {
+    assert.ok(explicit(scripts[name]), name)
+  }
+
+  for (const call of [
+    'node --test --import ./prepare.mjs src/a.test.mjs',
+    'node --test --require=./prepare.cjs src/a.test.mjs',
+    'node --test --test-isolation=none',
+    'vitest run --environment jsdom src',
+    'vitest run --config custom.ts src/a.test.ts',
+    'vitest run src/a.test.ts src/a.test.ts'
+  ]) {
+    assert.equal(explicit(call), false, call)
+  }
+})
+
 test('only the explicit server harness selects native provider tests', () => {
   for (const file of nativeCases) {
     assert.ok(!selected(ordinary, 'node').includes(file), file)
