@@ -171,19 +171,28 @@ the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
 to all three local operations. Check for conflicts and confirm both remote
 SHAs are still the ones reviewed immediately before the operation.
 
-The main ruleset requires an up-to-date branch and all four required checks.
-For independent target changes, synchronize with GitHub's Update branch action
-or merge the exact target into the PR branch. Keep the previous PR head as
-the first parent. CI can reuse a successful check set for a clean two-parent
-sync when source or internal documentation paths, consumers and tests are
-independent. It verifies the run, attempt, environment, selection and merge
-tree. Unresolved evidence falls back to affected checks. The required
-aggregate rejects inconsistent evidence. Only ready PR runs publish the
-required check names. Local browser evidence stays on the author's machine.
-A rebase also works but may require fresh CI. For overlapping changes, resolve
-the overlap, verify local coverage on the updated branch and wait for normal
-affected CI. Recheck both SHAs before merging. An unresolved target or scope
-blocks handoff. Use the inspected remote commit as the exact lease for any
+Keep strict protection on `main` and verify the effective rules and check
+producers before merging. The ready PR workflow publishes `validate` for
+source checks. During the transition, three earlier check names remain
+required by GitHub. They have no PR jobs. A successful source run alone
+cannot authorize a merge. Never report placeholder successes or start
+browser or production checks on a PR to satisfy those requirements.
+Follow the [protection transition](../framework/plans/ci-routing-infrastructure-plan.md#task-6-verify-hosted-behavior-and-close-the-migration)
+before changing enforcement. The switch requires administrator approval
+and an independent producer that verifies delivery evidence for the exact
+candidate. Local browser results stay on the author's machine.
+
+Synchronize an outdated branch with GitHub's Update branch action, a merge
+of the exact target, or a rebase. When merging the target into the PR branch,
+keep the previous PR head as the first parent. Resolve conflicts and verify
+local coverage again. CI plans once for the current merge tree. For each
+required operation it checks the inputs and the original result from a trusted attempt
+on the same PR. Unaffected results can survive pushes, merges and rebases.
+Missing proof requires fresh work. A later failed attempt invalidates the
+earlier success for the same key. The aggregate rejects inconsistent evidence.
+
+Recheck both SHAs before merging. An unresolved target or scope blocks
+handoff. Use the inspected remote commit as the exact lease for any
 authorized source-branch history update.
 
 After pushing, inspect CI for the exact head. Pending, skipped required, or
