@@ -1,4 +1,4 @@
-import { probeFor, yarnProbe } from './node-probes.mjs'
+import { probesFor } from './node-probes.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { nodeGrants, permissions, linkPackages } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
@@ -65,21 +65,12 @@ function launch(entry, inputs, area) {
     grants.push(...area.options)
   }
 
-  const probe = probeFor(entry)
-  const extra = {}
+  const probes = probesFor(entry)
 
-  if (probe) {
+  if (probes) {
     assert.ok(area)
-    if (probe !== 'yarn-version') {
-      grants.push('--allow-child-process')
-    }
-
-    if (probe === 'node-version') {
+    if (probes.includes('node-version')) {
       grants.push('--allow-fs-read=' + process.execPath)
-    }
-
-    if (probe === 'yarn-version') {
-      extra.VERSION_RESULT = yarnProbe(cwd)
     }
   }
 
@@ -87,20 +78,36 @@ function launch(entry, inputs, area) {
     '--allow-fs-read=' +
       fileURLToPath(new URL('./node-probes.mjs', import.meta.url))
   )
-  const launched = spawnSync(
-    process.execPath,
-    ['--permission', '--allow-fs-read=' + harness, ...grants, harness, entry],
-    {
-      cwd,
-      env: { TZ: 'UTC', LANG: 'C', CI: 'true', ...area?.env, ...extra },
-      stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
-      encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024
-    }
-  )
+  const args = [
+    '--permission',
+    '--allow-fs-read=' + harness,
+    ...grants,
+    harness,
+    entry
+  ]
+  const env = { TZ: 'UTC', LANG: 'C', CI: 'true', ...area?.env }
+  const broker = fileURLToPath(new URL('./fixture-broker.mjs', import.meta.url))
+  const launched = spawnSync(process.execPath, probes ? [broker] : args, {
+    cwd,
+    ...(probes
+      ? {
+          input: JSON.stringify({ args, env }),
+          stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe']
+        }
+      : { env, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] }),
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024
+  })
 
   if (launched.error) {
     throw launched.error
+  }
+
+  let metadata
+
+  if (probes) {
+    assert.equal(launched.status, 0, launched.stderr.slice(-600))
+    metadata = JSON.parse(launched.output[4])
   }
 
   const records = launched.output[3].trimEnd()
@@ -109,6 +116,18 @@ function launch(entry, inputs, area) {
     pid: launched.pid,
     code: launched.status,
     signal: launched.signal,
+    ...(metadata
+      ? {
+          pid: metadata.pid,
+          code: metadata.code,
+          signal: metadata.signal,
+          broker: {
+            pid: launched.pid,
+            commands: metadata.commands,
+            denied: metadata.denied
+          }
+        }
+      : {}),
     stderr: launched.stderr,
     stdout: launched.stdout,
     events: records ? records.split('\n').map((line) => JSON.parse(line)) : []
@@ -178,7 +197,7 @@ export function verifyNode(op, result, tools) {
   const grants = permissions(op.tools)
   const threads = []
   const probes = []
-  const probe = probeFor(op.args[1])
+  const expected = probesFor(op.args[1])
   const addons = new Set()
   let compiler = false
   let summary
@@ -246,9 +265,10 @@ export function verifyNode(op, result, tools) {
         reads.add(file)
       }
     } else if (type === 'probe') {
+      const probe = expected?.[probes.length]
+
       assert.ok(
         probe &&
-          !probes.length &&
           event.pid !== pid &&
           Number.isSafeInteger(event.pid) &&
           event.pid > 0
@@ -328,7 +348,33 @@ export function verifyNode(op, result, tools) {
     }
   }
 
-  assert.equal(probes.length, probe ? 1 : 0)
+  assert.equal(probes.length, expected?.length ?? 0)
+  if (expected) {
+    const { broker } = result
+
+    assert.ok(Number.isSafeInteger(broker.pid) && broker.pid > 0)
+    assert.ok(Number.isSafeInteger(pid) && pid > 0)
+    assert.equal(
+      new Set([broker.pid, pid, ...probes.map((p) => p.pid)]).size,
+      probes.length + 2
+    )
+    assert.deepEqual(broker.denied, [])
+    assert.deepEqual(
+      broker.commands,
+      events
+        .filter((e) => e.type === 'probe')
+        .map((event) => {
+          const command = { ...event }
+
+          delete command.type
+
+          return command
+        })
+    )
+  } else {
+    assert.equal(result.broker, undefined)
+  }
+
   assert.equal(compiler, Boolean(op.aliases))
   assert.equal(threads.length, grants.worker ? op.thread.count : 0)
   if (grants.addons.length) {

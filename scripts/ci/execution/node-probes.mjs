@@ -1,41 +1,76 @@
 import child from 'node:child_process'
-import { isDeepStrictEqual } from 'node:util'
-import path from 'node:path'
-import fs from 'node:fs'
+import { readSync, writeSync } from 'node:fs'
 
+const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
     'apps/asyra-design/__tests__/app-environment.test.mjs',
-    'backend-environment'
+    ['backend-environment']
   ],
   [
     'apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs',
-    'node-version'
+    ['node-version']
   ],
-  ['scripts/__tests__/node-runtime-contract.test.mjs', 'yarn-version']
+  ['scripts/__tests__/node-runtime-contract.test.mjs', ['yarn-version']],
+  ['.github/__tests__/app-cloudflare.test.mjs', pages],
+  ['.github/__tests__/site-cloudflare.test.mjs', pages]
 ])
 
-export const probeFor = (entry) => allowed.get(entry)
+export const probesFor = (entry) => allowed.get(entry)
 
-export function guardProbe(probe, emit) {
-  const run = child.spawnSync
-  const root = process.cwd()
-  const node = process.execPath
-  const base = { TZ: 'UTC', LANG: 'C', CI: 'true' }
-  const yarn = process.env.VERSION_RESULT
+// The restricted test process cannot launch anything. File descriptor 4
+// carries synchronous requests to the separate command owner.
+function exchange(request) {
+  const pause = new Int32Array(new SharedArrayBuffer(4))
 
-  delete process.env.VERSION_RESULT
-  let started = false
+  function transfer(fn) {
+    for (;;) {
+      try {
+        return fn()
+      } catch (error) {
+        if (error.code !== 'EAGAIN' && error.code !== 'EINTR') {
+          throw error
+        }
 
+        Atomics.wait(pause, 0, 0, 2)
+      }
+    }
+  }
+
+  const line = Buffer.from(JSON.stringify(request) + '\n')
+  let sent = 0
+
+  while (sent < line.length) {
+    const n = transfer(() => writeSync(4, line, sent, line.length - sent))
+
+    if (!n) {
+      throw new Error('Closed process channel')
+    }
+
+    sent += n
+  }
+
+  const buffer = Buffer.alloc(16384)
+  const chunks = []
+
+  for (;;) {
+    const size = transfer(() => readSync(4, buffer, 0, buffer.length, null))
+
+    if (!size) {
+      throw new Error('Missing process verdict')
+    }
+
+    chunks.push(Buffer.from(buffer.subarray(0, size)))
+    if (buffer[size - 1] === 10) {
+      return JSON.parse(Buffer.concat(chunks).toString())
+    }
+  }
+}
+
+export function guardProbe(emit) {
   function deny() {
     emit('launch', { method: 'unplanned probe' })
     throw new Error('Unplanned process')
-  }
-
-  function requireMatch(ok) {
-    if (!ok) {
-      deny()
-    }
   }
 
   for (const method of [
@@ -50,92 +85,25 @@ export function guardProbe(probe, emit) {
   }
 
   child.ChildProcess.prototype.spawn = deny
-  child.execFileSync = (file, args, options) => {
-    requireMatch(!started && options?.encoding === 'utf8' && !options.shell)
-    started = true
-    let cwd = root
-    const env = base
-
-    if (probe === 'backend-environment') {
-      requireMatch(
-        file === node &&
-          isDeepStrictEqual(args, [
-            '--env-file-if-exists=.env',
-            '-p',
-            'process.env.DOCUMENT_BACKEND_PORT'
-          ])
-      )
-      cwd = fs.realpathSync(options.cwd)
-      requireMatch(
-        /^tmp\/backend-startup\/run-[\w-]+$/.test(path.relative(root, cwd))
-      )
-      requireMatch(
-        fs.readFileSync(path.join(cwd, '.env'), 'utf8') ===
-          'DOCUMENT_BACKEND_PORT=43219\n'
-      )
-    } else {
-      requireMatch(isDeepStrictEqual(args, ['--version']))
-      if (probe === 'yarn-version') {
-        requireMatch(file === 'yarn' && options.cwd === root)
-        const { stdout, status, pid } = JSON.parse(yarn)
-
-        requireMatch(status === 0 && stdout.trim() === '4.3.1')
-        emit('probe', { probe, pid, status, version: stdout.trim() })
-
-        return stdout
-      } else {
-        requireMatch(file === node && probe === 'node-version')
-      }
+  child.execFileSync = (file, args, options = {}) => {
+    if (options.shell || options.input !== undefined) {
+      return deny()
     }
 
-    const result = run(file, args, {
-      cwd,
-      env,
-      encoding: 'utf8',
-      timeout: options.timeout,
-      maxBuffer: 65536
+    const { error, event, stdout } = exchange({
+      method: 'execFileSync',
+      file,
+      args,
+      cwd: options.cwd ?? process.cwd(),
+      source: options.env?.SOURCE_SHA
     })
 
-    emit('probe', { probe, pid: result.pid, status: result.status })
-    if (result.error) {
-      throw result.error
+    if (error || !event) {
+      return deny()
     }
 
-    if (result.status !== 0) {
-      throw new Error((result.stderr + result.stdout).slice(-550))
-    }
+    emit('probe', event)
 
-    return result.stdout
+    return options.encoding ? stdout : Buffer.from(stdout)
   }
-}
-
-export function yarnProbe(cwd) {
-  const result = child.spawnSync('yarn', ['--version'], {
-    cwd,
-    encoding: 'utf8',
-    maxBuffer: 65536,
-    env: {
-      PATH: process.env.PATH,
-      HOME: process.env.HOME,
-      CI: 'true',
-      YARN_IGNORE_PATH: 'true',
-      YARN_RC_FILENAME: '.validation-yarn.yml',
-      YARN_ENABLE_TELEMETRY: 'false',
-      YARN_ENABLE_NETWORK: 'false',
-      COREPACK_ENABLE_NETWORK: '0',
-      COREPACK_ENABLE_AUTO_PIN: '0'
-    }
-  })
-
-  if (result.error) {
-    throw result.error
-  }
-
-  const { status, pid, stdout } = result
-
-  if (status !== 0) {
-    throw new Error('Failed runtime probe - ' + result.stderr.slice(-500))
-  }
-
-  return JSON.stringify({ pid, status, stdout })
 }

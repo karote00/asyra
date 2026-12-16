@@ -1,4 +1,4 @@
-import { probeFor, guardProbe } from './node-probes.mjs'
+import { probesFor, guardProbe } from './node-probes.mjs'
 import { run } from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
 import {
@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto'
 import workers from 'node:worker_threads'
 
 const entry = process.argv[2]
-const probe = probeFor(entry)
+const probe = probesFor(entry)
 
 const local = (file) => {
   const abs = resolve(file)
@@ -51,8 +51,7 @@ if (
   !process.permission ||
   process.permission.has('worker') !== Boolean(process.env.TOOL_WORKER) ||
   process.permission.has('addon') !== Boolean(process.env.TOOL_ADDONS) ||
-  process.permission.has('child') !==
-    Boolean(probe && probe !== 'yarn-version') ||
+  process.permission.has('child') ||
   ['fs.read', 'fs.write'].some((name) => process.permission.has(name))
 ) {
   throw new Error('Missing restricted Node process')
@@ -73,7 +72,7 @@ function track(kind, file) {
   const name = local(file instanceof URL ? fileURLToPath(file) : String(file))
 
   if (
-    probe === 'node-version' &&
+    probe?.includes('node-version') &&
     kind === 'probe' &&
     resolve(String(file)) === process.execPath
   ) {
@@ -173,7 +172,7 @@ for (const name of [
 }
 
 if (probe) {
-  guardProbe(probe, emit)
+  guardProbe(emit)
 }
 
 if (process.env.TOOL_ADDONS) {

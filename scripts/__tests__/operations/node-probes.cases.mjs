@@ -1,4 +1,7 @@
 import test from 'node:test'
+import path from 'node:path'
+import { resourceIndex } from '../../ci/planning/resources.mjs'
+import { toolStore } from '../../ci/execution/installation.mjs'
 import assert from 'node:assert/strict'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
@@ -101,4 +104,72 @@ test('readiness and runtime contracts execute only the exact probes they own', (
       assert.throws(() => verifyNode(op, changed))
     }
   }
+})
+
+test('Pages runs only the approved publication decision and package root check on current and obsolete local fixtures', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const parent = testFolder(t)
+  const resources = resourceIndex({ ...inventory, platform: process.platform })
+  const source = inventory.select({ inputs: [] })
+  const store = toolStore({
+    source,
+    parent,
+    cache: path.resolve('.yarn/cache')
+  })
+
+  for (const owner of ['app', 'site']) {
+    const file = '.github/__tests__/' + owner + '-cloudflare.test.mjs'
+    const op = graph.operation('test:' + file)
+    const [{ material }] = resources.resources(op)
+
+    inventory.select(material)
+    inventory.select(op)
+    const tools = store.prepare(material)
+    const result = isolatedNode(op, source, parent, tools)
+
+    assert.equal(
+      result.events.find((e) => e.type === 'summary')?.success,
+      true,
+      result.stderr
+    )
+    const report = verifyNode(op, result, tools)
+
+    assert.deepEqual(
+      report.launches.slice(1).map((l) => l.probe),
+      ['current', 'npm-prefix', 'obsolete']
+    )
+    assert.ok(Number.isSafeInteger(result.broker.pid))
+    const proof = structuredClone(result)
+
+    proof.broker.commands.pop()
+    assert.throws(() => verifyNode(op, proof, tools))
+    const input = op.inputs.find((f) =>
+      f.endsWith(
+        owner === 'site' ? 'site-cloudflare.yml' : 'cloudflare-app-delivery.yml'
+      )
+    )
+    const injected = {
+      entries: source.entries,
+
+      bytes: (f) =>
+        f === input
+          ? Buffer.from(
+              source
+                .bytes(f)
+                .toString()
+                .replace(
+                  'set -euo pipefail\n          current_sha=',
+                  'echo unexpected\n          current_sha='
+                )
+            )
+          : source.bytes(f)
+    }
+    const denial = isolatedNode(op, injected, parent, tools)
+
+    assert.equal(denial.broker.commands.length, 0)
+    assert.throws(() => verifyNode(op, denial, tools))
+  }
+
+  assert.equal(store.effects.filter((r) => r.action === 'install').length, 1)
 })
