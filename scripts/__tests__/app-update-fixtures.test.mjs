@@ -4,162 +4,103 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import { fixtureCommands } from '../ci/operations/fixture-commands.mjs'
 
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
+const root = fileURLToPath(new URL('../../', import.meta.url))
+
+const git = (...args) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+
+const main = path.dirname(
+  git('rev-parse', '--path-format=absolute', '--git-common-dir').trim()
 )
+const parent = path.join(main, 'tmp/app-update-fixture-validation')
 
-test('retained candidates reproduce both App update fixtures without changing acceptance evidence', (t) => {
-  const first = 'fixtures/app-update-text-consumer'
-  const subsequent = 'fixtures/app-update-text-subsequent'
-  const output = path.join(repositoryRoot, 'tmp/app-update-fixture-validation')
+function snapshot(dir, files) {
+  return files.map((file) => [
+    file,
+    createHash('sha256')
+      .update(fs.readFileSync(path.join(dir, file)))
+      .digest('hex')
+  ])
+}
 
-  fs.mkdirSync(output, { recursive: true })
-  const files = execFileSync('git', ['ls-files', '-z', first, subsequent], {
-    cwd: repositoryRoot,
-    encoding: 'utf8'
-  })
-    .split('\0')
-    .filter(Boolean)
+function execute(t, run, step) {
+  const { name, command, args, dest, source } = step
+  const log = path.join(run, name + '.log')
 
-  assert.ok(files.length > 0)
+  if (dest) {
+    fs.mkdirSync(path.join(run, dest), { recursive: true })
+  }
 
-  const snapshot = () =>
-    files.map((file) => [
-      file,
-      createHash('sha256')
-        .update(fs.readFileSync(path.join(repositoryRoot, file)))
-        .digest('hex')
-    ])
+  const fd = fs.openSync(log, 'w')
+  let result
 
-  const original = snapshot()
+  try {
+    result = spawnSync(command, args, {
+      cwd: source ? root : run,
+      env: {
+        ...process.env,
+        YARN_GLOBAL_FOLDER: path.join(run, 'yarn-global'),
+        TMPDIR: path.join(run, 'tmp')
+      },
+      stdio: ['ignore', fd, fd],
+      timeout: 180000
+    })
+  } finally {
+    fs.closeSync(fd)
+  }
 
-  const run = (name, executable, args) => {
-    const log = path.join(output, `${name}.log`)
-    const fd = fs.openSync(log, 'w')
-    let result
+  if (result.status !== 0) {
+    assert.fail(
+      [
+        name,
+        result.error?.message ?? result.signal ?? 'failed',
+        log,
+        fs.readFileSync(log, 'utf8').slice(-2200)
+      ].join('\n')
+    )
+  }
+
+  t.diagnostic([name, 'passed', log].join(' - '))
+}
+
+for (const key of ['consumer', 'subsequent', 'cross-version']) {
+  test('reproduces retained App update evidence - ' + key, (t) => {
+    const dir = 'fixtures/app-update-text-' + key
+    const files = git('ls-files', '-z', dir).split('\0').filter(Boolean)
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(root, dir, 'package.json'), 'utf8')
+    )
+    const steps = fixtureCommands({ key, manifest, files })
+    const archive = steps.find((step) => step.name === 'restore').args[1]
+    const inputs = [...new Set([...files, archive])]
+    const original = snapshot(root, inputs)
+
+    fs.mkdirSync(parent, { recursive: true })
+    const run = fs.mkdtempSync(path.join(parent, key + '-'))
 
     try {
-      result = spawnSync(executable, args, {
-        cwd: repositoryRoot,
-        env: {
-          ...process.env,
-          YARN_GLOBAL_FOLDER: path.join(output, 'yarn-global')
-        },
-        stdio: ['ignore', fd, fd],
-        timeout: 180_000
-      })
+      fs.mkdirSync(path.join(run, 'tmp'))
+      for (const file of inputs) {
+        const target = path.join(run, file)
+
+        fs.mkdirSync(path.dirname(target), { recursive: true })
+        fs.copyFileSync(path.join(root, file), target)
+      }
+
+      for (const step of steps) {
+        execute(t, run, step)
+      }
+
+      assert.deepEqual(snapshot(run, inputs), original)
     } finally {
-      fs.closeSync(fd)
+      for (const name of ['fixtures', 'tmp', 'yarn-global']) {
+        fs.rmSync(path.join(run, name), { recursive: true, force: true })
+      }
+
+      assert.deepEqual(snapshot(root, inputs), original)
     }
-
-    assert.equal(
-      result.status,
-      0,
-      `${name}: ${result.error?.message ?? result.signal ?? 'failed'}; ${log}\n${fs.readFileSync(log, 'utf8').slice(-4000)}`
-    )
-    t.diagnostic(`${name} passed; ${log}`)
-  }
-
-  run('handoff', 'python3', [`${subsequent}/tools/test-handoff.py`])
-  const artifacts = path.join(repositoryRoot, subsequent, 'artifacts')
-
-  fs.mkdirSync(artifacts, { recursive: true })
-  run('restore-candidates', 'tar', [
-    '-xzf',
-    `${subsequent}/delivery/revision-2/text-spacing-r2-independent.tar.gz`,
-    '--strip-components=2',
-    '-C',
-    artifacts,
-    'consumer/artifacts'
-  ])
-  fs.cpSync(artifacts, path.join(repositoryRoot, 'tmp/text-update-artifacts'), {
-    recursive: true
   })
-  for (const [name, fixture] of [
-    ['first', first],
-    ['subsequent', subsequent]
-  ]) {
-    run(`${name}-install`, 'yarn', ['--cwd', fixture, 'install', '--immutable'])
-    for (const command of ['test', 'typecheck', 'lint', 'build']) {
-      // The two original configs are byte-protected delivery evidence.
-      const options =
-        command === 'test' ? ['--testTimeout=0', '--hookTimeout=0'] : []
-
-      run(`${name}-${command}`, 'yarn', ['--cwd', fixture, command, ...options])
-    }
-  }
-
-  run('artifact-contract', 'python3', [`${subsequent}/tools/test-artifacts.py`])
-  assert.deepEqual(snapshot(), original)
-})
-
-test('cross-version delivery preserves evidence and reproduces the integrated consumer', (t) => {
-  const result = spawnSync(
-    'python3',
-    ['fixtures/app-update-text-cross-version/tools/test-delivery.py'],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      timeout: 30_000
-    }
-  )
-
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
-  const fixture = 'fixtures/app-update-text-cross-version'
-  const output = path.join(
-    repositoryRoot,
-    'tmp/app-update-cross-version-validation'
-  )
-  const temporary = path.join(output, 'tmp')
-
-  fs.mkdirSync(temporary, { recursive: true })
-
-  const run = (name, command, args) => {
-    const log = path.join(output, `${name}.log`)
-    const fd = fs.openSync(log, 'w')
-    let replay
-
-    try {
-      replay = spawnSync(command, args, {
-        cwd: repositoryRoot,
-        env: {
-          ...process.env,
-          YARN_GLOBAL_FOLDER: path.join(output, 'yarn-global'),
-          TMPDIR: temporary
-        },
-        stdio: ['ignore', fd, fd],
-        timeout: 180_000
-      })
-    } finally {
-      fs.closeSync(fd)
-    }
-
-    assert.equal(
-      replay.status,
-      0,
-      `${name}: ${replay.error?.message ?? replay.signal ?? 'failed'}; ${log}\n${fs.readFileSync(log, 'utf8').slice(-4000)}`
-    )
-    t.diagnostic(`${name} passed; ${log}`)
-  }
-
-  const artifacts = path.join(repositoryRoot, fixture, 'artifacts')
-
-  fs.mkdirSync(artifacts, { recursive: true })
-  run('restore-candidates', 'tar', [
-    '-xzf',
-    `${fixture}/delivery/input-v1.tar.gz`,
-    '--strip-components=2',
-    '-C',
-    artifacts,
-    'consumer/artifacts'
-  ])
-  run('install', 'yarn', ['--cwd', fixture, 'install', '--immutable'])
-  for (const command of ['test', 'typecheck', 'lint', 'build']) {
-    run(command, 'yarn', ['--cwd', fixture, command])
-  }
-
-  run('evidence-after-replay', 'python3', [`${fixture}/tools/test-delivery.py`])
-})
+}

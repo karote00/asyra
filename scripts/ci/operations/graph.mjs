@@ -1,0 +1,236 @@
+import { posix as path } from 'node:path'
+import { forbiddenSource } from '../source-test-policy.cjs'
+
+const events = new Set([
+  'pr',
+  'main',
+  'daily',
+  'weekly',
+  'local',
+  'manual',
+  'hardware',
+  'release',
+  'local-browser'
+])
+const runners = new Set([
+  'node',
+  'tsc',
+  'vitest',
+  'eslint',
+  'naming',
+  'dependency',
+  'build',
+  'python',
+  'install',
+  'audit',
+  'contract'
+])
+const dedicated = new Set([
+  'browser',
+  'production',
+  'profile',
+  'hardware',
+  'release'
+])
+
+function strings(input, id, nonempty = false) {
+  if (
+    !Array.isArray(input) ||
+    (nonempty && !input.length) ||
+    input.some((v) => typeof v !== 'string' || !v.trim() || v.includes('\0'))
+  ) {
+    throw new Error('Invalid operation fields - ' + id)
+  }
+}
+
+function unique(input, id) {
+  strings(input, id)
+  if (new Set(input).size !== input.length) {
+    throw new Error('Duplicate operation input - ' + id)
+  }
+
+  return [...input].sort()
+}
+
+function safe(file) {
+  return (
+    !file.startsWith('/') &&
+    !file.includes('\\') &&
+    !file.split('/').some((part) => ['.', '..', ''].includes(part))
+  )
+}
+
+// A producer may satisfy several consumers. Keep it separate from its
+// consuming operations and derive the input union once at compile time.
+export function operationGraph({ files, declarations, sources }) {
+  const names = new Set(files)
+  const rows = new Map()
+  const producers = new Map()
+  const membership = new Map()
+  const byFile = new Map()
+  const transitive = new Map()
+  const sorted = []
+
+  function members(pattern, id) {
+    if (!safe(pattern)) {
+      throw new Error('Invalid input - ' + id + ' - ' + pattern)
+    }
+
+    if (!membership.has(pattern)) {
+      const items = pattern.includes('*')
+        ? [...names].filter((f) => path.matchesGlob(f, pattern))
+        : [pattern].filter((f) => names.has(f))
+
+      if (!items.length) {
+        throw new Error('Missing input - ' + id + ' - ' + pattern)
+      }
+
+      membership.set(pattern, items)
+    }
+
+    return membership.get(pattern)
+  }
+
+  for (const declaration of declarations) {
+    const row = structuredClone(declaration)
+    const { id, owner, runner, args } = row
+
+    strings([id, owner, runner], String(id))
+    if (rows.has(id) || !(runners.has(runner) || dedicated.has(runner))) {
+      throw new Error('Invalid operation - ' + id)
+    }
+
+    strings(args, id, true)
+    row.events = unique(row.events, id)
+    if (row.events.some((event) => !events.has(event))) {
+      throw new Error('Invalid event - ' + id)
+    }
+
+    row.needs = unique(row.needs ?? [], id)
+    row.outputs = unique(row.outputs ?? [], id)
+    for (const output of row.outputs) {
+      if (!safe(output) || producers.has(output) || names.has(output)) {
+        throw new Error('Ambiguous output - ' + output)
+      }
+
+      producers.set(output, id)
+    }
+
+    const inputs = new Set(
+      unique(row.inputs ?? [], id).flatMap((pattern) => members(pattern, id))
+    )
+    const tools = new Set(unique(row.tools ?? [], id))
+
+    row.roots = unique(row.roots ?? [], id)
+    for (const root of row.roots) {
+      sources.requireResolved(root)
+      for (const file of sources.dependencies(root)) {
+        inputs.add(file)
+      }
+
+      for (const name of sources.tools(root)) {
+        tools.add(name)
+      }
+    }
+
+    if (!inputs.size) {
+      throw new Error('Operation without inputs - ' + id)
+    }
+
+    row.inputs = [...inputs].sort()
+    row.tools = [...tools].sort()
+    rows.set(id, row)
+  }
+
+  function get(id) {
+    if (!rows.has(id)) {
+      throw new Error('Missing operation - ' + id)
+    }
+
+    return rows.get(id)
+  }
+
+  const visiting = new Set()
+  const unsafe = new Set()
+
+  function resolve(id) {
+    if (transitive.has(id)) {
+      return transitive.get(id)
+    }
+
+    if (visiting.has(id)) {
+      throw new Error('Cyclic prerequisite - ' + id)
+    }
+
+    visiting.add(id)
+    const row = get(id)
+    const all = new Set(row.inputs)
+
+    if (
+      dedicated.has(row.runner) ||
+      row.inputs.some(forbiddenSource) ||
+      row.args.some((arg) => forbiddenSource(arg.slice(arg.indexOf('=') + 1)))
+    ) {
+      unsafe.add(id)
+    }
+
+    for (const producer of row.needs) {
+      for (const input of resolve(producer)) {
+        all.add(input)
+      }
+
+      if (unsafe.has(producer)) {
+        unsafe.add(id)
+      }
+    }
+
+    if (
+      unsafe.has(id) &&
+      row.events.some((event) => ['pr', 'local'].includes(event))
+    ) {
+      throw new Error('Forbidden source operation - ' + id)
+    }
+
+    for (const file of all) {
+      if (!byFile.has(file)) {
+        byFile.set(file, new Set())
+      }
+
+      byFile.get(file).add(id)
+    }
+
+    visiting.delete(id)
+    transitive.set(id, all)
+    sorted.push(id)
+
+    return all
+  }
+
+  for (const id of [...rows.keys()].sort()) {
+    resolve(id)
+  }
+
+  function order(ids) {
+    const included = new Set(ids)
+
+    for (const id of included) {
+      for (const other of get(id).needs) {
+        included.add(other)
+      }
+    }
+
+    return sorted.filter((name) => included.has(name))
+  }
+
+  return {
+    ids: () => [...sorted],
+
+    consumers: (file) => [...(byFile.get(file) ?? [])].sort(),
+
+    inputs: (id) => [...resolve(id)].sort(),
+
+    operation: (id) => structuredClone(get(id)),
+
+    order
+  }
+}

@@ -3,7 +3,7 @@ import ts from 'typescript'
 
 // Only evaluate literal data flows into executable calls. Mentioning a test in
 // a routing table or a negative assertion must never cause the test to run.
-export function executableLinks(file, source, review) {
+export function executableLinks(file, source, review, observeCall) {
   const tree =
     typeof source === 'string'
       ? ts.createSourceFile(file, source, ts.ScriptTarget.Latest, false)
@@ -262,6 +262,8 @@ export function executableLinks(file, source, review) {
     if (ts.isCallExpression(node)) {
       const expr = node.expression.getText(tree)
       const name = callee(node.expression)
+
+      observeCall?.(node, argument)
 
       if (
         /^(?:readFileSync|readFile|createReadStream|openSync|open)$/.test(name)
