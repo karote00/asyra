@@ -51,7 +51,8 @@ function emit(type, data) {
 
 if (
   !process.permission ||
-  process.permission.has('worker') !== Boolean(process.env.TOOL_WORKER) ||
+  process.permission.has('worker') !==
+    Boolean(process.env.TOOL_WORKER || probe?.[0].startsWith('deadline-')) ||
   process.permission.has('addon') !== Boolean(process.env.TOOL_ADDONS) ||
   process.permission.has('child') ||
   ['fs.read', 'fs.write'].some((name) => process.permission.has(name))
@@ -297,6 +298,8 @@ const events = run({
   timeout: Infinity
 })
 
+let succeeded = false
+
 for await (const { type, data } of events) {
   if (['test:enqueue', 'test:pass', 'test:fail'].includes(type)) {
     const { name, testId, line, column, skip, todo } = data
@@ -316,8 +319,12 @@ for await (const { type, data } of events) {
       console.error(data.details.error)
     }
   } else if (type === 'test:summary') {
+    succeeded = data.success
     emit('summary', { success: data.success, counts: data.counts })
   }
 }
 
 emit('end', { pid: process.pid })
+if (probe?.[0].startsWith('deadline-')) {
+  process.send({ action: 'settle', success: succeeded })
+}

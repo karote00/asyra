@@ -1,3 +1,4 @@
+import { processBroker } from './process-broker.mjs'
 import {
   interruptSupervisor,
   runSupervisor,
@@ -11,7 +12,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import fs from 'node:fs'
 import { gitFixture } from './fixture-git.mjs'
-import { probesFor, gitCounts } from './node-probes.mjs'
+import { probesFor, gitCounts, streamed } from './node-probes.mjs'
 import { fixtureCommand } from './fixture-command.mjs'
 
 const { args, env } = JSON.parse(fs.readFileSync(0, 'utf8'))
@@ -33,7 +34,7 @@ const proc = spawn(process.execPath, args, {
     'inherit',
     3,
     'pipe',
-    ...(server || interrupt ? ['ipc'] : [])
+    ...(server || interrupt || streamed(probes) ? ['ipc'] : [])
   ]
 })
 
@@ -45,12 +46,21 @@ if (server) {
   serveFixture(proc, commands, denied)
 }
 
+const stream = streamed(probes) ? processBroker(proc, commands, denied) : null
 const channel = proc.stdio[4]
 const input = createInterface({ input: channel, crlfDelay: Infinity })
 
 input.on('line', (line) => {
   try {
     const request = JSON.parse(line)
+
+    if (stream && !denied.length) {
+      channel.write(
+        JSON.stringify(stream.route(request, probes[commands.length])) + '\n'
+      )
+
+      return
+    }
 
     if (
       request.method === 'process-state' &&
@@ -93,6 +103,25 @@ input.on('line', (line) => {
   }
 })
 proc.on('close', (code, signal) => {
+  if (stream) {
+    process.once('beforeExit', () =>
+      fs.writeFileSync(
+        4,
+        JSON.stringify({
+          pid: proc.pid,
+          code,
+          signal,
+          commands,
+          denied,
+          finished: stream.finished,
+          inspections: stream.inspections
+        })
+      )
+    )
+
+    return
+  }
+
   fs.writeFileSync(
     4,
     JSON.stringify({ pid: proc.pid, code, signal, commands, denied })

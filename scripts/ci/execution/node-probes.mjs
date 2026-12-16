@@ -1,3 +1,4 @@
+import { connect, deadlineGuard } from './process-client.mjs'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -29,6 +30,18 @@ export function supportedNode(op) {
 
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
+  [
+    'apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs',
+    'idle idle idle idle idle idle detached idle idle leader'
+      .split(' ')
+      .map((v) => 'deadline-' + v)
+  ],
+  [
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-provider-proxy.test.mjs',
+    'exit state state history history history'
+      .split(' ')
+      .map((v) => 'native-' + v)
+  ],
   [
     'apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs',
     'discover:0:0 discover:0:0 discover:0:0 empty:1:0 run:0:3 run:0:1 run:0:1 run:0:1 run:0:2 run:0:3 run:0:3 run:0:1 interrupt:1:1 spawning:0:1 run:0:1 run:0:1 run:0:1 run:0:1 unknown:0:0 run:0:1 invalid:1:0 invalid:1:0 invalid:1:0 invalid:1:0 discover:0:0 discover:0:0 run:0:1'
@@ -233,7 +246,7 @@ export function consumeGit(counts, { action, status }) {
 
 // The restricted test process cannot launch anything. File descriptor 4
 // carries synchronous requests to the separate command owner.
-function exchange(request) {
+export function exchange(request) {
   const pause = new Int32Array(new SharedArrayBuffer(4))
 
   function transfer(fn) {
@@ -463,6 +476,16 @@ export function guardProbe(emit, probes) {
     }
   }
 
+  if (streamed(probes)) {
+    connect(exchange, emit, deny)
+    child.execFileSync = deny
+    if (probes[0].startsWith('deadline-')) {
+      deadlineGuard(exchange, emit, deny)
+    }
+
+    return
+  }
+
   child.execFileSync = (file, args, options = {}) => {
     if (options.shell || options.input !== undefined) {
       return deny()
@@ -491,4 +514,8 @@ export function guardProbe(emit, probes) {
 
     return options.encoding ? stdout : Buffer.from(stdout)
   }
+}
+
+export function streamed(probes) {
+  return /^(native|deadline)-/.test(probes?.[0])
 }

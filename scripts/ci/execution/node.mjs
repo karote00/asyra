@@ -1,5 +1,7 @@
+import { verifyProcesses } from './process-proof.mjs'
 import { verifyRegistrations } from './registrations.mjs'
 import {
+  streamed,
   supportedNode,
   probesFor,
   gitCounts,
@@ -111,6 +113,18 @@ function launch(entry, inputs, area) {
 
   const probes = probesFor(entry)
 
+  grants.push(
+    '--allow-fs-read=' +
+      fileURLToPath(new URL('./process-client.mjs', import.meta.url))
+  )
+  if (probes?.[0].startsWith('deadline-')) {
+    grants.push(
+      '--allow-worker',
+      '--allow-fs-read=' +
+        fileURLToPath(new URL('./deadline-preload.mjs', import.meta.url))
+    )
+  }
+
   if (probes) {
     assert.ok(area)
     if (probes.includes('node-version')) {
@@ -172,6 +186,12 @@ function launch(entry, inputs, area) {
           broker: {
             pid: launched.pid,
             commands: metadata.commands,
+            ...(streamed(probes)
+              ? {
+                  finished: metadata.finished,
+                  inspections: metadata.inspections
+                }
+              : {}),
             denied: metadata.denied
           }
         }
@@ -207,6 +227,7 @@ export function verifyNode(op, result, tools) {
   const threads = []
   const probes = []
   const expected = probesFor(op.args[1])
+  const deadlineThreads = new Set()
   const counts = gitCounts(op.args[1])
   const addons = new Set()
   let compiler = false
@@ -284,6 +305,12 @@ export function verifyNode(op, result, tools) {
           Number.isSafeInteger(event.pid) &&
           event.pid > 0
       )
+      if (streamed(expected)) {
+        assert.deepEqual(event, { type, probe, pid: event.pid })
+        probes.push({ probe, pid: event.pid })
+        continue
+      }
+
       if (probe === 'git') {
         assert.ok(
           typeof event.action === 'string' &&
@@ -342,6 +369,20 @@ export function verifyNode(op, result, tools) {
           }
         }
       }
+    } else if (type === 'deadline-worker') {
+      assert.ok(
+        expected?.[0].startsWith('deadline-') &&
+          !deadlineThreads.has(event.threadId) &&
+          Number.isSafeInteger(event.threadId) &&
+          event.threadId > 0 &&
+          op.inputs.includes(event.program)
+      )
+      assert.equal(
+        event.program,
+        'apps/asyra-design/test-data/ai-drawing/live-test-deadline.mjs'
+      )
+      deadlineThreads.add(event.threadId)
+      threads.push(event)
     } else if (type === 'compiler') {
       assert.ok(op.aliases && !compiler)
       assert.deepEqual(event.aliases, op.aliases)
@@ -418,6 +459,10 @@ export function verifyNode(op, result, tools) {
 
     assert.ok(Number.isSafeInteger(broker.pid) && broker.pid > 0)
     assert.ok(Number.isSafeInteger(pid) && pid > 0)
+    if (streamed(expected)) {
+      probes.push(...verifyProcesses(probes, broker))
+    }
+
     const children = probes.filter((p) => p.runner !== 'fixture-broker')
 
     assert.equal(
@@ -442,7 +487,12 @@ export function verifyNode(op, result, tools) {
   }
 
   assert.equal(compiler, Boolean(op.aliases))
-  assert.equal(threads.length, grants.worker ? op.thread.count : 0)
+  assert.equal(
+    threads.length,
+    grants.worker
+      ? op.thread.count
+      : Number(Boolean(expected?.[0].startsWith('deadline-'))) * 6
+  )
   if (grants.addons.length) {
     assert.ok(addons.size > 0, 'Missing native module observation')
   }
