@@ -1,15 +1,5 @@
-import {
-  identityRules,
-  identifierSource,
-  identityManifest
-} from '../ci/naming/identity.mjs'
-import { checkCopy, requiredCopy } from '../ci/naming/copy.mjs'
+import { identityRules } from '../ci/naming/identity.mjs'
 import assert from 'node:assert/strict'
-import {
-  authoredInputs,
-  checkHomePaths,
-  trackedFiles
-} from '../ci/authored-files.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -20,27 +10,15 @@ const repositoryRoot = path.resolve(
   '../..'
 )
 
-const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'))
-
-const rootManifest = readJson(path.join(repositoryRoot, 'package.json'))
-const referenceAppManifest = readJson(
-  path.join(repositoryRoot, 'apps/asyra-design/package.json')
+const rootManifest = JSON.parse(
+  fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
 )
-const selected = authoredInputs()
-const files = selected ?? trackedFiles()
-const sourceFiles = files
-  .filter(identifierSource)
-  .map((relativePath) => path.join(repositoryRoot, relativePath))
-  .filter((filePath) => fs.existsSync(filePath))
-
-// Identity allowlists depend on the public names in other manifests.
-const manifestPaths = (
-  selected ? trackedFiles('package.json', '*/package.json') : files
+const referenceAppManifest = JSON.parse(
+  fs.readFileSync(
+    path.join(repositoryRoot, 'apps/asyra-design/package.json'),
+    'utf8'
+  )
 )
-  .filter(identityManifest)
-  .map((file) => path.join(repositoryRoot, file))
-  .filter((file) => fs.existsSync(file))
-const manifests = manifestPaths.map(readJson)
 
 const {
   isAllowedPublicIdentity,
@@ -55,7 +33,7 @@ const {
   repositoryRoot,
   rootManifest,
   referenceAppManifest,
-  manifests
+  manifests: [rootManifest, referenceAppManifest]
 })
 
 test('only the three public HTTPS App origins are deployment data', () => {
@@ -189,35 +167,24 @@ test('plugin distribution identities remain scoped to quoted owner data', () => 
   )
 })
 
-test('previous plugin identity is retained only for CI diff input classification', () => {
-  const token = `${repositoryBrand}-developer`
+test('retired plugin paths have no identity exceptions even in configuration', () => {
+  for (const suffix of ['agent', 'developer']) {
+    const token = repositoryBrand + '-' + suffix
 
-  for (const relative of [
-    'scripts/ci-relationships.json',
-    'scripts/__tests__/ci-scope.test.mjs'
-  ]) {
-    assert.equal(
-      isAllowedPublicIdentity(
-        token,
-        `const path = '${token}'`,
-        path.join(repositoryRoot, relative)
-      ),
-      true
-    )
-  }
-
-  for (const relative of [
-    'scripts/developer-agent-bundle.mjs',
-    'apps/example.ts'
-  ]) {
-    assert.equal(
-      isAllowedPublicIdentity(
-        token,
-        `const path = '${token}'`,
-        path.join(repositoryRoot, relative)
-      ),
-      false
-    )
+    for (const file of [
+      'scripts/ci-relationships.json',
+      'scripts/__tests__/ci-scope.test.mjs',
+      'apps/example.ts'
+    ]) {
+      assert.equal(
+        isAllowedPublicIdentity(
+          token,
+          `const path = '${token}'`,
+          path.join(repositoryRoot, file)
+        ),
+        false
+      )
+    }
   }
 })
 
@@ -311,7 +278,7 @@ test('historical live evidence schema is retained only at its exact artifact pat
   const schema = `${repositoryBrand}-sim-live-playback-evidence/v1`
   const token = schema.slice(0, schema.indexOf('/'))
   const schemaLine = `  "schema": "${schema}",`
-  const historicalEvidence = readJson(filePath)
+  const historicalEvidence = JSON.parse(fs.readFileSync(filePath, 'utf8'))
 
   assert.equal(historicalEvidence.schema, schema)
   assert.equal(isAllowedPublicIdentity(token, schemaLine, filePath), true)
@@ -352,54 +319,15 @@ test('historical live evidence schema is retained only at its exact artifact pat
   )
 })
 
-test('authored paths reject absolute home paths while original evidence stays unchanged', () => {
-  const candidates =
-    selected ??
-    files.filter((file) => fs.existsSync(path.join(repositoryRoot, file)))
+test('an exported package name cannot authorize internal code identifiers', () => {
+  const source = `const ${repositoryBrand}Internal = 1`
+  const file = 'packages/core/src/component.ts'
 
-  assert.deepEqual(checkHomePaths(candidates), [])
+  assert.deepEqual(identifiers(path.join(repositoryRoot, file), source), [
+    { file, line: 1, token: repositoryBrand + 'Internal' }
+  ])
 })
 
-test('Active documentation and public surfaces preserve the Framework and product contracts', () => {
-  if (!selected) {
-    for (const file of requiredCopy) {
-      assert.ok(files.includes(file), file)
-    }
-  }
-
-  for (const file of files) {
-    if (!file.startsWith('docs/ai/') && !requiredCopy.has(file)) {
-      continue
-    }
-
-    const target = path.join(repositoryRoot, file)
-
-    if (fs.existsSync(target)) {
-      checkCopy(file, fs.readFileSync(target, 'utf8'), {
-        repositoryDisplayName,
-        referenceAppDisplayName
-      })
-    }
-  }
-})
-test('Programmatic code and configuration use brand-neutral identifiers', () => {
-  const violations = sourceFiles.flatMap((filePath) => {
-    const source = fs.readFileSync(filePath, 'utf8')
-
-    return identifiers(filePath, source)
-  })
-
-  assert.equal(
-    violations.length,
-    0,
-    `${violations.length} brand-coupled code identifiers found:\n${violations
-      .slice(0, 50)
-      .map(({ file, line, token }) => `${file}:${line} ${token}`)
-      .join('\n')}`
-  )
-})
-
-// These are public distribution names, not new internal namespaces.
 test('portable distribution identities remain limited to exact owners', () => {
   for (const owner of [
     '.claude-plugin/marketplace.json',

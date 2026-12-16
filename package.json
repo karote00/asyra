@@ -142,7 +142,7 @@
     "test:workspaces:local": "yarn lint:naming && yarn test:scripts:ci && turbo run test:local --concurrency=2",
     "test:workspaces:ci": "yarn lint:naming && yarn test:scripts:ci && turbo run test:ci --concurrency=2",
     "lint": "eslint --config eslint.config.js .",
-    "lint:naming": "node --test scripts/__tests__/brand-neutral-code.test.mjs scripts/__tests__/display-name-separators.test.mjs scripts/__tests__/repository-text.test.mjs",
+    "lint:naming": "node scripts/ci/naming/local.mjs",
     "clean": "turbo run clean",
     "reinstall": "yarn clean && rm -rf node_modules .turbo && yarn && yarn react:build",
     "workspaces:sync": "yarn gen:turbo && node scripts/workspace-index.mjs --write",

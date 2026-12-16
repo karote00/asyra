@@ -6,6 +6,7 @@ import {
 import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
+import { validateNaming } from './ci/naming/local.mjs'
 import { presentFiles } from './ci/authored-files.mjs'
 import crypto from 'node:crypto'
 import { performance } from 'node:perf_hooks'
@@ -350,27 +351,13 @@ async function main() {
         runRepositoryScripts(selection, execute),
 
       naming: (selection) => {
-        const incremental =
-          selection.mode === 'files' && selection !== plan.checks.naming
         const files =
           selection.mode === 'full'
             ? null
             : presentFiles(selection.inputs, process.cwd())
 
-        if (!files || files.length) {
-          const filesToTest =
-            identity.repository !== 'local' && scriptSelection.namingFiles()
-
-          if (filesToTest) {
-            execute(process.execPath, ['--test', ...filesToTest], {
-              ...(incremental
-                ? { env: { CI_NAMING_DELTA: JSON.stringify(selection.inputs) } }
-                : {}),
-              stdio: 'inherit'
-            })
-          } else {
-            execute('yarn', [selection.command], { stdio: 'inherit' })
-          }
+        if (files === null || files.length) {
+          validateNaming(files)
         }
 
         if (!files) {

@@ -1,15 +1,6 @@
-import { displaySource, separatorLines } from '../ci/naming/display.mjs'
+import { separatorLines } from '../ci/naming/display.mjs'
 import assert from 'node:assert/strict'
-import { authoredInputs, trackedFiles } from '../ci/authored-files.mjs'
-import fs from 'node:fs'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
-)
 
 test('display-name guard detects literal, JSX, template and encoded middle-dot separators', () => {
   for (const source of [
@@ -52,32 +43,4 @@ test('display-name guard allows hyphens, actual paths, runtime user text and sta
   ]) {
     assert.deepEqual(separatorLines(source), [], source)
   }
-})
-
-test('project-authored display surfaces do not introduce middle-dot separators', () => {
-  const files = authoredInputs() ?? trackedFiles()
-  const violations = []
-
-  for (const file of new Set(files)) {
-    if (!displaySource(file)) {
-      continue
-    }
-
-    const fullPath = path.join(repositoryRoot, file)
-
-    if (!fs.existsSync(fullPath)) {
-      continue
-    }
-
-    for (const line of separatorLines(fs.readFileSync(fullPath, 'utf8'))) {
-      violations.push(`${file}:${line}`)
-    }
-  }
-
-  assert.deepEqual(
-    violations,
-    [],
-    'Use " - " for authored display-name/metadata separators:\n' +
-      violations.join('\n')
-  )
 })

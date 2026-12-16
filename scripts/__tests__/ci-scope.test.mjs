@@ -2014,11 +2014,7 @@ test('developer Agent inputs select their packaging contract without product bui
   for (const file of [
     '.agents/plugins/marketplace.json',
     '.claude-plugin/marketplace.json',
-    // Git diffs retain the previous identity as deleted paths during the rename.
-    'plugins/asyra-agent/.codex-plugin/plugin.json',
     '.claude/skills/git-operations/SKILL.md',
-    'plugins/asyra-developer/.codex-plugin/plugin.json',
-    'plugins/asyra-developer/skills/asyra-developer/SKILL.md',
     'plugins/asyra-skill/.codex-plugin/plugin.json',
     'plugins/asyra-skill/skills/asyra-skill/SKILL.md',
     'plugins/asyra-skill/skills/asyra-skill/bundle.json',

@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { ESLint } from 'eslint'
 import { fileChecks } from '../../ci/operations/file-checks.mjs'
+import { validateNaming } from '../../ci/naming/local.mjs'
 import { checkName } from '../../ci/operations/check-name.mjs'
 import { checkFile } from '../../ci/operations/check-file.mjs'
-import { dedicatedSource } from '../../ci/operations/boundary.mjs'
-import { browserSource, forbiddenSource } from '../../ci/source-test-policy.cjs'
+import { snapshotBoundary } from '../../ci/operations/boundary.mjs'
 
 const files = execFileSync(
   'git',
@@ -19,6 +19,7 @@ const files = execFileSync(
 
 const read = (file) => readFileSync(file, 'utf8')
 
+const forbiddenSource = snapshotBoundary(files, read)
 const declarations = fileChecks({ files, read })
 
 const find = (runner, file, all = declarations) =>
@@ -64,12 +65,7 @@ test('all ordinary lint subjects agree with independent ESLint config resolution
   const expected = []
 
   for (const file of files) {
-    if (
-      !browserSource(file) &&
-      !forbiddenSource(file) &&
-      !dedicatedSource(file) &&
-      !(await engine.isPathIgnored(file))
-    ) {
+    if (!forbiddenSource(file) && !(await engine.isPathIgnored(file))) {
       expected.push(file)
     }
   }
@@ -175,6 +171,61 @@ test('hosting and workflow policy is checked on the exact source without invokin
       () => checkName({ ...template, args: [file] }, () => Buffer.from('{}')),
       /deployment/i,
       file
+    )
+  }
+})
+
+test('a missing or excluded required public file fails before assigning naming work', () => {
+  for (const options of [
+    { files: files.filter((file) => file !== 'README.md') },
+    { forbidden: (file) => file === 'README.md' }
+  ]) {
+    assert.throws(
+      () =>
+        fileChecks({
+          files,
+          read,
+          providers: new Map(),
+          subjects: new Map(),
+          ...options
+        }),
+      /Missing required public surface - README.md/
+    )
+  }
+})
+
+test('naming rules reject invalid copy, local paths and identifiers on the subject file alone', () => {
+  for (const [file, source] of [
+    ['README.md', 'VR'],
+    [sample, ['', 'Users', 'author', 'src'].join('/')],
+    [sample, 'const ' + JSON.parse(read('package.json')).name + 'Internal = 1']
+  ]) {
+    const row = find('naming', file)
+
+    assert.throws(
+      () =>
+        checkName(row, (subject) => {
+          assert.equal(subject, file)
+
+          return Buffer.from(source)
+        }),
+      assert.AssertionError
+    )
+  }
+})
+
+test('a malformed or excluded selection never falls back to a repository scan', () => {
+  assert.equal(validateNaming([sample]), 1)
+  for (const selection of [
+    undefined,
+    [],
+    [sample, sample],
+    ['.gitignore'],
+    ['missing-file.md']
+  ]) {
+    assert.throws(
+      () => validateNaming(selection),
+      /naming (subjects|selection)/
     )
   }
 })

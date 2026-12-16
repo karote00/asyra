@@ -28,16 +28,7 @@ const readText = (relativePath) =>
 test('the local naming command runs the same formal gate retained in CI', () => {
   const scripts = readJSON('package.json').scripts
 
-  const required = [
-    'scripts/__tests__/brand-neutral-code.test.mjs',
-    'scripts/__tests__/display-name-separators.test.mjs',
-    'scripts/__tests__/repository-text.test.mjs'
-  ]
-
-  assert.equal(
-    scripts['lint:naming'],
-    ['node', '--test', ...required].join(' ')
-  )
+  assert.equal(scripts['lint:naming'], 'node scripts/ci/naming/local.mjs')
 })
 
 test('the committed lockfile retains canonical descriptor order after workspace renames', () => {

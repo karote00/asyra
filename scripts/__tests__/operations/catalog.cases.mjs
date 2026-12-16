@@ -47,6 +47,9 @@ test('one tree binds actual test, check, tool and build operations in both direc
   }
 
   for (const file of [
+    'brand-neutral-code',
+    'display-name-separators',
+    'repository-text',
     'changeset-all-patch',
     'workspace-map',
     'workspace-automation'

@@ -49,18 +49,12 @@ function fixtureGroup(file) {
   }
 }
 
-function namingFiles(command = scripts['lint:naming']) {
-  const files = policy.namingTests
-
-  return command === ['node', '--test', ...files].join(' ') ? files : null
-}
-
 function sourceChecks(plan) {
   return checkOwners
     .filter(({ name }) => plan.checks[name].mode !== 'not-selected')
     .map((owner) => ({
       ...owner,
-      tools: owner.name !== 'naming' || !namingFiles()
+      tools: owner.name !== 'naming'
     }))
 }
 
@@ -292,7 +286,7 @@ function matchesFileResults(selection, result) {
 
 // The same root manifest declares direct workspaces and wildcard families.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector.
-const { scripts, workspaces, name: rootName } = require('../../package.json')
+const { workspaces, name: rootName } = require('../../package.json')
 
 function toolWorkspaces(plan) {
   const owners = new Set()
@@ -348,7 +342,6 @@ function validDependencyWorkspaces(selection) {
 
 module.exports = {
   fixtureGroup,
-  namingFiles,
   checkOwners,
   sourceChecks,
   checkInstall,

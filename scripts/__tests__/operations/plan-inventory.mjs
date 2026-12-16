@@ -2,9 +2,6 @@
 // Only this fixture constructs the proposed tree. Production must always
 // index the actual tree and reject any remaining unresolved entry.
 const replacing = new Set([
-  'brand-neutral-code',
-  'display-name-separators',
-  'repository-text',
   'validation-timing',
   'ci-independence',
   'validation-coverage',

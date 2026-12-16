@@ -149,6 +149,8 @@ export function identityRules({
   const pluginIdentityOwners = new Set([
     'scripts/__tests__/brand-neutral-code.test.mjs',
     'scripts/ci/naming/identity.mjs',
+    'scripts/ci-relationships.json',
+    'scripts/__tests__/ci-scope.test.mjs',
     '.agents/plugins/marketplace.json',
     '.claude-plugin/marketplace.json',
     'plugins/asyra-skill/.codex-plugin/plugin.json',
@@ -156,9 +158,7 @@ export function identityRules({
     'plugins/asyra-skill/bundle.config.json',
     'plugins/asyra-skill/skills/asyra-skill/bundle.json',
     'scripts/developer-agent-bundle.mjs',
-    'scripts/__tests__/developer-agent-bundle.test.mjs',
-    'scripts/ci-relationships.json',
-    'scripts/__tests__/ci-scope.test.mjs'
+    'scripts/__tests__/developer-agent-bundle.test.mjs'
   ])
 
   // The public Design component is exported to applications under this name.
@@ -226,21 +226,6 @@ export function identityRules({
     if (
       pluginIdentityOwners.has(relativePath) &&
       (token === 'asyra-skill' ||
-        (token === 'asyra-agent' &&
-          [
-            'scripts/__tests__/brand-neutral-code.test.mjs',
-            'scripts/ci/naming/identity.mjs',
-            'scripts/__tests__/developer-agent-bundle.test.mjs',
-            'scripts/__tests__/ci-scope.test.mjs',
-            'scripts/ci-relationships.json'
-          ].includes(relativePath)) ||
-        (token === 'asyra-developer' &&
-          [
-            'scripts/__tests__/brand-neutral-code.test.mjs',
-            'scripts/ci/naming/identity.mjs',
-            'scripts/ci-relationships.json',
-            'scripts/__tests__/ci-scope.test.mjs'
-          ].includes(relativePath)) ||
         (token === repositoryBrand &&
           [
             '.agents/plugins/marketplace.json',
