@@ -244,9 +244,7 @@
     },
     "@asyra/fieldscope#build": {
       "cache": false,
-      "outputs": [
-        "dist/**"
-      ],
+      "outputs": [],
       "dependsOn": [
         "@asyra/preset#build:preset",
         "@asyra/render-engine#build:render-engine"

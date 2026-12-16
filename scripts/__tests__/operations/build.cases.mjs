@@ -80,7 +80,7 @@ test('build commands expand to approved leaves and reject injected tasks, aliase
     assert.throws(() => run(changes))
   }
 })
-test('all build owners have one executable producer, separate from test and browser membership', async () => {
+test('each build owner either emits a product or verifies its directly exported sources', async () => {
   const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
   const workspaces = catalog.workspaceCatalog('.')
   const declarations = buildDeclarations({ files, read, workspaces })
@@ -131,8 +131,24 @@ test('all build owners have one executable producer, separate from test and brow
       .includes('apps/asyra-design/src/index.tsx')
   )
 
-  for (const { dir, buildTask } of workspaces) {
+  for (const { dir, buildTask, manifest } of workspaces) {
     if (!buildTask) {
+      continue
+    }
+
+    if (manifest.scripts[buildTask] === 'tsc --noEmit') {
+      const owner = declarations.filter((d) => d.owner === dir)
+
+      assert.equal(owner.length, 1, dir)
+      assert.equal(owner[0].runner, 'tsc')
+      assert.deepEqual(owner[0].outputs, [])
+      for (const exported of Object.values(manifest.exports)) {
+        assert.ok(
+          owner[0].inputs.includes(dir + '/' + exported.slice(2)),
+          exported
+        )
+      }
+
       continue
     }
 
@@ -407,5 +423,31 @@ test('Vite production inputs exclude development middleware and retain the expli
         assert.ok(op.inputs.includes(root + '/server/' + target + '.ts'))
       }
     }
+  }
+})
+
+test('a typed source workspace contributes only its exported modules to the consuming App', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const graph = operationGraph({
+    files,
+    declarations: buildDeclarations({ files, read })
+  })
+  const sdk = 'sdk/fieldscope'
+  const app = 'apps/asyra-fieldscope'
+  const type = 'typecheck:' + sdk + '/tsconfig.json'
+
+  assert.ok(!graph.ids().includes('build:' + sdk))
+  assert.ok(
+    graph
+      .operation(type)
+      .members.includes(sdk + '/__tests__/farm-document.test.ts')
+  )
+  for (const id of ['build:' + app, 'typecheck:' + app + '/tsconfig.json']) {
+    const inputs = graph.inputs(id)
+
+    assert.ok(inputs.includes(sdk + '/package.json'))
+    assert.ok(inputs.includes(sdk + '/src/domain/crop-models.ts'), id)
+    assert.ok(!inputs.includes(sdk + '/__tests__/farm-document.test.ts'))
+    assert.ok(!graph.order([id]).includes(type))
   }
 })

@@ -371,46 +371,26 @@ with `yarn validate:local --e2e` before running affected checks.
 
 ### Routing acceptance
 
-Run `yarn validate:routing` from the repository root before accepting a
-routing change. The command and the PR selector share the two test files in
-`repositoryScriptGroups.routingAcceptance`. Edit that group's inputs when
-adding a routing owner. A direct edit to one registered test still selects
-that file alone. Product edits and deployment-only workflow changes do not
-request the repository-wide replay.
+Commit the validated routing change on a feature branch and run
+`yarn validate:routing` at the repository root. The command records the
+original case events for a clean candidate in `tmp/local-validation/acceptance/`.
+The delivery command and hook replay the evidence against current declarations.
+A newer failed attempt makes the previous result ineligible.
+This local command examines the actual checkout. Any retired implementation,
+unresolved test input or unsupported worker blocks acceptance before the
+runtime probes start. A component test run cannot authorize delivery.
 
-The reporter records the passing case names from the acceptance suite and
-its proof helpers. The collector compares those names with the reviewed
-list in `scripts/ci/routing-contract.cjs`. Change that list together with
-an intentional acceptance change. The collector rejects omitted routing files. A missing
-dimension, skipped case, duplicate, cancellation or empty summary blocks
-acceptance. The source runner prevents browser source imports and reads
-even when child processes construct file names at runtime. Browser-specific
-type proofs and source checks run through explicit discovery. Ordinary tests
-can still consume shared non-executable fixtures. Run
-`node scripts/ci/e2e/check-browser-sources.mjs` to lint browser sources
-and check their internal workspace imports. Scheduled browser verification
-runs this command independently of product test execution.
+The [sixteen requirements](../framework/plans/ci-routing-infrastructure-plan.md#fixed-acceptance-contract)
+map to local proofs in `scripts/ci/acceptance/gates.mjs`. Add the proof to
+each applicable requirement. The runner charges a file once and compares
+observed registrations, individual passes and both file and aggregate
+summaries. A missing file, repeated entry, skipped case or substituted
+result fails verification. Control the cost through the selected operations
+and their measured work. Elapsed time is diagnostic.
 
-Use the same ten checks on every revision.
-
-| Check             | Required evidence                                                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Completeness      | Reconcile repository files, manifests, commands, workflows, tools, configurations and tests with the inventory. Replay each validation input separately. |
-| Necessity         | A metadata edit, browser-only input or focused product change must not expand the ordinary suites.                                                       |
-| Required coverage | Each edited test reaches its assigned runner or stays excluded as declared. Explicit local discovery selects the affected contracts.                     |
-| Isolation         | PR and local source plans exclude browser work. Daily, weekly and release plans retain their assigned checks.                                            |
-| Indirect calls    | Follow imports, aliases, package commands and literal subprocess arguments. Reject nested repository runs and implicit test discovery.                   |
-| Combined changes  | Mixing independent changes in either order preserves each owner's expected selections.                                                                   |
-| Freshness         | Changing a consumed input invalidates its result. Unrelated edits preserve it.                                                                           |
-| Failure handling  | Reject empty, partial, duplicate or expanded results and propagate runner failures.                                                                      |
-| Work counts       | Schedule a prerequisite build once and pass each selected file to its runner once.                                                                       |
-| Cross-push reuse | Compare two consecutive revisions. Prove the retained coverage, invalidated owners, actual commands and origin of each reused result. |
-
-Keep a failing example and a passing counterexample for each new routing
-defect. Compare the reported inventory counts and failing paths between
-revisions. A new owner needs an assignment even if older counts still match.
-The replay constructs plans and uses controlled fixtures. It does not execute
-the product suites it inspects. Run the affected local checks separately.
+The PR worker never invokes the local acceptance command. Run affected
+browser checks separately before delivery. Hosted evidence, enforcement
+and target integration have separate requirements.
 
 ### Auditing CI entry points
 

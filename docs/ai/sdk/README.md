@@ -5,6 +5,12 @@ its own controls, or installs an extension. The [embedding plan](plans/canvas-em
 owns those contracts. The [SDK overview](../../../sdk/README.md) lists the
 available packages and links to their consumer guides.
 
+The private FieldScope workspace exposes TypeScript sources. The consuming
+App resolves the declared source entry points directly. Its SDK build checks
+types and has no output archive. Root test and typecheck commands come from
+the workspace manifest. Browser consumers and release commands require their
+own explicit declarations.
+
 ## Where a change belongs
 
 Follow the [SDK directory guide](../../../sdk/README.md#find-the-implementation)

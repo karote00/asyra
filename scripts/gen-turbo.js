@@ -24,7 +24,7 @@ function generateTurboJson(packages) {
 
     tasks[`${pkg.name}#${buildCmd}`] = {
       cache: false,
-      outputs: ['dist/**'],
+      outputs: pkg.sourceExports.length ? [] : ['dist/**'],
       dependsOn: pkg.dependencies.flatMap((dep) => {
         const dependency = packagesByName.get(dep)
 

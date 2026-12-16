@@ -108,3 +108,15 @@ test('the local verifier rejects omissions, substitutions, duplicates and skippe
     await assert.rejects(checkResults(plan, sample))
   }
 })
+
+test('routing acceptance has a single local entry without implicit package lifecycle work', () => {
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
+
+  assert.equal(
+    scripts['validate:routing'],
+    'node scripts/ci/acceptance/local.mjs'
+  )
+  for (const phase of ['pre', 'post']) {
+    assert.equal(scripts[phase + 'validate:routing'], undefined)
+  }
+})

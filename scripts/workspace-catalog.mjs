@@ -16,6 +16,34 @@ export function buildTaskFor(manifest) {
   ].find((task) => manifest.scripts?.[task])
 }
 
+// A typed source export has no output archive. Require both the compiler
+// contract and direct exports so an emitting build cannot silently disappear.
+export function sourceExports(manifest) {
+  const command = manifest.scripts?.[buildTaskFor(manifest)]
+
+  if (!/^tsc(?: -p tsconfig(?:\.[a-z-]+)?\.json)? --noEmit$/.test(command)) {
+    return []
+  }
+
+  const targets = Object.values(manifest.exports ?? {})
+
+  if (
+    !targets.length ||
+    !targets.every(
+      (target) =>
+        typeof target === 'string' &&
+        /^\.\/src\/(?:[\w-]+\/)*[\w-]+\.[cm]?tsx?$/.test(target)
+    )
+  ) {
+    throw new Error(
+      'A check-only workspace must expose typed source modules - ' +
+        manifest.name
+    )
+  }
+
+  return [...new Set(targets.map((target) => target.slice(2)))]
+}
+
 export function dependencySpecs(manifest) {
   return Object.assign({}, ...dependencyFields.map((field) => manifest[field]))
 }
@@ -87,6 +115,7 @@ function collect(read, children) {
         manifest: data,
         scripts,
         contentOnly,
+        sourceExports: sourceExports(data),
         buildTask
       })
     }
@@ -149,7 +178,8 @@ export function isWorkspaceShortcut(command, owners) {
 
   if (sdk) {
     return (
-      (action === 'build' || action === 'test:e2e') && owners.has('sdk/' + slug)
+      ['build', 'typecheck', 'test', 'test:e2e', 'lint'].includes(action) &&
+      owners.has('sdk/' + slug)
     )
   }
 

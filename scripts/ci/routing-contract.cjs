@@ -8,19 +8,6 @@ const routingFiles = [
   'scripts/__tests__/validation-inventory.test.mjs'
 ]
 
-function requireRoutingFiles() {
-  const files = repositoryScriptGroups.routingAcceptance.tests
-
-  if (
-    files.length !== routingFiles.length ||
-    !routingFiles.every((file) => files.includes(file))
-  ) {
-    throw new Error('Incomplete routing acceptance registration')
-  }
-
-  return [...files]
-}
-
 function routingRequired(changes) {
   return changes?.some(
     (file) =>
@@ -37,8 +24,6 @@ function routingRequired(changes) {
 // case with a different green assertion in the same dimension is not evidence.
 const requiredCases = Object.freeze([
   '1. Completeness - reconcile the inventory and replay every validation input',
-  '1. Completeness - routing changes run the same acceptance files once each',
-  '1. Completeness - the hosted collector rejects a missing routing file even with green sibling tests',
   '1. Completeness - unrelated successful checks cannot stand in for a missing test',
   '2. Necessity - route each project area and isolate ignore files from real configs',
   '2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests',
@@ -140,7 +125,6 @@ function validRoutingReceipt(files, cases) {
 module.exports = {
   requiredCases,
   validRoutingReceipt,
-  requireRoutingFiles,
   routingFiles,
   routingRequired,
   verifyRoutingCases

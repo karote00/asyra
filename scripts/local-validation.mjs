@@ -19,7 +19,7 @@ import {
   selectLocalValidation
 } from './local-validation-inputs.mjs'
 
-async function main() {
+export async function localValidation(args) {
   const options = {
     e2e: false,
     run: false,
@@ -27,7 +27,6 @@ async function main() {
     json: false,
     base: undefined
   }
-  const args = process.argv.slice(2)
 
   for (let index = 0; index < args.length; index++) {
     const argument = args[index]
@@ -178,9 +177,14 @@ async function main() {
   }
 
   if (options.verify) {
-    console.log('Local E2E ' + verify() + ' - ' + inputs.headRevision)
+    const { plan: record, result } = readBrowserRun(outputDirectory)
 
-    return
+    assertCurrentAttempts(outputDirectory, plan, commands)
+    const status = verifyLocalBrowserResult(plan, commands, record, result)
+
+    console.log('Local E2E ' + status + ' - ' + inputs.headRevision)
+
+    return { status, keys: plan.browserKeys, digest: result.digest }
   }
 
   if (options.json) {
@@ -328,7 +332,7 @@ if (
   process.argv[1] &&
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
 ) {
-  main().catch((error) => {
+  localValidation(process.argv.slice(2)).catch((error) => {
     console.error(error.message)
     process.exitCode = 1
   })

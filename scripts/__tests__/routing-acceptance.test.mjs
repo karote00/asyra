@@ -29,11 +29,8 @@ import {
   selectLocalValidation
 } from '../local-validation-inputs.mjs'
 import { workspaceFixture } from './local-validation-fixtures.mjs'
-import {
-  matchesTestResult,
-  validRepositoryScriptPlan
-} from '../ci/ci-script-selection.cjs'
-import { runTestFiles, repositoryTests } from '../run-repository-tests.mjs'
+import { matchesTestResult } from '../ci/ci-script-selection.cjs'
+import { runTestFiles } from '../run-repository-tests.mjs'
 import { replayRouting, coversEdit } from './routing-inventory.mjs'
 
 const workspaces = readWorkspaceManifests(process.cwd())
@@ -83,75 +80,6 @@ function violations(code) {
 test('1. Completeness - reconcile the inventory and replay every validation input', (t) =>
   replayRouting(t, workspaces))
 
-test('1. Completeness - routing changes run the same acceptance files once each', () => {
-  const inventory = 'scripts/__tests__/validation-inventory.test.mjs'
-  const files = [ordinary, inventory]
-  const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'))
-
-  assert.equal(
-    scripts['validate:routing'],
-    'node scripts/run-repository-tests.mjs routing'
-  )
-  assert.deepEqual(repositoryTests('routing'), files)
-  const command = classify(['package.json'], {
-    inputChanges: {
-      baseRoot: { scripts: {} },
-      headRoot: { scripts: { 'validate:routing': scripts['validate:routing'] } }
-    }
-  })
-
-  assert.equal(workflowScheduling(command).checkInstall, 'tools')
-  assert.equal(
-    command.executionPlan.checks.turboValidation.mode,
-    'not-selected'
-  )
-  assert.deepEqual(command.executionPlan.checks.repositoryScripts.tests, [
-    ...files,
-    'scripts/docs/__tests__/public-source-map.test.mjs'
-  ])
-
-  for (const input of [
-    'scripts/ci-scope.mjs',
-    'scripts/test-impact-workspaces.mjs',
-    'scripts/workspace-catalog.mjs',
-    'scripts/ci/source-test-links.mjs',
-    'eslint.config.js',
-    'apps/asyra-design/tsconfig.pen-handoff.json',
-    'scripts/deps-validate.js',
-    runner,
-    'scripts/__tests__/routing-inventory.mjs',
-    '.github/workflows/main.yml'
-  ]) {
-    const selected =
-      classify([input]).executionPlan.checks.repositoryScripts.tests ?? []
-
-    assert.deepEqual(
-      selected.filter((f) => files.includes(f)).sort(),
-      files,
-      input
-    )
-  }
-
-  for (const file of files) {
-    assert.deepEqual(
-      classify([file]).executionPlan.checks.repositoryScripts.tests,
-      [file]
-    )
-  }
-
-  for (const input of [
-    browser,
-    whiteboard,
-    '.gitignore',
-    '.github/workflows/design-cloudflare.yml'
-  ]) {
-    const selected =
-      classify([input]).executionPlan.checks.repositoryScripts.tests ?? []
-
-    assert.ok(!selected.some((f) => files.includes(f)), input)
-  }
-})
-
 test('1. Completeness - unrelated successful checks cannot stand in for a missing test', () => {
   const row = { file: whiteboard }
   const plan = classify([whiteboard, bundle])
@@ -161,25 +89,6 @@ test('1. Completeness - unrelated successful checks cannot stand in for a missin
     (w) => w.directory === design
   )
   assert.equal(coversEdit(row, plan), false)
-})
-
-test('1. Completeness - the hosted collector rejects a missing routing file even with green sibling tests', () => {
-  for (const input of [
-    'scripts/ci/browser-freshness.mjs',
-    'scripts/local-validation-inputs.mjs',
-    '.github/workflows/main.yml'
-  ]) {
-    const { executionPlan: plan } = classify([input])
-
-    assert.ok(validRepositoryScriptPlan(plan))
-    for (const test of repositoryTests('routing')) {
-      const incomplete = structuredClone(plan)
-      const scripts = incomplete.checks.repositoryScripts
-
-      scripts.tests = scripts.tests.filter((file) => file !== test)
-      assert.equal(validRepositoryScriptPlan(incomplete), false, test)
-    }
-  }
 })
 
 test('2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests', () => {

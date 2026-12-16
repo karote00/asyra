@@ -45,7 +45,11 @@ in [affected validation](local-affected-validation.md).
 | Run an SDK consumer browser check      | `yarn test:e2e:sdk:design`                                |
 
 Substitute the directory name under `apps/`, `sdk/` or `create-app/`.
-Only existing generators and SDKs have commands. Run the applicable local
+The generator emits commands only for declared capabilities. The private
+FieldScope SDK exports TypeScript directly. Its build checks types without
+writing artifacts. Use `yarn typecheck:sdk:fieldscope` and
+`yarn test:sdk:fieldscope:ci` to check the source. It has no publisher or
+browser consumer command. Run the applicable local
 browser validation before pushing. Ordinary checks never invoke it.
 
 Release commands remain separate from development checks. The create-app
@@ -61,7 +65,7 @@ and prepare artifacts. Run publishers only during an authorized release.
    declared command among `build:<package-name>`, `react:build` and `build`.
 2. Maintain product order, domain labels and profile membership in
    `scripts/workspace-map/profiles.json`. Keep the corresponding initialization
-   files in the `productProfiles` group of `scripts/ci-relationships.json`.
+   files in `scripts/workspace-map/preset-entries.json`.
    Release configurations own the source-to-template mapping.
 3. Run `yarn workspaces:sync` to refresh Turbo, generated root shortcuts and
    the offline HTML. Run `yarn workspaces:check` and

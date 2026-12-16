@@ -28,7 +28,7 @@ const requirements = [
   ],
   [
     'Failure handling',
-    'events admission audit-policy node-runner history-reuse record-sync'
+    'delivery events admission audit-policy node-runner history-reuse record-sync'
   ],
   ['Work counts', 'dispatch group bootstrap sequence'],
   [
@@ -48,7 +48,7 @@ const requirements = [
   ['Revision sequences', 'sequence events trees bootstrap'],
   [
     'Independent verification',
-    'routing cutover acceptance node-runner vitest-cases file-batch operations'
+    'delivery routing cutover acceptance node-runner vitest-cases file-batch operations'
   ]
 ]
 

@@ -101,18 +101,6 @@ test('a workspace CI command cannot hide a global test alias, a browser suite or
   ])
 })
 
-test('the inventory cannot pass a routing run that dropped the replay', async () => {
-  // The omitted test cannot report its own absence.
-  const { repositoryTests } = await import('../run-repository-tests.mjs')
-
-  assert.ok(
-    repositoryTests('routing').includes(
-      'scripts/__tests__/routing-acceptance.test.mjs'
-    ),
-    'Missing routing replay'
-  )
-})
-
 test('active CI scripts cannot inherit hidden failures or workspace-wide test commands', () => {
   const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 

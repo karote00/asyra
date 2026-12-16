@@ -48,9 +48,23 @@ export function toolingSelectors(files, providers, json) {
         'create-app/' + slug + '/template/package.json'
       ]),
 
+    sdkSources: () =>
+      manifests
+        .filter((file) => file.startsWith('sdk/') && !json(file).private)
+        .map((file) => file.replace(/package\.json$/, 'src')),
+
+    sdkSourceExports: () =>
+      manifests
+        .filter((file) => file.startsWith('sdk/'))
+        .flatMap((file) =>
+          Object.values(json(file).exports)
+            .filter((value) => typeof value === 'string')
+            .map((value) => file.replace(/package\.json$/, value.slice(2)))
+        ),
+
     sdkReleaseConfigs: () =>
       manifests
-        .filter((f) => f.startsWith('sdk/'))
+        .filter((f) => f.startsWith('sdk/') && !json(f).private)
         .map((file) => 'release-configs/sdk/' + file.split('/')[1] + '.json'),
 
     retainedAppEvidence: () =>

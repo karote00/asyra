@@ -1,3 +1,5 @@
+import { compileTypes } from '../../ci/execution/compiler.mjs'
+import { bundle } from '../../ci/execution/bundler.mjs'
 import { fileLinks } from '../../ci/operations/syntax.mjs'
 import { runVitest, verifyVitest } from '../../ci/execution/vitest.mjs'
 import { toolStore } from '../../ci/execution/installation.mjs'
@@ -321,4 +323,77 @@ test('the simulation proof channel requires an actual final receipt before accep
 
   probe(true)
   assert.throws(() => probe(false), /RuntimeError/)
+})
+
+test('a typed SDK and its App consume the exact source exports without building or restoring a phantom dist', (t) => {
+  const inventory = workingSource()
+  const parent = testFolder(t)
+  const graph = sourceOperations(inventory)
+  const registry = resourceIndex({ ...inventory, platform: process.platform })
+  const source = inventory.select({ inputs: [] })
+  const store = toolStore({
+    parent,
+    source,
+    cache: path.resolve('.yarn/cache')
+  })
+  const archive = buildStore()
+  const sdk = 'sdk/fieldscope'
+  const app = 'apps/asyra-fieldscope'
+  const testIds = [
+    'test:' + sdk + '/__tests__/farm-document.test.ts',
+    'test:' + app + '/src/domain/__tests__/tube-frame.test.ts'
+  ]
+  const roots = [
+    ...testIds,
+    'typecheck:' + sdk + '/tsconfig.json',
+    'typecheck:' + app + '/tsconfig.json',
+    'build:' + app
+  ]
+  const executed = []
+
+  for (const id of graph.order(roots)) {
+    const operation = graph.operation(id)
+
+    assert.notEqual(id, 'build:' + sdk)
+    assert.ok(!operation.inputs.some((f) => f.startsWith(sdk + '/dist/')))
+    inventory.select(operation)
+    const [{ material, services }] = registry.resources(operation)
+
+    inventory.select(material)
+    const tool = store.prepare(material)
+    const item = {
+      key: digest(operation),
+      operation,
+      tools: [tool.key],
+      services
+    }
+    const request = { item, parent, source, tool, archive }
+
+    t.diagnostic(id)
+    if (testIds.includes(id)) {
+      assert.deepEqual(operation.roots[0], id.slice(5))
+      const report = runVitest(request)
+
+      assert.ok(report.observed.finished.length > 0)
+      assert.deepEqual(report.observed.workers.length, 1)
+    } else if (operation.tool === 'vite') {
+      const result = bundle(request)
+
+      if (id === 'build:' + app) {
+        assert.ok(
+          result.observed.modules.some((f) => f.startsWith(sdk + '/src/'))
+        )
+      }
+    } else {
+      compileTypes(request)
+    }
+
+    executed.push(id)
+  }
+
+  assert.equal(new Set(executed).size, executed.length)
+  assert.deepEqual(
+    executed.filter((id) => roots.includes(id)).sort(),
+    roots.sort()
+  )
 })

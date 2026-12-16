@@ -48,8 +48,20 @@ function commands(root, w) {
   if (group === 'sdk') {
     return {
       ['build:sdk:' + slug]: build([qualified(w)]),
-      ['release:sdk:' + slug]: 'node scripts/release-sdk.mjs ' + slug,
-      ['test:e2e:sdk:' + slug]: run('test:e2e:consumer')
+      ...(w.manifest.private
+        ? {}
+        : { ['release:sdk:' + slug]: 'node scripts/release-sdk.mjs ' + slug }),
+      ...Object.fromEntries(
+        [
+          ['test:sdk:' + slug, 'test:local'],
+          ['test:sdk:' + slug + ':ci', 'test:ci'],
+          ['typecheck:sdk:' + slug, 'typecheck'],
+          ['lint:sdk:' + slug, 'lint'],
+          ['test:e2e:sdk:' + slug, 'test:e2e:consumer']
+        ]
+          .filter(([, task]) => Object.hasOwn(scripts, task))
+          .map(([key, task]) => [key, run(task)])
+      )
     }
   }
 

@@ -2,11 +2,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import {
-  requireRoutingFiles,
-  routingFiles,
-  verifyRoutingCases
-} from './ci/routing-contract.cjs'
+import { routingFiles, verifyRoutingCases } from './ci/routing-contract.cjs'
 import selection from './ci/ci-script-selection.cjs'
 import { reporterOptions } from './ci/node-test-reporter.mjs'
 
@@ -25,8 +21,6 @@ export function repositoryTests(mode) {
       return [...selection.hostedTests]
     case 'daily':
       return [...selection.dailyTests]
-    case 'routing':
-      return requireRoutingFiles()
     case 'builds':
       return [...selection.serialBuildTests]
     default:
@@ -98,11 +92,5 @@ if (
 
   const files = repositoryTests(process.argv[2])
 
-  const receipt = runTestFiles(files)
-
-  if (receipt) {
-    const counts = verifyRoutingCases(receipt)
-
-    console.log('Routing dimensions 1-10 passed - ' + counts.join(', '))
-  }
+  runTestFiles(files)
 }

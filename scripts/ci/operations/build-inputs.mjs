@@ -220,7 +220,12 @@ export function buildInputs(
           .join('/')
         const dep = byName.get(name)
 
-        if (dep && dep.dir !== dir && dep.group !== 'apps') {
+        if (
+          dep &&
+          dep.dir !== dir &&
+          dep.group !== 'apps' &&
+          !dep.sourceExports?.length
+        ) {
           inputs.add(dep.dir + '/package.json')
           if (dep.contentOnly) {
             add(dep, /./)

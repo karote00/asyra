@@ -292,7 +292,20 @@ export function buildDeclarations({
       }
     }
 
-    if (producers !== 1) {
+    if (ws.sourceExports?.length) {
+      const verified = new Set(
+        result
+          .filter((row) => row.owner === dir)
+          .flatMap((row) => row.members ?? [])
+      )
+
+      if (
+        producers ||
+        ws.sourceExports.some((entry) => !verified.has(dir + '/' + entry))
+      ) {
+        throw new Error('Unchecked source export - ' + dir)
+      }
+    } else if (producers !== 1) {
       throw new Error('Expected one build producer - ' + dir)
     }
   }

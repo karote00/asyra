@@ -3,6 +3,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { inventoryTree } from './artifacts.mjs'
 import { isDigest } from '../planning/identity.mjs'
+import { sourceExports } from '../../workspace-catalog.mjs'
 import { safePath } from '../planning/paths.mjs'
 
 export function buildStore({ save, restore: load, authenticate } = {}) {
@@ -63,6 +64,29 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
 
   function mount(operation, area) {
     area.packages = new Map()
+    const inputs = new Set(operation.inputs)
+
+    for (const file of inputs) {
+      if (!/^[\w-]+\/[\w-]+\/package\.json$/.test(file)) {
+        continue
+      }
+
+      const dir = path.dirname(file)
+
+      if (dir === operation.cwd) {
+        continue
+      }
+
+      const manifest = JSON.parse(fs.readFileSync(path.join(area.cwd, file)))
+
+      if (
+        sourceExports(manifest).some((entry) => inputs.has(dir + '/' + entry))
+      ) {
+        assert.ok(!area.packages.has(manifest.name))
+        area.packages.set(manifest.name, dir)
+      }
+    }
+
     for (const id of operation.mounts ?? operation.needs) {
       const product = products.get(id)
 

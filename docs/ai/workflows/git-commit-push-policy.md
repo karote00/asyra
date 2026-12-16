@@ -77,12 +77,15 @@ with the original arguments and standard input. A fresh clone, a checkout
 without this hook and a push with Git hook verification disabled have no
 local enforcement. Hosted checks independently validate the PR scope.
 
-Fetch origin/main, commit the validated edits, then run
-`yarn validate:delivery <run-id>` from a clean feature branch. The hook checks
-one update from that branch or HEAD to the same branch on origin. It can use
-the last accepted run ID or `LOCAL_BROWSER_RUN_ID`. The ID is a lookup hint. Every
-invocation rechecks the actual evidence and the candidate. No hook runs E2E,
-fetches, pushes or grants permission. Keep the same browser environment.
+Fetch origin/main and the destination branch, then commit the validated edits.
+Run `yarn validate:routing` for infrastructure changes. Then run
+`yarn validate:delivery <run-id>` from a clean feature branch. This binds the
+original browser results and any required routing evidence to the branch,
+commit, target and expected previous tip. The hook accepts one update from
+that branch or HEAD to the same branch on origin. It reopens the evidence
+and checks the original cases without launching tests. A newer attempt,
+even an incomplete one, supersedes the earlier receipt. The hook cannot
+fetch, push or grant permission. Keep the same browser environment.
 This hook covers feature delivery to main. Release tags and administrative
 ref changes need their own authorized workflow.
 

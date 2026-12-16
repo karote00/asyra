@@ -101,6 +101,10 @@ test('Turbo uses exact workspace task relationships generated from manifests', (
     })
 
     assert.ok(turbo.tasks[taskName], `${taskName} must exist`)
+    if (manifest.scripts[buildTask] === 'tsc --noEmit') {
+      assert.deepEqual(turbo.tasks[taskName].outputs, [])
+    }
+
     assert.deepEqual(
       turbo.tasks[taskName]?.dependsOn ?? [],
       expectedDependencies,
@@ -157,19 +161,33 @@ test('root scripts address every application, SDK and local generator', () => {
       const owner = 'yarn workspace ' + manifest.name + ' '
 
       if (group === 'sdk') {
-        assert.ok(
-          readJSON('release-configs/sdk/' + slug + '.json').packages[
-            manifest.name
-          ]
-        )
-        assert.equal(
-          scripts['release:sdk:' + slug],
-          'node scripts/release-sdk.mjs ' + slug
-        )
-        assert.equal(
-          scripts['test:e2e:sdk:' + slug],
-          owner + 'test:e2e:consumer'
-        )
+        if (!manifest.private) {
+          assert.ok(
+            readJSON('release-configs/sdk/' + slug + '.json').packages[
+              manifest.name
+            ]
+          )
+          assert.equal(
+            scripts['release:sdk:' + slug],
+            'node scripts/release-sdk.mjs ' + slug
+          )
+        } else {
+          assert.equal(scripts['release:sdk:' + slug], undefined)
+        }
+
+        for (const [key, task] of [
+          ['test:e2e:sdk:' + slug, 'test:e2e:consumer'],
+          ['test:sdk:' + slug, 'test:local'],
+          ['test:sdk:' + slug + ':ci', 'test:ci'],
+          ['typecheck:sdk:' + slug, 'typecheck'],
+          ['lint:sdk:' + slug, 'lint']
+        ]) {
+          assert.equal(
+            scripts[key],
+            manifest.scripts[task] ? owner + task : undefined
+          )
+        }
+
         continue
       }
 
@@ -201,5 +219,50 @@ test('root scripts address every application, SDK and local generator', () => {
         tasks.sort()
       )
     }
+  }
+})
+
+test('typed SDK entries resolve for every workspace including source-only modules', () => {
+  const sdks = fs
+    .readdirSync(path.join(repositoryRoot, 'sdk'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+
+  assert.ok(sdks.length)
+  for (const { name } of sdks) {
+    const dir = 'sdk/' + name
+    const manifest = readJSON(dir + '/package.json')
+    const targets = Object.values(manifest.exports)
+
+    assert.ok(targets.length)
+    const declared = []
+
+    for (const target of targets) {
+      if (typeof target === 'string') {
+        assert.match(target, /^\.\/src\/(?:[\w-]+\/)*[\w-]+\.ts$/)
+        assert.ok(fs.existsSync(path.join(repositoryRoot, dir, target)), target)
+        if (!target.slice(6).includes('/')) {
+          declared.push(target.slice(6))
+        }
+      } else if (target.types) {
+        declared.push(
+          target.types.replace(/^\.\/dist\//, '').replace(/\.d\.ts$/, '.ts')
+        )
+      }
+    }
+
+    if (manifest.private) {
+      // Source workspaces can also keep implementation modules beside their entry.
+      assert.ok(declared.includes('index.ts'))
+      continue
+    }
+
+    const sources = fs
+      .readdirSync(path.join(repositoryRoot, dir, 'src'), {
+        withFileTypes: true
+      })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
+      .map((entry) => entry.name)
+
+    assert.deepEqual(sources.sort(), declared.sort(), name)
   }
 })

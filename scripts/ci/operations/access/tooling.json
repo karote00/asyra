@@ -101,11 +101,7 @@
       ],
       "join(root, 'package.json')": [
         "create-app/asyra-design/template/package.json",
-        "create-app/asyra-whiteboard/template/package.json",
-        "sdk/design/package.json",
-        "sdk/whiteboard/package.json",
-        "sdk/sdk-components/package.json",
-        "sdk/simulation/package.json"
+        "create-app/asyra-whiteboard/template/package.json"
       ],
       "join(root, name)": [
         "create-app/asyra-design/template/.env.example",
@@ -119,14 +115,6 @@
       ]
     },
     "probes": {
-      "listing": {
-        "join(root, 'src')": [
-          "sdk/design/src",
-          "sdk/whiteboard/src",
-          "sdk/sdk-components/src",
-          "sdk/simulation/src"
-        ]
-      },
       "presence": {
         "join(root, name)": [
           "create-app/asyra-design/template/test-data/knowledge-evaluation/README.md",
@@ -261,24 +249,14 @@
         "path.join(root, PLUGIN)": "scratch"
       }
     },
-    "data": [
-      "$contributionGuides",
-      "README.md",
-      "packages/core/package.json"
-    ],
+    "data": ["$contributionGuides", "README.md", "packages/core/package.json"],
     "probes": {
       "metadata": {
-        "path.join(ROOT, PLUGIN)": [
-          "$agentRoot"
-        ]
+        "path.join(ROOT, PLUGIN)": ["$agentRoot"]
       },
       "listing": {
-        "path.join(ROOT, '.claude/skills')": [
-          ".claude/skills"
-        ],
-        "path.join(ROOT, PLUGIN, 'skills')": [
-          "$agentSkills"
-        ]
+        "path.join(ROOT, '.claude/skills')": [".claude/skills"],
+        "path.join(ROOT, PLUGIN, 'skills')": ["$agentSkills"]
       }
     }
   },
@@ -290,14 +268,10 @@
     },
     "probes": {
       "metadata": {
-        "path.join(ROOT, PLUGIN)": [
-          "$agentRoot"
-        ]
+        "path.join(ROOT, PLUGIN)": ["$agentRoot"]
       }
     },
-    "data": [
-      "$agentBundle"
-    ]
+    "data": ["$agentBundle"]
   },
   "scripts/__tests__/developer-agent-practices.test.mjs": {
     "runtime": {
@@ -399,18 +373,12 @@
       "path.join(repositoryRoot, config.dest, 'package.json')": [
         "create-app/asyra-design/template/package.json"
       ],
-      "manifestPath": [
-        "packages/*/package.json"
-      ]
+      "manifestPath": ["packages/*/package.json"]
     },
-    "data": [
-      "packages/*/package.json"
-    ],
+    "data": ["packages/*/package.json"],
     "probes": {
       "presence": {
-        "manifestPath": [
-          "packages/*/package.json"
-        ],
+        "manifestPath": ["packages/*/package.json"],
         "path.join(repositoryRoot, 'apps/asyra-design', requiredPath)": [
           "apps/asyra-design/test-data/ai-drawing/detailed-tabby.ts",
           "apps/asyra-design/test-data/ai-drawing/maximum-tabby-polygon.svg"
@@ -553,14 +521,16 @@
     "probes": {
       "listing": {
         "baseDirectory": ["$workspaceGroups"],
-        "path.join(repositoryRoot, group)": ["apps", "create-app", "sdk"]
+        "path.join(repositoryRoot, group)": ["apps", "create-app", "sdk"],
+        "path.join(repositoryRoot, dir, 'src')": ["$sdkSources"]
       },
       "presence": {
         "manifestPath": ["$workspaceManifests"],
         "path.join(repositoryRoot, dir, 'bin/index.js')": ["$generatorBins"],
         "path.join(repositoryRoot, dir, 'package.json')": [
           "$workspaceManifests"
-        ]
+        ],
+        "path.join(repositoryRoot, dir, target)": ["$sdkSourceExports"]
       }
     },
     "reads": {
@@ -588,7 +558,14 @@
     }
   },
   "scripts/agent-evals/__tests__/engine.test.mjs": {
-    "caseSets": [["incremental-projection", "docs-routing", "bugfix-range", "feature-ownership"]],
+    "caseSets": [
+      [
+        "incremental-projection",
+        "docs-routing",
+        "bugfix-range",
+        "feature-ownership"
+      ]
+    ],
     "runtime": {
       "presence": {
         "candidate": "scratch"
@@ -634,7 +611,9 @@
   },
   "scripts/cloudflare-pages.mjs": {
     "reads": {
-      "new URL(`../${app.root}/public/_headers`, import.meta.url)": ["apps/asyra-sim/public/_headers"]
+      "new URL(`../${app.root}/public/_headers`, import.meta.url)": [
+        "apps/asyra-sim/public/_headers"
+      ]
     },
     "runtime": {
       "read": {
@@ -659,14 +638,10 @@
   "scripts/changeset-all-patch.js": {
     "probes": {
       "presence": {
-        "changesetDirectory": [
-          ".changeset"
-        ]
+        "changesetDirectory": [".changeset"]
       },
       "listing": {
-        "changesetDirectory": [
-          ".changeset"
-        ]
+        "changesetDirectory": [".changeset"]
       }
     }
   },
@@ -726,9 +701,7 @@
         "directory": "inputs"
       }
     },
-    "data": [
-      "$agentBundle"
-    ]
+    "data": ["$agentBundle"]
   },
   "scripts/docs/__tests__/public-content-contract.test.mjs": {
     "reads": {
@@ -914,15 +887,11 @@
         ]
       },
       "listing": {
-        "path.join(root, 'packages')": [
-          "packages"
-        ]
+        "path.join(root, 'packages')": ["packages"]
       }
     },
     "reads": {
-      "path.join(root, 'SECURITY.md')": [
-        "SECURITY.md"
-      ],
+      "path.join(root, 'SECURITY.md')": ["SECURITY.md"],
       "path.join(root, sourcePath)": [
         "SUPPORT.md",
         "README.md",
@@ -972,9 +941,7 @@
         ]
       },
       "listing": {
-        "releasesRoot": [
-          "docs/ai/framework/decisions/releases"
-        ]
+        "releasesRoot": ["docs/ai/framework/decisions/releases"]
       }
     }
   },
@@ -1037,9 +1004,7 @@
       }
     },
     "reads": {
-      "path.join(resolvedRoot, 'LICENSE')": [
-        "LICENSE"
-      ]
+      "path.join(resolvedRoot, 'LICENSE')": ["LICENSE"]
     }
   },
   "scripts/release-records.js": {
@@ -1054,9 +1019,7 @@
     },
     "probes": {
       "listing": {
-        "path.join(repositoryRoot, '.changeset')": [
-          ".changeset"
-        ]
+        "path.join(repositoryRoot, '.changeset')": [".changeset"]
       }
     }
   },
@@ -1128,20 +1091,14 @@
   "scripts/workspace-catalog.mjs": {
     "probes": {
       "presence": {
-        "path.join(root, dir, 'package.json')": [
-          "$workspaceManifests"
-        ]
+        "path.join(root, dir, 'package.json')": ["$workspaceManifests"]
       },
       "listing": {
-        "path.join(root, group)": [
-          "$workspaceGroups"
-        ]
+        "path.join(root, group)": ["$workspaceGroups"]
       }
     },
     "reads": {
-      "path.join(root, file)": [
-        "$rootAndWorkspaces"
-      ]
+      "path.join(root, file)": ["$rootAndWorkspaces"]
     }
   },
   "scripts/workspace-index.mjs": {
@@ -1164,25 +1121,15 @@
   "scripts/workspace-versions.js": {
     "probes": {
       "listing": {
-        "workspaceDirectory": [
-          "apps",
-          "packages"
-        ]
+        "workspaceDirectory": ["apps", "packages"]
       },
       "presence": {
-        "manifestPath": [
-          "$workspaceVersions"
-        ],
-        "workspaceDirectory": [
-          "packages",
-          "apps"
-        ]
+        "manifestPath": ["$workspaceVersions"],
+        "workspaceDirectory": ["packages", "apps"]
       }
     },
     "reads": {
-      "manifestPath": [
-        "$workspaceVersions"
-      ]
+      "manifestPath": ["$workspaceVersions"]
     }
   },
   "scripts/docs/__tests__/public-api-sources.test.mjs": {
