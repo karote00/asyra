@@ -361,7 +361,16 @@ test('create-asyra-app never overwrites existing targets', () => {
       } else {
         fs.mkdirSync(foreignDirectory)
         fs.writeFileSync(foreignSentinel, 'keep foreign target\n')
-        fs.symlinkSync(foreignDirectory, target, 'dir')
+        const links = process.permission && process.env.TEST_LINK_DIRECTORY
+
+        if (links) {
+          const link = path.join(links, 'sibling', 'foreign-owner')
+
+          assert.equal(fs.readlinkSync(link), 'foreign-owner')
+          fs.renameSync(link, target)
+        } else {
+          fs.symlinkSync(foreignDirectory, target, 'dir')
+        }
       }
 
       const result = runCli({
@@ -489,47 +498,3 @@ test('create-asyra-app reports a missing bundled template', () => {
     fs.rmSync(testDirectory, { recursive: true, force: true })
   }
 })
-
-for (const editor of ['asyra-design', 'asyra-whiteboard']) {
-  test(editor + ' announces the configured product after installation', (t) => {
-    const cwd = makeTempDirectory('editor-cli-')
-
-    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
-    const { fakeBinDirectory, readLog } = createFakePackageManagers(cwd)
-    const root = path.join(repositoryRoot, 'create-app', editor)
-    const { title } = JSON.parse(
-      fs.readFileSync(path.join(root, 'package.json'), 'utf8')
-    ).editor
-    const bin = path.join(root, 'bin/index.js')
-
-    assert.equal(
-      fs.readFileSync(bin, 'utf8'),
-      fs.readFileSync(
-        path.join(repositoryRoot, 'scripts/create-editor-app.mjs'),
-        'utf8'
-      )
-    )
-    const result = spawnSync(
-      process.execPath,
-      [bin, 'example', '--package-manager=yarn'],
-      {
-        cwd,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: fakeBinDirectory + path.delimiter + process.env.PATH
-        }
-      }
-    )
-
-    assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(
-      readLog().map(({ args }) => args),
-      [['install', '--no-immutable']]
-    )
-    assert.ok(
-      result.stdout.includes(title + ' project is ready!'),
-      result.stdout
-    )
-  })
-}

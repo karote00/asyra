@@ -127,12 +127,20 @@ export function isolatedTree({ op, source, parent }, execute) {
       fs.mkdirSync(path.dirname(output), { recursive: true })
       const bytes = source.bytes(file)
 
+      // cpSync propagates the source mode to generated files. For Node-only
+      // template copies preserve checkout modes. Their parent and CLI both
+      // deny writes to the input directory through the permission model.
+      const template =
+        op.runner === 'node' && /^create-app\/[\w-]+\/template\//.test(file)
+
       fs.writeFileSync(
         output,
         op.moduleManifests?.includes(file) ? moduleManifest(bytes) : bytes,
         {
           flag: 'wx',
-          mode: source.entries[file].mode === '100755' ? 0o555 : 0o444
+          mode:
+            (source.entries[file].mode === '100755' ? 0o555 : 0o444) |
+            (template ? 0o200 : 0)
         }
       )
     }
@@ -144,6 +152,18 @@ export function isolatedTree({ op, source, parent }, execute) {
       const folder = fs.mkdtempSync(path.join(writable[0], 'links-'))
 
       for (const entry of op.fixtureLinks) {
+        if (entry?.sibling) {
+          const name = entry.sibling
+
+          admissible(name)
+          assert.equal(path.basename(name), name)
+          const dir = path.join(folder, 'sibling')
+
+          fs.mkdirSync(dir, { recursive: true })
+          fs.symlinkSync(name, path.join(dir, name))
+          continue
+        }
+
         const sibling = typeof entry !== 'string'
         const name = sibling ? entry?.parent : entry
 

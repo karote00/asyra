@@ -331,6 +331,7 @@ export function testIndex({
         ...(declarations[file]?.thread
           ? { thread: declarations[file].thread }
           : {}),
+        tools: declarations[file]?.tools ?? [],
         scratch: declarations[file]?.scratch ?? [],
         fixtureLinks: declarations[file]?.fixtureLinks ?? []
       })

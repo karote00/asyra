@@ -1,4 +1,12 @@
 {
+  "scripts/__tests__/create-design-cli.test.mjs": {
+    "tools": ["inquirer"],
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/create-whiteboard-cli.test.mjs": {
+    "tools": ["inquirer"],
+    "scratch": ["tmp"]
+  },
   "scripts/agent-safety-hook.mjs": {
     "runtime": {
       "metadata": {
@@ -158,7 +166,8 @@
       "create-app/starter-app/bin/**/*",
       "create-app/starter-app/package.json",
       "create-app/starter-app/template/**/*",
-      "create-app/starter-app/template/.env.example"
+      "create-app/starter-app/template/.env.example",
+      "create-app/starter-app/template/.prettierrc"
     ],
     "runtime": {
       "read": {
@@ -167,7 +176,8 @@
       "presence": {
         "path.join(generatedProject, 'gitignore')": "scratch"
       }
-    }
+    },
+    "scratch": ["tmp"]
   },
   "scripts/__tests__/create-app-fixture.mjs": {
     "runtime": { "read": { "logPath": "scratch" } }
@@ -191,7 +201,8 @@
         "testDirectory": "scratch"
       },
       "metadata": {
-        "target": "scratch"
+        "target": "scratch",
+        "link": "scratch"
       },
       "presence": {
         "guidePath": "scratch",
@@ -204,21 +215,12 @@
         "path.join(unsupportedDirectory, 'starter')": "scratch"
       }
     },
-    "reads": {
-      "bin": [
-        "create-app/asyra-design/bin/index.js",
-        "create-app/asyra-whiteboard/bin/index.js"
-      ],
-      "path.join(root, 'package.json')": [
-        "create-app/asyra-design/package.json",
-        "create-app/asyra-whiteboard/package.json"
-      ]
-    },
     "data": [
       "create-app/starter-app/bin/index.js",
       "create-app/starter-app/package.json",
       "create-app/starter-app/template/**/*",
-      "create-app/starter-app/template/.env.example"
+      "create-app/starter-app/template/.env.example",
+      "create-app/starter-app/template/.prettierrc"
     ],
     "probes": {
       "presence": {
@@ -228,7 +230,13 @@
           "release-configs/starter-app.json"
         ]
       }
-    }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "sibling": "foreign-owner"
+      }
+    ]
   },
   "scripts/__tests__/developer-agent-bundle.test.mjs": {
     "runtime": {

@@ -260,7 +260,7 @@ export function verifyNode(op, result, tools) {
         pid: event.pid,
         ...(probe === 'git'
           ? { action: event.action, status: event.status }
-          : { status: 0 }),
+          : { status: probe.startsWith('starter-reject-') ? 1 : 0 }),
         ...(probe === 'yarn-version' ? { version: '4.3.1' } : {})
       })
       if (probe === 'record-sync') {

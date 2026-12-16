@@ -30,6 +30,39 @@ export function supportedNode(op) {
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
+    'scripts/__tests__/create-app-cli.test.mjs',
+    [
+      'starter-yarn',
+      'starter-npm',
+      'starter-version',
+      'starter-help',
+      ...[
+        'pnpm',
+        'empty',
+        'dot',
+        'parent',
+        'escape',
+        'nested',
+        'absolute',
+        'directory',
+        'file',
+        'symlink',
+        'reserve',
+        'bun',
+        'install',
+        'missing'
+      ].map((k) => 'starter-reject-' + k)
+    ]
+  ],
+  ...['design', 'whiteboard'].map((name) => [
+    'scripts/__tests__/create-' + name + '-cli.test.mjs',
+    ['starter-editor-' + name]
+  ]),
+  [
+    'scripts/__tests__/create-app-archive.test.mjs',
+    ['starter-pack', 'starter-extract', 'starter-generate']
+  ],
+  [
     'apps/asyra-sim/scripts/__tests__/local-server.test.mjs',
     ['loopback-server']
   ],
@@ -311,6 +344,50 @@ export function guardProbe(emit, probes) {
       process.send({ file, args, options })
 
       return remote
+    }
+  }
+
+  if (probes[0].startsWith('starter-')) {
+    child.spawnSync = (file, args, options = {}) => {
+      if (
+        options.encoding !== 'utf8' ||
+        Object.keys(options).some(
+          (key) => !['cwd', 'encoding', 'env', 'input'].includes(key)
+        ) ||
+        (options.env &&
+          Object.keys(options.env).some(
+            (key) =>
+              !['PATH', 'STARTER_APP_TEST_FAIL_AFTER_RESERVE'].includes(key) &&
+              !(
+                key === 'COREPACK_ENABLE_NETWORK' && options.env[key] === '0'
+              ) &&
+              options.env[key] !== process.env[key]
+          ))
+      ) {
+        return deny()
+      }
+
+      const response = exchange({
+        method: 'spawnSync',
+        file,
+        args,
+        cwd: options.cwd ?? process.cwd(),
+        input: options.input,
+        bin: options.env?.PATH?.split(path.delimiter)[0],
+        reserve: options.env?.STARTER_APP_TEST_FAIL_AFTER_RESERVE
+      })
+
+      if (!response.event || response.error) {
+        return deny()
+      }
+
+      emit('probe', response.event)
+
+      return {
+        ...response,
+        status: response.event.status,
+        pid: response.event.pid
+      }
     }
   }
 

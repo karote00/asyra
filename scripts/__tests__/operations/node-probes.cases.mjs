@@ -11,6 +11,10 @@ import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import { testFolder, workingSource } from './worker-fixture.mjs'
 
 const commands = new Map([
+  [
+    'scripts/__tests__/create-app-archive.test.mjs',
+    ['starter-pack', 'starter-extract', 'starter-generate']
+  ],
   ['scripts/__tests__/wait-for-http.test.mjs', []],
   [
     'apps/asyra-design/__tests__/app-environment.test.mjs',
@@ -41,7 +45,7 @@ test('readiness and runtime contracts execute only the exact probes they own', (
     assert.equal(
       result.events.find((e) => e.type === 'summary')?.success,
       true,
-      result.stderr
+      JSON.stringify(result.broker?.denied) + result.stderr
     )
     const report = verifyNode(op, result)
 
@@ -51,6 +55,35 @@ test('readiness and runtime contracts execute only the exact probes they own', (
     )
     if (!probes.length) {
       continue
+    }
+
+    if (probes[0] === 'starter-pack') {
+      const source = inventory.select(op)
+
+      for (const [find, replacement] of [
+        ["'--ignore-scripts'", "'--foreground-scripts'"],
+        ["'--package-manager=yarn'", "'--package-manager=npm'"],
+        ["'tar',", "'yarn',"],
+        ['cwd: testDirectory,', 'cwd: testDirectory, shell:true,']
+      ]) {
+        const denied = isolatedNode(
+          op,
+          {
+            entries: source.entries,
+
+            bytes: (name) =>
+              name === file
+                ? Buffer.from(
+                    source.bytes(name).toString().replace(find, replacement)
+                  )
+                : source.bytes(name)
+          },
+          parent
+        )
+
+        assert.throws(() => verifyNode(op, denied))
+        assert.ok(denied.events.some((e) => e.type === 'launch'))
+      }
     }
 
     if (probes[0] === 'node-version') {
@@ -262,4 +295,84 @@ test('Node dispatch delivers approved probes and verifies the original broker re
   broker.commands.pop()
   assert.throws(() => validate(first, result))
   assert.throws(() => validate(next, [], originals))
+})
+
+test('generator commands are restricted to one CLI and reject a second install or mutated selection on replay', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const resources = resourceIndex({ ...inventory, platform: process.platform })
+  const parent = testFolder(t)
+  const source = inventory.select({ inputs: [] })
+  const store = toolStore({
+    source,
+    parent,
+    cache: path.resolve('.yarn/cache')
+  })
+
+  for (const [name, count, owner] of [
+    ['app', 18, 'create-app/starter-app'],
+    ['design', 1, 'create-app/asyra-design'],
+    ['whiteboard', 1, 'create-app/asyra-whiteboard']
+  ]) {
+    const file = 'scripts/__tests__/create-' + name + '-cli.test.mjs'
+    const op = graph.operation('test:' + file)
+    const siblings = op.inputs.filter(
+      (f) => f.startsWith('create-app/') && !f.startsWith(owner + '/')
+    )
+
+    assert.deepEqual(siblings, [])
+    assert.ok(op.inputs.includes(owner + '/bin/index.js'))
+    assert.deepEqual(
+      graph
+        .consumers(owner + '/bin/index.js')
+        .filter(
+          (k) =>
+            k.startsWith('test:') &&
+            /^create-\w+-cli\.test\.mjs$/.test(path.basename(k))
+        ),
+      ['test:' + file]
+    )
+    assert.deepEqual(op.tools, name === 'app' ? [] : ['inquirer'])
+    inventory.select(op)
+    const [{ material } = {}] = resources.resources(op)
+    let tool
+
+    if (material) {
+      inventory.select(material)
+      tool = store.prepare(material)
+    }
+
+    const result = isolatedNode(op, source, parent, tool)
+
+    assert.equal(
+      result.events.find((e) => e.type === 'summary')?.success,
+      true,
+      name + ' ' + JSON.stringify(result.broker) + result.stderr.slice(0, 1150)
+    )
+    const report = verifyNode(op, result, tool)
+
+    assert.equal(report.launches.filter((p) => p.probe).length, count)
+    const proof = structuredClone(result)
+
+    proof.broker.commands.push(proof.broker.commands[0])
+    assert.throws(() => verifyNode(op, proof, tool))
+    const bad = isolatedNode(
+      op,
+      {
+        entries: source.entries,
+
+        bytes: (f) =>
+          f !==
+          (name === 'app' ? file : 'scripts/__tests__/editor-cli-fixture.mjs')
+            ? source.bytes(f)
+            : Buffer.from(
+                source.bytes(f).toString().replace('process.execPath', "'yarn'")
+              )
+      },
+      parent,
+      tool
+    )
+
+    assert.throws(() => verifyNode(op, bad, tool))
+  }
 })
