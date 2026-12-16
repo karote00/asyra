@@ -17,7 +17,6 @@ test('only ready PR events admit a single source plan and cancel obsolete work',
     group: 'source-pr-${{ github.event.pull_request.number }}',
     'cancel-in-progress': true
   })
-  assert.deepEqual(Object.keys(jobs).sort(), ['plan', 'validate', 'worker'])
   assert.equal(jobs.plan.if, 'github.event.pull_request.draft == false')
   assert.equal(jobs.worker.needs, 'plan')
   assert.equal(jobs.worker.if, "needs.plan.outputs.groups != '[]'")
@@ -34,7 +33,7 @@ test('only ready PR events admit a single source plan and cancel obsolete work',
   assert.equal(jobs.validate.name, 'validate')
 })
 
-test('read-only jobs consume exactly one immutable plan and only the designated executable for their role', () => {
+test('read-only jobs transfer one immutable plan through pinned actions and publish verified evidence', () => {
   assert.deepEqual(workflow.permissions, {
     contents: 'read',
     actions: 'read',
@@ -42,33 +41,7 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
   })
   for (const [id, job] of Object.entries(jobs)) {
     assert.equal(job.permissions, undefined)
-    assert.equal(job.uses, undefined)
-    assert.equal(job['runs-on'], 'ubuntu-latest')
     assert.ok(job['timeout-minutes'] > 0)
-    const commands = job.steps
-      .filter((step) => step.run)
-      .map(({ run, if: condition }) => [run, condition])
-    const role = id === 'validate' ? 'verify' : id
-
-    assert.deepEqual(commands, [
-      ...(role === 'verify'
-        ? [
-            [
-              'exit 1',
-              "needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')"
-            ]
-          ]
-        : []),
-      ...(role === 'worker'
-        ? [
-            [
-              'corepack enable && corepack install',
-              'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
-            ]
-          ]
-        : []),
-      ['node scripts/ci/hosted/request.mjs ' + role, undefined]
-    ])
     const actions = job.steps.filter((step) => step.uses)
 
     for (const step of actions) {
@@ -87,7 +60,7 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
       checkout['sparse-checkout'],
       jobs.plan.steps[0].with['sparse-checkout']
     )
-    if (role === 'plan') {
+    if (id === 'plan') {
       continue
     }
 
@@ -103,7 +76,6 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
   }
 
   assert.equal(jobs.plan.outputs.yarn, '${{ steps.plan.outputs.yarn }}')
-  assert.equal(jobs.validate.steps[0].run, 'exit 1')
   const publish = jobs.validate.steps.at(-1)
 
   assert.equal(publish.name, 'Publish source evidence')

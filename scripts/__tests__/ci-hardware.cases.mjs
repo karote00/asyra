@@ -1,22 +1,45 @@
 import assert from 'node:assert/strict'
 
-export function checkHardwareRouting(workflow) {
-  for (const job of Object.values(workflow.jobs)) {
+const commands = {
+  plan: [['node scripts/ci/hosted/request.mjs plan', undefined]],
+  worker: [
+    [
+      'corepack enable && corepack install',
+      'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
+    ],
+    ['node scripts/ci/hosted/request.mjs worker', undefined]
+  ],
+  validate: [
+    [
+      'exit 1',
+      "needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')"
+    ],
+    ['node scripts/ci/hosted/request.mjs verify', undefined]
+  ]
+}
+
+export function checkHardwareRouting({ jobs }) {
+  assert.deepEqual(Object.keys(jobs).sort(), Object.keys(commands).sort())
+  for (const [name, job] of Object.entries(jobs)) {
     assert.equal(job['runs-on'], 'ubuntu-latest')
     assert.equal(job.uses, undefined)
     assert.equal(job.services, undefined)
     assert.equal(job.container, undefined)
     assert.equal(job.environment, undefined)
     assert.equal(job['continue-on-error'], undefined)
+    const actual = []
+
     for (const step of job.steps) {
       assert.equal(step['continue-on-error'], undefined)
-      assert.ok(!step.shell)
-      if (step.run) {
-        assert.match(
-          step.run,
-          /^(?:corepack enable && corepack install|node scripts\/ci\/hosted\/request\.mjs (?:plan|worker|verify))$/
-        )
+      assert.equal(step.shell, undefined)
+      assert.notEqual(Object.hasOwn(step, 'uses'), Object.hasOwn(step, 'run'))
+      if (Object.hasOwn(step, 'run')) {
+        actual.push([step.run, step.if])
       }
     }
+
+    assert.deepEqual(actual, commands[name], name)
   }
+
+  assert.equal(jobs.validate.steps[0].run, commands.validate[0][0])
 }
