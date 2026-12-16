@@ -9,6 +9,7 @@ import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 
 const fixtureTests = [
+  'task-context',
   'framework-release-artifacts',
   'release-sdk',
   'framework-release-publisher',
@@ -63,6 +64,16 @@ test('release fixtures never execute publication commands and only create Git hi
       const commands = report.launches.slice(2)
 
       assert.ok(commands.length > 0 && commands.every((e) => e.probe === 'git'))
+      if (name === 'task-context') {
+        assert.equal(commands.length, 40)
+        assert.deepEqual(
+          result.broker.commands
+            .filter((e) => e.status !== 0)
+            .map((e) => e.action),
+          ['merge-base', 'show']
+        )
+      }
+
       const changed = structuredClone(result)
 
       changed.broker.commands.pop()

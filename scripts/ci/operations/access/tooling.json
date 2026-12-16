@@ -1100,6 +1100,7 @@
       }
     }
   },
+  "scripts/__tests__/task-context.test.mjs": { "scratch": ["tmp"] },
   "scripts/task-context.mjs": {
     "runtime": {
       "metadata": {
@@ -1107,9 +1108,9 @@
         "root": "scratch"
       },
       "read": {
-        "contextFile": "scratch",
+        "path.resolve(root, contextFile)": "scratch",
         "planFile": "scratch",
-        "selectionFile": "scratch"
+        "path.resolve(root, selectionFile)": "scratch"
       }
     }
   },

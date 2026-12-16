@@ -306,6 +306,7 @@
     "fixtureLinks": [{ "parent": "facts.json" }]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "archive": "scratch"

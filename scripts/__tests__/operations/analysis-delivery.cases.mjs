@@ -23,7 +23,12 @@ test('Design report and analysis commands never launch another test, build or CL
     cache: path.resolve('.yarn/cache')
   })
 
-  const names = ['analysis', 'assessment', 'public-activity'].map(
+  const names = [
+    'analysis',
+    'assessment',
+    'public-activity',
+    'capture-reliability'
+  ].map(
     (name) =>
       'test:apps/asyra-design/test-data/knowledge-evaluation/__tests__/' +
       name +
@@ -35,6 +40,16 @@ test('Design report and analysis commands never launch another test, build or CL
   )
   for (const name of names) {
     const op = graph.operation(name)
+
+    if (name.endsWith('/capture-reliability.test.mjs')) {
+      assert.deepEqual(op.scratch, ['tmp'])
+      assert.ok(
+        op.inputs.includes(
+          'apps/asyra-design/test-data/knowledge-evaluation/capture-source.mjs'
+        )
+      )
+      continue
+    }
 
     assert.deepEqual(op.calls, [], name)
     assert.ok(!op.inputs.some((file) => file.includes('capture-browser')))
@@ -88,7 +103,13 @@ test('Design report and analysis commands never launch another test, build or CL
     )
     const proof = verifyNode(operation, result, tool)
 
-    if (id.endsWith('/public-activity.test.mjs')) {
+    if (id.endsWith('/capture-reliability.test.mjs')) {
+      assert.deepEqual(
+        result.broker.commands.map((command) => command.action),
+        ['init', 'add', 'ls-files', 'ls-files', 'ls-files', 'ls-files']
+      )
+      assert.equal(proof.launches.length, 8)
+    } else if (id.endsWith('/public-activity.test.mjs')) {
       assert.deepEqual(
         proof.launches.map((p) => p.runner),
         ['node', 'fixture-broker']

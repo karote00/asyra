@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import {
   assertPlanSection,
@@ -63,33 +62,41 @@ export function preflight(contextInput, root = process.cwd()) {
   return context
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+export function runTaskContext(
+  [command, contextFile, selectionFile],
+  root = process.cwd()
 ) {
+  const input = JSON.parse(
+    readFileSync(path.resolve(root, contextFile), 'utf8')
+  )
+
+  if (command === 'check') {
+    preflight(input, root)
+
+    return 'Task context preflight passed. Read the selected contract before editing.\n'
+  }
+
+  if (command === 'handoff') {
+    return handoff(preflight(input, root))
+  }
+
+  if (command === 'child') {
+    const child = inheritContext(
+      input,
+      JSON.parse(readFileSync(path.resolve(root, selectionFile), 'utf8'))
+    )
+
+    return handoff(preflight(child, root))
+  }
+
+  throw new Error(
+    'Usage: node scripts/task-context.mjs check|handoff <context.json> OR child <parent.json> <selection.json>'
+  )
+}
+
+if (import.meta.main) {
   try {
-    const [command, contextFile, selectionFile] = process.argv.slice(2)
-    const input = JSON.parse(readFileSync(contextFile, 'utf8'))
-
-    if (command === 'check') {
-      preflight(input)
-      process.stdout.write(
-        'Task context preflight passed. Read the selected contract before editing.\n'
-      )
-    } else if (command === 'handoff') {
-      process.stdout.write(handoff(preflight(input)))
-    } else if (command === 'child') {
-      const child = inheritContext(
-        input,
-        JSON.parse(readFileSync(selectionFile, 'utf8'))
-      )
-
-      process.stdout.write(handoff(preflight(child)))
-    } else {
-      throw new Error(
-        'Usage: node scripts/task-context.mjs check|handoff <context.json> OR child <parent.json> <selection.json>'
-      )
-    }
+    process.stdout.write(runTaskContext(process.argv.slice(2)))
   } catch (error) {
     process.stderr.write(`${error.message}\n`)
     process.exitCode = 1

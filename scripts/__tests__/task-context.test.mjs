@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +12,7 @@ import {
   renderContext,
   validateContext
 } from '../task-contract.mjs'
-import { preflight } from '../task-context.mjs'
+import { preflight, runTaskContext } from '../task-context.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const planPath = 'docs/ai/framework/plans/example.md'
@@ -171,19 +171,9 @@ test('CLI generates a child handoff without dispatching an agent or writing task
     path.join(cwd, 'selection.json'),
     JSON.stringify({ objective: 'Implement task two', section: '## Task 2' })
   )
-  const result = spawnSync(
-    process.execPath,
-    [
-      path.join(root, 'scripts/task-context.mjs'),
-      'child',
-      'parent.json',
-      'selection.json'
-    ],
-    { cwd, encoding: 'utf8' }
-  )
+  const result = runTaskContext(['child', 'parent.json', 'selection.json'], cwd)
 
-  assert.equal(result.status, 0, result.stderr)
-  assert.equal(parseContext(result.stdout).plan.section, '## Task 2')
+  assert.equal(parseContext(result).plan.section, '## Task 2')
 })
 
 test('independent knowledge plans retain their own task owner', () => {

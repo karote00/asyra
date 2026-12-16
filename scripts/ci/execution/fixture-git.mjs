@@ -25,6 +25,18 @@ const forms = [
   /^show SHA:(?:(?:apps|create-app|packages)\/[\w-]+\/package\.json|docs\/ai\/framework\/decisions\/releases\/unreleased\.md)$/
 ]
 
+const taskForms = [
+  /^init -q -b feature\/task$/,
+  /^config user\.name Task Context Test$/,
+  /^config user\.email task-context@example\.test$/,
+  /^branch (?:--show-current|-m main)$/,
+  /^merge-base --is-ancestor SHA HEAD$/,
+  /^show SHA:docs\/ai\/framework\/plans\/(?:example|unmerged)\.md$/
+]
+const freezeForms = [
+  /^ls-files --cached --others --exclude-standard -z -- apps\/asyra-design packages domain-knowledge package\.json yarn\.lock \.yarnrc\.yml$/
+]
+
 export function gitFixture(counts) {
   const initialized = new Set()
 
@@ -50,15 +62,25 @@ export function gitFixture(counts) {
     )
     const command = args.join(' ').replace(/\b[a-f0-9]{40}\b/g, 'SHA')
 
+    const relative = path.relative(process.cwd(), cwd)
+    const permitted = [...forms]
+
+    if (relative.startsWith('tmp/task-context-')) {
+      permitted.push(...taskForms)
+    }
+
+    if (relative.startsWith('tmp/source-freeze-')) {
+      permitted.push(...freezeForms)
+    }
+
     assert.ok(
-      forms.some((form) => form.test(command)),
+      permitted.some((form) => form.test(command)),
       'Unplanned Git arguments - ' + command
     )
-    const relative = path.relative(process.cwd(), cwd)
 
     assert.match(
       relative,
-      /^tmp\/(?:framework-publisher-fixture|release-guidance|closeout-history)-[\w-]+$/
+      /^tmp\/(?:framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
     )
     assert.equal(cwd, path.resolve(relative))
     assert.equal(fs.realpathSync(cwd), cwd)

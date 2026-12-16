@@ -47,6 +47,25 @@ const allowed = new Map([
 // Caller and command owner check the same immutable contract independently.
 const history = new Map([
   [
+    'scripts/__tests__/task-context.test.mjs',
+    {
+      init: 3,
+      config: 6,
+      add: 3,
+      commit: 3,
+      'rev-parse': 3,
+      branch: 7,
+      'merge-base': 10,
+      'merge-base 128': 1,
+      show: 3,
+      'show 128': 1
+    }
+  ],
+  [
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs',
+    { init: 1, add: 1, 'ls-files': 4 }
+  ],
+  [
     'scripts/__tests__/framework-release-publisher.test.mjs',
     {
       init: 7,
