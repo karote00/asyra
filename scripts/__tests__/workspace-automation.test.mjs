@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { isRetainedEvidence } from '../ci/authored-files.mjs'
+import { isRetainedEvidence as retainedBytes } from '../ci/naming/text.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -46,10 +46,8 @@ test('frozen source formatting exemption preserves current-source lint and seman
   }
 })
 
-import {
-  createWorkspaceVersionPlan,
-  resolveWorkspaceDependencyRange
-} from '../workspace-versions.js'
+import { createWorkspaceVersionPlan } from '../workspace-versions.js'
+import { resolveWorkspaceDependencyRange } from '../package-order.mjs'
 import {
   countUtilsBuildExecutions,
   runOwnedBuildCommand
@@ -175,6 +173,9 @@ test('root lint ignores App consumer artifacts without excluding maintained sour
 const retainedEvidence = readJSON(
   'scripts/__tests__/fixtures/retained-app-update-evidence.json'
 )
+
+const isRetainedEvidence = (file, bytes) =>
+  retainedBytes(file, bytes, retainedEvidence)
 
 test('historical path exceptions require exact retained evidence bytes', () => {
   for (const [file, digest] of Object.entries(retainedEvidence)) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { packageArtifactIntegrity } from './artifact-integrity.mjs'
 import fs from 'node:fs'
 import { builtinModules } from 'node:module'
 import path from 'node:path'
@@ -13,9 +13,6 @@ import { readFrameworkReleaseSource } from './framework-release-source.mjs'
 
 export const DEFAULT_RELEASE_ARTIFACT_DIRECTORY =
   'tmp/framework-release-artifacts'
-
-export const packageArtifactIntegrity = (filePath) =>
-  `sha512-${createHash('sha512').update(fs.readFileSync(filePath)).digest('base64')}`
 
 const freeze = (value) => {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) {

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { packageArtifactIntegrity } from './release-package-artifacts.js'
+import { packageArtifactIntegrity } from './artifact-integrity.mjs'
 import { readJson, sdkDirectory, stageSdkPackage } from './sdk-package.mjs'
 
 function sourceIdentity(root) {

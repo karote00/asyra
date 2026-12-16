@@ -201,6 +201,40 @@
       }
     }
   },
+  "scripts/__tests__/developer-agent-bundle.test.mjs": {
+    "runtime": {
+      "listing": {
+        "path.dirname(installed)": "scratch"
+      },
+      "metadata": {
+        "installed": "scratch",
+        "path.join(root, PLUGIN)": "scratch"
+      },
+      "presence": {
+        "path.join(ROOT, file)": "scratch",
+        "path.join(destination, '.codex-plugin')": "scratch",
+        "path.join(root, 'dist/skill/private.txt')": "scratch",
+        "path.join(root, 'new-skill')": "scratch",
+        "path.join(root, PLUGIN, SKILL, 'references', removed)": "scratch",
+        "path.join(snapshot, '.openskills.json')": "scratch",
+        "target": "scratch"
+      },
+      "read": {
+        "expected": "scratch",
+        "path.join(directory, relative)": "scratch",
+        "path.join(expectedDirectory, relative)": "scratch",
+        "path.join(root, file)": "scratch",
+        "resolved": "scratch",
+        "skillFile": "scratch"
+      }
+    },
+    "data": [
+      "$agentBundle",
+      "$contributionGuides",
+      "README.md",
+      "packages/core/package.json"
+    ]
+  },
   "scripts/__tests__/developer-agent-practices.test.mjs": {
     "runtime": {
       "import": {
@@ -376,6 +410,43 @@
       }
     }
   },
+  "scripts/__tests__/workspace-automation.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(\n          repositoryRoot,\n          'packages/ai-agent-runtime/src',\n          `${entry}.ts`\n        )": [
+          "packages/ai-agent-runtime/src/index.ts",
+          "packages/ai-agent-runtime/src/node/index.ts",
+          "packages/ai-agent-runtime/src/schema/index.ts"
+        ]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, file)": ["$retainedAppEvidence"],
+      "path.join(repositoryRoot, relativePath)": [
+        "$rootAndWorkspaces",
+        "scripts/__tests__/fixtures/retained-app-update-evidence.json",
+        "scripts/ci-relationships.json",
+        "create-app/asyra-design/template/package.json",
+        "packages/collaboration/tsconfig.json",
+        "packages/factory/tsconfig.json",
+        "packages/ai-agent-runtime/tsconfig.json",
+        "turbo.json",
+        "yarn.lock",
+        ".github/dependabot.yml",
+        "apps/asyra-design/docs/development.md",
+        "docs/ai/apps/asyra-design/modules/collaboration-reference.md",
+        ".github/workflows/site-cloudflare.yml",
+        ".github/workflows/main.yml",
+        "apps/asyra-design/vite.config.ts",
+        "packages/design-system/vite.config.ts",
+        "apps/asyra-design/src/index.css",
+        "create-app/asyra-design/template/vite.config.ts",
+        "create-app/asyra-design/template/src/index.css",
+        ".prettierignore",
+        "eslint.config.js"
+      ]
+    }
+  },
   "scripts/__tests__/workspace-build-direct-ci.test.mjs": {
     "imports": {
       "pathToFileURL(\n      path.join(\n        repositoryRoot,\n        'packages/props-manager/dist/components/base.js'\n      )\n    )": [
@@ -396,6 +467,44 @@
           "apps/starter-app/dist/frontend/index.html"
         ]
       }
+    }
+  },
+  "scripts/__tests__/workspace-graph.test.mjs": {
+    "probes": {
+      "listing": {
+        "baseDirectory": ["$workspaceGroups"],
+        "path.join(repositoryRoot, group)": ["apps", "create-app", "sdk"]
+      },
+      "presence": {
+        "manifestPath": ["$workspaceManifests"],
+        "path.join(repositoryRoot, dir, 'bin/index.js')": ["$generatorBins"],
+        "path.join(repositoryRoot, dir, 'package.json')": [
+          "$workspaceManifests"
+        ]
+      }
+    },
+    "reads": {
+      "manifestPath": ["$workspaceManifests"],
+      "path.join(repositoryRoot, relativePath)": [
+        "$rootAndWorkspaces",
+        "turbo.json",
+        "$sdkReleaseConfigs"
+      ]
+    }
+  },
+  "scripts/__tests__/workspace-map.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, entry)": ["$profileEntries"],
+      "path.join(repositoryRoot, file)": [
+        "package.json",
+        "docs/workspace-map.html"
+      ],
+      "path.join(repositoryRoot, relativePath)": [
+        "$workspaceManifests",
+        "$generatorMetadata",
+        "scripts/ci-relationships.json",
+        "turbo.json"
+      ]
     }
   },
   "scripts/agent-evals/__tests__/engine.test.mjs": {
@@ -458,6 +567,13 @@
       }
     }
   },
+  "scripts/artifact-integrity.mjs": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
   "scripts/changeset-all-patch.js": {
     "probes": {
       "presence": {
@@ -477,13 +593,48 @@
       }
     }
   },
+  "scripts/create-app-release-artifacts.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(paths.directory, 'package.json')": "scratch",
+        "path.join(root, 'release-configs', `${product}.json`)": "scratch"
+      }
+    }
+  },
   "scripts/deps-validate.js": {
     "runtime": {
       "read": {
         "file": "scratch",
         "filePath": "scratch"
+      },
+      "metadata": {
+        "absolute": "scratch",
+        "rootDir": "scratch"
+      },
+      "presence": {
+        "path.join(dir, 'package.json')": "scratch",
+        "rootManifestPath": "scratch"
       }
-    }
+    },
+    "data": ["$rootAndWorkspaces"]
+  },
+  "scripts/developer-agent-bundle.mjs": {
+    "runtime": {
+      "metadata": {
+        "contained(root, child)": "scratch",
+        "current": "scratch"
+      },
+      "presence": {
+        "current": "scratch",
+        "destination": "scratch",
+        "directory": "scratch",
+        "previousPath": "scratch"
+      },
+      "read": {
+        "contained(root, relative)": "scratch"
+      }
+    },
+    "data": ["$agentBundle"]
   },
   "scripts/docs/__tests__/public-content-contract.test.mjs": {
     "reads": {
@@ -745,7 +896,11 @@
     }
   },
   "scripts/knowledge-contract.mjs": {
-    "probes": { "listing": { "directory": ["domain-knowledge"] } },
+    "probes": {
+      "listing": {
+        "directory": ["domain-knowledge"]
+      }
+    },
     "reads": {
       "path.join(directory, 'package.json')": ["domain-knowledge/package.json"],
       "path.join(directory, `${id}.md`)": ["domain-knowledge/*.md"],
@@ -791,9 +946,6 @@
   },
   "scripts/release-package-artifacts.js": {
     "runtime": {
-      "read": {
-        "filePath": "scratch"
-      },
       "presence": {
         "record.tarballPath": "scratch"
       }
@@ -827,6 +979,33 @@
       }
     }
   },
+  "scripts/sdk-package.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.join(source, file)": "scratch"
+      }
+    },
+    "reads": {
+      "file": [
+        "release-configs/sdk/design.json",
+        "sdk/design/package.json",
+        "sdk/sdk-components/package.json",
+        "release-configs/sdk/simulation.json",
+        "sdk/simulation/package.json"
+      ]
+    }
+  },
+  "scripts/sdk-release-artifacts.mjs": {
+    "runtime": {
+      "presence": {
+        "directory": "scratch",
+        "source": "scratch"
+      },
+      "read": {
+        "source": "scratch"
+      }
+    }
+  },
   "scripts/sdk-workspace-types.mjs": {
     "runtime": {
       "read": {
@@ -845,6 +1024,44 @@
         "planFile": "scratch",
         "selectionFile": "scratch"
       }
+    }
+  },
+  "scripts/workspace-catalog.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, dir, 'package.json')": ["$workspaceManifests"]
+      }
+    },
+    "reads": {
+      "path.join(root, file)": ["$rootAndWorkspaces"]
+    }
+  },
+  "scripts/workspace-index.mjs": {
+    "probes": {
+      "metadata": {
+        "path.join(root, dir, entries[0])": ["$generatorBins"]
+      }
+    },
+    "reads": {
+      "path.join(root, file)": [
+        "package.json",
+        "turbo.json",
+        "scripts/workspace-map/index.html",
+        "scripts/workspace-map/map.css",
+        "scripts/workspace-map/profiles.json",
+        "$generatorMetadata"
+      ]
+    }
+  },
+  "scripts/workspace-versions.js": {
+    "probes": {
+      "presence": {
+        "manifestPath": ["$workspaceVersions"],
+        "workspaceDirectory": ["packages", "apps"]
+      }
+    },
+    "reads": {
+      "manifestPath": ["$workspaceVersions"]
     }
   }
 }

@@ -3,7 +3,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { URL, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { createFrameworkPublishOrder } from './publish-framework-release.js'
+import { publicationOrder } from './package-order.mjs'
 import { prepareSdkRelease } from './sdk-release-artifacts.mjs'
 import { readJson, sdkDirectory } from './sdk-package.mjs'
 
@@ -62,7 +62,7 @@ export function readSdkRelease(
     }
   })
 
-  return { config, ordered: createFrameworkPublishOrder({ packages }) }
+  return { config, ordered: publicationOrder({ packages }) }
 }
 
 function registryIntegrity(spec, registryArgs, root) {

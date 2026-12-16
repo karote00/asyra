@@ -112,6 +112,60 @@ test('one source inventory resolves each application and package entry without r
     assert.ok(!row.args.includes('test:ci'))
   }
 
+  const readers = {
+    'workspace-map': [
+      'docs/workspace-map.html',
+      'apps/asyra-sim/src/init/custom-renderer.ts',
+      'scripts/workspace-map/map.css'
+    ],
+    'workspace-graph': [
+      'release-configs/sdk/whiteboard.json',
+      'sdk/simulation/package.json',
+      'turbo.json'
+    ],
+    'workspace-automation': [
+      '.github/dependabot.yml',
+      'apps/asyra-design/src/index.css',
+      'packages/factory/tsconfig.json'
+    ],
+    'deps-validate': [
+      'domain-knowledge/package.json',
+      'packages/core/package.json'
+    ],
+    'developer-agent-bundle': [
+      'sdk/design/README.md',
+      'sdk/sdk-components/package.json'
+    ],
+    'release-guidance': ['scripts/release-guidance.mjs'],
+    'release-sdk': [
+      'release-configs/sdk/design.json',
+      'release-configs/sdk/simulation.json',
+      'sdk/sdk-components/package.json'
+    ]
+  }
+
+  for (const [name, expected] of Object.entries(readers)) {
+    const file = 'scripts/__tests__/' + name + '.test.mjs'
+
+    index.declaration(file)
+    for (const input of expected) {
+      assert.ok(index.sources.dependencies(file).includes(input), input)
+      assert.ok(index.sources.consumers(input).includes(file), file)
+    }
+
+    if (name.startsWith('release-')) {
+      const irrelevant = index.sources
+        .dependencies(file)
+        .filter(
+          (f) =>
+            f.startsWith('packages/') ||
+            f.endsWith('/publish-framework-release.js')
+        )
+
+      assert.deepEqual(irrelevant, [], name)
+    }
+  }
+
   t.diagnostic(entries.length + ' product and package operations')
   assert.equal(Math.max(...counts.values()), 1)
   for (const row of index.owners.values()) {

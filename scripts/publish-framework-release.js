@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { packageArtifactIntegrity } from './artifact-integrity.mjs'
+import { publicationOrder } from './package-order.mjs'
 import {
   readGuidance,
   admitGuidance,
@@ -19,51 +21,11 @@ import {
 } from './framework-release-artifacts.js'
 import {
   DEFAULT_RELEASE_ARTIFACT_DIRECTORY,
-  packageArtifactIntegrity,
   validateFrameworkReleasePackageArtifacts
 } from './release-package-artifacts.js'
 
 const runCommandDefault = (command, args, { cwd, encoding = 'utf8' } = {}) =>
   execFileSync(command, args, { cwd, encoding, stdio: 'pipe' })
-
-export const createFrameworkPublishOrder = ({ packages }) => {
-  const byName = new Map(packages.map((record) => [record.name, record]))
-  const ordered = []
-  const visiting = new Set()
-  const visited = new Set()
-
-  const visit = (record) => {
-    if (visited.has(record.name)) {
-      return
-    }
-
-    if (visiting.has(record.name)) {
-      throw new Error(`Framework release dependency cycle at ${record.name}`)
-    }
-
-    visiting.add(record.name)
-    const dependencyNames = new Set([
-      ...Object.keys(record.dependencies ?? {}),
-      ...Object.keys(record.peerDependencies ?? {})
-    ])
-
-    for (const dependencyName of dependencyNames) {
-      const dependency = byName.get(dependencyName)
-
-      if (dependency) {
-        visit(dependency)
-      }
-    }
-
-    visiting.delete(record.name)
-    visited.add(record.name)
-    ordered.push(record)
-  }
-
-  packages.forEach(visit)
-
-  return ordered
-}
 
 const isNotFound = (error) => {
   const errorText = `${error?.stderr ?? ''}\n${error?.message ?? ''}`
@@ -142,7 +104,7 @@ export const publishFrameworkReleasePackages = ({
 
     return { ...pkg, artifact }
   })
-  const ordered = createFrameworkPublishOrder({ packages: releasePackages })
+  const ordered = publicationOrder({ packages: releasePackages })
 
   const currentCommit = runCommand('git', ['rev-parse', 'HEAD'], {
     cwd: resolvedRoot

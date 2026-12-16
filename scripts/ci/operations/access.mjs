@@ -1,3 +1,4 @@
+import { toolingSelectors } from './tooling.mjs'
 import { documentationSelectors } from './documentation.mjs'
 import { posix as path } from 'node:path'
 import { dedicatedSource } from './boundary.mjs'
@@ -30,6 +31,7 @@ export function accessContracts(
 
   const selectors = {
     ...documentationSelectors(files, read, providers),
+    ...toolingSelectors(files, providers, json),
 
     homeImages: () =>
       Array.from(
