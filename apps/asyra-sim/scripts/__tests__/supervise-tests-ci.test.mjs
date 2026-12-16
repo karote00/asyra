@@ -48,17 +48,35 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
   assert.equal(manifest.scripts['test:local'], manifest.scripts['test:ci'])
 
   function checkEntry(script) {
-    for (const entry of [
-      'scripts/__tests__/supervise-tests.test.mjs',
-      'scripts/__tests__/supervise-tests-ci.test.mjs'
-    ]) {
-      assert.equal(script.split(entry).length - 1, 1, entry)
-    }
+    const [command, runner, ...files] = script.split(/\s+/)
 
-    assert.doesNotMatch(script, /install|ln -s/)
+    assert.deepEqual([command, runner], ['node', '--test'])
+    assert.deepEqual(files.sort(), [
+      'scripts/__tests__/supervise-tests-ci.test.mjs',
+      'scripts/__tests__/supervise-tests.test.mjs'
+    ])
   }
 
-  checkEntry(manifest.scripts['test:supervisor'])
+  const supervisor = manifest.scripts['test:supervisor']
+
+  checkEntry(supervisor)
+  for (const nested of [
+    supervisor + ' && npm run test:ci',
+    supervisor + ' scripts/__tests__/another.test.mjs',
+    supervisor.replace('node --test', 'node --test --import ./setup.mjs')
+  ]) {
+    assert.throws(() => checkEntry(nested), nested)
+  }
+
+  for (const hook of [
+    'pretest:supervisor',
+    'posttest:supervisor',
+    'pretest:ci',
+    'posttest:ci'
+  ]) {
+    assert.equal(manifest.scripts[hook], undefined, hook)
+  }
+
   assert.equal(
     manifest.scripts['test:ci'],
     'python3 scripts/supervise-tests.py --'
