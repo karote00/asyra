@@ -231,6 +231,16 @@ export function testIndex({
       }
     }
 
+    if (row.runner === 'supervised') {
+      const change = policy.supervised?.[row.owner]?.change
+
+      if (change !== 'edited' || entry.runner !== 'supervised') {
+        throw new Error('Invalid deferred test selection - ' + row.file)
+      }
+
+      entry.change = change
+    }
+
     entries.set(row.file, entry)
     for (const root of entry.roots) {
       if (roots.has(root) && roots.get(root) !== entry.cwd) {

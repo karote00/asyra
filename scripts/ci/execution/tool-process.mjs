@@ -123,9 +123,18 @@ export function restrictBundler(test) {
 
       launching = process.execPath
       try {
+        const fd = Number(process.env.TEST_RECEIPT_FD)
+        const supervised = process.env.TEST_SUPERVISED === '1'
+
+        if (supervised) {
+          assert.ok(Number.isInteger(fd) && fd > 2 && fs.fstatSync(fd).isFIFO())
+        }
+
         const proc = fork(file, [], {
-          stdio: 'pipe',
-          env: options.env,
+          stdio: supervised ? ['pipe', 'pipe', 'pipe', 'ipc', fd] : 'pipe',
+          env: supervised
+            ? { ...options.env, TEST_RECEIPT_FD: '4' }
+            : options.env,
           execArgv: [...test.flags, ...options.execArgv]
         })
 

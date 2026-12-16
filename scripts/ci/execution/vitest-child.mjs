@@ -4,7 +4,9 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { restrictBundler } from './tool-process.mjs'
 
-const { op, flags, services } = JSON.parse(fs.readFileSync(0, 'utf8'))
+const { op, flags, services } = JSON.parse(
+  fs.readFileSync(process.env.TEST_REQUEST ?? 0, 'utf8')
+)
 const observe = restrictBundler({ flags, services })
 
 process.env.VITEST = 'true'
@@ -149,7 +151,7 @@ if (errors.length || process.exitCode) {
 
 assert.deepEqual(outcomes, ['passed'])
 fs.writeFileSync(
-  3,
+  process.env.TEST_REPORT ?? 3,
   JSON.stringify({
     pid: process.pid,
     tools: [process.env.TOOL_KEY],

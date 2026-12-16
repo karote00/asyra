@@ -199,6 +199,14 @@ export function obligations(input, state) {
       continue
     }
 
+    if (
+      !full &&
+      row.operation.change === 'edited' &&
+      !effective.includes(row.operation.roots[0])
+    ) {
+      continue
+    }
+
     if (!full && old.ids.has(id) && old.lookup(id).semantic === row.semantic) {
       continue
     }

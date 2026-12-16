@@ -19,8 +19,35 @@ export function verifyVitest(
   { operation: op, tools, services },
   { pid, observed }
 ) {
-  assert.equal(op.runner, 'vitest')
-  assert.equal(pid, observed.pid)
+  assert.ok(['vitest', 'supervised'].includes(op.runner))
+  if (op.runner === 'supervised') {
+    const supervisor = observed.supervisor
+
+    assert.equal(supervisor.pid, pid)
+    assert.equal(supervisor.child, observed.pid)
+    assert.ok(
+      pid !== observed.pid &&
+        Number.isFinite(supervisor.wallMs) &&
+        supervisor.wallMs >= 0
+    )
+    assert.deepEqual(supervisor.files, [op.args.at(-1)])
+    assert.equal(supervisor.reaped, true)
+    assert.equal(supervisor.exitCode, 0)
+    assert.equal(supervisor.outcome, 'passed')
+    if (op.change === 'edited') {
+      assert.equal(supervisor.cases, observed.finished.length)
+      assert.equal(supervisor.progress.completed, supervisor.cases)
+      assert.equal(supervisor.progress.kind, 'final')
+      assert.equal(supervisor.progress.outcome, 'complete')
+    } else {
+      assert.equal(supervisor.cases, 0)
+      assert.equal(supervisor.progress, null)
+    }
+  } else {
+    assert.equal(pid, observed.pid)
+    assert.equal(observed.supervisor, undefined)
+  }
+
   assert.equal(observed.errors, 0)
   assert.equal(observed.workers.length, 1)
   assert.ok(services?.length > 0)
@@ -33,7 +60,11 @@ export function verifyVitest(
     services
   )
   assert.deepEqual(observed.workers, [observed.worker])
-  const pids = [pid, observed.worker, ...observed.services.map((r) => r.pid)]
+  const pids = [
+    observed.pid,
+    observed.worker,
+    ...observed.services.map((r) => r.pid)
+  ]
 
   assert.ok(
     pids.every((n) => Number.isSafeInteger(n) && n > 0) &&
@@ -60,7 +91,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
   }
 
   assert.ok(
-    op.runner === 'vitest' &&
+    ['vitest', 'supervised'].includes(op.runner) &&
       safePath(file) &&
       safePath(op.owner) &&
       op.owner === op.cwd
@@ -111,9 +142,12 @@ export function runVitest({ item, source, parent, tool, archive }) {
       '--allow-fs-read=' + guard,
       '--import=' + guard
     ]
+    const supervised = op.runner === 'supervised'
+    const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
     const proc = spawnSync(
-      process.execPath,
+      supervised ? 'python3' : process.execPath,
       [
+        ...(supervised ? ['-I', '-B', '-S', wrapper, process.execPath] : []),
         ...common,
         '--allow-child-process',
         '--allow-addons',

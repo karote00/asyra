@@ -1,3 +1,4 @@
+import { runVitest } from './vitest.mjs'
 import { bundle } from './bundler.mjs'
 import { compileTypes } from './compiler.mjs'
 import { buildStore } from './build-store.mjs'
@@ -64,7 +65,7 @@ function commands(plan, group) {
         (runner === 'node' &&
           !item.operation.calls.length &&
           !item.operation.needs.length) ||
-          runner === 'tsc' ||
+          ['vitest', 'supervised', 'tsc'].includes(runner) ||
           (runner === 'build' && ['tsc', 'vite'].includes(item.operation.tool)),
         'Unsupported worker - ' + id
       )
@@ -182,6 +183,8 @@ export function executeGroup(
         pid: observed.pid,
         observed
       })
+    } else if (runner === 'vitest' || runner === 'supervised') {
+      reports.push(runVitest({ item: items[0], source, parent, tool, archive }))
     } else if (runner === 'tsc' || runner === 'build') {
       const run = operation.tool === 'vite' ? bundle : compileTypes
 

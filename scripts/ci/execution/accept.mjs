@@ -1,3 +1,4 @@
+import { verifyVitest } from './vitest.mjs'
 import { verifyBundle } from './bundler.mjs'
 import { verifyCompiler } from './compiler.mjs'
 import assert from 'node:assert/strict'
@@ -59,6 +60,10 @@ function verify(item, report) {
           (operation.runner === 'tsc' && operation.roots.length === 1)
       )
       verifyCompiler(item, report)
+      break
+    case 'supervised':
+    case 'vitest':
+      verifyVitest(item, report)
       break
     case 'node':
       assert.equal(tools.length, operation.tools.length ? 1 : 0)
