@@ -1,3 +1,5 @@
+import { reviewSources } from './source-review.mjs'
+import { reviewedSource } from './timing.mjs'
 import { auditDeclaration } from './advisories.mjs'
 import { sourceBoundary } from './boundary.mjs'
 import { operationGraph } from './graph.mjs'
@@ -45,7 +47,12 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
   function beforeSources(providers) {
     subjects = dependencySubjects(files, providers, forbidden)
     prepare?.(
-      [...subjects.keys()].filter((file) => file !== subjects.get(file))
+      files.filter(
+        (file) =>
+          !forbidden(file) &&
+          (reviewedSource(file) ||
+            (subjects.has(file) && file !== subjects.get(file)))
+      )
     )
   }
 
@@ -57,6 +64,8 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
     syntax,
     ...metadata
   })
+
+  reviewSources({ files, forbidden, links: tests.links, read: admitted })
   const builds = buildDeclarations({
     files,
     read: admitted,

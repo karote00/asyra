@@ -25,7 +25,8 @@ test('source modules and setup cannot import another test through a helper', () 
     'apps/a/src/__tests__/y.test.ts':
       "import {test} from 'vitest';test('second',()=>{})",
     'apps/a/src/__tests__/helper.ts': "await import('./y.test')",
-    'apps/a/vitest.config.ts': 'export default {test:{}}'
+    'apps/a/vitest.config.ts':
+      'export default {test:{testTimeout:0,hookTimeout:0,}}'
   }
 
   function compile(extra) {
@@ -61,7 +62,7 @@ test('source modules and setup cannot import another test through a helper', () 
     () =>
       compile({
         'apps/a/vitest.config.ts':
-          "export default {test:{setupFiles:['./src/__tests__/helper.ts']}}"
+          "export default {test:{testTimeout:0,hookTimeout:0,setupFiles:['./src/__tests__/helper.ts']}}"
       }),
     /another test/
   )
@@ -329,7 +330,10 @@ test('unknown settings, implicit native probes and unregistered tool trees are n
   }
 
   assert.throws(() => compile({}), /config/i)
-  const config = { 'apps/a/vitest.config.ts': 'export default {test:{}}' }
+  const config = {
+    'apps/a/vitest.config.ts':
+      'export default {test:{testTimeout:0,hookTimeout:0,}}'
+  }
 
   assert.ok(compile(config).roots.includes('apps/a/vitest.config.ts'))
   assert.throws(() =>

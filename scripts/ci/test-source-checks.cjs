@@ -9,62 +9,7 @@ const designEntrypoints =
 
 const { checkHandoff } = require('./naming/text.mjs')
 
-function checkDeadline(source) {
-  const file = source.fileName
-  const timed = []
-
-  function inspect(node) {
-    if (ts.isCallExpression(node)) {
-      const name = node.expression.getText(source)
-
-      const add = () =>
-        timed.push(
-          file +
-            '#' +
-            (source.getLineAndCharacterOfPosition(node.getStart(source)).line +
-              1)
-        )
-
-      if (
-        name === 'test.setTimeout' &&
-        node.arguments[0]?.getText(source) !== '0'
-      ) {
-        add()
-      }
-
-      if (
-        /^(?:test|it|describe|before|after|beforeEach|afterEach)(?:\.(?:skip|only|before|after|beforeEach|afterEach|describe|configure))*$/.test(
-          name
-        )
-      ) {
-        for (const arg of node.arguments) {
-          if (ts.isNumericLiteral(arg) && Number(arg.text) > 0) {
-            add()
-          }
-
-          if (!ts.isObjectLiteralExpression(arg)) {
-            continue
-          }
-
-          if (
-            arg.properties.some(
-              (p) =>
-                (p.name?.text ?? p.name?.getText(source)) === 'timeout' &&
-                !['0', 'Infinity'].includes(p.initializer?.getText(source))
-            )
-          ) {
-            add()
-          }
-        }
-      }
-    }
-
-    ts.forEachChild(node, inspect)
-  }
-
-  inspect(source)
-  assert.deepEqual(timed, [], 'Functional deadline - ' + timed.join(', '))
-}
+const { checkDeadline, checkSyntax } = require('./operations/timing.mjs')
 
 function checkDeadlines(files) {
   for (const file of files) {
@@ -99,25 +44,7 @@ function checkRevisionSource(file, text) {
 function checkTestSource(tree) {
   const { fileName: file, text } = tree
 
-  assert.equal(tree.parseDiagnostics.length, 0, 'Invalid test syntax - ' + file)
-  checkDeadline(tree)
-  if (file === 'scripts/__tests__/app-update-fixtures.test.mjs') {
-    let registered = false
-
-    const inspect = (node) => {
-      if (
-        ts.isCallExpression(node) &&
-        node.expression.getText(tree) === 'test'
-      ) {
-        registered = true
-      }
-
-      ts.forEachChild(node, inspect)
-    }
-
-    inspect(tree)
-    assert.ok(registered, 'Missing fixture registration - ' + file)
-  }
+  checkSyntax(tree)
 
   if (file === designEntrypoints) {
     checkHandoff(file, text)

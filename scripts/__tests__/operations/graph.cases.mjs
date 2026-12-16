@@ -713,7 +713,7 @@ test('source runner settings are independent of server startup, bundling and liv
 test('a Vitest operation observes imported setup modules but no sibling configuration', () => {
   const fixtures = {
     'x/vitest.config.ts':
-      "export default {test:{setupFiles:['./setup.ts'],globalSetup:fileURLToPath(new URL('./start.ts',import.meta.url))}}",
+      "export default {test:{testTimeout:0,hookTimeout:0,setupFiles:['./setup.ts'],globalSetup:fileURLToPath(new URL('./start.ts',import.meta.url))}}",
     'x/setup.ts': "import './flags'",
     'x/start.ts': 'export {}',
     'x/flags.ts': 'export {}',
@@ -746,7 +746,9 @@ test('a Vitest operation observes imported setup modules but no sibling configur
   ]) {
     assert.throws(() =>
       inspect(
-        'export default {test:{setupFiles:' + setup + '}}'
+        'export default {test:{testTimeout:0,hookTimeout:0,setupFiles:' +
+          setup +
+          '}}'
       ).requireResolved('x/vitest.config.ts')
     )
   }

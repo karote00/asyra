@@ -1,3 +1,4 @@
+import { checkSyntax } from './timing.mjs'
 import { vitestCases } from './vitest-cases.mjs'
 import { vitestSettings } from './vitest-inputs.mjs'
 import { nodeRegistrations } from './node-cases.mjs'
@@ -12,6 +13,8 @@ import { readImports } from './module-imports.mjs'
 // references also affect the type checks that share the same source graph.
 export function fileLinks(file, text) {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+
+  checkSyntax(tree)
   const parsed = readImports(ts, file, true, tree)
   const erased = new Set(
     parsed.specifiers.filter(([, type]) => type).map(([name]) => name)

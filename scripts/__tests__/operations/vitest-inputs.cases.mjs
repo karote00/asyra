@@ -84,7 +84,8 @@ test('a runtime consumes public exports while erased imports and unrelated works
         scripts: { 'test:ci': 'vitest run' }
       }),
       [file]: "import { it } from 'vitest'\n" + code + "\nit('case',()=>{})",
-      [config]: 'export default { test:{' + settings + '}}',
+      [config]:
+        'export default {test:{testTimeout:0,hookTimeout:0,' + settings + '}}',
       'packages/p/package.json': JSON.stringify({
         name: '@asyra/p',
         exports: {
