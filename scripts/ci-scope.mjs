@@ -1,5 +1,6 @@
 import {
   browserConsumers,
+  workspaceTestTask,
   browserTests,
   requireHostedPlan
 } from './ci/pull-request-policy.cjs'
@@ -61,9 +62,7 @@ function workspaceEntry(group, slug, manifest) {
 
   const scripts = manifest.scripts ?? {}
   const directory = slug ? `${group}/${slug}` : group
-  const testTask = browserConsumers.has(directory)
-    ? 'test:e2e:consumer'
-    : 'test:ci'
+  const testTask = workspaceTestTask(directory)
 
   return {
     manifest,

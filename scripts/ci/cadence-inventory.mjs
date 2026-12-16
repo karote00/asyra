@@ -85,7 +85,7 @@ export function validateSchedule(
     'browser consumers',
     consumerWorkspaces,
     [...manifests.values()]
-      .filter((w) => w.group === 'sdk')
+      .filter((w) => w.manifest?.scripts?.['test:e2e:consumer'])
       .map((w) => w.directory)
   )
   partition(
@@ -404,7 +404,7 @@ export function testInventory(paths) {
   const daily = new Set(plan.workspaceMatrix.map((w) => w.directory))
   const scripts = new Set(policy.registeredScriptTests)
   const fixtures = owners
-    .filter((w) => w.group === 'sdk')
+    .filter((w) => w.testTask === 'test:e2e:consumer')
     .map((w) => w.testCommand)
     .join(' ')
 

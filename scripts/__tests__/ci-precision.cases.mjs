@@ -121,7 +121,7 @@ test('Office camera and greenhouse changes keep separate consumers (438 and 436)
   assert.deepEqual(office.executionPlan.checks.e2e.workspaces, [])
   assert.deepEqual(office.executionPlan.checks.e2e.selected, [])
   const greenhouse = select([
-    field + '/src/domain/crop-models.ts',
+    'sdk/fieldscope/src/domain/crop-models.ts',
     field + '/e2e/greenhouse.spec.ts'
   ])
 

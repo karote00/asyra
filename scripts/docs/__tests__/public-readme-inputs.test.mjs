@@ -208,7 +208,7 @@ test('root README follows the product-to-proof reader journey', () => {
   assert.match(readme, /editable 2D and\s+3D tools/u)
   assert.match(readme, /Asyra FieldScope[\s\S]*?cucumber and tomato crops/u)
   assert.match(readme, /Asyra Sim[\s\S]*?development checkpoint/u)
-  assert.match(readme, /apps\/asyra-fieldscope\/src\/domain\/crop-layout\.ts/u)
+  assert.match(readme, /sdk\/fieldscope\/src\/domain\/crop-layout\.ts/u)
   assert.match(readme, /apps\/asyra-sim\/README\.md/u)
   assert.doesNotMatch(readme, /Asyra FieldScope[^\n]*no plants/u)
   assert.match(

@@ -65,7 +65,7 @@ test('full local source validation shares CI transport without authorizing brows
           f.endsWith('/component-prior-gates.test.ts')
         )
       )
-    } else if (workspace.directory.startsWith('sdk/')) {
+    } else if (workspace.testTask === 'test:e2e:consumer') {
       assert.equal(workspace.testSelection.mode, 'not-selected')
     } else {
       assert.equal(workspace.testSelection.mode, 'full')

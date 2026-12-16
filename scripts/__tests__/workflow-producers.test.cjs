@@ -215,6 +215,7 @@ test('formal path owners reach their selected gates through the final aggregate'
 
   const paths = [
     'domain-knowledge/components.button.md',
+    'sdk/fieldscope/src/domain/crop-models.ts',
     '.changeset/example.md',
     '.github/dependabot.yml',
     '.github/pull_request_template.md',
