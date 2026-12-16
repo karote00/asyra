@@ -195,3 +195,113 @@ test('routing changes require local proofs while isolated product edits do not s
     false
   )
 })
+
+test('protection review refuses missing, ambiguous, skipped, stale, wrong-producer and revoked attestations', async () => {
+  const { reviewProtection } =
+    await import('../../ci/acceptance/protection.mjs')
+  const rules = {
+    enforcement: 'active',
+    bypass_actors: [],
+    rules: [
+      {
+        type: 'required_status_checks',
+        parameters: {
+          strict_required_status_checks_policy: true,
+          required_status_checks: [
+            { context: 'validate', integration_id: 10 },
+            { context: 'delivery-evidence', integration_id: 20 }
+          ]
+        }
+      }
+    ]
+  }
+  const identity = {
+    head,
+    base: target,
+    tree: 'e'.repeat(40),
+    run: 7,
+    attempt: 2,
+    request: 42,
+    repo: 'example/test',
+    policy: digest('rules')
+  }
+  const source = {
+    name: 'validate',
+    app: { id: 10 },
+    head_sha: head,
+    status: 'completed',
+    conclusion: 'success',
+    id: 31
+  }
+  const attestation = {
+    ...source,
+    name: 'delivery-evidence',
+    app: { id: 20 },
+    id: 44
+  }
+  const proof = { identity, validation: 31, delivery: 44 }
+  const checks = [source, attestation]
+  const options = {
+    rules,
+    checks,
+    identity,
+    sourceApp: 10,
+    deliveryApp: 20,
+    proof,
+
+    authenticated: (r) => r === proof
+  }
+
+  assert.doesNotThrow(() => reviewProtection(options))
+  for (const changes of [
+    { deliveryApp: null },
+    { deliveryApp: 10 },
+    { checks: [] },
+    { checks: [source] },
+    { checks: [attestation] },
+    { checks: [...checks, source] },
+    { checks: [...checks, attestation] },
+    { authenticated: () => false },
+    { proof: { ...proof } },
+    { rules: { ...rules, bypass_actors: [{ actor_id: 7 }] } },
+    { rules: { ...rules, enforcement: 'disabled' } }
+  ]) {
+    assert.throws(() => reviewProtection({ ...options, ...changes }))
+  }
+
+  for (const i of [0, 1]) {
+    for (const delta of [
+      { status: 'queued' },
+      { head_sha: previous },
+      { app: { id: 8 } },
+      { id: 32 },
+      ...['failure', 'neutral', 'skipped', 'cancelled', null].map(
+        (conclusion) => ({ conclusion })
+      )
+    ]) {
+      const edited = checks.with(i, { ...checks[i], ...delta })
+
+      assert.throws(() => reviewProtection({ ...options, checks: edited }))
+    }
+  }
+
+  for (const delta of [
+    { base: previous },
+    { head: previous },
+    { tree: previous },
+    { run: 1 },
+    { attempt: 1 },
+    { policy: digest(3) },
+    { request: 43 },
+    { repo: 'other/name' }
+  ]) {
+    assert.throws(() =>
+      reviewProtection({ ...options, identity: { ...identity, ...delta } })
+    )
+  }
+
+  const weak = structuredClone(rules)
+
+  weak.rules[0].parameters.strict_required_status_checks_policy = false
+  assert.throws(() => reviewProtection({ ...options, rules: weak }))
+})
