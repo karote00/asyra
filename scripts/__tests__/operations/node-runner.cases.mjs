@@ -67,6 +67,7 @@ test('missing observations, duplicate results, substituted IDs, unknown files an
 
   for (const probe of ['sibling', 'artifact']) {
     const file = 'scripts/__tests__/fixtures/' + probe + '-probe.mjs'
+
     assert.throws(() => runNode(file, [file]), /Invalid source grant/)
   }
 

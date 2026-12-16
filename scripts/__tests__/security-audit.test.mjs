@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { runAudit } from '../security-audit.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -36,49 +36,37 @@ function execute(t, recursive, direct) {
   const root = fs.mkdtempSync(path.join(parent, 'case-'))
 
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-  fs.mkdirSync(path.join(root, 'bin'))
-  fs.writeFileSync(
-    path.join(root, 'fixture.json'),
-    JSON.stringify({ recursive, direct })
-  )
-  fs.writeFileSync(
-    path.join(root, 'bin/yarn'),
-    `#!/usr/bin/env node
-import fs from 'node:fs';
-const args = process.argv.slice(2);
-fs.appendFileSync('calls.jsonl', JSON.stringify(args) + '\\n');
-const fixture = JSON.parse(fs.readFileSync('fixture.json', 'utf8'));
-const result = args.includes('--recursive') ? fixture.recursive : fixture.direct;
-process.stdout.write(result.stdout ?? '');
-process.stderr.write(result.stderr ?? '');
-process.exit(result.status);
-`,
-    { mode: 0o755 }
-  )
   const manifest = JSON.parse(
     fs.readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
   )
-  const [command, ...args] = manifest.scripts['security:audit'].split(' ')
 
-  if (command === 'node') {
-    args[0] = path.join(repositoryRoot, args[0])
-  }
-
-  const result = spawnSync(command, args, {
+  assert.equal(
+    manifest.scripts['security:audit'],
+    'node scripts/security-audit.mjs'
+  )
+  const calls = []
+  const result = { stdout: '', stderr: '' }
+  const { exitCode } = runAudit({
     cwd: root,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH
+
+    scan(command, args, options) {
+      assert.equal(command, 'yarn')
+      assert.equal(options.cwd, root)
+      calls.push(args)
+
+      return args.includes('--recursive') ? recursive : direct
+    },
+
+    stdout(message) {
+      result.stdout += message
+    },
+
+    stderr(message) {
+      result.stderr += message
     }
   })
-  const calls = fs.existsSync(path.join(root, 'calls.jsonl'))
-    ? fs
-        .readFileSync(path.join(root, 'calls.jsonl'), 'utf8')
-        .trim()
-        .split('\n')
-        .map(JSON.parse)
-    : []
+
+  result.status = exitCode
   const evidenceRoot = path.join(root, 'tmp/security-audit')
   const directories = fs.existsSync(evidenceRoot)
     ? fs.readdirSync(evidenceRoot)
@@ -89,7 +77,7 @@ process.exit(result.status);
   return { result, calls, evidence }
 }
 
-test('records transitive-only findings without blocking the actual security command', (t) => {
+test('records transitive-only findings without blocking delivery', (t) => {
   const { result, calls, evidence } = execute(t, finding('picomatch'), clean)
 
   assert.equal(result.status, 0, result.stderr || result.stdout)

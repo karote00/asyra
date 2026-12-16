@@ -446,20 +446,19 @@
     }
   },
   "scripts/__tests__/security-audit.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "path.join(evidence, 'direct.ndjson')": "scratch",
         "path.join(evidence, 'recursive.ndjson')": "scratch",
         "path.join(evidence, 'summary.json')": "scratch",
-        "path.join(evidence, `${scope}.ndjson`)": "scratch",
-        "path.join(root, 'calls.jsonl')": "scratch"
+        "path.join(evidence, `${scope}.ndjson`)": "scratch"
       },
       "listing": {
         "evidenceRoot": "scratch"
       },
       "presence": {
-        "evidenceRoot": "scratch",
-        "path.join(root, 'calls.jsonl')": "scratch"
+        "evidenceRoot": "scratch"
       }
     }
   },
