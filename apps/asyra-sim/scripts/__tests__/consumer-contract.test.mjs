@@ -11,7 +11,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 import process from 'node:process'
 import test from 'node:test'
-import * as consumerBuilder from '../build-consumer.mjs'
+import * as consumerBuilder from '../consumer-builder.mjs'
 import {
   consumerManifest,
   consumerPortableFiles,

@@ -39,12 +39,19 @@
         "feedbackPath": "scratch",
         "join(directory, 'assessments', file.name)": "scratch",
         "join(directory, file)": "scratch"
+      },
+      "listing": {
+        "directory": "scratch",
+        "join(directory, 'assessments')": "scratch"
       }
     }
   },
   "packages/ai-agent-runtime/src/node/source-identity.ts": {
     "runtime": {
       "read": {
+        "location": "scratch"
+      },
+      "metadata": {
         "location": "scratch"
       }
     }
@@ -65,6 +72,9 @@
         "join(directory, file)": "scratch",
         "join(directory, first.path)": "scratch",
         "saved.path": "scratch"
+      },
+      "listing": {
+        "directory": "scratch"
       }
     }
   },
@@ -72,6 +82,9 @@
     "runtime": {
       "read": {
         "join(directory, 'assessments', opinions[0])": "scratch"
+      },
+      "listing": {
+        "join(directory, 'assessments')": "scratch"
       }
     }
   },
@@ -89,6 +102,11 @@
         "packages/preset/src/**/*.{ts,tsx,mjs,js,cjs}",
         "packages/persistence/src/**/*.{ts,tsx,mjs,js,cjs}"
       ]
+    },
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
     }
   },
   "packages/factory/src/__tests__/flow-proof.config.ts": {
@@ -108,16 +126,31 @@
   "packages/render-engine-pixi/src/__tests__/package-boundary.test.ts": {
     "reads": {
       "file": ["$render-engine-pixi"]
+    },
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
     }
   },
   "packages/render-engine/src/__tests__/package-boundary.test.ts": {
     "reads": {
       "file": ["$render-engine"]
+    },
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
     }
   },
   "packages/render/src/__tests__/render-engine-package-boundary.test.ts": {
     "reads": {
       "file": ["$render"]
+    },
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
     }
   }
 }

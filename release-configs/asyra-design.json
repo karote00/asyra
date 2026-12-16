@@ -27,7 +27,6 @@
   "removeScriptArguments": {
     "test:server-response-harness": [
       "server/__tests__/action-batch.test.ts",
-      "test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts",
       "src/ai/__tests__/detailed-tabby.test.ts",
       "server/__tests__/basic-api-contracts.test.ts",
       "server/__tests__/execution-flow-proof.test.ts",
@@ -149,7 +148,7 @@
   ],
   "editor": true,
   "scriptOverrides": {
-    "test:local": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff && npm run test:bundles",
-    "test:ci": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff && npm run test:bundles"
+    "test:local": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff",
+    "test:ci": "npm run test:contracts && npm run test:knowledge && npm run test:dom && npm run test:server && npm run typecheck:pen-handoff"
   }
 }

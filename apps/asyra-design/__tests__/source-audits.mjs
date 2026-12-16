@@ -55,7 +55,10 @@ const allowedDefinitionFiles = new Set([
 
 const collectSourceFiles = (directory) =>
   fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (ignoredDirectories.has(entry.name)) {
+    if (
+      ignoredDirectories.has(entry.name) ||
+      (entry.isDirectory() && entry.name === 'e2e')
+    ) {
       return []
     }
 
@@ -74,7 +77,7 @@ const workspacePolicy = runsFromWorkspaceApp
   : undefined
 
 export function ordinarySource(file) {
-  return !workspacePolicy?.browserSource(file)
+  return !workspacePolicy?.forbiddenSource(file)
 }
 
 export function assertLocalNames(accept) {

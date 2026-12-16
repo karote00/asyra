@@ -10,8 +10,15 @@ export function fileLinks(file, text) {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const parsed = readImports(ts, file, false, tree)
   const modules = new Set(parsed.specifiers.map(([s]) => s))
-  const { reads, relative, computedReads, imports, setup, unresolvedSetup } =
-    dataReads(file, tree)
+  const {
+    probes,
+    reads,
+    relative,
+    computedReads,
+    imports,
+    setup,
+    unresolvedSetup
+  } = dataReads(file, tree)
 
   for (const name of setup) {
     modules.add(name)
@@ -46,6 +53,7 @@ export function fileLinks(file, text) {
 
   return {
     modules,
+    probes,
     reads,
     relative,
     commands,

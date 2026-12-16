@@ -15,6 +15,29 @@ export function inputGraph({
   forbidden = forbiddenSource
 }) {
   const names = new Set(files)
+  const listings = new Map()
+
+  for (const input of files) {
+    if (path.basename(input) === '.gitignore' || forbidden(input)) {
+      continue
+    }
+
+    let name = input
+
+    while (name !== '.' && name !== '/') {
+      const parent = path.dirname(name)
+
+      if (!listings.has(parent)) {
+        listings.set(parent, new Set())
+      }
+
+      listings
+        .get(parent)
+        .add(path.basename(name) + (name === input ? '' : '/'))
+      name = parent
+    }
+  }
+
   const cache = new Map()
 
   function read(file) {
@@ -62,6 +85,48 @@ export function inputGraph({
     const tools = new Set()
     const problems = new Set()
     const absent = new Set()
+    const presence = new Set()
+    const directories = new Map()
+
+    function probe({ kind, path: name, relative }) {
+      const file =
+        relative && !path.isAbsolute(name) ? path.join(directory, name) : name
+
+      if (
+        file !== '.' &&
+        (!file ||
+          file.includes('\\') ||
+          file.includes('\0') ||
+          file.split('/').some((p) => !p || p === '.' || p === '..') ||
+          forbidden(file) ||
+          path.basename(file) === '.gitignore')
+      ) {
+        problems.add('unavailable ' + kind + ' ' + file)
+
+        return
+      }
+
+      const members = listings.get(file)
+
+      if (kind === 'listing') {
+        if (!members) {
+          problems.add('missing directory ' + file)
+        } else {
+          directories.set(file, [...members].sort())
+        }
+      } else if (kind === 'presence') {
+        if (names.has(file) || members) {
+          presence.add(file)
+        } else {
+          absent.add(file)
+        }
+      } else if (members) {
+        directories.set(file, [...members].sort())
+      } else {
+        admit(file)
+      }
+    }
+
     const artifacts = new Map()
     const pending = new Set([root])
     const directory = cwd(root)
@@ -136,6 +201,10 @@ export function inputGraph({
         artifacts.set(file, producer)
       }
 
+      for (const item of facts.probes) {
+        probe(item)
+      }
+
       for (const child of facts.edges) {
         pending.add(child)
       }
@@ -162,7 +231,16 @@ export function inputGraph({
       }
     }
 
-    for (const input of [...inputs, ...absent]) {
+    for (const file of inputs) {
+      presence.delete(file)
+    }
+
+    for (const input of [
+      ...inputs,
+      ...absent,
+      ...presence,
+      ...directories.keys()
+    ]) {
       if (!reverse.has(input)) {
         reverse.set(input, new Set())
       }
@@ -171,6 +249,10 @@ export function inputGraph({
     }
 
     rows.set(root, {
+      presence: [...presence].sort(),
+      directories: [...directories.keys()]
+        .sort()
+        .map((path) => ({ path, members: directories.get(path) })),
       modules: [...pending].sort(),
       runtime,
       artifacts: [...artifacts].map(([path, producer]) => ({ path, producer })),
@@ -191,6 +273,10 @@ export function inputGraph({
   }
 
   return {
+    presence: (root) => [...row(root).presence],
+
+    directories: (root) => structuredClone(row(root).directories),
+
     modules: (root) => [...row(root).modules],
 
     runtime: (root) => structuredClone(row(root).runtime),

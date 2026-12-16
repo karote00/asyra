@@ -42,9 +42,12 @@ const selected = (script, environment) =>
     )
     .flat()
 
-test('every explicit test file in App verification scripts exists', () => {
+test('each explicit test selector in ordinary source suites exists', () => {
   const missing = Object.entries(scripts)
-    .filter(([name]) => /^(test|verify|typecheck|lint)(:|$)/.test(name))
+    .filter(
+      ([name]) =>
+        ordinarySuites.includes(name) || name === 'test:server-response-harness'
+    )
     .flatMap(([name, command]) =>
       [
         ...command.matchAll(

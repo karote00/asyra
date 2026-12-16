@@ -97,6 +97,9 @@
     "runtime": {
       "read": {
         "path.join(generatedProject, '.gitignore')": "scratch"
+      },
+      "presence": {
+        "path.join(generatedProject, 'gitignore')": "scratch"
       }
     }
   },
@@ -112,6 +115,24 @@
         "path.join(projectDirectory, guide)": "scratch",
         "path.join(target, 'sentinel.txt')": "scratch",
         "target": "scratch"
+      },
+      "listing": {
+        "absoluteNameDirectory": "scratch",
+        "emptyNameDirectory": "scratch",
+        "testDirectory": "scratch"
+      },
+      "metadata": {
+        "target": "scratch"
+      },
+      "presence": {
+        "guidePath": "scratch",
+        "path.join(\n            projectDirectory,\n            {\n              yarn: 'yarn.lock',\n              npm: 'package-lock.json'\n            }[packageManager]\n          )": "scratch",
+        "path.join(installDirectory, 'starter')": "scratch",
+        "path.join(projectDirectory, 'README.md')": "scratch",
+        "path.join(projectDirectory, 'src/main.tsx')": "scratch",
+        "path.join(target, 'package.json')": "scratch",
+        "path.join(testDirectory, 'starter')": "scratch",
+        "path.join(unsupportedDirectory, 'starter')": "scratch"
       }
     },
     "reads": {
@@ -129,7 +150,16 @@
       "create-app/starter-app/package.json",
       "create-app/starter-app/template/**/*",
       "create-app/starter-app/template/.env.example"
-    ]
+    ],
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, requiredPath)": [
+          "apps/starter-app",
+          "create-app/starter-app",
+          "release-configs/starter-app.json"
+        ]
+      }
+    }
   },
   "scripts/__tests__/developer-agent-practices.test.mjs": {
     "runtime": {
@@ -233,7 +263,15 @@
     },
     "artifacts": {
       "packages/props-manager/dist/components/base.js": "build:packages/props-manager",
-      "packages/utils/dist/index.js": "build:packages/utils"
+      "packages/utils/dist/index.js": "build:packages/utils",
+      "apps/starter-app/dist/frontend/index.html": "build:apps/starter-app"
+    },
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, 'apps/starter-app/dist/frontend/index.html')": [
+          "apps/starter-app/dist/frontend/index.html"
+        ]
+      }
     }
   },
   "scripts/app-cloudflare.mjs": {
@@ -267,6 +305,11 @@
   "scripts/framework-package-inventory.mjs": {
     "reads": {
       "manifestPath": ["packages/*/package.json"]
+    },
+    "probes": {
+      "presence": {
+        "manifestPath": ["packages/*/package.json"]
+      }
     }
   },
   "scripts/framework-release-artifacts.js": {
@@ -288,6 +331,16 @@
         "docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md",
         "docs/ai/framework/plans/completed/ai-agent-runtime-plan.md"
       ]
+    },
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, prerequisite.planPath)": [
+          "docs/ai/framework/plans/completed/props-manager-app-level-migration-plan.md",
+          "docs/ai/framework/plans/completed/network-collaboration-transport-plan.md",
+          "docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md",
+          "docs/ai/framework/plans/completed/ai-agent-runtime-plan.md"
+        ]
+      }
     }
   },
   "scripts/pixi-proof-identity.mjs": {
@@ -319,6 +372,9 @@
     "runtime": {
       "read": {
         "filePath": "scratch"
+      },
+      "presence": {
+        "record.tarballPath": "scratch"
       }
     }
   },

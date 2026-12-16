@@ -30,7 +30,9 @@ Use `yarn workspace @asyra/asyra-design test:manual:recorded-bootstrap` for
 the recorded-document encoding probe. Only this explicit probe reads the
 large recording for this measurement. The server response harness excludes
 the recording and browser discovery contracts. Source checks do not enable
-diagnostics through environment flags.
+diagnostics through environment flags. Use `typecheck:manual` to check
+the native and recording contracts. Run `test:bundles` and
+`test:framework-bundles` explicitly for production output checks.
 
 ## Interpretation Priority
 

@@ -70,6 +70,7 @@ export function operationGraph({ files, declarations, sources }) {
   const membership = new Map()
   const byFile = new Map()
   const missing = new Map()
+  const probes = new Map()
   const transitive = new Map()
   const sorted = []
 
@@ -125,6 +126,8 @@ export function operationGraph({ files, declarations, sources }) {
 
     const absent = new Set(unique(row.absent ?? [], id))
 
+    const presence = new Set(unique(row.presence ?? [], id))
+    const directories = new Map()
     const materials = new Map()
 
     const calls = new Map()
@@ -134,6 +137,14 @@ export function operationGraph({ files, declarations, sources }) {
     row.roots = unique(row.roots ?? [], id)
     for (const root of row.roots) {
       sources.requireResolved(root)
+      for (const file of sources.presence?.(root) ?? []) {
+        presence.add(file)
+      }
+
+      for (const dir of sources.directories?.(root) ?? []) {
+        directories.set(dir.path, dir)
+      }
+
       for (const [target, entries] of [
         [runtime, sources.runtime?.(root) ?? []],
         [calls, sources.commands?.(root) ?? []]
@@ -202,6 +213,20 @@ export function operationGraph({ files, declarations, sources }) {
       throw new Error('Contradictory absent input - ' + id)
     }
 
+    row.presence = [...presence].filter((file) => !inputs.has(file)).sort()
+    row.directories = [...directories.keys()]
+      .sort()
+      .map((key) => directories.get(key))
+    for (const file of row.presence) {
+      if (
+        !safe(file) ||
+        absent.has(file) ||
+        (!names.has(file) && !files.some((name) => name.startsWith(file + '/')))
+      ) {
+        throw new Error('Invalid presence input - ' + file)
+      }
+    }
+
     row.inputs = [...inputs].sort()
     row.tools = [...tools].sort()
     rows.set(id, row)
@@ -240,11 +265,16 @@ export function operationGraph({ files, declarations, sources }) {
 
     const all = new Set(row.inputs)
     const absent = new Set(row.absent)
+    const observed = new Set([
+      ...row.presence,
+      ...row.directories.map((d) => d.path)
+    ])
 
     if (
       dedicated.has(row.runner) ||
       row.inputs.some(forbiddenSource) ||
       row.absent.some(forbiddenSource) ||
+      [...observed].some(forbiddenSource) ||
       row.args.some((arg) => forbiddenSource(arg.slice(arg.indexOf('=') + 1)))
     ) {
       unsafe.add(id)
@@ -267,6 +297,10 @@ export function operationGraph({ files, declarations, sources }) {
         all.add(input)
       }
 
+      for (const file of probes.get(producer)) {
+        observed.add(file)
+      }
+
       for (const file of missing.get(producer)) {
         absent.add(file)
       }
@@ -284,7 +318,8 @@ export function operationGraph({ files, declarations, sources }) {
     }
 
     missing.set(id, absent)
-    for (const file of [...all, ...absent]) {
+    probes.set(id, observed)
+    for (const file of [...all, ...absent, ...observed]) {
       if (!byFile.has(file)) {
         byFile.set(file, new Set())
       }

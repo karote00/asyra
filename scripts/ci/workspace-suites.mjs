@@ -48,7 +48,10 @@ export function verifySuites(directory, scripts, root = process.cwd()) {
   if (
     !tasks.length ||
     new Set(tasks).size !== tasks.length ||
-    JSON.stringify(calls) !== JSON.stringify(tasks) ||
+    JSON.stringify(calls) !==
+      JSON.stringify(
+        tasks.filter((task) => !suite.scheduled?.includes(task))
+      ) ||
     tasks.some(
       (task) => !scripts[task] || !/^(?:test|typecheck):[a-z-]+$/.test(task)
     ) ||

@@ -1,6 +1,6 @@
-import { browserSource } from '../../../scripts/ci/source-test-policy.cjs'
+import { forbiddenSource } from '../../../scripts/ci/source-test-policy.cjs'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
@@ -17,10 +17,11 @@ const packageJson = JSON.parse(
 const sourceFiles = []
 
 const visit = (directory, files = sourceFiles) => {
-  for (const entry of readdirSync(directory)) {
+  for (const item of readdirSync(directory, { withFileTypes: true })) {
+    const entry = item.name
     const absolutePath = path.join(directory, entry)
 
-    if (statSync(absolutePath).isDirectory()) {
+    if (item.isDirectory()) {
       if (entry !== '__tests__') {
         visit(absolutePath, files)
       }
@@ -232,7 +233,7 @@ test('formal AI suites do not enable live model inference', () => {
       }
 
       if (
-        browserSource(
+        forbiddenSource(
           path.relative(
             path.resolve(appDirectory, '../..'),
             path.join(directory, name)

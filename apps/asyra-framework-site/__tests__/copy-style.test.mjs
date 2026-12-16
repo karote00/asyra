@@ -26,7 +26,7 @@ const existsInWorkingTree = (file) =>
 
 test('website components and pages use spaced ASCII hyphens', async () => {
   const candidateFiles = trackedFiles.filter(
-    (file) => existsInWorkingTree(file) && isWebsiteCopy(file)
+    (file) => isWebsiteCopy(file) && existsInWorkingTree(file)
   )
   const violations = []
 

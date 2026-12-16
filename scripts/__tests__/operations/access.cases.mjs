@@ -158,6 +158,7 @@ test('tooling readers require generated workspace files and installed metadata s
       .map((a) => a.path)
       .sort(),
     [
+      'apps/starter-app/dist/frontend/index.html',
       'packages/props-manager/dist/components/base.js',
       'packages/utils/dist/index.js'
     ]
@@ -166,6 +167,27 @@ test('tooling readers require generated workspace files and installed metadata s
   assert.ok(
     !graph.dependencies(pixi).some((file) => file.includes('node_modules'))
   )
+})
+
+test('the Sim consumer contract never loads a release planner or depends on release evidence', () => {
+  const test = 'apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs'
+  const graph = inputGraph({
+    files,
+    read,
+    roots: [test],
+    links: fileLinks,
+    declarations
+  })
+
+  assert.deepEqual(
+    graph
+      .dependencies(test)
+      .filter((name) =>
+        /^scripts\/.*release-|^docs\/ai\/framework\//.test(name)
+      ),
+    []
+  )
+  graph.requireResolved(test)
 })
 
 test('cost proof watches maintained sources even when archival evidence lists removed owners', () => {

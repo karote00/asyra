@@ -40,6 +40,7 @@ export function sourceFacts({
     const declared = declarations[file] ?? {}
     const metadata = {
       edges,
+      probes: [],
       data,
       tools,
       issues,
@@ -63,6 +64,55 @@ export function sourceFacts({
     }
 
     const info = links(file, read(file))
+
+    for (const kind of ['presence', 'listing', 'metadata']) {
+      const bindings = declared.probes?.[kind] ?? {}
+      const areas = declared.runtime?.[kind] ?? {}
+      const keys = new Set([...Object.keys(bindings), ...Object.keys(areas)])
+
+      for (const probe of info.probes ?? []) {
+        if (probe.kind !== kind) {
+          continue
+        }
+
+        if (probe.path !== undefined) {
+          if (probe.relative || !product(probe.path)) {
+            metadata.probes.push(probe)
+          }
+
+          continue
+        }
+
+        const { expression } = probe
+
+        keys.delete(expression)
+        const targets = bindings[expression]
+        const area = areas[expression]
+
+        if (Array.isArray(targets) && targets.length && !area) {
+          for (const path of expand(targets, names, issues)) {
+            if (!product(path)) {
+              metadata.probes.push({ kind, path })
+            }
+          }
+        } else if (
+          !targets &&
+          (['scratch', 'installed', 'process'].includes(area) ||
+            (area === 'inputs' &&
+              kind === 'listing' &&
+              (Object.keys(declared.reads ?? {}).length ||
+                declared.data?.length)))
+        ) {
+          metadata.runtime.push({ file, kind, expression, area })
+        } else {
+          issues.add('computed ' + kind + ' ' + expression)
+        }
+      }
+
+      for (const key of keys) {
+        issues.add('unused ' + kind + ' binding ' + key)
+      }
+    }
 
     metadata.commands = info.commands
     metadata.relative = info.relative

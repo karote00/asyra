@@ -7,6 +7,45 @@ import { fileLinks } from '../../ci/operations/syntax.mjs'
 import test from 'node:test'
 import { testOwners } from '../../ci/operations/suites.mjs'
 
+test('ordinary entry points and type projects exclude manual, discovery and production selectors', () => {
+  const dir = 'apps/asyra-design/'
+  const pkg = JSON.parse(fs.readFileSync(dir + 'package.json', 'utf8'))
+  const project = JSON.parse(
+    fs.readFileSync(dir + 'tsconfig.flow-proof.json', 'utf8')
+  )
+
+  assert.deepEqual(
+    project.include.filter((f) =>
+      /\.manual\.|native-.*integration\.test/.test(f)
+    ),
+    []
+  )
+  for (const name of [
+    'test:ci',
+    'test:local',
+    'test:server-response-harness'
+  ]) {
+    assert.doesNotMatch(
+      pkg.scripts[name],
+      /test:bundles|\.manual\.|execution-continuity|action-batch-interceptor/
+    )
+  }
+
+  const manual = JSON.parse(
+    fs.readFileSync(dir + 'tsconfig.manual.json', 'utf8')
+  )
+
+  assert.deepEqual(
+    manual.include.filter((f) => f.endsWith('.test.ts')).sort(),
+    Object.entries(pkg.scripts)
+      .filter(([name]) => name.startsWith('test:manual:'))
+      .flatMap(([, cmd]) =>
+        cmd.split(' ').filter((f) => f.endsWith('.test.ts'))
+      )
+      .sort()
+  )
+})
+
 function catalog(
   files,
   updates = {},

@@ -5,6 +5,7 @@ import ts from 'typescript'
 // Treat module URL paths and working-directory paths separately. Never infer
 // filesystem access from a domain method such as indexedDB.open().
 export function dataReads(file, tree) {
+  const probes = []
   const reads = new Set()
   const computedReads = new Set()
   const fsNames = new Set()
@@ -195,18 +196,61 @@ export function dataReads(file, tree) {
       const dot = expression.lastIndexOf('.')
       const member = expression.slice(dot + 1)
       const source = expression.slice(0, dot).replace(/\.promises$/, '')
-      const isRead =
+      const command = dot === -1 ? (functions.get(member) ?? member) : member
+      const fsCall =
         dot === -1
-          ? method.test(functions.get(member) ?? member) &&
-            (functions.has(member) || !member.startsWith('open'))
-          : method.test(member) && (fsNames.has(source) || source === 'fs')
+          ? functions.has(member)
+          : fsNames.has(source) || source === 'fs'
+      let kind
+
+      if (/^(?:exists|access)(Sync)?$/.test(command)) {
+        kind = 'presence'
+      } else if (/^(?:readdir|opendir)(Sync)?$/.test(command)) {
+        kind = 'listing'
+      } else if (
+        /^(?:stat|lstat|readlink|realpath|copyFile|cp)(Sync)?$/.test(command)
+      ) {
+        kind = 'metadata'
+      }
+
+      const isRead = fsCall
+        ? method.test(command) || kind
+        : dot === -1 && method.test(member) && !member.startsWith('open')
 
       if (isRead && node.arguments[0]) {
         const arg = node.arguments[0]
         const direct = resolve(arg, new Map())
 
+        function add(value) {
+          if (!kind) {
+            if (value === undefined) {
+              computedReads.add(text(arg))
+            } else {
+              reads.add(path.normalize(value))
+            }
+
+            return
+          }
+
+          if (value === undefined) {
+            probes.push({ kind, expression: text(arg) })
+
+            return
+          }
+
+          const normal = path.normalize(value)
+          const name = normal !== '/' ? normal.replace(/\/$/, '') : normal
+          const rooted = name.startsWith(checkout + '/') || name === checkout
+
+          probes.push({
+            kind,
+            relative: !rooted,
+            path: rooted ? name.slice(checkout.length + 1) || '.' : name
+          })
+        }
+
         if (direct !== undefined) {
-          reads.add(path.normalize(direct))
+          add(direct)
         } else {
           const owner = fn?.name ?? fn?.parent?.name
           const references = callsOf(owner?.text)
@@ -222,12 +266,12 @@ export function dataReads(file, tree) {
           })
 
           if (!mapped.length || mapped.includes(undefined)) {
-            computedReads.add(text(arg))
+            add(undefined)
           }
 
           for (const value of mapped) {
             if (value !== undefined) {
-              reads.add(path.normalize(value))
+              add(value)
             }
           }
         }
@@ -251,6 +295,7 @@ export function dataReads(file, tree) {
   }
 
   return {
+    probes,
     reads: absolute,
     relative,
     computedReads,

@@ -23,12 +23,41 @@ export function accessContracts(files, read) {
     )
 
   const selectors = {
+    homeImages: () =>
+      Array.from(
+        read(site + '__tests__/home-integration.test.mjs').matchAll(
+          /['"](public\/product-evidence\/[\w.-]+[.]webp)['"]/g
+        ),
+        (match) => site + match[1]
+      ),
+
     designCode: () =>
       files.filter(
         (file) =>
           file.startsWith(design) &&
           /\.(?:[cm]?js|json|tsx?)$/.test(file) &&
           safe(file)
+      ),
+
+    designSelectors: () => {
+      const scripts = json(design + 'package.json').scripts
+      const groups = scripts['test:ci']
+        .split(' && ')
+        .map((call) => call.replace(/^npm run /, ''))
+
+      groups.push('test:server-response-harness')
+
+      return groups.flatMap((name) =>
+        scripts[name]
+          .split(/\s+/)
+          .filter((part) => /\.test\.[cm]?[jt]sx?$/.test(part))
+          .map((part) => design + part)
+      )
+    },
+
+    designTypeProof: () =>
+      json(design + 'tsconfig.flow-proof.json').include.map(
+        (file) => design + file
       ),
 
     designProduction: () =>
@@ -141,18 +170,36 @@ export function accessContracts(files, read) {
         enumerable: true,
 
         get() {
-          if (!rule.reads) {
-            return rule
+          const expandTargets = (entries) =>
+            Object.fromEntries(
+              Object.entries(entries).map(([expr, targets]) => [
+                expr,
+                targets.flatMap(expand)
+              ])
+            )
+
+          const result = { ...rule }
+
+          if (rule.reads) {
+            result.reads = expandTargets(rule.reads)
           }
 
-          const reads = Object.fromEntries(
-            Object.entries(rule.reads).map(([expr, targets]) => [
-              expr,
-              targets.flatMap(expand)
-            ])
-          )
+          if (rule.probes) {
+            result.probes = Object.fromEntries(
+              Object.entries(rule.probes).map(([kind, values]) => [
+                kind,
+                expandTargets(values)
+              ])
+            )
+          }
 
-          return { ...rule, reads }
+          for (const key of ['data', 'modules']) {
+            if (rule[key]) {
+              result[key] = rule[key].flatMap(expand)
+            }
+          }
+
+          return result
         }
       })
     }

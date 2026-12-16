@@ -46,6 +46,53 @@ for (const entry of index.owners.values()) {
   groups.get(entry.owner).push(entry)
 }
 
+// Validate explicit manual and dedicated selectors locally from metadata.
+const names = new Set(files)
+
+for (const { manifest } of index.providers.values()) {
+  const owner = path.dirname(manifest)
+
+  for (const [task, command] of Object.entries(json(manifest).scripts ?? {})) {
+    if (!/^(?:test|verify|typecheck|lint)(:|$)/.test(task)) {
+      continue
+    }
+
+    for (const step of command.split(/\s+&&\s+/)) {
+      for (const token of step.split(/\s+/)) {
+        if (
+          !/^(?:[\w.-]+\/)*[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(token)
+        ) {
+          continue
+        }
+
+        if (/\bplaywright test\b/.test(step)) {
+          const matches = [...index.owners.values()].filter(
+            (row) =>
+              row.owner === owner &&
+              row.runner === 'browser' &&
+              row.file.endsWith('/' + token)
+          )
+
+          if (matches.length !== 1) {
+            throw new Error(
+              'Missing or ambiguous browser selector - ' +
+                manifest +
+                ' - ' +
+                task +
+                ' - ' +
+                token
+            )
+          }
+        } else if (!names.has(path.join(owner, token))) {
+          throw new Error(
+            'Missing selector - ' + manifest + ' - ' + task + ' - ' + token
+          )
+        }
+      }
+    }
+  }
+}
+
 const checks = []
 
 for (const [cwd, tests] of groups) {
