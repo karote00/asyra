@@ -12,7 +12,13 @@ const observe = restrictBundler()
 const op = JSON.parse(fs.readFileSync(0, 'utf8'))
 const configName = op.args[2] ?? 'vite.config.ts'
 
-assert.match(configName, /^vite(?:\.build)?\.config\.ts$/)
+if (op.server) {
+  assert.match(op.server, /^[a-z][a-z0-9-]+$/)
+  assert.equal(configName, 'vite.' + op.server + '.config.ts')
+} else {
+  assert.match(configName, /^vite(?:\.build)?\.config\.ts$/)
+}
+
 assert.deepEqual(
   op.args,
   op.args.length === 1 ? ['build'] : ['build', '--config', configName]
@@ -44,7 +50,13 @@ const monitor = {
       path.resolve('dist'),
       path.resolve(config.build.outDir)
     )
-    assert.ok(['', 'frontend'].includes(target))
+    if (op.server) {
+      assert.equal(target, op.server)
+      assert.equal(config.build.ssr, op.server + '.ts')
+      assert.ok(!config.publicDir)
+    } else {
+      assert.ok(['', 'frontend'].includes(target))
+    }
   },
 
   moduleParsed(info) {

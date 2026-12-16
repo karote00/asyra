@@ -266,7 +266,12 @@ export function verifyNode(op, result, tools) {
         )
       }
 
-      if (op.mounts?.some((id) => file.startsWith(id.slice(6) + '/dist/'))) {
+      if (
+        op.materials?.some(
+          (m) => m.path === file && op.mounts?.includes(m.producer)
+        ) ||
+        op.mounts?.some((id) => file.startsWith(id.slice(6) + '/dist/'))
+      ) {
         assert.ok(safePath(file) && !dedicatedSource(file))
         reads.add(file)
         continue

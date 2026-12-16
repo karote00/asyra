@@ -30,6 +30,16 @@ export function supportedNode(op) {
 
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
+  [
+    'apps/asyra-design/__tests__/collaboration-server.test.mjs',
+    Array.from(
+      { length: 31 },
+      (_, i) =>
+        'collaboration-' +
+        ({ 22: 'hold-write', 27: 'hold-close', 29: 'write-error' }[i] ??
+          'ordinary')
+    )
+  ],
   ...[
     ['automation', 'plan', '000000'],
     ['generator', 'generator', '01001'],
@@ -598,5 +608,5 @@ export function guardProbe(emit, probes) {
 }
 
 export function streamed(probes) {
-  return /^(native|deadline|consumer)-/.test(probes?.[0])
+  return /^(native|deadline|consumer|collaboration)-/.test(probes?.[0])
 }

@@ -62,7 +62,15 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
   assert.equal(configured, 1)
   assert.equal(observed.configName, op.args[2] ?? 'vite.config.ts')
   assert.ok(op.inputs.includes(op.owner + '/' + observed.configName))
-  assert.ok(['', 'frontend'].includes(target))
+  if (op.server) {
+    assert.equal(target, op.server)
+    assert.equal(observed.configName, 'vite.' + op.server + '.config.ts')
+    assert.deepEqual(outputs, [[op.server + '.js']])
+    assert.ok(modules.includes(op.owner + '/' + op.server + '.ts'))
+  } else {
+    assert.ok(['', 'frontend'].includes(target))
+  }
+
   const inputs = new Set(op.inputs)
 
   assert.ok(modules.length > 0 && new Set(modules).size === modules.length)
@@ -104,6 +112,10 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
           (file) => path.dirname(file) === op.owner && file.endsWith('.html')
         )
         .map((f) => path.basename(f))
+
+  if (op.server) {
+    required.push(op.server + '.js')
+  }
 
   assert.ok(required.length)
   for (const name of required) {
@@ -217,7 +229,7 @@ export function bundle({ item, source, parent, tool, archive }) {
 
     const folder = fs.mkdtempSync(path.join(parent, 'bundle-'))
 
-    fs.renameSync(dist, folder)
+    fs.renameSync(op.server ? path.join(dist, op.server) : dist, folder)
     archive.finish(item, folder, (summary) => {
       observed.output = summary
       verifyBundle(item, report)

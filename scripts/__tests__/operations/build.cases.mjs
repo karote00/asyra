@@ -203,11 +203,14 @@ test('each build owner either emits a product or verifies its directly exported 
     ).length,
     1
   )
-  assert.equal(
-    declarations.filter(
-      (r) => r.owner === 'apps/asyra-design' && r.runner === 'tsc'
-    ).length,
-    3
+  assert.deepEqual(
+    declarations
+      .filter((r) => r.owner === 'apps/asyra-design' && r.runner === 'tsc')
+      .map((r) => r.args)
+      .sort(),
+    ['ai-server', 'collaboration-server', 'flow-proof', 'typecheck'].map(
+      (suffix) => ['-p', 'tsconfig.' + suffix + '.json']
+    )
   )
   assert.equal(
     declarations.filter((r) => r.owner === 'packages/design-system').length,
@@ -449,5 +452,30 @@ test('a typed source workspace contributes only its exported modules to the cons
     assert.ok(inputs.includes(sdk + '/src/domain/crop-models.ts'), id)
     assert.ok(!inputs.includes(sdk + '/__tests__/farm-document.test.ts'))
     assert.ok(!graph.order([id]).includes(type))
+  }
+})
+
+test('server bundle ownership rejects missing workspaces, malformed and repeated entries', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const file = 'scripts/ci/test-cadence.json'
+
+  for (const serverBundles of [
+    { 'apps/absent': ['collaboration-server'] },
+    { 'apps/asyra-design': [] },
+    { 'apps/asyra-design': ['collaboration-server', 'collaboration-server'] },
+    { 'apps/asyra-design': 'collaboration-server' }
+  ]) {
+    assert.throws(
+      () =>
+        buildDeclarations({
+          files,
+
+          read: (f) =>
+            f === file
+              ? JSON.stringify({ ...JSON.parse(read(f)), serverBundles })
+              : read(f)
+        }),
+      /Invalid server bundle owner/
+    )
   }
 })

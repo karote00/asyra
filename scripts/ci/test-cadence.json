@@ -1,4 +1,5 @@
 {
+  "serverBundles": { "apps/asyra-design": ["collaboration-server"] },
   "browserChecks": {
     "supportFiles": [
       "apps/asyra-design/test-data/ai-drawing/drawing-framing.mjs",

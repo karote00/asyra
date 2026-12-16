@@ -128,6 +128,26 @@ export function buildDeclarations({
   const projects = projectFiles(files, read, forbidden)
   const select = buildInputs(files, read, workspaces, forbidden, links)
   const result = []
+  const file = 'scripts/ci/test-cadence.json'
+  const servers = files.includes(file)
+    ? (JSON.parse(read(file)).serverBundles ?? {})
+    : {}
+
+  if (typeof servers !== 'object' || Array.isArray(servers)) {
+    throw Error('Invalid server bundle owner registry')
+  }
+
+  for (const [owner, names] of Object.entries(servers)) {
+    if (
+      !workspaces.some((ws) => ws.dir === owner && ws.buildTask) ||
+      !Array.isArray(names) ||
+      !names.length ||
+      names.length !== new Set(names).size ||
+      names.some((name) => typeof name !== 'string')
+    ) {
+      throw Error('Invalid server bundle owner - ' + owner)
+    }
+  }
 
   for (const ws of workspaces) {
     if (!ws.buildTask) {
@@ -136,6 +156,43 @@ export function buildDeclarations({
 
     const { dir } = ws
     const steps = buildSteps(ws)
+
+    for (const server of servers[dir] ?? []) {
+      const task = 'build:' + server
+      const config = 'tsconfig.' + server + '.json'
+      const bundle = 'vite.' + server + '.config.ts'
+      const expected = 'tsc -p ' + config + ' && vite build --config ' + bundle
+
+      if (
+        !/^[a-z][a-z0-9-]+$/.test(server) ||
+        ws.scripts[task] !== expected ||
+        ['pre', 'post'].some((p) => Object.hasOwn(ws.scripts, p + task))
+      ) {
+        throw Error('Unexpected server command - ' + task)
+      }
+
+      steps.push({ tool: 'tsc', args: ['-p', config], config })
+      const output = dir + '/dist/' + server
+      const args = ['build', '--config', bundle]
+      const sources = [dir + '/' + server + '.ts', dir + '/' + bundle]
+      const scope = select(ws, 'vite', sources, undefined, args)
+
+      result.push({
+        id: 'build:' + output,
+        owner: dir,
+        cwd: dir,
+        events: delivery,
+        runner: 'build',
+        tool: 'vite',
+        args,
+        server,
+        inputs: [...scope.inputs],
+        needs: [...scope.needs],
+        tools: [...new Set(['vite', ...scope.external])],
+        outputs: [output + '/' + server + '.js']
+      })
+    }
+
     let producers = 0
     let libraryProject
     let site

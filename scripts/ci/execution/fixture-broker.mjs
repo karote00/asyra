@@ -48,7 +48,9 @@ if (server) {
   serveFixture(proc, commands, denied)
 }
 
-const stream = streamed(probes) ? processBroker(proc, commands, denied) : null
+const stream = streamed(probes)
+  ? processBroker(proc, commands, denied, env.TOOL_ROOT)
+  : null
 const channel = proc.stdio[4]
 const input = createInterface({ input: channel, crlfDelay: Infinity })
 
@@ -107,7 +109,13 @@ input.on('line', async (line) => {
     channel.write(JSON.stringify(response) + '\n')
   } catch (error) {
     denied.push(error.message.slice(0, 500))
-    channel.write('{"error":true}\n')
+    if (probes[0].startsWith('collaboration-')) {
+      // A failed launch can leave listeners opened by the current test.
+      // Terminate only this private runner. Its broker reaps the children.
+      proc.kill('SIGKILL')
+    } else {
+      channel.write('{"error":true}\n')
+    }
   }
 })
 proc.on('close', (code, signal) => {

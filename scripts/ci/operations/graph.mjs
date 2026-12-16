@@ -374,6 +374,20 @@ export function operationGraph({
         }
 
         inputs.add(manifest)
+        if (dependency.server) {
+          if (
+            row.runner !== 'node' ||
+            !row.materials.some(
+              (m) =>
+                m.producer === producer && dependency.outputs.includes(m.path)
+            )
+          ) {
+            throw Error('Missing server consumer - ' + id)
+          }
+
+          continue
+        }
+
         if (row.runner === 'node') {
           const tools = runtimeTools?.get(manifest)
 

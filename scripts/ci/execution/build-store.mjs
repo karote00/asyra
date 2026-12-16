@@ -18,12 +18,19 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
   function finish(item, folder, verify) {
     const {
       key,
-      operation: { id, owner, outputs }
+      operation: { id, owner, outputs, server }
     } = item
 
     check(id)
-    assert.equal(id, 'build:' + owner)
-    assert.deepEqual(outputs, [owner + '/dist'])
+    if (server) {
+      assert.match(server, /^[a-z][a-z0-9-]+$/)
+      assert.equal(id, 'build:' + owner + '/dist/' + server)
+      assert.deepEqual(outputs, [id.slice(6) + '/' + server + '.js'])
+    } else {
+      assert.equal(id, 'build:' + owner)
+      assert.deepEqual(outputs, [owner + '/dist'])
+    }
+
     assert.ok(isDigest(key))
     const summary = inventoryTree(folder)
     const product = Object.freeze({ id, key, path: folder, ...summary })
@@ -92,6 +99,29 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
 
       assert.ok(product, 'Missing build - ' + id)
       const dir = id.slice('build:'.length)
+
+      if (dir.includes('/dist/')) {
+        assert.ok(
+          operation.materials.some(
+            (m) =>
+              m.producer === id &&
+              m.path === dir + '/' + path.basename(dir) + '.js'
+          )
+        )
+        const target = path.join(area.cwd, dir)
+
+        assert.ok(!fs.existsSync(target))
+        fs.cpSync(product.path, target, {
+          recursive: true,
+          force: false,
+          errorOnExist: true,
+          verbatimSymlinks: true
+        })
+        assert.deepEqual(fs.readdirSync(target), [path.basename(dir) + '.js'])
+        assert.equal(inventoryTree(target).digest, product.digest)
+        continue
+      }
+
       const manifest = dir + '/package.json'
 
       assert.ok(

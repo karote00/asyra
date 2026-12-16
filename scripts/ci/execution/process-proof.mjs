@@ -10,14 +10,16 @@ export function verifyProcesses(probes, { finished, inspections }) {
     const result = finished[i]
     const launcher = probe === 'deadline-leader'
     const nested = launcher || probe === 'deadline-detached'
+    const terminated =
+      probe.startsWith('collaboration-') && result.signal === 'SIGTERM'
     const killed = deadline && !launcher
     const code = Number(probe === 'native-exit')
     const child = result.child
 
     assert.deepEqual(result, {
       pid,
-      code: killed ? null : code,
-      signal: killed ? 'SIGKILL' : null,
+      code: killed || terminated ? null : code,
+      signal: killed ? 'SIGKILL' : (terminated && 'SIGTERM') || null,
       ...(child ? { child } : {})
     })
     owned.add(pid)

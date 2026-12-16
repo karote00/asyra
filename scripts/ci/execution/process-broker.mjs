@@ -1,3 +1,4 @@
+import { collaborationFixture } from './collaboration-fixture.mjs'
 import { consumerFixture } from './consumer-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -5,7 +6,7 @@ import { createInterface } from 'node:readline'
 import { producerFixture, inspectProducer } from './deadline-fixture.mjs'
 import { nativeFixture } from './native-fixture.mjs'
 
-export function processBroker(root, commands, denied) {
+export function processBroker(root, commands, denied, toolRoot) {
   const consumer = consumerFixture()
   const finished = []
   const inspections = []
@@ -44,6 +45,9 @@ export function processBroker(root, commands, denied) {
       }
     }
 
+    const collaboration = probe.startsWith('collaboration-')
+    let shutdown = false
+
     function control(message) {
       if (message.pid !== pid) {
         return
@@ -51,7 +55,27 @@ export function processBroker(root, commands, denied) {
 
       try {
         switch (message.action) {
+          case 'input': {
+            assert.ok(collaboration)
+            const line = Buffer.from(message.data, 'base64').toString()
+
+            if (probe === 'collaboration-hold-write') {
+              assert.equal(line, 'release\n')
+            } else {
+              assert.equal(probe, 'collaboration-hold-close')
+              assert.match(line, /^(?:hold-close|release-close):[\w-]+\n$/)
+            }
+
+            proc.stdin.write(line)
+            break
+          }
+
           case 'signal':
+            if (collaboration) {
+              assert.ok(!shutdown && message.data === 'SIGTERM')
+              shutdown = true
+            }
+
             assert.ok(['SIGKILL', 'SIGINT', 'SIGTERM'].includes(message.data))
             proc.kill(message.data)
             break
@@ -130,6 +154,10 @@ export function processBroker(root, commands, denied) {
     }
 
     proc.on('close', (code, signal) => {
+      if (collaboration && !shutdown) {
+        reject(Error('Server exited before shutdown'))
+      }
+
       running.delete(pid)
       parent.off('message', control)
       done({ pid, code, signal, ...(child ? { child } : {}) })
@@ -190,6 +218,18 @@ export function processBroker(root, commands, denied) {
     }
 
     assert.equal(request.method, 'spawn')
+    if (probe.startsWith('collaboration-')) {
+      const spec = collaborationFixture(probe, request, toolRoot)
+      const index = commands.length
+      const event = launch(root, probe, spec, (result) => {
+        finished[index] = result
+      })
+
+      commands.push(event)
+
+      return { event }
+    }
+
     const spec = probe.startsWith('deadline-')
       ? producerFixture(probe, request)
       : nativeFixture(probe, request)

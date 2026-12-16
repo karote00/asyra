@@ -16,6 +16,11 @@
       "read": {
         "storedPath": "scratch"
       }
+    },
+    "scratch": ["tmp"],
+    "modules": ["apps/asyra-design/__tests__/collaboration-probe.mjs"],
+    "artifacts": {
+      "apps/asyra-design/dist/collaboration-server/collaboration-server.js": "build:apps/asyra-design/dist/collaboration-server"
     }
   },
   "apps/asyra-design/__tests__/conversation-contract-docs.test.mjs": {
@@ -229,7 +234,9 @@
     }
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-provider-proxy.test.mjs": {
-    "modules": ["apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs"],
+    "modules": [
+      "apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs"
+    ],
     "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs": {

@@ -6,7 +6,14 @@ import test from 'node:test'
 const { scripts } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')
 )
-const ordinarySuites = scripts['test:ci'].split(' && ').map((call) => {
+const [preparation, ...suites] = scripts['test:ci'].split(' && ')
+
+assert.equal(preparation, 'npm run build:collaboration-server')
+assert.equal(
+  scripts['build:collaboration-server'],
+  'tsc -p tsconfig.collaboration-server.json && vite build --config vite.collaboration-server.config.ts'
+)
+const ordinarySuites = suites.map((call) => {
   assert.match(call, /^npm run (?:test|typecheck):[a-z-]+$/)
   const command = scripts[call.slice(8)]
 
@@ -108,7 +115,12 @@ test('ordinary CI and local verification compose the same registered source suit
 
 test('ordinary Design checks consume the prepared installation directly', () => {
   // npm can run pre/post hooks even when the main script only invokes a test.
-  for (const name of ['test:ci', 'test:local', ...ordinarySuites]) {
+  for (const name of [
+    'test:ci',
+    'test:local',
+    'build:collaboration-server',
+    ...ordinarySuites
+  ]) {
     for (const hook of ['pre' + name, 'post' + name]) {
       assert.equal(scripts[hook], undefined, hook)
     }
