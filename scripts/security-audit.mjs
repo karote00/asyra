@@ -69,7 +69,9 @@ export function runAudit({ cwd, scan: invoke, stdout: write, stderr: warn }) {
         args.push('--recursive')
       }
 
-      args.push('--severity', 'high', '--json')
+      // Deprecation lookups request each package separately and do not
+      // contribute to the high and critical advisory reports.
+      args.push('--severity', 'high', '--json', '--no-deprecations')
       const result = invoke('yarn', args, {
         cwd,
         encoding: 'utf8',

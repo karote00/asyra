@@ -82,8 +82,25 @@ test('records transitive-only findings without blocking delivery', (t) => {
 
   assert.equal(result.status, 0, result.stderr || result.stdout)
   assert.deepEqual(calls, [
-    ['npm', 'audit', '--all', '--recursive', '--severity', 'high', '--json'],
-    ['npm', 'audit', '--all', '--severity', 'high', '--json']
+    [
+      'npm',
+      'audit',
+      '--all',
+      '--recursive',
+      '--severity',
+      'high',
+      '--json',
+      '--no-deprecations'
+    ],
+    [
+      'npm',
+      'audit',
+      '--all',
+      '--severity',
+      'high',
+      '--json',
+      '--no-deprecations'
+    ]
   ])
   assert.ok(evidence)
   assert.equal(

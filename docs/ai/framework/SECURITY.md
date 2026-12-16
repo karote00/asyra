@@ -82,6 +82,10 @@ intermediate values.
 development dependencies at the high/critical threshold. Yarn owns dependency
 resolution and scope: the recursive scan includes indirect dependencies; the
 non-recursive `--all` scan includes direct workspace dependencies.
+Both queries use `--no-deprecations` to omit individual package metadata
+lookups. The scanner still queries the full dependency sets for high and
+critical advisories. A local registry test compares the raw findings against
+both default Yarn queries.
 
 - Retain every recursive advisory, including package, affected/installed versions,
   advisory URL and dependency information, in the command log and per-run evidence.
