@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import {
   parseTree,
   gitCandidate,
+  gitSnapshot,
   gitBytes,
   blobId,
   readBatch,
@@ -102,7 +103,7 @@ test('a real commit uses one immutable comparison and no source or parser on a m
     )
   }
 
-  assert.deepEqual(commands, ['ls-tree', 'ls-tree', 'cat-file'])
+  assert.deepEqual(commands, ['ls-tree', 'ls-tree', 'cat-file', 'cat-file'])
   assert.throws(() => current.read('outside'))
 })
 test('the worktree overlay retains combined staged, unstaged and untracked edits, deletions and executable bits', () => {
@@ -165,4 +166,140 @@ test('collection rejects invalid identities and never treats a mixed candidate a
     /required parser/
   )
   assert.equal(calls, 1)
+})
+
+test('sparse cold reads stay below the Git response limit, preserve every byte and share verified objects', () => {
+  const sources = [
+    Buffer.from('short'),
+    Buffer.from('two'),
+    Buffer.from('3'),
+    Buffer.from('four')
+  ]
+  const entries = new Map(
+    sources.map((source, i) => [String(i), { oid: blobId(source) }])
+  )
+
+  entries.set('duplicate', entries.get('0'))
+  const reads = []
+  const sizes = []
+  const seen = []
+  const subject = gitSnapshot(entries, {
+    batchBytes: 110,
+
+    observe: ({ oid }) => seen.push(oid),
+
+    git(args, input) {
+      const hashes = input.trim().split('\n')
+      const batch = hashes.map((id) => sources.find((b) => blobId(b) === id))
+
+      if (args[1] === '--batch-check') {
+        sizes.push(...hashes)
+
+        return Buffer.from(
+          hashes.map((id, i) => id + ' blob ' + batch[i].length + '\n').join('')
+        )
+      }
+
+      assert.deepEqual(args, ['cat-file', '--batch'])
+      const data = Buffer.concat(
+        hashes.flatMap((id, i) => [
+          Buffer.from(id + ' blob ' + batch[i].length + '\n'),
+          batch[i],
+          Buffer.of(10)
+        ])
+      )
+
+      assert.ok(data.length <= 110, 'Unbounded Git response')
+      reads.push(hashes)
+
+      return data
+    }
+  })
+
+  subject.prefetch([...entries.keys()])
+  assert.equal(reads.length, 2)
+  assert.deepEqual(
+    sizes,
+    sources.map((b) => blobId(b))
+  )
+  assert.deepEqual(reads.flat(), sizes)
+  for (const [file, { oid }] of entries) {
+    assert.equal(blobId(subject.bytes(file)), oid)
+  }
+
+  assert.deepEqual(seen, sizes)
+  for (const info of [
+    oid + ' missing\n',
+    oid + ' tree 4\n',
+    oid + ' blob 0',
+    ref('other') + ' blob 4\n',
+    oid + ' blob 130\n',
+    oid + ' blob 0\nextra\n'
+  ]) {
+    assert.throws(
+      () =>
+        gitSnapshot(new Map([['item', { oid }]]), {
+          batchBytes: 110,
+
+          git: () => Buffer.from(info)
+        }).bytes('item'),
+      /Git object/
+    )
+  }
+})
+
+test('sparse hydration requests only absent objects in a single batch and verifies them before use', () => {
+  const files = ['a', 'b', 'c']
+  const entries = new Map(
+    files.map((name) => [name, { oid: blobId(Buffer.from(name)) }])
+  )
+  const ids = [...entries.values()].map((r) => r.oid)
+  const fetched = []
+  const requests = []
+
+  const git = ([, mode], body) => {
+    const oids = body.trim().split('\n')
+
+    requests.push([mode, oids])
+
+    return Buffer.from(
+      oids
+        .map((oid) => {
+          if (mode === '--batch-check') {
+            return (
+              oid +
+              (oid === ids[1] || fetched.length ? ' blob 1\n' : ' missing\n')
+            )
+          }
+
+          return oid + ' blob 1\n' + files[ids.indexOf(oid)] + '\n'
+        })
+        .join('')
+    )
+  }
+
+  const snapshot = gitSnapshot(entries, {
+    git,
+
+    hydrate: (oids) => fetched.push(oids)
+  })
+
+  snapshot.prefetch(files)
+  assert.deepEqual(fetched, [[ids[0], ids[2]]])
+  assert.deepEqual(requests, [
+    ['--batch-check', ids],
+    ['--batch-check', fetched[0]],
+    ['--batch', ids]
+  ])
+  assert.equal(snapshot.read('a'), 'a')
+  fetched.length = 0
+  assert.throws(
+    () =>
+      gitSnapshot(entries, {
+        git,
+
+        hydrate: () => undefined
+      }).prefetch(files),
+    /Missing Git object/
+  )
 })

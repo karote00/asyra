@@ -8,6 +8,7 @@ import { prEvent } from '../planning/events.mjs'
 import {
   runtimeInfo,
   planJob,
+  yarnGroups,
   receivedPlan,
   runWorker,
   verifyJobs,
@@ -82,23 +83,33 @@ function restoreInputs(prior, remote) {
   }
 }
 
-async function decide(identity, prior, remote) {
-  const pool = resources(prior.documents, remote)
-  const inputs = restoreInputs(prior, remote)
+async function decide(identity, branch, remote) {
+  let pool
   let index = null
   const plan = await planJob(root, {
     identity,
-    history: prior.history,
-    ...inputs,
-    archive: pool.archive,
-    verifyArchive: pool.verifyArchive,
+
+    prepare() {
+      const prior = remote.prior(identity, branch)
+
+      pool = resources(prior.documents, remote)
+
+      return {
+        history: prior.history,
+        ...restoreInputs(prior, remote),
+        archive: pool.archive,
+        verifyArchive: pool.verifyArchive
+      }
+    },
 
     saveIndex(saved) {
       write('syntax.gz', saved)
       index = saved.digest
     }
   })
-  const refs = pool.select(plan)
+  const refs = pool?.select(plan) ?? {}
+
+  output('yarn', yarnGroups(plan, refs))
   const data = { refs, index }
 
   fs.writeFileSync(path.join(root, 'resources.json'), JSON.stringify(data), {
@@ -164,7 +175,7 @@ export async function request(env, step) {
 
   remote.confirm(identity)
   if (step === 'plan') {
-    await decide(identity, remote.prior(identity, branch), remote)
+    await decide(identity, branch, remote)
 
     return
   }
@@ -187,7 +198,7 @@ export async function request(env, step) {
   await finalize(
     plan,
     identity,
-    remote.prior(identity, branch),
+    plan.reused.length ? remote.prior(identity, branch) : {},
     remote,
     data.index,
     env

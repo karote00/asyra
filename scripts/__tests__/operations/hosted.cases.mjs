@@ -173,3 +173,87 @@ test('the hosted handoff binds the compressed plan, dispatched matrix, candidate
   fs.writeFileSync(path.join(dir, 'groups', 'unknown.gz'), '')
   assert.throws(() => readGroups(dir, planned))
 })
+
+test('an inert plan touches no hosted history, parser, package manager or restored material', async () => {
+  const { planSources } = await import('../../ci/planning/sources.mjs')
+  const base = tree({ 'x.js': 'x' })
+  const current = tree({ 'x.js': 'x', 'apps/site/.gitignore': 'unused' })
+  let opens = 0
+
+  const prepare = () => {
+    opens++
+
+    return {}
+  }
+
+  const collect = () => ({ base, current })
+
+  const plan = await planSources({
+    identity: identity(),
+    collect,
+    prepare,
+
+    load: () => assert.fail('parser')
+  })
+
+  assert.equal(opens, 0)
+  assert.deepEqual(plan.groups, [])
+  const stop = Error('compiler reached')
+
+  await assert.rejects(
+    () =>
+      planSources({
+        identity: identity(),
+
+        collect: () => ({ base, current: tree({ 'x.js': 'y' }) }),
+
+        prepare,
+
+        load: () => {
+          throw stop
+        }
+      }),
+    (error) => error === stop
+  )
+  assert.equal(opens, 1)
+  const workflow = yaml.safeLoad(
+    fs.readFileSync('.github/workflows/main.yml', 'utf8')
+  )
+
+  assert.ok(!workflow.jobs.plan.steps.some((s) => s.run?.includes('corepack')))
+})
+test('only an audit or missing installation requires Yarn on a source worker', async () => {
+  const { yarnGroups } = await import('../../ci/hosted/jobs.mjs')
+  const groups = ['audit', 'node', 'restored', 'install'].map((id, i) => ({
+    id: 'g' + i,
+    operations: [id]
+  }))
+  const operations = Object.fromEntries(
+    groups.map(({ operations: [id] }) => [
+      id,
+      {
+        operation: { runner: id === 'audit' ? 'audit' : 'node' },
+        tools: ['restored', 'install'].includes(id) ? [digest(id)] : []
+      }
+    ])
+  )
+  const refs = { [digest('restored')]: { kind: 'installation' } }
+
+  assert.deepEqual(yarnGroups({ groups, operations }, refs), ['g0', 'g3'])
+  assert.deepEqual(yarnGroups({ groups, operations }, {}), ['g0', 'g2', 'g3'])
+  const workflow = yaml.safeLoad(
+    fs.readFileSync('.github/workflows/main.yml', 'utf8')
+  )
+  const step = workflow.jobs.worker.steps.find((s) =>
+    s.run?.includes('corepack')
+  )
+
+  assert.equal(
+    step.if,
+    'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
+  )
+  assert.equal(
+    workflow.jobs.plan.outputs.yarn,
+    '${{ steps.plan.outputs.yarn }}'
+  )
+})

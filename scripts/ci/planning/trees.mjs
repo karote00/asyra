@@ -12,6 +12,9 @@ const decode = (data) =>
 export const gitBytes = (args, input) =>
   execFileSync('git', ['--no-replace-objects', ...args], {
     input,
+    ...(args[1] === '--batch-check'
+      ? { env: { ...process.env, GIT_NO_LAZY_FETCH: '1' } }
+      : {}),
     maxBuffer: 128 * 1024 * 1024
   })
 
@@ -97,9 +100,84 @@ export function readBatch(data, oids) {
   return contents
 }
 
+// Size responses include the exact header used by --batch. Reserve a
+// trailing newline for the payload as well, including zero-length blobs.
+function objectBatches(wanted, git, hydrate, limit) {
+  const sizes = new Map()
+
+  function probe(oids, missing) {
+    const reply = git(['cat-file', '--batch-check'], oids.join('\n') + '\n')
+    const lines = decode(reply).split('\n')
+
+    if (lines.pop() !== '' || lines.length !== oids.length) {
+      throw Error('Incomplete Git object sizes')
+    }
+
+    for (const [i, oid] of oids.entries()) {
+      const line = lines[i]
+
+      if (line === oid + ' missing') {
+        if (!missing || !hydrate) {
+          throw Error('Missing Git object - ' + oid)
+        }
+
+        missing.push(oid)
+        continue
+      }
+
+      const [key, type, count] = line.split(' ')
+      const bytes = Number(count) + line.length + 2
+
+      if (
+        key !== oid ||
+        type !== 'blob' ||
+        !/^\d+$/.test(count) ||
+        line !== oid + ' blob ' + count ||
+        !Number.isSafeInteger(bytes) ||
+        bytes > limit
+      ) {
+        throw Error('Invalid Git object size - ' + oid)
+      }
+
+      sizes.set(oid, bytes)
+    }
+  }
+
+  const missing = []
+
+  probe(wanted, missing)
+  if (missing.length) {
+    hydrate(missing)
+    probe(missing)
+  }
+
+  const groups = []
+  let size = 0
+
+  for (const oid of wanted) {
+    const next = sizes.get(oid)
+
+    if (!groups.length || size + next > limit) {
+      groups.push([])
+      size = 0
+    }
+
+    groups.at(-1).push(oid)
+    size += next
+  }
+
+  return groups
+}
+
 export function gitSnapshot(
   entries,
-  { git = gitBytes, cache = new Map(), observe } = {}
+  {
+    git = gitBytes,
+    cache = new Map(),
+    observe,
+    hydrate,
+    batchBytes = 96 * 1024 * 1024
+  } = {}
 ) {
   function lookup(file) {
     const item = entries.get(file)
@@ -120,11 +198,13 @@ export function gitSnapshot(
       return
     }
 
-    const raw = git(['cat-file', '--batch'], wanted.join('\n') + '\n')
+    for (const batch of objectBatches(wanted, git, hydrate, batchBytes)) {
+      const raw = git(['cat-file', '--batch'], batch.join('\n') + '\n')
 
-    for (const [oid, bytes] of readBatch(raw, wanted)) {
-      observe?.({ oid, bytes: bytes.length })
-      cache.set(oid, bytes)
+      for (const [oid, bytes] of readBatch(raw, batch)) {
+        observe?.({ oid, bytes: bytes.length })
+        cache.set(oid, bytes)
+      }
     }
   }
 
@@ -218,6 +298,7 @@ export function gitCandidate({
   identity,
   git = gitBytes,
   observe,
+  hydrate,
   worktree = false
 }) {
   validateCandidate(identity)
@@ -231,7 +312,7 @@ export function gitCandidate({
   function snapshot(revision) {
     const entries = parseTree(git(['ls-tree', '-rz', '--full-tree', revision]))
 
-    return gitSnapshot(entries, { git, cache, observe })
+    return gitSnapshot(entries, { git, cache, observe, hydrate })
   }
 
   return () => {

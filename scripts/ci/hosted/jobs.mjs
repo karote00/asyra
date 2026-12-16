@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -95,14 +96,42 @@ export function bootstrap(dir, prior) {
   return runtime
 }
 
+// Checkout uses a partial clone. Fetch the exact missing blobs together,
+// without changing any remote-tracking ref or persisting credentials.
+function hydrate(oids) {
+  assert.ok(oids.length && oids.every((oid) => /^[0-9a-f]{40}$/.test(oid)))
+  gitBytes(
+    [
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      '--no-recurse-submodules',
+      '--no-write-fetch-head',
+      '--no-auto-maintenance',
+      '--filter=blob:none',
+      '--stdin',
+      'origin'
+    ],
+    oids.join('\n') + '\n'
+  )
+}
+
 export async function planJob(dir, options) {
   let runtime
   const metrics = { fetched: 0, bytes: 0, parsed: 0 }
   const plan = await planSources({
     ...options,
+    hydrate,
 
-    async load() {
-      runtime = bootstrap(dir, options.parser?.())
+    async load(configured) {
+      const prior = configured.parser?.()
+
+      if (!prior && configured.identity.event === 'pr') {
+        execFileSync('corepack', ['enable'])
+        execFileSync('corepack', ['install'])
+      }
+
+      runtime = bootstrap(dir, prior)
 
       return import('../planning/compiler.mjs')
     },
@@ -143,6 +172,21 @@ export async function planJob(dir, options) {
   return plan
 }
 
+export function yarnGroups(plan, refs) {
+  return plan.groups
+    .filter((group) =>
+      group.operations.some((id) => {
+        const { operation, tools } = plan.operations[id]
+
+        return (
+          operation.runner === 'audit' ||
+          tools.some((key) => refs[key]?.kind !== 'installation')
+        )
+      })
+    )
+    .map((group) => group.id)
+}
+
 export function receivedPlan(dir, identity, env) {
   const plan = readPlan(dir, JSON.parse(env.PLAN_TOKEN), identity)
 
@@ -165,7 +209,9 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   const group = plan.groups.find((row) => row.id === id)
 
   assert.ok(checkout && group && isDigest(checkout.key))
-  const tree = gitSnapshot(new Map(Object.entries(checkout.entries)))
+  const tree = gitSnapshot(new Map(Object.entries(checkout.entries)), {
+    hydrate
+  })
   const required = new Set()
 
   for (const id of group.operations) {

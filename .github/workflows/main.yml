@@ -23,6 +23,7 @@ jobs:
       groups: ${{ steps.plan.outputs.groups }}
       runtime: ${{ steps.plan.outputs.runtime }}
       resources: ${{ steps.plan.outputs.resources }}
+      yarn: ${{ steps.plan.outputs.yarn }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,7 +48,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: corepack enable && corepack install
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,7 +114,8 @@ jobs:
         with:
           name: source-plan-${{ github.run_attempt }}
           path: tmp/source
-      - run: corepack enable && corepack install
+      - if: contains(fromJSON(needs.plan.outputs.yarn), matrix.id)
+        run: corepack enable && corepack install
       - id: execute
         env:
           GH_TOKEN: ${{ github.token }}

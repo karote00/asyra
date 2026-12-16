@@ -14,10 +14,11 @@ export async function planSources(input) {
   }
 
   const load = input.load ?? (() => import('./compiler.mjs'))
-  const { compiler } = await load()
-  const provider = compiler(input)
+  const configured = input.prepare ? { ...input, ...input.prepare() } : input
+  const { compiler } = await load(configured)
+  const provider = compiler(configured)
 
-  const result = resolvePlan({ ...input, ...provider }, state)
+  const result = resolvePlan({ ...configured, ...provider }, state)
 
   if (input.saveIndex) {
     await input.saveIndex(provider.save())

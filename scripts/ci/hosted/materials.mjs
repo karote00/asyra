@@ -119,18 +119,36 @@ export function resources(documents, remote) {
   }
 }
 
-export function workerAssets(dir, group, selected, remote) {
+export function workerAssets(
+  dir,
+  group,
+  selected,
+  remote,
+  { objectBytes = 8 * 1024 * 1024 } = {}
+) {
+  assert.ok(
+    Number.isSafeInteger(objectBytes) &&
+      objectBytes > 0 &&
+      objectBytes <= 96 * 1024 * 1024
+  )
   const root = path.join(dir, 'assets')
   const saved = []
   const trusted = new WeakSet()
   const sources = new Map()
   const fresh = new Map()
+  let size = 0
   const loaded = new Set()
 
   fs.mkdirSync(root)
 
+  const origins = new Map()
+
   const from = (entry) => {
-    const run = remote.api('actions/runs/' + entry.run)
+    if (!origins.has(entry.run)) {
+      origins.set(entry.run, remote.api('actions/runs/' + entry.run))
+    }
+
+    const run = origins.get(entry.run)
 
     assert.equal(run.id, entry.run)
     assert.equal(run.head_sha, entry.head)
@@ -234,10 +252,20 @@ export function workerAssets(dir, group, selected, remote) {
       return sources.get(oid)
     },
 
-    put: (oid, bytes) => fresh.set(oid, bytes.toString('base64'))
+    put(oid, bytes) {
+      if (fresh.size && size + bytes.length > objectBytes) {
+        flush()
+      }
+
+      assert.ok(Buffer.isBuffer(bytes) && bytes.length <= 96 * 1024 * 1024)
+      fresh.set(oid, bytes.toString('base64'))
+      size += bytes.length
+    }
   }
 
-  function finish() {
+  // Keep each serialization bounded even when the complete inventory
+  // exceeds the JavaScript string limit. A large blob owns its own member.
+  function flush() {
     if (fresh.size) {
       const body = Object.fromEntries(fresh)
       const key = digest(body)
@@ -248,7 +276,13 @@ export function workerAssets(dir, group, selected, remote) {
         { flag: 'wx' }
       )
       saved.push({ key, kind: 'objects', group, oids: [...fresh.keys()] })
+      fresh.clear()
+      size = 0
     }
+  }
+
+  function finish() {
+    flush()
 
     return saved
   }
@@ -274,15 +308,23 @@ export function verifyMaterials(groups) {
       ...install.map((entry) => [entry.key, entry]),
       ...builds.map((row) => [row.key, row.observed.output])
     ])
-    let found = false
+    const unresolved = new Set(objects)
+    const parts = new Set()
 
     for (const item of group.materials) {
       assert.equal(item.group, group.id)
       assert.ok(isDigest(item.key))
       if (item.kind === 'objects') {
-        assert.ok(objects.length && !found)
-        assert.deepEqual([...item.oids].sort(), objects)
-        found = true
+        assert.ok(
+          !parts.has(item.key) && Array.isArray(item.oids) && item.oids.length
+        )
+        parts.add(item.key)
+        for (const oid of item.oids) {
+          assert.ok(
+            unresolved.delete(oid),
+            'Repeated or unexpected source object'
+          )
+        }
       } else {
         assert.ok(!keys.has(item.key))
         keys.add(item.key)
@@ -303,7 +345,7 @@ export function verifyMaterials(groups) {
       rows.push(item)
     }
 
-    assert.equal(found, objects.length > 0)
+    assert.equal(unresolved.size, 0, 'Missing source objects')
     assert.equal(expected.size, 0)
   }
 

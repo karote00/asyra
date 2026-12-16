@@ -175,8 +175,13 @@ test('two workers on consecutive pushes fetch only required objects and authenti
     repository: { full_name: 'owner/repo' }
   }
   const filesRead = []
+  let checks = 0
   const remote = {
-    api: () => run,
+    api: () => {
+      checks++
+
+      return run
+    },
 
     entry: () => true,
 
@@ -239,5 +244,76 @@ test('two workers on consecutive pushes fetch only required objects and authenti
   assert.deepEqual(inventoryTree(restored.path), tree)
   assert.deepEqual(inventoryTree(two.builds.restore(bundle).path), tree)
   assert.equal(filesRead.length, 3)
+  assert.equal(checks, 1)
   assert.deepEqual(two.finish(), [])
+})
+
+test('large source sets use bounded independent archives and only the requested part is decompressed', (t) => {
+  const cold = testFolder(t)
+  const warm = testFolder(t)
+  const batch = workerAssets(cold, 'g1', {}, null, { objectBytes: 12 })
+  const bytes = ['first', 'seven', 'third', 'last'].map((name) =>
+    Buffer.from(name)
+  )
+  const ids = bytes.map((b) => blobId(b))
+
+  bytes.forEach((b, i) => batch.objects.put(ids[i], b))
+  const materials = batch.finish()
+  const group = {
+    id: 'g1',
+    effects: [],
+    reports: [],
+    objects: ids.map((oid) => ({ oid, source: 'fetch' })),
+    materials
+  }
+
+  assert.equal(materials.length, 2)
+  assert.deepEqual(
+    materials.map((m) => m.oids),
+    [ids.slice(0, 2), ids.slice(2)]
+  )
+  assert.deepEqual(verifyMaterials([group]), materials)
+  for (const invalid of [
+    materials.slice(1),
+    [materials[0], materials[0]],
+    [...materials, { ...materials[0], oids: [] }]
+  ]) {
+    assert.throws(() => verifyMaterials([{ ...group, materials: invalid }]))
+  }
+
+  const run = {
+    id: 8,
+    head_sha: 'head',
+    run_attempt: 1,
+    conclusion: 'success',
+    path: '.github/workflows/main.yml',
+    head_repository: { full_name: 'a/b' },
+    repository: { full_name: 'a/b' }
+  }
+  const files = []
+  const remote = {
+    api: () => run,
+
+    entry: () => true,
+
+    file(r, name, member) {
+      files.push(member)
+
+      return fs.readFileSync(path.join(cold, 'assets', member))
+    }
+  }
+  const prior = resources(
+    [{ run, doc: { materials, record: { outcomes: [] } } }],
+    remote
+  )
+  const selection = prior.select({
+    resources: [{ kind: 'checkout', entries: { a: { oid: ids[2] } } }]
+  })
+  const next = workerAssets(warm, 'g1', selection, remote)
+
+  assert.equal(next.objects.has(ids[0]), false)
+  assert.equal(next.objects.has(ids[3]), false)
+  assert.deepEqual(next.objects.get(ids[2]), bytes[2])
+  assert.deepEqual(files, [materials[1].key + '.gz'])
+  assert.deepEqual(next.finish(), [])
 })
