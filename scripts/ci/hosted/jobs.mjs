@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { packTree, openTree } from './archives.mjs'
 import { parserProject, prepareParser } from './parser.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
@@ -36,6 +36,7 @@ export function runtimeInfo(env) {
     '-rz',
     head,
     '--',
+    '.github/workflows/main.yml',
     'scripts/ci/hosted',
     'scripts/ci/execution',
     'scripts/ci/planning',
@@ -69,19 +70,18 @@ function bootstrap(dir, prior) {
     read('yarn.lock')
   )
   const cwd = path.resolve(dir, 'parser')
-  const archive = path.resolve(dir, 'parser.tar.gz')
+  const archive = path.resolve(dir, 'parser.zip')
+  const folder = path.join(cwd, 'node_modules')
 
   if (prior) {
     assert.equal(prior.key, project.key)
     fs.mkdirSync(cwd)
-    execFileSync('tar', ['-xzf', archive, '-C', cwd, 'node_modules'])
+    openTree(archive, folder, prior.checksum, prior.tree)
   }
 
   const runtime = prepareParser(cwd, project, { prior })
 
-  if (!prior) {
-    execFileSync('tar', ['-czf', archive, '-C', cwd, 'node_modules'])
-  }
+  runtime.checksum = prior?.checksum ?? packTree(folder, archive)
 
   fs.symlinkSync(
     path.join(cwd, 'node_modules'),
@@ -102,7 +102,7 @@ export async function planJob(dir, options) {
     ...options,
 
     async load() {
-      runtime = bootstrap(dir, options.parser)
+      runtime = bootstrap(dir, options.parser?.())
 
       return import('../planning/compiler.mjs')
     },
@@ -112,8 +112,10 @@ export async function planJob(dir, options) {
       metrics.bytes += bytes
     },
 
-    observeSyntax() {
-      metrics.parsed++
+    observeSyntax({ reused }) {
+      if (!reused) {
+        metrics.parsed++
+      }
     }
   })
   const token = storePlan(dir, plan)
@@ -164,6 +166,27 @@ export async function runWorker(dir, plan, id, adapters = {}) {
 
   assert.ok(checkout && group && isDigest(checkout.key))
   const tree = gitSnapshot(new Map(Object.entries(checkout.entries)))
+  const required = new Set()
+
+  for (const id of group.operations) {
+    const item = plan.operations[id]
+
+    for (const file of item.operation.inputs) {
+      required.add(file)
+    }
+
+    for (const key of item.tools) {
+      for (const file of plan.resources.find((row) => row.key === key).inputs) {
+        required.add(file)
+      }
+    }
+  }
+
+  tree.prefetch(
+    [...required].filter(
+      (file) => !adapters.objects?.has(checkout.entries[file].oid)
+    )
+  )
   const parent = fs.mkdtempSync(path.join(dir, 'execution-'))
 
   try {

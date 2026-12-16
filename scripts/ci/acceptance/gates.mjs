@@ -33,7 +33,7 @@ const requirements = [
   ['Work counts', 'dispatch group bootstrap sequence'],
   [
     'Cross-push reuse',
-    'installation group compiler-delivery history-reuse vitest-delivery'
+    'installation group compiler-delivery history-reuse hosted-history vitest-delivery'
   ],
   [
     'Reverse coverage',
@@ -46,7 +46,7 @@ const requirements = [
   ['Exclusion integrity', 'file-batch file-checks syntax-review history'],
   [
     'Resource necessity',
-    'resources installation group bootstrap bundler hosted'
+    'resources installation group bootstrap bundler hosted hosted-assets'
   ],
   ['Revision sequences', 'sequence events trees bootstrap'],
   [
