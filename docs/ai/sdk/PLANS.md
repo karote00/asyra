@@ -1,6 +1,6 @@
 # SDK Plans
 
-- [Shared greenhouse](plans/fieldscope/plan.md) - public scene handoff and consumer checks.
+- [Shared greenhouse](plans/completed/fieldscope/plan.md) - completed 2026-12-16. The scene SDK remains unpublished.
 
 - [App delivery](plans/app-delivery/README.md) - shared CLI, SDK and React delivery merged in PR #414.
 
