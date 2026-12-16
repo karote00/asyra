@@ -15,7 +15,13 @@ import {
   output
 } from './jobs.mjs'
 import { readGroups } from './transfer.mjs'
-import { resources, workerAssets, verifyMaterials } from './materials.mjs'
+import {
+  resources,
+  workerAssets,
+  verifyMaterials,
+  buckets,
+  bucket
+} from './materials.mjs'
 import { transport } from './github.mjs'
 import { makeReceipt } from './receipts.mjs'
 import { parserProject } from './parser.mjs'
@@ -189,7 +195,11 @@ export async function request(env, step) {
     const worker = workerAssets(root, id, data.refs, remote)
     const result = await runWorker(root, plan, id, worker)
 
-    output('saved', String(result.materials.length))
+    const saved = new Set(result.materials.map(bucket))
+
+    for (const name of buckets) {
+      output(name, String(saved.has(name)))
+    }
 
     return
   }

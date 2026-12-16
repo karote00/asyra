@@ -6,10 +6,23 @@ import { blobId } from '../planning/trees.mjs'
 import { packTree, openTree } from './archives.mjs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 
-function payload(attempt, group) {
+const bulkSize = 1024 * 1024
+export const buckets = ['objects', 'bulk', 'products', 'assets']
+
+export function bucket(item) {
+  if (item.kind === 'objects') {
+    return item.bulk ? 'bulk' : 'objects'
+  }
+
+  assert.ok(['installation', 'build'].includes(item.kind))
+
+  return item.kind === 'build' ? 'products' : 'assets'
+}
+
+function payload(attempt, group, item) {
   assert.match(group, /^g(?:0|[1-9]\d{0,2})$/)
 
-  return 'source-assets-' + attempt + '-' + group
+  return 'source-' + bucket(item) + '-' + attempt + '-' + group
 }
 
 export function resources(documents, remote) {
@@ -28,7 +41,7 @@ export function resources(documents, remote) {
       const { group, key, kind } = resource
 
       assert.ok(isDigest(key))
-      const name = payload(run.run_attempt, group)
+      const name = payload(run.run_attempt, group, resource)
 
       try {
         remote.entry(run, name)
@@ -131,7 +144,7 @@ export function workerAssets(
       objectBytes > 0 &&
       objectBytes <= 96 * 1024 * 1024
   )
-  const root = path.join(dir, 'assets')
+
   const saved = []
   const trusted = new WeakSet()
   const sources = new Map()
@@ -139,7 +152,13 @@ export function workerAssets(
   let size = 0
   const loaded = new Set()
 
-  fs.mkdirSync(root)
+  function destination(item, extension) {
+    const root = path.join(dir, bucket(item))
+
+    fs.mkdirSync(root, { recursive: true })
+
+    return path.join(root, item.key + extension)
+  }
 
   const origins = new Map()
 
@@ -156,7 +175,7 @@ export function workerAssets(
     assert.equal(run.conclusion, 'success')
     assert.equal(run.path, '.github/workflows/main.yml')
     assert.equal(run.head_repository.full_name, run.repository.full_name)
-    assert.equal(entry.name, payload(entry.attempt, entry.group))
+    assert.equal(entry.name, payload(entry.attempt, entry.group, entry))
 
     return run
   }
@@ -171,11 +190,15 @@ export function workerAssets(
 
   function save({ path: src, ...record }) {
     assert.ok(isDigest(record.key))
-    const checksum = packTree(src, path.join(root, record.key + '.zip'))
+    const kind = record.id ? 'build' : 'installation'
+    const checksum = packTree(
+      src,
+      destination({ kind, key: record.key }, '.zip')
+    )
 
     saved.push({
       ...record,
-      kind: record.id ? 'build' : 'installation',
+      kind,
       group,
       checksum
     })
@@ -253,29 +276,42 @@ export function workerAssets(
     },
 
     put(oid, bytes) {
-      if (fresh.size && size + bytes.length > objectBytes) {
+      const large = bytes.length >= bulkSize
+
+      if (fresh.size && (large || size + bytes.length > objectBytes)) {
         flush()
       }
 
       assert.ok(Buffer.isBuffer(bytes) && bytes.length <= 96 * 1024 * 1024)
       fresh.set(oid, bytes.toString('base64'))
       size += bytes.length
+      if (large) {
+        flush(true)
+      }
     }
   }
 
   // Keep each serialization bounded even when the complete inventory
   // exceeds the JavaScript string limit. A large blob owns its own member.
-  function flush() {
+  function flush(bulk = false) {
     if (fresh.size) {
       const body = Object.fromEntries(fresh)
       const key = digest(body)
 
+      const item = {
+        key,
+        kind: 'objects',
+        group,
+        bulk,
+        oids: [...fresh.keys()]
+      }
+
       fs.writeFileSync(
-        path.join(root, key + '.gz'),
+        destination(item, '.gz'),
         gzipSync(JSON.stringify(body)),
         { flag: 'wx' }
       )
-      saved.push({ key, kind: 'objects', group, oids: [...fresh.keys()] })
+      saved.push(item)
       fresh.clear()
       size = 0
     }
@@ -308,6 +344,9 @@ export function verifyMaterials(groups) {
       ...install.map((entry) => [entry.key, entry]),
       ...builds.map((row) => [row.key, row.observed.output])
     ])
+    const large = new Set(
+      group.objects.filter((o) => o.bytes >= bulkSize).map((o) => o.oid)
+    )
     const unresolved = new Set(objects)
     const parts = new Set()
 
@@ -320,6 +359,7 @@ export function verifyMaterials(groups) {
         )
         parts.add(item.key)
         for (const oid of item.oids) {
+          assert.equal(item.bulk, large.has(oid))
           assert.ok(
             unresolved.delete(oid),
             'Repeated or unexpected source object'

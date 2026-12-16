@@ -47,7 +47,40 @@ export function pageRows(api, endpoint, field) {
   }
 }
 
+export function downloadVerifier(hash = checksum) {
+  const verified = new Map()
+
+  function stamp(zip, asset) {
+    const s = fs.lstatSync(zip, { bigint: true })
+
+    assert.ok(
+      s.isFile() && s.nlink === 1n && s.size === BigInt(asset.size_in_bytes)
+    )
+
+    return [
+      asset.id,
+      asset.digest,
+      s.dev,
+      s.ino,
+      s.size,
+      s.mtimeNs,
+      s.ctimeNs
+    ].join('/')
+  }
+
+  return (zip, asset) => {
+    const before = stamp(zip, asset)
+
+    if (verified.get(zip) !== before) {
+      assert.equal('sha256:' + hash(zip), asset.digest)
+      assert.equal(stamp(zip, asset), before)
+      verified.set(zip, before)
+    }
+  }
+}
+
 export function transport(dir, env) {
+  const verifyDownload = downloadVerifier()
   const repo = env.GITHUB_REPOSITORY
   const token = env.GH_TOKEN
 
@@ -100,8 +133,7 @@ export function transport(dir, env) {
       }
     }
 
-    assert.equal(fs.statSync(zip).size, asset.size_in_bytes)
-    assert.equal('sha256:' + checksum(zip), asset.digest)
+    verifyDownload(zip, asset)
     const args = ['-p', zip, member]
 
     if (dest) {

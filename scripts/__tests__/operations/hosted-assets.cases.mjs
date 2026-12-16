@@ -186,9 +186,12 @@ test('two workers on consecutive pushes fetch only required objects and authenti
     entry: () => true,
 
     file(r, name, entry, dest) {
-      assert.equal(name, 'source-assets-1-g2')
+      const archive = entry.startsWith(product.key) ? 'products' : 'assets'
+      const bucket = entry.endsWith('.gz') ? 'objects' : archive
+
+      assert.equal(name, 'source-' + bucket + '-1-g2')
       filesRead.push(entry)
-      const src = path.join(first, 'assets', entry)
+      const src = path.join(first, bucket, entry)
 
       if (dest) {
         return fs.copyFileSync(src, dest)
@@ -299,7 +302,7 @@ test('large source sets use bounded independent archives and only the requested 
     file(r, name, member) {
       files.push(member)
 
-      return fs.readFileSync(path.join(cold, 'assets', member))
+      return fs.readFileSync(path.join(cold, 'objects', member))
     }
   }
   const prior = resources(
@@ -316,4 +319,96 @@ test('large source sets use bounded independent archives and only the requested 
   assert.deepEqual(next.objects.get(ids[2]), bytes[2])
   assert.deepEqual(files, [materials[1].key + '.gz'])
   assert.deepEqual(next.finish(), [])
+})
+
+test('a single restored source input never downloads another installation, product or large fixture archive', (t) => {
+  const first = testFolder(t)
+  const cold = workerAssets(first, 'g1', {}, null)
+  const data = [Buffer.from('small'), Buffer.alloc(1024 * 1024, 99)]
+  const ids = data.map((b) => blobId(b))
+
+  data.forEach((b, i) => cold.objects.put(ids[i], b))
+  const materials = cold.finish()
+
+  assert.equal(materials.length, 2)
+  const run = {
+    id: 9,
+    head_sha: 'head',
+    run_attempt: 2,
+    conclusion: 'success',
+    path: '.github/workflows/main.yml',
+    head_repository: { full_name: 'a/b' },
+    repository: { full_name: 'a/b' }
+  }
+  const downloads = []
+  const remote = {
+    api: () => run,
+
+    entry: () => true,
+
+    file(r, name, member) {
+      downloads.push(name)
+
+      return fs.readFileSync(path.join(first, 'objects', member))
+    }
+  }
+  const prior = resources(
+    [{ run, doc: { materials, record: { outcomes: [] } } }],
+    remote
+  )
+  const selection = prior.select({
+    resources: [{ kind: 'checkout', entries: { a: { oid: ids[0] } } }]
+  })
+  const next = workerAssets(testFolder(t), 'g2', selection, remote)
+
+  assert.deepEqual(next.objects.get(ids[0]), data[0])
+  assert.deepEqual(downloads, ['source-objects-2-g1'])
+  const workflow = fs.readFileSync('.github/workflows/main.yml', 'utf8')
+
+  for (const bucket of ['assets', 'products', 'objects', 'bulk']) {
+    assert.ok(
+      workflow.includes(
+        'name: source-' + bucket + '-${{ github.run_attempt }}-${{ matrix.id }}'
+      )
+    )
+    assert.ok(workflow.includes('path: tmp/source/' + bucket + '/'))
+    assert.ok(
+      workflow.includes('if: steps.execute.outputs.' + bucket + " == 'true'")
+    )
+  }
+})
+
+test('members of one immutable download share verification but replaced, altered or redirected files fail', async (t) => {
+  const { downloadVerifier } = await import('../../ci/hosted/github.mjs')
+  const root = testFolder(t)
+  const zip = path.join(root, 'example.zip')
+  const link = path.join(root, 'link.zip')
+
+  fs.writeFileSync(zip, 'one')
+  const manifest = {
+    id: 4,
+    digest: 'sha256:' + checksum(zip),
+    size_in_bytes: 3
+  }
+  let reads = 0
+  const verify = downloadVerifier((file) => {
+    reads++
+
+    return checksum(file)
+  })
+
+  verify(zip, manifest)
+  verify(zip, manifest)
+  assert.equal(reads, 1)
+  assert.throws(() =>
+    verify(zip, { ...manifest, digest: 'sha256:' + digest(4) })
+  )
+  fs.symlinkSync(zip, link)
+  assert.throws(() => verify(link, manifest))
+  fs.writeFileSync(zip, 'two')
+  assert.throws(() => verify(zip, manifest))
+  fs.unlinkSync(zip)
+  fs.writeFileSync(zip, 'one')
+  verify(zip, manifest)
+  assert.ok(reads >= 2)
 })

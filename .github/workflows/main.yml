@@ -121,10 +121,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/hosted/request.mjs worker
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.execute.outputs.saved != '0'
+        if: steps.execute.outputs.assets == 'true'
         with:
           name: source-assets-${{ github.run_attempt }}-${{ matrix.id }}
           path: tmp/source/assets/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.products == 'true'
+        with:
+          name: source-products-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/products/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.objects == 'true'
+        with:
+          name: source-objects-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/objects/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.bulk == 'true'
+        with:
+          name: source-bulk-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/bulk/
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
