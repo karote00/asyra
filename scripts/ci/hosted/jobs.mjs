@@ -64,7 +64,7 @@ export function runtimeInfo(env) {
 
 // Only the plan job needs to install the two locked parser roots. Workers
 // reopen the same bytes. No step falls back to the checkout's node_modules.
-function bootstrap(dir, prior) {
+export function bootstrap(dir, prior) {
   const project = parserProject(
     JSON.parse(read('package.json')),
     read('yarn.lock')

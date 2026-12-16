@@ -48,7 +48,7 @@ const requirements = [
     'Resource necessity',
     'resources installation group bootstrap bundler hosted hosted-assets'
   ],
-  ['Revision sequences', 'sequence events trees bootstrap'],
+  ['Revision sequences', 'sequence events trees bootstrap integration browser-integration'],
   [
     'Independent verification',
     'delivery routing cutover acceptance node-runner vitest-cases file-batch operations'

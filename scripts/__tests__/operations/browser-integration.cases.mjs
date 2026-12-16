@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import yaml from 'js-yaml'
+import { runVerification } from '../../production-artifact-verification.mjs'
+
+const workflow = (name) =>
+  yaml.safeLoad(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
+
+test('main cannot enter change CI, scheduled CI or any PR forwarder', () => {
+  const ci = workflow('main')
+
+  assert.equal(ci.on.push, undefined)
+  assert.equal(ci.jobs['post-merge-integration'], undefined)
+  const main = workflow('main-integration')
+
+  assert.deepEqual(main.on, { push: { branches: ['main'] } })
+  assert.equal(main.concurrency['cancel-in-progress'], false)
+  assert.deepEqual(Object.keys(main.jobs), [
+    'scope',
+    'post-merge-integration',
+    'checkpoint'
+  ])
+  const { scope, 'post-merge-integration': post } = main.jobs
+
+  assert.deepEqual(
+    scope.steps.filter((step) => step.run).map((step) => step.run),
+    ['node scripts/ci/main-integration.mjs']
+  )
+  assert.deepEqual(
+    scope.steps
+      .filter((step) => step.uses)
+      .map((step) => step.uses.split('@')[0]),
+    ['actions/checkout', 'actions/setup-node']
+  )
+  assert.equal(post.uses, './.github/workflows/production-artifacts.yml')
+  assert.equal(post.with.bim_artifact, 'smoke')
+  assert.match(post.if, /post_merge_apps != '\[\]'/)
+  assert.match(post.with.apps, /needs.scope.outputs.post_merge_apps/)
+  assert.deepEqual(main.jobs.checkpoint.needs, [
+    'scope',
+    'post-merge-integration'
+  ])
+  assert.match(main.jobs.checkpoint.if, /!cancelled\(\)/)
+  const artifact = workflow('production-artifacts')
+
+  assert.deepEqual(Object.keys(artifact.jobs), ['production-artifact-tests'])
+  const steps = artifact.jobs['production-artifact-tests'].steps
+
+  assert.deepEqual(
+    steps
+      .filter((step) => !step.if?.includes("github.event_name != 'push'"))
+      .flatMap((s) => s.run ?? []),
+    [
+      'corepack enable && yarn set version 4.3.1',
+      'yarn install --immutable',
+      'node scripts/production-artifact-verification.mjs build',
+      'node scripts/production-artifact-verification.mjs test'
+    ]
+  )
+})
+
+test('a post-merge build never repeats graph checks or Design typecheck', () => {
+  const commands = []
+
+  for (const mode of ['build', 'test']) {
+    runVerification(
+      mode,
+      '["asyra-design"]',
+      (command, args) => {
+        commands.push([command, ...args])
+
+        return { status: 0 }
+      },
+      { integration: true }
+    )
+  }
+
+  assert.equal(commands.length, 2)
+  assert.deepEqual(commands[0], [
+    'yarn',
+    'turbo',
+    'run',
+    '@asyra/asyra-design#react:build',
+    '--concurrency=2'
+  ])
+  assert.ok(commands[1].includes('--test-name-pattern=^(Design) production '))
+})
