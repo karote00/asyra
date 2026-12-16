@@ -38,7 +38,7 @@ function namingContext(files, json) {
   }
 }
 
-function dependencyContext(file, manifest, workspaces, read) {
+function dependencyContext(file, manifest, workspaces, imports) {
   const {
     name: workspaceName,
     dependencies,
@@ -56,7 +56,7 @@ function dependencyContext(file, manifest, workspaces, read) {
     }
   }
 
-  const relatives = extractInternalImports(read(file), file)
+  const relatives = imports(file)
   const imported = new Set(
     relatives
       .map((specifier) => resolveWorkspaceImport(specifier, workspaces.keys()))
@@ -105,6 +105,7 @@ export function fileChecks({
   files,
   read,
   forbidden = snapshotBoundary(files, read),
+  imports = (file) => extractInternalImports(read(file), file),
   providers = workspaceProviders(new Set(files), read)
 }) {
   const names = new Set(files)
@@ -204,7 +205,7 @@ export function fileChecks({
 
     add(
       'dependency',
-      dependencyContext(file, json(manifest), providers, read),
+      dependencyContext(file, json(manifest), providers, imports),
       [
         'scripts/ci/dependency-source.mjs',
         'scripts/ci/operations/check-file.mjs'

@@ -189,7 +189,12 @@ function source(file, owner, policy, workspace, imports) {
     return entry(file, owner, 'tsc', 'weekly', ordinary)
   }
 
-  if (file === 'scripts/__tests__/app-update-fixtures.test.mjs') {
+  if (
+    file === 'scripts/__tests__/app-update-fixtures.test.mjs' ||
+    /^scripts\/__tests__\/workspace-build-(?:direct|turbo)-(?:ci|local)\.test\.mjs$/.test(
+      file
+    )
+  ) {
     return entry(file, owner, 'fixture', 'weekly')
   }
 
@@ -219,9 +224,7 @@ function source(file, owner, policy, workspace, imports) {
     ? policy.workspaces.daily.some((pattern) =>
         path.matchesGlob(owner, pattern)
       )
-    : !/^scripts\/__tests__\/workspace-build-(?:direct|turbo)-(?:ci|local)\.test\.mjs$/.test(
-        file
-      )
+    : true
 
   return entry(file, owner, runner, daily ? 'daily' : 'weekly', ordinary)
 }

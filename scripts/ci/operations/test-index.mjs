@@ -188,6 +188,16 @@ export function testIndex({
   const entries = new Map()
 
   for (const row of owners.values()) {
+    // Weekly command fixtures own the builds they inspect. Keep their
+    // reverse input edges without admitting them as ordinary test entries.
+    if (
+      row.runner === 'fixture' &&
+      row.file.startsWith('scripts/__tests__/workspace-build-')
+    ) {
+      roots.set(row.file, '.')
+      continue
+    }
+
     if (!row.events.includes('pr') || !sourceRunners.has(row.runner)) {
       continue
     }
@@ -245,6 +255,7 @@ export function testIndex({
     sources,
     owners,
     providers,
+    links,
     declaration,
 
     declarations: () => [...entries.keys()].map(declaration)

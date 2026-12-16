@@ -1,3 +1,4 @@
+import { internalImports } from '../dependency-source.mjs'
 import { processCalls } from './launches.mjs'
 import { dataReads } from './reads.mjs'
 import ts from 'typescript'
@@ -53,6 +54,7 @@ export function fileLinks(file, text) {
 
   return {
     modules,
+    workspaceImports: internalImports(tree),
     probes,
     reads,
     relative,

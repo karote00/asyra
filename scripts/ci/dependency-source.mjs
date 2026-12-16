@@ -53,6 +53,11 @@ export function extractInternalImports(source, filePath) {
     true,
     sourceFileKind(filePath)
   )
+
+  return internalImports(sourceFile)
+}
+
+export function internalImports(sourceFile) {
   const imports = []
 
   function addImport(specifier) {

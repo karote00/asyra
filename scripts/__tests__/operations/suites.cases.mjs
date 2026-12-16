@@ -286,3 +286,16 @@ test('the imported harness selects the source runner even for mixed extensions',
     assert.throws(() => catalog([js], {}, () => new Set(modules)), /runner/)
   }
 })
+
+test('build command integration owns its own clean build and never recursively builds from a PR test', () => {
+  for (const mode of ['turbo', 'direct']) {
+    for (const event of ['local', 'ci']) {
+      const file =
+        'scripts/__tests__/workspace-build-' + mode + '-' + event + '.test.mjs'
+      const row = catalog([file]).get(file)
+
+      assert.equal(row.runner, 'fixture')
+      assert.deepEqual(row.events, ['weekly'])
+    }
+  }
+})
