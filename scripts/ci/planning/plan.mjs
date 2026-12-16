@@ -1,0 +1,182 @@
+import { validateCandidate, digest, isDigest } from './identity.mjs'
+import { obligations, revision } from './impact.mjs'
+import { proofLookup } from './history.mjs'
+import { dispatch } from './dispatch.mjs'
+
+function immutable(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) {
+      immutable(child)
+    }
+
+    Object.freeze(value)
+  }
+
+  return value
+}
+
+export function planCandidate(input) {
+  validateCandidate(input.identity)
+  const snapshot = revision(input)
+  const { index, required, reasons } = obligations(input, snapshot)
+  const proof = proofLookup(input.identity, input.history)
+  const operations = Object.create(null)
+  const reusable = new Set()
+  const fresh = new Set()
+  const prepare = new Set()
+  const resources = new Map()
+  const checkout = new Set()
+  const materialized = new Set()
+
+  function resource(record) {
+    if (!record?.kind || !isDigest(record.key)) {
+      throw new Error('Invalid resource')
+    }
+
+    const prior = resources.get(record.key)
+
+    if (prior === record) {
+      return record.key
+    }
+
+    if (prior && digest(prior) !== digest(record)) {
+      throw new Error('Resource collision - ' + record.key)
+    }
+
+    resources.set(record.key, record)
+
+    return record.key
+  }
+
+  function register(id) {
+    if (!Object.hasOwn(operations, id)) {
+      const row = index.lookup(id)
+      const accepted = proof(row)
+
+      operations[id] = {
+        key: row.key,
+        operation: row.operation,
+        proof: accepted,
+        resources: [],
+        status: accepted ? 'reused' : 'required'
+      }
+    }
+
+    return operations[id]
+  }
+
+  function execute(id) {
+    if (fresh.has(id)) {
+      return
+    }
+
+    fresh.add(id)
+    reusable.delete(id)
+    const actual = register(id)
+
+    actual.proof = null
+    actual.status = 'execute'
+    const { operation } = actual
+
+    for (const file of operation.inputs) {
+      checkout.add(file)
+    }
+
+    for (const tool of index.lookup(id).tools) {
+      actual.resources.push(resource(tool))
+      for (const file of tool.inputs ?? []) {
+        checkout.add(file)
+      }
+    }
+
+    for (const parent of operation.needs) {
+      if (materialized.has(parent)) {
+        continue
+      }
+
+      materialized.add(parent)
+      const item = register(parent)
+      const archive = item.proof && input.archive?.(item)
+
+      if (
+        archive &&
+        archive.proof === item.proof.digest &&
+        archive.key === item.key &&
+        isDigest(archive.digest) &&
+        archive.kind === 'build' &&
+        input.verifyArchive?.(archive) === true
+      ) {
+        item.resources.push(resource(archive))
+        item.status = 'restore'
+        continue
+      }
+
+      execute(parent)
+    }
+  }
+
+  const requiredSet = new Set(required)
+
+  for (const id of required) {
+    const item = register(id)
+
+    if (item.proof) {
+      reusable.add(id)
+    } else {
+      execute(id)
+    }
+  }
+
+  for (const id of fresh) {
+    if (!requiredSet.has(id)) {
+      prepare.add(id)
+    }
+  }
+
+  const ordered = index
+    ? index.graph.order([...fresh]).filter((id) => fresh.has(id))
+    : []
+
+  if (checkout.size) {
+    const paths = [...checkout].sort()
+    const entries = Object.fromEntries(
+      paths.map((file) => {
+        const metadata = snapshot.current.entries.get(file)
+
+        if (!metadata) {
+          throw new Error('Missing material - ' + file)
+        }
+
+        return [file, metadata]
+      })
+    )
+    const bytes = Object.values(entries).reduce(
+      (total, file) =>
+        total === null || file.size === undefined ? null : total + file.size,
+      0
+    )
+    const key = digest(
+      paths.map((file) => [file, entries[file].mode, entries[file].oid])
+    )
+
+    resource({ kind: 'checkout', key, paths, entries, bytes })
+  }
+
+  return immutable(
+    structuredClone({
+      version: 1,
+      identity: input.identity,
+      changes: snapshot.changes,
+      required,
+      reasons,
+      operations,
+      execute: ordered,
+      reused: [...reusable].sort(),
+      prepare: [...prepare].sort(),
+      resources: [...resources.values()].sort((a, b) =>
+        a.key.localeCompare(b.key)
+      ),
+      groups: dispatch(ordered, operations)
+    })
+  )
+}

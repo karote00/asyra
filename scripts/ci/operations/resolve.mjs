@@ -122,7 +122,11 @@ export function projectResolver(files, read, workspace, forbidden) {
 
   function resolve(file, specifier, config, webRoot) {
     const module = specifier.replace(/[?#].*$/, '')
-    const local = module.startsWith('./') || module.startsWith('../')
+    const local =
+      module === '.' ||
+      module === '..' ||
+      module.startsWith('./') ||
+      module.startsWith('../')
 
     if (module.startsWith('/')) {
       if (

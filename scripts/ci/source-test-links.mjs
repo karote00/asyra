@@ -158,6 +158,17 @@ export function executableLinks(file, source, review, observeCall) {
         ? expression.name.text
         : argument(expression.argumentExpression)[0]
 
+      if (member === 'require' || member === 'import') {
+        if (
+          member === 'require' &&
+          callee(expression.expression, seen) === 'module'
+        ) {
+          return 'require'
+        }
+
+        return ''
+      }
+
       return member === 'run' && testModule(expression.expression)
         ? 'node:test.run'
         : member

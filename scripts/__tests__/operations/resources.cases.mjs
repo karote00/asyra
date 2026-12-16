@@ -1,0 +1,142 @@
+import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { resourceIndex } from '../../ci/planning/resources.mjs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { inputGraph } from '../../ci/operations/inputs.mjs'
+import { fileLinks } from '../../ci/operations/syntax.mjs'
+
+test('directory imports and domain registry lookups cannot become phantom external tools', () => {
+  const entry = 'apps/a/src/__tests__/one.test.ts'
+  const module = 'apps/a/src/index.ts'
+  const sources = {
+    [entry]: "import {registry} from '..';registry.require('ticket')",
+    [module]: 'export const registry={require(value:string){return value}}'
+  }
+  const graph = inputGraph({
+    files: Object.keys(sources),
+
+    read: (f) => sources[f],
+
+    roots: [entry],
+    links: fileLinks
+  })
+
+  graph.requireResolved(entry)
+  assert.deepEqual(graph.tools(entry), [])
+  assert.deepEqual(graph.consumers(module), [entry])
+  assert.deepEqual(
+    [
+      ...fileLinks(
+        'example.cjs',
+        "const load=require;load('lodash');require.resolve('typescript')"
+      ).modules
+    ].sort(),
+    ['lodash', 'typescript']
+  )
+})
+
+const files = execFileSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+  { encoding: 'utf8' }
+)
+  .split('\0')
+  .filter(Boolean)
+
+const read = (file) => readFileSync(file, 'utf8')
+
+function registry(overrides = {}, platform = 'linux-node24-x64') {
+  return resourceIndex({
+    files,
+
+    read: (file) => overrides[file] ?? read(file),
+
+    platform
+  })
+}
+
+test('source tools cannot include a browser driver or an unknown workspace', () => {
+  const env = registry()
+
+  for (const tool of ['playwright', '@playwright/test', 'puppeteer']) {
+    assert.throws(
+      () => env.resources({ runner: 'node', tools: [tool] }),
+      /dedicated/i
+    )
+  }
+
+  assert.throws(
+    () =>
+      env.resources({ runner: 'tsc', tools: ['typescript'], owner: 'missing' }),
+    /owner/i
+  )
+})
+test('installation identity uses reachable resolutions, workspace fields, hooks, platform, configuration and patches', () => {
+  const env = registry()
+  const design = {
+    runner: 'vitest',
+    owner: 'apps/asyra-design',
+    tools: ['vitest']
+  }
+  const compiler = { runner: 'dependency', owner: '.', tools: ['typescript'] }
+  const utility = {
+    runner: 'tsc',
+    owner: 'packages/utils',
+    tools: ['typescript']
+  }
+  const manifest = design.owner + '/package.json'
+
+  const change = (patch) => ({
+    [manifest]: JSON.stringify({ ...JSON.parse(read(manifest)), ...patch })
+  })
+
+  const key = (row, r = env) => r.resources(row)[0].key
+
+  const stable = registry({
+    ...change({ scripts: { dev: 'new' }, description: 'updated' }),
+    'apps/asyra-design/src/index.tsx': 'new'
+  })
+
+  for (const op of [design, compiler, utility]) {
+    assert.equal(key(op), key(op, stable))
+    assert.notEqual(key(op), key(op, registry({}, 'linux-arm64')))
+    assert.notEqual(
+      key(op),
+      key(
+        op,
+        registry({
+          '.yarnrc.yml':
+            read('.yarnrc.yml') + '\nenableImmutableInstalls: true\n'
+        })
+      )
+    )
+  }
+
+  const lock = read('yarn.lock')
+  const changed = registry({
+    'yarn.lock': lock.replace(
+      /("lodash@npm:[\s\S]*?checksum: )[^\n]+/,
+      '$1modified'
+    )
+  })
+
+  assert.notEqual(key(utility), key(utility, changed))
+  assert.equal(key(compiler), key(compiler, changed))
+  const patch = files.find((file) => file.startsWith('.yarn/patches/'))
+  const tool = { runner: 'node', owner: 'scripts', tools: ['context-rag'] }
+  const patched = registry({ [patch]: read(patch) + '\n' })
+
+  assert.notEqual(key(tool), key(tool, patched))
+  assert.equal(key(utility), key(utility, patched))
+  assert.throws(
+    () =>
+      key(design, registry(change({ scripts: { postinstall: 'npm test' } }))),
+    /lifecycle/i
+  )
+  assert.throws(
+    () => key(design, registry(change({ dependencies: {} }))),
+    /lock/i
+  )
+  assert.throws(() => key({ ...compiler, tools: ['missing-tool'] }), /tool/i)
+})

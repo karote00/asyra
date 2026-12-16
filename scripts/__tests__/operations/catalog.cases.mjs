@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
+import { resourceIndex } from '../../ci/planning/resources.mjs'
 import { sim, design } from './expectations.mjs'
 
 // Rehearse the source handoff with the old routing test entry points removed.
@@ -64,17 +65,51 @@ test('one tree binds actual test, check, tool and build operations in both direc
     }
   })
   const ids = graph.ids()
+  const tools = resourceIndex({
+    files,
+
+    read: (file) => readFileSync(file, 'utf8'),
+
+    platform: 'linux-node24-x64'
+  })
 
   t.diagnostic(
     ids.length + ' operations and ' + seen.size + ' distinct source reads'
   )
   const declared = new Set(files)
   const reverse = new Map()
+  const workspaces = new Set()
+  const signatures = new Set()
 
   for (const id of ids) {
     const row = graph.operation(id)
 
     assert.equal(row.id, id)
+    const profiles = tools.resources(row)
+
+    assert.equal(profiles.length, row.tools.length ? 1 : 0, id)
+    for (const profile of profiles) {
+      if (['build', 'tsc', 'vitest', 'supervised'].includes(row.runner)) {
+        assert.equal(profile.kind, 'installation', id)
+        assert.ok(profile.inputs.includes(row.owner + '/package.json'), id)
+        workspaces.add(row.owner)
+      } else {
+        assert.equal(profile.kind, 'tools', id)
+      }
+
+      signatures.add(profile.key)
+      for (const tool of row.tools) {
+        assert.ok(profile.project.dependencies[tool], id + ' - ' + tool)
+      }
+
+      assert.ok(
+        !Object.keys(profile.project.dependencies).some((name) =>
+          /playwright|puppeteer/.test(name)
+        ),
+        id
+      )
+    }
+
     assert.ok(row.inputs.length > 0)
     for (const file of graph.inputs(id)) {
       assert.ok(declared.has(file), file)
@@ -86,6 +121,13 @@ test('one tree binds actual test, check, tool and build operations in both direc
     }
   }
 
+  assert.ok(workspaces.size)
+  t.diagnostic(
+    workspaces.size +
+      ' installation owners and ' +
+      signatures.size +
+      ' unique profiles'
+  )
   for (const file of files.filter((file) =>
     /(?:^|\/)\.gitignore$/.test(file)
   )) {
