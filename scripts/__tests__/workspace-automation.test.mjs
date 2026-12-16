@@ -5,46 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import yaml from 'js-yaml'
-import { ESLint } from 'eslint'
-import { getFileInfo } from 'prettier'
-import { fileURLToPath, URL } from 'node:url'
-
-test('frozen source formatting exemption preserves current-source lint and semantic checks', async () => {
-  const cwd = fileURLToPath(new URL('../../', import.meta.url))
-  const eslint = new ESLint({ cwd })
-  const frozen =
-    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/pre-p5b-source/crop-models.ts'
-  const current = 'sdk/fieldscope/src/domain/crop-models.ts'
-  const otherFixture =
-    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/current-example.ts'
-
-  for (const filePath of [frozen, current, otherFixture]) {
-    assert.equal(await eslint.isPathIgnored(filePath), false)
-    const [result] = await eslint.lintText(
-      'export function example(value: boolean) { if (value) return 1; return 0 }',
-      { filePath }
-    )
-
-    assert.equal(
-      result.messages.some((message) => message.ruleId === 'curly'),
-      filePath !== frozen
-    )
-    const [semantic] = await eslint.lintText('export const value: any = 1\n', {
-      filePath
-    })
-
-    assert.ok(
-      semantic.messages.some(
-        (message) => message.ruleId === '@typescript-eslint/no-explicit-any'
-      )
-    )
-    const info = await getFileInfo(path.join(cwd, filePath), {
-      ignorePath: path.join(cwd, '.prettierignore')
-    })
-
-    assert.equal(info.ignored, filePath === frozen)
-  }
-})
+import { fileURLToPath } from 'node:url'
 
 import { createWorkspaceVersionPlan } from '../workspace-versions.js'
 import { resolveWorkspaceDependencyRange } from '../package-order.mjs'
@@ -130,33 +91,6 @@ test('repository and workspace test commands must propagate runner failures', ()
   }
 
   assert.deepEqual(unsafe, [])
-})
-
-test('root lint ignores App consumer artifacts without excluding maintained source or tests', async () => {
-  const { ESLint } = await import('eslint')
-  const eslint = new ESLint({ cwd: repositoryRoot })
-
-  for (const relativePath of [
-    'apps/asyra-sim/.artifacts/consumers/example/app/src/main.tsx',
-    'apps/asyra-sim/distribution/example/sdk/app/src/main.tsx'
-  ]) {
-    assert.equal(
-      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
-      true,
-      relativePath
-    )
-  }
-
-  for (const relativePath of [
-    'apps/asyra-sim/src/main.tsx',
-    'apps/asyra-sim/src/storage/__tests__/project-format.test.ts'
-  ]) {
-    assert.equal(
-      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
-      false,
-      relativePath
-    )
-  }
 })
 
 const retainedEvidence = readJSON(

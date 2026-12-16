@@ -48,7 +48,15 @@
     "scratch": ["tmp"]
   },
   "scripts/__tests__/eslint-template-boundary.test.mjs": {
-    "modules": ["eslint.config.js"],
+    "presence": [".eslintignore", ".eslintcache"]
+  },
+  "scripts/__tests__/eslint-readability.test.mjs": {
+    "thread": {
+      "tool": "eslint-plugin-prettier",
+      "count": 1,
+      "program": "64f1eaa207fdc25125a5e9b4d865b06a5fd5bc10e1f382b510fa430c609dec2c"
+    },
+    "data": [".prettierignore", ".editorconfig"],
     "presence": [".eslintignore", ".eslintcache"]
   },
   "scripts/__tests__/app-delivery.test.mjs": {
@@ -504,9 +512,7 @@
         "packages/design-system/vite.config.ts",
         "apps/asyra-design/src/index.css",
         "create-app/asyra-design/template/vite.build.config.ts",
-        "create-app/asyra-design/template/src/index.css",
-        ".prettierignore",
-        "eslint.config.js"
+        "create-app/asyra-design/template/src/index.css"
       ]
     }
   },

@@ -47,7 +47,9 @@ export function fileBatch({ items, source, parent, tool }) {
       const flags = [
         '--permission',
         '--allow-fs-read=' + cwd,
-        '--allow-fs-read=' + harness
+        '--allow-fs-read=' + harness,
+        '--allow-fs-read=' +
+          fileURLToPath(new URL('./prettier-worker.mjs', import.meta.url))
       ]
 
       if (tool) {

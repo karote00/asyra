@@ -83,6 +83,10 @@ function launch(entry, inputs, area) {
     '--allow-fs-read=' +
       fileURLToPath(new URL('./node-probes.mjs', import.meta.url))
   )
+  grants.push(
+    '--allow-fs-read=' +
+      fileURLToPath(new URL('./prettier-worker.mjs', import.meta.url))
+  )
   const args = [
     '--permission',
     '--allow-fs-read=' + harness,
@@ -203,7 +207,7 @@ export function verifyNode(op, result, tools) {
   const reads = new Set()
   const started = new Map()
   const passed = new Set()
-  const grants = permissions(op.tools)
+  const grants = permissions(op.tools, op.thread)
   const threads = []
   const probes = []
   const expected = probesFor(op.args[1])

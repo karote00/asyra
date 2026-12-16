@@ -73,6 +73,30 @@ test('one tree binds actual test, check, tool and build operations in both direc
       /example-inventory|example-package-inputs|examples-readiness/.test(id)
     )
   )
+  const rules = 'test:scripts/__tests__/eslint-readability.test.mjs'
+  const consumers = graph.consumers('scripts/eslint-readability.mjs')
+
+  assert.ok(consumers.includes(rules))
+  for (const id of ids.filter((id) => id.startsWith('eslint:'))) {
+    assert.ok(
+      graph.operation(id).inputs.includes('scripts/eslint-readability.mjs'),
+      id
+    )
+  }
+
+  for (const id of [
+    rules,
+    'test:scripts/__tests__/eslint-template-boundary.test.mjs'
+  ]) {
+    const op = graph.operation(id)
+
+    assert.deepEqual(op.calls, [])
+    assert.ok(op.inputs.includes('scripts/ci/lint-rules.mjs'))
+    assert.ok(!op.inputs.includes('scripts/ci/test-cadence.json'))
+    assert.ok(!op.inputs.includes('scripts/ci-scope.mjs'))
+    assert.ok(!op.inputs.includes('eslint.config.js'))
+  }
+
   const hosting = 'test:scripts/__tests__/hosting-retirement.test.mjs'
 
   assert.ok(!graph.consumers(design).includes(hosting))

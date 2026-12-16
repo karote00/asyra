@@ -1,8 +1,9 @@
+import sharedLintConfig from '../ci/lint-rules.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 import { ESLint } from 'eslint'
 import * as prettier from 'prettier'
 
@@ -21,8 +22,13 @@ const readabilityRules = new Set([
   '@stylistic/lines-between-class-members',
   'readability/object-function-spacing'
 ])
-const eslint = new ESLint({ cwd: repositoryRoot })
-const fixer = new ESLint({ cwd: repositoryRoot, fix: true })
+const config = {
+  cwd: repositoryRoot,
+  overrideConfigFile: true,
+  overrideConfig: sharedLintConfig
+}
+const eslint = new ESLint(config)
+const fixer = new ESLint({ ...config, fix: true })
 
 async function lint(source, instance = eslint, target = filePath) {
   const [result] = await instance.lintText(source, { filePath: target })
@@ -38,7 +44,7 @@ function messages(result) {
   )
 }
 
-const invalidCases = [
+const fixableCases = [
   ['single-line if', 'if (ready) run()\n', 'curly'],
   ['single-line else', 'if (ready) { run() } else stop()\n', 'curly'],
   ['single-line loop', 'for (const item of items) run(item)\n', 'curly'],
@@ -72,11 +78,6 @@ const invalidCases = [
     'class methods',
     'class Reader {\n  first() {}\n  second() {}\n}\n',
     '@stylistic/lines-between-class-members'
-  ],
-  [
-    'nested ternary',
-    'const value = ready ? 1 : busy ? 2 : 3\n',
-    'no-nested-ternary'
   ],
   [
     'object methods',
@@ -117,6 +118,15 @@ const invalidCases = [
     'blank line inside comment is not padding',
     'const actions = {\n  first() {},\n  /* Second\n\n     action. */\n  second() {}\n}\n',
     'readability/object-function-spacing'
+  ]
+]
+
+const invalidCases = [
+  ...fixableCases,
+  [
+    'nested ternary',
+    'const value = ready ? 1 : busy ? 2 : 3\n',
+    'no-nested-ternary'
   ]
 ]
 
@@ -198,7 +208,7 @@ const fixCases = [
     'const actions = {\n  first() {},\n  // eslint-disable-next-line no-console\n  second() { console.log(1) }\n}\n'
   ],
 
-  ...invalidCases.filter(([, , rule]) => rule !== 'no-nested-ternary'),
+  ...fixableCases,
   ['inline object', 'const actions = { first: () => 1, second: () => 2 }\n'],
   [
     'trailing comment',
@@ -250,7 +260,7 @@ return actions.first() + actions.second()
   assert.equal(new Function(source)(), new Function(fixed)())
 })
 
-test('root config applies readability rules to maintained JS and TS sources', async () => {
+test('shared config applies readability rules to maintained JS and TS sources', async () => {
   for (const relativePath of [
     'eslint.config.js',
     'scripts/readability-example.mjs',
@@ -268,21 +278,6 @@ test('root config applies readability rules to maintained JS and TS sources', as
   }
 })
 
-test('readability tests are part of the permanent script test command', () => {
-  const manifest = JSON.parse(
-    readFileSync(
-      path.join(repositoryRoot, 'scripts/ci-relationships.json'),
-      'utf8'
-    )
-  )
-
-  assert.ok(
-    manifest.registeredScriptTests.includes(
-      'scripts/__tests__/eslint-readability.test.mjs'
-    )
-  )
-})
-
 test('spacing rules preserve frozen evidence and still check current sources', async () => {
   const source = 'function read() {\n  const value = 1\n  return value\n}\n'
   const frozen = await lint(
@@ -297,24 +292,6 @@ test('spacing rules preserve frozen evidence and still check current sources', a
   assert.deepEqual(messages(frozen), [])
   assert.equal(frozen.output, undefined)
   assert.ok(messages(await lint(source)).length > 0)
-})
-
-test('CI selects readability tests and full lint when the shared rule module changes', async () => {
-  const { classifyChanges, readWorkspaceManifests } =
-    await import('../ci-scope.mjs')
-  const manifests = readWorkspaceManifests(repositoryRoot)
-
-  for (const input of ['eslint.config.js', 'scripts/eslint-readability.mjs']) {
-    const scope = classifyChanges([input], manifests)
-    const checks = scope.relationshipMap.executionPlan.checks
-
-    assert.equal(checks.lint.mode, 'full')
-    assert.ok(
-      checks.repositoryScripts.tests.includes(
-        'scripts/__tests__/eslint-readability.test.mjs'
-      )
-    )
-  }
 })
 
 test('brace autofix requires manual review of next-line lint directives', async () => {
@@ -340,4 +317,65 @@ if (ready)
     )
   )
   assert.equal(after.output.includes('eslint-disable-next-line'), false)
+})
+
+test('frozen source formatting exemption preserves current-source lint and semantic checks', async () => {
+  const cwd = fileURLToPath(new URL('../../', import.meta.url))
+  const frozen =
+    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/pre-p5b-source/crop-models.ts'
+  const current = 'sdk/fieldscope/src/domain/crop-models.ts'
+  const otherFixture =
+    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/current-example.ts'
+
+  for (const filePath of [frozen, current, otherFixture]) {
+    assert.equal(await eslint.isPathIgnored(filePath), false)
+    const [result] = await eslint.lintText(
+      'export function example(value: boolean) { if (value) return 1; return 0 }',
+      { filePath }
+    )
+
+    assert.equal(
+      result.messages.some((message) => message.ruleId === 'curly'),
+      filePath !== frozen
+    )
+    const [semantic] = await eslint.lintText('export const value: any = 1\n', {
+      filePath
+    })
+
+    assert.ok(
+      semantic.messages.some(
+        (message) => message.ruleId === '@typescript-eslint/no-explicit-any'
+      )
+    )
+    const info = await prettier.getFileInfo(path.join(cwd, filePath), {
+      resolveConfig: false,
+      ignorePath: path.join(cwd, '.prettierignore')
+    })
+
+    assert.equal(info.ignored, filePath === frozen)
+  }
+})
+
+test('root lint ignores App consumer artifacts without excluding maintained source or tests', async () => {
+  for (const relativePath of [
+    'apps/asyra-sim/.artifacts/consumers/example/app/src/main.tsx',
+    'apps/asyra-sim/distribution/example/sdk/app/src/main.tsx'
+  ]) {
+    assert.equal(
+      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
+      true,
+      relativePath
+    )
+  }
+
+  for (const relativePath of [
+    'apps/asyra-sim/src/main.tsx',
+    'apps/asyra-sim/src/storage/__tests__/project-format.test.ts'
+  ]) {
+    assert.equal(
+      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
+      false,
+      relativePath
+    )
+  }
 })

@@ -1,7 +1,8 @@
+import { prettierWorker } from './prettier-worker.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { pathToFileURL, fileURLToPath, URL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { createRequire, syncBuiltinESMExports } from 'node:module'
 import { createHash } from 'node:crypto'
 import workers from 'node:worker_threads'
@@ -41,16 +42,7 @@ let workerStarted = false
 
 workers.Worker = new Proxy(workers.Worker, {
   construct(target, args) {
-    const [url, options] = args
-
-    if (
-      workerStarted ||
-      runner !== 'eslint' ||
-      options?.eval ||
-      !(url instanceof URL) ||
-      fileURLToPath(url) !==
-        path.join(process.env.TOOL_ROOT, 'eslint-plugin-prettier', 'worker.mjs')
-    ) {
+    if (workerStarted || runner !== 'eslint' || !prettierWorker(args)) {
       return reject()
     }
 

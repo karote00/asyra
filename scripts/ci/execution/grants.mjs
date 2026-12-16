@@ -95,7 +95,7 @@ export function nodeGrants(op, resource, area, options) {
     })
   }
 
-  const { addons, worker } = permissions(names)
+  const { addons, worker } = permissions(names, op.thread)
 
   if (addons.length) {
     options.push('--allow-addons')
@@ -115,7 +115,7 @@ export function nodeGrants(op, resource, area, options) {
   }
 }
 
-export function permissions(names = []) {
+export function permissions(names = [], thread) {
   const addons = []
 
   if (names.includes('sharp')) {
@@ -129,10 +129,16 @@ export function permissions(names = []) {
     }
   }
 
-  return {
-    addons,
-    worker: names.includes('@visioncortex/vtracer')
-      ? '@visioncortex/vtracer'
-      : null
+  let worker = null
+
+  if (names.includes('@visioncortex/vtracer')) {
+    worker = '@visioncortex/vtracer'
+  } else if (
+    thread?.tool === 'eslint-plugin-prettier' &&
+    names.includes(thread.tool)
+  ) {
+    worker = thread.tool
   }
+
+  return { addons, worker }
 }

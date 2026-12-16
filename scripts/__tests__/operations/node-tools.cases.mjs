@@ -1,3 +1,5 @@
+import { pathToFileURL } from 'node:url'
+import { prettierWorker } from '../../ci/execution/prettier-worker.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import path from 'node:path'
@@ -72,6 +74,12 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
     const observed = verifyNode(op, result, ready)
 
     assert.equal(observed.launches.length, 1)
+    if (op.id.endsWith('eslint-readability.test.mjs')) {
+      assert.equal(observed.threads.length, 1)
+      assert.equal(observed.threads[0].tool, 'eslint-plugin-prettier')
+      assert.equal(observed.cases.length, 74)
+    }
+
     assert.throws(() =>
       verifyNode(op, result, { ...ready, key: '0'.repeat(64) })
     )
@@ -105,6 +113,7 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
   }
 
   assert.ok(rows.some((o) => o.id.endsWith('social-preview.test.mjs')))
+  assert.ok(rows.some((o) => o.id.endsWith('eslint-readability.test.mjs')))
   assert.equal(store.effects.length, demanded.size)
   t.diagnostic(
     rows.length +
@@ -114,4 +123,37 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
       demanded.size +
       ' installations'
   )
+})
+
+test('the formatter worker rejects process arguments, alternate loaders, entry changes and unverified code', (t) => {
+  const root = path.resolve('node_modules')
+  const url = pathToFileURL(
+    path.join(root, 'eslint-plugin-prettier', 'worker.mjs')
+  )
+  const options = { eval: false, workerData: {}, execArgv: [''] }
+  const previous = process.env.TOOL_ROOT
+
+  t.after(() => {
+    if (previous === undefined) {
+      delete process.env.TOOL_ROOT
+    } else {
+      process.env.TOOL_ROOT = previous
+    }
+  })
+  process.env.TOOL_ROOT = root
+  assert.equal(prettierWorker([url, options]), true)
+  for (const change of [
+    { eval: true },
+    { execArgv: ['--import', 'another.mjs'] },
+    { workerData: { pnpLoaderPath: 'unplanned.cjs' } },
+    { env: {} }
+  ]) {
+    assert.equal(prettierWorker([url, { ...options, ...change }]), false)
+  }
+
+  assert.equal(
+    prettierWorker([pathToFileURL(path.join(root, 'another.mjs')), options]),
+    false
+  )
+  assert.equal(prettierWorker([url, options], '0'.repeat(64)), false)
 })

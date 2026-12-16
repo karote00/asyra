@@ -5,7 +5,6 @@ const replacing = new Set([
   'brand-neutral-code',
   'display-name-separators',
   'repository-text',
-  'eslint-readability',
   'validation-timing',
   'ci-independence',
   'validation-coverage',

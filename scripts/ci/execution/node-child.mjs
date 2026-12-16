@@ -1,3 +1,4 @@
+import { prettierWorker } from './prettier-worker.mjs'
 import { probesFor, guardProbe } from './node-probes.mjs'
 import { run } from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
@@ -202,18 +203,22 @@ if (process.env.TOOL_WORKER) {
     construct(target, args) {
       const [program, options] = args
 
-      if (
-        started >= count ||
-        options?.eval !== true ||
-        !local(options.workerData?.modulePath ?? '').startsWith(
-          'node_modules/' + tool + '/'
-        ) ||
-        typeof program !== 'string' ||
-        createHash('sha256').update(program).digest('hex') !== hash ||
-        Object.keys(options).some(
-          (k) => !['eval', 'transferList', 'workerData'].includes(k)
-        )
-      ) {
+      const formatter = tool === 'eslint-plugin-prettier'
+      const valid = formatter
+        ? prettierWorker(args, hash)
+        : !(
+            options?.eval !== true ||
+            !local(options.workerData?.modulePath ?? '').startsWith(
+              'node_modules/' + tool + '/'
+            ) ||
+            typeof program !== 'string' ||
+            createHash('sha256').update(program).digest('hex') !== hash ||
+            Object.keys(options).some(
+              (k) => !['eval', 'transferList', 'workerData'].includes(k)
+            )
+          )
+
+      if (started >= count || !valid) {
         emit('denied', { method: 'Worker' })
         throw new Error('Unexpected worker')
       }

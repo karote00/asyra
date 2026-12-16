@@ -1,3 +1,4 @@
+import sharedLintConfig from '../ci/lint-rules.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ESLint } from 'eslint'
@@ -7,7 +8,8 @@ test('ESLint excludes generated templates while checking create-app owners', asy
   const cwd = fileURLToPath(new URL('../../', import.meta.url))
   const eslint = new ESLint({
     cwd,
-    overrideConfigFile: `${cwd}eslint.config.js`
+    overrideConfigFile: true,
+    overrideConfig: sharedLintConfig
   })
 
   for (const product of ['starter-app', 'asyra-design']) {
