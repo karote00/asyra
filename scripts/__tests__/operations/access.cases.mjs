@@ -36,6 +36,36 @@ test('declarations come from the requested snapshot and cannot leak between revi
 
 const declarations = accessContracts(files, read)
 
+test('public documentation uses package facts without executing Git or opening release prerequisites', () => {
+  const query = 'scripts/docs/public-documentation-inputs.mjs'
+  const graph = inputGraph({
+    files,
+    roots: [query],
+    read,
+    links: fileLinks,
+    declarations
+  })
+
+  assert.deepEqual(graph.commands(query), [])
+  graph.requireResolved(query)
+  const expected = files.filter((file) =>
+    /^packages\/[^/]+\/package\.json$/.test(file)
+  )
+
+  assert.ok(expected.length)
+  assert.deepEqual(
+    graph.dependencies(query).filter((file) => file.endsWith('/package.json')),
+    expected.sort()
+  )
+  assert.ok(graph.dependencies(query).includes('package.json'))
+  assert.deepEqual(
+    graph
+      .dependencies(query)
+      .filter((file) => file.startsWith('docs/ai/framework/')),
+    []
+  )
+})
+
 function actual(roots) {
   const graph = inputGraph({
     files,

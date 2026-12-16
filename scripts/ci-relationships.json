@@ -1289,6 +1289,7 @@
         "fixtures/framework-release-consumer/**",
         "scripts/release-*",
         "scripts/framework-release-*",
+        "scripts/framework-package-inventory.mjs",
         ".changeset/config.json",
         "scripts/publish-framework-release.js",
         "scripts/publish-create-app.js",
@@ -1435,7 +1436,8 @@
         "scripts/docs/**",
         "packages/*/src/**",
         "packages/*/package.json",
-        "scripts/framework-release-packages.js"
+        "scripts/framework-release-packages.js",
+        "scripts/framework-package-inventory.mjs"
       ],
       "tests": [
         "scripts/docs/__tests__/public-content-contract.test.mjs",

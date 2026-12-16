@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
-import { readFrameworkReleaseSource } from './framework-release-packages.js'
+import { readFrameworkReleaseSource } from './framework-release-source.mjs'
 import {
   DEFAULT_RELEASE_ARTIFACT_DIRECTORY,
   validateFrameworkReleasePackageArtifacts

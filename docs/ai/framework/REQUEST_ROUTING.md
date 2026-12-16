@@ -91,7 +91,9 @@ Use this file to route a new framework request to the right docs first.
   - `plans/completed/local-versioned-package-install-research-plan.md`
   - `../workflows/package-release-validation.md`
   - `rules/release-version-topology.md`
-  - `../../../scripts/framework-release-packages.js`
+  - `../../../scripts/framework-release-packages.js` for approved package names
+  - `../../../scripts/framework-package-inventory.mjs` for current manifests
+  - `../../../scripts/framework-release-source.mjs` for release prerequisites and the Git baseline
   - `../../../scripts/release-full.js`
   - `plans/completed/create-asyra-design-app-release-plan.md`
   - `plans/completed/asyra-framework-website-plan.md`

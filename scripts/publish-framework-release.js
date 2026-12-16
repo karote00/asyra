@@ -10,10 +10,8 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  FRAMEWORK_RELEASE_PACKAGE_NAMES,
-  readFrameworkReleaseSource
-} from './framework-release-packages.js'
+import { readFrameworkReleaseSource } from './framework-release-source.mjs'
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from './framework-release-packages.js'
 import {
   FRAMEWORK_ARTIFACT_HANDOFF,
   FRAMEWORK_VALIDATION_POINTER,

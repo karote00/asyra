@@ -9,7 +9,7 @@ import {
   DEFAULT_RELEASE_ARTIFACT_DIRECTORY,
   validateFrameworkReleasePackageArtifacts
 } from './release-package-artifacts.js'
-import { readFrameworkReleaseSource } from './framework-release-packages.js'
+import { readFrameworkReleaseSource } from './framework-release-source.mjs'
 
 export const DEFAULT_CLEAN_CONSUMER_DIRECTORY = 'tmp/framework-release-consumer'
 export const DEFAULT_REGISTRY_CONSUMER_DIRECTORY =

@@ -259,6 +259,16 @@
       }
     }
   },
+  "scripts/docs/public-documentation-inputs.mjs": {
+    "reads": {
+      "path.join(root, 'package.json')": ["package.json"]
+    }
+  },
+  "scripts/framework-package-inventory.mjs": {
+    "reads": {
+      "manifestPath": ["packages/*/package.json"]
+    }
+  },
   "scripts/framework-release-artifacts.js": {
     "runtime": {
       "read": {
@@ -266,13 +276,18 @@
       }
     }
   },
-  "scripts/framework-release-packages.js": {
-    "runtime": {
-      "read": {
-        "filePath": "scratch",
-        "path.join(releasesRoot, name)": "scratch",
-        "path.join(repositoryRoot, prerequisite.planPath)": "scratch"
-      }
+  "scripts/framework-release-source.mjs": {
+    "reads": {
+      "path.join(releasesRoot, name)": [
+        "docs/ai/framework/decisions/releases/unreleased.md",
+        "docs/ai/framework/decisions/releases/v*.md"
+      ],
+      "path.join(repositoryRoot, prerequisite.planPath)": [
+        "docs/ai/framework/plans/completed/props-manager-app-level-migration-plan.md",
+        "docs/ai/framework/plans/completed/network-collaboration-transport-plan.md",
+        "docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md",
+        "docs/ai/framework/plans/completed/ai-agent-runtime-plan.md"
+      ]
     }
   },
   "scripts/pixi-proof-identity.mjs": {

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 import ts from 'typescript'
 
-import { readFrameworkReleaseSource } from './framework-release-packages.js'
+import { readFrameworkReleaseSource } from './framework-release-source.mjs'
 
 export const DEFAULT_RELEASE_ARTIFACT_DIRECTORY =
   'tmp/framework-release-artifacts'

@@ -6,7 +6,7 @@ import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { readFrameworkReleaseSource } from '../framework-release-packages.js'
+import { readFrameworkReleaseSource } from '../framework-release-source.mjs'
 import {
   DEFAULT_TEMPLATE_CONSUMER_DIRECTORY,
   assertTemplateFrameworkVersionsMatch,
