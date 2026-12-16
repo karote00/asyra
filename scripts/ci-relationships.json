@@ -753,6 +753,13 @@
       },
       "scripts/__tests__/artifact-browser-discovery.test.mjs": {
         "patterns": [
+          "scripts/__tests__/artifact-commands.cases.mjs",
+          "scripts/__tests__/fixtures/*-probe.mjs",
+          "scripts/app-cloudflare.mjs",
+          "scripts/cloudflare-pages.mjs",
+          "scripts/cloudflare-targets.mjs",
+          "scripts/cloudflare-headers.mjs",
+          "scripts/production-artifact-reporter.mjs",
           "scripts/__tests__/production-artifacts.browser.test.mjs",
           "scripts/production-artifact-verification.mjs"
         ],
@@ -1297,6 +1304,8 @@
         "scripts/create-app-release-artifacts.mjs",
         "scripts/cloudflare-release-guidance.mjs",
         "scripts/app-cloudflare.mjs",
+        "scripts/cloudflare-pages.mjs",
+        "scripts/cloudflare-targets.mjs",
         "scripts/__tests__/fixtures/release-guidance.mjs",
         ".github/workflows/app-cloudflare.yml",
         ".github/workflows/design-cloudflare.yml",
@@ -1329,6 +1338,8 @@
     "cloudflareDelivery": {
       "patterns": [
         "scripts/app-cloudflare.mjs",
+        "scripts/cloudflare-pages.mjs",
+        "scripts/cloudflare-targets.mjs",
         "scripts/cloudflare-headers.mjs",
         ".github/workflows/app-cloudflare.yml",
         ".github/workflows/design-cloudflare.yml",
@@ -1341,7 +1352,6 @@
         "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": [
-        "scripts/__tests__/production-artifact-verification.test.mjs",
         "scripts/__tests__/production-artifact-resource-evidence.test.mjs",
         ".github/__tests__/app-cloudflare.test.mjs",
         ".github/__tests__/site-cloudflare.test.mjs",
@@ -1657,7 +1667,6 @@
         "scripts/__tests__/fixtures/*-probe.mjs"
       ],
       "tests": [
-        "scripts/__tests__/production-artifact-verification.test.mjs",
         "scripts/__tests__/production-artifact-resource-evidence.test.mjs",
         "scripts/__tests__/main-integration.test.mjs",
         "scripts/__tests__/app-cloudflare.test.mjs",
@@ -1747,7 +1756,6 @@
     "apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs",
     "apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs",
     "scripts/__tests__/agent-safety-hook.test.mjs",
-    "scripts/__tests__/production-artifact-verification.test.mjs",
     "scripts/__tests__/brand-neutral-code.test.mjs",
     "scripts/__tests__/changeset-all-patch.test.mjs",
     "scripts/__tests__/ci-scope.test.mjs",

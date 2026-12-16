@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, URL } from 'node:url'
-import { DEPLOYMENT_APPS, deploymentIdentity } from './app-cloudflare.mjs'
+import { DEPLOYMENT_APPS, deploymentIdentity } from './cloudflare-targets.mjs'
 import {
   prepareGuidance,
   admitGuidance,

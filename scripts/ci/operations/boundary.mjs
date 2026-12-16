@@ -12,6 +12,7 @@ const dedicated = [
   /^apps\/asyra-bim\/scripts\/modeling-(?:cases|selection)\./,
   /^scripts\/__tests__\/browser-(?:commands|workflow)\.cases\./,
   /^scripts\/ci\/(?:browser-contracts\.config|discover-browser-cases|local-browser|design-browser)\./,
+  /^scripts\/(?:app-cloudflare|production-artifact-(?:verification|reporter)|__tests__\/(?:artifact-commands\.cases|fixtures\/(?:artifact|sibling)-probe))\.mjs$/,
   /^scripts\/run-(?:collaboration-)?e2e\.sh$/,
   /^packages\/render-engine-pixi\/.*-browser-probe\./,
   /^apps\/asyra-design\/test-data\/knowledge-evaluation\/capture-browser\./,

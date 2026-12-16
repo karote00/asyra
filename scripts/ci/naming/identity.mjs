@@ -182,7 +182,7 @@ export function identityRules({
       '.github/__tests__/site-cloudflare.test.mjs'
     ].includes(relativePath)
     const appOwner = [
-      'scripts/app-cloudflare.mjs',
+      'scripts/cloudflare-targets.mjs',
       'scripts/__tests__/app-cloudflare.test.mjs'
     ].includes(relativePath)
 

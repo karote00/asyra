@@ -1,3 +1,7 @@
+import { mkdtempSync, readFileSync, rmSync, mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { deploymentApps } from '../cloudflare-targets.mjs'
+import { runDeploymentVerification } from '../app-cloudflare.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
@@ -212,4 +216,89 @@ test('a failed build stops typecheck and any later command', () => {
       })),
     /Verification failed/
   )
+})
+
+test('each Pages target dispatches its exact build and browser cases', (t) => {
+  const expected = [
+    ['asyra-design', 'Design'],
+    ['asyra-fieldscope', 'Asyra FieldScope'],
+    ['asyra-sim', 'Sim'],
+    ['asyra-bim', 'BIM']
+  ]
+
+  const temp = path.resolve(import.meta.dirname, '../../tmp')
+
+  mkdirSync(temp, { recursive: true })
+  const root = mkdtempSync(path.join(temp, 'matrix-'))
+
+  t.after(() => rmSync(root, { force: true, recursive: true }))
+  for (const target of [...expected.map(([id]) => id), 'all']) {
+    const apps = deploymentApps(target)
+    const selected = expected.filter(
+      ([id]) => target === 'all' || id === target
+    )
+
+    assert.deepEqual(
+      apps.map(({ id }) => id),
+      selected.map(([id]) => id)
+    )
+    const calls = []
+
+    for (const mode of ['build', 'test']) {
+      runDeploymentVerification(mode, target, (command, args) => {
+        calls.push([command, ...args])
+
+        return { status: 0 }
+      })
+    }
+
+    assert.deepEqual(calls[0], ['yarn', 'gen:turbo:check'])
+    assert.deepEqual(calls[1], [
+      'yarn',
+      'turbo',
+      'run',
+      ...apps.map(({ id }) =>
+        id === 'asyra-bim'
+          ? '@asyra/asyra-bim#build:asyra-bim'
+          : '@asyra/' + id + '#react:build'
+      ),
+      '--concurrency=2'
+    ])
+    assert.equal(
+      calls.some((call) => call.includes('typecheck')),
+      apps.some(({ id }) => id === 'asyra-design')
+    )
+    const pattern = calls
+      .at(-1)
+      .find((arg) => arg.startsWith('--test-name-pattern='))
+      .split('=')[1]
+
+    assert.equal(
+      pattern,
+      '^(' + selected.map(([, title]) => title).join('|') + ') production '
+    )
+
+    const output = path.join(root, target)
+    const run = spawnSync(
+      process.execPath,
+      [
+        path.resolve(import.meta.dirname, '../app-cloudflare.mjs'),
+        'matrix',
+        target
+      ],
+      { env: { GITHUB_OUTPUT: output }, encoding: 'utf8' }
+    )
+
+    assert.equal(run.status, 0, run.stderr)
+    const include = apps.map(({ id, project, origin }) => ({
+      app: id,
+      project,
+      origin
+    }))
+
+    assert.equal(
+      readFileSync(output, 'utf8'),
+      'matrix=' + JSON.stringify({ include }) + '\n'
+    )
+  }
 })

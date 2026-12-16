@@ -89,6 +89,17 @@ test('one tree binds actual test, check, tool and build operations in both direc
     }
   }
 
+  for (const file of [
+    'scripts/production-artifact-verification.mjs',
+    'scripts/production-artifact-reporter.mjs',
+    'scripts/app-cloudflare.mjs',
+    'scripts/__tests__/artifact-commands.cases.mjs',
+    'scripts/__tests__/fixtures/artifact-probe.mjs',
+    'scripts/__tests__/fixtures/sibling-probe.mjs'
+  ]) {
+    assert.deepEqual(graph.consumers(file), [], file)
+  }
+
   assert.ok(workspaces.size)
   t.diagnostic(
     workspaces.size +

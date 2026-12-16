@@ -306,7 +306,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
           )) ||
         (production &&
           [
-            'scripts/app-cloudflare.mjs',
+            'scripts/cloudflare-targets.mjs',
             'scripts/cloudflare-headers.mjs'
           ].includes(file)) ||
         (production &&

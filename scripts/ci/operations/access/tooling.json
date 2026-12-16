@@ -1,5 +1,6 @@
 {
   ".github/__tests__/app-cloudflare.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "output": "scratch",
@@ -28,6 +29,7 @@
     }
   },
   "scripts/__tests__/app-cloudflare.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "path.join(output, '.env')": "scratch",
@@ -598,10 +600,12 @@
       }
     }
   },
-  "scripts/app-cloudflare.mjs": {
+  "scripts/cloudflare-pages.mjs": {
+    "reads": {
+      "new URL(`../${app.root}/public/_headers`, import.meta.url)": ["apps/asyra-sim/public/_headers"]
+    },
     "runtime": {
       "read": {
-        "new URL(`../${app.root}/public/_headers`, import.meta.url)": "scratch",
         "path.join(root, app.root, 'public/_headers')": "scratch"
       },
       "listing": {

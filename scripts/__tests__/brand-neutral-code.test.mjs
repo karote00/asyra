@@ -60,7 +60,7 @@ const {
 
 test('only the three public HTTPS App origins are deployment data', () => {
   for (const owner of [
-    'scripts/app-cloudflare.mjs',
+    'scripts/cloudflare-targets.mjs',
     'scripts/__tests__/app-cloudflare.test.mjs'
   ]) {
     const file = path.join(repositoryRoot, owner)
