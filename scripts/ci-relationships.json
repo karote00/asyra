@@ -89,6 +89,7 @@
       ],
       "workspace": [
         "scripts/run-workspace-checks.mjs",
+        "scripts/ci/workspace-entry.mjs",
         "scripts/ci/workspace-builds.mjs",
         "scripts/ci/local-workspace-builds.mjs",
         "scripts/ci-cadence.mjs",
@@ -1475,6 +1476,7 @@
         "scripts/__tests__/revision-impact.cases.mjs",
         "scripts/__tests__/revision-groups.cases.mjs",
         "scripts/__tests__/revision-tests.cases.mjs",
+        "scripts/__tests__/revision-inputs.cases.mjs",
         "scripts/__tests__/revision-fixtures.mjs",
         "scripts/__tests__/checkout-reuse.cases.mjs",
         "scripts/git-hooks/pre-push",

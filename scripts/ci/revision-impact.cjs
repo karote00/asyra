@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- The scope producer runs before optional package installation. */
 const {
+  sameRevisionSeries,
   projection,
   projectedCheck,
   projectedGuard
@@ -26,9 +27,13 @@ function planRevision(scope, history, inspect = invalidatedOwners, delta) {
   const { relationshipMap: map, relationshipMapDigest, identity } = scope
   const changes = history.changes.filter(projectInput)
   let candidate = { ...scope, checkHistory: { ...history, changes } }
-  const projected = projection(candidate, delta)
+  const eligible =
+    sameRevisionSeries(identity, history.identity) &&
+    history.selection &&
+    history.environment
+  const projected = eligible && projection(candidate, delta)
 
-  if (delta && !projected) {
+  if (!eligible || (delta && !projected)) {
     candidate = { ...scope, checkHistory: undefined }
   }
 

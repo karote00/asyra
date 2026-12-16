@@ -18,7 +18,7 @@ import {
   localCheckCommands
 } from '../local-validation-inputs.mjs'
 import { execFileSync } from 'node:child_process'
-import { resolveWorkspaceEvidence } from '../run-workspace-checks.mjs'
+import { resolveWorkspaceEvidence } from '../ci/workspace-entry.mjs'
 import { testInventory, validateSchedule } from '../ci/cadence-inventory.mjs'
 import { verifyLocalBrowserResult } from '../ci/local-browser.mjs'
 import { makeScope, assess, envelopes } from './workflow-fixtures.cjs'

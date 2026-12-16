@@ -546,8 +546,7 @@ test('Design reads the exact run-bound plan and rejects stale or incomplete hand
 })
 
 test('workspace dispatch blocks a validly hashed matrix that disagrees with the authorized file list', async () => {
-  const { resolveWorkspaceEvidence } =
-    await import('../run-workspace-checks.mjs')
+  const { resolveWorkspaceEvidence } = await import('../ci/workspace-entry.mjs')
   const { digest } = await import('../ci-scope.mjs')
   const evidence = {
     version: 2,

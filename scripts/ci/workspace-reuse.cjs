@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Used by both the planner and dependency-free final collector. */
-const { projectGroup } = require('./revision-groups.cjs')
+const {
+  projectGroup,
+  supervisorOwner,
+  projectable
+} = require('./revision-groups.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
-const { validFiles } = require('./ci-script-selection.cjs')
+const { validFiles, fixtureGroup } = require('./ci-script-selection.cjs')
 const { runtime } = require('./check-reuse.cjs')
 const { workspaces } = require('./test-cadence.json')
 const { registeredScriptTests } = require('../ci-relationships.json')
@@ -53,7 +57,7 @@ function invalidatedOwners(map, changes) {
       }
     }
 
-    if (registeredScriptTests.includes(file)) {
+    if (registeredScriptTests.includes(file) || fixtureGroup(file)) {
       continue
     }
 
@@ -107,7 +111,17 @@ function invalidatedOwners(map, changes) {
       return all()
     }
 
+    if (supervisorOwner(file) === owner.directory) {
+      local.add(owner.name)
+      continue
+    }
+
     const relative = file.slice(owner.directory.length + 1)
+
+    if (relative.startsWith('scripts/') && projectable([file])) {
+      invalid.add(owner.name)
+      continue
+    }
 
     if (
       !/^(?:src|lib|app|__tests__|components|server)\//.test(relative) ||
@@ -192,6 +206,7 @@ function planWorkspaceDispatch(scope, inspect, delta) {
   }
 
   const invalid = inspect(map, h.changes)
+  const changedRunners = new Set(h.changes.map(supervisorOwner).filter(Boolean))
   const changed = new Map(delta?.workspaceMatrix.map((row) => [row.name, row]))
   const groups = {}
   const reused = []
@@ -214,6 +229,11 @@ function planWorkspaceDispatch(scope, inspect, delta) {
       h.selection[row.directory] === prior.selection &&
       row.e2eSelection.mode === 'not-selected'
     ) {
+      // A runner edit also invalidates previously checked sibling groups.
+      if (changedRunners.has(row.directory)) {
+        continue
+      }
+
       const group = projectGroup(
         row,
         contract,

@@ -570,7 +570,7 @@ test('checking a profile does not require authorization for a Turbo graph change
 })
 
 test('PR workers share checkout and installation without changing individual receipts', async () => {
-  const { resolveWorkspaceGroup } = await import('../run-workspace-checks.mjs')
+  const { resolveWorkspaceGroup } = await import('../ci/workspace-entry.mjs')
   const scope = plan(['tsconfig.json'])
   const matrix = workflowScheduling(scope).workspaceMatrix
   const evidence = {
@@ -808,7 +808,7 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
 
   const checks = current.checks
   const history = {
-    identity: { ...identity, run: '139' },
+    identity: { ...identity, run: '139', head: 'd'.repeat(40) },
     checks: prior,
     changes,
     selection: Object.fromEntries(

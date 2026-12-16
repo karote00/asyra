@@ -80,6 +80,10 @@ const requiredCases = Object.freeze([
   '10. Cross-push reuse - scope follows only reviewed changed roots under the same authenticated graph',
   '10. Cross-push reuse - every registered test retains only its direct consumers',
   '10. Cross-push reuse - repository summaries must match requested files in both directions',
+  '10. Cross-push reuse - reviewed source and documentation edits keep only actual consumers',
+  '10. Cross-push reuse - file checks preserve hosting handoff timing and syntax contracts',
+  '10. Cross-push reuse - fallback decisions reject unrelated identities even for inert paths',
+  '10. Cross-push reuse - nested fixtures select the registered parent and supervisors expire their own workspace',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 

@@ -2,10 +2,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import {
-  runWorkspace,
-  resolveWorkspaceResultDirectory
-} from '../run-workspace-checks.mjs'
+import { runWorkspace } from '../run-workspace-checks.mjs'
+import { resolveWorkspaceResultDirectory } from './workspace-entry.mjs'
 import { discoverBrowserCases } from './discover-browser-cases.mjs'
 import { verifyBrowserCases } from './browser-evidence.mjs'
 

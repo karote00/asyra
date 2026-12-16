@@ -96,6 +96,32 @@ export function executableLinks(file, source, review) {
     return []
   }
 
+  // Track the module as well as the member. Ordinary application methods
+  // named run are unrelated to programmatic Node test discovery.
+  function testModule(value, seen = new Set()) {
+    if (!value || seen.has(value)) {
+      return false
+    }
+
+    seen.add(value)
+    if (ts.isIdentifier(value)) {
+      return (
+        aliases.get(value.text) === 'node:test' ||
+        testModule(bindings.get(value.text), seen)
+      )
+    }
+
+    if (ts.isParenthesizedExpression(value) || ts.isAwaitExpression(value)) {
+      return testModule(value.expression, seen)
+    }
+
+    return (
+      ts.isCallExpression(value) &&
+      ['require', 'import'].includes(value.expression.getText(tree)) &&
+      argument(value.arguments[0]).includes('node:test')
+    )
+  }
+
   // Follow function values as well as import names. Reading the callee
   // never evaluates the project module or executes a child process.
   function callee(expression, seen = new Set()) {
@@ -124,12 +150,17 @@ export function executableLinks(file, source, review) {
       return expression.text
     }
 
-    if (ts.isPropertyAccessExpression(expression)) {
-      return expression.name.text
-    }
+    if (
+      ts.isPropertyAccessExpression(expression) ||
+      ts.isElementAccessExpression(expression)
+    ) {
+      const member = ts.isPropertyAccessExpression(expression)
+        ? expression.name.text
+        : argument(expression.argumentExpression)[0]
 
-    if (ts.isElementAccessExpression(expression)) {
-      return argument(expression.argumentExpression)[0]
+      return member === 'run' && testModule(expression.expression)
+        ? 'node:test.run'
+        : member
     }
 
     if (ts.isParenthesizedExpression(expression)) {
@@ -165,6 +196,17 @@ export function executableLinks(file, source, review) {
       return
     }
 
+    if (
+      ts.isImportEqualsDeclaration(node) &&
+      !node.isTypeOnly &&
+      ts.isExternalModuleReference(node.moduleReference)
+    ) {
+      const id = node.moduleReference.expression.text
+
+      imports(id)
+      aliases.set(node.name.text, id)
+    }
+
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const kind = ts.isImportDeclaration(node) ? node.importClause : node
 
@@ -174,9 +216,21 @@ export function executableLinks(file, source, review) {
 
       const specifiers = node.importClause?.namedBindings
 
+      const nodeTest = node.moduleSpecifier?.text === 'node:test'
+
+      if (nodeTest && node.importClause?.name) {
+        aliases.set(node.importClause.name.text, 'node:test')
+      }
+
+      if (nodeTest && specifiers && ts.isNamespaceImport(specifiers)) {
+        aliases.set(specifiers.name.text, 'node:test')
+      }
+
       if (specifiers && ts.isNamedImports(specifiers)) {
         for (const item of specifiers.elements) {
-          if (item.propertyName) {
+          if (nodeTest && (item.propertyName ?? item.name).text === 'run') {
+            aliases.set(item.name.text, 'node:test.run')
+          } else if (item.propertyName) {
             aliases.set(item.name.text, item.propertyName.text)
           }
         }
@@ -193,7 +247,13 @@ export function executableLinks(file, source, review) {
       ts.isObjectBindingPattern(node.name)
     ) {
       for (const { name, propertyName } of node.name.elements) {
-        if (ts.isIdentifier(name) && propertyName) {
+        if (
+          ts.isIdentifier(name) &&
+          (propertyName ?? name).text === 'run' &&
+          testModule(node.initializer)
+        ) {
+          aliases.set(name.text, 'node:test.run')
+        } else if (ts.isIdentifier(name) && propertyName) {
           aliases.set(name.text, propertyName.text)
         }
       }
@@ -209,7 +269,12 @@ export function executableLinks(file, source, review) {
         for (const read of argument(node.arguments[0])) {
           links.push({ read })
         }
-      } else if (['import', 'require'].includes(name)) {
+      } else if (name === 'node:test.run') {
+        links.push({ runner: name })
+      } else if (
+        ['import', 'require'].includes(name) ||
+        expr === 'require.resolve'
+      ) {
         argument(node.arguments[0]).forEach(imports)
       } else if (/^(?:spawn|execFile|exec|fork)(?:Async|Sync)?$/.test(name)) {
         const argv = node.arguments

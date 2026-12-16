@@ -8,11 +8,25 @@ const {
 const { validSupervisedSelection } = require('./supervised-policy.cjs')
 const { browserSource } = require('./source-test-policy.cjs')
 const { validOutcome } = require('./check-reuse.cjs')
-const { validFiles, hostedTests } = require('./ci-script-selection.cjs')
+const {
+  validFiles,
+  hostedTests,
+  fixtureGroup
+} = require('./ci-script-selection.cjs')
 const {
   registeredScriptTests,
-  repositoryScriptGroups: groups
+  supervisedTestOwners
 } = require('../ci-relationships.json')
+const supervisors = new Map(
+  Object.keys(supervisedTestOwners).map((directory) => [
+    directory + '/scripts/supervise-tests.py',
+    directory
+  ])
+)
+
+function supervisorOwner(file) {
+  return supervisors.get(file)
+}
 
 // A revision is a second comparison (last successful head to this head).
 // A change to resolution, configuration, or the planner itself needs a new
@@ -23,6 +37,8 @@ function projectable(paths) {
     paths.every(
       (file) =>
         registeredScriptTests.includes(file) ||
+        fixtureGroup(file) ||
+        supervisorOwner(file) ||
         /^docs\/(?:ai|public)\/[\w./-]+\.md$/.test(file) ||
         (/^(?:apps|packages|tools|sdk|create-app)\/(?:[\w-]+\/)+[\w.-]+\.[cm]?[jt]sx?$/.test(
           file
@@ -32,6 +48,23 @@ function projectable(paths) {
             file
           ))
     )
+  )
+}
+
+function sameRevisionSeries(identity, prior) {
+  return Boolean(
+    prior?.base &&
+    prior.head &&
+    prior.run &&
+    identity?.repository &&
+    identity.base &&
+    identity.head &&
+    identity.run &&
+    identity.repository !== 'local' &&
+    identity.repository === prior.repository &&
+    identity.base === prior.base &&
+    identity.run !== prior.run &&
+    identity.head !== prior.head
   )
 }
 
@@ -47,12 +80,7 @@ function projection(scope, delta) {
     map.executionPlan.cadence !== 'change' ||
     map.executionPlan.localOnly ||
     !h.environment ||
-    !h.identity ||
-    identity.repository === 'local' ||
-    identity.repository !== h.identity.repository ||
-    identity.base !== h.identity.base ||
-    identity.run === h.identity.run ||
-    identity.head === h.identity.head ||
+    !sameRevisionSeries(identity, h.identity) ||
     !projectable(h.changes) ||
     !same(plan.changedPaths, [...h.changes].sort())
   ) {
@@ -75,7 +103,7 @@ function priorContract(scope, name) {
   }
 }
 
-function modifiedTests(history, files) {
+function modifiedFiles(history, files) {
   if (!validFiles(files) || !validFiles(history?.modified)) {
     return false
   }
@@ -83,61 +111,54 @@ function modifiedTests(history, files) {
   const modified = new Set(history.modified)
   const deleted = new Set(history.deleted ?? [])
 
-  return files.every(
-    (file) =>
-      /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) &&
-      !browserSource(file) &&
-      modified.has(file) &&
-      !deleted.has(file)
+  return files.every((file) => modified.has(file) && !deleted.has(file))
+}
+
+const isTest = (file) =>
+  Boolean(fixtureGroup(file)) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
+
+function modifiedTests(history, files) {
+  return (
+    modifiedFiles(history, files) &&
+    files.every((file) => isTest(file) && !browserSource(file))
   )
 }
 
-// A file name is insufficient. Only a same-mode modification with a current
-// syntax, deadline and executable graph review can inherit inventory results.
+function revisionInputs(files) {
+  return files.filter(
+    (file) =>
+      !fixtureGroup(file) && (!isTest(file) || !file.includes('/__tests__/'))
+  )
+}
+
+// Structural changes need a new inventory. Same-mode edits can inherit it
+// only after the relevant file checks and the executable graph were reviewed.
 function repositoryDelta(scope, before, selection, change) {
   const { checkHistory: h, testReview: review } = scope
   const required = new Set(change.tests ?? [])
-
-  const tests = h.changes.filter((file) =>
-    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
-  )
+  const tests = h.changes.filter(isTest)
+  const inputs = revisionInputs(h.changes)
 
   if (
-    tests.length &&
-    (!modifiedTests(h, tests) ||
-      !review ||
-      !same(review.identity, scope.identity) ||
-      review.environment !== h.environment ||
-      (review.from && !same(review.from, h.identity)) ||
-      review.relationshipMapDigest !== scope.relationshipMapDigest ||
-      !validFiles(review.files) ||
-      tests.some(
-        (file) =>
-          !review.files.includes(file) ||
-          (hostedTests.includes(file) && !required.has(file))
-      ))
+    !modifiedFiles(h, h.changes) ||
+    !review ||
+    !same(review.identity, scope.identity) ||
+    review.environment !== h.environment ||
+    (review.from && !same(review.from, h.identity)) ||
+    review.relationshipMapDigest !== scope.relationshipMapDigest ||
+    (inputs.length &&
+      (!validFiles(review.inputs) ||
+        !same([...inputs].sort(), review.inputs))) ||
+    (tests.length &&
+      (!validFiles(review.files) ||
+        tests.some(
+          (file) =>
+            !review.files.includes(file) ||
+            (hostedTests.includes(file) && !required.has(file)) ||
+            fixtureGroup(file)?.tests.some((via) => !required.has(via))
+        )))
   ) {
     return
-  }
-
-  if (tests.length !== h.changes.length) {
-    // Non-test changes can alter resolution, configuration or ownership.
-    for (const group of [
-      groups.routingAcceptance,
-      groups.functionalTiming,
-      groups.cadenceInventory,
-      groups.ownerVerification
-    ]) {
-      for (const test of group.tests) {
-        required.add(test)
-      }
-    }
-  }
-
-  if (h.changes.some((file) => !file.includes('/__tests__/'))) {
-    for (const test of groups.retiredHostingInputs.tests) {
-      required.add(test)
-    }
   }
 
   return selection.tests.filter(
@@ -395,7 +416,11 @@ function physicalWorkspace(entry, group) {
 }
 
 module.exports = {
+  modifiedFiles,
   modifiedTests,
+  revisionInputs,
+  sameRevisionSeries,
+  supervisorOwner,
   projectable,
   projection,
   projectedCheck,

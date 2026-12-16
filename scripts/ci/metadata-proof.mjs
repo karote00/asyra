@@ -63,6 +63,9 @@ export function metadataProof({
       validation,
       producerResults: previous.producerResults,
       jobs: {
+        ...(previous.jobs?.testReview
+          ? { testReview: previous.jobs.testReview }
+          : {}),
         guards: previous.jobs?.guards,
         workspaces: previous.jobs?.workspaces,
         contracts: previous.jobs?.contracts,

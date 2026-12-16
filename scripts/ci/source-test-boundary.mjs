@@ -1,7 +1,15 @@
 import fs from 'node:fs'
 import { isDeepStrictEqual as same } from 'node:util'
 import { runtime } from './check-reuse.cjs'
-import { modifiedTests } from './revision-groups.cjs'
+import { projectInput } from './project-inputs.cjs'
+import { reviewRevisionInputs } from '../__tests__/source-audits.cjs'
+import {
+  modifiedFiles,
+  modifiedTests,
+  projectable,
+  revisionInputs,
+  sameRevisionSeries
+} from './revision-groups.cjs'
 import policy from '../ci-relationships.json' with { type: 'json' }
 import path from 'node:path'
 import { checkImportRoots } from './test-import-checks.mjs'
@@ -94,8 +102,15 @@ export function reviewSourceTests(
   const definitions = sources
     ? owners
     : [{ directory: '.', ...JSON.parse(read('package.json')) }, ...owners]
+  // Helpers can add type-only and CLI references without editing their
+  // importing test. Follow the active driver and launcher roots in that case.
+  const changedHelper = reviewTests.some(
+    (file) => localCode.test(file) && !testFiles.has(file)
+  )
   const trees = checkImportRoots(
-    new Set(inputs.filter((file) => pending.has(file))),
+    new Set(
+      changedHelper ? inputs : inputs.filter((file) => pending.has(file))
+    ),
     read
   )
   const commands = commandInventory(definitions)
@@ -177,7 +192,9 @@ export function reviewSourceTests(
     if (
       fromTest(chain) &&
       (unboundedNodeTests(words) ||
-        /(?:^|[ /])vitest(?:\.mjs)?(?=\s+(?:run\b|--run\b)|$)/.test(text))
+        words.some((word) =>
+          /(?:^|\/)vitest(?:\.mjs|\/dist\/cli\.js)?$/.test(word)
+        ))
     ) {
       reject([...chain, text])
     }
@@ -293,6 +310,10 @@ export function reviewSourceTests(
         inspectShell(command, cwd, directory, chain)
       }
 
+      if (pending.has(file) && testFiles.has(file)) {
+        reviewedTests.push(file)
+      }
+
       return
     }
 
@@ -301,7 +322,10 @@ export function reviewSourceTests(
 
       if (id.startsWith('.')) {
         follow(resolve(path.join(directory, id)), chain)
-      } else if (forbiddenSource(id)) {
+      } else if (
+        forbiddenSource(id) ||
+        (fromTest(chain) && /^vitest\/(?:node|cli)(?:$|\/)/.test(id))
+      ) {
         reject([...chain, id])
       } else if (id.startsWith('@asyra/')) {
         const key = id.split('/').slice(0, 2).join('/')
@@ -326,7 +350,7 @@ export function reviewSourceTests(
       }
     }
 
-    for (const { specifier, argv, read: input } of executableLinks(
+    for (const { specifier, argv, runner, read: input } of executableLinks(
       file,
       trees.get(file) ?? read(file),
       pending.has(file) && testFiles.has(file)
@@ -343,6 +367,10 @@ export function reviewSourceTests(
           browserSource(path.join(cwd, input)))
       ) {
         reject([...chain, input])
+      }
+
+      if (runner && fromTest(chain)) {
+        reject([...chain, runner])
       }
 
       if (specifier) {
@@ -437,7 +465,14 @@ export function sourceBoundaryPlan(
     relationshipMapDigest,
     executionPlan: plan
   } = classification
+  const via = new Map(
+    entries.filter((row) => row.via).map((row) => [row.file, row.via])
+  )
+
+  const rootFor = (file) => via.get(file) ?? file
+
   const prior = history?.testReview
+  const changes = history?.changes?.filter(projectInput) ?? []
 
   // The previous successful run checked the same roots and workspace tasks.
   // A changed test cannot import another test. Follow its entire new graph,
@@ -451,20 +486,18 @@ export function sourceBoundaryPlan(
     environment &&
     environment === prior.environment &&
     same(prior.identity, history.identity) &&
-    identity.repository === prior.identity.repository &&
-    identity.base === prior.identity.base &&
-    identity.head !== prior.identity.head &&
-    identity.run !== prior.identity.run &&
+    sameRevisionSeries(identity, prior.identity) &&
     relationshipMapDigest &&
     prior.relationshipMapDigest === relationshipMapDigest &&
-    modifiedTests(history, history.changes) &&
-    history.changes.every(
-      (file) => roots.includes(file) && plan.changedPaths.includes(file)
+    modifiedTests(history, changes) &&
+    changes.every(
+      (file) =>
+        roots.includes(rootFor(file)) && plan.changedPaths.includes(file)
     )
   ) {
     return {
-      roots: history.changes,
-      reviewTests: history.changes,
+      roots: [...new Set(changes.map(rootFor))],
+      reviewTests: changes,
       matrix: [],
       from: prior.identity
     }
@@ -472,7 +505,7 @@ export function sourceBoundaryPlan(
 
   return {
     roots,
-    reviewTests: plan.changedPaths,
+    reviewTests: [...new Set([...plan.changedPaths, ...changes])],
     matrix: classification.workspaceMatrix
   }
 }
@@ -496,12 +529,23 @@ export function requireSourceBoundary(classification, history) {
     throw new Error('Forbidden PR execution path - ' + violations.join('\n'))
   }
 
-  if (review.from && !same([...review.roots].sort(), reviewedTests)) {
+  if (review.from && !same([...review.reviewTests].sort(), reviewedTests)) {
     throw new Error('Missing changed test review')
   }
 
+  const changes = history?.changes?.filter(projectInput) ?? []
+  const inputs =
+    environment &&
+    environment === history?.environment &&
+    sameRevisionSeries(classification.identity, history.identity) &&
+    projectable(changes) &&
+    modifiedFiles(history, changes)
+      ? reviewRevisionInputs(revisionInputs(changes))
+      : []
+
   return {
     identity: classification.identity,
+    ...(inputs.length ? { inputs } : {}),
     relationshipMapDigest: classification.relationshipMapDigest,
     environment,
     files: reviewedTests,

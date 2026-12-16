@@ -99,6 +99,19 @@ function checkDeadlines(files) {
 }
 
 // Reuse the syntax tree already parsed while following executable links.
+function checkRevisionSource(file, text) {
+  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+
+  assert.equal(
+    tree.parseDiagnostics.length,
+    0,
+    'Invalid source syntax - ' + file
+  )
+  if (/\.(?:browser-test|cases)\.[cm]?[jt]sx?$/.test(file)) {
+    checkDeadline(tree)
+  }
+}
+
 function checkTestSource(tree) {
   const { fileName: file, text } = tree
 
@@ -114,6 +127,7 @@ function checkTestSource(tree) {
 }
 
 module.exports = {
+  checkRevisionSource,
   checkDeadlines,
   checkTestSource,
   checkHandoff,

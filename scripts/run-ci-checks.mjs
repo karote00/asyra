@@ -1,7 +1,7 @@
 import {
   coverage,
   admittedIdentity,
-  validFileDelta
+  validCheckDelta
 } from './ci/check-receipts.cjs'
 import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
@@ -236,11 +236,7 @@ async function executeCheck(
                 inputs: reuse.files
               }
         )
-        if (
-          name === 'repositoryScripts'
-            ? result.delta?.status !== 'passed'
-            : !validFileDelta(scope, reuse, result.delta)
-        ) {
+        if (!validCheckDelta(scope, name, reuse, result.delta)) {
           throw new Error('Incomplete incremental execution')
         }
       }

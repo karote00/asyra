@@ -2,6 +2,7 @@
 const { routingFiles, routingRequired } = require('./routing-contract.cjs')
 const { browserTests } = require('./pull-request-policy.cjs')
 const { isDeepStrictEqual } = require('node:util')
+const path = require('node:path')
 const policy = require('../ci-relationships.json')
 const { repository } = require('./test-cadence.json')
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -35,6 +36,18 @@ const checkOwners = [
   { id: 'naming', name: 'naming' },
   { id: 'repository-tests', name: 'repositoryScripts' }
 ]
+
+const fixtureGroups = Object.values(policy.repositoryScriptGroups).filter(
+  (group) => group.fixtureTests
+)
+
+function fixtureGroup(file) {
+  if (file.startsWith('fixtures/')) {
+    return fixtureGroups.find((group) =>
+      group.fixtureTests.some((pattern) => path.matchesGlob(file, pattern))
+    )
+  }
+}
 
 function namingFiles(command = scripts['lint:naming']) {
   const files = policy.namingTests
@@ -334,6 +347,7 @@ function validDependencyWorkspaces(selection) {
 }
 
 module.exports = {
+  fixtureGroup,
   namingFiles,
   checkOwners,
   sourceChecks,

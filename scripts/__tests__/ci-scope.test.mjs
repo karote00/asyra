@@ -23,7 +23,7 @@ import {
 import {
   executeWorkspaceChecks,
   resolveWorkspaceEvidence
-} from '../run-workspace-checks.mjs'
+} from '../ci/workspace-entry.mjs'
 import { executeCheck, runRepositoryScripts } from '../run-ci-checks.mjs'
 
 const repositoryRoot = path.resolve(

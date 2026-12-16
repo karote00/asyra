@@ -32,6 +32,7 @@ export default async function* verifyNodeTests(events) {
         'scripts/__tests__/revision-impact.cases.mjs',
         'scripts/__tests__/revision-groups.cases.mjs',
         'scripts/__tests__/revision-tests.cases.mjs',
+        'scripts/__tests__/revision-inputs.cases.mjs',
         'scripts/__tests__/checkout-reuse.cases.mjs'
       ].includes(path.relative(process.cwd(), data.file))
     ) {

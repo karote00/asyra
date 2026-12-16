@@ -501,9 +501,7 @@ export function testInventory(paths) {
     }
 
     if (file.startsWith('fixtures/')) {
-      const group = Object.values(policy.repositoryScriptGroups).find((item) =>
-        item.fixtureTests?.some((pattern) => path.matchesGlob(file, pattern))
-      )
+      const group = selection.fixtureGroup(file)
 
       if (group) {
         const [via] = group.tests

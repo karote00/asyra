@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
 import fixtures from './workflow-fixtures.cjs'
 import { runLocalChecks } from '../local-validation-runner.mjs'
-import { resolveWorkspaceResultDirectory } from '../run-workspace-checks.mjs'
+import { resolveWorkspaceResultDirectory } from '../ci/workspace-entry.mjs'
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

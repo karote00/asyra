@@ -1,4 +1,8 @@
-import { readWorkspaceManifests, classifyChanges } from '../ci-scope.mjs'
+import {
+  readWorkspaceManifests,
+  readCreateAppManifests,
+  classifyChanges
+} from '../ci-scope.mjs'
 import { identity, checkResultsFor } from './workflow-fixtures.cjs'
 import { planRevision } from '../ci/revision-impact.cjs'
 import { workspaceProof } from '../ci/workspace-reuse.cjs'
@@ -6,8 +10,10 @@ import { digestSelection } from '../ci/validation-parity.cjs'
 
 const manifests = readWorkspaceManifests(process.cwd())
 
+const cli = readCreateAppManifests(process.cwd())
+
 const plan = (paths) => ({
-  ...classifyChanges(paths, manifests, manifests),
+  ...classifyChanges(paths, manifests, manifests, cli, cli),
   identity,
   version: 2
 })

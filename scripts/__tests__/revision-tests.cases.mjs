@@ -58,6 +58,50 @@ test('10. Cross-push reuse - a reviewed test edit runs only its owner and inheri
     history.contracts[name].tests
   )
   assert.equal(validReceipt(scope, identity, report, name), true)
+  const { validCheckResults } = await import('../ci/check-receipts.cjs')
+  const actual = {}
+
+  for (const check of ['lint', 'naming']) {
+    const other = await executeCheck(
+      scope.executionPlan,
+      check,
+      {
+        identity,
+        relationshipMapDigest: scope.relationshipMapDigest,
+
+        [check]: ({ inputs }) => ({
+          status: 'passed',
+          executedFiles: inputs,
+          excludedFiles: []
+        })
+      },
+      scope,
+      environment
+    )
+
+    actual[check] = other.checks[check]
+  }
+
+  const combined = (result) => ({
+    ...report,
+    checks: { ...actual, [name]: result }
+  })
+
+  assert.ok(validCheckResults(scope, identity, combined(report.checks[name])))
+  const incomplete = await executeCheck(
+    scope.executionPlan,
+    name,
+    {
+      identity,
+      relationshipMapDigest: scope.relationshipMapDigest,
+
+      [name]: () => ({ status: 'passed', executedTests: [] })
+    },
+    scope,
+    environment
+  )
+
+  assert.equal(incomplete.checks[name].status, 'failed')
   for (const patch of [
     { executedTests: [] },
     { executedTests: [supervisor, ...routingFiles] },
@@ -67,12 +111,22 @@ test('10. Cross-push reuse - a reviewed test edit runs only its owner and inheri
 
     Object.assign(forged.checks[name].delta, patch)
     assert.equal(validReceipt(scope, identity, forged, name), false)
+    assert.equal(
+      validCheckResults(scope, identity, combined(forged.checks[name])),
+      false
+    )
+    assert.equal(
+      run({ checks: combined(forged.checks[name]).checks }).impact.checks[name],
+      undefined
+    )
   }
 
   for (const patch of [
     { executedTests: [] },
     { routingCases: requiredCases.slice(1) },
-    { status: 'failed' }
+    { status: 'failed' },
+    { reuse: { kind: 'incremental', files: [supervisor], from: before } },
+    { delta: { status: 'passed', executedTests: [supervisor] } }
   ]) {
     const checks = {
       ...history.checks,
@@ -172,6 +226,25 @@ test('10. Cross-push reuse - scoped admission checks syntax deadlines and indire
     () => inspect("import type {Page} from 'playwright'", undefined, driver),
     /bim-display/
   )
+  const support = 'apps/asyra-bim/scripts/browser-reports.mjs'
+
+  const inspectSupport = (source) =>
+    reviewSourceTests([{ file: driver, pullRequest: 'edited' }], {
+      sources: new Map([
+        [driver, "import '../../apps/asyra-bim/scripts/browser-reports.mjs'"],
+        [support, source]
+      ]),
+      reviewTests: [support]
+    })
+
+  assert.throws(
+    () => inspectSupport("import type {Page} from 'playwright'"),
+    /browser-reports/
+  )
+  assert.deepEqual(
+    inspectSupport('export const run = () => 1; run()').violations,
+    []
+  )
   const valid = inspect(
     "import '../bridge.mjs'; test('ok', {timeout: 0}, () => {})"
   )
@@ -203,9 +276,18 @@ test('10. Cross-push reuse - scoped admission checks syntax deadlines and indire
   )
   for (const other of [
     "import 'playwright'",
+    "import driver = require('@playwright/test')",
+    "require.resolve('playwright/cli')",
+    "import {run as launch} from 'node:test'; launch()",
+    "const {run} = require('node:test'); run()",
+    "import * as suite from 'node:test'; const invoke=suite.run; invoke()",
+    "require('node:test').run()",
+    "import {startVitest} from 'vitest/node'; startVitest('test')",
+    "execSync('yarn vitest --config vitest.config.ts run')",
+    "execSync('npx vitest --passWithNoTests')",
     "import { execFileSync } from 'node:child_process'; execFileSync('node', ['--test'])"
   ]) {
-    assert.ok(inspect("import '../bridge.mjs'", other).violations.length)
+    assert.ok(inspect("import '../bridge.mjs'", other).violations.length, other)
   }
 })
 
@@ -266,6 +348,12 @@ test('10. Cross-push reuse - scope follows only reviewed changed roots under the
   assert.deepEqual(next.roots, [supervisor])
   assert.deepEqual(next.matrix, [])
   assert.deepEqual(next.from, before)
+  const mixed = select({
+    changes: [supervisor, '.gitignore'],
+    modified: [supervisor, '.gitignore']
+  })
+
+  assert.deepEqual(mixed, next)
   const sources = new Map([
     [supervisor, "import '../helper.mjs'"],
     ['apps/asyra-sim/scripts/helper.mjs', "import 'playwright'"],

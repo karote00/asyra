@@ -636,6 +636,15 @@ test('unchanged PR evidence preserves post-merge work only for an authenticated 
       identity
     })
   }
+  const graph = {
+    identity,
+    environment: runtime(env),
+    relationshipMapDigest:
+      previous.jobs.selectedCheckResults.relationshipMapDigest,
+    files: []
+  }
+
+  previous.jobs.testReview = graph
   previous.producerResults = { sourceChecks: 'success', validate: 'success' }
   const input = {
     previous,
@@ -687,6 +696,12 @@ test('unchanged PR evidence preserves post-merge work only for an authenticated 
 
   assert.deepEqual(history?.identity, identity)
   assert.deepEqual(history.changes, following.changes)
+  assert.deepEqual(history.testReview, graph)
+  const changed = structuredClone(following)
+
+  changed.previous.retained.previous.jobs.testReview.relationshipMapDigest =
+    'wrong'
+  assert.equal(admitCheckHistory(changed)?.testReview, undefined)
   assert.equal(
     admitCheckHistory({
       ...following,

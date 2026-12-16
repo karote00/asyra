@@ -310,7 +310,7 @@ test('9. Work counts - one admitted impact serves every worker and the collector
   }
 
   const { planRevision } = await import('../ci/revision-impact.cjs')
-  const { resolveWorkspaceGroup } = await import('../run-workspace-checks.mjs')
+  const { resolveWorkspaceGroup } = await import('../ci/workspace-entry.mjs')
   const scope = { version: 2, ...classify([design, bim]), identity }
   const prior = { ...identity, run: '121', head: 'a'.repeat(40) }
   const rows = scope.workspaceMatrix

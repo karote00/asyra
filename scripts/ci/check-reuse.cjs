@@ -5,9 +5,54 @@ const { validRoutingReceipt } = require('./routing-contract.cjs')
 const { isSameRunEvidence } = require('./browser-results.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
+function validDelta(name, proof, delta) {
+  if (!delta || !validFiles(proof.files)) {
+    return false
+  }
+
+  if (name === 'repositoryScripts') {
+    return (
+      delta.status === 'passed' &&
+      same(delta.executedTests, proof.files) &&
+      validRoutingReceipt(proof.files, delta.routingCases)
+    )
+  }
+
+  return matchesFileResults({ mode: 'files', inputs: proof.files }, delta)
+}
+
+// Recheck physical execution before trusting cumulative coverage, including
+// when a previous incremental result becomes the next revision's baseline.
+function validExecution(name, selection, { reuse, delta }) {
+  if (reuse === undefined) {
+    return delta === undefined
+  }
+
+  if (!reuse?.from || selection.mode === 'not-selected') {
+    return false
+  }
+
+  if (reuse.kind === 'reuse') {
+    return delta === undefined && reuse.files === undefined
+  }
+
+  if (reuse.kind !== 'incremental' || !validDelta(name, reuse, delta)) {
+    return false
+  }
+
+  const selected =
+    name === 'repositoryScripts' ? selection.tests : selection.inputs
+
+  return (
+    selection.mode === 'full' ||
+    reuse.files.every((file) => selected?.includes(file))
+  )
+}
+
 function validOutcome(name, selection, result) {
   if (
     !result ||
+    !validExecution(name, selection, result) ||
     result.mode !== selection.mode ||
     !same(result.inputs, selection.inputs)
   ) {
@@ -313,6 +358,7 @@ module.exports = {
   guardProof,
   dependencyChecks,
   readGuardReceipts,
+  validDelta,
   validOutcome,
   decideReuse,
   runtime,
