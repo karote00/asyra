@@ -1,3 +1,9 @@
+import fs from 'node:fs'
+import {
+  workerAssets,
+  resources,
+  verifyMaterials
+} from '../../ci/hosted/materials.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -61,8 +67,24 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
     files: [...base.entries.keys()],
     declarations: rows
   })
-  const tools = new Map()
-  const objects = new Map()
+  const documents = []
+  const remote = {
+    api(route) {
+      return documents.find(({ run }) => route === 'actions/runs/' + run.id)
+        ?.run
+    },
+
+    entry: () => true,
+
+    file(run, name, member, dest) {
+      const [prefix, bucket] = name.split('-')
+
+      assert.equal(prefix, 'source')
+      const file = path.join(parent, String(run.id), bucket, member)
+
+      return dest ? fs.copyFileSync(file, dest) : fs.readFileSync(file)
+    }
+  }
   const records = []
   const saved = new Map()
   let pass = 0
@@ -115,25 +137,25 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
       return file === sim ? bytes : snapshot.bytes(file)
     }
 
-    const result = plan.groups.map((group) =>
-      executeGroup(plan, group.id, {
-        parent,
+    const pool = resources(documents, remote)
+    const selection = pool.select(plan)
+    const result = plan.groups.map((group) => {
+      const dir = path.join(parent, String(pass))
+
+      fs.mkdirSync(dir)
+      const assets = workerAssets(dir, group.id, selection, remote)
+      const record = executeGroup(plan, group.id, {
+        parent: dir,
         source,
         cache,
-        objects: {
-          get: (key) => objects.get(key),
-
-          put: (key, value) => objects.set(key, value)
-        },
-        installations: {
-          restore: (record) => tools.get(record.key),
-
-          authenticate: (item) => tools.get(item.key) === item,
-
-          save: (item) => tools.set(item.key, item)
-        }
+        ...assets
       })
-    )
+
+      record.materials = assets.finish()
+
+      return record
+    })
+    const materials = verifyMaterials(result)
 
     const verify = (list, prior = originals, candidate = plan.identity) =>
       collectGroups(plan, list, {
@@ -255,6 +277,18 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
     }
 
     records.push(receipt)
+    documents.unshift({
+      run: {
+        id: pass,
+        run_attempt: 1,
+        head_sha: plan.identity.head,
+        conclusion: 'success',
+        path: '.github/workflows/main.yml',
+        repository: { full_name: plan.identity.repo },
+        head_repository: { full_name: plan.identity.repo }
+      },
+      doc: { record: receipt, materials }
+    })
     t.diagnostic(
       JSON.stringify({
         pass,

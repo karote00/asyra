@@ -222,7 +222,15 @@ export function workerAssets(
     }
 
     const zip = path.join(dir, key + '.zip')
-    const folder = path.resolve(dir, key)
+    const container = path.resolve(dir, key)
+    // Node resolves transitive imports from the real node_modules directory.
+    // A symlink at the consumer alone cannot restore that search path.
+    const folder =
+      row.kind === 'build' ? container : path.join(container, 'node_modules')
+
+    if (row.kind !== 'build') {
+      fs.mkdirSync(container)
+    }
 
     remote.file(from(entry), entry.name, key + '.zip', zip)
     openTree(zip, folder, checksum, { bytes, members, digest: hash })
