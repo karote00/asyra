@@ -61,7 +61,7 @@ export function workingSource() {
     read: (file) => load(file).toString('utf8'),
 
     select(op) {
-      for (const file of [...op.inputs, ...op.presence]) {
+      for (const file of op.inputs) {
         if (!op.folders?.includes(file)) {
           load(file)
         }

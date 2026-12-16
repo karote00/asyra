@@ -69,16 +69,46 @@ export function isolatedTree({ op, source, parent }, execute) {
     })
     const files = new Set(op.inputs)
 
-    for (const name of op.presence ?? []) {
+    // A listing is a signed snapshot of immediate names, not a grant to
+    // read the contents. Readers reject attempts to open name-only entries.
+    const member = (name, dir) => {
       admissible(name)
-      if (Object.hasOwn(source.entries, name)) {
-        files.add(name)
-      } else {
-        assert.ok(
-          op.folders?.includes(name),
-          'Missing observed object - ' + name
+      const target = path.join(cwd, name)
+
+      assert.ok(
+        !writable.some(
+          (root) => target === root || target.startsWith(root + '/')
         )
-        fs.mkdirSync(path.join(cwd, name), { recursive: true })
+      )
+      if (dir) {
+        fs.mkdirSync(target, { recursive: true })
+      } else if (!files.has(name)) {
+        fs.mkdirSync(path.dirname(target), { recursive: true })
+        if (!fs.existsSync(target)) {
+          fs.writeFileSync(target, '', { flag: 'wx', mode: 0 })
+        }
+
+        assert.ok(fs.statSync(target).isFile())
+      }
+    }
+
+    for (const name of op.presence ?? []) {
+      member(name, op.folders?.includes(name))
+    }
+
+    for (const listing of op.directories ?? []) {
+      if (listing.path !== '.') {
+        member(listing.path, true)
+      }
+
+      for (const value of listing.members) {
+        const leaf = value.replace(/\/$/, '')
+
+        assert.ok(
+          leaf && !leaf.includes('/') && safePath(leaf),
+          'Invalid member'
+        )
+        member(path.join(listing.path, leaf), value.endsWith('/'))
       }
     }
 

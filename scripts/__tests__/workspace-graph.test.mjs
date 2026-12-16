@@ -115,7 +115,14 @@ test('root scripts address every application, SDK and local generator', () => {
   for (const group of ['apps', 'sdk', 'create-app']) {
     const tasks = []
 
-    for (const slug of fs.readdirSync(path.join(repositoryRoot, group))) {
+    for (const item of fs.readdirSync(path.join(repositoryRoot, group), {
+      withFileTypes: true
+    })) {
+      if (!item.isDirectory()) {
+        continue
+      }
+
+      const slug = item.name
       const dir = group + '/' + slug
 
       if (!fs.existsSync(path.join(repositoryRoot, dir, 'package.json'))) {

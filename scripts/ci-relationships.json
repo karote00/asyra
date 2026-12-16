@@ -467,7 +467,7 @@
       },
       {
         "reason": "ai-drawing-frame",
-        "pattern": "apps/asyra-design/(test-data/ai-drawing/drawing-framing\\.mjs)",
+        "pattern": "apps/asyra-design/(test-data/ai-drawing/drawing-framing(?:-controller)?\\.mjs)",
         "proofs": {
           "apps/asyra-design": ["e2e/drawing-framing.spec.ts"]
         }

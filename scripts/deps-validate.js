@@ -100,17 +100,24 @@ export async function discoverDependencies(rootDir) {
   return { workspaces }
 }
 
-export async function validateDependencies({
-  rootDir = process.cwd(),
-  verbose = false,
-  files: selected,
-  fullDirectories = [],
-  directories
-} = {}) {
+export async function validateDependencies(options) {
+  return scan(options, false)
+}
+
+async function scan(
+  {
+    rootDir = process.cwd(),
+    verbose = false,
+    files: selected,
+    fullDirectories = [],
+    directories
+  } = {},
+  standalone
+) {
   const root = fs.realpathSync(rootDir)
 
   if (
-    (process.env.NODE_TEST_CONTEXT || process.env.CI_SOURCE_CHECK_EVIDENCE) &&
+    !standalone &&
     root === fs.realpathSync(fileURLToPath(new URL('..', import.meta.url)))
   ) {
     throw new Error(
@@ -335,7 +342,7 @@ function reportValidation(result) {
   return false
 }
 
-export async function main(args = process.argv.slice(2)) {
+async function main(args = process.argv.slice(2)) {
   const directories = []
   const fullDirectories = []
   const files = []
@@ -363,12 +370,15 @@ export async function main(args = process.argv.slice(2)) {
     directories.push(args[++i])
   }
 
-  const result = await validateDependencies({
-    files: files.length ? files : undefined,
-    fullDirectories,
-    directories: directories.length ? directories : undefined,
-    verbose: args.includes('--verbose')
-  })
+  const result = await scan(
+    {
+      files: files.length ? files : undefined,
+      fullDirectories,
+      directories: directories.length ? directories : undefined,
+      verbose: args.includes('--verbose')
+    },
+    true
+  )
 
   if (result.scanned) {
     console.log('Dependency files checked', JSON.stringify(result.scanned))
@@ -384,8 +394,6 @@ export async function main(args = process.argv.slice(2)) {
   return reportValidation(result) ? 0 : 1
 }
 
-const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : undefined
-
-if (invokedPath === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   process.exitCode = await main()
 }

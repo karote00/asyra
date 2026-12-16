@@ -106,6 +106,10 @@ export function inputGraph({
         return
       }
 
+      if (kind === 'presence' && file === '.') {
+        return
+      }
+
       const members = listings.get(file)
 
       if (kind === 'listing') {

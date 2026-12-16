@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
+import { getEnvironmentData } from 'node:worker_threads'
 
 const app = resolve(import.meta.dirname, '..')
 const config = ts.readConfigFile(
@@ -15,6 +16,7 @@ const checkDeclaration = (replacement) => {
   const file = resolve(app, 'src/types.d.ts')
   const options = {
     ...parsed.options,
+    paths: getEnvironmentData('workspace-exports') ?? parsed.options.paths,
     skipLibCheck: false
   }
   const host = ts.createCompilerHost(options)

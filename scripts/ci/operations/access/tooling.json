@@ -38,7 +38,16 @@
       }
     }
   },
+  "scripts/__tests__/deps-validate.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/eslint-template-boundary.test.mjs": {
+    "modules": ["eslint.config.js"],
+    "presence": [".eslintignore", ".eslintcache"]
+  },
   "scripts/__tests__/app-delivery.test.mjs": {
+    "compiler": true,
+    "scratch": ["tmp"],
     "runtime": {
       "import": {
         "pathToFileURL(file)": "scratch"

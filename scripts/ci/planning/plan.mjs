@@ -86,12 +86,6 @@ export function resolvePlan(input, snapshot) {
       checkout.add(file)
     }
 
-    for (const file of operation.presence) {
-      if (!operation.folders?.includes(file)) {
-        checkout.add(file)
-      }
-    }
-
     for (const tool of index.lookup(id).tools) {
       const material = tool.material ?? tool
 

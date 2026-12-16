@@ -270,9 +270,32 @@ export function testIndex({
         throw new Error('No reviewed Node registrations - ' + file)
       }
 
+      const compiler = declarations[file]?.compiler === true
+      const aliases = {}
+
+      if (compiler) {
+        const inputs = new Set(sources.dependencies(file))
+
+        for (const [name, provider] of providers) {
+          if (!inputs.has(provider.manifest)) {
+            continue
+          }
+
+          for (const [key, entry] of Object.entries(provider.entries)) {
+            if (entry && inputs.has(entry)) {
+              aliases[key === '.' ? name : name + key.slice(1)] = entry
+            }
+          }
+        }
+      }
+
       return structuredClone({
         ...row,
         cases,
+        ...(compiler ? { aliases } : {}),
+        ...(declarations[file]?.thread
+          ? { thread: declarations[file].thread }
+          : {}),
         scratch: declarations[file]?.scratch ?? [],
         fixtureLinks: declarations[file]?.fixtureLinks ?? []
       })

@@ -98,3 +98,41 @@ test('source material is checked by content once, cannot escape the input tree a
 
   assert.deepEqual(readdirSync(parent), [])
 })
+
+test('a declared listing preserves only the observed file names and directory kinds without fetching member content', (t) => {
+  const parent = testFolder(t)
+  const op = {
+    inputs: [],
+    presence: ['input/file'],
+    directories: [{ path: 'input', members: ['file', 'nested/', 'second'] }]
+  }
+  const source = snapshotReader(
+    { 'input/file': { mode: '100644', oid: '2'.repeat(40) } },
+    () => assert.fail('read of membership-only data')
+  )
+
+  isolatedTree({ op, source, parent }, ({ cwd }) => {
+    const members = readdirSync(cwd + '/input', { withFileTypes: true })
+      .map((entry) => entry.name + (entry.isDirectory() ? '/' : ''))
+      .sort()
+
+    assert.deepEqual(members, op.directories[0].members)
+  })
+  for (const member of ['../escape', 'e2e/', 'a/b', '.gitignore', '/']) {
+    assert.throws(() =>
+      isolatedTree(
+        {
+          op: {
+            inputs: [],
+            directories: [{ path: 'input', members: [member] }]
+          },
+          source,
+          parent
+        },
+        () => true
+      )
+    )
+  }
+
+  assert.deepEqual(source.fetched, [])
+})

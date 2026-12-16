@@ -1,6 +1,8 @@
 {
   "browserChecks": {
     "supportFiles": [
+      "apps/asyra-design/test-data/ai-drawing/drawing-framing.mjs",
+      "apps/asyra-design/test-data/ai-drawing/recorded-document-browser.mjs",
       "apps/asyra-quake/performance.config.ts",
       "apps/asyra-quake/workbook.config.ts",
       "apps/asyra-relief/performance.config.ts"

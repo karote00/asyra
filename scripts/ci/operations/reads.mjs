@@ -259,6 +259,14 @@ export function dataReads(file, tree) {
             return
           }
 
+          if (/^realpath(Sync)?$/.test(command)) {
+            if (value === checkout || path.normalize(value) === checkout) {
+              return
+            }
+
+            kind = 'presence'
+          }
+
           const normal = path.normalize(value)
           const name = normal !== '/' ? normal.replace(/\/$/, '') : normal
           const rooted = name.startsWith(checkout + '/') || name === checkout

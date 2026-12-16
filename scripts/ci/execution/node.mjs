@@ -1,4 +1,5 @@
 import { isolatedTree } from './materialize.mjs'
+import { nodeGrants, permissions } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -12,14 +13,21 @@ export function runNode(entry, inputs) {
   return launch(entry, inputs)
 }
 
-export function isolatedNode(op, source, parent) {
+export function isolatedNode(op, source, parent, tools) {
   assert.equal(op.runner, 'node')
   assert.deepEqual(op.args, ['--test', op.args[1]])
-  assert.equal(op.tools.length, 0)
+  if (!op.tools.length) {
+    assert.equal(tools, undefined)
+  }
 
-  return isolatedTree({ op, source, parent }, (area) =>
-    launch(op.args[1], op.inputs, area)
-  )
+  return isolatedTree({ op, source, parent }, (area) => {
+    area.options = []
+    if (op.tools.length) {
+      nodeGrants(op, tools, area, area.options)
+    }
+
+    return launch(op.args[1], op.inputs, area)
+  })
 }
 
 function launch(entry, inputs, area) {
@@ -42,6 +50,10 @@ function launch(entry, inputs, area) {
       '--allow-fs-read=' + cwd,
       ...area.writable.map((dir) => '--allow-fs-write=' + dir)
     )
+  }
+
+  if (area) {
+    grants.push(...area.options)
   }
 
   const launched = spawnSync(
@@ -115,7 +127,7 @@ function verifyRegistrations(sites, started) {
   assert.equal(remaining.size, 0, 'Unexpected case')
 }
 
-export function verifyNode(op, result) {
+export function verifyNode(op, result, tools) {
   const { events, pid, code, signal } = result
 
   assert.equal(op.runner, 'node')
@@ -125,12 +137,17 @@ export function verifyNode(op, result) {
     type: 'start',
     pid,
     entry: op.args[1],
-    restriction: 'node-permission'
+    restriction: 'node-permission',
+    ...(tools ? { tools: tools.key } : {})
   })
   assert.deepEqual(events.at(-1), { type: 'end', pid })
   const reads = new Set()
   const started = new Map()
   const passed = new Set()
+  const grants = permissions(op.tools)
+  const threads = []
+  const addons = new Set()
+  let compiler = false
   let summary
 
   for (const event of events.slice(1, -1)) {
@@ -146,22 +163,68 @@ export function verifyNode(op, result) {
       }
 
       assert.ok(['read', 'listing', 'probe', 'module'].includes(kind))
+      if (
+        tools &&
+        (file === 'node_modules' || file.startsWith('node_modules/'))
+      ) {
+        assert.ok(safePath(file) && !dedicatedSource(file))
+        continue
+      }
+
       const observed =
         kind === 'probe' &&
         (op.presence?.includes(file) || op.absent?.includes(file))
       const directory =
         ['probe', 'listing'].includes(kind) &&
-        [...op.inputs, ...(op.presence ?? [])].some((item) =>
-          item.startsWith(file + '/')
-        )
+        (op.directories?.some(
+          (d) =>
+            d.path === file ||
+            (d.members.includes(path.basename(file) + '/') &&
+              d.path === path.dirname(file))
+        ) ||
+          [...op.inputs, ...(op.presence ?? [])].some((item) =>
+            item.startsWith(file + '/')
+          ))
 
       assert.ok(
-        observed || directory || op.inputs.includes(file),
+        observed ||
+          directory ||
+          op.inputs.includes(file) ||
+          (kind === 'probe' && !file),
         'Unexpected ' + kind + ' - ' + file
       )
       if (op.inputs.includes(file)) {
         reads.add(file)
       }
+    } else if (type === 'compiler') {
+      assert.ok(op.aliases && !compiler)
+      assert.deepEqual(event.aliases, op.aliases)
+      compiler = true
+    } else if (type === 'addon') {
+      assert.ok(
+        tools &&
+          safePath(file) &&
+          grants.addons.some((prefix) =>
+            file.startsWith('node_modules/' + prefix)
+          ) &&
+          file.endsWith('.node') &&
+          !addons.has(file),
+        'Unverified native module'
+      )
+      addons.add(file)
+    } else if (type === 'thread') {
+      assert.ok(
+        tools &&
+          grants.worker &&
+          event.tool === grants.worker &&
+          event.program === op.thread.program &&
+          threads.length < op.thread.count &&
+          !threads.some((t) => t.threadId === event.threadId) &&
+          Number.isSafeInteger(event.threadId) &&
+          event.threadId > 0,
+        'Unverified thread'
+      )
+      threads.push(event)
     } else if (type === 'virtual') {
       assert.ok(
         event.protocol === 'data' &&
@@ -200,6 +263,12 @@ export function verifyNode(op, result) {
     }
   }
 
+  assert.equal(compiler, Boolean(op.aliases))
+  assert.equal(threads.length, grants.worker ? op.thread.count : 0)
+  if (grants.addons.length) {
+    assert.ok(addons.size > 0, 'Missing native module observation')
+  }
+
   verifyRegistrations(op.cases, started)
   assert.equal(passed.size, started.size)
   assert.ok(reads.has(op.args[1]), 'Test file never opened')
@@ -217,6 +286,8 @@ export function verifyNode(op, result) {
       column
     })),
     reads: [...reads].sort(),
+    threads,
+    addons: [...addons],
     launches: [{ pid, runner: 'node', entry: op.args[1] }]
   }
 }

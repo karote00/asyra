@@ -62,6 +62,7 @@
     }
   },
   "apps/asyra-design/__tests__/pen-handoff-types.test.mjs": {
+    "compiler": true,
     "reads": {
       "name": ["apps/asyra-design/src/types.d.ts"]
     },
@@ -81,11 +82,21 @@
       }
     }
   },
+  "apps/asyra-design/__tests__/taipei-101-live-contract.test.mjs": {
+    "scratch": ["tmp"]
+  },
   "apps/asyra-design/__tests__/test-entrypoints.test.mjs": {
     "probes": {
       "presence": {
         "resolve(import.meta.dirname, '..', file)": ["$designSelectors"]
       }
+    }
+  },
+  "apps/asyra-design/__tests__/vtracer-tool-server.test.mjs": {
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 2,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
     }
   },
   "apps/asyra-design/app-environment.mjs": {
@@ -236,9 +247,6 @@
         "records": "scratch"
       }
     }
-  },
-  "apps/asyra-design/test-data/ai-drawing/taipei-101-live-contract.mjs": {
-    "webRoot": "apps/asyra-design"
   },
   "apps/asyra-design/test-data/ai-drawing/taipei-101-report-session.mjs": {
     "runtime": {

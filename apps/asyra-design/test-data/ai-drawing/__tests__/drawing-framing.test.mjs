@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createDrawingFraming } from '../drawing-framing.mjs'
+import { createDrawingFraming } from '../drawing-framing-controller.mjs'
 
 const setup = () => {
   let change, frame

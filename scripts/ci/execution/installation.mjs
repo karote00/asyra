@@ -7,6 +7,8 @@ import { lockedPackages } from '../planning/locks.mjs'
 import { inventoryTree } from './artifacts.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 
+import { admit } from './grants.mjs'
+
 function stage(record, source, cwd, locks) {
   const { project, inputs } = record
   const { dependencies, resolutions } = project
@@ -113,6 +115,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
         'Installation changed'
       )
       effects.push({ action: 'restore', key, ...observed })
+      admit(prior, project.dependencies)
       ready.set(key, { identity, resource: prior })
 
       return prior
@@ -152,6 +155,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
         ...summary
       })
 
+      admit(resource, project.dependencies)
       ready.set(key, { identity, resource })
 
       return resource

@@ -177,10 +177,20 @@ test('dependency scans visit just selected owners and still resolve peer types a
 })
 
 test('repository tests cannot indirectly start a full real dependency scan', async () => {
-  await assert.rejects(
-    validateDependencies({ rootDir: repositoryRoot }),
-    /standalone/
-  )
+  for (const options of [
+    {},
+    { directories: ['packages/utils'] },
+    { files: ['packages/utils/package.json'] }
+  ]) {
+    await assert.rejects(
+      validateDependencies({ rootDir: repositoryRoot, ...options }),
+      /standalone/
+    )
+  }
+
+  const library = await import('../deps-validate.js')
+
+  assert.ok(!Object.hasOwn(library, 'main'))
 })
 
 test('allows test imports declared in devDependencies', () => {

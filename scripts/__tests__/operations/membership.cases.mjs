@@ -107,3 +107,10 @@ test('missing and multiply declared probes cannot turn a required input into a s
   )
   assert.throws(() => inventory('', [], { probes }))
 })
+
+test('normalizing a repository path does not observe every child of the directory', () => {
+  const graph = inventory("fs.realpathSync('..')", ['docs/changes.md'])
+
+  assert.deepEqual(graph.operation('test').directories, [])
+  assert.deepEqual(graph.operation('test').presence, [])
+})

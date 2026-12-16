@@ -223,7 +223,7 @@ test('DOM checks run in bounded, isolated workers and bundle assertions share on
 
 test('production output is built once per configuration in each bundle suite', async () => {
   const { createProductionBundles } =
-    await import('../scripts/production-bundle.mjs')
+    await import('../scripts/bundle-cache.mjs')
   const calls = []
   const build = createProductionBundles(async (options) => {
     calls.push(options.define)
