@@ -84,14 +84,13 @@ A comparison requires matching revision, axis, basis, steps, units and complete
 series. This exercise accepts no external model. Never use it to infer structural
 performance, predict movement of furniture or choose a shelter.
 
-Run the linked flow checks from the repository root.
+Run the source and browser checks from the repository root.
 
 ```sh
 yarn workspace @asyra/asyra-quake test:local src/prepare src/domain/__tests__
 yarn workspace @asyra/asyra-quake build
 yarn workspace @asyra/asyra-quake test:e2e e2e/preparedness.spec.ts
 yarn workspace @asyra/asyra-quake exec playwright test -c workbook.config.ts
-node tools/flow-inspector/flow-files/cli.cjs validate docs/ai/apps/asyra-quake/plans
 ```
 
 The last browser command runs paired playback, rotation and seeking in Chrome

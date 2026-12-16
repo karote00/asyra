@@ -169,7 +169,8 @@ test('product browser verification has no Inspector readers or writers', () => {
     'apps/asyra-fieldscope/scripts/e2e-ci-groups.mjs',
     'apps/asyra-fieldscope/scripts/run-e2e-ci.mjs',
     'apps/asyra-fieldscope/playwright.config.ts',
-    'scripts/run-ci-checks.mjs'
+    'scripts/ci/e2e/run-schedule.mjs',
+    'scripts/ci/run-browser-workspace.mjs'
   ]) {
     assert.equal(
       /tools\/flow-inspector|\.flow\.json|FLOW_OBSERVATION|flow-contracts/.test(

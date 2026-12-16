@@ -14,27 +14,25 @@ const {
   repairPlan,
   collector
 } = require('./flow-checkout.cjs')
-const workflow = fs.readFileSync(
-  path.resolve(__dirname, '../../../../.github/workflows/main.yml'),
-  'utf8'
-)
 
-test('every classified CI scope must verify current flow evidence before publication to validate', () => {
-  const scope = workflow.split('  shared-validation:')[0]
+test('workflow changes, manifest edits and generated inventories cannot receive an owner handoff exemption', () => {
+  const { handoffScope } = require('../flow-handoff.cjs')
+  const paths = [repairPlan, collector]
+  const scope = { mode: 'incremental', cadence: 'change', changedPaths: paths }
 
-  assert.match(
-    scope,
-    /run: node scripts\/ci-scope.mjs\s+[\s\S]*?run: node tools\/flow-inspector\/control-plane\/current-flows.cjs --collect\s+- name: Upload CI scope evidence/
-  )
-  assert.match(
-    scope,
-    /current_flows_result: .*steps\.current_flows\.outputs\.result/
-  )
-  assert.match(scope, /steps\.current_flows\.outcome == 'success'/)
-  assert.match(
-    workflow.slice(workflow.indexOf('\n  validate:')),
-    /FLOW_CURRENT_FLOWS_RESULT: .*needs\.scope\.outputs\.current_flows_result/
-  )
+  assert.equal(handoffScope(scope), true)
+  for (const file of [
+    '.github/workflows/main.yml',
+    'package.json',
+    'docs/public/generated/source-map.json',
+    'docs/public/generated/package-reference.json'
+  ]) {
+    assert.equal(
+      handoffScope({ ...scope, changedPaths: [...paths, file] }),
+      false,
+      file
+    )
+  }
 })
 
 test('unchanged scheduled inputs select evidence without invalidating the current run identity', (t) => {

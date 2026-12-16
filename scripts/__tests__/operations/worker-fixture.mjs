@@ -3,7 +3,6 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { snapshotReader } from '../../ci/execution/materialize.mjs'
 import { blobId } from '../../ci/planning/trees.mjs'
-import { candidatePath } from './plan-inventory.mjs'
 
 const git = (args) =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
@@ -33,7 +32,7 @@ export function workingSource() {
     '-z'
   ])
     .split('\0')
-    .filter((file) => file && candidatePath(file) && fs.existsSync(file))
+    .filter((file) => file && fs.existsSync(file))
     .sort()
   const contents = new Map()
   const entries = Object.create(null)

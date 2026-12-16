@@ -2,7 +2,7 @@
 const path = require('node:path')
 const { isDeepStrictEqual: same } = require('node:util')
 const { admitProject, evaluateProject } = require('../flow-files/api.cjs')
-const { timingOnly, additionalChecks } = require('./timing-impact.cjs')
+const { timingOnly } = require('./timing-impact.cjs')
 const { reusedEvidence } = require('../flow-files/policy.cjs')
 const { checkoutInputs, matches } = require('../flow-files/source-inputs.cjs')
 
@@ -10,13 +10,7 @@ const plan =
   'docs/ai/tools/flow-inspector/plans/flow-inspector-owner-repair-plan.md'
 const collector = 'tools/flow-inspector/control-plane/current-flows.cjs'
 const maintenanceFiles = new Set([
-  '.github/workflows/main.yml',
-  'apps/asyra-design/playwright-functional-flow-contracts.json',
-  'scripts/ci-relationships.json',
-  'scripts/ci-scope.mjs',
-  'package.json',
-  'docs/public/generated/package-reference.json',
-  'docs/public/generated/source-map.json'
+  'apps/asyra-design/playwright-functional-flow-contracts.json'
 ])
 
 // The first input-bound assessment and the assignment of outstanding work
@@ -70,26 +64,6 @@ function initialHandoff(root, scope, git, base, cache, onWork) {
     )
   ) {
     return null
-  }
-
-  if (paths.includes('package.json')) {
-    if (!git('ls-tree', '--name-only', base, '--', 'package.json')) {
-      return null
-    }
-
-    const manifest = (revision) => {
-      const value = JSON.parse(
-        git('cat-file', 'blob', revision + ':package.json')
-      )
-
-      delete value.scripts?.['test:scripts']
-
-      return value
-    }
-
-    if (!same(manifest(base), manifest('HEAD'))) {
-      return null
-    }
   }
 
   return comparisonFor(root, git, base, cache, onWork, paths, 'HEAD')
@@ -163,32 +137,14 @@ function comparisonFor(root, git, base, cache, onWork, paths, revision) {
       let timing = false
 
       if (
-        (/\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file) ||
-          file === 'package.json' ||
-          file === 'docs/public/generated/source-map.json' ||
-          file === 'scripts/ci-relationships.json') &&
+        /\.(?:config|test|spec|browser-test)\.[cm]?[jt]sx?$/.test(file) &&
         git('ls-tree', '--name-only', base, '--', file) &&
         git('ls-tree', '--name-only', 'HEAD', '--', file)
       ) {
         const source = read(file)
         const candidate = git('cat-file', 'blob', 'HEAD:' + file)
 
-        if (file === 'docs/public/generated/source-map.json') {
-          timing =
-            comparison.changed.has('package.json') &&
-            runnerInput('package.json') &&
-            additionalChecks(
-              file,
-              source,
-              candidate,
-              read('package.json'),
-              git('cat-file', 'blob', 'HEAD:package.json')
-            )
-        } else {
-          timing = file.endsWith('.json')
-            ? additionalChecks(file, source, candidate)
-            : timingOnly(file, source, candidate)
-        }
+        timing = timingOnly(file, source, candidate)
       }
 
       neutral.set(file, timing)

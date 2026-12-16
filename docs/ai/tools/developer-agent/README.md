@@ -177,4 +177,4 @@ selected-value notifications, retirement/rebinding, field-level delivery and
 preparation at 2 and 40,000 rows. Deliberately broad/leaking candidates must fail
 identical oracles. These are consumer algorithm examples, not substitutes for
 installed-package or browser tests and not agent success-rate measurements.
-The suite is included in test:scripts. No runtime package modification is needed.
+The source plan selects the bundle contract directly. No runtime package modification is needed.

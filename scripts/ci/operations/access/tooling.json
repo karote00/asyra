@@ -467,14 +467,6 @@
       }
     }
   },
-  "scripts/__tests__/workflow-cli.test.cjs": {
-    "runtime": {
-      "read": {
-        "env.GITHUB_STEP_SUMMARY": "scratch",
-        "path.join(cwd, 'tmp/ci-results/workflow-result.json')": "scratch"
-      }
-    }
-  },
   "scripts/__tests__/workspace-automation.test.mjs": {
     "probes": {
       "presence": {

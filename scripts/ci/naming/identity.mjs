@@ -149,8 +149,6 @@ export function identityRules({
   const pluginIdentityOwners = new Set([
     'scripts/__tests__/brand-neutral-code.test.mjs',
     'scripts/ci/naming/identity.mjs',
-    'scripts/ci-relationships.json',
-    'scripts/__tests__/ci-scope.test.mjs',
     '.agents/plugins/marketplace.json',
     '.claude-plugin/marketplace.json',
     'plugins/asyra-skill/.codex-plugin/plugin.json',

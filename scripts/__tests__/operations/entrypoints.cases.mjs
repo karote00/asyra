@@ -149,3 +149,28 @@ test('Skill distribution checks cannot acquire a real installer through an envir
   assert.ok(policy.repository.ownerOnly.includes(installer))
   assert.ok(!policy.repository.ownerOnly.includes(ordinary))
 })
+
+test('the site commands select ordinary Node tests without opt-in or browser data even when enabled locally', async () => {
+  const owner = 'apps/asyra-framework-site'
+  const pkg = JSON.parse(readFileSync(owner + '/package.json', 'utf8'))
+
+  for (const task of ['test:local', 'test:ci']) {
+    assert.equal(pkg.scripts[task], 'node ../../scripts/ci/workspace-node.mjs')
+  }
+
+  const { nodeEntries } = await import('../../ci/workspace-node.mjs')
+  const files = nodeEntries(owner)
+
+  assert.ok(files.includes('__tests__/production-smoke.test.mjs'))
+  assert.ok(files.includes('__tests__/architecture-story.test.mjs'))
+  assert.ok(
+    !files.some((f) => f.includes('e2e') || f.includes('visual-output-paths'))
+  )
+  const policy = JSON.parse(
+    readFileSync('scripts/ci/test-cadence.json', 'utf8')
+  )
+  const excluded = Object.values(policy.workspaces.manual).flat()
+
+  assert.ok(!files.some((file) => excluded.includes(owner + '/' + file)))
+  assert.throws(() => nodeEntries('../elsewhere'))
+})

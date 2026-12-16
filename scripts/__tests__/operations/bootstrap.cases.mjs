@@ -7,7 +7,6 @@ import {
   applyLocalChanges
 } from '../../ci/planning/trees.mjs'
 import { identity, tree } from './plan-examples.mjs'
-import { candidatePath } from './plan-inventory.mjs'
 import { sim } from './expectations.mjs'
 import { planSources } from '../../ci/planning/sources.mjs'
 import { syntaxIndex } from '../../ci/planning/syntax-index.mjs'
@@ -86,7 +85,7 @@ test('a real cold Git tree and a warm index select the same Sim contract with no
   const id = {
     ...identity(),
     head: git('HEAD'),
-    tree: git('HEAD^{tree}'),
+    tree: gitBytes(['write-tree']).toString().trim(),
     base: git('HEAD')
   }
   let previous
@@ -105,12 +104,6 @@ test('a real cold Git tree and a warm index select the same Sim contract with no
 
       observe: (record) => observed.push(record)
     })()
-
-    for (const file of base.entries.keys()) {
-      if (!candidatePath(file)) {
-        base.entries.delete(file)
-      }
-    }
 
     const current = applyLocalChanges(base, [sim], () => ({
       mode: '100644',

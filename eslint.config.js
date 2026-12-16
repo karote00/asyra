@@ -1,5 +1,4 @@
 import cadence from './scripts/ci/test-cadence.json' with { type: 'json' }
-import { browserTests } from './scripts/ci/pull-request-policy.cjs'
 import sharedLintConfig from './scripts/ci/lint-rules.mjs'
 export { sharedLintConfig }
 
@@ -16,7 +15,7 @@ export default [
       ...cadence.browserChecks.supportFiles,
       ...cadence.browserChecks.localTests,
       'scripts/__tests__/production-artifacts.browser.test.mjs',
-      ...browserTests
+      ...Object.keys(cadence.browserCadence.discovery)
     ]
   },
   ...sharedLintConfig

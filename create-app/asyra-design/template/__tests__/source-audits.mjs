@@ -55,7 +55,10 @@ const allowedDefinitionFiles = new Set([
 
 const collectSourceFiles = (directory) =>
   fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (ignoredDirectories.has(entry.name)) {
+    if (
+      ignoredDirectories.has(entry.name) ||
+      (entry.isDirectory() && entry.name === 'e2e')
+    ) {
       return []
     }
 
@@ -70,11 +73,11 @@ const collectSourceFiles = (directory) =>
 
 // The standalone CLI template has no repository policy module.
 const workspacePolicy = runsFromWorkspaceApp
-  ? await import('../../../scripts/ci/source-test-policy.cjs')
+  ? await import('../../../scripts/ci/operations/checkout-boundary.mjs')
   : undefined
 
 export function ordinarySource(file) {
-  return !workspacePolicy?.browserSource(file)
+  return !workspacePolicy?.forbiddenSource(file)
 }
 
 export function assertLocalNames(accept) {

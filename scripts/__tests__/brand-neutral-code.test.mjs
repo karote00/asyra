@@ -172,8 +172,8 @@ test('retired plugin paths have no identity exceptions even in configuration', (
     const token = repositoryBrand + '-' + suffix
 
     for (const file of [
-      'scripts/ci-relationships.json',
-      'scripts/__tests__/ci-scope.test.mjs',
+      'scripts/ci/test-cadence.json',
+      'scripts/__tests__/workflow-definition.test.mjs',
       'apps/example.ts'
     ]) {
       assert.equal(

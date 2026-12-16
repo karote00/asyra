@@ -6,15 +6,13 @@ import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { resourceIndex } from '../../ci/planning/resources.mjs'
 import { sim, design } from './expectations.mjs'
 
-import { candidatePath } from './plan-inventory.mjs'
-const inventory = execFileSync(
+const files = execFileSync(
   'git',
   ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
   { encoding: 'utf8' }
 )
   .split('\0')
   .filter(Boolean)
-const files = inventory.filter(candidatePath)
 
 test('one tree binds actual test, check, tool and build operations in both directions', (t) => {
   const seen = new Set()
@@ -22,11 +20,6 @@ test('one tree binds actual test, check, tool and build operations in both direc
     files,
 
     read(file) {
-      assert.notEqual(
-        file,
-        'scripts/ci-relationships.json',
-        'A source plan must not read the routing table'
-      )
       assert.ok(!seen.has(file), file)
       seen.add(file)
       assert.doesNotMatch(
@@ -38,13 +31,6 @@ test('one tree binds actual test, check, tool and build operations in both direc
     }
   })
   const ids = graph.ids()
-
-  for (const id of ids.filter((id) => id.startsWith('test:'))) {
-    assert.ok(
-      !graph.operation(id).inputs.includes('scripts/ci-relationships.json'),
-      id
-    )
-  }
 
   for (const file of [
     'brand-neutral-code',
@@ -96,7 +82,6 @@ test('one tree binds actual test, check, tool and build operations in both direc
     assert.deepEqual(op.calls, [])
     assert.ok(op.inputs.includes('scripts/ci/lint-rules.mjs'))
     assert.ok(!op.inputs.includes('scripts/ci/test-cadence.json'))
-    assert.ok(!op.inputs.includes('scripts/ci-scope.mjs'))
     assert.ok(!op.inputs.includes('eslint.config.js'))
   }
 

@@ -30,6 +30,33 @@ const retired = [
   'source-test-guard.cjs',
   'source-test-boundary.mjs',
   'plan-inventory.mjs',
+  'authored-files.mjs',
+  'cadence-inventory.mjs',
+  'checkout-tools.mjs',
+  'command-inventory.mjs',
+  'direct-tests.cjs',
+  'direct-tests.mjs',
+  'installation-inputs.cjs',
+  'installed-tools.cjs',
+  'metadata-proof.mjs',
+  'project-inputs.cjs',
+  'pull-request-policy.cjs',
+  'run-suites.mjs',
+  'scope-inputs.cjs',
+  'shared-guards.mjs',
+  'source-test-policy.cjs',
+  'supervised-policy.cjs',
+  'test-import-checks.mjs',
+  'test-source-checks.cjs',
+  'validation-history.cjs',
+  'validation-inventory.mjs',
+  'validation-parity.cjs',
+  'workspace-builds.mjs',
+  'workspace-commands.mjs',
+  'workspace-entry.mjs',
+  'workspace-installation.cjs',
+  'workspace-resources.cjs',
+  'workspace-suites.mjs',
   'shared-validation',
   'test:scripts'
 ]
@@ -63,7 +90,63 @@ function active(file) {
   )
 }
 
+function ownerOf(file, names, workspaces, read) {
+  const root = /^(tools\/[^/]+)\//.exec(file)?.[1]
+
+  if (!root || workspaces.some((p) => path.matchesGlob(root, p))) {
+    return
+  }
+
+  const manifest = root + '/package.json'
+
+  if (names.has(manifest) && JSON.parse(read(manifest)).scripts?.test) {
+    return root
+  }
+}
+
+function referencePosition(text, file, reference, independent, names) {
+  if (reference === 'test:scripts') {
+    return text.search(/(?<![\w:-])test:scripts(?![\w/-])/u)
+  }
+
+  for (
+    let i = text.indexOf(reference);
+    i >= 0;
+    i = text.indexOf(reference, i + reference.length)
+  ) {
+    if (/[\w.-]/.test(text[i - 1] ?? '')) {
+      continue
+    }
+
+    // A tool can have its own module with the same basename. Resolve the
+    // actual import and require that the local module still exists.
+    if (independent) {
+      const from = text
+        .slice(Math.max(0, i - 200), i)
+        .match(/['"]([\w@./-]*\/)$/)?.[1]
+
+      if (from) {
+        const absolute = from.startsWith('@asyra/')
+          ? path.join('tools', from.slice(7), reference)
+          : path.join(path.dirname(file), from, reference)
+
+        if (absolute.startsWith(independent + '/') && names.has(absolute)) {
+          continue
+        }
+      }
+    }
+
+    return i
+  }
+
+  return -1
+}
+
 export function retiredRoutes({ files, read }) {
+  const names = new Set(files)
+  const workspaces = names.has('package.json')
+    ? (JSON.parse(read('package.json')).workspaces ?? [])
+    : []
   const findings = []
 
   for (const file of files) {
@@ -78,11 +161,34 @@ export function retiredRoutes({ files, read }) {
 
     const text = read(file)
 
+    const owner = ownerOf(file, names, workspaces, read)
+    // Preserve the standalone tool's historical diagram data. Commands
+    // and imports are checked even when a data file contains executable code.
+    const data = owner && /\.data\.[cm]?js$/.test(file)
+
+    if (!owner) {
+      const invoked =
+        /(?:\bnode\s+|\byarn\s+|\bfrom\s*['"]|\b(?:import|require)\(\s*['"])[^'"\n]*(?:tools\/flow-inspector|@asyra\/flow-inspector)/.test(
+          text
+        )
+
+      if (invoked) {
+        findings.push({ file, reason: 'standalone tool in workflow' })
+      }
+    }
+
     for (const reference of retired) {
-      const pos =
-        reference === 'test:scripts'
-          ? text.search(/(?<![\w:-])test:scripts(?![\w/-])/u)
-          : text.indexOf(reference)
+      const pos = referencePosition(text, file, reference, owner, names)
+
+      if (
+        data &&
+        pos !== -1 &&
+        !/(?:\bnode\s+scripts\/|\byarn\s+test:scripts|\b(?:import|require)\(\s*['"][^'"]*scripts\/|\b(?:execFile|spawn)(?:Sync)?\s*\()/.test(
+          text
+        )
+      ) {
+        continue
+      }
 
       if (pos !== -1) {
         findings.push({

@@ -19,9 +19,9 @@
     "test:e2e:ci": "node ../../scripts/ci/run-scheduled-browser.mjs",
     "test:google-services": "GOOGLE_SERVICES_TEST_ENABLED=1 playwright test --config playwright.config.ts google-services.spec.ts site-interaction-analytics.spec.ts",
     "test:production": "node scripts/production-smoke.mjs && playwright test --config playwright.config.ts",
-    "test:local": "node ../../scripts/ci/direct-tests.mjs",
+    "test:local": "node ../../scripts/ci/workspace-node.mjs",
     "test:artwork:local": "LOCAL_ARTWORK_TESTS=1 node --test __tests__/domain-rail-artwork.test.mjs __tests__/artwork-history.test.mjs __tests__/artwork-restorations.test.mjs",
-    "test:ci": "node ../../scripts/ci/direct-tests.mjs",
+    "test:ci": "node ../../scripts/ci/workspace-node.mjs",
     "lint": "yarn --cwd ../.. eslint apps/asyra-framework-site",
     "build:static": "SITE_OUTPUT=export yarn --cwd ../.. turbo run build:asyra-framework-site --filter=@asyra/asyra-framework-site && node --env-file-if-exists=.env scripts/prepare-static.mjs",
     "media:encode": "node scripts/encode-media.mjs"

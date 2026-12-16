@@ -102,3 +102,44 @@ test('operation IDs and longer identifiers are distinct from retired package com
   assert.equal(result.length, 1)
   assert.equal(result[0].line, 2)
 })
+
+test('the cutover covers all former support modules including root configs and distinguishes independent tool ownership', () => {
+  const samples = {
+    'package.json': JSON.stringify({ workspaces: ['apps/*'] }),
+    'tools/standalone/package.json': JSON.stringify({
+      scripts: { test: 'node --test' }
+    }),
+    'tools/standalone/old.data.cjs': "module.exports=['scripts/ci-scope.mjs']",
+    'tools/standalone/control/workflow-results.cjs': 'module.exports={}',
+    'tools/standalone/control/consumer.cjs':
+      "require('./workflow-results.cjs')",
+    'tools/standalone/control/handoff.cjs':
+      "const names=['scripts/ci-relationships.json']",
+    'tools/standalone/control/call.cjs':
+      "require('../../../scripts/ci/workflow-results.cjs')",
+    'tools/standalone/bin/start': 'node scripts/ci-scope.mjs',
+    'tools/standalone/indirect.cjs':
+      "execFileSync('node',['scripts/ci-scope.mjs'])",
+    'eslint.config.js':
+      "import {rules} from './scripts/ci/pull-request-policy.cjs'",
+    'apps/site/package.json': JSON.stringify({
+      scripts: { test: 'node ../../scripts/ci/direct-tests.mjs' }
+    }),
+    '.github/workflows/new.yml':
+      'run: node tools/flow-inspector/control-plane/current-flows.cjs',
+    'scripts/ci/new.mjs':
+      "import owner from '../../tools/flow-inspector/control-plane/api.cjs'",
+    'scripts/ci/validation-history.cjs': 'module.exports={}'
+  }
+  const files = Object.keys(samples)
+  const results = retiredRoutes({
+    files,
+
+    read: (f) => samples[f]
+  })
+
+  assert.deepEqual(
+    results.map((r) => r.file),
+    [files[5], ...files.slice(6)]
+  )
+})
