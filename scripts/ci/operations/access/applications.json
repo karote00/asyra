@@ -237,7 +237,8 @@
         "join(directory, 'followup-original-turn.json')": "scratch",
         "join(directory, 'followup-original-turn.txt')": "scratch"
       }
-    }
+    },
+    "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/ai-drawing/__tests__/recorded-submissions.test.mjs": {
     "scratch": ["tmp"]
@@ -275,6 +276,9 @@
       }
     }
   },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/fixture-link.mjs": {
+    "runtime": { "metadata": { "destination": "scratch" } }
+  },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/analysis.test.mjs": {
     "runtime": {
       "read": {
@@ -285,7 +289,9 @@
       "presence": {
         "path.join(directory, 'analysis.json')": "scratch"
       }
-    }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [{ "parent": "outside.png" }]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/assessment.test.mjs": {
     "runtime": {
@@ -295,7 +301,9 @@
         "path.join(directory, 'facts.json')": "scratch",
         "path.join(f.directory, 'records/drawing.jsonl')": "scratch"
       }
-    }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [{ "parent": "facts.json" }]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs": {
     "runtime": {
@@ -335,7 +343,8 @@
       "presence": {
         "path.join(directory, 'analysis.json')": "scratch"
       }
-    }
+    },
+    "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/read-payload.mjs": {
     "runtime": { "read": { "filename": "scratch" } }
@@ -373,7 +382,7 @@
       "metadata": {
         "filename": "scratch",
         "path.resolve(directory, ref.root)": "scratch",
-        "path.resolve(root, ref.path)": "scratch"
+        "candidate": "scratch"
       }
     }
   },
@@ -555,7 +564,10 @@
     }
   },
   "apps/asyra-framework-site/__tests__/spatial-story-artwork.test.mjs": {
-    "caseSets": [["thinker-shapes.webp", "closing-atelier.webp"], ["thinker-shapes.webp"]],
+    "caseSets": [
+      ["thinker-shapes.webp", "closing-atelier.webp"],
+      ["thinker-shapes.webp"]
+    ],
     "probes": {
       "metadata": {
         "new URL(name, artwork)": [
@@ -612,7 +624,7 @@
     "fixtureLinks": ["site/index.html", "guide.md"],
     "presence": ["$simulationLinks"],
     "runtime": {
-      "metadata": {"input":"scratch","destination":"scratch"},
+      "metadata": { "input": "scratch", "destination": "scratch" },
       "read": {
         "path.join(\n        candidate,\n        'sdk/app/scripts/__tests__/supervise-tests.test.mjs'\n      )": "scratch",
         "path.join(candidate, 'BUILD.json')": "scratch",

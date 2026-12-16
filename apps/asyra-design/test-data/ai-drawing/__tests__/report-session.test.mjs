@@ -1,19 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
-import process from 'node:process'
 import { join } from 'node:path'
-import { requestReportSession } from '../taipei-101-report-session.mjs'
+import {
+  requestReportSession,
+  runReportSession
+} from '../taipei-101-report-session.mjs'
 
-const execute = promisify(execFile)
 const root = fileURLToPath(new URL('../../../../../', import.meta.url))
-const script = fileURLToPath(
-  new URL('../taipei-101-report-session.mjs', import.meta.url)
-)
 
 const serve = async (reply, run) => {
   let calls = 0
@@ -60,13 +56,15 @@ for (const recording of [
         const question = join(directory, 'question.txt')
 
         await writeFile(question, 'Explain the completed task')
-        const { stdout } = await execute(
-          process.execPath,
-          [script, directory, 'ask', question],
-          { cwd: root }
-        )
+        const printed = []
 
-        assert.deepEqual(JSON.parse(stdout).recording, recording)
+        await runReportSession([directory, 'ask', question], (line) =>
+          printed.push(JSON.parse(line))
+        )
+        assert.deepEqual(
+          printed.map((line) => line.recording),
+          [recording]
+        )
         assert.deepEqual(
           JSON.parse(
             await readFile(

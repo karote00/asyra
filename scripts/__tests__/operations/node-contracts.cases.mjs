@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import path from 'node:path'
+import { readdirSync, readlinkSync } from 'node:fs'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import {
@@ -81,6 +82,26 @@ test('source material is checked by content once, cannot escape the input tree a
       }),
     /case failed/
   )
+  isolatedTree(
+    {
+      op: {
+        ...op,
+        scratch: ['tmp'],
+        fixtureLinks: [{ parent: 'outside.png' }]
+      },
+      source,
+      parent
+    },
+    ({ env, writable }) => {
+      const link = path.join(env.TEST_LINK_DIRECTORY, 'outside.png')
+
+      assert.equal(readlinkSync(link), '../outside.png')
+      assert.equal(
+        path.resolve(path.dirname(link), readlinkSync(link)),
+        path.join(writable[0], 'outside.png')
+      )
+    }
+  )
   assert.equal(reads, 1)
   assert.equal(source.fetched.length, 1)
   assert.deepEqual(readdirSync(parent), [])
@@ -99,7 +120,14 @@ test('source material is checked by content once, cannot escape the input tree a
     assert.throws(() => source.bytes(input), /Invalid material/)
   }
 
-  for (const fixtureLinks of [['../unsafe'], ['/external'], ['e2e/hidden']]) {
+  for (const fixtureLinks of [
+    ['../unsafe'],
+    ['/external'],
+    ['e2e/hidden'],
+    [{ parent: '../../escape' }],
+    [{ parent: 'e2e/hidden' }],
+    [{ parent: '../.git/config' }]
+  ]) {
     assert.throws(
       () =>
         isolatedTree(

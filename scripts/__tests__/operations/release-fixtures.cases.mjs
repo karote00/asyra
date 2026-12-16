@@ -59,7 +59,8 @@ test('release fixtures never execute publication commands and only create Git hi
     if (['release-sdk', 'framework-release-artifacts'].includes(name)) {
       assert.equal(report.launches.length, 1)
     } else {
-      const commands = report.launches.slice(1)
+      assert.equal(report.launches[1].runner, 'fixture-broker')
+      const commands = report.launches.slice(2)
 
       assert.ok(commands.length > 0 && commands.every((e) => e.probe === 'git'))
       const changed = structuredClone(result)
@@ -73,7 +74,7 @@ test('release fixtures never execute publication commands and only create Git hi
         ' - ' +
         report.cases.length +
         ' cases, ' +
-        (report.launches.length - 1) +
+        report.launches.filter((p) => p.probe === 'git').length +
         ' Git operations'
     )
   }

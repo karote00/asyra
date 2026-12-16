@@ -305,7 +305,12 @@ export function verifyNode(op, result, tools) {
           : { status: 0 }),
         ...(probe === 'yarn-version' ? { version: '4.3.1' } : {})
       })
-      probes.push({ probe, pid: event.pid })
+      if (probe === 'record-sync') {
+        assert.equal(result.broker.pid, event.pid)
+        probes.push({ runner: 'fixture-broker', pid: event.pid })
+      } else {
+        probes.push({ probe, pid: event.pid })
+      }
     } else if (type === 'compiler') {
       assert.ok(op.aliases && !compiler)
       assert.deepEqual(event.aliases, op.aliases)
@@ -379,9 +384,11 @@ export function verifyNode(op, result, tools) {
 
     assert.ok(Number.isSafeInteger(broker.pid) && broker.pid > 0)
     assert.ok(Number.isSafeInteger(pid) && pid > 0)
+    const children = probes.filter((p) => p.runner !== 'fixture-broker')
+
     assert.equal(
-      new Set([broker.pid, pid, ...probes.map((p) => p.pid)]).size,
-      probes.length + 2
+      new Set([broker.pid, pid, ...children.map((p) => p.pid)]).size,
+      children.length + 2
     )
     assert.deepEqual(broker.denied, [])
     assert.deepEqual(
@@ -425,6 +432,12 @@ export function verifyNode(op, result, tools) {
     reads: [...reads].sort(),
     threads,
     addons: [...addons],
-    launches: [{ pid, runner: 'node', entry: op.args[1] }, ...probes]
+    launches: [
+      { pid, runner: 'node', entry: op.args[1] },
+      ...(expected
+        ? [{ runner: 'fixture-broker', pid: result.broker.pid }]
+        : []),
+      ...probes.filter((p) => p.runner !== 'fixture-broker')
+    ]
   }
 }

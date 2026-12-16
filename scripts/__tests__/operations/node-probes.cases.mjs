@@ -46,7 +46,7 @@ test('readiness and runtime contracts execute only the exact probes they own', (
     const report = verifyNode(op, result)
 
     assert.deepEqual(
-      report.launches.slice(1).map((e) => e.probe),
+      report.launches.filter((p) => p.probe).map((e) => e.probe),
       probes
     )
     if (!probes.length) {
@@ -139,7 +139,7 @@ test('Pages runs only the approved publication decision and package root check o
     const report = verifyNode(op, result, tools)
 
     assert.deepEqual(
-      report.launches.slice(1).map((l) => l.probe),
+      report.launches.filter((p) => p.probe).map((l) => l.probe),
       ['current', 'npm-prefix', 'obsolete']
     )
     assert.ok(Number.isSafeInteger(result.broker.pid))

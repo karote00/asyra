@@ -1,3 +1,4 @@
+import { syncRecording } from './record-sync.mjs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import fs from 'node:fs'
@@ -25,8 +26,15 @@ input.on('line', (line) => {
 
     const probe = probes[commands.length]
     const request = JSON.parse(line)
-    const response =
-      probe === 'git' ? git(request) : fixtureCommand(probe, request)
+    let response
+
+    if (probe === 'record-sync') {
+      response = syncRecording(request)
+    } else if (probe === 'git') {
+      response = git(request)
+    } else {
+      response = fixtureCommand(probe, request)
+    }
 
     commands.push(response.event)
     channel.write(JSON.stringify(response) + '\n')

@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import child from 'node:child_process'
 import { readSync, writeSync } from 'node:fs'
 
@@ -24,6 +26,10 @@ export function supportedNode(op) {
 
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
+  [
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/public-activity.test.mjs',
+    ['record-sync']
+  ],
   [
     'apps/asyra-design/__tests__/app-environment.test.mjs',
     ['backend-environment']
@@ -180,7 +186,36 @@ function exchange(request) {
   }
 }
 
-export function guardProbe(emit) {
+export function guardProbe(emit, probes) {
+  if (probes.includes('record-sync')) {
+    const open = fs.promises.open
+
+    fs.promises.open = async function (file, flags, mode) {
+      const handle = await open(file, flags, mode)
+
+      if (flags === 'ax' && mode === 0o600) {
+        handle.sync = async () => {
+          const info = await handle.stat({ bigint: true })
+          const { event, error } = exchange({
+            method: 'sync',
+            file: path.relative(process.cwd(), file),
+            device: String(info.dev),
+            inode: String(info.ino),
+            size: String(info.size)
+          })
+
+          if (error || !event) {
+            return deny()
+          }
+
+          emit('probe', event)
+        }
+      }
+
+      return handle
+    }
+  }
+
   function deny() {
     emit('launch', { method: 'unplanned probe' })
     throw new Error('Unplanned process')

@@ -56,7 +56,7 @@ test('a wrapped process never starts and a caught file denial cannot become a gr
   )
   assert.deepEqual(
     result.events.filter((e) => e.type === 'denied').map((e) => e.permission),
-    ['ChildProcess', 'FileSystemRead']
+    ['ChildProcess', 'FileSystemRead', 'FileSystemRead']
   )
   assert.throws(() => verifyNode(op, result), /launch/)
   assert.throws(() => runNode(file, [file, 'products/e2e/payments.spec.ts']))

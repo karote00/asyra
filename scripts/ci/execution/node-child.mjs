@@ -13,6 +13,7 @@ import child from 'node:child_process'
 import { createHash } from 'node:crypto'
 import workers from 'node:worker_threads'
 
+const cwd = process.cwd()
 const entry = process.argv[2]
 const probe = probesFor(entry)
 
@@ -31,7 +32,7 @@ const local = (file) => {
     return 'node_modules' + abs.slice(process.env.TOOL_ROOT.length)
   }
 
-  return relative(process.cwd(), abs)
+  return relative(cwd, abs)
 }
 
 const output = writeSync
@@ -115,10 +116,8 @@ function observe(api, method, kind) {
         track(kind, args[0])
       }
 
-      try {
-        return Reflect.apply(target, that, args)
-      } catch (error) {
-        if (error.code === 'ERR_ACCESS_DENIED' && !denied.has(error)) {
+      function fail(error) {
+        if (error?.code === 'ERR_ACCESS_DENIED' && !denied.has(error)) {
           denied.add(error)
           emit('denied', {
             permission: error.permission,
@@ -129,6 +128,16 @@ function observe(api, method, kind) {
         }
 
         throw error
+      }
+
+      try {
+        const value = Reflect.apply(target, that, args)
+
+        return api === fs.promises && value instanceof Promise
+          ? value.catch(fail)
+          : value
+      } catch (error) {
+        return fail(error)
       }
     }
   })
@@ -173,7 +182,7 @@ for (const name of [
 }
 
 if (probe) {
-  guardProbe(emit)
+  guardProbe(emit, probe)
 }
 
 if (process.env.TOOL_ADDONS) {

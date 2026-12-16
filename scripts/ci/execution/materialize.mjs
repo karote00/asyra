@@ -132,9 +132,15 @@ export function isolatedTree({ op, source, parent }, execute) {
       assert.equal(writable.length, 1)
       const folder = fs.mkdtempSync(path.join(writable[0], 'links-'))
 
-      for (const target of op.fixtureLinks) {
-        admissible(target)
-        fs.symlinkSync(target, path.join(folder, path.basename(target)))
+      for (const entry of op.fixtureLinks) {
+        const sibling = typeof entry !== 'string'
+        const name = sibling ? entry?.parent : entry
+
+        admissible(name)
+        const target = sibling ? '../' + name : name
+
+        assert.ok(path.resolve(folder, target).startsWith(writable[0] + '/'))
+        fs.symlinkSync(target, path.join(folder, path.basename(name)))
       }
 
       env.TEST_LINK_DIRECTORY = folder

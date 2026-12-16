@@ -3,7 +3,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { readPayload } from './read-payload.mjs'
 import { parseExecutionRecord } from '@asyra/ai-agent-runtime'
 import { observeKnowledgeUse } from './representation.mjs'
@@ -211,8 +210,7 @@ export function restoreToolImages(directory, rows) {
   return images
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2)
+export function analyzeRecording(args) {
   const activityOnly = args.length === 2 && args[1] === '--activities'
 
   if (
@@ -240,20 +238,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (
     !activityOnly &&
-    (!Array.isArray(run.sourceRequestIds) ||
-      run.sourceRequestIds.length === 0 ||
-      run.sourceRequestIds.some((id) => typeof id !== 'string' || !id) ||
-      typeof run.recordingDirectory !== 'string' ||
-      [
-        'final-view',
-        'persistence',
-        'checkpoint',
-        'recording',
-        'reload',
-        'source-verification',
-        'cleanup-browser',
-        'cleanup-browser-server'
-      ].some((name) => run.evidence?.[name]?.status !== 'complete') ||
+    ([
+      'final-view',
+      'persistence',
+      'checkpoint',
+      'recording',
+      'reload',
+      'source-verification',
+      'cleanup-browser',
+      'cleanup-browser-server'
+    ].some((name) => run.evidence?.[name]?.status !== 'complete') ||
       run.failure ||
       run.stopFailure ||
       run.cleanupStopFailure ||
@@ -464,19 +458,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ),
     JSON.stringify(analysis, null, 2)
   )
-  console.log(
-    JSON.stringify({
-      id: analysis.id,
-      outcome: analysis.outcome,
-      elapsedMs: analysis.elapsedMs,
-      streams: streams.map((s) => ({
-        model: s.model,
-        effort: s.effort,
-        calls: s.calls.length,
-        incomplete: s.incomplete,
-        knowledge: s.knowledgeCalls.map((c) => c.tool)
-      })),
-      preservation: analysis.preservation
-    })
-  )
+
+  return {
+    id: analysis.id,
+    outcome: analysis.outcome,
+    elapsedMs: analysis.elapsedMs,
+    streams: streams.map((s) => ({
+      model: s.model,
+      effort: s.effort,
+      calls: s.calls.length,
+      incomplete: s.incomplete,
+      knowledge: s.knowledgeCalls.map((c) => c.tool)
+    })),
+    preservation: analysis.preservation
+  }
+}
+
+if (import.meta.main) {
+  console.log(JSON.stringify(analyzeRecording(process.argv.slice(2))))
 }

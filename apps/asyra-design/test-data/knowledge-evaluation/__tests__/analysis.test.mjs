@@ -1,14 +1,17 @@
+import { escapeLink } from './fixture-link.mjs'
 /* global structuredClone, Response */
 import test, { before } from 'node:test'
 import { Buffer } from 'node:buffer'
 import assert from 'node:assert/strict'
-import { summarizeCalls, verifyPreservation } from '../analyze.mjs'
+import {
+  analyzeRecording,
+  summarizeCalls,
+  verifyPreservation
+} from '../analyze.mjs'
 import { readPayload } from '../read-payload.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
-import process from 'node:process'
 
 const root = fileURLToPath(new URL('../../../../../', import.meta.url))
 
@@ -60,14 +63,18 @@ test('analysis refuses incomplete capture rather than emitting a successful repo
         cleanupStopFailure: 'Browser termination failed'
       }
     ]) {
-      fs.writeFileSync(path.join(directory, 'run.json'), JSON.stringify(run))
-      const result = spawnSync(
-        process.execPath,
-        [fileURLToPath(new URL('../analyze.mjs', import.meta.url)), directory],
-        { cwd: directory }
+      fs.writeFileSync(
+        path.join(directory, 'run.json'),
+        JSON.stringify({
+          ...run,
+          sourceRequestIds: ['source'],
+          recordingDirectory: directory
+        })
       )
-
-      assert.notEqual(result.status, 0, 'incomplete capture must fail analysis')
+      assert.throws(
+        () => analyzeRecording([directory]),
+        /Incomplete evaluation capture/
+      )
       assert.equal(fs.existsSync(path.join(directory, 'analysis.json')), false)
     }
   } finally {
@@ -356,60 +363,56 @@ test('analysis requires exact request records, complete Runtime evidence and eve
     fs.rmSync(path.join(directory, 'analysis.json'), { force: true })
     fs.writeFileSync(path.join(directory, 'run.json'), JSON.stringify(run))
 
-    return spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL('../analyze.mjs', import.meta.url)), directory],
-      { cwd: directory, encoding: 'utf8' }
-    )
+    return analyzeRecording([directory])
   }
 
   try {
     // Put a concurrent unrelated request in both locations; time proximity is not identity.
     write(defaultRecords, 'unrelated', entry('unrelated', 'another-source'))
     write(records, 'unrelated', entry('unrelated', 'another-source'))
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Missing or unexpected exact request attempts/,
       'missing matching request cannot produce a report'
     )
     write(records, 'wanted', entry('wanted'))
-    const passed = invoke(base)
+    invoke(base)
 
-    assert.equal(passed.status, 0, passed.stderr)
     assert.deepEqual(
       JSON.parse(
         fs.readFileSync(path.join(directory, 'analysis.json'))
       ).streams.map((s) => s.file),
       ['wanted.jsonl']
     )
-    assert.notEqual(
-      invoke({ ...base, sourceRequestIds: ['wanted-source', 'wanted-source'] })
-        .status,
-      0,
+    assert.throws(
+      () =>
+        invoke({
+          ...base,
+          sourceRequestIds: ['wanted-source', 'wanted-source']
+        }),
+      /Missing or unexpected exact request attempts/,
       'one recording cannot satisfy two observed attempts'
     )
     write(records, 'copy', entry('wanted'))
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Duplicate execution record identity/,
       'duplicate recording identity cannot count twice'
     )
     fs.rmSync(path.join(records, 'copy.jsonl'))
     write(records, 'retry', entry('retry'))
-    const repeated = invoke({
+    invoke({
       ...base,
       sourceRequestIds: ['wanted-source', 'wanted-source']
     })
 
-    assert.equal(repeated.status, 0, repeated.stderr)
     fs.rmSync(path.join(records, 'retry.jsonl'))
     const nested = entry('nested', 'wanted')
 
     nested[0].purpose = 'review'
     write(records, 'nested', nested)
-    const withNested = invoke(base)
+    invoke(base)
 
-    assert.equal(withNested.status, 0, withNested.stderr)
     assert.deepEqual(
       JSON.parse(fs.readFileSync(path.join(directory, 'analysis.json')))
         .streams.map((stream) => stream.requestId)
@@ -446,52 +449,55 @@ test('analysis requires exact request records, complete Runtime evidence and eve
     )
     imageRows.at(-1).sequence = 3
     write(records, 'wanted', imageRows)
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Incomplete submitted image evidence/,
       'submitted image count without retained pixels cannot produce complete analysis'
     )
     write(records, 'wanted', entry('wanted'))
     const missingStage = structuredClone(base)
 
     delete missingStage.evidence.reload
-    assert.notEqual(invoke(missingStage).status, 0)
-    assert.notEqual(invoke({ ...base, sourceRequestIds: [] }).status, 0)
+    assert.throws(() => invoke(missingStage), /Incomplete evaluation capture/)
+    assert.throws(
+      () => invoke({ ...base, sourceRequestIds: [] }),
+      /Missing execution source identities/
+    )
     write(records, 'wanted', entry('wanted').slice(0, 1))
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Incomplete execution record/,
       'unterminated request must remain incomplete'
     )
     const gap = entry('wanted')
 
     gap[1].sequence = 2
     write(records, 'wanted', gap)
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Incomplete execution record/,
       'sequence gap must not be treated as complete'
     )
     const failedProvider = entry('wanted')
 
     failedProvider[1].outcome = 'failed'
     write(records, 'wanted', failedProvider)
-    assert.notEqual(
-      invoke(base).status,
-      0,
+    assert.throws(
+      () => invoke(base),
+      /Drawing request did not complete successfully/,
       'UI success cannot override a failed provider request'
     )
     write(records, 'wanted', entry('wanted'))
-    assert.notEqual(
-      invoke({ ...base, outcome: 'cancelled' }).status,
-      0,
+    assert.throws(
+      () => invoke({ ...base, outcome: 'cancelled' }),
+      /Incomplete evaluation capture/,
       'complete capture is not successful generation'
     )
     const wrongModel = entry('wanted')
 
     wrongModel[0].model = 'other-model'
     write(records, 'wanted', wrongModel)
-    assert.notEqual(invoke(base).status, 0)
+    assert.throws(() => invoke(base), /Execution configuration mismatch/)
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
   }
@@ -524,7 +530,10 @@ test('payload evidence refuses missing, corrupted and escaped content', () => {
 test('submitted image restoration verifies exact files and every delivery identity', async () => {
   const { createHash } = await import('node:crypto')
   const { restoreToolImages } = await import('../analyze.mjs')
-  const directory = fs.mkdtempSync(path.join(root, 'tmp/image-evidence-'))
+  const fixture = fs.mkdtempSync(path.join(root, 'tmp/image-evidence-'))
+  const directory = path.join(fixture, 'images')
+
+  fs.mkdirSync(directory)
   const pixels = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6CwAAAABJRU5ErkJggg==',
     'base64'
@@ -612,15 +621,13 @@ test('submitted image restoration verifies exact files and every delivery identi
       () => restoreToolImages(directory, [completion, retained, second]),
       /ENOENT/
     )
-    fs.symlinkSync(
-      path.join(root, 'package.json'),
-      path.join(directory, 'pixels.png')
-    )
+    fs.writeFileSync(path.join(fixture, 'outside.png'), pixels)
+    escapeLink('../outside.png', path.join(directory, 'pixels.png'))
     assert.throws(
       () => restoreToolImages(directory, [completion, retained, second]),
       /escapes/
     )
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true })
+    fs.rmSync(fixture, { recursive: true, force: true })
   }
 })

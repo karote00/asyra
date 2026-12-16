@@ -1,12 +1,11 @@
+import { analyzeRecording } from '../analyze.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { captureNativeBoundaries } from '../native-boundaries.mjs'
 import test, { before } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 import { URL, fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
 import {
   createAiExecutionProfiler,
   parseExecutionRecord
@@ -162,14 +161,9 @@ test('real recording restores public Unicode activity and partial CLI evidence w
         firstContentMs: 100
       })
     )
-    const cli = fileURLToPath(new URL('../analyze.mjs', import.meta.url))
-    const observed = spawnSync(
-      process.execPath,
-      [cli, directory, '--activities'],
-      { encoding: 'utf8' }
-    )
+    const observed = analyzeRecording([directory, '--activities'])
 
-    assert.equal(observed.status, 0, observed.stderr)
+    assert.equal(observed.id, 'partial')
     const analysis = JSON.parse(
       fs.readFileSync(path.join(directory, 'activity-analysis.json'))
     )
@@ -183,11 +177,10 @@ test('real recording restores public Unicode activity and partial CLI evidence w
     )
     assert.equal(analysis.streams[0].recordComplete, false)
     assert.deepEqual(analysis.streams[0].recordIssues, parsed.issues)
-    const quality = spawnSync(process.execPath, [cli, directory], {
-      encoding: 'utf8'
-    })
-
-    assert.notEqual(quality.status, 0)
+    assert.throws(
+      () => analyzeRecording([directory]),
+      /Incomplete evaluation capture/
+    )
     assert.equal(fs.existsSync(path.join(directory, 'analysis.json')), false)
     fs.appendFileSync(path.join(directory, reference.path), ' ')
     assert.throws(

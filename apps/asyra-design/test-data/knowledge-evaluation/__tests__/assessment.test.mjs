@@ -1,12 +1,12 @@
+import { analyzeRecording } from '../analyze.mjs'
+import { escapeLink } from './fixture-link.mjs'
 /* global structuredClone */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 import { URL, fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
@@ -121,18 +121,13 @@ function fixture() {
         )
       }
 
-      return spawnSync(
-        process.execPath,
-        [
-          fileURLToPath(new URL('../analyze.mjs', import.meta.url)),
-          directory,
-          ...(args ??
-            (value
-              ? ['--assessment', path.join(directory, 'assessment.json')]
-              : []))
-        ],
-        { encoding: 'utf8' }
-      )
+      return analyzeRecording([
+        directory,
+        ...(args ??
+          (value
+            ? ['--assessment', path.join(directory, 'assessment.json')]
+            : []))
+      ])
     },
 
     read: () => JSON.parse(fs.readFileSync(output)),
@@ -145,7 +140,7 @@ test('CLI binds descriptive change attribution and report lessons without assert
   const f = fixture()
 
   try {
-    assert.equal(f.invoke().status, 0)
+    f.invoke()
     const report = f.read().attribution
 
     assert.equal(report.changes[0].effect, 'confounded')
@@ -163,10 +158,10 @@ test('CLI absence means not-assessed and NO_ENTRY; unexpected options are errors
   const f = fixture()
 
   try {
-    assert.equal(f.invoke(null).status, 0)
+    f.invoke(null)
     assert.equal(f.read().attribution.status, 'not-assessed')
     assert.equal(f.read().attribution.experience.decision, 'NO_ENTRY')
-    assert.notEqual(f.invoke(null, ['--invented']).status, 0)
+    assert.throws(() => f.invoke(null, ['--invented']), /Usage: analyze/)
   } finally {
     f.cleanup()
   }
@@ -211,7 +206,7 @@ test('CLI refuses stale, forged and malformed evidence before replacing existing
 
       mutate(a)
       fs.writeFileSync(f.output, 'preserved')
-      assert.notEqual(f.invoke(a).status, 0)
+      assert.throws(() => f.invoke(a), /Invalid assessment/)
       assert.equal(fs.readFileSync(f.output, 'utf8'), 'preserved')
     }
   } finally {
@@ -235,14 +230,14 @@ test('CLI supports escaped JSON pointers, line references and explicit counterev
         lines: [2, 2]
       }
     ]
-    assert.equal(f.invoke().status, 0)
+    f.invoke()
     assert.equal(f.read().attribution.changes[0].support[0].value, false)
     assert.equal(
       f.read().attribution.changes[0].experience.counterevidence.length,
       1
     )
     c.counterevidence[0].lines = [2, 3]
-    assert.notEqual(f.invoke().status, 0)
+    assert.throws(() => f.invoke(), /Invalid assessment/)
   } finally {
     f.cleanup()
   }
@@ -271,7 +266,7 @@ test('CLI does not retain unsupported, unreviewed, unbounded or unexercised less
       const a = structuredClone(f.assessment)
 
       mutate(a.changes[0])
-      assert.equal(f.invoke(a).status, 0)
+      f.invoke(a)
       assert.equal(
         f.read().attribution.changes[0].experience.decision,
         'NO_ENTRY'
@@ -285,12 +280,12 @@ test('CLI rejects symlink escape even with a matching digest', () => {
   const f = fixture()
 
   try {
-    fs.symlinkSync('../facts.json', path.join(f.directory, 'records/link.json'))
+    escapeLink('../facts.json', path.join(f.directory, 'records/link.json'))
     Object.assign(f.assessment.changes[0].support[0], {
       root: 'records',
       path: 'link.json'
     })
-    assert.notEqual(f.invoke().status, 0)
+    assert.throws(() => f.invoke(), /evidence escapes declared root/)
   } finally {
     f.cleanup()
   }
@@ -302,12 +297,12 @@ test('deterministic observations remain tool-scoped; historical and Knowledge cl
     const c = f.assessment.changes[0]
 
     c.method = 'deterministic-regression'
-    assert.equal(f.invoke().status, 0)
+    f.invoke()
     assert.equal(f.read().attribution.changes[0].effect, 'helped')
     c.component = 'knowledge'
-    assert.notEqual(f.invoke().status, 0)
+    assert.throws(() => f.invoke(), /Invalid assessment/)
     c.method = 'historical-comparison'
-    assert.equal(f.invoke().status, 0)
+    f.invoke()
     assert.equal(f.read().attribution.changes[0].effect, 'confounded')
   } finally {
     f.cleanup()
