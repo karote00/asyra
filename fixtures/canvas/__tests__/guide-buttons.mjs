@@ -75,10 +75,7 @@ for (const [heading, icon] of [
 
             await mkdir(icons, { recursive: true })
             await copyFile(
-              path.join(
-                root,
-                'apps/asyra-design/e2e/fixtures/reference-logo.png'
-              ),
+              path.join(root, 'apps/asyra-design/samples/reference-logo.png'),
               path.join(icons, 'add-card.png')
             )
           }

@@ -1,6 +1,19 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { URL } from 'node:url'
+
+function manualTests() {
+  const policy = JSON.parse(
+    readFileSync(new URL('../ci/test-cadence.json', import.meta.url), 'utf8')
+  )
+
+  return new Map(
+    Object.entries(policy.workspaces.manual).flatMap(([key, files]) =>
+      files.map((file) => [file, key])
+    )
+  )
+}
 
 for (const configPath of [
   'apps/asyra-office/vitest.config.ts',
@@ -23,7 +36,7 @@ for (const configPath of [
 test('Pixi source discovery excludes browser probes even when a shell enables them', async () => {
   const { default: source } =
     await import('../../packages/render-engine-pixi/vitest.config.ts')
-  const { manualWorkspaceTests } = await import('../ci-cadence.mjs')
+  const manualWorkspaceTests = manualTests()
   const files = [...manualWorkspaceTests]
     .filter(([, gate]) => gate === 'HIERARCHY_PROBE_BROWSER')
     .map(([file]) => file.slice('packages/render-engine-pixi/'.length))
@@ -32,23 +45,12 @@ test('Pixi source discovery excludes browser probes even when a shell enables th
   for (const file of files) {
     assert.ok(source.test.exclude?.includes(file), file)
   }
-
-  const { readFileSync } = await import('node:fs')
-  const browser = readFileSync(
-    new URL(
-      '../../packages/render-engine-pixi/vitest.browser.config.ts',
-      import.meta.url
-    ),
-    'utf8'
-  )
-
-  assert.match(browser, /include:\s*browserFiles/)
 })
 
 test('ordinary runtime tests exclude native integrations regardless of the inherited environment', async () => {
   const { default: configure } =
     await import('../../packages/ai-agent-runtime/vitest.config.ts')
-  const { manualWorkspaceTests } = await import('../ci-cadence.mjs')
+  const manualWorkspaceTests = manualTests()
   const prefix = 'packages/ai-agent-runtime/'
   const files = [...manualWorkspaceTests.keys()]
     .filter((f) => f.startsWith(prefix))

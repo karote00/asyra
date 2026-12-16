@@ -8,6 +8,9 @@ if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser contracts require an explicit browser run')
 }
 
+import './browser-workflow.cases.mjs'
+import './browser-commands.cases.mjs'
+
 const readText = (file) => readFileSync(file, 'utf8')
 
 const readJSON = (file) => JSON.parse(readText(file))

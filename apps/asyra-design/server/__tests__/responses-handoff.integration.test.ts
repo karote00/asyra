@@ -2730,7 +2730,7 @@ it('delivers a trace receipt to Responses and pages retained local paths only on
     await import('../ai-model-sources')
   const { createAiToolContract } = await import('@asyra/ai-agent-runtime')
   const { readFile } = await import('node:fs/promises')
-  const bytes = await readFile('e2e/fixtures/reference-logo.png')
+  const bytes = await readFile('samples/reference-logo.png')
   const runtime = await createDrawingRuntime()
   let exchange = 0
   let imageArtifactId = ''

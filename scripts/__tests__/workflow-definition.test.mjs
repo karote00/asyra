@@ -1,3 +1,4 @@
+import { verifyCancellation } from './workflow-jobs.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -144,10 +145,7 @@ test('source-only PR classification needs just root tooling and cannot inherit l
 })
 
 test('GitHub Actions use least privilege and immutable action revisions', () => {
-  const workflowPaths = [
-    '.github/workflows/main.yml',
-    '.github/workflows/e2e.yml'
-  ]
+  const workflowPaths = ['.github/workflows/main.yml']
 
   for (const workflowPath of workflowPaths) {
     const workflow = readText(workflowPath)
@@ -159,8 +157,8 @@ test('GitHub Actions use least privilege and immutable action revisions', () => 
       ) {
         assert.equal(workflowPath, '.github/workflows/main.yml')
         assert.match(
-          readText(line.trim().slice('uses: ./'.length)),
-          /^ {2}workflow_call:/m
+          line.trim(),
+          /^uses: \.\/\.github\/workflows\/(?:fieldscope-profile|production-artifacts|e2e)\.yml$/
         )
       } else {
         assert.match(line, /@[0-9a-f]{40}(?:\s+#.*)?$/u, line)
@@ -176,22 +174,9 @@ test('GitHub Actions use least privilege and immutable action revisions', () => 
 })
 
 test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
-  for (const workflowPath of [
-    '.github/workflows/main.yml',
-    '.github/workflows/e2e.yml'
-  ]) {
+  for (const workflowPath of ['.github/workflows/main.yml']) {
     const workflow = readText(workflowPath)
-    const eventOwner =
-      workflowPath === '.github/workflows/e2e.yml'
-        ? readText('.github/workflows/main.yml')
-        : workflow
-
-    if (workflowPath === '.github/workflows/e2e.yml') {
-      assert.match(workflow, /^ {2}workflow_call:/m)
-      assert.doesNotMatch(workflow, /^ {2}pull_request:/m)
-    }
-
-    const events = eventOwner.match(/pull_request:\n\s+types: \[([^\]]+)\]/)[1]
+    const events = workflow.match(/pull_request:\n\s+types: \[([^\]]+)\]/)[1]
 
     for (const event of [
       'opened',
@@ -223,12 +208,9 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
 
 test('Draft filtering preserves ready events and ignores label changes', () => {
   const ci = readText('.github/workflows/main.yml')
-  const e2e = readText('.github/workflows/e2e.yml')
 
   assert.doesNotMatch(ci, /^ {2}push:/m)
   assert.doesNotMatch(ci, /types: \[[^\]]*labeled/)
-  assert.match(e2e, /^ {2}workflow_dispatch:/m)
-  assert.doesNotMatch(e2e, /^ {2}schedule:/m)
   assert.deepEqual(
     yaml.load(readText('.github/workflows/daily.yml')).on.schedule,
     [{ cron: '0 21 * * *' }]
@@ -340,11 +322,10 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   assert.equal(upload.with['include-hidden-files'], true)
 })
 
-test('CI, E2E, and release validation own their bounded integration gates', () => {
+test('CI and release validation own their bounded integration gates', () => {
   const collaboration = readJSON('packages/collaboration/package.json')
   const designViteConfig = readText('apps/asyra-design/vite.config.ts')
   const ci = readText('.github/workflows/main.yml')
-  const e2e = readText('.github/workflows/e2e.yml')
   const releaseValidation = readText('scripts/release-validate.js')
 
   assert.equal(collaboration.scripts.clean, 'rm -rf dist')
@@ -354,7 +335,6 @@ test('CI, E2E, and release validation own their bounded integration gates', () =
   assert.match(ci, /node scripts\/validation-checks\.mjs --check dependencies/)
   assert.doesNotMatch(ci, /yarn changeset:pr:check/)
   assert.doesNotMatch(ci, /yarn release:app:check/)
-  assert.match(e2e, /test:e2e:collaboration/)
   assert.match(releaseValidation, /yarn release:app:check --prod=\$\{appName\}/)
 })
 
@@ -379,30 +359,7 @@ test('PR CI serializes revisions and cancels every obsolete job', () => {
     "${{ github.event_name == 'pull_request' }}"
   )
 
-  const visit = (workflowPath) => {
-    const current = yaml.load(readText(workflowPath))
-
-    for (const [name, job] of Object.entries(current.jobs)) {
-      const condition = job.if ?? ''
-
-      // Without an explicit status function GitHub applies success(), which
-      // becomes false on cancellation. Explicit status gates must opt out too.
-      if (/\b(?:always|success|failure|cancelled)\(/u.test(condition)) {
-        assert.doesNotMatch(
-          condition,
-          /\balways\(/u,
-          `${workflowPath}: ${name}`
-        )
-        assert.match(condition, /!cancelled\(\)/u, `${workflowPath}: ${name}`)
-      }
-
-      if (job.uses?.startsWith('./.github/workflows/')) {
-        visit(job.uses.slice(2))
-      }
-    }
-  }
-
-  visit('.github/workflows/main.yml')
+  verifyCancellation('.github/workflows/main.yml', workflow)
 })
 
 test('CI aggregates still report failed or skipped dependencies but stop on cancellation', () => {
@@ -464,208 +421,6 @@ test('CI aggregates still report failed or skipped dependencies but stop on canc
       }
     }
   }
-})
-
-test('functional E2E installs its declared recording runtime before starting tests', () => {
-  const workflow = yaml.load(readText('.github/workflows/e2e.yml'))
-  const job = workflow.jobs['e2e-tests']
-  const installCommand =
-    'yarn workspace @asyra/asyra-design exec playwright install ffmpeg'
-  const installs = job.steps.filter((step) => step.run === installCommand)
-
-  assert.equal(installs.length, 1)
-  assert.equal(
-    job.env.PLAYWRIGHT_BROWSERS_PATH,
-    '${{ github.workspace }}/tmp/playwright-runtime'
-  )
-  const dependencies = job.steps.findIndex(
-    (step) => step.run === 'yarn install --immutable'
-  )
-  const install = job.steps.indexOf(installs[0])
-  const execute = job.steps.findIndex(
-    (step) => step.run === 'bash scripts/run-e2e.sh'
-  )
-
-  assert.ok(dependencies >= 0 && dependencies < install && install < execute)
-  for (const step of job.steps) {
-    assert.equal(step.env?.PLAYWRIGHT_BROWSERS_PATH, undefined)
-  }
-})
-
-test('E2E automation cancels superseded runs and uses runner Chrome', () => {
-  const e2e = readText('.github/workflows/e2e.yml')
-  const workflowDirectory = path.join(repositoryRoot, '.github', 'workflows')
-  const allWorkflows = fs
-    .readdirSync(workflowDirectory)
-    .filter((file) => /\.ya?ml$/u.test(file))
-    .map((file) => readText(`.github/workflows/${file}`))
-    .join('\n')
-
-  assert.match(e2e, /concurrency:/)
-  assert.match(
-    e2e,
-    /group: e2e-\$\{\{ github\.workflow \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/
-  )
-  assert.match(e2e, /cancel-in-progress: true/)
-  assert.deepEqual(
-    allWorkflows
-      .split('\n')
-      .filter((line) => /playwright\s+install\b/u.test(line))
-      .map((line) => line.trim()),
-    ['run: yarn workspace @asyra/asyra-design exec playwright install ffmpeg']
-  )
-  assert.doesNotMatch(
-    readText('scripts/run-e2e.sh'),
-    /E2E_RENDER_PERFORMANCE_BROWSER/
-  )
-})
-
-test('ordinary E2E uses the diagnostic-enabled app runtime after the workspace build', () => {
-  const runner = readText('scripts/run-e2e.sh')
-  const collaborationBuild = runner.indexOf('build:collaboration-server')
-  const collaborationStart = runner.indexOf('collaboration:server:start')
-  const collaborationReady = runner.indexOf(
-    'node scripts/wait-for-http.mjs "$E2E_COLLABORATION_HEALTH_URL" GET 60000'
-  )
-  const appStart = runner.indexOf('yarn workspace @asyra/asyra-design start')
-
-  assert.doesNotMatch(runner, /yarn react:build/)
-  assert.ok(
-    runner.includes(
-      'yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2'
-    )
-  )
-  assert.match(runner, /yarn workspace @asyra\/asyra-design start/)
-  assert.doesNotMatch(runner, /workspace @asyra\/asyra-design preview/)
-  assert.ok(
-    collaborationBuild >= 0,
-    'ordinary E2E must build its collaboration server'
-  )
-  assert.ok(
-    collaborationStart > collaborationBuild,
-    'ordinary E2E must start collaboration after its server build'
-  )
-  assert.ok(
-    collaborationReady > collaborationStart,
-    'ordinary E2E must wait for collaboration before App startup'
-  )
-  assert.match(
-    runner,
-    /node scripts\/wait-for-http\.mjs "\$E2E_COLLABORATION_HEALTH_URL" GET 60000/,
-    'Collaboration readiness must use the server GET-only health contract'
-  )
-  assert.equal(
-    (runner.match(/node scripts\/wait-for-http\.mjs/g) ?? []).length,
-    3
-  )
-  assert.doesNotMatch(runner, /wait-on/)
-  assert.ok(
-    appStart > collaborationReady,
-    'ordinary E2E must start the App only after collaboration is ready'
-  )
-  assert.match(runner, /E2E_COLLABORATION_SERVER_PID/)
-  assert.match(runner, /kill "\$E2E_COLLABORATION_SERVER_PID"/)
-})
-
-test('render contract E2E uses runner Chrome in CI and locally', () => {
-  const runner = readText('scripts/run-e2e.sh')
-
-  assert.doesNotMatch(runner, /E2E_RENDER_PERFORMANCE_BROWSER/)
-  assert.match(
-    runner,
-    /yarn workspace @asyra\/asyra-design playwright test --config playwright\.config\.ts e2e\/render-delta-performance\.spec\.ts --workers=1/
-  )
-  assert.match(runner, /render-contracts/)
-  assert.match(
-    runner,
-    /Running render contracts and collecting timing observations/
-  )
-  assert.match(
-    runner,
-    /E2E_SKIP_PERFORMANCE=true .*yarn test:e2e:asyra-design --reporter=line,json "\$@"/
-  )
-  assert.doesNotMatch(runner, /test:e2e:status-toast|full\)|E2E_SUITE:-all/)
-})
-
-test('maintained E2E configuration excludes the retired balanced correctness gate', () => {
-  const e2e = readText('.github/workflows/e2e.yml')
-  const workflow = yaml.load(e2e)
-
-  assert.doesNotMatch(
-    readText('.github/workflows/main.yml'),
-    /balanced_ai_correctness/
-  )
-  assert.doesNotMatch(
-    readText('scripts/ci-relationships.json'),
-    /balanced-ai-correctness/
-  )
-  assert.doesNotMatch(
-    e2e,
-    /balanced_ai_correctness|BALANCED_AI_CORRECTNESS|balanced-ai-correctness/
-  )
-  assert.doesNotMatch(
-    readText('docs/ai/apps/asyra-design/modules/e2e.md'),
-    /RUN_BALANCED_AI_CORRECTNESS|test:e2e:balanced-ai-correctness|balanced-ai-correctness-scope/
-  )
-  assert.equal(
-    fs.existsSync(
-      path.join(repositoryRoot, 'scripts/balanced-ai-correctness-scope.mjs')
-    ),
-    false
-  )
-  for (const trigger of ['workflow_call', 'workflow_dispatch']) {
-    assert.equal(workflow.on[trigger].inputs.selected_suites.type, 'string')
-  }
-
-  const run = workflow.jobs['e2e-tests'].steps.find(
-    (step) => step.name === 'Run E2E Tests'
-  )
-
-  assert.equal(run.run, 'bash scripts/run-e2e.sh')
-  assert.equal(run.env.E2E_SUITE, 'functional')
-  assert.equal(
-    run.env.E2E_REPORT,
-    '${{ github.workspace }}/tmp/ci-results/design.json'
-  )
-})
-
-test('Render contracts and functional E2E have independent required jobs', () => {
-  const workflow = readText('.github/workflows/e2e.yml')
-  const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
-
-  assert.doesNotMatch(workflow, /flow-inspector-board/)
-  const renderContracts = jobs.find((job) =>
-    job.startsWith('  render-contracts:')
-  )
-  const functional = jobs.find((job) => job.startsWith('  e2e-tests:'))
-
-  assert.ok(
-    renderContracts,
-    'render correctness/work contracts must report their own result'
-  )
-  assert.match(renderContracts, /E2E_SUITE: render-contracts/)
-  assert.match(
-    renderContracts,
-    /Run render contracts and collect timing observations/
-  )
-  assert.match(functional, /E2E_SUITE: functional/)
-  assert.doesNotMatch(functional, /Verify Flow Inspector board/)
-  for (const job of [renderContracts, functional]) {
-    assert.doesNotMatch(job, /continue-on-error: true/)
-    assert.doesNotMatch(job, /^ {4}needs:/m)
-  }
-
-  const main = readText('.github/workflows/main.yml')
-
-  assert.match(main, /CI_E2E_RESULT: \$\{\{ needs\.design-e2e\.result \}\}/)
-})
-
-test('Design functional E2E reserves job time for setup and evidence upload', () => {
-  const job = yaml.load(readText('.github/workflows/e2e.yml')).jobs['e2e-tests']
-  const run = job.steps.find((step) => step.env?.E2E_SUITE === 'functional')
-
-  assert.equal(run['timeout-minutes'], 45)
-  assert.equal(job['timeout-minutes'] - run['timeout-minutes'], 5)
 })
 
 test('formal eval suite is part of the existing repository CI test entry', () => {
@@ -942,34 +697,6 @@ test('heavy profile files run in bounded independent jobs without cancelling sib
       ).flatMap((file) => ['--file', file])
     ])
   }
-})
-
-test('functional CI provisions and admits the pinned offline native client before E2E', () => {
-  const workflow = yaml.load(readText('.github/workflows/e2e.yml'))
-  const steps = workflow.jobs['e2e-tests'].steps
-  const setupIndex = steps.findIndex(
-    (step) => step.name === 'Prepare offline native test client'
-  )
-  const runIndex = steps.findIndex(
-    (step) => step.env?.E2E_SUITE === 'functional'
-  )
-
-  assert.ok(setupIndex >= 0, 'functional E2E requires native client setup')
-  assert.ok(setupIndex < runIndex, 'native admission must precede E2E')
-  const setup = steps[setupIndex]
-
-  assert.notEqual(setup['continue-on-error'], true)
-  assert.match(setup.run, /nativeTestClientVersion/)
-  assert.match(setup.run, /native-client-admission\.mjs/)
-  assert.match(setup.run, /npm install.*--prefix/)
-  assert.match(setup.run, /@openai\/codex@\$native_version/)
-  assert.match(setup.run, /resolveNativeTestExecutable/)
-  assert.match(setup.run, /GITHUB_ENV/)
-  assert.ok(
-    setup.run.indexOf('resolveNativeTestExecutable') <
-      setup.run.indexOf('GITHUB_ENV')
-  )
-  assert.doesNotMatch(setup.run, /secrets\.|codex login|--global/)
 })
 
 test('FieldScope browser validation uses the normal workspace runner without external evidence', () => {

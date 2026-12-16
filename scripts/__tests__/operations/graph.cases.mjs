@@ -411,3 +411,30 @@ test('keeps computed, wrapped and indirect child calls visible even when argumen
     assert.equal(sample(body).graph.commands('test.mjs').length, 1, body)
   }
 })
+
+test('Design source tests consume a shared sample without opening the browser tree', () => {
+  const owner = 'apps/asyra-design'
+  const roots = [
+    '__tests__/vtracer-tool-server.test.mjs',
+    'server/__tests__/local-vector-artifact.test.ts',
+    'server/__tests__/responses-handoff.integration.test.ts'
+  ].map((f) => owner + '/' + f)
+  const graph = inputGraph({
+    files: project,
+    roots,
+
+    cwd: () => owner,
+
+    read: (file) => fs.readFileSync(file, 'utf8'),
+
+    links: fileLinks
+  })
+
+  assert.deepEqual(
+    graph.consumers(owner + '/samples/reference-logo.png'),
+    roots
+  )
+  for (const root of roots) {
+    assert.ok(!graph.issues(root).some((x) => x.includes('/e2e/')))
+  }
+})
