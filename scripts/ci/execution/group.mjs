@@ -64,7 +64,7 @@ function commands(plan, group) {
       assert.ok(
         (runner === 'node' &&
           !item.operation.calls.length &&
-          !item.operation.needs.length) ||
+          (!item.operation.needs.length || item.operation.mounts?.length)) ||
           ['vitest', 'supervised', 'tsc'].includes(runner) ||
           (runner === 'build' && ['tsc', 'vite'].includes(item.operation.tool)),
         'Unsupported worker - ' + id
@@ -173,7 +173,7 @@ export function executeGroup(
     const tool = prepared.get(tools[0])
 
     if (runner === 'node') {
-      const observed = isolatedNode(operation, source, parent, tool)
+      const observed = isolatedNode(operation, source, parent, tool, archive)
 
       assert.equal(observed.code, 0, observed.stderr.slice(-800))
       reports.push({

@@ -62,9 +62,13 @@ test('a wrapped process never starts and a caught file denial cannot become a gr
   assert.throws(() => runNode(file, [file, 'products/e2e/payments.spec.ts']))
 })
 test('missing observations, duplicate results, substituted IDs, unknown files and forged summaries fail', () => {
-  const file = 'scripts/__tests__/fixtures/sibling-probe.mjs'
-  const op = operation(file)
-  const valid = runNode(file, [file])
+  const op = operation(sim, [workflow, manifest])
+  const valid = runNode(sim, op.inputs)
+
+  for (const probe of ['sibling', 'artifact']) {
+    const file = 'scripts/__tests__/fixtures/' + probe + '-probe.mjs'
+    assert.throws(() => runNode(file, [file]), /Invalid source grant/)
+  }
 
   verifyNode(op, valid)
   for (const type of ['start', 'test:enqueue', 'test:pass', 'summary', 'end']) {

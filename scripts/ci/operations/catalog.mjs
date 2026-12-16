@@ -85,6 +85,12 @@ export function sourceOperations(snapshot) {
     files: snapshot.files,
     forbidden,
     sources: tests.sources,
+    runtimeTools: new Map(
+      [...tests.providers.values()].map((provider) => [
+        provider.manifest,
+        provider.runtimeTools
+      ])
+    ),
     declarations: [...tests.declarations(), ...builds, ...checks]
   })
 }

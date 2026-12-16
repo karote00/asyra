@@ -1,5 +1,5 @@
 import ts from 'typescript'
-import { posix as path } from 'node:path'
+import { runtimeExports } from './runtime-exports.mjs'
 
 // Retain only serializable facts. Do not evaluate project config during routing.
 export function vitestSettings(file, tree) {
@@ -93,37 +93,5 @@ export function testRuntime(row, links, providers, names) {
     }
   }
 
-  return {
-    key: config,
-
-    resolve(specifier) {
-      if (Object.hasOwn(settings.aliases, specifier)) {
-        return { file: settings.aliases[specifier] }
-      }
-
-      const name = specifier
-        .split('/')
-        .slice(0, specifier.startsWith('@') ? 2 : 1)
-        .join('/')
-      const provider = providers.get(name)
-
-      if (!provider) {
-        return
-      }
-
-      const key = '.' + specifier.slice(name.length)
-      const target = provider.runtime[key]
-      const owner = path.dirname(provider.manifest)
-
-      if (target?.startsWith(owner + '/dist/')) {
-        return { manifest: provider.manifest, build: owner }
-      }
-
-      if (target && names.has(target)) {
-        return { manifest: provider.manifest, file: target }
-      }
-
-      return {}
-    }
-  }
+  return runtimeExports(providers, names, config, settings.aliases)
 }

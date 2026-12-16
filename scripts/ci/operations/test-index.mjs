@@ -1,3 +1,4 @@
+import { runtimeExports } from './runtime-exports.mjs'
 import { requireCases } from './vitest-cases.mjs'
 import { testRuntime } from './vitest-inputs.mjs'
 import { nodeRequirements } from './node-cases.mjs'
@@ -198,6 +199,7 @@ export function testIndex({
   const roots = new Map()
   const entries = new Map()
   const runtimes = new Map()
+  const nodeRuntime = runtimeExports(providers, names)
 
   for (const row of owners.values()) {
     // Weekly command fixtures own the builds they inspect. Keep their
@@ -229,6 +231,10 @@ export function testIndex({
       for (const root of entry.roots) {
         runtimes.set(root, runtime)
       }
+    }
+
+    if (row.runner === 'node') {
+      runtimes.set(row.file, nodeRuntime)
     }
 
     if (row.runner === 'supervised') {

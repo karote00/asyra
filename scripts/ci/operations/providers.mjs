@@ -75,7 +75,15 @@ export function workspaceProviders(files, read) {
       continue
     }
 
-    const { name, exports: published, main, types } = JSON.parse(read(manifest))
+    const {
+      name,
+      exports: published,
+      main,
+      types,
+      dependencies,
+      optionalDependencies,
+      peerDependencies
+    } = JSON.parse(read(manifest))
 
     if (!name || providers.has(name)) {
       throw new Error('Ambiguous workspace - ' + manifest)
@@ -89,6 +97,14 @@ export function workspaceProviders(files, read) {
     providers.set(name, {
       manifest,
       config,
+
+      runtimeTools: Object.entries({
+        ...peerDependencies,
+        ...optionalDependencies,
+        ...dependencies
+      })
+        .filter(([, range]) => !range.startsWith('workspace:'))
+        .map(([name]) => name),
 
       get runtime() {
         if (!runtime) {

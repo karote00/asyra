@@ -1,5 +1,5 @@
 import { isolatedTree } from './materialize.mjs'
-import { nodeGrants, permissions } from './grants.mjs'
+import { nodeGrants, permissions, linkPackages } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -13,7 +13,7 @@ export function runNode(entry, inputs) {
   return launch(entry, inputs)
 }
 
-export function isolatedNode(op, source, parent, tools) {
+export function isolatedNode(op, source, parent, tools, archive) {
   assert.equal(op.runner, 'node')
   assert.deepEqual(op.args, ['--test', op.args[1]])
   if (!op.tools.length) {
@@ -22,6 +22,14 @@ export function isolatedNode(op, source, parent, tools) {
 
   return isolatedTree({ op, source, parent }, (area) => {
     area.options = []
+    if (op.needs?.length) {
+      assert.ok(archive && op.mounts?.length, 'Missing build store')
+      archive.mount(op, area)
+      if (!op.tools.length) {
+        linkPackages(area)
+      }
+    }
+
     if (op.tools.length) {
       nodeGrants(op, tools, area, area.options)
     }
@@ -162,7 +170,10 @@ export function verifyNode(op, result, tools) {
         continue
       }
 
-      assert.ok(['read', 'listing', 'probe', 'module'].includes(kind))
+      assert.ok(
+        ['read', 'listing', 'probe', 'module'].includes(kind),
+        'Unexpected ' + kind + ' - ' + file
+      )
       if (
         tools &&
         (file === 'node_modules' || file.startsWith('node_modules/'))
@@ -176,6 +187,12 @@ export function verifyNode(op, result, tools) {
           !op.typeSources?.includes(file),
           'Executed compiler input - ' + file
         )
+      }
+
+      if (op.mounts?.some((id) => file.startsWith(id.slice(6) + '/dist/'))) {
+        assert.ok(safePath(file) && !dedicatedSource(file))
+        reads.add(file)
+        continue
       }
 
       const observed =

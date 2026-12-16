@@ -67,6 +67,7 @@ export function operationGraph({
   files,
   declarations,
   sources,
+  runtimeTools,
   forbidden = dedicatedSource
 }) {
   const names = new Set(files)
@@ -326,7 +327,7 @@ export function operationGraph({
     // A workspace declaration can reference another package's declarations
     // even when its consumer never imports that package directly.
     if (
-      (row.tool || ['vitest', 'supervised'].includes(row.runner)) &&
+      (row.tool || ['node', 'vitest', 'supervised'].includes(row.runner)) &&
       row.needs.length
     ) {
       const mounts = new Set(row.needs)
@@ -341,6 +342,16 @@ export function operationGraph({
         }
 
         inputs.add(manifest)
+        if (row.runner === 'node') {
+          const tools = runtimeTools?.get(manifest)
+
+          if (!tools) {
+            throw new Error('Missing runtime manifest - ' + manifest)
+          }
+
+          row.tools = [...new Set([...row.tools, ...tools])].sort()
+        }
+
         for (const target of dependency.mounts ?? dependency.needs) {
           mounts.add(target)
         }

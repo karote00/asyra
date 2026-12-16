@@ -8,6 +8,25 @@ export function admit(resource, dependencies) {
   tools.set(Object.freeze(resource), dependencies)
 }
 
+export function linkPackages(area) {
+  const { cwd } = area
+  const target = path.join(cwd, 'node_modules')
+
+  fs.mkdirSync(target, { recursive: true })
+  for (const [name, dir] of area.packages) {
+    assert.match(name, /^@asyra\/[a-z0-9-]+$/)
+    const link = path.join(target, name)
+    const scope = path.dirname(link)
+
+    if (!fs.existsSync(scope)) {
+      fs.mkdirSync(scope)
+    }
+
+    assert.ok(!fs.lstatSync(scope).isSymbolicLink())
+    fs.symlinkSync(path.join(cwd, dir), link, 'dir')
+  }
+}
+
 export function toolGrants(op, resource, area, options) {
   const names = op.tools
   const dependencies = tools.get(resource)
@@ -28,18 +47,7 @@ export function toolGrants(op, resource, area, options) {
       fs.symlinkSync(path.join(root, name), path.join(target, name))
     }
 
-    for (const [name, dir] of area.packages) {
-      assert.match(name, /^@asyra\/[a-z0-9-]+$/)
-      const link = path.join(target, name)
-      const scope = path.dirname(link)
-
-      if (!fs.existsSync(scope)) {
-        fs.mkdirSync(scope)
-      }
-
-      assert.ok(!fs.lstatSync(scope).isSymbolicLink())
-      fs.symlinkSync(path.join(cwd, dir), link, 'dir')
-    }
+    linkPackages(area)
   } else {
     fs.symlinkSync(root, target, 'dir')
   }
