@@ -53,9 +53,13 @@ export function readFindings(result) {
   return findings
 }
 
-export function runAudit({ cwd, scan: invoke, stdout: write, stderr: warn }) {
-  const parent = path.join(cwd, 'tmp/security-audit')
-
+export function runAudit({
+  cwd,
+  scan: invoke,
+  stdout: write,
+  stderr: warn,
+  parent = path.join(cwd, 'tmp/security-audit')
+}) {
   fs.mkdirSync(parent, { recursive: true })
   const directory = fs.mkdtempSync(path.join(parent, 'run-'))
   const summary = { status: 'failed-scan', scans: [] }

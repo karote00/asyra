@@ -1,3 +1,4 @@
+import { auditDeclaration } from './advisories.mjs'
 import { sourceBoundary } from './boundary.mjs'
 import { operationGraph } from './graph.mjs'
 import { testIndex } from './test-index.mjs'
@@ -74,6 +75,8 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
     providers: tests.providers,
     subjects
   })
+
+  checks.push(auditDeclaration(files, admitted, tests.providers))
 
   return { tests, builds, checks, forbidden }
 }

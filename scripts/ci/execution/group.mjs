@@ -1,3 +1,4 @@
+import { audit } from './audit.mjs'
 import { supportedNode } from './node-probes.mjs'
 import { runVitest } from './vitest.mjs'
 import { bundle } from './bundler.mjs'
@@ -66,7 +67,7 @@ function commands(plan, group) {
         (runner === 'node' &&
           supportedNode(item.operation) &&
           (!item.operation.needs.length || item.operation.mounts?.length)) ||
-          ['vitest', 'supervised', 'tsc'].includes(runner) ||
+          ['audit', 'vitest', 'supervised', 'tsc'].includes(runner) ||
           (runner === 'build' &&
             ['tsc', 'vite', 'node', 'next'].includes(item.operation.tool)),
         'Unsupported worker - ' + id
@@ -174,7 +175,9 @@ export function executeGroup(
     assert.ok(tools.length <= 1)
     const tool = prepared.get(tools[0])
 
-    if (runner === 'node') {
+    if (runner === 'audit') {
+      reports.push(audit({ item: items[0], source, parent }))
+    } else if (runner === 'node') {
       const observed = isolatedNode(operation, source, parent, tool, archive)
 
       assert.equal(observed.code, 0, observed.stderr.slice(-800))

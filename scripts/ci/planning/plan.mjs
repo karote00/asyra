@@ -59,6 +59,7 @@ export function resolvePlan(input, snapshot) {
 
       operations[id] = {
         key: row.key,
+        ...(row.advisories ? { advisories: row.advisories } : {}),
         operation: row.operation,
         ...(row.tools[0]?.services ? { services: row.tools[0].services } : {}),
         tools: row.tools.map((r) => (r.material ?? r).key),

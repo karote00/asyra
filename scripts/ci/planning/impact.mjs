@@ -76,6 +76,13 @@ function semanticIndex(snapshot, folders, input) {
         throw new Error('Missing material - ' + file)
       }
 
+      if (
+        operation.runner === 'audit' &&
+        path.basename(file) === 'package.json'
+      ) {
+        return [file, digest(operation.projects[file])]
+      }
+
       return [file, entry.mode, entry.oid]
     })
     const probes = presence.map((file) => [
@@ -105,12 +112,33 @@ function semanticIndex(snapshot, folders, input) {
       prerequisites,
       tools.map((r) => r.key)
     ])
+    const freshness = []
+
+    if (operation.runner === 'audit') {
+      // No trusted advisory snapshot means no cross-attempt reuse.
+      const { advisories, run, attempt, head } = input.identity
+      const token = advisories ?? digest([run, attempt, head])
+
+      if (!isDigest(token)) {
+        throw new Error('Invalid advisory snapshot')
+      }
+
+      freshness.push(token)
+    }
+
     const key = digest([
       semantic,
       input.identity.platform,
-      input.identity.policy
+      input.identity.policy,
+      ...freshness
     ])
-    const row = { operation, key, semantic, tools }
+    const row = {
+      operation,
+      key,
+      semantic,
+      tools,
+      ...(freshness.length ? { advisories: freshness[0] } : {})
+    }
 
     rows.set(id, row)
 

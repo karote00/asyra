@@ -1,3 +1,4 @@
+import { verifyAudit } from './audit.mjs'
 import { verifyVitest } from './vitest.mjs'
 import { verifyBundle } from './bundler.mjs'
 import { verifyCompiler } from './compiler.mjs'
@@ -42,6 +43,9 @@ function verify(item, report) {
   })
   assert.ok(Array.isArray(tools) && tools.every(isDigest))
   switch (operation.runner) {
+    case 'audit':
+      verifyAudit(item, report)
+      break
     case 'naming':
     case 'dependency':
     case 'eslint':
