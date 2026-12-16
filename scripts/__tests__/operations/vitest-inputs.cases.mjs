@@ -59,6 +59,21 @@ test('Vitest and supervised tests use the effective file environment and the wor
 
   assert.ok(count > 0 && count < files)
   t.diagnostic(JSON.stringify({ files, jsdom: count, withBuilds, inputs }))
+  for (const file of inventory.files.filter((file) => file.endsWith('.snap'))) {
+    const owner = file.replace('/__snapshots__/', '/').slice(0, -5)
+    const id = 'test:' + owner
+    const consumers = graph
+      .consumers(file)
+      .filter((key) => key.startsWith('test:'))
+
+    if (owner.endsWith('.profile.test.ts')) {
+      assert.deepEqual(consumers, [], file)
+    } else {
+      assert.ok(get(owner).inputs.includes(file), file)
+      assert.deepEqual(consumers, [id], file)
+    }
+  }
+
   const bim = get(
     'apps/asyra-bim/src/derived-state/__tests__/publication.test.ts'
   )

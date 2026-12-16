@@ -110,8 +110,29 @@ describe('server-prepared Asyra Design action consumers', () => {
   it('publishes the common tool contract without frontend preparation', () => {
     const actions = createAiActions(actionApis())
 
+    const bulk = new Set<string>([
+      AiActionNames.INSERT_VECTOR_COMPOSITION,
+      AiActionNames.UPDATE_COMPOSITION_ELEMENTS,
+      AiActionNames.REMOVE_AI_COMPOSITION,
+      AiActionNames.REPLACE_VECTOR_COMPOSITION
+    ])
+
+    expect(
+      new Set(
+        actions.filter((action) => action.delivery).map((action) => action.name)
+      )
+    ).toEqual(bulk)
     actions.forEach((action) => {
+      if (bulk.has(action.name)) {
+        expect(action.delivery).toEqual({
+          path: '/modelResult',
+          outputSchema: expect.any(Object),
+          receipt: { owner: 'design-context', path: '/retained' }
+        })
+      }
+
       expect(Reflect.ownKeys(action).sort()).toEqual([
+        ...(bulk.has(action.name) ? ['delivery'] : []),
         'description',
         'effect',
         'execute',

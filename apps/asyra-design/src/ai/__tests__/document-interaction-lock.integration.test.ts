@@ -156,14 +156,17 @@ describe('Asyra Design AI document interaction integration', () => {
     inputSystem.on(TEST_WHEEL_INPUT, receivedWheel)
     const release = documentInteractionLock.acquire()
 
-    const dispatchWheel = () =>
+    const dispatchWheel = (
+      modifiers: Pick<WheelEventInit, 'metaKey' | 'ctrlKey'> = {}
+    ) =>
       canvas.dispatchEvent(
         new WheelEvent('wheel', {
           bubbles: true,
           cancelable: true,
           clientX: 100,
           clientY: 80,
-          deltaY: -10
+          deltaY: -10,
+          ...modifiers
         })
       )
 
@@ -173,13 +176,14 @@ describe('Asyra Design AI document interaction integration', () => {
           bubbles: true,
           cancelable: true,
           code: 'MetaLeft',
-          key: 'Meta'
+          key: 'Meta',
+          metaKey: true
         })
       )
-      dispatchWheel()
+      dispatchWheel({ metaKey: true })
       expect(receivedWheel).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          modifiers: expect.objectContaining({ meta: true })
+          modifiers: expect.objectContaining({ meta: true, ctrl: false })
         })
       )
 
@@ -196,16 +200,25 @@ describe('Asyra Design AI document interaction integration', () => {
           bubbles: true,
           cancelable: true,
           code: 'ControlLeft',
-          key: 'Control'
+          key: 'Control',
+          ctrlKey: true
         })
       )
-      dispatchWheel()
+      dispatchWheel({ ctrlKey: true })
       expect(receivedWheel).toHaveBeenLastCalledWith(
         expect.objectContaining({
           modifiers: expect.objectContaining({
             ctrl: true,
             meta: false
           })
+        })
+      )
+
+      // A missed keyup must not carry Control into the next wheel sample.
+      dispatchWheel()
+      expect(receivedWheel).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          modifiers: expect.objectContaining({ ctrl: false, meta: false })
         })
       )
 
@@ -226,6 +239,7 @@ describe('Asyra Design AI document interaction integration', () => {
           })
         })
       )
+      expect(receivedWheel).toHaveBeenCalledTimes(4)
     } finally {
       release()
       inputSystem.off(TEST_WHEEL_INPUT, receivedWheel)

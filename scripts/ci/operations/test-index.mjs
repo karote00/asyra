@@ -227,6 +227,18 @@ export function testIndex({
     if (['vitest', 'supervised'].includes(entry.runner)) {
       entry.moduleType =
         JSON.parse(read(entry.owner + '/package.json')).type ?? 'commonjs'
+      // Vitest reads the snapshot by convention, without a source import.
+      // The before and after graphs cover removal as well as introduction.
+      const snapshot = path.join(
+        path.dirname(row.file),
+        '__snapshots__',
+        path.basename(row.file) + '.snap'
+      )
+
+      if (names.has(snapshot)) {
+        entry.inputs.push(snapshot)
+      }
+
       const runtime = testRuntime(entry, links, providers, names)
 
       for (const root of entry.roots) {
