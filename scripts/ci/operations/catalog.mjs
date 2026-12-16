@@ -11,6 +11,12 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
   const contents = new Map()
   const names = new Set(files)
 
+  for (const file of names) {
+    if (/(?:^|\/)\.env$/.test(file)) {
+      throw Error('Tracked local environment - ' + file)
+    }
+  }
+
   function read(file) {
     if (!names.has(file)) {
       throw new Error('Untracked operation input - ' + file)

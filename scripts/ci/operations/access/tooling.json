@@ -377,32 +377,21 @@
     "installed": ["node_modules/pixi.js/package.json"]
   },
   "scripts/__tests__/release-automation.test.mjs": {
-    "runtime": {
-      "read": {
-        "frameworkManifestPath": "scratch",
-        "path.join(directory, 'project-' + name, 'package.json')": "scratch"
-      },
-      "presence": {
-        "path.join(testRoot, 'escaped')": "scratch",
-        "path.join(validationRoot, '.env')": "scratch",
-        "path.join(validationRoot, '.env.example')": "scratch",
-        "path.join(validationRoot, '.git')": "scratch",
-        "path.join(validationRoot, 'package.json')": "scratch",
-        "path.join(validationRoot, 'src', 'index.js')": "scratch",
-        "path.join(validationRoot, excludedPath)": "scratch",
-        "validationRoot": "scratch"
-      }
-    },
+    "data": [
+      "scripts/release-validate.js",
+      "scripts/release-create-app.js",
+      "scripts/release-full.js",
+      "scripts/release-framework.js"
+    ]
+  },
+  "scripts/__tests__/release-template-policy.test.mjs": {
     "reads": {
       "path.join(repositoryRoot, config.dest, 'package.json')": [
         "create-app/asyra-design/template/package.json"
-      ],
-      "manifestPath": ["packages/*/package.json"]
+      ]
     },
-    "data": ["packages/*/package.json"],
     "probes": {
       "presence": {
-        "manifestPath": ["packages/*/package.json"],
         "path.join(repositoryRoot, 'apps/asyra-design', requiredPath)": [
           "apps/asyra-design/test-data/ai-drawing/detailed-tabby.ts",
           "apps/asyra-design/test-data/ai-drawing/maximum-tabby-polygon.svg"
@@ -415,6 +404,62 @@
           "apps/asyra-design/src/react-app-env.d.ts",
           "apps/asyra-design/src/reportWebVitals.ts"
         ]
+      }
+    }
+  },
+  "scripts/__tests__/release-package-metadata.test.mjs": {
+    "reads": {
+      "manifestPath": ["packages/*/package.json"]
+    },
+    "probes": {
+      "presence": {
+        "manifestPath": ["packages/*/package.json"]
+      }
+    },
+    "data": ["packages/*/package.json"]
+  },
+  "scripts/__tests__/release-generator.test.mjs": {
+    "data": ["scripts/release-template.js"],
+    "tools": ["glob"],
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "frameworkManifestPath": "scratch",
+        "manifestPath": "scratch"
+      },
+      "listing": {
+        "path.join(fixtureRoot, 'tmp')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-editor-managers.test.mjs": {
+    "data": [
+      "create-app/asyra-design/package.json",
+      "create-app/asyra-design/template/package.json",
+      "create-app/asyra-design/template/.env.example"
+    ],
+    "tools": ["inquirer"],
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "path.join(directory, 'project-' + name, 'package.json')": "scratch"
+      },
+      "presence": {
+        "path.join(testRoot, 'escaped')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-validation-workspace.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "presence": {
+        "path.join(validationRoot, '.env')": "scratch",
+        "path.join(validationRoot, '.env.example')": "scratch",
+        "path.join(validationRoot, '.git')": "scratch",
+        "path.join(validationRoot, 'package.json')": "scratch",
+        "path.join(validationRoot, 'src', 'index.js')": "scratch",
+        "path.join(validationRoot, excludedPath)": "scratch",
+        "validationRoot": "scratch"
       }
     }
   },

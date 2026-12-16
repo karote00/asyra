@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, URL } from 'node:url'
-import { spawn, spawnSync } from 'node:child_process'
-import { createInterface } from 'node:readline'
+import { fixtureCli } from './fixture-cli.mjs'
+import { spawnSync } from 'node:child_process'
+
 import assert from 'node:assert/strict'
 import { fixtureEnvironment } from './fixture-git.mjs'
 const cli = path.resolve('scripts/agent-evals/cli.mjs')
@@ -175,59 +175,16 @@ async function invoke(request, execute) {
     assert.equal(fs.realpathSync(value), value)
   }
 
-  const harness = ['process-client', 'node-probes', 'evaluation-preload'].map(
-    (n) => fileURLToPath(new URL(n + '.mjs', import.meta.url))
-  )
-  const child = spawn(
+  const { result, actions } = await fixtureCli({
     file,
-    [
-      '--permission',
+    args,
+    grants: [
       '--allow-fs-read=' + process.cwd(),
-      '--allow-fs-write=' + path.resolve('tmp'),
-      ...harness.map((f) => '--allow-fs-read=' + f),
-      '--import',
-      harness.at(-1),
-      ...args
+      '--allow-fs-write=' + path.resolve('tmp')
     ],
-    {
-      env: { LANG: 'C', TZ: 'UTC' },
-      stdio: ['ignore', 'pipe', 'pipe', 'ignore', 'pipe']
-    }
-  )
-  const actions = []
-  const channel = child.stdio[4]
-  let failure
-
-  createInterface({ input: channel }).on('line', (line) => {
-    try {
-      const response = execute(JSON.parse(line))
-
-      actions.push(...response.event.actions)
-      channel.write(JSON.stringify(response) + '\n')
-    } catch (error) {
-      failure = error
-      child.kill('SIGKILL')
-    }
+    preload: 'evaluation-preload',
+    execute
   })
-  let stdout = '',
-    stderr = ''
-
-  child.stdout.setEncoding('utf8').on('data', (s) => {
-    stdout += s
-  })
-  child.stderr.setEncoding('utf8').on('data', (s) => {
-    stderr += s
-  })
-  const result = await new Promise((resolve, reject) => {
-    child.once('error', reject)
-    child.once('close', (status, signal) =>
-      resolve({ pid: child.pid, status, signal, stdout, stderr })
-    )
-  })
-
-  if (failure) {
-    throw failure
-  }
 
   return reply([observed(command, result), ...actions], result)
 }

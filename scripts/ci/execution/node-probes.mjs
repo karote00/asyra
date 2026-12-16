@@ -30,6 +30,15 @@ export function supportedNode(op) {
 
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
+  ...[
+    ['automation', 'plan', '000000'],
+    ['generator', 'generator', '01001'],
+    ['editor-managers', 'editor', '11000'],
+    ['validation-workspace', 'workspace', '000000']
+  ].map(([file, kind, status]) => [
+    'scripts/__tests__/release-' + file + '.test.mjs',
+    [...status].map((code, i) => ['release', kind, i, code].join(':'))
+  ]),
   [
     'scripts/agent-evals/__tests__/engine.test.mjs',
     Array(149).fill('evaluation')
@@ -484,6 +493,28 @@ export function guardProbe(emit, probes) {
         pid: response.event.pid
       }
     }
+  }
+
+  if (probes[0].startsWith('release:')) {
+    for (const method of ['spawnSync', 'execFileSync']) {
+      child[method] = (file, args, options = {}) => {
+        if (options.shell || options.input !== undefined) {
+          return deny()
+        }
+
+        const response = exchange({ method, file, args, options })
+
+        if (!response.event) {
+          return deny()
+        }
+
+        emit('probe', response.event)
+
+        return method === 'spawnSync' ? response : response.stdout
+      }
+    }
+
+    return
   }
 
   if (probes[0] === 'evaluation') {

@@ -1,3 +1,4 @@
+import { releaseFixture } from './release-fixture.mjs'
 import { evaluationFixture } from './evaluation-fixture.mjs'
 import { processBroker } from './process-broker.mjs'
 import {
@@ -84,7 +85,9 @@ input.on('line', async (line) => {
     const probe = probes[commands.length]
     let response
 
-    if (probe === 'evaluation') {
+    if (probe.startsWith('release:')) {
+      response = await releaseFixture(probe, request, env.TOOL_ROOT)
+    } else if (probe === 'evaluation') {
       response = await evaluate(request)
     } else if (probe.startsWith('supervisor:')) {
       response = runSupervisor(probe, request)

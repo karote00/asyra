@@ -307,6 +307,34 @@ export function verifyNode(op, result, tools) {
           Number.isSafeInteger(event.pid) &&
           event.pid > 0
       )
+      if (probe.startsWith('release:')) {
+        const [, name, index, status] = probe.split(':')
+        const steps = []
+
+        if (name === 'editor' && Number(index) >= 2) {
+          if (index !== '4') {
+            steps.push('--version')
+          }
+
+          steps.push('install')
+        }
+
+        assert.deepEqual(event, {
+          type,
+          probe,
+          pid: event.pid,
+          status: Number(status),
+          actions: steps.map((kind, i) => ({ kind, pid: event.actions[i].pid }))
+        })
+        probes.push({ probe, pid: event.pid })
+        for (const action of event.actions) {
+          assert.ok(Number.isSafeInteger(action.pid) && action.pid > 0)
+          probes.push({ runner: 'fixture-child', pid: action.pid })
+        }
+
+        continue
+      }
+
       if (evaluation) {
         assert.equal(event.probe, probe)
         evaluation.accept(event)
