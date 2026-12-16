@@ -7,9 +7,6 @@
     "src/init/__tests__/local-computed-derived-state.test.ts",
     "src/controllers/app.ts",
     "src/controllers/__tests__/app.test.ts",
-    "server/__tests__/native-provider-fixture.ts",
-    "server/__tests__/native-provider-handoff.integration.test.ts",
-    "server/__tests__/native-output-observation.integration.test.ts",
     "src/testing/__tests__/pen-observation.test.ts"
   ]
 }

@@ -2,7 +2,7 @@ import { isBuiltin } from 'node:module'
 import { posix as path } from 'node:path'
 import { projectResolver } from './resolve.mjs'
 import { fileLinks } from './syntax.mjs'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { snapshotBoundary } from './boundary.mjs'
 import { accessContracts } from './access.mjs'
 import { workspaceProviders } from './providers.mjs'
 
@@ -13,13 +13,13 @@ export function buildInputs(
   files,
   read,
   workspaces,
-  forbidden = forbiddenSource,
+  forbidden = snapshotBoundary(files, read),
   links
 ) {
   const byName = new Map(workspaces.map((w) => [w.name, w]))
   const names = new Set(files)
   const providers = workspaceProviders(names, read)
-  const bindings = accessContracts(files, read, providers)
+  const bindings = accessContracts(files, read, providers, forbidden)
   const { project: projectAt, resolve } = projectResolver(
     names,
     read,

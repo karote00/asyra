@@ -20,7 +20,9 @@ const read = (f) => fs.readFileSync(f, 'utf8')
 const catalog = workspaceCatalog('.')
 
 const manual = (file) =>
-  forbiddenSource(file) || /\.(manual|profile)\.test\./.test(file)
+  forbiddenSource(file) ||
+  /-production-(bundle|exclusion)\.test\./.test(file) ||
+  /\.(manual|profile)\.test\./.test(file)
 
 const parse = (file) => {
   const project = ts.getParsedCommandLineOfConfigFile(
@@ -45,7 +47,15 @@ test('manual and performance roots are checked only by their dedicated type proj
       continue
     }
 
-    bad.push(...parse(dir + '/tsconfig.json').filter(manual))
+    for (const name of files.filter(
+      (name) =>
+        path.dirname(name) === dir &&
+        /^tsconfig(?:\.(?:ai-server|ai-source-tests|conversation-verification|flow-proof|pen-handoff|build|typecheck))?\.json$/.test(
+          path.basename(name)
+        )
+    )) {
+      bad.push(...parse(name).filter(manual))
+    }
   }
 
   assert.deepEqual(bad, [])

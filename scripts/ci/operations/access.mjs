@@ -1,15 +1,20 @@
 import { documentationSelectors } from './documentation.mjs'
 import { posix as path } from 'node:path'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { dedicatedSource } from './boundary.mjs'
 
 // Bind a computed input to the same immutable tree as its reader. Derived
 // menus are lazy so a narrow operation never opens unrelated manifests.
-export function accessContracts(files, read, providers) {
+export function accessContracts(
+  files,
+  read,
+  providers,
+  forbidden = dedicatedSource
+) {
   const declarations = Object.create(null)
   const design = 'apps/asyra-design/'
   const site = 'apps/asyra-framework-site/'
 
-  const safe = (file) => !forbiddenSource(file)
+  const safe = (file) => !forbidden(file)
 
   const json = (file) => JSON.parse(read(file))
 

@@ -6,6 +6,7 @@ import { ESLint } from 'eslint'
 import { fileChecks } from '../../ci/operations/file-checks.mjs'
 import { checkName } from '../../ci/operations/check-name.mjs'
 import { checkFile } from '../../ci/operations/check-file.mjs'
+import { dedicatedSource } from '../../ci/operations/boundary.mjs'
 import { browserSource, forbiddenSource } from '../../ci/source-test-policy.cjs'
 
 const files = execFileSync(
@@ -66,6 +67,7 @@ test('all ordinary lint subjects agree with independent ESLint config resolution
     if (
       !browserSource(file) &&
       !forbiddenSource(file) &&
+      !dedicatedSource(file) &&
       !(await engine.isPathIgnored(file))
     ) {
       expected.push(file)

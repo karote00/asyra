@@ -1,3 +1,4 @@
+import { sourceBoundary } from './boundary.mjs'
 import { posix as path } from 'node:path'
 import { accessContracts } from './access.mjs'
 import { inputGraph } from './inputs.mjs'
@@ -123,6 +124,7 @@ export function testIndex({
   discovery,
   isolated,
   journeys,
+  forbidden = sourceBoundary({ policy, discovery }),
   parse = fileLinks
 }) {
   const names = new Set(files)
@@ -204,8 +206,9 @@ export function testIndex({
     }
   }
 
-  const declarations = accessContracts(files, read, providers)
+  const declarations = accessContracts(files, read, providers, forbidden)
   const sources = inputGraph({
+    forbidden,
     files,
     roots: roots.keys(),
     read,

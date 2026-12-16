@@ -2,8 +2,6 @@
   "extends": "./tsconfig.json",
   "include": [
     "src/types.d.ts",
-    "server/__tests__/native-provider-fixture.ts",
-    "server/__tests__/native-provider-handoff.integration.test.ts",
     "server/__tests__/conversation-production-handoff.integration.test.ts"
   ]
 }

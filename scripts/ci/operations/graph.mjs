@@ -1,5 +1,5 @@
 import { posix as path } from 'node:path'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { dedicatedSource } from './boundary.mjs'
 
 const events = new Set([
   'pr',
@@ -63,7 +63,12 @@ function safe(file) {
 
 // A producer may satisfy several consumers. Keep it separate from its
 // consuming operations and derive the input union once at compile time.
-export function operationGraph({ files, declarations, sources }) {
+export function operationGraph({
+  files,
+  declarations,
+  sources,
+  forbidden = dedicatedSource
+}) {
   const names = new Set(files)
   const rows = new Map()
   const producers = new Map()
@@ -272,10 +277,10 @@ export function operationGraph({ files, declarations, sources }) {
 
     if (
       dedicated.has(row.runner) ||
-      row.inputs.some(forbiddenSource) ||
-      row.absent.some(forbiddenSource) ||
-      [...observed].some(forbiddenSource) ||
-      row.args.some((arg) => forbiddenSource(arg.slice(arg.indexOf('=') + 1)))
+      row.inputs.some(forbidden) ||
+      row.absent.some(forbidden) ||
+      [...observed].some(forbidden) ||
+      row.args.some((arg) => forbidden(arg.slice(arg.indexOf('=') + 1)))
     ) {
       unsafe.add(id)
     }

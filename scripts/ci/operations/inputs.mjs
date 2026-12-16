@@ -1,6 +1,6 @@
 import { sourceFacts } from './source.mjs'
 import { posix as path } from 'node:path'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { dedicatedSource } from './boundary.mjs'
 import { projectResolver } from './resolve.mjs'
 import { workspaceProviders } from './providers.mjs'
 
@@ -12,7 +12,7 @@ export function inputGraph({
   workspace,
   declarations = {},
   cwd = () => '.',
-  forbidden = forbiddenSource
+  forbidden = dedicatedSource
 }) {
   const names = new Set(files)
   const listings = new Map()

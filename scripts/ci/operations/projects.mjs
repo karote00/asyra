@@ -1,10 +1,14 @@
 import { posix as path } from 'node:path'
 import ts from 'typescript'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { snapshotBoundary } from './boundary.mjs'
 
 // Only file names and project configurations may participate in discovery.
 // Reading ts.sys here would silently use the new checkout for the old tree.
-export function projectFiles(files, read, forbidden = forbiddenSource) {
+export function projectFiles(
+  files,
+  read,
+  forbidden = snapshotBoundary(files, read)
+) {
   const names = new Set(files)
   const tree = new Map()
   const cached = new Map()

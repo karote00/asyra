@@ -1,6 +1,6 @@
 import { posix as path } from 'node:path'
 import { workspaceProviders } from './providers.mjs'
-import { forbiddenSource } from '../source-test-policy.cjs'
+import { snapshotBoundary } from './boundary.mjs'
 import { lintSource, consumers } from '../lint-files.mjs'
 import { identityManifest, identifierSource } from '../naming/identity.mjs'
 import { requiredCopy } from '../naming/copy.mjs'
@@ -104,7 +104,7 @@ function lintInputs(file) {
 export function fileChecks({
   files,
   read,
-  forbidden = forbiddenSource,
+  forbidden = snapshotBoundary(files, read),
   providers = workspaceProviders(new Set(files), read)
 }) {
   const names = new Set(files)
