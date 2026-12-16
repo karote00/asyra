@@ -52,7 +52,7 @@ test('PR admission binds the integrated commit and both parents and checks the l
     const id = pr({}, action)
 
     assert.deepEqual(id, { ...identity(), integration })
-    assert.equal(currentRequest(id, pull), true)
+    assert.equal(currentRequest(id, pull, base), true)
     for (const patch of [
       { state: 'closed' },
       { draft: true },
@@ -60,7 +60,7 @@ test('PR admission binds the integrated commit and both parents and checks the l
       { base: { ...pull.base, sha: ref('new target') } },
       { merge_commit_sha: ref('superseded') }
     ]) {
-      assert.equal(currentRequest(id, { ...pull, ...patch }), false)
+      assert.equal(currentRequest(id, { ...pull, ...patch }, base), false)
     }
   }
 
@@ -80,6 +80,35 @@ test('PR admission binds the integrated commit and both parents and checks the l
     assert.throws(invalid)
   }
 })
+test('synchronize identifies the checked merge from Git and requires up-to-date live PR and target data', () => {
+  for (const projection of [
+    { merge_commit_sha: null },
+    {
+      merge_commit_sha: ref('previous merge'),
+      base: { ...pull.base, sha: ref('previous target') }
+    }
+  ]) {
+    const id = pr(projection)
+
+    assert.equal(id.integration, integration)
+    assert.equal(id.base, base)
+    assert.equal(id.tree, tree)
+    assert.equal(currentRequest(id, pull, base), true)
+    assert.equal(currentRequest(id, { ...pull, ...projection }, base), false)
+    assert.equal(currentRequest(id, pull, ref('advanced main')), false)
+    assert.equal(currentRequest(id, pull, undefined), false)
+    assert.throws(() =>
+      pr({ ...projection, head: { ...pull.head, sha: ref('advanced head') } })
+    )
+    assert.throws(() =>
+      pr(projection, 'synchronize', [base, ref('wrong parent')])
+    )
+    const stale = pr(projection, 'synchronize', [ref('stale target'), head])
+
+    assert.equal(currentRequest(stale, pull, base), false)
+  }
+})
+
 test('local and scheduled adapters cannot impersonate hosted PR results and schedule periods use Taipei time', () => {
   const local = localEvent({ ...info, base, head }, () => ({ tree }))
 

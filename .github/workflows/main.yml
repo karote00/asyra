@@ -166,6 +166,9 @@ jobs:
       RESOURCE_DIGEST: ${{ needs.plan.outputs.resources }}
       WORKERS: ${{ needs.worker.result }}
     steps:
+      - name: Reject incomplete upstream jobs before downloading evidence
+        if: needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false

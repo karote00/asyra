@@ -220,7 +220,12 @@ export function transport(dir, env) {
   function confirm(id) {
     const pull = api('pulls/' + id.request)
 
-    assert.ok(currentRequest(id, pull), 'PR changed during validation')
+    const target = api('git/ref/heads/main').object.sha
+
+    assert.ok(
+      currentRequest(id, pull, target),
+      'Live PR, merge commit or main tip changed during validation'
+    )
     const current = api('actions/runs/' + id.run)
 
     assert.equal(current.run_attempt, id.attempt)

@@ -51,6 +51,14 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
     const role = id === 'validate' ? 'verify' : id
 
     assert.deepEqual(commands, [
+      ...(role === 'verify'
+        ? [
+            [
+              'exit 1',
+              "needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')"
+            ]
+          ]
+        : []),
       ...(role === 'worker'
         ? [
             [
@@ -95,6 +103,7 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
   }
 
   assert.equal(jobs.plan.outputs.yarn, '${{ steps.plan.outputs.yarn }}')
+  assert.equal(jobs.validate.steps[0].run, 'exit 1')
   const publish = jobs.validate.steps.at(-1)
 
   assert.equal(publish.name, 'Publish source evidence')

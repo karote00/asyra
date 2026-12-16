@@ -33,7 +33,7 @@ function candidate({ repo, run, attempt, producer, policy, platform }, event) {
   return Object.freeze(value)
 }
 
-export function currentRequest(id, pull) {
+function readyRequest(id, pull) {
   return (
     id.event === 'pr' &&
     pull?.number === id.request &&
@@ -41,10 +41,19 @@ export function currentRequest(id, pull) {
     pull.draft === false &&
     pull.base?.repo?.full_name === id.repo &&
     pull.base.ref === 'main' &&
-    pull.base.sha === id.base &&
     pull.head?.sha === id.head &&
     Boolean(pull.head.repo?.full_name) &&
-    (pull.head.repo.full_name !== id.repo) === id.fork &&
+    (pull.head.repo.full_name !== id.repo) === id.fork
+  )
+}
+
+// The webhook describes the source action. Its merge projection can predate
+// the synthetic merge. Only the live PR and target can confirm that checkout.
+export function currentRequest(id, pull, target) {
+  return (
+    readyRequest(id, pull) &&
+    target === id.base &&
+    pull.base.sha === id.base &&
     pull.merge_commit_sha === id.integration
   )
 }
@@ -57,7 +66,7 @@ export function prEvent(info, payload, inspect = commit) {
     event: 'pr',
     domain: 'hosted',
     head: pull.head.sha,
-    base: pull.base.sha,
+    base: parents[0],
     tree,
     integration,
     request: number,
@@ -68,12 +77,15 @@ export function prEvent(info, payload, inspect = commit) {
     !['opened', 'synchronize', 'reopened', 'ready_for_review'].includes(
       action
     ) ||
-    !currentRequest(result, pull) ||
-    parents.length !== 2 ||
-    parents[0] !== result.base ||
-    parents[1] !== result.head
+    !readyRequest(result, pull)
   ) {
-    throw new Error('PR is not the current ready merge candidate')
+    throw new Error('PR event is not ready for this repository and target')
+  }
+
+  if (parents.length !== 2 || parents[1] !== result.head) {
+    throw new Error(
+      'The checked merge does not contain the event head as its second parent'
+    )
   }
 
   return result
