@@ -296,6 +296,7 @@
     }
   },
   "scripts/__tests__/framework-release-artifacts.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "filePath": "scratch"
@@ -303,6 +304,7 @@
     }
   },
   "scripts/__tests__/framework-release-publisher.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "artifact.tarballPath": "scratch",
@@ -401,7 +403,17 @@
       }
     }
   },
+  "scripts/__tests__/release-guidance-squash.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/docs/__tests__/release-update-guidance.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/release-sdk.test.mjs": {
+    "scratch": ["tmp"]
+  },
   "scripts/__tests__/release-guidance.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "archived.options.output": "scratch",

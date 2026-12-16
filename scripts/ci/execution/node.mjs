@@ -1,4 +1,4 @@
-import { probesFor } from './node-probes.mjs'
+import { probesFor, gitCounts, consumeGit } from './node-probes.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { nodeGrants, permissions, linkPackages } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
@@ -198,6 +198,7 @@ export function verifyNode(op, result, tools) {
   const threads = []
   const probes = []
   const expected = probesFor(op.args[1])
+  const counts = gitCounts(op.args[1])
   const addons = new Set()
   let compiler = false
   let summary
@@ -273,11 +274,22 @@ export function verifyNode(op, result, tools) {
           Number.isSafeInteger(event.pid) &&
           event.pid > 0
       )
+      if (probe === 'git') {
+        assert.ok(
+          typeof event.action === 'string' &&
+            /^[a-z-]+$/.test(event.action) &&
+            Number.isSafeInteger(event.status)
+        )
+        consumeGit(counts, event)
+      }
+
       assert.deepEqual(event, {
         type,
         probe,
         pid: event.pid,
-        status: 0,
+        ...(probe === 'git'
+          ? { action: event.action, status: event.status }
+          : { status: 0 }),
         ...(probe === 'yarn-version' ? { version: '4.3.1' } : {})
       })
       probes.push({ probe, pid: event.pid })

@@ -16,7 +16,99 @@ const allowed = new Map([
   ['.github/__tests__/site-cloudflare.test.mjs', pages]
 ])
 
-export const probesFor = (entry) => allowed.get(entry)
+// Count each observed Git action, including expected negative status codes.
+// Caller and command owner check the same immutable contract independently.
+const history = new Map([
+  [
+    'scripts/__tests__/framework-release-publisher.test.mjs',
+    {
+      init: 7,
+      config: 14,
+      add: 14,
+      commit: 14,
+      'rev-parse': 44,
+      diff: 20,
+      'ls-files': 10,
+      'ls-tree': 20,
+      show: 60,
+      'merge-base': 10
+    }
+  ],
+  [
+    'scripts/__tests__/release-guidance-squash.test.mjs',
+    {
+      init: 1,
+      config: 2,
+      add: 3,
+      commit: 4,
+      'rev-parse': 41,
+      diff: 13,
+      'ls-files': 10,
+      'ls-tree': 20,
+      show: 40,
+      'merge-base': 12,
+      checkout: 1,
+      merge: 1,
+      'update-ref': 2,
+      'merge-base 1': 12
+    }
+  ],
+  [
+    'scripts/__tests__/release-guidance.test.mjs',
+    {
+      init: 21,
+      config: 42,
+      add: 59,
+      commit: 60,
+      'rev-parse': 258,
+      diff: 124,
+      'ls-files': 63,
+      'ls-tree': 140,
+      show: 277,
+      'merge-base': 60,
+      revert: 1
+    }
+  ],
+  [
+    'scripts/docs/__tests__/release-update-guidance.test.mjs',
+    {
+      init: 1,
+      config: 2,
+      add: 2,
+      commit: 2,
+      'rev-parse': 5,
+      'merge-base': 1,
+      diff: 2,
+      'ls-tree': 1,
+      'ls-files': 2,
+      'show 128': 1
+    }
+  ]
+])
+
+export function gitCounts(entry) {
+  return structuredClone(history.get(entry))
+}
+
+export function probesFor(entry) {
+  const counts = history.get(entry)
+
+  return counts
+    ? Array(
+        Object.values(counts).reduce((total, count) => total + count, 0)
+      ).fill('git')
+    : allowed.get(entry)
+}
+
+export function consumeGit(counts, { action, status }) {
+  const key = action + (status ? ' ' + status : '')
+
+  if (!Number.isInteger(counts?.[key]) || counts[key] < 1) {
+    throw new Error('Unexpected Git operation - ' + key)
+  }
+
+  counts[key]--
+}
 
 // The restricted test process cannot launch anything. File descriptor 4
 // carries synchronous requests to the separate command owner.
@@ -90,7 +182,7 @@ export function guardProbe(emit) {
       return deny()
     }
 
-    const { error, event, stdout } = exchange({
+    const { error, event, stdout, stderr } = exchange({
       method: 'execFileSync',
       file,
       args,
@@ -103,6 +195,13 @@ export function guardProbe(emit) {
     }
 
     emit('probe', event)
+    if (event.status !== 0) {
+      throw Object.assign(new Error(stderr), {
+        status: event.status,
+        stdout,
+        stderr
+      })
+    }
 
     return options.encoding ? stdout : Buffer.from(stdout)
   }

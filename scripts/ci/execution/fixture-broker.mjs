@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import fs from 'node:fs'
-import { probesFor } from './node-probes.mjs'
+import { gitFixture } from './fixture-git.mjs'
+import { probesFor, gitCounts } from './node-probes.mjs'
 import { fixtureCommand } from './fixture-command.mjs'
 
 const { args, env } = JSON.parse(fs.readFileSync(0, 'utf8'))
 const probes = probesFor(args.at(-1))
+const git = gitFixture(gitCounts(args.at(-1)))
 const commands = []
 const denied = []
 const proc = spawn(process.execPath, args, {
@@ -21,7 +23,10 @@ input.on('line', (line) => {
       throw new Error('Unplanned process')
     }
 
-    const response = fixtureCommand(probes[commands.length], JSON.parse(line))
+    const probe = probes[commands.length]
+    const request = JSON.parse(line)
+    const response =
+      probe === 'git' ? git(request) : fixtureCommand(probe, request)
 
     commands.push(response.event)
     channel.write(JSON.stringify(response) + '\n')
