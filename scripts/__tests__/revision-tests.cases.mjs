@@ -216,7 +216,8 @@ test('10. Cross-push reuse - scoped admission checks syntax deadlines and indire
     })
 
   const cli = 'scripts/__tests__/ci-cadence.test.mjs'
-  const driver = 'scripts/__tests__/bim-display.test.mjs'
+  const driver =
+    'apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs'
 
   assert.throws(
     () => inspect("require.resolve('playwright/cli')", undefined, cli),
@@ -224,14 +225,14 @@ test('10. Cross-push reuse - scoped admission checks syntax deadlines and indire
   )
   assert.throws(
     () => inspect("import type {Page} from 'playwright'", undefined, driver),
-    /bim-display/
+    /consultation/
   )
   const support = 'apps/asyra-bim/scripts/browser-reports.mjs'
 
   const inspectSupport = (source) =>
     reviewSourceTests([{ file: driver, pullRequest: 'edited' }], {
       sources: new Map([
-        [driver, "import '../../apps/asyra-bim/scripts/browser-reports.mjs'"],
+        [driver, "import '../../../../asyra-bim/scripts/browser-reports.mjs'"],
         [support, source]
       ]),
       reviewTests: [support]

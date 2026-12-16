@@ -80,12 +80,52 @@
         "create-app/asyra-whiteboard/template/vite.config.ts"
       ]
     },
-    "data": [
-      "sdk/design/src/*.ts",
-      "sdk/whiteboard/src/*.ts",
-      "sdk/sdk-components/src/*.ts",
-      "sdk/simulation/src/*.ts"
-    ]
+    "probes": {
+      "listing": {
+        "join(root, 'src')": [
+          "sdk/design/src",
+          "sdk/whiteboard/src",
+          "sdk/sdk-components/src",
+          "sdk/simulation/src"
+        ]
+      },
+      "presence": {
+        "join(root, name)": [
+          "create-app/asyra-design/template/test-data/knowledge-evaluation/README.md",
+          "create-app/asyra-design/template/sdk-build.mjs",
+          "create-app/asyra-design/template/sdk.config.mjs",
+          "create-app/asyra-design/template/sdk-types.mjs",
+          "create-app/asyra-design/template/packages",
+          "create-app/asyra-design/template/.env",
+          "create-app/asyra-design/template/.local",
+          "create-app/asyra-whiteboard/template/test-data/knowledge-evaluation/README.md",
+          "create-app/asyra-whiteboard/template/sdk-build.mjs",
+          "create-app/asyra-whiteboard/template/sdk.config.mjs",
+          "create-app/asyra-whiteboard/template/sdk-types.mjs",
+          "create-app/asyra-whiteboard/template/packages",
+          "create-app/asyra-whiteboard/template/.env",
+          "create-app/asyra-whiteboard/template/.local"
+        ]
+      }
+    }
+  },
+  "scripts/__tests__/changeset-all-patch.test.mjs": {
+    "runtime": {
+      "presence": {
+        "path.join(directory(name), 'CHANGELOG.md')": "scratch",
+        "path.join(root, '.changeset/version.md')": "scratch"
+      },
+      "read": {
+        "path.join(directory(name), 'package.json')": "scratch"
+      }
+    },
+    "probes": {
+      "presence": {
+        "plan.outputPath": [".changeset/auto-minor.md"]
+      }
+    },
+    "modules": ["scripts/changeset-all-patch.js"],
+    "installed": ["node_modules/@changesets/cli/bin.js"]
   },
   "scripts/__tests__/create-app-archive.test.mjs": {
     "data": [
@@ -170,9 +210,7 @@
     }
   },
   "scripts/__tests__/domain-knowledge.test.mjs": {
-    "reads": {
-      "path.join(directory, `${id}.md`)": ["domain-knowledge/*.md"]
-    }
+    "data": ["domain-knowledge/**/*"]
   },
   "scripts/__tests__/fixtures/release-guidance.mjs": {
     "runtime": {
@@ -207,6 +245,32 @@
       }
     }
   },
+  "scripts/__tests__/node-runtime-contract.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, relativePath)": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "fixtures/framework-release-consumer/package.json",
+        "scripts/release-package-artifacts.js",
+        "scripts/release-readiness.js",
+        "scripts/release-template-readiness.js",
+        "scripts/release-template.js",
+        "create-app/asyra-design/template/package.json",
+        "apps/asyra-design/README.md",
+        "create-app/asyra-design/template/README.md",
+        ".github/workflows/main.yml",
+        ".github/workflows/cloudflare-app-delivery.yml",
+        ".github/workflows/site-cloudflare.yml",
+        "README.md",
+        "CHANGELOG.md",
+        "RELEASE_NOTES.md",
+        "packages/*/README.md",
+        "docs/ai/framework/RELEASE_SUPPORT.md",
+        "docs/ai/workflows/package-release-validation.md"
+      ]
+    }
+  },
   "scripts/__tests__/pixi-proof-identity.test.mjs": {
     "installed": ["node_modules/pixi.js/package.json"]
   },
@@ -214,16 +278,43 @@
     "runtime": {
       "read": {
         "frameworkManifestPath": "scratch",
-        "manifestPath": "scratch",
         "path.join(directory, 'project-' + name, 'package.json')": "scratch"
+      },
+      "presence": {
+        "path.join(testRoot, 'escaped')": "scratch",
+        "path.join(validationRoot, '.env')": "scratch",
+        "path.join(validationRoot, '.env.example')": "scratch",
+        "path.join(validationRoot, '.git')": "scratch",
+        "path.join(validationRoot, 'package.json')": "scratch",
+        "path.join(validationRoot, 'src', 'index.js')": "scratch",
+        "path.join(validationRoot, excludedPath)": "scratch",
+        "validationRoot": "scratch"
       }
     },
     "reads": {
       "path.join(repositoryRoot, config.dest, 'package.json')": [
         "create-app/asyra-design/template/package.json"
-      ]
+      ],
+      "manifestPath": ["packages/*/package.json"]
     },
-    "data": ["packages/*/package.json"]
+    "data": ["packages/*/package.json"],
+    "probes": {
+      "presence": {
+        "manifestPath": ["packages/*/package.json"],
+        "path.join(repositoryRoot, 'apps/asyra-design', requiredPath)": [
+          "apps/asyra-design/test-data/ai-drawing/detailed-tabby.ts",
+          "apps/asyra-design/test-data/ai-drawing/maximum-tabby-polygon.svg"
+        ],
+        "path.join(repositoryRoot, 'apps/asyra-design', retiredPath)": [
+          "apps/asyra-design/TEMPLATE.md",
+          "apps/asyra-design/public/logo512.png",
+          "apps/asyra-design/public/manifest.json",
+          "apps/asyra-design/src/logo.svg",
+          "apps/asyra-design/src/react-app-env.d.ts",
+          "apps/asyra-design/src/reportWebVitals.ts"
+        ]
+      }
+    }
   },
   "scripts/__tests__/release-guidance.test.mjs": {
     "runtime": {
@@ -234,6 +325,32 @@
       }
     }
   },
+  "scripts/__tests__/release-records.test.mjs": {
+    "probes": {
+      "metadata": {
+        "path.join(repositoryRoot, file)": [
+          "packages/*/package.json",
+          "apps/*/package.json",
+          "create-app/*/package.json",
+          "package.json",
+          ".changeset/*"
+        ]
+      }
+    },
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, relativePath)": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json"
+      ]
+    }
+  },
   "scripts/__tests__/security-audit.test.mjs": {
     "runtime": {
       "read": {
@@ -241,6 +358,13 @@
         "path.join(evidence, 'recursive.ndjson')": "scratch",
         "path.join(evidence, 'summary.json')": "scratch",
         "path.join(evidence, `${scope}.ndjson`)": "scratch"
+      },
+      "listing": {
+        "evidenceRoot": "scratch"
+      },
+      "presence": {
+        "evidenceRoot": "scratch",
+        "path.join(root, 'calls.jsonl')": "scratch"
       }
     }
   },
@@ -274,11 +398,70 @@
       }
     }
   },
+  "scripts/agent-evals/__tests__/engine.test.mjs": {
+    "runtime": {
+      "presence": {
+        "candidate": "scratch"
+      },
+      "read": {
+        "marker": "scratch",
+        "path.join(prepared.run, 'suite.json')": "scratch",
+        "result.artifact": "scratch"
+      }
+    }
+  },
+  "scripts/agent-evals/engine.mjs": {
+    "runtime": {
+      "listing": {
+        "directory": "scratch",
+        "path.join(run, 'evaluations')": "scratch"
+      },
+      "metadata": {
+        "current": "scratch",
+        "file": "scratch"
+      },
+      "presence": {
+        "current": "scratch",
+        "reviewPath": "scratch"
+      },
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/agent-evals/experiments.mjs": {
+    "runtime": {
+      "listing": {
+        "file(id, 'trials')": "scratch"
+      },
+      "presence": {
+        "candidate": "scratch",
+        "candidatePath": "scratch",
+        "checkpoint": "scratch",
+        "file(id, 'holdout.json')": "scratch"
+      }
+    }
+  },
   "scripts/app-cloudflare.mjs": {
     "runtime": {
       "read": {
         "new URL(`../${app.root}/public/_headers`, import.meta.url)": "scratch",
         "path.join(root, app.root, 'public/_headers')": "scratch"
+      },
+      "listing": {
+        "directory": "scratch"
+      },
+      "metadata": {
+        "file": "scratch",
+        "path.join(source, 'index.html')": "scratch",
+        "source": "scratch"
+      }
+    }
+  },
+  "scripts/changeset-all-patch.js": {
+    "probes": {
+      "presence": {
+        "changesetDirectory": [".changeset"]
       }
     }
   },
@@ -286,6 +469,11 @@
     "runtime": {
       "read": {
         "path.join(app.directory, 'deployment-version.json')": "scratch"
+      },
+      "presence": {
+        "app.evidenceFile": "scratch",
+        "file": "scratch",
+        "resultFile": "scratch"
       }
     }
   },
@@ -556,6 +744,14 @@
       }
     }
   },
+  "scripts/knowledge-contract.mjs": {
+    "probes": { "listing": { "directory": ["domain-knowledge"] } },
+    "reads": {
+      "path.join(directory, 'package.json')": ["domain-knowledge/package.json"],
+      "path.join(directory, `${id}.md`)": ["domain-knowledge/*.md"],
+      "path.join(repository, 'package.json')": ["package.json"]
+    }
+  },
   "scripts/pixi-proof-identity.mjs": {
     "installed": ["node_modules/pixi.js/package.json"]
   },
@@ -570,6 +766,9 @@
     "runtime": {
       "read": {
         "filePath": "scratch"
+      },
+      "presence": {
+        "artifact.tarballPath": "scratch"
       }
     }
   },
@@ -577,6 +776,15 @@
     "runtime": {
       "read": {
         "entry": "scratch",
+        "file": "scratch"
+      },
+      "listing": {
+        "entry": "scratch"
+      },
+      "metadata": {
+        "entry": "scratch"
+      },
+      "presence": {
         "file": "scratch"
       }
     }
@@ -591,14 +799,28 @@
       }
     }
   },
-  "scripts/sdk-api-diff.mjs": {
+  "scripts/release-records.js": {
+    "reads": {
+      "filePath": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json",
+        ".changeset/config.json"
+      ]
+    }
+  },
+  "scripts/release-validation-workspace.js": {
     "runtime": {
-      "read": {
-        "path.join(root, 'package.json')": "scratch"
+      "listing": {
+        "resolvedSourceRoot": "scratch"
+      },
+      "metadata": {
+        "sourcePath": "scratch"
       }
     }
   },
-  "scripts/sdk-editor-package.mjs": {
+  "scripts/sdk-api-diff.mjs": {
     "runtime": {
       "read": {
         "path.join(root, 'package.json')": "scratch"
@@ -609,6 +831,19 @@
     "runtime": {
       "read": {
         "path.join(outDir, filename)": "scratch"
+      }
+    }
+  },
+  "scripts/task-context.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.join(root, context.plan.path)": "scratch",
+        "root": "scratch"
+      },
+      "read": {
+        "contextFile": "scratch",
+        "planFile": "scratch",
+        "selectionFile": "scratch"
       }
     }
   }

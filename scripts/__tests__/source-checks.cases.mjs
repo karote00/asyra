@@ -125,7 +125,7 @@ test('only selected runner configuration tests request their runtime workspaces'
     await import('../ci/ci-script-selection.cjs')
   const rootName = JSON.parse(fs.readFileSync('package.json', 'utf8')).name
   const runner = 'scripts/__tests__/vitest-config.test.mjs'
-  const display = 'scripts/__tests__/bim-display.test.mjs'
+  const display = 'scripts/__tests__/bim-browser-discovery.test.mjs'
   const ordinary = planFor(['.github/workflows/main.yml'])
   const selected = ordinary.checks.repositoryScripts.tests
 
@@ -133,17 +133,12 @@ test('only selected runner configuration tests request their runtime workspaces'
   assert.deepEqual(toolWorkspaces(ordinary), [rootName])
   const bim = planFor(['apps/asyra-bim/playwright.ci.config.ts'])
 
-  assert.equal(checkInstall(bim), 'tools')
-  assert.ok(bim.checks.repositoryScripts.tests.includes(display))
-  assert.deepEqual(toolWorkspaces(bim), [rootName, '@asyra/asyra-bim'])
-  const both = planFor([display, runner])
+  assert.ok(!bim.checks.repositoryScripts.tests?.includes(display))
+  assert.ok(!toolWorkspaces(bim).includes('@asyra/asyra-bim'))
+  const single = planFor([runner])
 
-  assert.equal(checkInstall(both), 'tools')
-  assert.deepEqual(toolWorkspaces(both), [
-    rootName,
-    '@asyra/asyra-bim',
-    '@asyra/factory'
-  ])
+  assert.equal(checkInstall(single), 'tools')
+  assert.deepEqual(toolWorkspaces(single), [rootName, '@asyra/factory'])
   assert.ok(
     planFor([
       'apps/asyra-office/vitest.config.ts'

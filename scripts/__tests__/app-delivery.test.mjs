@@ -132,7 +132,7 @@ test('provider cleanups belong to their registration even when a host is reused'
 })
 
 test('workspace configuration rejects a mismatched App and invalid inputs before compilation', async () => {
-  const { validateWorkspace } = await import('../sdk-editor-package.mjs')
+  const { validateWorkspace } = await import('../sdk-workspace-contract.mjs')
   const valid = {
     root: process.cwd(),
     packageName: 'example',

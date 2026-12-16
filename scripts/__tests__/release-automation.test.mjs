@@ -13,7 +13,6 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { repositoryTests } from '../run-repository-tests.mjs'
 import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from '../framework-release-packages.js'
 
 const repositoryRoot = path.resolve(
@@ -41,9 +40,17 @@ test('development and release artifact checks have separate entrypoints', () => 
     scripts['test:release-artifacts'],
     'node --test scripts/__tests__/release-template-artifacts.test.mjs'
   )
-  assert.doesNotMatch(
-    repositoryTests('all').join(' '),
-    /release-template-artifacts/
+  const schedule = JSON.parse(
+    readFileSync(
+      path.join(repositoryRoot, 'scripts/ci/test-cadence.json'),
+      'utf8'
+    )
+  )
+
+  assert.ok(
+    schedule.repository.release.includes(
+      'scripts/__tests__/release-template-artifacts.test.mjs'
+    )
   )
   const plan = readPlan('scripts/release-validate.js', ['--prod=asyra-design'])
 
@@ -256,7 +263,6 @@ test('Asyra Design release template retains only active drawing fixtures', () =>
   assert.equal(config.cleanFiles.includes('visual-review-records'), true)
 
   for (const requiredPath of [
-    'test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts',
     'test-data/ai-drawing/detailed-tabby.ts',
     'test-data/ai-drawing/maximum-tabby-polygon.svg'
   ]) {
@@ -403,7 +409,6 @@ test('Asyra Design canonical source excludes retired CRA and duplicate template 
 
   for (const retiredPath of [
     'TEMPLATE.md',
-    'e2e/.gitkeep',
     'public/logo512.png',
     'public/manifest.json',
     'src/logo.svg',
@@ -439,50 +444,6 @@ test('canonical app environment remains private with a public example', () => {
     existsSync(path.join(repositoryRoot, 'apps/asyra-design', '.env.example')),
     true
   )
-})
-
-test('repository ignores private environment files without hiding examples', () => {
-  for (const privateEnvironmentPath of [
-    '.env',
-    '.env.local',
-    'packages/core/.env',
-    'apps/asyra-framework-site/.env.production'
-  ]) {
-    const result = spawnSync(
-      'git',
-      ['check-ignore', '--no-index', '--quiet', privateEnvironmentPath],
-      {
-        cwd: repositoryRoot,
-        encoding: 'utf8'
-      }
-    )
-
-    assert.equal(
-      result.status,
-      0,
-      `${privateEnvironmentPath} must be ignored by the repository root`
-    )
-  }
-
-  for (const exampleEnvironmentPath of [
-    '.env.example',
-    'packages/core/.env.example'
-  ]) {
-    const result = spawnSync(
-      'git',
-      ['check-ignore', '--no-index', '--quiet', exampleEnvironmentPath],
-      {
-        cwd: repositoryRoot,
-        encoding: 'utf8'
-      }
-    )
-
-    assert.equal(
-      result.status,
-      1,
-      `${exampleEnvironmentPath} must remain available as documentation`
-    )
-  }
 })
 
 test('each app and its create-app package share one release version', () => {

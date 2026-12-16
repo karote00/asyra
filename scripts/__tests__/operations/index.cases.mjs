@@ -147,6 +147,47 @@ test('one source inventory resolves each application and package entry without r
     !index.sources.dependencies(support).includes('packages/utils/src/index.ts')
   )
   assert.equal(index.declaration(sim).runner, 'node')
+  const tools = [
+    'app-delivery',
+    'node-runtime-contract',
+    'security-audit',
+    'release-records',
+    'task-context',
+    'plan-closeout',
+    'domain-knowledge',
+    'release-automation',
+    'changeset-all-patch'
+  ]
+  const failures = []
+
+  for (const name of tools) {
+    const file = 'scripts/__tests__/' + name + '.test.mjs'
+
+    try {
+      index.declaration(file)
+    } catch (e) {
+      failures.push(e.message)
+    }
+  }
+
+  assert.deepEqual(failures, [])
+  assert.ok(
+    !index.sources
+      .dependencies('scripts/__tests__/app-delivery.test.mjs')
+      .includes('scripts/sdk-editor-package.mjs')
+  )
+  for (const file of [
+    'apps/asyra-design/__tests__/app-local-naming.test.mjs',
+    'apps/asyra-design/__tests__/debug-global-boundary.test.mjs'
+  ]) {
+    assert.deepEqual(
+      index.sources
+        .dependencies(file)
+        .filter((f) => f.includes('/playwright-')),
+      []
+    )
+  }
+
   assert.deepEqual(index.sources.dependencies(sim), [
     '.github/workflows/main.yml',
     'apps/asyra-sim/package.json',

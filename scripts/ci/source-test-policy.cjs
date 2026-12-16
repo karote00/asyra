@@ -54,6 +54,7 @@ function browserSource(input) {
 
   return (
     browserTests.has(file) ||
+    /(?:^|\/)playwright-[^/]+$/.test(file) ||
     browserChecks.supportFiles.includes(file) ||
     browserChecks.localTests.includes(file) ||
     /(?:^|\/)(?:e2e(?:\/|$)|playwright(?:[.-][^/]*)?\.config\.|tsconfig\.browser-[^/]+\.json$|__tests__\/playwright-[^/]*\.mjs$)|\.browser(?:\.spec|-test)\.|production-artifacts\.browser\.test\./.test(

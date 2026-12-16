@@ -174,6 +174,8 @@
     "release:consumer:registry": "node scripts/release-readiness.js --registry",
     "release:template": "node scripts/release-template-readiness.js",
     "release:records": "node --test scripts/__tests__/release-records.test.mjs && node scripts/release-records.js",
+    "test:release-knowledge": "node --test scripts/__tests__/release-knowledge.test.mjs",
+    "test:private-environment": "node --test scripts/__tests__/private-environment.test.mjs",
     "release:knowledge": "node scripts/release-knowledge.mjs",
     "release:sdk": "node scripts/release-sdk.mjs",
     "release:framework": "node scripts/release-framework.js",

@@ -116,11 +116,8 @@ test('the generated template contract requires Node.js 24 and Yarn 4.3.1', () =>
   assert.doesNotMatch(generatedReadme, /Node\.js 20\.x/)
 })
 
-test('all GitHub Actions Node setup owners select the Node.js 24 line', () => {
-  for (const workflowPath of [
-    '.github/workflows/main.yml',
-    '.github/workflows/e2e.yml'
-  ]) {
+test('source workflow Node setup owners select the Node.js 24 line', () => {
+  for (const workflowPath of ['.github/workflows/main.yml']) {
     const workflow = readText(workflowPath)
     const versions = [
       ...workflow.matchAll(/node-version:\s*['"]?([^'"\s]+)['"]?/g)

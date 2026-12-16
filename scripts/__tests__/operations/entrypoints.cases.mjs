@@ -112,3 +112,22 @@ test('local BIM software rendering requests WebGPU and keeps native runs indepen
   assert.match(config, /softwareOptions\(/)
   assert.match(config, /MODEL_HARDWARE_RENDER === '1'\s*\?\s*\[\]/)
 })
+
+test('release registry installation and private Git ignore policy require dedicated commands', () => {
+  const read = (file) => readFileSync(file, 'utf8')
+
+  const schedule = JSON.parse(read('scripts/ci/test-cadence.json')).repository
+  const release = 'scripts/__tests__/release-knowledge.test.mjs'
+
+  assert.ok(schedule.release.includes(release))
+  assert.ok(
+    !JSON.parse(
+      read('scripts/ci-relationships.json')
+    ).registeredScriptTests.includes(release)
+  )
+  assert.doesNotMatch(
+    read('scripts/__tests__/release-automation.test.mjs'),
+    /['"]check-ignore['"]/
+  )
+  assert.ok(!read('scripts/release-knowledge.mjs').includes("'--test'"))
+})

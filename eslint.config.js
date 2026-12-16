@@ -203,7 +203,7 @@ export default [
       '**/*.browser.spec.*',
       '**/*.browser-test.*',
       '**/playwright*.config.*',
-      '**/__tests__/playwright-*.mjs',
+      '**/playwright-*',
       ...cadence.browserChecks.supportFiles,
       ...cadence.browserChecks.localTests,
       'scripts/__tests__/production-artifacts.browser.test.mjs',

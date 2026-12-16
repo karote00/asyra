@@ -175,7 +175,7 @@ test('one patch versions the entire Framework without changing other packages or
   execFileSync(
     process.execPath,
     [
-      fs.realpathSync(path.join(repositoryRoot, 'node_modules/.bin/changeset')),
+      path.join(repositoryRoot, 'node_modules/@changesets/cli/bin.js'),
       'version'
     ],
     { cwd: root, stdio: 'pipe', timeout: 30000 }

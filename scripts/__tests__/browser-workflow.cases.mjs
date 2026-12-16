@@ -286,3 +286,34 @@ test('functional CI provisions and admits the pinned offline native client befor
   )
   assert.doesNotMatch(setup.run, /secrets\.|codex login|--global/)
 })
+
+test('browser workflow Node setup owners select the Node.js 24 line', () => {
+  for (const workflowPath of ['.github/workflows/e2e.yml']) {
+    const workflow = readText(workflowPath)
+    const versions = [
+      ...workflow.matchAll(/node-version:\s*['"]?([^'"\s]+)['"]?/g)
+    ].map((match) => match[1])
+
+    assert.ok(versions.length > 0, `${workflowPath} Node setup`)
+    assert.equal(
+      versions.every((version) => /^24(?:\.|$)/.test(version)),
+      true,
+      `${workflowPath} versions: ${versions.join(', ')}`
+    )
+    assert.doesNotMatch(workflow, /Setup Node\.js 20|node-version:\s*['"]?20/)
+  }
+})
+
+test('Design browser contract keeps the dedicated interceptor and drops the empty directory marker', () => {
+  assert.ok(
+    fs.existsSync(
+      path.join(
+        repositoryRoot,
+        'apps/asyra-design/test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts'
+      )
+    )
+  )
+  assert.ok(
+    !fs.existsSync(path.join(repositoryRoot, 'apps/asyra-design/e2e/.gitkeep'))
+  )
+})
