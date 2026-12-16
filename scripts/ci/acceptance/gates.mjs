@@ -41,7 +41,7 @@ const requirements = [
   ],
   [
     'Actual effects',
-    'analysis-delivery node-contracts node-packages node-probes node-tools compiler compiler-inventory compiler-delivery bundler editor-delivery launcher record-sync release-fixtures supervisor-fixtures design-processes sim-platform site-build vitest-delivery vitest-runner'
+    'analysis-delivery node-contracts node-packages node-probes node-tools compiler compiler-inventory compiler-delivery bundler editor-delivery launcher record-sync release-fixtures supervisor-fixtures tool-processes design-processes sim-platform site-build vitest-delivery vitest-runner'
   ],
   ['Exclusion integrity', 'file-batch file-checks syntax-review history'],
   [

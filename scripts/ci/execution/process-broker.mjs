@@ -1,3 +1,4 @@
+import { consumerFixture } from './consumer-fixture.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -5,6 +6,7 @@ import { producerFixture, inspectProducer } from './deadline-fixture.mjs'
 import { nativeFixture } from './native-fixture.mjs'
 
 export function processBroker(root, commands, denied) {
+  const consumer = consumerFixture()
   const finished = []
   const inspections = []
   const owned = new Set()
@@ -166,7 +168,28 @@ export function processBroker(root, commands, denied) {
       return answer
     }
 
-    assert.ok(!exited && probe && request.method === 'spawn' && !denied.length)
+    assert.ok(!exited && probe && !denied.length)
+    if (probe.startsWith('consumer-')) {
+      const plan = consumer(probe, request)
+      const index = commands.length
+
+      if (plan.event) {
+        commands.push(plan.event)
+        finished[index] = { pid: plan.event.pid, code: 0, signal: null }
+
+        return plan
+      }
+
+      const event = launch(root, probe, plan, (result) => {
+        finished[index] = result
+      })
+
+      commands.push(event)
+
+      return { event }
+    }
+
+    assert.equal(request.method, 'spawn')
     const spec = probe.startsWith('deadline-')
       ? producerFixture(probe, request)
       : nativeFixture(probe, request)

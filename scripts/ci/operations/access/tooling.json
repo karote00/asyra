@@ -1,4 +1,5 @@
 {
+  "scripts/__tests__/dependency-consumers.test.mjs": { "scratch": ["tmp"] },
   "scripts/__tests__/create-design-cli.test.mjs": {
     "tools": ["inquirer"],
     "scratch": ["tmp"]

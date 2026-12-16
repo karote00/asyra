@@ -1,0 +1,99 @@
+import { consumerFixture } from '../../ci/execution/consumer-fixture.mjs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import path from 'node:path'
+import { sourceOperations } from '../../ci/operations/catalog.mjs'
+import { resourceIndex } from '../../ci/planning/resources.mjs'
+import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
+import { toolStore } from '../../ci/execution/installation.mjs'
+import { workingSource, testFolder } from './worker-fixture.mjs'
+
+function prepare(t, file) {
+  const inventory = workingSource()
+  const op = sourceOperations(inventory).operation('test:' + file)
+  const parent = testFolder(t)
+  const source = inventory.select(op)
+  const registry = resourceIndex({ ...inventory, platform: process.platform })
+  let tool
+
+  if (op.tools.length) {
+    const [{ material }] = registry.resources(op)
+
+    inventory.select(material)
+    tool = toolStore({
+      parent,
+      source,
+      cache: path.resolve('.yarn/cache')
+    }).prepare(material)
+  }
+
+  const result = isolatedNode(op, source, parent, tool)
+
+  assert.ok(
+    result.events.find((e) => e.type === 'summary')?.success,
+    JSON.stringify(result.broker?.denied.slice(0, 2)) +
+      ' ' +
+      result.stderr.slice(0, 960)
+  )
+  const report = verifyNode(op, result, tool)
+
+  return { file, op, source, tool, result, report, parent }
+}
+
+test('dependency consumers exercise real private Git history, source maps and quoted arguments without a general shell', (t) => {
+  const { result, op, tool, report } = prepare(
+    t,
+    'scripts/__tests__/dependency-consumers.test.mjs'
+  )
+
+  assert.equal(report.cases.length, 3)
+  assert.deepEqual(
+    report.launches.filter((p) => p.probe).map((p) => p.probe),
+    [
+      'init',
+      'config',
+      'config',
+      'add',
+      'commit',
+      'branch',
+      'read',
+      'diff',
+      'log',
+      'quote'
+    ].map((n) => 'consumer-' + n)
+  )
+  const tamper = structuredClone(result)
+
+  tamper.broker.finished.pop()
+  assert.throws(() => verifyNode(op, tamper, tool))
+})
+
+test('consumer probes reject shell expansion, replacement Git options and repository checkout access', () => {
+  const prepare = consumerFixture()
+  const cwd = process.cwd()
+
+  assert.throws(() =>
+    prepare('consumer-quote', {
+      file: '/bin/sh',
+      args: ['-c', 'node --test'],
+      method: 'spawn',
+      options: { cwd, stdio: ['pipe', 'pipe', 'pipe'] }
+    })
+  )
+  assert.throws(() =>
+    prepare('consumer-init', {
+      file: 'git',
+      args: ['init', '-q'],
+      method: 'execFileSync',
+      cwd
+    })
+  )
+  assert.throws(() =>
+    prepare('consumer-diff', {
+      file: 'git',
+      args: ['diff', '--ext-diff'],
+      method: 'spawn',
+      options: { cwd }
+    })
+  )
+})

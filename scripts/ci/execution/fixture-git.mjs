@@ -128,6 +128,10 @@ export function gitFixture(counts) {
       permitted.push(...safetyForms)
     }
 
+    if (relative.startsWith('tmp/consumer-git-')) {
+      permitted.push(/^rev-parse --abbrev-ref HEAD$/)
+    }
+
     if (relative.startsWith('tmp/task-context-')) {
       permitted.push(...taskForms)
     }
@@ -144,7 +148,7 @@ export function gitFixture(counts) {
     if (!safety && !linked) {
       assert.match(
         relative,
-        /^tmp\/(?:changeset-version|framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
+        /^tmp\/(?:consumer-git|changeset-version|framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
       )
     }
 
@@ -170,19 +174,7 @@ export function gitFixture(counts) {
       assert.ok(initialized.has(cwd) && fs.lstatSync(git).isDirectory())
     }
 
-    const env = {
-      PATH: process.env.PATH,
-      LANG: 'C',
-      TZ: 'UTC',
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_CONFIG_GLOBAL: '/dev/null',
-      GIT_CEILING_DIRECTORIES: path.dirname(cwd),
-      GIT_CONFIG_COUNT: '1',
-      GIT_CONFIG_KEY_0: 'core.hooksPath',
-      GIT_CONFIG_VALUE_0: '/dev/null',
-      GIT_TERMINAL_PROMPT: '0',
-      GIT_ALLOW_PROTOCOL: ''
-    }
+    const env = fixtureEnvironment(cwd)
     const { error, status, pid, stdout, stderr } = spawnSync('git', args, {
       cwd,
       env,
@@ -203,5 +195,21 @@ export function gitFixture(counts) {
     consumeGit(counts, event)
 
     return { event, stdout, stderr }
+  }
+}
+
+export function fixtureEnvironment(cwd) {
+  return {
+    PATH: process.env.PATH,
+    LANG: 'C',
+    TZ: 'UTC',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CEILING_DIRECTORIES: path.dirname(cwd),
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'core.hooksPath',
+    GIT_CONFIG_VALUE_0: '/dev/null',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_ALLOW_PROTOCOL: ''
   }
 }

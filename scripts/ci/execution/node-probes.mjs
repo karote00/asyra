@@ -31,6 +31,12 @@ export function supportedNode(op) {
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
+    'scripts/__tests__/dependency-consumers.test.mjs',
+    'init config config add commit branch read diff log quote'
+      .split(' ')
+      .map((n) => 'consumer-' + n)
+  ],
+  [
     'apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs',
     'idle idle idle idle idle idle detached idle idle leader'
       .split(' ')
@@ -479,6 +485,29 @@ export function guardProbe(emit, probes) {
   if (streamed(probes)) {
     connect(exchange, emit, deny)
     child.execFileSync = deny
+    if (probes[0] === 'consumer-init') {
+      child.execFileSync = (file, args, options = {}) => {
+        if (options.shell || options.input !== undefined) {
+          return deny()
+        }
+
+        const response = exchange({
+          method: 'execFileSync',
+          file,
+          args,
+          cwd: process.cwd()
+        })
+
+        if (!response.event) {
+          return deny()
+        }
+
+        emit('probe', response.event)
+
+        return options.encoding ? response.stdout : Buffer.from(response.stdout)
+      }
+    }
+
     if (probes[0].startsWith('deadline-')) {
       deadlineGuard(exchange, emit, deny)
     }
@@ -517,5 +546,5 @@ export function guardProbe(emit, probes) {
 }
 
 export function streamed(probes) {
-  return /^(native|deadline)-/.test(probes?.[0])
+  return /^(native|deadline|consumer)-/.test(probes?.[0])
 }
