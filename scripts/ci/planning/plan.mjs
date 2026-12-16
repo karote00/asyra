@@ -17,7 +17,11 @@ function immutable(value) {
 
 export function planCandidate(input) {
   validateCandidate(input.identity)
-  const snapshot = revision(input)
+
+  return resolvePlan(input, revision(input))
+}
+
+export function resolvePlan(input, snapshot) {
   const { index, required, reasons } = obligations(input, snapshot)
   const proof = proofLookup(input.identity, input.history)
   const operations = Object.create(null)

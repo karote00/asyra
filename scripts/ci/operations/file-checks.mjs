@@ -101,12 +101,48 @@ function lintInputs(file) {
   ]
 }
 
+export function dependencySubjects(files, providers, forbidden) {
+  const names = new Set(files)
+  const manifests = new Set([...providers.values()].map((w) => w.manifest))
+  const subjects = new Map()
+
+  for (const file of files) {
+    if (forbidden(file)) {
+      continue
+    }
+
+    const manifest = owningManifest(file, names)
+
+    if (!manifests.has(manifest)) {
+      continue
+    }
+
+    if (
+      file !== manifest &&
+      (!/\.[cm]?[jt]sx?$/.test(file) ||
+        file
+          .split('/')
+          .some(
+            (part) =>
+              part.startsWith('.') || ['node_modules', 'dist'].includes(part)
+          ))
+    ) {
+      continue
+    }
+
+    subjects.set(file, manifest)
+  }
+
+  return subjects
+}
+
 export function fileChecks({
   files,
   read,
   forbidden = snapshotBoundary(files, read),
   imports = (file) => extractInternalImports(read(file), file),
-  providers = workspaceProviders(new Set(files), read)
+  providers = workspaceProviders(new Set(files), read),
+  subjects = dependencySubjects(files, providers, forbidden)
 }) {
   const names = new Set(files)
   const cache = new Map()
@@ -119,7 +155,6 @@ export function fileChecks({
     return cache.get(file)
   }
 
-  const workspaces = new Set([...providers.values()].map((w) => w.manifest))
   const eligible = files.filter(
     (file) => path.basename(file) !== '.gitignore' && !forbidden(file)
   )
@@ -186,20 +221,7 @@ export function fileChecks({
     }
 
     add('naming', naming, namingInputs)
-    if (!workspaces.has(manifest)) {
-      continue
-    }
-
-    if (
-      file !== manifest &&
-      (!/\.[cm]?[jt]sx?$/.test(file) ||
-        file
-          .split('/')
-          .some(
-            (part) =>
-              part.startsWith('.') || ['node_modules', 'dist'].includes(part)
-          ))
-    ) {
+    if (!subjects.has(file)) {
       continue
     }
 

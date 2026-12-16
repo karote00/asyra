@@ -18,8 +18,7 @@ test('directory imports and domain registry lookups cannot become phantom extern
 
     read: (f) => sources[f],
 
-    roots: [entry],
-    links: fileLinks
+    roots: [entry]
   })
 
   graph.requireResolved(entry)

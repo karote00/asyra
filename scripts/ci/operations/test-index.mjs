@@ -126,6 +126,8 @@ export function testIndex({
   isolated,
   journeys,
   forbidden = sourceBoundary({ policy, discovery }),
+  beforeSources,
+  syntax: reuse,
   parse = fileLinks
 }) {
   const names = new Set(files)
@@ -152,7 +154,12 @@ export function testIndex({
 
   function links(file) {
     if (!syntax.has(file)) {
-      syntax.set(file, parse(file, read(file)))
+      syntax.set(
+        file,
+        reuse
+          ? reuse(file, () => parse(file, read(file)))
+          : parse(file, read(file))
+      )
     }
 
     return syntax.get(file)
@@ -169,6 +176,8 @@ export function testIndex({
   }
 
   const providers = workspaceProviders(names, read)
+
+  beforeSources?.(providers)
   const owners = testOwners({
     files,
     providers,

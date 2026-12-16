@@ -2,9 +2,9 @@ import { sourceBoundary } from './boundary.mjs'
 import { operationGraph } from './graph.mjs'
 import { testIndex } from './test-index.mjs'
 import { buildDeclarations } from './builds.mjs'
-import { fileChecks } from './file-checks.mjs'
+import { fileChecks, dependencySubjects } from './file-checks.mjs'
 
-export function operationIndex({ files, read: load }) {
+export function operationIndex({ files, read: load, prepare, syntax }) {
   const contents = new Map()
   const names = new Set(files)
 
@@ -41,7 +41,23 @@ export function operationIndex({ files, read: load }) {
     return read(file)
   }
 
-  const tests = testIndex({ files, read: admitted, forbidden, ...metadata })
+  let subjects
+
+  function beforeSources(providers) {
+    subjects = dependencySubjects(files, providers, forbidden)
+    prepare?.(
+      [...subjects.keys()].filter((file) => file !== subjects.get(file))
+    )
+  }
+
+  const tests = testIndex({
+    files,
+    read: admitted,
+    forbidden,
+    beforeSources,
+    syntax,
+    ...metadata
+  })
   const builds = buildDeclarations({
     files,
     read: admitted,
@@ -55,7 +71,8 @@ export function operationIndex({ files, read: load }) {
 
     imports: (file) => tests.links(file).workspaceImports,
 
-    providers: tests.providers
+    providers: tests.providers,
+    subjects
   })
 
   return { tests, builds, checks, forbidden }

@@ -1,3 +1,4 @@
+import { fileLinks } from './syntax.mjs'
 import { sourceFacts } from './source.mjs'
 import { posix as path } from 'node:path'
 import { dedicatedSource } from './boundary.mjs'
@@ -59,8 +60,7 @@ export function inputGraph({
   )
 
   const inspect = sourceFacts({
-    read,
-    links,
+    links: links ?? ((file) => fileLinks(file, read(file))),
     names,
     declarations,
     forbidden,

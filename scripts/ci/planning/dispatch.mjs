@@ -35,7 +35,21 @@ export function dispatch(execute, operations) {
       operations[other]?.status === 'restore' ? operations[other].resources : []
     )
 
-    for (const key of [...operations[id].resources, ...restored]) {
+    const { runner, owner, needs } = operations[id].operation
+    const affinity = []
+
+    if (!needs.length) {
+      if (
+        ['eslint', 'dependency', 'naming'].includes(runner) ||
+        (runner === 'node' && !operations[id].resources.length)
+      ) {
+        affinity.push('file checks')
+      } else if (!operations[id].resources.length) {
+        affinity.push(runner + ' ' + owner)
+      }
+    }
+
+    for (const key of [...operations[id].resources, ...restored, ...affinity]) {
       if (resourceOwner.has(key)) {
         parent.set(root(id), root(resourceOwner.get(key)))
       }

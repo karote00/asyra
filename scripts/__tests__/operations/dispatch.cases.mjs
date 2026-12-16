@@ -19,7 +19,7 @@ test('the matrix carries only bounded IDs for large plans and never truncates a 
   )
   const { output, content } = packPlan(plan)
 
-  assert.ok(output.groups.length <= 256)
+  assert.deepEqual(output.groups, ['g0'])
   assert.ok(content.length > 1024 * 1024)
   assert.ok(JSON.stringify(output).length < 4096)
   assert.deepEqual(
@@ -37,4 +37,25 @@ test('zero work produces zero groups and the same artifact verification rules', 
 
   assert.deepEqual(unpackPlan(content, output).groups, [])
   assert.throws(() => unpackPlan(content, { ...output, artifact: 'another' }))
+})
+
+test('one small tooling edit co-locates its independent file checks and Node contract without expanding the file list', () => {
+  const rows = ['eslint', 'dependency', 'naming', 'node'].map((r) =>
+    operation(r, ['app.ts'], {
+      runner: r,
+      args: r === 'node' ? ['--test', 'app.ts'] : ['app.ts'],
+      tools: ['eslint', 'dependency'].includes(r) ? [r] : []
+    })
+  )
+  const plan = planCandidate(
+    example(
+      { 'app.ts': 'new' },
+      {
+        compile: (s) =>
+          operationGraph({ files: [...s.entries.keys()], declarations: rows })
+      }
+    )
+  )
+
+  assert.deepEqual(plan.groups, [{ id: 'g0', operations: plan.execute }])
 })

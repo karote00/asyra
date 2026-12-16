@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { inputGraph } from '../../ci/operations/inputs.mjs'
 import { operationGraph } from '../../ci/operations/graph.mjs'
-import { fileLinks } from '../../ci/operations/syntax.mjs'
 
 function inventory(text, files = [], rule = {}) {
   const entry = 'src/entry.mjs'
@@ -16,8 +15,6 @@ function inventory(text, files = [], rule = {}) {
 
       return "import fs,{existsSync as present} from 'node:fs';" + text
     },
-
-    links: fileLinks,
 
     cwd: () => 'src',
 

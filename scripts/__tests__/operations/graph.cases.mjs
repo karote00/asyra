@@ -5,7 +5,6 @@ import test from 'node:test'
 import { checkReaders, checkColdContract } from './oracle.mjs'
 import { requiredReaders, sim } from './expectations.mjs'
 import { inputGraph } from '../../ci/operations/inputs.mjs'
-import { fileLinks } from '../../ci/operations/syntax.mjs'
 
 const project = execFileSync(
   'git',
@@ -24,9 +23,7 @@ test('binds the real configuration, test helpers and fixture data to every reade
     files: project,
     roots: readers,
 
-    read: (file) => fs.readFileSync(file, 'utf8'),
-
-    links: fileLinks
+    read: (file) => fs.readFileSync(file, 'utf8')
   })
 
   for (const [file, expected] of requiredReaders) {
@@ -65,7 +62,6 @@ function sample(text, options = {}) {
       return sources[file]
     },
 
-    links: fileLinks,
     ...options
   })
 
@@ -143,9 +139,7 @@ test('resolves aliases and inherits configuration transitively', () => {
     files: files.keys(),
     roots: ['app/test.ts'],
 
-    read: (f) => files.get(f),
-
-    links: fileLinks
+    read: (f) => files.get(f)
   })
 
   graph.requireResolved('app/test.ts')
@@ -177,9 +171,7 @@ test('discovers a workspace by manifest and follows its exported subpath without
       files: files.keys(),
       roots: ['app/test.mjs'],
 
-      read: (f) => files.get(f),
-
-      links: fileLinks
+      read: (f) => files.get(f)
     })
   }
 
@@ -241,9 +233,7 @@ test('retains inputs for file reads relative to either a module URL or the comma
     files: files.keys(),
     roots: ['checks/run.mjs'],
 
-    read: (f) => files.get(f),
-
-    links: fileLinks
+    read: (f) => files.get(f)
   })
 
   graph.requireResolved('checks/run.mjs')
@@ -298,9 +288,7 @@ test('resolves shared helper reads against the requesting operation directory', 
 
     cwd: (root) => root.split('/')[0],
 
-    read: (f) => files.get(f),
-
-    links: fileLinks
+    read: (f) => files.get(f)
   })
 
   graph.requireResolved('a/test.mjs')
@@ -332,9 +320,7 @@ test('project references are transitive and a config cycle cannot pass', () => {
       files: files.keys(),
       roots: ['app/test.ts'],
 
-      read: (f) => files.get(f),
-
-      links: fileLinks
+      read: (f) => files.get(f)
     })
 
   assert.deepEqual(make().consumers('base.json'), ['app/test.ts'])
@@ -425,9 +411,7 @@ test('Design source tests consume a shared sample without opening the browser tr
 
     cwd: () => owner,
 
-    read: (file) => fs.readFileSync(file, 'utf8'),
-
-    links: fileLinks
+    read: (file) => fs.readFileSync(file, 'utf8')
   })
 
   assert.deepEqual(
@@ -451,7 +435,6 @@ test('a previously absent input has a reverse edge and becomes a material input 
 
       read: (f) => sources.get(f),
 
-      links: fileLinks,
       declarations: { [root]: { optional: [missing] } }
     })
   }
@@ -540,9 +523,7 @@ test('only the direct CI fixture reads the Starter build products', () => {
     files: project,
     roots,
 
-    read: (file) => fs.readFileSync(file, 'utf8'),
-
-    links: fileLinks
+    read: (file) => fs.readFileSync(file, 'utf8')
   })
 
   for (const name of roots) {
@@ -691,9 +672,7 @@ test('source runner settings are independent of server startup, bundling and liv
     files: project,
     roots: configs,
 
-    read: (file) => fs.readFileSync(file, 'utf8'),
-
-    links: fileLinks
+    read: (file) => fs.readFileSync(file, 'utf8')
   })
   const invalid = []
 
@@ -747,9 +726,7 @@ test('a Vitest operation observes imported setup modules but no sibling configur
       roots: ['x/vitest.config.ts'],
 
       read: (file) =>
-        file.endsWith('config.ts') && source ? source : fixtures[file],
-
-      links: fileLinks
+        file.endsWith('config.ts') && source ? source : fixtures[file]
     })
 
   const graph = inspect()
@@ -791,9 +768,7 @@ test('all real source settings own their runner setup files', () => {
     files: project,
     roots: pairs.map(([owner]) => owner + '/vitest.config.ts'),
 
-    read: (file) => fs.readFileSync(file, 'utf8'),
-
-    links: fileLinks
+    read: (file) => fs.readFileSync(file, 'utf8')
   })
 
   for (const [owner, setup] of pairs) {

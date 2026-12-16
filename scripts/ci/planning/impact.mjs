@@ -1,3 +1,4 @@
+import { safePath } from './paths.mjs'
 import { posix as path } from 'node:path'
 import { digest, isDigest } from './identity.mjs'
 
@@ -7,15 +8,7 @@ function records(snapshot) {
 
   for (const [file, { mode, oid, size }] of snapshot.entries) {
     if (
-      !file ||
-      file.startsWith('/') ||
-      file.includes('\\') ||
-      file
-        .split('/')
-        .some(
-          (name) => !name || name === '.' || name === '..' || name === '.git'
-        ) ||
-      [...file].some((char) => char.charCodeAt(0) < 32) ||
+      !safePath(file) ||
       !['100644', '100755'].includes(mode) ||
       !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(oid) ||
       (size !== undefined && (!Number.isSafeInteger(size) || size < 0))

@@ -3,7 +3,6 @@ import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { inputGraph } from '../../ci/operations/inputs.mjs'
-import { fileLinks } from '../../ci/operations/syntax.mjs'
 import { accessContracts } from '../../ci/operations/access.mjs'
 
 const files = execFileSync(
@@ -42,7 +41,7 @@ test('public documentation uses package facts without executing Git or opening r
     files,
     roots: [query],
     read,
-    links: fileLinks,
+
     declarations
   })
 
@@ -72,7 +71,6 @@ function actual(roots) {
     read,
     roots,
     declarations,
-    links: fileLinks,
 
     cwd: (file) =>
       /^(?:apps|packages)\//.test(file)
@@ -175,7 +173,7 @@ test('the Sim consumer contract never loads a release planner or depends on rele
     files,
     read,
     roots: [test],
-    links: fileLinks,
+
     declarations
   })
 

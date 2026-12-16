@@ -24,7 +24,6 @@ function expand(inputs, files, issues) {
 }
 
 export function sourceFacts({
-  read,
   links,
   names,
   declarations,
@@ -63,7 +62,7 @@ export function sourceFacts({
       return metadata
     }
 
-    const info = links(file, read(file))
+    const info = links(file)
 
     for (const kind of ['presence', 'listing', 'metadata']) {
       const bindings = declared.probes?.[kind] ?? {}
