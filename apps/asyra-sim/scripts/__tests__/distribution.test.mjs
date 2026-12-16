@@ -280,6 +280,7 @@ test('the producer stages a complete versioned candidate without serving SDK dat
     '.env',
     'index.html',
     'tsconfig.json',
+    'vite.build.config.ts',
     'vite.config.ts',
     'vitest.config.ts',
     'public/_headers',

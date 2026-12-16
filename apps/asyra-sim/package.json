@@ -10,7 +10,7 @@
   "packageManager": "yarn@4.3.1",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "react:build": "yarn build",
     "typecheck": "tsc --noEmit",
     "typecheck:manual": "tsc -p tsconfig.manual.json --noEmit",
@@ -51,7 +51,7 @@
     "test:manual:witness-transport-profile": "python3 scripts/supervise-tests.py -- src/analysis/methods/__tests__/witness-transport-profile.manual.test.ts --config vitest.manual.config.ts",
     "test:e2e": "APP_URL=http://127.0.0.1:5174 node scripts/run-e2e.mjs",
     "test:e2e:ci": "APP_URL=http://127.0.0.1:5174 node scripts/run-e2e-ci.mjs",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src samples scripts app-environment.mjs vite.config.ts vitest.config.ts",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src samples scripts app-environment.mjs vite.config.ts vite.build.config.ts vitest.config.ts",
     "test:supervisor": "node --test scripts/__tests__/supervise-tests.test.mjs scripts/__tests__/supervise-tests-ci.test.mjs"
   },
   "dependencies": {

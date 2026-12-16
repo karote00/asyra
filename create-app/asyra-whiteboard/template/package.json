@@ -10,8 +10,8 @@
   "packageManager": "yarn@4.3.1",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "react:build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --config vite.build.config.ts",
+    "react:build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:local": "vitest run",

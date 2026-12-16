@@ -10,6 +10,13 @@ assert.ok(
 )
 const observe = restrictBundler()
 const op = JSON.parse(fs.readFileSync(0, 'utf8'))
+const configName = op.args[2] ?? 'vite.config.ts'
+
+assert.match(configName, /^vite(?:\.build)?\.config\.ts$/)
+assert.deepEqual(
+  op.args,
+  op.args.length === 1 ? ['build'] : ['build', '--config', configName]
+)
 const root = process.cwd()
 const workspace = process.env.SOURCE_ROOT
 
@@ -29,7 +36,7 @@ const monitor = {
   configResolved(config) {
     configured++
     assert.equal(config.root, root)
-    assert.equal(config.configFile, path.resolve('vite.config.ts'))
+    assert.equal(config.configFile, path.resolve(configName))
     assert.equal(config.command, 'build')
     assert.equal(config.mode, 'production')
     assert.equal(config.build.write, true)
@@ -58,7 +65,7 @@ const monitor = {
 
 try {
   await build({
-    configFile: path.resolve('vite.config.ts'),
+    configFile: path.resolve(configName),
     envFile: false,
     logLevel: 'error',
     plugins: [monitor]
@@ -76,6 +83,7 @@ const report = {
   tools: [process.env.TOOL_KEY],
   ...observe(),
   configured,
+  configName,
   target,
   modules: [...modules].sort(),
   outputs

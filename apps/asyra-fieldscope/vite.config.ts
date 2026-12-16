@@ -1,6 +1,5 @@
+import production from './vite.build.config'
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { resolveAppEnvironment } from './app-environment.mjs'
 
 export default defineConfig(({ command }) => {
@@ -11,11 +10,8 @@ export default defineConfig(({ command }) => {
     : undefined
 
   return {
-    plugins: [tailwindcss(), react()],
-    base: './',
+    ...production,
     server,
-    preview: server,
-    build: { target: 'es2022', outDir: 'dist/frontend' },
-    worker: { format: 'es' }
+    preview: server
   }
 })

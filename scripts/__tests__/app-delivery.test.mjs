@@ -36,6 +36,7 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
     for (const name of [
       '.env.example',
       'src/workspace.tsx',
+      'vite.build.config.ts',
       'vite.config.ts'
     ]) {
       assert.deepEqual(

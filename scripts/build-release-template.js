@@ -43,7 +43,7 @@ if (!existsSync(releaseConfigPath)) {
 const releaseConfig = JSON.parse(readFileSync(releaseConfigPath, 'utf8'))
 const sourceRoot = path.resolve(repositoryRoot, releaseConfig.src)
 const templateRoot = path.resolve(repositoryRoot, releaseConfig.dest)
-const sourceConfigPath = path.join(sourceRoot, 'vite.config.ts')
+const sourceConfigPath = path.join(sourceRoot, releaseConfig.buildConfig)
 const outputDirectory = path.join(
   repositoryRoot,
   'tmp',

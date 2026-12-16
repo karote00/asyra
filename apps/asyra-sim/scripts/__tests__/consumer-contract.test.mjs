@@ -240,7 +240,10 @@ for (const [kind, base] of [
     writeFileSync(outside, 'export const value = 1')
     writeFileSync(inside, 'export const value = 2')
     symlinkSync(outside, path.join(root, 'linked.js'))
-    writeFileSync(path.join(root, 'vite.config.ts'), `export default ${base}`)
+    writeFileSync(
+      path.join(root, 'vite.build.config.ts'),
+      `export default ${base}`
+    )
     writeFileSync(
       path.join(root, 'consumer.vite.config.mjs'),
       consumerBuildConfig

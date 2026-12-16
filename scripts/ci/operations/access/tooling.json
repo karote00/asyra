@@ -73,9 +73,11 @@
       "join('apps', product, name)": [
         "apps/asyra-design/.env.example",
         "apps/asyra-design/src/workspace.tsx",
+        "apps/asyra-design/vite.build.config.ts",
         "apps/asyra-design/vite.config.ts",
         "apps/asyra-whiteboard/.env.example",
         "apps/asyra-whiteboard/src/workspace.tsx",
+        "apps/asyra-whiteboard/vite.build.config.ts",
         "apps/asyra-whiteboard/vite.config.ts"
       ],
       "join(root, 'package.json')": [
@@ -89,9 +91,11 @@
       "join(root, name)": [
         "create-app/asyra-design/template/.env.example",
         "create-app/asyra-design/template/src/workspace.tsx",
+        "create-app/asyra-design/template/vite.build.config.ts",
         "create-app/asyra-design/template/vite.config.ts",
         "create-app/asyra-whiteboard/template/.env.example",
         "create-app/asyra-whiteboard/template/src/workspace.tsx",
+        "create-app/asyra-whiteboard/template/vite.build.config.ts",
         "create-app/asyra-whiteboard/template/vite.config.ts"
       ]
     },
@@ -497,10 +501,10 @@
         "docs/ai/apps/asyra-design/modules/collaboration-reference.md",
         ".github/workflows/site-cloudflare.yml",
         ".github/workflows/main.yml",
-        "apps/asyra-design/vite.config.ts",
+        "apps/asyra-design/vite.build.config.ts",
         "packages/design-system/vite.config.ts",
         "apps/asyra-design/src/index.css",
-        "create-app/asyra-design/template/vite.config.ts",
+        "create-app/asyra-design/template/vite.build.config.ts",
         "create-app/asyra-design/template/src/index.css",
         ".prettierignore",
         "eslint.config.js"

@@ -327,7 +327,7 @@ test('Framework site deployments are independent of PR CI and Git pushes', () =>
 
 test('Vite builds rely on dedicated lint gates and static output configuration', () => {
   const designManifest = readJSON('apps/asyra-design/package.json')
-  const designViteConfig = readText('apps/asyra-design/vite.config.ts')
+  const designViteConfig = readText('apps/asyra-design/vite.build.config.ts')
   const designSystemManifest = readJSON('packages/design-system/package.json')
   const designSystemViteConfig = readText(
     'packages/design-system/vite.config.ts'
@@ -343,7 +343,7 @@ test('Vite builds rely on dedicated lint gates and static output configuration',
 
 test('Tailwind 4 uses the dedicated Vite plugin in canonical and generated apps', () => {
   const appManifest = readJSON('apps/asyra-design/package.json')
-  const appViteConfig = readText('apps/asyra-design/vite.config.ts')
+  const appViteConfig = readText('apps/asyra-design/vite.build.config.ts')
   const appStyles = readText('apps/asyra-design/src/index.css')
   const designSystemManifest = readJSON('packages/design-system/package.json')
   const designSystemViteConfig = readText(
@@ -353,7 +353,7 @@ test('Tailwind 4 uses the dedicated Vite plugin in canonical and generated apps'
     'create-app/asyra-design/template/package.json'
   )
   const generatedViteConfig = readText(
-    'create-app/asyra-design/template/vite.config.ts'
+    'create-app/asyra-design/template/vite.build.config.ts'
   )
   const generatedStyles = readText(
     'create-app/asyra-design/template/src/index.css'

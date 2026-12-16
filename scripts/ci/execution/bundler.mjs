@@ -60,6 +60,8 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
   }
 
   assert.equal(configured, 1)
+  assert.equal(observed.configName, op.args[2] ?? 'vite.config.ts')
+  assert.ok(op.inputs.includes(op.owner + '/' + observed.configName))
   assert.ok(['', 'frontend'].includes(target))
   const inputs = new Set(op.inputs)
 

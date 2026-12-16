@@ -10,7 +10,7 @@
   "packageManager": "yarn@4.3.1",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "react:build": "yarn build",
     "typecheck": "tsc --noEmit",
     "typecheck:profiles": "tsc -p tsconfig.profiles.json --noEmit",

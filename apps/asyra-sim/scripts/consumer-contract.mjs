@@ -172,7 +172,7 @@ export function assertInstalledPackages(directory, packages) {
 }
 
 export const consumerBuildConfig = `import { defineConfig } from 'vite'
-import base from './vite.config.ts'
+import base from './vite.build.config.ts'
 import { realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 function fence() {

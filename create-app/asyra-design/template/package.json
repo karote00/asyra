@@ -66,7 +66,7 @@
     "ai:report": "node --env-file-if-exists=.env dist/execution-report/execution-report.js",
     "typecheck": "tsc -p tsconfig.typecheck.json && tsc -p tsconfig.ai-server.json && tsc -p tsconfig.flow-proof.json",
     "start": "vite dev",
-    "react:build": "vite build --config vite.config.ts",
+    "react:build": "vite build --config vite.build.config.ts",
     "build:collaboration-server": "tsc -p tsconfig.collaboration-server.json && vite build --config vite.collaboration-server.config.ts",
     "build:document-backend": "tsc -p tsconfig.document-backend.json && vite build --config vite.document-backend.config.ts",
     "collaboration:server": "npm run build:collaboration-server && node dist/collaboration-server/collaboration-server.js",

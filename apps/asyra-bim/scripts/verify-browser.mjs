@@ -46,6 +46,7 @@ export function verifyBrowser(name, files, inspect) {
         'playwright.config.ts',
         'playwright-display.ts',
         'playwright-selection.ts',
+        'vite.build.config.ts',
         'vite.config.ts',
         'scripts/verification-files.mjs',
         'scripts/verify-browser.mjs',

@@ -1,4 +1,5 @@
 {
+  "buildConfig": "vite.build.config.ts",
   "src": "apps/asyra-design",
   "dest": "create-app/asyra-design/template",
   "license": "create-app/asyra-design/LICENSE",

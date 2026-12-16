@@ -36,8 +36,9 @@ export function buildSteps({ dir, group, buildTask, scripts }) {
           command
         ) &&
         !(
-          /^vite build(?: --config vite.config.ts)?$/.test(command) &&
-          ['packages', 'apps'].includes(group)
+          /^vite build(?: --config vite(?:\.build)?\.config\.ts)?$/.test(
+            command
+          ) && ['packages', 'apps'].includes(group)
         ) &&
         !(command === 'node build.mjs' && group === 'sdk') &&
         !(command === 'next build' && group === 'apps')
@@ -162,7 +163,8 @@ export function buildDeclarations({
         ws,
         tool,
         local,
-        project
+        project,
+        args
       )
 
       if (tool === 'next') {

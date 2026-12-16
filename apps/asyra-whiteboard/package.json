@@ -10,9 +10,9 @@
   "packageManager": "yarn@4.3.1",
   "scripts": {
     "dev": "vite",
-    "build": "yarn build:dependencies && tsc --noEmit && vite build",
+    "build": "yarn build:dependencies && tsc --noEmit && vite build --config vite.build.config.ts",
     "build:dependencies": "../../node_modules/.bin/turbo run build:preset build:collaboration --filter @asyra/preset --filter @asyra/collaboration",
-    "react:build": "tsc --noEmit && vite build",
+    "react:build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:local": "vitest run",

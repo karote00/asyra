@@ -1,28 +1,16 @@
+import production from './vite.build.config'
 import { defineConfig } from 'vite'
-import { scenePlugin } from './server/scene-plugin'
 import { operationsPlugin } from './server/plugin'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { resolveAppEnvironment } from './app-environment'
 export default defineConfig(({ command }) => {
   const environment = command === 'serve' ? resolveAppEnvironment() : undefined
 
   return {
+    ...production,
     plugins: [
-      scenePlugin(),
-      react(),
-      tailwindcss(),
+      ...production.plugins,
       environment && operationsPlugin(environment.url)
     ],
-    base: './',
-    optimizeDeps: {
-      include: [
-        '@asyra/core',
-        '@asyra/preset',
-        '@asyra/preset/spatial',
-        '@asyra/preset/spatial-contract'
-      ]
-    },
     ...(environment
       ? {
           server: {
@@ -40,7 +28,6 @@ export default defineConfig(({ command }) => {
             }
           }
         }
-      : {}),
-    build: { target: 'es2022' }
+      : {})
   }
 })

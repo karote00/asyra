@@ -291,6 +291,7 @@ export async function buildConsumer(createReleasePackageArtifactPlan) {
       'e2e',
       'index.html',
       'tsconfig.json',
+      'vite.build.config.ts',
       'vite.config.ts',
       'vitest.config.ts',
       'public/_headers',

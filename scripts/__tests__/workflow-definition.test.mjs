@@ -324,7 +324,7 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
 
 test('CI and release validation own their bounded integration gates', () => {
   const collaboration = readJSON('packages/collaboration/package.json')
-  const designViteConfig = readText('apps/asyra-design/vite.config.ts')
+  const designViteConfig = readText('apps/asyra-design/vite.build.config.ts')
   const ci = readText('.github/workflows/main.yml')
   const releaseValidation = readText('scripts/release-validate.js')
 

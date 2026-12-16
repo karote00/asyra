@@ -99,6 +99,9 @@ test('the library builds in isolation, verifies every declaration and rejects a 
   for (const edit of [
     (r) => r.services.push(r.services[0]),
     (r) => {
+      r.configName = 'vite.build.config.ts'
+    },
+    (r) => {
       r.services = []
     },
     (r) => {

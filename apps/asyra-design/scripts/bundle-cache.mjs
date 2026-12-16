@@ -14,7 +14,7 @@ export function createProductionBundles(compile) {
     if (!pending.has(key)) {
       const result = compile({
         root,
-        configFile: path.resolve(root, 'vite.config.ts'),
+        configFile: path.resolve(root, 'vite.build.config.ts'),
         mode: 'production',
         logLevel: 'silent',
         ...(options

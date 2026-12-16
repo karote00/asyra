@@ -58,7 +58,7 @@ export function buildInputs(
     )
   }
 
-  return function select(ws, tool, project, compiler) {
+  return function select(ws, tool, project, compiler, args = []) {
     const { dir } = ws
     const sources = new Set()
     const inputs = new Set([dir + '/package.json'])
@@ -79,13 +79,19 @@ export function buildInputs(
     } else {
       add(ws, /^(?:src\/|public\/|tsconfig\.json$)/)
       if (tool === 'vite') {
-        add(
-          ws,
-          /^(?:[^/]+\.html$|(?:vite|tailwind|postcss)\.config\.\w+$|app-environment\.\w+$|vtracer-tool-server\.\w+$|server\/)/
-        )
-        if (!sources.has(dir + '/vite.config.ts')) {
+        add(ws, /^(?:[^/]+\.html$|(?:tailwind|postcss)\.config\.\w+$)/)
+        const config = dir + '/' + (args[2] ?? 'vite.config.ts')
+
+        if (
+          !names.has(config) ||
+          forbidden(config) ||
+          (names.has(dir + '/vite.build.config.ts') &&
+            !config.endsWith('/vite.build.config.ts'))
+        ) {
           throw new Error('Missing Vite config - ' + dir)
         }
+
+        sources.add(config)
       } else if (tool === 'next') {
         add(
           ws,
@@ -151,6 +157,21 @@ export function buildInputs(
       }
 
       const info = parse(file)
+
+      if (tool === 'vite') {
+        for (const entry of info.ssr ?? []) {
+          if (
+            !entry ||
+            !entry.startsWith('/') ||
+            path.normalize(entry) !== entry ||
+            entry.includes('..')
+          ) {
+            throw new Error('Unresolved SSR module - ' + file)
+          }
+
+          include(dir + entry, file)
+        }
+      }
 
       if (tool === 'node') {
         for (const probe of info.probes ?? []) {

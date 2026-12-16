@@ -75,6 +75,7 @@ export function assembleDistribution({ snapshot, consumer, output, report }) {
     '.env',
     'index.html',
     'tsconfig.json',
+    'vite.build.config.ts',
     'vite.config.ts',
     'vitest.config.ts',
     'public/_headers',

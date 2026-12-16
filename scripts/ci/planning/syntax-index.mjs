@@ -26,7 +26,7 @@ function decode(record) {
 // A producer-authenticated index can substitute immutable parser results.
 // It never supplies an operation outcome or a resolved dependency edge.
 export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
-  const scope = digest([domain(identity), 'source-graph-v4'])
+  const scope = digest([domain(identity), 'source-graph-v5'])
   const saved = priorIndex?.content
   let previous = {}
   let priorData = {}

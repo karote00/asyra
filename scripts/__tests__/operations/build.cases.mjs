@@ -72,6 +72,7 @@ test('build commands expand to approved leaves and reject injected tasks, aliase
     { build: 'yarn build:x' },
     { build: 'vite build && yarn test' },
     { build: 'vite build --config other.ts' },
+    { build: 'vite build --config viteXconfigYts' },
     { build: 'vite build || true' },
     { build: 'vite build; echo ready' },
     { build: 'tsc --noEmit && vite build && vite build' }
@@ -363,5 +364,48 @@ test('library compilation excludes stories, keeps them under a dedicated check a
     'apps/asyra-design/tsconfig.typecheck.json'
   ]) {
     assert.ok(graph.operation('typecheck:' + consumer).needs.includes(id))
+  }
+})
+
+test('Vite production inputs exclude development middleware and retain the explicit Office scene compiler', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const graph = operationGraph({
+    files,
+    declarations: buildDeclarations({ files, read })
+  })
+
+  for (const root of [
+    'apps/asyra-design',
+    'apps/asyra-whiteboard',
+    'apps/asyra-office',
+    'apps/asyra-bim',
+    'apps/asyra-sim',
+    'apps/asyra-fieldscope'
+  ]) {
+    const op = graph.operation('build:' + root)
+
+    assert.deepEqual(
+      op.args,
+      ['build', '--config', 'vite.build.config.ts'],
+      root
+    )
+    assert.ok(op.inputs.includes(root + '/vite.build.config.ts'))
+    for (const target of [
+      'vite.config.ts',
+      'app-environment.mjs',
+      'app-environment.ts',
+      'vtracer-tool-server.mjs',
+      'server/rooms.ts',
+      'server/plugin.ts',
+      'server/action-batch.ts'
+    ]) {
+      assert.ok(!op.inputs.includes(root + '/' + target), root + '/' + target)
+    }
+
+    if (root === 'apps/asyra-office') {
+      for (const target of ['scene-plugin', 'prepare-scene']) {
+        assert.ok(op.inputs.includes(root + '/server/' + target + '.ts'))
+      }
+    }
   }
 })

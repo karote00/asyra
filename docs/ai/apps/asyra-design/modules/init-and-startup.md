@@ -5,6 +5,7 @@
 - `.env`
 - `app-environment.mjs`
 - `vite.config.ts`
+- `vite.build.config.ts`
 - `playwright.config.ts`
 - `playwright.collaboration.config.ts`
 - `collaboration-server.ts`
@@ -24,6 +25,10 @@
 - `src/contexts/data-change.tsx`
 
 ## Configuration Ownership
+
+- `react:build` and the production bundle tests load `vite.build.config.ts`
+  directly. Development and preview load `vite.config.ts`, which adds the
+  server middleware and per-session environment to that shared configuration.
 
 - `app-environment.mjs` parses and validates `APP_URL` for Vite,
   Playwright, and reference-server Origin validation. The visual-review

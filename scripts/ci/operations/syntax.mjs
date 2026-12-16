@@ -54,7 +54,19 @@ export function fileLinks(file, text) {
   }
 
   const { commands, observe } = processCalls(tree)
-  const links = executableLinks(file, tree, undefined, observe)
+  const ssr = []
+  const links = executableLinks(file, tree, undefined, (node, literal) => {
+    observe(node, literal)
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'ssrLoadModule'
+    ) {
+      const [entry] = node.arguments
+
+      ssr.push(entry && ts.isStringLiteralLike(entry) ? entry.text : null)
+    }
+  })
 
   for (const link of links) {
     if (link.specifier) {
@@ -68,6 +80,7 @@ export function fileLinks(file, text) {
 
   return {
     modules,
+    ssr,
     erased: [...erased],
     vitestCases: /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
       ? vitestCases(tree)
