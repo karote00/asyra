@@ -60,6 +60,12 @@ export function resolvePlan(input, snapshot) {
       operations[id] = {
         key: row.key,
         operation: row.operation,
+        tools: row.tools.map((r) => (r.material ?? r).key),
+        ...(['naming', 'eslint', 'dependency'].includes(row.operation.runner)
+          ? {
+              subject: snapshot.current.entries.get(row.operation.args[0]).oid
+            }
+          : {}),
         proof: accepted,
         resources: [],
         status: accepted ? 'reused' : 'required'
@@ -114,6 +120,7 @@ export function resolvePlan(input, snapshot) {
       ) {
         item.resources.push(resource(archive))
         item.status = 'restore'
+        reusable.add(parent)
         continue
       }
 
@@ -133,7 +140,7 @@ export function resolvePlan(input, snapshot) {
     }
   }
 
-  for (const id of fresh) {
+  for (const id of [...fresh, ...reusable]) {
     if (!requiredSet.has(id)) {
       prepare.add(id)
     }

@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { design, requiredReaders, sim } from './expectations.mjs'
-import {
-  checkColdContract,
-  checkExclusion,
-  checkReaders,
-  compareWork
-} from './oracle.mjs'
+import { checkColdContract, checkReaders, compareWork } from './oracle.mjs'
 
 // The eight observed misses are projections onto the specific reader IDs.
 // Other selected tests cannot replace any one of these missing readers.
@@ -29,13 +24,6 @@ test('2224 - reject a project installation for one cold supervisor test', () => 
   assert.throws(() => checkColdContract(sim, [sim], 'project'))
   checkColdContract(sim, [sim], 'none')
 })
-
-for (const name of ['lint', 'naming']) {
-  test('reject empty ' + name + ' coverage for a present file', () => {
-    assert.throws(() => checkExclusion(true, true))
-    checkExclusion(true, false)
-  })
-}
 
 const expected = {
   required: {

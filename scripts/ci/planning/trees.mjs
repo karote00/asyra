@@ -201,6 +201,14 @@ export function applyLocalChanges(start, names, load = local) {
     entries,
     read,
 
+    bytes(file) {
+      if (!entries.has(file)) {
+        throw new Error('Absent worktree input - ' + file)
+      }
+
+      return changed.get(file) ?? start.bytes(file)
+    },
+
     prefetch: (files) =>
       start.prefetch?.(files.filter((file) => !changed.has(file)))
   }

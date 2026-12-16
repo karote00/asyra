@@ -124,6 +124,8 @@ test('lost proof and missing bytes are independent and rebuilding a required pro
 
   assert.deepEqual(intact.execute, ['design'])
   assert.equal(intact.operations.compile.status, 'restore')
+  assert.ok(intact.reused.includes('compile'))
+  assert.ok(intact.prepare.includes('compile'))
   assert.equal(
     intact.resources.filter((item) => item.kind === 'build').length,
     1

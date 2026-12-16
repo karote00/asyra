@@ -94,7 +94,7 @@ function lintInputs(file) {
     : ['scripts/eslint-readability.mjs', '.prettierrc']
 
   return [
-    'eslint.config.js',
+    'scripts/ci/lint-rules.mjs',
     'scripts/ci/lint-files.mjs',
     '.editorconfig',
     ...rules

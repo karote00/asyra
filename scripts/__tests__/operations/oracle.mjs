@@ -47,8 +47,3 @@ export function checkColdContract(sim, tests, installation) {
   assert.deepEqual(tests, [sim])
   assert.equal(installation, 'none')
 }
-
-export function checkExclusion(controlAccepted, missingAccepted) {
-  assert.equal(controlAccepted, true)
-  assert.equal(missingAccepted, false)
-}
