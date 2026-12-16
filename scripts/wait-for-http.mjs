@@ -1,65 +1,76 @@
 import process from 'node:process'
 import { URL } from 'node:url'
 
-const [rawUrl, method, rawTimeout] = process.argv.slice(2)
-const timeoutMs = Number(rawTimeout)
+export async function waitForHttp([rawUrl, method, rawTimeout], stderr) {
+  const timeoutMs = Number(rawTimeout)
 
-if (
-  !rawUrl ||
-  !['GET', 'HEAD'].includes(method) ||
-  !Number.isSafeInteger(timeoutMs) ||
-  timeoutMs < 1
-) {
-  process.stderr.write(
-    'Usage: node scripts/wait-for-http.mjs <http-url> <GET|HEAD> <timeout-ms>\n'
-  )
-  process.exitCode = 2
-} else {
-  try {
-    const target = new URL(rawUrl)
+  if (
+    !rawUrl ||
+    !['GET', 'HEAD'].includes(method) ||
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1
+  ) {
+    stderr(
+      'Usage: node scripts/wait-for-http.mjs <http-url> <GET|HEAD> <timeout-ms>\n'
+    )
 
-    if (!['http:', 'https:'].includes(target.protocol)) {
-      throw new Error('URL must use HTTP or HTTPS')
-    }
+    return 2
+  } else {
+    try {
+      const target = new URL(rawUrl)
 
-    const deadline = Date.now() + timeoutMs
-    let ready = false
+      if (!['http:', 'https:'].includes(target.protocol)) {
+        throw new Error('URL must use HTTP or HTTPS')
+      }
 
-    while (!ready && Date.now() < deadline) {
-      const remainingMs = deadline - Date.now()
+      const deadline = Date.now() + timeoutMs
+      let ready = false
 
-      try {
-        const response = await globalThis.fetch(target, {
-          method,
-          signal: globalThis.AbortSignal.timeout(Math.min(5000, remainingMs))
-        })
+      while (!ready && Date.now() < deadline) {
+        const remainingMs = deadline - Date.now()
 
-        ready = response.status >= 200 && response.status < 300
-        if (method !== 'HEAD') {
-          await response.body?.cancel()
+        try {
+          const response = await globalThis.fetch(target, {
+            method,
+            signal: globalThis.AbortSignal.timeout(Math.min(5000, remainingMs))
+          })
+
+          ready = response.status >= 200 && response.status < 300
+          if (method !== 'HEAD') {
+            await response.body?.cancel()
+          }
+        } catch {
+          // A refused or incomplete response means the local service is not ready.
         }
-      } catch {
-        // A refused or incomplete response means the local service is not ready.
+
+        if (!ready) {
+          const delayMs = deadline - Date.now()
+
+          if (delayMs > 0) {
+            await new Promise((resolve) =>
+              setTimeout(resolve, Math.min(250, delayMs))
+            )
+          }
+        }
       }
 
       if (!ready) {
-        const delayMs = deadline - Date.now()
-
-        if (delayMs > 0) {
-          await new Promise((resolve) =>
-            setTimeout(resolve, Math.min(250, delayMs))
-          )
-        }
+        throw new Error(
+          `Timed out after ${timeoutMs} ms waiting for HTTP 2xx from ${target.href}`
+        )
       }
-    }
+    } catch (error) {
+      stderr(`${error.message}\n`)
 
-    if (!ready) {
-      throw new Error(
-        `Timed out after ${timeoutMs} ms waiting for HTTP 2xx from ${target.href}`
-      )
+      return 1
     }
-  } catch (error) {
-    process.stderr.write(`${error.message}\n`)
-    process.exitCode = 1
   }
+
+  return 0
+}
+
+if (import.meta.main) {
+  process.exitCode = await waitForHttp(process.argv.slice(2), (message) =>
+    process.stderr.write(message)
+  )
 }

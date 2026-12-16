@@ -1,3 +1,4 @@
+import { probeFor, yarnProbe } from './node-probes.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { nodeGrants, permissions, linkPackages } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
@@ -64,12 +65,34 @@ function launch(entry, inputs, area) {
     grants.push(...area.options)
   }
 
+  const probe = probeFor(entry)
+  const extra = {}
+
+  if (probe) {
+    assert.ok(area)
+    if (probe !== 'yarn-version') {
+      grants.push('--allow-child-process')
+    }
+
+    if (probe === 'node-version') {
+      grants.push('--allow-fs-read=' + process.execPath)
+    }
+
+    if (probe === 'yarn-version') {
+      extra.VERSION_RESULT = yarnProbe(cwd)
+    }
+  }
+
+  grants.push(
+    '--allow-fs-read=' +
+      fileURLToPath(new URL('./node-probes.mjs', import.meta.url))
+  )
   const launched = spawnSync(
     process.execPath,
     ['--permission', '--allow-fs-read=' + harness, ...grants, harness, entry],
     {
       cwd,
-      env: { TZ: 'UTC', LANG: 'C', CI: 'true', ...area?.env },
+      env: { TZ: 'UTC', LANG: 'C', CI: 'true', ...area?.env, ...extra },
       stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
       encoding: 'utf8',
       maxBuffer: 16 * 1024 * 1024
@@ -154,6 +177,8 @@ export function verifyNode(op, result, tools) {
   const passed = new Set()
   const grants = permissions(op.tools)
   const threads = []
+  const probes = []
+  const probe = probeFor(op.args[1])
   const addons = new Set()
   let compiler = false
   let summary
@@ -220,6 +245,22 @@ export function verifyNode(op, result, tools) {
       if (op.inputs.includes(file)) {
         reads.add(file)
       }
+    } else if (type === 'probe') {
+      assert.ok(
+        probe &&
+          !probes.length &&
+          event.pid !== pid &&
+          Number.isSafeInteger(event.pid) &&
+          event.pid > 0
+      )
+      assert.deepEqual(event, {
+        type,
+        probe,
+        pid: event.pid,
+        status: 0,
+        ...(probe === 'yarn-version' ? { version: '4.3.1' } : {})
+      })
+      probes.push({ probe, pid: event.pid })
     } else if (type === 'compiler') {
       assert.ok(op.aliases && !compiler)
       assert.deepEqual(event.aliases, op.aliases)
@@ -287,6 +328,7 @@ export function verifyNode(op, result, tools) {
     }
   }
 
+  assert.equal(probes.length, probe ? 1 : 0)
   assert.equal(compiler, Boolean(op.aliases))
   assert.equal(threads.length, grants.worker ? op.thread.count : 0)
   if (grants.addons.length) {
@@ -312,6 +354,6 @@ export function verifyNode(op, result, tools) {
     reads: [...reads].sort(),
     threads,
     addons: [...addons],
-    launches: [{ pid, runner: 'node', entry: op.args[1] }]
+    launches: [{ pid, runner: 'node', entry: op.args[1] }, ...probes]
   }
 }

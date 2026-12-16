@@ -5,6 +5,12 @@
       "`${ui}/${name}`": ["apps/asyra-bim/src/ui/*.{ts,tsx}"]
     }
   },
+  "apps/asyra-design/__tests__/app-environment.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs": {
+    "presence": ["apps/asyra-design/scripts/__tests__/absent-native-client"]
+  },
   "apps/asyra-design/__tests__/collaboration-server.test.mjs": {
     "runtime": {
       "read": {
