@@ -257,3 +257,94 @@ test('only an audit or missing installation requires Yarn on a source worker', a
     '${{ steps.plan.outputs.yarn }}'
   )
 })
+
+import { hydrate } from '../../ci/hosted/jobs.mjs'
+import { pathToFileURL } from 'node:url'
+
+test('a sparse merge ref cannot imply possession of the blobs reachable from its commit', (t) => {
+  const parent = testFolder(t)
+  const server = path.join(parent, 'source.git')
+  const client = path.join(parent, 'checkout.git')
+
+  const git = (root, args, input) =>
+    execFileSync('git', ['--no-replace-objects', ...args], {
+      cwd: root,
+      input,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      env: {
+        ...process.env,
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_NOSYSTEM: '1',
+        GIT_AUTHOR_NAME: 'CI',
+        GIT_AUTHOR_EMAIL: 'ci@example.invalid',
+        GIT_COMMITTER_NAME: 'CI',
+        GIT_COMMITTER_EMAIL: 'ci@example.invalid'
+      }
+    }).trim()
+
+  for (const root of [server, client]) {
+    git(parent, ['init', '--bare', '--quiet', root])
+  }
+
+  git(server, ['config', 'uploadpack.allowFilter', 'true'])
+  git(server, ['config', 'uploadpack.allowAnySHA1InWant', 'true'])
+  const ids = ['selected', 'also selected', 'excluded'].map((value) =>
+    git(server, ['hash-object', '-w', '--stdin'], value)
+  )
+  const tree = git(
+    server,
+    ['mktree'],
+    ids.map((oid, n) => '100644 blob ' + oid + '\tfile' + n + '\n').join('')
+  )
+  const commit = git(server, [
+    'commit-tree',
+    tree,
+    '-m',
+    'Test partial checkout'
+  ])
+
+  git(server, ['update-ref', 'refs/heads/main', commit])
+  git(client, ['remote', 'add', 'origin', pathToFileURL(server).href])
+  git(client, [
+    'fetch',
+    '--no-tags',
+    '--filter=blob:none',
+    '--depth=2',
+    'origin',
+    '+' + commit + ':refs/remotes/pull/1/merge'
+  ])
+
+  const refs = () => [
+    git(client, ['show-ref']),
+    fs.readFileSync(path.join(client, 'FETCH_HEAD'), 'utf8')
+  ]
+
+  const before = refs()
+  const selected = ids.slice(0, 2)
+
+  const objects = () =>
+    git(client, [
+      'cat-file',
+      '--batch-all-objects',
+      '--batch-check=%(objectname)'
+    ])
+      .split('\n')
+      .sort()
+
+  assert.deepEqual(objects(), [commit, tree].sort())
+  let fetches = 0
+
+  hydrate(selected, (args, input) => {
+    fetches++
+    assert.equal(input, selected.join('\n') + '\n')
+    git(client, args, input)
+    assert.equal(
+      args[args.indexOf('-c') + 1],
+      'fetch.negotiationAlgorithm=noop'
+    )
+  })
+  assert.equal(fetches, 1)
+  assert.deepEqual(objects(), [commit, tree, ...selected].sort())
+  assert.deepEqual(refs(), before)
+})

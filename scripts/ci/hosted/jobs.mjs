@@ -98,10 +98,14 @@ export function bootstrap(dir, prior) {
 
 // Checkout uses a partial clone. Fetch the exact missing blobs together,
 // without changing any remote-tracking ref or persisting credentials.
-function hydrate(oids) {
+export function hydrate(oids, git = gitBytes) {
   assert.ok(oids.length && oids.every((oid) => /^[0-9a-f]{40}$/.test(oid)))
-  gitBytes(
+  // Match Git's on-demand partial clone fetch. Advertising the merge commit
+  // as a common ancestor can suppress its still-missing blobs on the server.
+  git(
     [
+      '-c',
+      'fetch.negotiationAlgorithm=noop',
       'fetch',
       '--quiet',
       '--no-tags',
