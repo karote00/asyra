@@ -98,7 +98,7 @@ export function sealBrowserRun(directory, result) {
     result.checks.filter(
       (check, i) =>
         !check.reusedFrom && commands[i].evidence.type === 'workspace'
-    ).length > 1
+    ).length > 0
   const outputs = result.checks.map((check, i) => {
     if (check.reusedFrom) {
       return check.originDigest

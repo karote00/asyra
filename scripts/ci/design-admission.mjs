@@ -1,5 +1,5 @@
 import { functionalFilters } from '../ci-cadence.mjs'
-import { readValidationPlan } from '../validation-checks.mjs'
+import { browserPlan } from './browser-commands.mjs'
 import { isSameRunEvidence } from './browser-results.cjs'
 import { validSelection } from './browser-policy.cjs'
 import { designArgs } from './browser-evidence.mjs'
@@ -32,7 +32,7 @@ export function admittedDesignPlan(evidence, identity, digest) {
     )
   }
 
-  const plan = readValidationPlan(evidence)
+  const plan = browserPlan(evidence)
 
   if (plan.executionPlan.cadence === 'change' || plan.executionPlan.localOnly) {
     throw new Error('Design browser jobs require a scheduled or explicit run')

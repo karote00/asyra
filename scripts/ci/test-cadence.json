@@ -258,6 +258,68 @@
     "weekly": ["heavy"]
   },
   "browserCadence": {
+    "localInputs": [
+      "apps/asyra-design/scripts/production-bundle.mjs",
+      "apps/asyra-design/scripts/bundle-cache.mjs",
+      "apps/*/scripts/supervise-tests.py",
+      "apps/*/tsconfig.profiles.json",
+      "apps/*/tsconfig.manual.json",
+      "packages/design-system/tsconfig.checks.json",
+      "apps/*/vitest.setup.ts",
+      "apps/*/LICENSE",
+      "packages/*/LICENSE",
+      "sdk/*/LICENSE",
+      "packages/*/test-setup.ts",
+      "packages/*/test-global.d.ts",
+      "packages/*/tsconfig.test-types.json",
+      "packages/design-system/.storybook/**",
+      "packages/reactive-events/scripts/add-event.ts",
+      "packages/reactive-events/scripts/tsconfig.json",
+      "apps/asyra-design/licenses/*.txt",
+      "apps/asyra-design/brand/*.jpg",
+      "apps/asyra-design/tsconfig.ai-source-tests.json",
+      "apps/asyra-design/tsconfig.conversation-verification.json",
+      "apps/asyra-design/tsconfig.flow-proof.json",
+      "apps/asyra-design/tsconfig.pen-handoff.json",
+      "apps/asyra-design/tsconfig.browser-handoff.json",
+      "apps/asyra-design/tsconfig.typecheck.json",
+      "apps/asyra-sim/evidence/**",
+      "apps/asyra-sim/scripts/notices/**"
+    ],
+    "externalInputs": {
+      "apps/asyra-office": [
+        "assets/asyra-office/models/lounge-furnishings/**.blend",
+        "assets/asyra-office/models/lounge-furnishings/review/**-baseline.npz",
+        "assets/asyra-office/models/lounge-furnishings/review/armchair-reference-edges.html",
+        "assets/asyra-office/models/lounge-furnishings/review/armchair-seam-traces.json",
+        "assets/asyra-office/models/lounge-furnishings/armchair-photo-panels.json",
+        "assets/asyra-office/models/lounge-furnishings/armchair-review-camera.json"
+      ],
+      "sdk/whiteboard": [
+        "scripts/sdk-editor-package.mjs",
+        "scripts/sdk-generate.mjs",
+        "scripts/sdk-workspace-*.mjs",
+        "sdk/sdk-components/src/shared/**",
+        "fixtures/whiteboard/**"
+      ],
+      "sdk/design": [
+        "scripts/sdk-editor-package.mjs",
+        "scripts/sdk-generate.mjs",
+        "scripts/sdk-workspace-*.mjs",
+        "sdk/sdk-components/src/shared/**",
+        "fixtures/canvas/**"
+      ],
+      "sdk/sdk-components": [
+        "sdk/shared/**",
+        "fixtures/canvas/**"
+      ],
+      "sdk/simulation": [
+        "fixtures/canvas/**"
+      ],
+      "apps/asyra-framework-site": [
+        "docs/public/**"
+      ]
+    },
     "discoveryEntry": "scripts/ci/run-browser-discovery.mjs",
     "discoveryRunners": {
       "node": {
@@ -269,20 +331,18 @@
         "input": "scripts/ci/browser-contracts.config.mjs"
       }
     },
-    "testDataRoots": ["apps/asyra-design/test-data/"],
+    "testDataRoots": ["apps/asyra-design/test-data/", "apps/asyra-design/samples/reference-logo.png"],
     "runnerInputs": {
       "common": [
         "scripts/local-validation-runner.mjs",
         "scripts/ci/browser-results.cjs"
       ],
       "workspace": [
-        "scripts/run-workspace-checks.mjs",
-        "scripts/ci/workspace-entry.mjs",
-        "scripts/ci/workspace-builds.mjs",
+        "scripts/ci/run-browser-workspace.mjs",
+        "scripts/ci/browser-work.mjs",
         "scripts/ci/local-workspace-builds.mjs",
         "scripts/ci-cadence.mjs",
-        "scripts/ci/scope-results.cjs",
-        "scripts/ci/supervised-policy.cjs"
+        "scripts/ci/browser-policy.cjs"
       ],
       "playwright": [
         "scripts/ci/browser-evidence.mjs",
@@ -293,7 +353,7 @@
       "planning": [
         "scripts/local-validation.mjs",
         "scripts/local-validation-inputs.mjs",
-        "scripts/validation-checks.mjs",
+        "scripts/ci/browser-inputs.mjs",
         "scripts/ci/browser-freshness.mjs",
         "scripts/ci/browser-receipts.mjs",
         "scripts/ci/local-browser.mjs"
@@ -536,7 +596,7 @@
       },
       {
         "reason": "browser-configuration",
-        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))|apps/[^/]+/tsconfig\\.json|packages/[^/]+/tsconfig\\.json|packages/design-system/(tailwind\\.config\\.js|vite\\.config\\.ts)",
+        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.(build\\.)?config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))|apps/[^/]+/tsconfig\\.json|packages/[^/]+/tsconfig\\.json|packages/design-system/(tailwind\\.config\\.js|vite\\.config\\.ts)",
         "proofs": {
           "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"],
           "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"],
@@ -648,7 +708,7 @@
       },
       {
         "reason": "ai-provider-capture",
-        "pattern": "apps/asyra-design/(test-data/knowledge-evaluation/capture-lifecycle\\.mjs)",
+        "pattern": "apps/asyra-design/(test-data/knowledge-evaluation/capture-lifecycle\\.mjs|samples/reference-logo\\.png)",
         "proofs": {
           "apps/asyra-design": ["e2e/local-ai-provider.spec.ts"]
         }
@@ -738,7 +798,7 @@
       },
       {
         "reason": "sim-distribution",
-        "pattern": "apps/asyra-sim/(scripts/(assemble-distribution|build-consumer|consumer-contract|consumer-isolation|distribution-docs|distribution-files|distribution-notices|local-server|verify-files)\\.mjs|public/_headers|samples/.+|e2e/workflow\\.ts)",
+        "pattern": "apps/asyra-sim/(scripts/(assemble-distribution|build-consumer|consumer-builder|consumer-contract|consumer-isolation|distribution-docs|distribution-files|distribution-notices|local-server|verify-files)\\.mjs|public/_headers|samples/.+|e2e/workflow\\.ts)",
         "proofs": {
           "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"]
         }
@@ -933,6 +993,10 @@
       "scripts/__tests__/local-browser-cli.test.mjs": {
         "patterns": [
           "scripts/local-validation*.mjs",
+          "scripts/local-browser-validation.mjs",
+          "scripts/ci/browser-candidate.mjs",
+          "scripts/ci/browser-commands.mjs",
+          "scripts/ci/browser-work.mjs",
           "scripts/ci/local-browser.mjs",
           "scripts/ci/browser-receipts.mjs",
           "scripts/__tests__/local-validation-fixtures.mjs"

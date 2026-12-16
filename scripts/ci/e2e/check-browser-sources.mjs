@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
-import { readWorkspaceManifests } from '../../ci-scope.mjs'
+import { workspaceCatalog } from '../../workspace-catalog.mjs'
+import { execFileSync } from 'node:child_process'
 import { buildOnce, localBuildPlan } from '../local-workspace-builds.mjs'
 import { ESLint } from 'eslint'
 import { sharedLintConfig } from '../../../eslint.config.js'
@@ -9,8 +10,7 @@ import {
   discoverDependencies,
   validateSourceImports
 } from '../../deps-validate.js'
-import { repositoryTextViolations } from '../authored-files.mjs'
-import { repositoryFiles } from '../cadence-inventory.mjs'
+import { repositoryTextViolations } from '../naming/text.mjs'
 import {
   checkDeadlines,
   checkBrowserDefaults,
@@ -37,12 +37,18 @@ const names = new Set(workspaces.map((w) => w.name))
 const owners = new Map(
   workspaces.map((w) => [path.relative(root, w.directory), w])
 )
-const files = repositoryFiles().filter(
-  (file) =>
-    browserSource(file) &&
-    /\.[cm]?[tj]sx?$/.test(file) &&
-    !file.startsWith('create-app/')
+const files = execFileSync(
+  'git',
+  ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+  { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
 )
+  .split('\0')
+  .filter(
+    (file) =>
+      browserSource(file) &&
+      /\.[cm]?[tj]sx?$/.test(file) &&
+      !file.startsWith('create-app/')
+  )
 
 if (!files.length) {
   throw new Error('No browser sources')
@@ -52,7 +58,9 @@ checkDeadlines(files)
 checkBrowserDefaults(files)
 checkHosting(files.filter((file) => /^(?:apps|packages|scripts)\//.test(file)))
 assertDebugHandles(browserSource)
-const invalidHandles = repositoryTextViolations(files)
+const invalidHandles = repositoryTextViolations(files, (file) =>
+  fs.readFileSync(file, 'utf8')
+)
 
 if (invalidHandles.length) {
   throw new Error(
@@ -118,7 +126,12 @@ for (const file of files) {
 
 // A clean scheduled checkout needs package declarations before discovery
 // and type checking. Do not run application builds or their test commands.
-const workspacesByName = readWorkspaceManifests(root)
+const workspacesByName = new Map(
+  workspaceCatalog(root).map((owner) => [
+    owner.name,
+    { ...owner, directory: owner.dir }
+  ])
+)
 const graph = [...workspacesByName.values()].map((owner) => ({
   ...owner,
   dependencies: [...owner.dependencies].filter((name) =>

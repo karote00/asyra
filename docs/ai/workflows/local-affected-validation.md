@@ -32,9 +32,13 @@ source map test before delivery. The hosted collector checks the
 required routing files against the PR plan. GitHub cannot attest to a local
 browser run through this hook.
 
-For multiple fresh local browser workspaces a single Turbo run builds their
-combined dependencies. Its task IDs and exit codes must match the workspace
+`scripts/ci/browser-candidate.mjs` selects browser work only for an explicit
+local request. `scripts/ci/run-browser-workspace.mjs` accepts a build, a
+registered SDK consumer or an exact Playwright selection. It rejects lint
+and source test commands. One Turbo run builds all fresh local owners and
+their combined dependencies. Its task IDs and exit codes must match the workspace
 graph exactly. Each worker verifies the same run and output directories.
+A typed source SDK contributes a compiler check without a build archive.
 The receipt includes the build summary. Reused results supply no build files.
 The runner inputs in `browserCadence.runnerInputs` distinguish shared,
 workspace, Playwright, production and planning work. Recompute planning and

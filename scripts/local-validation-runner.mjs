@@ -1,10 +1,5 @@
-import {
-  hash,
-  identityKeys,
-  inspectBrowserReport
-} from './ci/browser-results.cjs'
-import { validReceipt } from './ci/check-receipts.cjs'
-import { validWorkspaceResult } from './ci/scope-results.cjs'
+import { inspectBrowserReport } from './ci/browser-results.cjs'
+import { browserScope, verifyBrowserWork } from './ci/browser-work.mjs'
 import { verifyBrowserCases } from './ci/browser-evidence.mjs'
 import { beginBrowserAttempt, sealBrowserRun } from './ci/browser-receipts.mjs'
 import fs from 'node:fs'
@@ -115,39 +110,14 @@ function checkEvidence({ evidence, env }, logPath) {
 
   const report = JSON.parse(fs.readFileSync(evidence.path, 'utf8'))
 
-  if (evidence.type === 'source-check' || evidence.type === 'workspace') {
-    const scope = JSON.parse(
-      fs.readFileSync(env.CI_SCOPE_EVIDENCE_FILE, 'utf8')
-    )
-    const map = scope.relationshipMap
-    const identity = scope.identity
+  if (evidence.type === 'workspace') {
+    const { entry, file, stamp, builds } = browserScope(env)
 
-    if (
-      scope.version !== 2 ||
-      !identityKeys.every(
-        (key) =>
-          identity[key] &&
-          identity[key] === env['CI_SCOPE_' + key.toUpperCase()]
-      ) ||
-      scope.relationshipMapDigest !== env.CI_RELATIONSHIP_MAP_DIGEST ||
-      hash(JSON.stringify(map)) !== scope.relationshipMapDigest
-    ) {
-      throw new Error('Local validation scope does not match this execution')
+    if (entry.name !== evidence.workspace || file !== evidence.path) {
+      throw Error('Workspace checks do not match this execution')
     }
 
-    if (evidence.type === 'source-check') {
-      if (!validReceipt(scope, identity, report, evidence.name)) {
-        throw new Error('Source check is missing or failed')
-      }
-    } else {
-      const entry = map.workspaceMatrix.find(
-        (item) => item.name === evidence.workspace
-      )
-
-      if (!entry || !validWorkspaceResult(scope, identity, entry, report)) {
-        throw new Error('Workspace checks are missing or failed')
-      }
-    }
+    verifyBrowserWork(entry, report, stamp, builds)
 
     return
   }
@@ -295,7 +265,7 @@ export async function runLocalChecks({
         (c) => c.evidence.type === 'workspace' && !reuse?.has(c.id)
       )
     : []
-  const group = fresh.length > 1 ? fresh.map((c) => c.id) : []
+  const group = fresh.map((c) => c.id)
 
   for (const [index, command] of commands.entries()) {
     if (signal?.aborted) {
@@ -383,7 +353,7 @@ export async function runLocalChecks({
       record.status = 'failed'
     } else {
       try {
-        record.evidenceSummary = checkEvidence(command, logPath)
+        record.evidenceSummary = checkEvidence(worker, logPath)
         record.status = 'passed'
       } catch (error) {
         record.status = 'failed'

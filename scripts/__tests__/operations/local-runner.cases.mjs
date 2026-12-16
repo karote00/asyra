@@ -4,25 +4,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
-import fixtures from './workflow-fixtures.cjs'
-import { runLocalChecks } from '../local-validation-runner.mjs'
-import { resolveWorkspaceResultDirectory } from '../ci/workspace-entry.mjs'
-
+import { runLocalChecks } from '../../local-validation-runner.mjs'
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
+  '../../..'
 )
 
-function directory(t) {
-  const parent = path.join(repositoryRoot, 'tmp/local-runner-fixtures')
-
-  fs.mkdirSync(parent, { recursive: true })
-  const root = fs.mkdtempSync(path.join(parent, 'run-'))
-
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-
-  return root
-}
+import { testFolder as directory } from './worker-fixture.mjs'
 
 const command = (id, code, evidence = { type: 'exit' }) => ({
   id,
@@ -303,114 +291,11 @@ test('cancellation terminates the owned process and prevents another check', asy
   assert.throws(() => process.kill(result.checks[0].pid, 0), { code: 'ESRCH' })
 })
 
-test('workspace result directory retains the CI default and rejects paths outside the checkout', (t) => {
-  const root = directory(t)
-
-  assert.equal(
-    resolveWorkspaceResultDirectory(root),
-    path.join(root, '.ci-workspace-results')
-  )
-  assert.equal(
-    resolveWorkspaceResultDirectory(root, 'tmp/results'),
-    path.join(root, 'tmp/results')
-  )
-  assert.throws(
-    () => resolveWorkspaceResultDirectory(root, '../outside'),
-    /inside/
-  )
-})
-
-test('local workspace and shared evidence must match the same successful plan as CI', async (t) => {
-  const root = directory(t)
-  const entry = fixtures.workspaceEntry(
-    '@asyra/asyra-fieldscope',
-    'apps/asyra-fieldscope'
-  )
-
-  entry.e2eTask = 'test:e2e:ci'
-  entry.e2eSelection = {
-    mode: 'related',
-    inputs: ['apps/asyra-fieldscope/e2e/camera-flight.spec.ts'],
-    reason: 'affected owner'
-  }
-  const scope = fixtures.makeScope({ workspaceMatrix: [entry], e2eSuites: [] })
-  const scopePath = path.join(root, 'scope.json')
-
-  fs.writeFileSync(scopePath, JSON.stringify(scope))
-  const workspace = fixtures.workspaceResult(entry, scope)
-  const report = fixtures.checkResultsFor(scope)
-  const lint = {
-    ...report,
-    checks: { lint: { ...report.checks.lint, durationMs: 1 } }
-  }
-
-  for (const [id, type, report, outcome] of [
-    ['workspace-pass', 'workspace', workspace, 'passed'],
-    [
-      'workspace-failed',
-      'workspace',
-      {
-        ...workspace,
-        e2eResult: {
-          ...workspace.e2eResult,
-          testCount: 2,
-          passedCount: 1,
-          failedCount: 1
-        }
-      },
-      'failed'
-    ],
-    [
-      'workspace-stale',
-      'workspace',
-      { ...workspace, relationshipMapDigest: '0'.repeat(64) },
-      'failed'
-    ],
-    ['lint-pass', 'source-check', lint, 'passed'],
-    [
-      'lint-stale',
-      'source-check',
-      { ...lint, executionPlanDigest: '0'.repeat(64) },
-      'failed'
-    ]
-  ]) {
-    const reportPath = path.join(root, id + '.json')
-
-    fs.writeFileSync(reportPath, JSON.stringify(report))
-    const check = command(id, '', {
-      type,
-      name: 'lint',
-      path: reportPath,
-      workspace: entry.name
-    })
-
-    check.env = {
-      CI_SCOPE_EVIDENCE_FILE: scopePath,
-      CI_RELATIONSHIP_MAP_DIGEST: scope.relationshipMapDigest,
-      ...Object.fromEntries(
-        Object.entries(scope.identity).map(([key, value]) => [
-          'CI_SCOPE_' + key.toUpperCase(),
-          value
-        ])
-      )
-    }
-    const result = await runLocalChecks({
-      repositoryRoot,
-      outputDirectory: path.join(root, id),
-      commands: [check],
-
-      verifyInputs: () => true
-    })
-
-    assert.equal(result.status, outcome, id)
-  }
-})
-
 test('validated browser receipts reuse only matching commands, check original evidence and never mask failures', async (t) => {
   const { readBrowserRun, reusableBrowserChecks } =
-    await import('../ci/browser-receipts.mjs')
+    await import('../../ci/browser-receipts.mjs')
   const { writeLocalValidationEvidence } =
-    await import('../local-validation-inputs.mjs')
+    await import('../../local-browser-validation.mjs')
   const root = directory(t)
   const commands = [
     command('one', 'console.log(1)'),

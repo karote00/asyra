@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
-import { browserConsumers, discoveryEntry } from './pull-request-policy.cjs'
+import { browserConsumers, discoveryEntry } from './browser-inputs.mjs'
 
 // Reuse the supervised workspace adapter for its build, selection and receipts.
 export function localBrowserCommands(plan, all) {

@@ -1,23 +1,22 @@
 import { testCadence } from '../ci-cadence.mjs'
 import fs from 'node:fs'
 import { isTestData, testDataProofs } from './browser-routing.mjs'
-import { relativeImports } from '../test-impact.mjs'
+import {
+  relativeImports,
+  matchesPattern,
+  browserLocal,
+  browserExternal,
+  browserLock
+} from './browser-inputs.mjs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import {
-  matchesPattern,
-  isWorkspaceLocalInput,
-  projectInput,
-  relationshipPolicy
-} from '../ci-scope.mjs'
-import { workspaceLockInputs } from '../ci-input-impact.mjs'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
 import {
   browserConsumers,
   discoveryRunner,
   discoveryRunners
-} from './pull-request-policy.cjs'
+} from './browser-inputs.mjs'
 import { publicSourceDigest } from '../docs/public-source-digest.mjs'
 import { hash } from './browser-results.cjs'
 
@@ -159,7 +158,9 @@ function commandContract({ id, env = {}, args, executable, evidence }) {
   if (selection) {
     delete selection.inputPaths
     for (const kind of ['lintSelection', 'testSelection', 'e2eSelection']) {
-      delete selection[kind].reason
+      if (selection[kind]) {
+        delete selection[kind].reason
+      }
     }
   }
 
@@ -196,7 +197,9 @@ export function browserKeys(plan, commands, root, env = process.env) {
     return []
   }
 
-  const files = snapshot(root).filter(([file]) => projectInput(file))
+  const files = snapshot(root).filter(
+    ([file]) => path.basename(file) !== '.gitignore'
+  )
 
   const tracked = new Map(files)
 
@@ -206,7 +209,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
 
   const manifest = has('package.json') ? JSON.parse(read('package.json')) : {}
   const lock = has('yarn.lock')
-    ? workspaceLockInputs(read('yarn.lock').toString(), manifest)
+    ? browserLock(read('yarn.lock').toString(), manifest)
     : null
   const memo = new Map()
 
@@ -275,10 +278,15 @@ export function browserKeys(plan, commands, root, env = process.env) {
       contract.proof.files ?? contract.selection?.e2eSelection.inputs ?? []
     const deps = [...owners.values()].map((w) => [
       w.name,
-      lock && once('lock:' + w.name, () => digest(lock(w)))
+      lock &&
+        once('lock:' + w.name, () =>
+          digest(once('lock-inputs:' + w.name, () => lock(w)))
+        )
     ])
-    const rules = relationshipPolicy.workspaceInputRules.filter((r) =>
-      owners.has(r.workspaceDirectory)
+    const patches = new Set(
+      [...owners.values()].flatMap((w) =>
+        lock ? once('lock-inputs:' + w.name, () => lock(w)).patches : []
+      )
     )
     const sources = []
     const suite = testCadence.e2eSuites.find(
@@ -290,15 +298,13 @@ export function browserKeys(plan, commands, root, env = process.env) {
 
     for (const [file, oid] of files) {
       const dir = file.split('/', 2).join('/')
-      const external = rules.some(
-        (rule) =>
-          rule.pattern.split('/')[0] === file.split('/')[0] &&
-          matchesPattern(file, rule.pattern).matched
+      const external = [...owners.keys()].some((owner) =>
+        browserExternal(file, owner)
       )
       const shared =
-        relationshipPolicy.sharedInputPaths.includes(file) ||
+        ['.yarnrc.yml', 'tsconfig.json'].includes(file) ||
         runners.has(file) ||
-        file.startsWith('.yarn/patches/')
+        patches.has(file)
       const runner =
         command.args.includes(file) ||
         (discovery &&
@@ -330,7 +336,10 @@ export function browserKeys(plan, commands, root, env = process.env) {
           continue
         }
 
-        if (isWorkspaceLocalInput(file)) {
+        if (
+          browserLocal(file) &&
+          !(browserConsumers.has(dir) && file.includes('/__tests__/'))
+        ) {
           continue
         }
 
@@ -517,6 +526,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
     ])
 
     return digest({
+      version: 3,
       runtime,
       tasks,
       env: executionEnvironment(env, owners),

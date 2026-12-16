@@ -314,15 +314,6 @@
       }
     }
   },
-  "scripts/__tests__/local-validation-runner.test.mjs": {
-    "runtime": {
-      "read": {
-        "path.join(outputDirectory, 'result.json')": "scratch",
-        "pidPath": "scratch",
-        "result.checks[0].logPath": "scratch"
-      }
-    }
-  },
   "scripts/__tests__/node-runtime-contract.test.mjs": {
     "reads": {
       "path.join(repositoryRoot, relativePath)": [

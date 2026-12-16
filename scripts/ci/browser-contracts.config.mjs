@@ -2,7 +2,7 @@ import {
   browserTests,
   discoveryRunners,
   discoveryRunner
-} from './pull-request-policy.cjs'
+} from './browser-inputs.mjs'
 
 export default {
   test: {

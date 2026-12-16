@@ -18,8 +18,6 @@ const replacing = new Set([
   'workflow-producers',
   'workflow-results',
   'workflow-reruns',
-  'local-validation',
-  'local-validation-runner',
   'validation-parity'
 ])
 

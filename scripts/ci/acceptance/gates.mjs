@@ -28,7 +28,7 @@ const requirements = [
   ],
   [
     'Failure handling',
-    'delivery events admission audit-policy node-runner history-reuse record-sync'
+    'local-inputs local-runner browser-candidate browser-delivery delivery events admission audit-policy node-runner history-reuse record-sync'
   ],
   ['Work counts', 'dispatch group bootstrap sequence'],
   [

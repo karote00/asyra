@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { readOutputs } from './workspace-builds.mjs'
+import { inventoryTree } from './execution/artifacts.mjs'
 
 export function localBuildPlan(graph, names) {
   const byName = new Map(graph.map((w) => [w.name, w]))
@@ -37,7 +37,8 @@ export function localBuildPlan(graph, names) {
     owners.set(name, {
       name,
       directory: w.directory,
-      task: name + '#' + w.buildTask
+      task: name + '#' + w.buildTask,
+      source: Boolean(w.sourceExports?.length)
     })
   }
 
@@ -143,7 +144,9 @@ export function prepareLocalBuilds(
 
   validateLocalBuilds(plan, record.tasks)
   for (const owner of plan.owners) {
-    readOutputs(root, owner, false)
+    if (!owner.source) {
+      inventoryTree(path.join(root, owner.directory, 'dist'))
+    }
   }
 
   return { ...plan, combined: true }

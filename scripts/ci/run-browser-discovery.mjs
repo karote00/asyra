@@ -7,7 +7,7 @@ import {
   browserTests,
   discoveryRunners,
   discoveryRunner
-} from './pull-request-policy.cjs'
+} from './browser-inputs.mjs'
 
 const requested = process.argv.slice(2)
 const files =

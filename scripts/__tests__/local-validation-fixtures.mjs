@@ -2,7 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 
-const repositoryRoot = path.resolve(import.meta.dirname, '../..')
+const repositoryRoot = path.dirname(
+  execFileSync(
+    'git',
+    ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+    { cwd: import.meta.dirname, encoding: 'utf8' }
+  ).trim()
+)
 
 export function fixture(t) {
   const parent = path.join(repositoryRoot, 'tmp/local-validation-fixtures')
@@ -48,6 +54,14 @@ export function fixture(t) {
 
 export function workspaceFixture(t, { withDesign = false } = {}) {
   const repo = fixture(t)
+
+  repo.write(
+    'package.json',
+    JSON.stringify({
+      name: 'root',
+      workspaces: ['apps/*', 'packages/*', 'tools/*']
+    })
+  )
 
   const addWorkspace = (directory, name, dependencies = {}) => {
     fs.mkdirSync(path.join(repo.root, directory, 'src'), { recursive: true })

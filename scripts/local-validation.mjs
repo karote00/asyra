@@ -1,23 +1,5 @@
-import { verifyLocalBrowserResult } from './ci/local-browser.mjs'
-import { browserKeys } from './ci/browser-freshness.mjs'
-import {
-  assertCurrentAttempts,
-  readBrowserRun,
-  reusableBrowserChecks
-} from './ci/browser-receipts.mjs'
-import { isDeepStrictEqual } from 'node:util'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { randomUUID } from 'node:crypto'
-import { runLocalChecks } from './local-validation-runner.mjs'
-import {
-  checkTarget,
-  collectLocalInputs,
-  localCheckCommands,
-  writeLocalValidationEvidence,
-  readGit,
-  selectLocalValidation
-} from './local-validation-inputs.mjs'
+import { collectLocalInputs, readGit } from './local-validation-inputs.mjs'
+import { checkTarget, localSource } from './ci/local-source.mjs'
 
 export async function localValidation(args) {
   const options = {
@@ -143,7 +125,7 @@ export async function localValidation(args) {
       )
     }
 
-    checkTarget(repositoryRoot, inputs, options.target)
+    await checkTarget(inputs, options.target)
     if (options.checkTarget) {
       console.log('No overlapping target changes - ' + inputs.headRevision)
 
@@ -151,187 +133,16 @@ export async function localValidation(args) {
     }
   }
 
-  const plan = selectLocalValidation({
-    repositoryRoot,
-    inputs,
-    e2e: options.e2e,
-    full: options.full
-  })
-  const outputDirectory = path.join(
-    repositoryRoot,
-    'tmp/local-validation',
-    options.verify ?? randomUUID()
-  )
-  const commands = localCheckCommands(plan, outputDirectory, repositoryRoot)
+  if (options.e2e) {
+    const { localBrowser } = await import('./local-browser-validation.mjs')
 
-  if (options.e2e && (options.run || options.verify)) {
-    plan.browserKeys = browserKeys(plan, commands, repositoryRoot)
+    return localBrowser(options, inputs, repositoryRoot)
   }
 
-  const verify = () => {
-    const { plan: record, result } = readBrowserRun(outputDirectory)
-
-    assertCurrentAttempts(outputDirectory, plan, commands)
-
-    return verifyLocalBrowserResult(plan, commands, record, result)
-  }
-
-  if (options.verify) {
-    const { plan: record, result } = readBrowserRun(outputDirectory)
-
-    assertCurrentAttempts(outputDirectory, plan, commands)
-    const status = verifyLocalBrowserResult(plan, commands, record, result)
-
-    console.log('Local E2E ' + status + ' - ' + inputs.headRevision)
-
-    return { status, keys: plan.browserKeys, digest: result.digest }
-  }
-
-  if (options.json) {
-    console.log(JSON.stringify({ ...plan, commands }, null, 2))
-  } else {
-    console.log(
-      `Local validation - ${inputs.changedPaths.length} changed paths, ${plan.workspaceMatrix.length} workspaces, ${commands.length} checks`
-    )
-    for (const command of commands) {
-      console.log(
-        `  ${command.id}: ${command.executable} ${command.args.join(' ')}`
-      )
-    }
-
-    for (const owner of plan.e2eOwners) {
-      if (options.e2e && owner.status !== 'related') {
-        continue
-      }
-
-      console.log(`  ${owner.workspace} E2E: ${owner.status}`)
-    }
-
-    if (options.e2e) {
-      for (const w of plan.workspaceMatrix) {
-        if (w.e2eSelection.inputs.length) {
-          console.log('  ' + w.e2eSelection.inputs.join(', '))
-        }
-      }
-
-      if (plan.executionPlan.checks.productionArtifacts.apps.length) {
-        console.log(
-          '  Production - ' +
-            plan.executionPlan.checks.productionArtifacts.apps.join(', ')
-        )
-      }
-
-      if (!commands.length) {
-        console.log(
-          'No automatic E2E selected. Review task-specific scenarios before handoff.'
-        )
-      }
-    }
-
-    console.log(
-      'Local evidence only. Remote CI, release and publication evidence remain separate.'
-    )
-  }
-
-  if (!options.run) {
-    return
-  }
-
-  if (
-    process.env.GITHUB_EVENT_NAME === 'pull_request' &&
-    commands.some(
-      (c) => c.id.startsWith('e2e-') || c.evidence.type === 'workspace'
-    )
-  ) {
-    throw new Error('PR workflows cannot run local browser checks')
-  }
-
-  const reuse = options.reuse
-    ? reusableBrowserChecks(
-        plan,
-        commands,
-        readBrowserRun(path.join(path.dirname(outputDirectory), options.reuse))
-      )
-    : undefined
-
-  writeLocalValidationEvidence(plan, commands, outputDirectory)
-  const controller = new globalThis.AbortController()
-
-  const cancel = () => controller.abort()
-
-  process.on('SIGINT', cancel)
-  process.on('SIGTERM', cancel)
-  let result
-
-  try {
-    result = await runLocalChecks({
-      repositoryRoot,
-      outputDirectory,
-      commands,
-      emptyIsNotRequired: options.e2e,
-      discoverBrowserCases: options.e2e
-        ? (await import('./ci/discover-browser-cases.mjs')).discoverBrowserCases
-        : undefined,
-      reuse,
-      signal: controller.signal,
-
-      onProgress: (message) => console.log(message),
-
-      verifyInputs: () => {
-        const end = collectLocalInputs({
-          repositoryRoot,
-          base: inputs.baseRevision
-        })
-
-        if (!options.e2e) {
-          return end.identity === inputs.identity
-        }
-
-        const current = selectLocalValidation({
-          repositoryRoot,
-          inputs: end,
-          e2e: true
-        })
-
-        return isDeepStrictEqual(
-          plan.browserKeys,
-          browserKeys(
-            current,
-            localCheckCommands(current, outputDirectory, repositoryRoot),
-            repositoryRoot
-          )
-        )
-      }
-    })
-  } finally {
-    process.off('SIGINT', cancel)
-    process.off('SIGTERM', cancel)
-  }
-
-  console.log(`Local validation ${result.status}. Evidence: ${outputDirectory}`)
-  if (options.e2e && ['passed', 'not-required'].includes(result.status)) {
-    verify()
-    console.log(
-      'Local E2E ' +
-        result.status +
-        ' - ' +
-        inputs.headRevision +
-        ' - ' +
-        path.basename(outputDirectory)
-    )
-
-    return
-  }
-
-  if (result.status !== 'passed') {
-    process.exitCode = result.status === 'cancelled' ? 130 : 1
-  }
+  return localSource(options, inputs)
 }
 
-if (
-  process.argv[1] &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
-) {
+if (import.meta.main) {
   localValidation(process.argv.slice(2)).catch((error) => {
     console.error(error.message)
     process.exitCode = 1
