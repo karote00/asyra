@@ -1,3 +1,4 @@
+import { bundle } from '../../ci/execution/bundler.mjs'
 import test from 'node:test'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -9,7 +10,7 @@ import { toolStore } from '../../ci/execution/installation.mjs'
 import { compileTypes } from '../../ci/execution/compiler.mjs'
 import { buildStore } from '../../ci/execution/build-store.mjs'
 
-test('all compiler projects that use only declaration producers compile in a sparse tree without developer installs', (t) => {
+test('every compiler project and Vite producer runs in a sparse tree without developer installs', (t) => {
   const inventory = workingSource()
   const parent = testFolder(t)
   const graph = sourceOperations(inventory)
@@ -23,24 +24,15 @@ test('all compiler projects that use only declaration producers compile in a spa
   const archive = buildStore()
   const completed = new Set()
   const products = new Set()
-  const pending = []
+  const bundles = new Set()
   let roots = 0
 
   for (const id of graph.ids()) {
     const operation = graph.operation(id)
 
-    if (operation.runner !== 'tsc' && operation.tool !== 'tsc') {
-      continue
-    }
+    const vite = operation.tool === 'vite'
 
-    const other = graph.order([id]).filter((name) => {
-      const entry = graph.operation(name)
-
-      return entry.runner === 'build' && entry.tool !== 'tsc'
-    })
-
-    if (other.length) {
-      pending.push([id, other])
+    if (!vite && operation.runner !== 'tsc' && operation.tool !== 'tsc') {
       continue
     }
 
@@ -54,7 +46,18 @@ test('all compiler projects that use only declaration producers compile in a spa
     inventory.select(material)
     const tool = store.prepare(material)
     const item = { key: digest(operation), operation, tools: [tool.key] }
-    const report = compileTypes({ parent, source, tool, item, archive })
+    const request = { parent, source, tool, item, archive }
+
+    if (vite) {
+      const report = bundle(request)
+
+      products.add(id)
+      bundles.add(id)
+      t.diagnostic(id + ' - ' + report.observed.modules.length + ' modules')
+      continue
+    }
+
+    const report = compileTypes(request)
 
     for (const file of report.observed.roots) {
       const name = (operation.project ?? id) + ' ' + file
@@ -74,12 +77,27 @@ test('all compiler projects that use only declaration producers compile in a spa
   assert.ok(
     products.has('build:packages/core') && products.has('build:sdk/simulation')
   )
+  for (const file of [
+    'apps/asyra-bim/tsconfig.json',
+    'apps/asyra-design/tsconfig.typecheck.json'
+  ]) {
+    assert.ok(
+      [...completed].some((check) => check.startsWith(file + ' ')),
+      file
+    )
+  }
+
+  assert.ok(bundles.has('build:packages/design-system'))
+  assert.equal(
+    bundles.size,
+    graph.ids().filter((id) => graph.operation(id).tool === 'vite').length
+  )
   t.diagnostic(
     JSON.stringify({
       roots,
       producers: products.size,
       installations: store.effects.length,
-      bundlerConsumers: pending.map((row) => row[0])
+      bundles: [...bundles]
     })
   )
 })

@@ -12,6 +12,7 @@ export default defineConfig({
     react(),
     svgr({
       svgrOptions: {
+        runtimeConfig: false,
         icon: true
       }
     }),

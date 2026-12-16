@@ -1,3 +1,4 @@
+import { verifyBundle } from './bundler.mjs'
 import { verifyCompiler } from './compiler.mjs'
 import assert from 'node:assert/strict'
 import { digest, isDigest, validateCandidate } from '../planning/identity.mjs'
@@ -48,6 +49,11 @@ function verify(item, report) {
       break
     case 'build':
     case 'tsc':
+      if (operation.tool === 'vite') {
+        verifyBundle(item, report)
+        break
+      }
+
       assert.ok(
         operation.tool === 'tsc' ||
           (operation.runner === 'tsc' && operation.roots.length === 1)

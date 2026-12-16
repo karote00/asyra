@@ -1,3 +1,4 @@
+import { bundle } from './bundler.mjs'
 import { compileTypes } from './compiler.mjs'
 import { buildStore } from './build-store.mjs'
 import assert from 'node:assert/strict'
@@ -64,7 +65,7 @@ function commands(plan, group) {
           !item.operation.calls.length &&
           !item.operation.needs.length) ||
           runner === 'tsc' ||
-          (runner === 'build' && item.operation.tool === 'tsc'),
+          (runner === 'build' && ['tsc', 'vite'].includes(item.operation.tool)),
         'Unsupported worker - ' + id
       )
       commands.push({ runner, items: [item] })
@@ -182,9 +183,9 @@ export function executeGroup(
         observed
       })
     } else if (runner === 'tsc' || runner === 'build') {
-      reports.push(
-        compileTypes({ item: items[0], source, parent, tool, archive })
-      )
+      const run = operation.tool === 'vite' ? bundle : compileTypes
+
+      reports.push(run({ item: items[0], source, parent, tool, archive }))
     } else {
       reports.push(...fileBatch({ items, source, parent, tool }))
     }
