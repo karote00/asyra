@@ -60,6 +60,7 @@ export function resolvePlan(input, snapshot) {
       operations[id] = {
         key: row.key,
         operation: row.operation,
+        ...(row.tools[0]?.services ? { services: row.tools[0].services } : {}),
         tools: row.tools.map((r) => (r.material ?? r).key),
         ...(['naming', 'eslint', 'dependency'].includes(row.operation.runner)
           ? {

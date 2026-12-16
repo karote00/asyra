@@ -161,6 +161,8 @@ export function resourceIndex({ files, read, platform }) {
       Boolean(row.aliases) || row.tool === 'tsc' || row.runner === 'tsc'
     const key = JSON.stringify([
       compiles,
+      ['vitest', 'supervised'].includes(row.runner),
+      Boolean(row.svg),
       local?.file,
       row.tools,
       row.runner === 'tsc' || row.runner === 'build'
@@ -267,9 +269,38 @@ export function resourceIndex({ files, read, platform }) {
         })
       }
 
+      const services = []
+
+      if (['vitest', 'supervised'].includes(row.runner)) {
+        const runner = locks.resolve(
+          'vitest',
+          project.dependencies.vitest
+        ).entry
+
+        const add = (owner, range) => {
+          const vite = locks.resolve('vite', range).entry
+          const version = locks.resolve('esbuild', vite.dependencies.esbuild)
+            .entry.version
+
+          if (!services.some((service) => service.version === version)) {
+            services.push({ owner, tool: 'esbuild', version })
+          }
+        }
+
+        add('vitest', runner.dependencies.vite)
+        if (row.svg) {
+          if (!project.dependencies['vite-plugin-svgr']) {
+            throw new Error('Missing SVG plugin - ' + row.id)
+          }
+
+          add('vite-plugin-svgr', project.dependencies.vite)
+        }
+      }
+
       profiles.set(key, [
         {
           ...record,
+          ...(services.length ? { services } : {}),
           key: digest([record, links, packageKey]),
           material: materials.get(packageKey)
         }

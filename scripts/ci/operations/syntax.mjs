@@ -1,3 +1,4 @@
+import { vitestCases } from './vitest-cases.mjs'
 import { vitestSettings } from './vitest-inputs.mjs'
 import { nodeRegistrations } from './node-cases.mjs'
 import { internalImports } from '../dependency-source.mjs'
@@ -68,6 +69,9 @@ export function fileLinks(file, text) {
   return {
     modules,
     erased: [...erased],
+    vitestCases: /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
+      ? vitestCases(tree)
+      : [],
     vitest: vitestSettings(file, tree),
     directives: [
       ...text.matchAll(/@(?:vitest|jest)-environment\s+([\w-]+)\b/g)

@@ -5,18 +5,37 @@ import child from 'node:child_process'
 import { createRequire, syncBuiltinESMExports } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
 
-export function restrictBundler() {
+export function restrictBundler(test) {
   const root = process.env.TOOL_ROOT
-  const load = createRequire(path.join(root, 'vite/package.json'))
-  const version = load('esbuild/package.json').version
-  const binary = load.resolve(
-    '@esbuild/' + process.platform + '-' + process.arch + '/bin/esbuild'
+  const load = createRequire(
+    path.join(root, test ? 'vitest/package.json' : 'vite/package.json')
   )
 
-  assert.ok(binary.startsWith(root + '/'))
+  function serviceFor(owner) {
+    const driver = owner === 'vite' ? load : createRequire(load.resolve(owner))
+    const vite =
+      owner === 'vite'
+        ? load
+        : createRequire(driver.resolve('vite/package.json'))
+    const service = createRequire(vite.resolve('esbuild/package.json'))
+    const version = service('./package.json').version
+    const binary = service.resolve(
+      '@esbuild/' + process.platform + '-' + process.arch + '/bin/esbuild'
+    )
+
+    assert.ok(binary.startsWith(root + '/'))
+
+    return { owner, version, binary }
+  }
+
+  const permitted = (
+    test ? test.services.map((row) => row.owner) : ['vite']
+  ).map(serviceFor)
   const services = []
   const addons = []
   const blocked = []
+  const workers = []
+  const fork = child.fork
   const spawn = child.spawn
   const start = child.ChildProcess.prototype.spawn
   let launching = false
@@ -38,7 +57,7 @@ export function restrictBundler() {
   }
 
   child.ChildProcess.prototype.spawn = function (options) {
-    if (!launching || options.file !== binary) {
+    if (!launching || options.file !== launching) {
       return denied('ChildProcess')
     }
 
@@ -48,8 +67,10 @@ export function restrictBundler() {
   }
 
   child.spawn = (file, argv, options) => {
+    const { owner, version, binary } = permitted[services.length] ?? {}
+
     if (
-      services.length ||
+      !binary ||
       file !== binary ||
       !isDeepStrictEqual(argv, ['--service=' + version, '--ping']) ||
       !isDeepStrictEqual(options, {
@@ -61,15 +82,59 @@ export function restrictBundler() {
       return denied('spawn')
     }
 
-    launching = true
+    launching = binary
     try {
       const proc = spawn(file, argv, options)
 
-      services.push({ pid: proc.pid, tool: 'esbuild', version })
+      services.push({ pid: proc.pid, owner, tool: 'esbuild', version })
 
       return proc
     } finally {
       launching = false
+    }
+  }
+
+  if (test) {
+    const entry = path.resolve(
+      path.dirname(load.resolve('tinypool')),
+      'entry/process.js'
+    )
+
+    child.fork = (file, args, options) => {
+      if (
+        workers.length ||
+        file !== entry ||
+        args?.length ||
+        !options?.execArgv ||
+        options.execArgv.length % 2 ||
+        options.execArgv.some((arg, i) =>
+          i % 2
+            ? !['module', 'node', 'development', 'node-addons'].includes(arg)
+            : arg !== '--conditions'
+        ) ||
+        options.env.NODE_OPTIONS ||
+        options.execPath ||
+        options.shell
+      ) {
+        return denied(
+          'fork - ' + file + ' ' + JSON.stringify(options?.execArgv)
+        )
+      }
+
+      launching = process.execPath
+      try {
+        const proc = fork(file, [], {
+          stdio: 'pipe',
+          env: options.env,
+          execArgv: [...test.flags, ...options.execArgv]
+        })
+
+        workers.push(proc.pid)
+
+        return proc
+      } finally {
+        launching = false
+      }
     }
   }
 
@@ -100,6 +165,6 @@ export function restrictBundler() {
       'Unexpected tool launch - ' + blocked.join(',')
     )
 
-    return { services, addons }
+    return { services, addons, ...(test ? { workers } : {}) }
   }
 }

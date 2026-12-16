@@ -1,3 +1,4 @@
+import { requireCases } from './vitest-cases.mjs'
 import { testRuntime } from './vitest-inputs.mjs'
 import { nodeRequirements } from './node-cases.mjs'
 import { validatePlacement } from './placement.mjs'
@@ -221,6 +222,8 @@ export function testIndex({
     )
 
     if (['vitest', 'supervised'].includes(entry.runner)) {
+      entry.moduleType =
+        JSON.parse(read(entry.owner + '/package.json')).type ?? 'commonjs'
       const runtime = testRuntime(entry, links, providers, names)
 
       for (const root of entry.roots) {
@@ -314,6 +317,22 @@ export function testIndex({
           : {}),
         scratch: declarations[file]?.scratch ?? [],
         fixtureLinks: declarations[file]?.fixtureLinks ?? []
+      })
+    }
+
+    if (['vitest', 'supervised'].includes(row.runner)) {
+      const svg = sources
+        .modules(file)
+        .some(
+          (f) =>
+            /\.[cm]?[tj]sx?$/.test(f) &&
+            [...links(f).modules].some((spec) => spec.endsWith('.svg?react'))
+        )
+
+      return structuredClone({
+        ...row,
+        ...(svg ? { svg: true } : {}),
+        cases: requireCases(file, links(file).vitestCases)
       })
     }
 

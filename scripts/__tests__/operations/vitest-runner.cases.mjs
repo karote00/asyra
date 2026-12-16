@@ -1,0 +1,134 @@
+import { compileTypes } from '../../ci/execution/compiler.mjs'
+import test from 'node:test'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import { workingSource, testFolder } from './worker-fixture.mjs'
+import { resourceIndex } from '../../ci/planning/resources.mjs'
+import { sourceOperations } from '../../ci/operations/catalog.mjs'
+import { fileLinks } from '../../ci/operations/syntax.mjs'
+import { digest } from '../../ci/planning/identity.mjs'
+import { toolStore } from '../../ci/execution/installation.mjs'
+import { buildStore } from '../../ci/execution/build-store.mjs'
+import { runVitest, verifyVitest } from '../../ci/execution/vitest.mjs'
+
+test('one exact Vitest file proves its cases and rejects hidden work even with a caught exception', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const registry = resourceIndex({ ...inventory, platform: process.platform })
+  const parent = testFolder(t)
+  const source = inventory.select({ inputs: [] })
+  const store = toolStore({
+    parent,
+    source,
+    cache: path.resolve('.yarn/cache')
+  })
+  const archive = buildStore()
+
+  function request(file) {
+    const operation = graph.operation(
+      file.startsWith('build:') ? file : 'test:' + file
+    )
+
+    inventory.select(operation)
+    const [{ material, services }] = registry.resources(operation)
+
+    inventory.select(material)
+    const tool = store.prepare(material)
+
+    return {
+      parent,
+      tool,
+      source,
+      archive,
+      item: { key: digest(operation), operation, tools: [tool.key], services }
+    }
+  }
+
+  const file = 'packages/utils/src/helpers/__tests__/own-property.test.ts'
+  const entry = request(file)
+
+  assert.equal(entry.item.services.length, 1)
+  const report = runVitest(entry)
+
+  assert.equal(report.observed.finished.length, 1)
+  assert.deepEqual(report.observed.files, [file])
+  for (const mutate of [
+    (r) => r.files.push(file),
+    (r) => r.workers.push(r.workers[0]),
+    (r) => r.services.pop(),
+    (r) => r.finished.pop(),
+    (r) => {
+      r.environment = 'jsdom'
+    },
+    (r) => {
+      r.errors = 1
+    }
+  ]) {
+    const copy = structuredClone(report)
+
+    mutate(copy.observed)
+    assert.throws(() => verifyVitest(entry.item, copy))
+  }
+
+  function simulate(body) {
+    const bytes = Buffer.from(body)
+
+    return runVitest({
+      ...entry,
+      source: {
+        ...source,
+
+        bytes: (key) => (key === file ? bytes : source.bytes(key))
+      },
+      item: {
+        ...entry.item,
+        operation: {
+          ...entry.item.operation,
+          cases: fileLinks(file, body).vitestCases
+        }
+      }
+    })
+  }
+
+  const body = inventory.read(file)
+
+  assert.throws(
+    () =>
+      simulate(
+        body +
+          "\nimport {spawnSync} from 'node:child_process'\ntry { spawnSync(process.execPath,['-e','']) } catch {}"
+      ),
+    /Denied test effect/
+  )
+  const rows = simulate(
+    "import {it} from 'vitest'\nconst rows=[1,2,3]\nit.each(rows)('accept %s',()=>{})"
+  )
+
+  assert.deepEqual(
+    rows.observed.domains.map((d) => d.size),
+    [3]
+  )
+  const parameterized = runVitest(
+    request('packages/ai-agent-runtime/src/__tests__/recipe-admission.test.ts')
+  )
+
+  assert.ok(parameterized.observed.finished.length > 30)
+  compileTypes(request('build:packages/utils'))
+  const dom = runVitest(
+    request(
+      'packages/design-system/src/components/Input/__tests__/Input.test.tsx'
+    )
+  )
+
+  assert.equal(dom.observed.environment, 'jsdom')
+  assert.deepEqual(
+    dom.observed.services.map((r) => r.owner),
+    ['vitest', 'vite-plugin-svgr']
+  )
+  assert.ok(dom.observed.finished.length > 0)
+  t.diagnostic(
+    [report, rows, parameterized, dom]
+      .map((r) => r.id + ' - ' + r.observed.finished.length)
+      .join(', ')
+  )
+})

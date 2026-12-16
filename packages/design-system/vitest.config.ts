@@ -5,6 +5,9 @@ import svgr from 'vite-plugin-svgr'
 export default defineConfig({
   envDir: false,
   publicDir: false,
-  plugins: [react(), svgr({ svgrOptions: { icon: true } })],
+  plugins: [
+    react(),
+    svgr({ svgrOptions: { runtimeConfig: false, icon: true } })
+  ],
   test: { testTimeout: 0, hookTimeout: 0 }
 })
