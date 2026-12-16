@@ -1,78 +1,43 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { browserSource } from '../ci/source-test-policy.cjs'
-import { checkHosting } from './source-audits.cjs'
+import { checkDelivery } from '../ci/naming/text.mjs'
 
-const root = path.resolve(import.meta.dirname, '../..')
-
-const read = (file) => readFileSync(path.join(root, file), 'utf8')
-
-test('maintained deployment sources have no retired provider dependency', () => {
-  const files = execFileSync(
-    'git',
-    [
-      'ls-files',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      '-z',
-      '--',
-      'apps',
-      'create-app',
-      'packages',
-      'scripts',
-      '.github',
-      'package.json',
-      '.gitignore'
-    ],
-    { cwd: root, encoding: 'utf8' }
-  )
-    .split('\0')
-    .filter(Boolean)
-
-  checkHosting(files.filter((file) => !browserSource(file)))
-})
-
-test('public entrypoints only advertise supported hosting and Skill installers', () => {
+test('retired provider files and installer commands cannot return under another project root', () => {
   for (const file of [
-    'README.md',
-    'docs/public/start/install-skill.md',
-    'docs/ai/workflows/app-cloudflare.md'
+    'vercel.json',
+    '.vercelignore',
+    'apps/sample/vercel.json',
+    'packages/sample/vercel.ts'
   ]) {
-    assert.doesNotMatch(read(file), /vercel|npx skills (?:add|update)/i, file)
+    assert.throws(() => checkDelivery(file, '{}'), /deployment/)
   }
 
-  const manifest = JSON.parse(read('package.json'))
+  for (const entry of [
+    'README.md',
+    'scripts/release.js',
+    'docs/public/start/install-skill.md'
+  ]) {
+    assert.throws(
+      () => checkDelivery(entry, 'npx skills add example'),
+      /deployment/
+    )
+    assert.throws(() => checkDelivery(entry, 'vercel'), /deployment/)
+  }
+})
+
+test('the public homepage and deployment triggers match the current delivery contract', () => {
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
 
   assert.equal(manifest.homepage, 'https://asyra-framework.pages.dev')
-  for (const file of ['app-cloudflare.yml', 'site-cloudflare.yml']) {
-    const workflow = read(`.github/workflows/${file}`)
-
+  for (const workflow of [
+    readFileSync('.github/workflows/app-cloudflare.yml', 'utf8'),
+    readFileSync('.github/workflows/site-cloudflare.yml', 'utf8')
+  ]) {
     assert.match(workflow, /workflow_dispatch:/)
     assert.doesNotMatch(
       workflow,
       /^ {2}(push|pull_request|workflow_run|schedule):/m
-    )
-  }
-})
-
-test('removing obsolete root hosting files selects the retirement proof in CI', async () => {
-  const { classifyChanges, readWorkspaceManifests } =
-    await import('../ci-scope.mjs')
-
-  for (const file of ['vercel.json', '.vercelignore']) {
-    assert.equal(existsSync(path.join(root, file)), false, file)
-    const result = classifyChanges([file], readWorkspaceManifests(root))
-
-    assert.deepEqual(result.unknownPaths, [], file)
-    assert.ok(result.relationshipMap.checkToolsRequired, file)
-    assert.deepEqual(
-      result.executionPlan.checks.repositoryScripts.tests,
-      ['scripts/__tests__/hosting-retirement.test.mjs'],
-      file
     )
   }
 })

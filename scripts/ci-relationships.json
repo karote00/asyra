@@ -685,11 +685,6 @@
         "scripts/__tests__/domain-knowledge.test.mjs"
       ]
     },
-    "retiredHostingInputs": {
-      "patterns": ["vercel.json", ".vercelignore"],
-      "ownsInputs": true,
-      "tests": ["scripts/__tests__/hosting-retirement.test.mjs"]
-    },
     "routingAcceptance": {
       "commands": ["validate:routing", "validate:delivery", "hooks:install"],
       "patterns": [

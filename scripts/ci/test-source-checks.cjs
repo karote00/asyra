@@ -7,13 +7,7 @@ const ts = require('typescript')
 const designEntrypoints =
   'apps/asyra-design/__tests__/test-entrypoints.test.mjs'
 
-function checkHandoff(file, text) {
-  assert.doesNotMatch(
-    text,
-    /flow[-_ ]?inspector|inspector[-_ ]flow|conversation-scope\.mjs|verify-conversation\.mjs|plan-flow-documents/i,
-    file
-  )
-}
+const { checkHandoff } = require('./naming/text.mjs')
 
 function checkDeadline(source) {
   const file = source.fileName

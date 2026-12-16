@@ -73,6 +73,13 @@ test('one tree binds actual test, check, tool and build operations in both direc
       /example-inventory|example-package-inputs|examples-readiness/.test(id)
     )
   )
+  const hosting = 'test:scripts/__tests__/hosting-retirement.test.mjs'
+
+  assert.ok(!graph.consumers(design).includes(hosting))
+  assert.ok(
+    graph.consumers('.github/workflows/app-cloudflare.yml').includes(hosting)
+  )
+  assert.deepEqual(graph.operation(hosting).calls, [])
   const tools = resourceIndex({
     files,
 

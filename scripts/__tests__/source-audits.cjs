@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assert = require('node:assert/strict')
+const { checkDeployment } = require('../ci/naming/text.mjs')
 const { existsSync, readFileSync } = require('node:fs')
 const path = require('node:path')
 const {
@@ -39,42 +40,8 @@ function checkBrowserDefaults(files) {
 
 function checkHosting(files, load = read) {
   for (const file of new Set(files)) {
-    if (/^create-app\/[^/]+\/template\//.test(file)) {
-      continue
-    }
-
-    if (load === read && !existsSync(path.join(root, file))) {
-      continue
-    }
-
-    if (
-      /\/(__tests__|docs)\/|CHANGELOG\.md$|\.lock$|\.(png|jpg|jpeg|webp|svg|woff2?|pdf|zip)$/i.test(
-        file
-      )
-    ) {
-      continue
-    }
-
-    assert.doesNotMatch(file, /vercel/i)
-    if (
-      !/\.(?:[cm]?js|tsx?|json|ya?ml|md)$|(?:^|\/)\.env\.example$|\.gitignore$/.test(
-        file
-      )
-    ) {
-      continue
-    }
-
-    if (file === 'scripts/ci-relationships.json') {
-      const policy = JSON.parse(load(file))
-
-      assert.deepEqual(
-        policy.repositoryScriptGroups.retiredHostingInputs.patterns,
-        ['vercel.json', '.vercelignore']
-      )
-      delete policy.repositoryScriptGroups.retiredHostingInputs
-      assert.doesNotMatch(JSON.stringify(policy), /vercel/i)
-    } else {
-      assert.doesNotMatch(load(file), /vercel|npx skills (?:add|update)/i, file)
+    if (load !== read || existsSync(path.join(root, file))) {
+      checkDeployment(file, load)
     }
   }
 }

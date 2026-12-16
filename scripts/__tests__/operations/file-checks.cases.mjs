@@ -134,3 +134,47 @@ test('workspace script changes preserve dependency and naming work, lost imports
     /CustomName/
   )
 })
+
+test('hosting and workflow policy is checked on the exact source without invoking a repository scan', () => {
+  for (const [file, text] of [
+    ['apps/asyra-design/src/index.tsx', "import 'vercel'"],
+    ['packages/utils/src/index.ts', "export const provider = 'VERCEL'"],
+    ['.github/workflows/main.yml', 'uses: vercel/provider'],
+    ['scripts/workspace-index.mjs', 'npx skills update'],
+    ['docs/public/start/install-skill.md', 'npx skills add'],
+    ['docs/ai/workflows/agent-task.md', 'flow-inspector'],
+    ['apps/asyra-bim/scripts/verify-app.mjs', '// flow_inspector']
+  ]) {
+    const op = find('naming', file)
+
+    assert.ok(op, file)
+    let reads = 0
+
+    assert.throws(
+      () =>
+        checkName(op, (target) => {
+          assert.equal(file, target)
+          reads++
+
+          return Buffer.from(text)
+        }),
+      /deployment|handoff/i,
+      file
+    )
+    assert.equal(reads, 1)
+  }
+
+  for (const file of [
+    'vercel.json',
+    '.vercelignore',
+    'apps/example/vercel.ts'
+  ]) {
+    const template = find('naming', 'package.json')
+
+    assert.throws(
+      () => checkName({ ...template, args: [file] }, () => Buffer.from('{}')),
+      /deployment/i,
+      file
+    )
+  }
+})

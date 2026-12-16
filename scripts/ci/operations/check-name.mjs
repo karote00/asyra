@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { identityRules, identifierSource } from '../naming/identity.mjs'
 import { displaySource, separatorLines } from '../naming/display.mjs'
-import { checkHomePaths, repositoryTextViolations } from '../naming/text.mjs'
+import {
+  checkDelivery,
+  checkHomePaths,
+  repositoryTextViolations
+} from '../naming/text.mjs'
 import { checkCopy } from '../naming/copy.mjs'
 
 export function checkName({ args, context, runner }, read) {
@@ -11,6 +15,7 @@ export function checkName({ args, context, runner }, read) {
   const source = bytes.toString()
 
   assert.equal(runner, 'naming')
+  checkDelivery(file, source)
   assert.deepEqual(
     checkHomePaths([file], () => bytes, { [file]: context.retained }),
     [],

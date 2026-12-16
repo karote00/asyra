@@ -6,7 +6,6 @@ const replacing = new Set([
   'display-name-separators',
   'repository-text',
   'eslint-readability',
-  'hosting-retirement',
   'validation-timing',
   'ci-independence',
   'validation-coverage',
