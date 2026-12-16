@@ -56,7 +56,7 @@ describe('geometry and component construction', () => {
     [4, 5, 6],
     [0, -6, 0],
     [0, 6, 0]
-  ])('places the beam endpoint exactly at %j', (x, y, z) => {
+  ])('places the beam endpoint exactly at [%s, %s, %s]', (x, y, z) => {
     const member = componentMember({
       kind: 'beam',
       values: {
@@ -124,7 +124,7 @@ describe('geometry and component construction', () => {
     ['slab', { thickness: 0 }],
     ['wall', { endX: 0, endZ: 0 }],
     ['pier', { topRadius: NaN }]
-  ])('rejects invalid %s parameters', (kind, patch) => {
+  ])('rejects invalid %s parameters %j', (kind, patch) => {
     expect(() =>
       componentMember({
         kind,

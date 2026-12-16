@@ -20,9 +20,11 @@ test('source modules and setup cannot import another test through a helper', () 
       name: 'a',
       scripts: { 'test:ci': 'vitest run' }
     }),
-    'apps/a/src/x.test.ts': "import {test} from 'vitest';test('first',()=>{})",
-    'apps/a/src/y.test.ts': "import {test} from 'vitest';test('second',()=>{})",
-    'apps/a/src/helper.ts': "await import('./y.test')",
+    'apps/a/src/__tests__/x.test.ts':
+      "import {test} from 'vitest';test('first',()=>{})",
+    'apps/a/src/__tests__/y.test.ts':
+      "import {test} from 'vitest';test('second',()=>{})",
+    'apps/a/src/__tests__/helper.ts': "await import('./y.test')",
     'apps/a/vitest.config.ts': 'export default {test:{}}'
   }
 
@@ -44,14 +46,14 @@ test('source modules and setup cannot import another test through a helper', () 
       discovery: {},
       isolated: {},
       journeys: {}
-    }).declaration('apps/a/src/x.test.ts')
+    }).declaration('apps/a/src/__tests__/x.test.ts')
   }
 
   assert.throws(
     () =>
       compile({
-        'apps/a/src/x.test.ts':
-          base['apps/a/src/x.test.ts'] + ";import './helper'"
+        'apps/a/src/__tests__/x.test.ts':
+          base['apps/a/src/__tests__/x.test.ts'] + ";import './helper'"
       }),
     /another test/
   )
@@ -59,7 +61,7 @@ test('source modules and setup cannot import another test through a helper', () 
     () =>
       compile({
         'apps/a/vitest.config.ts':
-          "export default {test:{setupFiles:['./src/helper.ts']}}"
+          "export default {test:{setupFiles:['./src/__tests__/helper.ts']}}"
       }),
     /another test/
   )
@@ -296,7 +298,8 @@ test('unknown settings, implicit native probes and unregistered tool trees are n
       name: 'a',
       scripts: { 'test:ci': 'vitest run' }
     }),
-    'apps/a/src/x.test.ts': "import {test} from 'vitest';test('first',()=>{})"
+    'apps/a/src/__tests__/x.test.ts':
+      "import {test} from 'vitest';test('first',()=>{})"
   }
 
   function compile(extra) {
@@ -317,7 +320,7 @@ test('unknown settings, implicit native probes and unregistered tool trees are n
       discovery: {},
       isolated: {},
       journeys: {}
-    }).declaration('apps/a/src/x.test.ts')
+    }).declaration('apps/a/src/__tests__/x.test.ts')
   }
 
   assert.throws(() => compile({}), /config/i)
@@ -327,7 +330,8 @@ test('unknown settings, implicit native probes and unregistered tool trees are n
   assert.throws(() =>
     compile({
       ...config,
-      'apps/a/src/native-new.integration.test.ts': base['apps/a/src/x.test.ts']
+      'apps/a/src/native-new.integration.test.ts':
+        base['apps/a/src/__tests__/x.test.ts']
     })
   )
   assert.throws(() =>

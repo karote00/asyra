@@ -1,3 +1,4 @@
+import { validatePlacement } from './placement.mjs'
 import { sourceBoundary } from './boundary.mjs'
 import { posix as path } from 'node:path'
 import { accessContracts } from './access.mjs'
@@ -181,6 +182,8 @@ export function testIndex({
     independent: (owner) =>
       names.has(owner + '/package.json') && Boolean(scripts(owner).test)
   })
+
+  validatePlacement(files, owners)
   const roots = new Map()
   const entries = new Map()
 

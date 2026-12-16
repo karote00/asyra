@@ -66,7 +66,7 @@ test('framework proofs reject a substituted file even when every required result
   const result = (name) => ({
     name: '/workspace/owner/' + name,
     status: 'passed',
-    assertionResults: [{ title: 'a', status: 'passed' }]
+    assertionResults: [{ title: 'a', fullName: 'a', status: 'passed' }]
   })
 
   function verify(files) {
@@ -75,6 +75,7 @@ test('framework proofs reject a substituted file even when every required result
       {
         testResults: files.map(result),
         numTotalTests: files.length,
+        numPassedTests: files.length,
         success: true
       },
       0,

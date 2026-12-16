@@ -176,16 +176,21 @@ test('workspace-wide test and build shortcuts cannot start standalone developmen
   for (const name of ['verify-app', 'verify-creation', 'verify-geometry']) {
     const script = read('apps/asyra-bim/scripts/' + name + '.mjs')
 
-    assert.match(script, /process.exitCode/)
-    assert.ok(
-      script.indexOf('fs.rmSync(') >= 0 &&
-        script.indexOf('fs.rmSync(') < script.indexOf('spawnSync('),
-      name + ' must discard stale reports before invoking its runner'
+    assert.match(
+      script,
+      /import \{ runUnits \} from '\.\/source-verification\.mjs'/
     )
-    assert.match(script, /fingerprint\(\)/)
+    assert.match(script, /\brunUnits\(/)
     assert.doesNotMatch(script, /store\.update|openProject\(/)
   }
 
+  const shared = read('apps/asyra-bim/scripts/source-verification.mjs')
+
+  assert.doesNotMatch(shared, /store\.update|openProject\(/)
+  assert.ok(
+    shared.indexOf('evidenceDirectory(name)') >= 0 &&
+      shared.indexOf('evidenceDirectory(name)') < shared.indexOf('spawnSync(')
+  )
   const canvas = read('fixtures/canvas/verify.mjs')
 
   for (const suite of ['consumer', 'mixed-workspaces', 'customization']) {

@@ -9,7 +9,7 @@ it.each([
   [20, -90, 50],
   [170, 89.999, -160]
 ])(
-  'round trips orientation %j through intrinsic XYZ degree fields',
+  'round trips orientation [%s, %s, %s] through intrinsic XYZ degree fields',
   (...angles) => {
     const q = rotationFromDegrees(angles)
     const restored = rotationFromDegrees(rotationDegrees(q))

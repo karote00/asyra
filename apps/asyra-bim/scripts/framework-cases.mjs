@@ -64,6 +64,7 @@ export function inspectFramework(check, report, status, root) {
     status === 0 &&
     report?.success === true &&
     report.numTotalTests === assertions.length &&
+    report.numPassedTests === assertions.length &&
     files.length === check.files.length &&
     assertions.length >= (check.minimum ?? 1) &&
     assertions.every((test) => test.status === 'passed') &&
@@ -75,7 +76,12 @@ export function inspectFramework(check, report, status, root) {
       return (
         matches.length === 1 &&
         matches[0].status === 'passed' &&
-        matches[0].assertionResults?.length > 0
+        matches[0].assertionResults?.length > 0 &&
+        matches[0].assertionResults.every(
+          (item) => typeof item.fullName === 'string' && item.fullName.trim()
+        ) &&
+        new Set(matches[0].assertionResults.map((item) => item.fullName))
+          .size === matches[0].assertionResults.length
       )
     }) &&
     (!check.required ||

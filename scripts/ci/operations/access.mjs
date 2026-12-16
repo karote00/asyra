@@ -1,3 +1,4 @@
+import { workspaceProviders } from './providers.mjs'
 import { toolingSelectors } from './tooling.mjs'
 import { documentationSelectors } from './documentation.mjs'
 import { posix as path } from 'node:path'
@@ -8,7 +9,7 @@ import { dedicatedSource } from './boundary.mjs'
 export function accessContracts(
   files,
   read,
-  providers,
+  providers = workspaceProviders(new Set(files), read),
   forbidden = dedicatedSource
 ) {
   const declarations = Object.create(null)

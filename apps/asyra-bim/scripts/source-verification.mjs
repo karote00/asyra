@@ -13,7 +13,7 @@ import {
 } from './verification-files.mjs'
 import { inspectFramework } from './framework-cases.mjs'
 
-export function runUnits(name, minimum, select) {
+export function runUnits(name, minimum, select, dependencies = []) {
   if (process.argv.length !== 2) {
     throw new Error('The verification group owns its selection')
   }
@@ -36,6 +36,7 @@ export function runUnits(name, minimum, select) {
     fingerprint([
       ...appFiles(),
       ...specificationFiles,
+      ...dependencies,
       ...[
         ...files(),
         'package.json',
@@ -44,9 +45,7 @@ export function runUnits(name, minimum, select) {
         'scripts/verification-files.mjs',
         'scripts/framework-cases.mjs',
         'scripts/source-verification.mjs',
-        name === 'app'
-          ? 'scripts/verify-app.mjs'
-          : 'scripts/verify-creation.mjs'
+        'scripts/verify-' + (name === 'catalog' ? 'creation' : name) + '.mjs'
       ].map((file) => path.join(app, file))
     ])
 
