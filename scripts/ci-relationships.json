@@ -270,17 +270,18 @@
       },
       {
         "reason": "field-model",
-        "pattern": "apps/asyra-fieldscope/src/(domain|simulation)/.+",
+        "pattern": "apps/asyra-fieldscope/src/(domain|simulation)/.+|sdk/fieldscope/(src/(domain/.+|(index|farm-document)\\.ts)|tsconfig\\.json)",
         "proofs": {
           "apps/asyra-fieldscope": [
             "e2e/crops.spec.ts",
+            "e2e/public-greenhouse.spec.ts",
             "e2e/greenhouse.spec.ts"
           ]
         }
       },
       {
         "reason": "greenhouse-editor",
-        "pattern": "apps/asyra-fieldscope/src/((runtime|render-app|engine|ui)/.+|main\\.tsx)",
+        "pattern": "apps/asyra-fieldscope/src/((runtime|render-app|engine|ui)/.+|main\\.tsx)|sdk/fieldscope/src/(render-app|engine)/.+",
         "proofs": {
           "apps/asyra-fieldscope": [
             "e2e/greenhouse.spec.ts",
