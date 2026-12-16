@@ -542,3 +542,104 @@ test('weekly verification locates the exact successful attempt across all job pa
     assert.equal(verifiedWeeklyJobs(run, page({ ...job, ...delta })), false)
   }
 })
+
+const readText = (file) => readFileSync(file, 'utf8')
+
+test('scheduled profiles bind the exact selection and reserve cleanup time for the supervisor', () => {
+  const profile = yaml.load(
+    readText('.github/workflows/fieldscope-profile.yml')
+  )
+
+  assert.match(
+    readText('apps/asyra-fieldscope/scripts/supervise-tests.py'),
+    /DEFAULT_HARD_STOP_MS = 20 \* 60 \* 1000/u
+  )
+  assert.ok(
+    profile.jobs.profile['timeout-minutes'] > 20 &&
+      profile.jobs.profile['timeout-minutes'] <= 30,
+    'The bounded job must reserve setup and artifact time around the unchanged 20-minute supervisor deadline'
+  )
+  assert.equal(profile.on.workflow_call.inputs.files.required, true)
+  assert.equal(profile.on.workflow_call.inputs.group.required, true)
+  assert.ok(
+    profile.jobs.profile.steps.some(
+      (step) => step.with?.ref === '${{ github.sha }}'
+    )
+  )
+  assert.ok(
+    profile.jobs.profile.steps.some(
+      (step) =>
+        step.run ===
+        'yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2'
+    )
+  )
+  const run = profile.jobs.profile.steps.find(
+    (step) => step.name === 'Run selected profile group'
+  )
+
+  assert.equal(run.env.PROFILE_FILES, '${{ inputs.files }}')
+  assert.equal(run.env.PROFILE_GROUP, '${{ inputs.group }}')
+})
+
+test('Asyra FieldScope profile failures retain complete bounded supervision artifacts', () => {
+  const profile = yaml.load(
+    readText('.github/workflows/fieldscope-profile.yml')
+  )
+  const upload = profile.jobs.profile.steps.find((step) =>
+    step.uses?.startsWith('actions/upload-artifact@')
+  )
+
+  assert.ok(upload, 'profile diagnostics must survive the ephemeral runner')
+  assert.equal(upload.if, 'always()')
+  assert.equal(
+    upload.with.name,
+    'fieldscope-profile-${{ inputs.group }}-${{ strategy.job-index }}'
+  )
+  assert.equal(
+    upload.with.path,
+    'apps/asyra-fieldscope/.artifacts/test-supervision/'
+  )
+  assert.equal(upload.with['include-hidden-files'], true)
+})
+
+test('only the designated main runner can measure BIM hardware contracts one at a time', () => {
+  const gate = workflow('scheduled').jobs['bim-performance']
+
+  assert.deepEqual(gate['runs-on'], ['self-hosted', 'bim-gpu'])
+  assert.equal(gate.strategy['max-parallel'], 1)
+  assert.equal(gate.strategy['fail-fast'], false)
+  for (const marker of [
+    "github.ref == 'refs/heads/main'",
+    "vars.BIM_GPU_CI == 'true'",
+    'schedule',
+    'workflow_dispatch'
+  ]) {
+    assert.ok(gate.if.includes(marker))
+  }
+
+  assert.match(gate.strategy.matrix.proof, /needs.scope.outputs.bim_hardware/)
+  assert.ok(
+    gate.steps.some((step) =>
+      step.run?.includes('e2e/${{ matrix.proof }}.spec.ts')
+    )
+  )
+  assert.ok(
+    gate.steps.some((step) => step.with?.name?.includes('matrix.proof'))
+  )
+  const { hardware, timingOnHardware } = testCadence.browser[bim]
+  const proofs = [...hardware, ...timingOnHardware]
+    .map((file) => file.slice(4, -8))
+    .sort()
+
+  for (const cadence of ['daily', 'weekly']) {
+    assert.deepEqual([...build(cadence).bimHardware].sort(), proofs)
+  }
+
+  for (const file of ['creation-performance', 'landmark-performance']) {
+    assert.ok(
+      build('weekly').bimBrowser.files.includes(
+        bim + '/e2e/' + file + '.spec.ts'
+      )
+    )
+  }
+})

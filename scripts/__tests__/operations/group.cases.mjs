@@ -14,7 +14,7 @@ import { executeGroup, collectGroups } from '../../ci/execution/group.mjs'
 import { compareWork } from './oracle.mjs'
 
 const title =
-  'CI builds checkout-local dependencies before invoking the repo and portable supervisor oracles'
+  'CI stages the immutable worker plan before running the portable supervisor oracles'
 const direct = [
   sim,
   '.github/workflows/main.yml',

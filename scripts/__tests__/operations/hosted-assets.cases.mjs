@@ -1,3 +1,10 @@
+import { verifiedArtifact, pageRows } from '../../ci/hosted/github.mjs'
+import {
+  workerAssets,
+  resources,
+  verifyMaterials
+} from '../../ci/hosted/materials.mjs'
+import { blobId } from '../../ci/planning/trees.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -70,4 +77,167 @@ with zipfile.ZipFile(sys.argv[1],'w') as z:
     )
     assert.equal(fs.existsSync(path.join(tmp, 'escaped')), false)
   }
+})
+
+test('GitHub artifacts must come from the right run, head and repository with an immutable digest and complete pagination', () => {
+  const run = {
+    id: 7,
+    head_sha: 'abc',
+    repository: { id: 1 },
+    head_repository: { id: 2 }
+  }
+  const asset = {
+    name: 'proof',
+    id: 10,
+    size_in_bytes: 2,
+    digest: 'sha256:' + digest('zip'),
+    expired: false,
+    workflow_run: {
+      id: 7,
+      head_sha: 'abc',
+      repository_id: 1,
+      head_repository_id: 2
+    }
+  }
+
+  assert.equal(verifiedArtifact(run, [asset], 'proof'), asset)
+  for (const delta of [
+    { expired: true },
+    { digest: null },
+    { name: 'other' },
+    { workflow_run: { ...asset.workflow_run, id: 9 } },
+    { workflow_run: { ...asset.workflow_run, head_repository_id: 3 } }
+  ]) {
+    assert.throws(() =>
+      verifiedArtifact(run, [{ ...asset, ...delta }], 'proof')
+    )
+  }
+
+  assert.throws(() => verifiedArtifact(run, [asset, asset], 'proof'))
+  const rows = pageRows(
+    (p) => ({
+      total_count: 101,
+      jobs: p.endsWith('page=1') ? Array(100).fill(1) : [2]
+    }),
+    'jobs?test=1',
+    'jobs'
+  )
+
+  assert.equal(rows[100], 2)
+  assert.throws(() =>
+    pageRows(() => ({ total_count: 101, jobs: [] }), 'jobs', 'jobs')
+  )
+})
+test('two workers on consecutive pushes fetch only required objects and authenticated installations and builds', (t) => {
+  const first = testFolder(t)
+  const second = testFolder(t)
+  const folder = path.join(first, 'tool')
+
+  fs.mkdirSync(folder)
+  fs.writeFileSync(path.join(folder, 'bin'), 'tool')
+  const tree = inventoryTree(folder)
+  const tool = { key: digest('tool'), kind: 'tools' }
+  const product = { key: digest('bundle'), id: 'build:app' }
+  const proof = digest('report')
+  const one = workerAssets(first, 'g2', {}, null)
+
+  one.installations.save({
+    identity: digest(tool),
+    key: tool.key,
+    path: folder,
+    ...tree
+  })
+  one.builds.save({ ...product, path: folder, ...tree })
+  const files = ['one', 'two', 'three'].map((s) => Buffer.from(s))
+  const oids = files.map((f) => blobId(f))
+
+  files.forEach((f, i) => one.objects.put(oids[i], f))
+  const materials = one.finish()
+  const result = {
+    id: 'g2',
+    materials,
+    effects: [{ action: 'install', key: tool.key, ...tree }],
+    objects: oids.map((oid) => ({ oid, source: 'fetch' })),
+    reports: [{ ...product, observed: { output: tree } }]
+  }
+
+  assert.deepEqual(verifyMaterials([result]), materials)
+  assert.throws(() =>
+    verifyMaterials([{ ...result, materials: materials.slice(1) }])
+  )
+  const run = {
+    id: 2,
+    head_sha: 'head',
+    run_attempt: 1,
+    conclusion: 'success',
+    path: '.github/workflows/main.yml',
+    head_repository: { full_name: 'owner/repo' },
+    repository: { full_name: 'owner/repo' }
+  }
+  const filesRead = []
+  const remote = {
+    api: () => run,
+
+    entry: () => true,
+
+    file(r, name, entry, dest) {
+      assert.equal(name, 'source-assets-1-g2')
+      filesRead.push(entry)
+      const src = path.join(first, 'assets', entry)
+
+      if (dest) {
+        return fs.copyFileSync(src, dest)
+      }
+
+      return fs.readFileSync(src)
+    }
+  }
+  const pool = resources(
+    [
+      {
+        run,
+        doc: {
+          materials,
+          record: { outcomes: [{ ...product, original: true, digest: proof }] }
+        }
+      }
+    ],
+    remote
+  )
+  const bundle = pool.archive({ ...product, proof: { digest: proof } })
+
+  assert.ok(pool.verifyArchive(bundle))
+  assert.equal(
+    pool.archive({ ...product, proof: { digest: digest('other') } }),
+    null
+  )
+  const select = pool.select({
+    resources: [
+      tool,
+      bundle,
+      {
+        kind: 'checkout',
+        entries: { first: { oid: oids[0] }, second: { oid: oids[1] } }
+      }
+    ]
+  })
+  const two = workerAssets(second, 'g1', select, remote)
+
+  assert.equal(two.objects.has(oids[2]), false)
+  assert.deepEqual(two.objects.get(oids[0]), files[0])
+  assert.deepEqual(two.objects.get(oids[1]), files[1])
+  assert.deepEqual(two.objects.get(oids[0]), files[0])
+  assert.equal(filesRead.length, 1)
+  assert.equal(
+    two.installations.restore({ ...tool, key: digest('wrong') }),
+    null
+  )
+  const restored = two.installations.restore(tool)
+
+  assert.ok(two.installations.authenticate(restored))
+  assert.ok(!two.installations.authenticate({ ...restored }))
+  assert.deepEqual(inventoryTree(restored.path), tree)
+  assert.deepEqual(inventoryTree(two.builds.restore(bundle).path), tree)
+  assert.equal(filesRead.length, 3)
+  assert.deepEqual(two.finish(), [])
 })

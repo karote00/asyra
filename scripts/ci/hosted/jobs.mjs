@@ -196,6 +196,10 @@ export async function runWorker(dir, plan, id, adapters = {}) {
       source: tree.bytes
     })
 
+    if (adapters.finish) {
+      result.materials = adapters.finish()
+    }
+
     storeGroup(dir, plan, result)
     console.log(
       JSON.stringify({

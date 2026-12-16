@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import yaml from 'js-yaml'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
@@ -66,6 +68,40 @@ test('the hosted parser bootstraps only the required locked tools without a proj
   const again = prepareParser(cwd, profile, { prior: result })
 
   assert.equal(again.action, 'restore')
+  const checkout = path.join(parent, 'isolated')
+  const workflow = yaml.safeLoad(read('.github/workflows/main.yml'))
+  const sparse = workflow.jobs.plan.steps[0].with['sparse-checkout']
+
+  for (const item of sparse.trim().split('\n')) {
+    assert.match(item, /^\/[\w./-]+$/)
+    assert.ok(!item.includes('..'))
+    fs.cpSync(item.slice(1), path.join(checkout, item), { recursive: true })
+  }
+
+  function load(entries) {
+    const code = entries
+      .map((entry) => 'await import("./scripts/ci/' + entry + '.mjs")')
+      .join('\n')
+
+    execFileSync(
+      process.execPath,
+      [
+        '--permission',
+        '--allow-fs-read=' + parent,
+        '--input-type=module',
+        '-e',
+        code
+      ],
+      { cwd: checkout, stdio: 'pipe' }
+    )
+  }
+
+  load(['hosted/request', 'hosted/jobs', 'planning/sources'])
+  fs.symlinkSync(
+    path.join(cwd, 'node_modules'),
+    path.join(checkout, 'node_modules')
+  )
+  load(['planning/compiler', 'execution/group', 'execution/accept'])
   fs.appendFileSync(local.resolve('typescript'), '\n')
   assert.throws(() => prepareParser(cwd, profile, { prior: result }))
   assert.throws(() =>

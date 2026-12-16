@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs'
 import { URL } from 'node:url'
 import test from 'node:test'
 
-test('CI builds checkout-local dependencies before invoking the repo and portable supervisor oracles', () => {
+test('CI stages the immutable worker plan before running the portable supervisor oracles', () => {
   const workflow = readFileSync(
     new URL('../../../../.github/workflows/main.yml', import.meta.url),
     'utf8'
   )
   const markers = [
-    'Record original test job deadline',
-    'Initialize test execution envelope',
-    'run: node scripts/validation-checks.mjs --check "$VALIDATION_WORKSPACE"'
+    'name: source-plan-${{ github.run_attempt }}',
+    'run: corepack enable && corepack install',
+    'run: node scripts/ci/hosted/request.mjs worker'
   ]
 
   function checkOrdering(source) {
@@ -28,7 +28,7 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
   }
 
   const workspaceJob = workflow.match(
-    /\n {2}workspace-validation:\n([\s\S]*?)(?=\n {2}[a-zA-Z][\w-]*:\n|$)/
+    /\n {2}worker:\n([\s\S]*?)(?=\n {2}[a-zA-Z][\w-]*:\n|$)/
   )?.[1]
 
   assert.ok(workspaceJob)

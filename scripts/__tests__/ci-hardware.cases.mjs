@@ -1,80 +1,22 @@
 import assert from 'node:assert/strict'
-import { testCadence } from '../ci-cadence.mjs'
 
-export function checkHardwareRouting({
-  gate,
-  workflow,
-  classify,
-  workspace,
-  bim
-}) {
-  const prefix = bim + '/e2e/'
-  const { hardware, timingOnHardware } = testCadence.browser[bim]
-  const proofs = [...hardware, ...timingOnHardware]
-    .map((file) => file.slice(4, -8))
-    .sort()
-
-  assert.ok(proofs.includes('landmark-admission'))
-  const paths = proofs.map((name) => prefix + name + '.spec.ts')
-  const ordinary = prefix + 'selection.spec.ts'
-  const mixed = classify([...paths, ordinary, bim + '/playwright.config.ts'])
-
-  for (const result of [
-    mixed,
-    classify(paths),
-    classify([prefix + 'landmark-admission.spec.ts'])
-  ]) {
-    const inputs = [
-      ...workspace(result, bim).e2eSelection.inputs,
-      ...result.executionPlan.checks.e2e.bimBrowser.files
-    ]
-
-    assert.deepEqual(
-      inputs.filter((file) => paths.includes(file)),
-      []
-    )
-    assert.deepEqual(inputs, [])
-    assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [])
-    assert.deepEqual(result.executionPlan.checks.e2e.bimHardware, [])
+export function checkHardwareRouting(workflow) {
+  for (const job of Object.values(workflow.jobs)) {
+    assert.equal(job['runs-on'], 'ubuntu-latest')
+    assert.equal(job.uses, undefined)
+    assert.equal(job.services, undefined)
+    assert.equal(job.container, undefined)
+    assert.equal(job.environment, undefined)
+    assert.equal(job['continue-on-error'], undefined)
+    for (const step of job.steps) {
+      assert.equal(step['continue-on-error'], undefined)
+      assert.ok(!step.shell)
+      if (step.run) {
+        assert.match(
+          step.run,
+          /^(?:corepack enable && corepack install|node scripts\/ci\/hosted\/request\.mjs (?:plan|worker|verify))$/
+        )
+      }
+    }
   }
-
-  assert.deepEqual(mixed.executionPlan.checks.e2e.bimHardwareChanges, proofs)
-  const large = classify([], 'weekly').executionPlan.checks.e2e.bimBrowser.files
-
-  for (const name of ['creation-performance', 'landmark-performance']) {
-    assert.ok(large.includes(prefix + name + '.spec.ts'))
-  }
-
-  for (const cadence of ['daily', 'weekly', 'release']) {
-    assert.deepEqual(
-      classify([], cadence).executionPlan.checks.e2e.bimHardware,
-      proofs
-    )
-  }
-
-  assert.deepEqual(
-    classify([], 'full').executionPlan.checks.e2e.bimHardware,
-    []
-  )
-  const { jobs } = workflow('main')
-
-  assert.match(
-    jobs.scope.outputs.bim_hardware,
-    /steps.scope.outputs.bim_hardware/
-  )
-  assert.match(gate.strategy.matrix.proof, /needs.scope.outputs.bim_hardware/)
-  assert.equal(gate.strategy['max-parallel'], 1)
-  assert.equal(gate.strategy['fail-fast'], false)
-  assert.ok(
-    gate.steps.some((step) =>
-      step.run?.includes('e2e/${{ matrix.proof }}.spec.ts')
-    )
-  )
-  assert.ok(
-    gate.steps.some((step) => step.with?.name?.includes('matrix.proof'))
-  )
-  const summary = jobs.validate.steps.find((step) => step.env?.GPU_RESULT)
-
-  assert.match(summary.run, /test "\$GPU_RESULT" = success/)
-  assert.match(summary.run, /test "\$GPU_RESULT" = skipped/)
 }

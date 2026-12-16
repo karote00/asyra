@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { checksum } from './archives.mjs'
+import { collectPrior } from './receipts.mjs'
+import { gunzipSync } from 'node:zlib'
+import { currentRequest } from '../planning/events.mjs'
+
+export function verifiedArtifact(run, items, name) {
+  const matches = items.filter((row) => row.name === name)
+
+  assert.equal(matches.length, 1, 'Missing or ambiguous artifact - ' + name)
+  const [file] = matches
+
+  assert.equal(file.expired, false)
+  assert.equal(file.workflow_run.id, run.id)
+  assert.equal(file.workflow_run.head_sha, run.head_sha)
+  assert.equal(file.workflow_run.repository_id, run.repository.id)
+  assert.equal(file.workflow_run.head_repository_id, run.head_repository.id)
+  assert.ok(Number.isSafeInteger(file.id) && file.id > 0)
+  assert.ok(Number.isSafeInteger(file.size_in_bytes) && file.size_in_bytes > 0)
+  assert.match(file.digest, /^sha256:[0-9a-f]{64}$/)
+
+  return file
+}
+
+export function pageRows(api, endpoint, field) {
+  const rows = []
+  const separator = endpoint.includes('?') ? '&' : '?'
+
+  for (let page = 1; ; page++) {
+    const result = api(endpoint + separator + 'per_page=100&page=' + page)
+
+    assert.ok(
+      Number.isSafeInteger(result.total_count) && Array.isArray(result[field])
+    )
+    rows.push(...result[field])
+    if (rows.length === result.total_count) {
+      return rows
+    }
+
+    assert.ok(
+      rows.length < result.total_count && result[field].length === 100,
+      'Incomplete API history'
+    )
+  }
+}
+
+export function transport(dir, env) {
+  const repo = env.GITHUB_REPOSITORY
+  const token = env.GH_TOKEN
+
+  delete env.GH_TOKEN
+  assert.match(repo, /^[\w.-]+\/[\w.-]+$/)
+  assert.ok(token)
+  const root = path.join(dir, 'downloads')
+
+  fs.mkdirSync(root, { recursive: true })
+
+  const gh = (route, fd) =>
+    execFileSync('gh', ['api', 'repos/' + repo + '/' + route], {
+      env: {
+        PATH: env.PATH,
+        HOME: env.HOME,
+        GH_TOKEN: token,
+        GH_PROMPT_DISABLED: '1'
+      },
+      stdio: ['ignore', fd ?? 'pipe', 'pipe'],
+      maxBuffer: 32 * 1024 * 1024
+    })
+
+  const api = (route) => JSON.parse(gh(route))
+
+  const lists = new Map()
+
+  function entry(run, name) {
+    if (!lists.has(run.id)) {
+      lists.set(
+        run.id,
+        pageRows(api, 'actions/runs/' + run.id + '/artifacts', 'artifacts')
+      )
+    }
+
+    return verifiedArtifact(run, lists.get(run.id), name)
+  }
+
+  function file(run, name, member, dest) {
+    assert.match(member, /^[A-Za-z0-9_-]+\.(?:gz|zip|json)$/)
+    const asset = entry(run, name)
+    const zip = path.join(root, asset.id + '.zip')
+
+    if (!fs.existsSync(zip)) {
+      const fd = fs.openSync(zip, 'wx', 0o600)
+
+      try {
+        gh('actions/artifacts/' + asset.id + '/zip', fd)
+      } finally {
+        fs.closeSync(fd)
+      }
+    }
+
+    assert.equal(fs.statSync(zip).size, asset.size_in_bytes)
+    assert.equal('sha256:' + checksum(zip), asset.digest)
+    const args = ['-p', zip, member]
+
+    if (dest) {
+      const fd = fs.openSync(dest, 'wx', 0o600)
+
+      try {
+        execFileSync('unzip', args, { stdio: ['ignore', fd, 'pipe'] })
+      } finally {
+        fs.closeSync(fd)
+      }
+
+      return dest
+    }
+
+    return execFileSync('unzip', args, {
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: 'pipe'
+    })
+  }
+
+  const json = (run, name, member) =>
+    JSON.parse(
+      gunzipSync(file(run, name, member), {
+        maxOutputLength: 512 * 1024 * 1024
+      })
+    )
+
+  function receipt(run) {
+    if (run.conclusion !== 'success') {
+      return json(run, 'source-plan-' + run.run_attempt, 'attempt.gz')
+    }
+
+    const jobs = pageRows(
+      api,
+      'actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
+      'jobs'
+    )
+    const completed = jobs.filter((job) => job.name === 'validate')
+
+    assert.equal(completed.length, 1)
+    const [job] = completed
+
+    assert.equal(job.run_id, run.id)
+    assert.equal(job.run_attempt, run.run_attempt)
+    assert.equal(job.conclusion, 'success')
+    const published = job.steps.filter(
+      (step) => step.name === 'Publish source evidence'
+    )
+
+    assert.ok(published.length === 1 && published[0].conclusion === 'success')
+    const report = json(
+      run,
+      'source-evidence-' + run.run_attempt,
+      'evidence.gz'
+    )
+    const latest = api('actions/runs/' + run.id)
+
+    assert.equal(latest.run_attempt, run.run_attempt)
+    assert.equal(latest.conclusion, run.conclusion)
+
+    return report
+  }
+
+  function prior(id, branch) {
+    let runs = []
+
+    if (!id.fork) {
+      const endpoint =
+        'actions/workflows/main.yml/runs?event=pull_request&branch=' +
+        encodeURIComponent(branch)
+
+      runs = pageRows(api, endpoint, 'workflow_runs')
+      assert.equal(
+        runs.filter((r) => r.id === id.run && r.run_attempt === id.attempt)
+          .length,
+        1,
+        'Unrecognized source attempt'
+      )
+    }
+
+    return collectPrior(id, runs, receipt)
+  }
+
+  function confirm(id) {
+    const pull = api('pulls/' + id.request)
+
+    assert.ok(currentRequest(id, pull), 'PR changed during validation')
+    const current = api('actions/runs/' + id.run)
+
+    assert.equal(current.run_attempt, id.attempt)
+    assert.equal(current.head_sha, id.head)
+    assert.equal(current.event, 'pull_request')
+    assert.equal(current.path, '.github/workflows/main.yml')
+    assert.equal(current.status, 'in_progress')
+  }
+
+  return { api, prior, confirm, receipt, entry, file, json }
+}
