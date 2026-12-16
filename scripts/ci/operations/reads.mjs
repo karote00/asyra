@@ -137,10 +137,43 @@ export function dataReads(file, tree) {
     binding
   })
   const imports = []
+  const setup = new Set()
+  const unresolvedSetup = new Set()
+  const runnerConfig = /(?:^|\/)vitest(?:\.[^/]+)?\.config\.[cm]?[jt]s$/.test(
+    file
+  )
 
   function visit(node, fn) {
     if (ts.isFunctionLike(node)) {
       fn = node
+    }
+
+    if (
+      runnerConfig &&
+      (ts.isPropertyAssignment(node) ||
+        ts.isShorthandPropertyAssignment(node)) &&
+      ['setupFiles', 'globalSetup'].includes(node.name.text)
+    ) {
+      const value = node.initializer ?? node.name
+      const paths = ts.isArrayLiteralExpression(value)
+        ? value.elements
+        : [value]
+
+      for (const arg of paths) {
+        const options = moduleTargets(arg)
+
+        if (!options.length) {
+          unresolvedSetup.add(text(arg))
+        }
+
+        for (const name of options) {
+          if (name.startsWith('/') || name.includes('\\')) {
+            unresolvedSetup.add(name)
+          } else {
+            setup.add(name.startsWith('.') ? name : './' + name)
+          }
+        }
+      }
     }
 
     if (ts.isCallExpression(node)) {
@@ -217,5 +250,12 @@ export function dataReads(file, tree) {
     }
   }
 
-  return { reads: absolute, relative, computedReads, imports }
+  return {
+    reads: absolute,
+    relative,
+    computedReads,
+    imports,
+    setup,
+    unresolvedSetup
+  }
 }

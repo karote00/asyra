@@ -730,3 +730,77 @@ test('source runner settings are independent of server startup, bundling and liv
   t.diagnostic(configs.length + ' workspace configurations')
   assert.deepEqual(invalid, [])
 })
+
+test('a Vitest operation observes imported setup modules but no sibling configuration', () => {
+  const fixtures = {
+    'x/vitest.config.ts':
+      "export default {test:{setupFiles:['./setup.ts'],globalSetup:fileURLToPath(new URL('./start.ts',import.meta.url))}}",
+    'x/setup.ts': "import './flags'",
+    'x/start.ts': 'export {}',
+    'x/flags.ts': 'export {}',
+    'y/setup.ts': 'export {}'
+  }
+
+  const inspect = (source) =>
+    inputGraph({
+      files: Object.keys(fixtures),
+      roots: ['x/vitest.config.ts'],
+
+      read: (file) =>
+        file.endsWith('config.ts') && source ? source : fixtures[file],
+
+      links: fileLinks
+    })
+
+  const graph = inspect()
+
+  assert.deepEqual(graph.dependencies('x/vitest.config.ts'), [
+    'x/flags.ts',
+    'x/setup.ts',
+    'x/start.ts',
+    'x/vitest.config.ts'
+  ])
+  assert.deepEqual(graph.consumers('y/setup.ts'), [])
+  for (const setup of [
+    '[...shared]',
+    'choose()',
+    "['./gone.ts']",
+    "['./e2e/test.ts']"
+  ]) {
+    assert.throws(() =>
+      inspect(
+        'export default {test:{setupFiles:' + setup + '}}'
+      ).requireResolved('x/vitest.config.ts')
+    )
+  }
+})
+
+test('all real source settings own their runner setup files', () => {
+  const pairs = [
+    ...['render', 'core', 'preset', 'input-system'].map((name) => [
+      'packages/' + name,
+      'test-setup.ts'
+    ]),
+    ...['asyra-whiteboard', 'starter-app'].map((name) => [
+      'apps/' + name,
+      'src/test-support/setup-canvas.ts'
+    ]),
+    ['apps/asyra-fieldscope', 'vitest.setup.ts']
+  ]
+  const graph = inputGraph({
+    files: project,
+    roots: pairs.map(([owner]) => owner + '/vitest.config.ts'),
+
+    read: (file) => fs.readFileSync(file, 'utf8'),
+
+    links: fileLinks
+  })
+
+  for (const [owner, setup] of pairs) {
+    assert.deepEqual(
+      graph.consumers(owner + '/' + setup),
+      [owner + '/vitest.config.ts'],
+      owner
+    )
+  }
+})

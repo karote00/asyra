@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import test from 'node:test'
+import { inputGraph } from '../../ci/operations/inputs.mjs'
+import { fileLinks } from '../../ci/operations/syntax.mjs'
+import { accessContracts } from '../../ci/operations/access.mjs'
+
+const files = execFileSync(
+  'git',
+  ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+  { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
+)
+  .split('\0')
+  .filter(Boolean)
+
+const read = (file) => fs.readFileSync(file, 'utf8')
+
+const declarations = accessContracts(files, read)
+
+function actual(roots) {
+  const graph = inputGraph({
+    files,
+    read,
+    roots,
+    declarations,
+    links: fileLinks,
+
+    cwd: (file) =>
+      /^(?:apps|packages)\//.test(file)
+        ? file.split('/').slice(0, 2).join('/')
+        : '.'
+  })
+
+  for (const file of roots) {
+    graph.requireResolved(file)
+  }
+
+  return graph
+}
+
+test('Design document, knowledge and materialized fixture readers have scoped file identities', () => {
+  const server = 'apps/asyra-design/server/'
+  const testFile = server + '__tests__/action-batch.test.ts'
+  const docs = 'apps/asyra-design/__tests__/current-feature-contracts.test.mjs'
+  const contracts =
+    'apps/asyra-design/__tests__/conversation-contract-docs.test.mjs'
+  const graph = actual([
+    testFile,
+    docs,
+    contracts,
+    server + 'local-knowledge.ts'
+  ])
+
+  assert.deepEqual(
+    graph.consumers('docs/ai/apps/asyra-design/specs/editable-text.md'),
+    [docs]
+  )
+  assert.deepEqual(
+    graph.consumers('docs/ai/apps/asyra-design/specs/ai-execution-flow.md'),
+    [contracts]
+  )
+  assert.ok(
+    graph
+      .consumers('domain-knowledge/icons.md')
+      .includes(server + 'local-knowledge.ts')
+  )
+  assert.ok(
+    graph
+      .absent(testFile)
+      .includes('apps/asyra-design/samples/crdt-7076/converted-vector-data.svg')
+  )
+  assert.deepEqual(graph.consumers('docs/ai/apps/asyra-sim/README.md'), [])
+})
+
+test('site media, BIM boundaries and package boundaries watch only their source sets', () => {
+  const film = 'apps/asyra-framework-site/__tests__/action-film.test.mjs'
+  const bim =
+    'apps/asyra-bim/src/features/__tests__/composition-boundaries.test.ts'
+  const pkg =
+    'packages/render-engine-pixi/src/__tests__/package-boundary.test.ts'
+  const graph = actual([film, bim, pkg])
+  const base = 'apps/asyra-framework-site/public/motion/'
+  const media = JSON.parse(read(base + 'provenance.json'))
+
+  for (const name of ['video', 'poster']) {
+    assert.deepEqual(graph.consumers(base + media[name].file), [film])
+  }
+
+  for (const file of files.filter((file) =>
+    /^apps\/asyra-bim\/src\/(features\/[^/]+\.ts|ui\/[^/]+\.tsx?)$/.test(file)
+  )) {
+    assert.deepEqual(graph.consumers(file), [bim], file)
+  }
+
+  assert.ok(
+    graph.dependencies(pkg).includes('packages/render-engine-pixi/src/index.ts')
+  )
+  assert.deepEqual(graph.consumers('packages/render-engine/src/index.ts'), [])
+})
+
+test('tooling readers require generated workspace files and installed metadata separately', () => {
+  const build = 'scripts/__tests__/workspace-build-direct-ci.test.mjs'
+  const pixi = 'scripts/__tests__/pixi-proof-identity.test.mjs'
+  const graph = actual([build, pixi])
+
+  assert.deepEqual(
+    graph
+      .artifacts(build)
+      .map((a) => a.path)
+      .sort(),
+    [
+      'packages/props-manager/dist/components/base.js',
+      'packages/utils/dist/index.js'
+    ]
+  )
+  assert.ok(graph.tools(pixi).includes('pixi.js'))
+  assert.ok(
+    !graph.dependencies(pixi).some((file) => file.includes('node_modules'))
+  )
+})
+
+test('cost proof watches maintained sources even when archival evidence lists removed owners', () => {
+  const file = 'apps/asyra-design/server/__tests__/model-delivery-cost.test.ts'
+  const graph = actual([file])
+
+  assert.ok(
+    graph
+      .dependencies(file)
+      .includes('apps/asyra-design/server/design-workflow-discovery.ts')
+  )
+  assert.ok(
+    graph
+      .dependencies(file)
+      .includes('apps/asyra-design/server/local-design-workflow.ts')
+  )
+})
+
+test('package verification reads the delivered gitignore and never the unrelated App ignore', () => {
+  const cli = 'scripts/__tests__/create-app-cli.test.mjs'
+  const pack = 'scripts/__tests__/create-app-archive.test.mjs'
+  const graph = actual([cli, ...(files.includes(pack) ? [pack] : [])])
+
+  assert.deepEqual(graph.consumers('apps/starter-app/.gitignore'), [])
+  assert.ok(
+    graph.consumers('create-app/starter-app/template/gitignore').includes(pack)
+  )
+  assert.ok(
+    !graph
+      .commands(cli)
+      .some((call) => call.argv[0] === 'npm' && call.argv[1] === 'pack')
+  )
+  assert.equal(
+    graph
+      .commands(pack)
+      .filter((call) => call.argv[0] === 'npm' && call.argv[1] === 'pack')
+      .length,
+    1
+  )
+})

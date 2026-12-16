@@ -1,0 +1,531 @@
+{
+  "apps/asyra-bim/src/features/__tests__/composition-boundaries.test.ts": {
+    "reads": {
+      "`${source}/${name}`": ["apps/asyra-bim/src/features/*.ts"],
+      "`${ui}/${name}`": ["apps/asyra-bim/src/ui/*.{ts,tsx}"]
+    }
+  },
+  "apps/asyra-design/__tests__/collaboration-server.test.mjs": {
+    "runtime": {
+      "read": {
+        "storedPath": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/__tests__/conversation-contract-docs.test.mjs": {
+    "reads": {
+      "new URL('../../../' + path, import.meta.url)": [
+        "apps/asyra-design/knowledge/design.architectural-illustration.contracts.md",
+        "docs/ai/apps/asyra-design/specs/ai-execution-flow.md",
+        "docs/ai/apps/asyra-design/modules/ai-development-and-debugging.md",
+        "docs/ai/apps/asyra-design/specs/design-preparation.md",
+        "docs/ai/apps/asyra-design/specs/local-ai-provider.md"
+      ]
+    }
+  },
+  "apps/asyra-design/__tests__/current-feature-contracts.test.mjs": {
+    "reads": {
+      "resolve(docs, file)": [
+        "docs/ai/apps/asyra-design/API_SURFACES.md",
+        "docs/ai/apps/asyra-design/features/delete-element.md",
+        "docs/ai/apps/asyra-design/features/delete-vector-point.md",
+        "docs/ai/apps/asyra-design/features/hover-element.md",
+        "docs/ai/apps/asyra-design/features/pen-tool.md",
+        "docs/ai/apps/asyra-design/features/switch-primary-tool.md",
+        "docs/ai/apps/asyra-design/modules/controllers-and-state.md",
+        "docs/ai/apps/asyra-design/modules/source-coverage.md",
+        "docs/ai/apps/asyra-design/specs/editable-text.md"
+      ]
+    }
+  },
+  "apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs": {
+    "reads": {
+      "absolutePath": ["$designProduction"],
+      "path.join(directory, name)": ["$ordinaryContracts"]
+    }
+  },
+  "apps/asyra-design/__tests__/pen-handoff-types.test.mjs": {
+    "reads": {
+      "name": ["apps/asyra-design/src/types.d.ts"]
+    },
+    "data": [
+      "apps/asyra-design/tsconfig.json",
+      "apps/asyra-design/tsconfig.pen-handoff.json"
+    ],
+    "modules": ["apps/asyra-design/src/types.d.ts"]
+  },
+  "apps/asyra-design/__tests__/source-audits.mjs": {
+    "reads": {
+      "filePath": ["$designCode"]
+    }
+  },
+  "apps/asyra-design/app-environment.mjs": {
+    "runtime": {
+      "read": {
+        "environmentPath": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/action-batch.test.ts": {
+    "optional": [
+      "apps/asyra-design/samples/crdt-7076/converted-vector-data.svg"
+    ]
+  },
+  "apps/asyra-design/server/__tests__/document-backend-reset.test.ts": {
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/execution-flow-proof.test.ts": {
+    "runtime": {
+      "read": {
+        "resolve(directory, evidence.asset.path)": "scratch",
+        "resolve(directory, file)": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/local-ai-provider.test.ts": {
+    "runtime": {
+      "read": {
+        "join(\n              'tmp/ai-executions',\n              `${retained.requestId}.followups`,\n              'evaluation-followup-1-failure-output.json'\n            )": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/local-design-workflow.test.ts": {
+    "runtime": {
+      "read": {
+        "resolve(directory, payload.path)": "scratch",
+        "stored.path": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/native-provider-config.test.ts": {
+    "runtime": {
+      "read": {
+        "path": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/__tests__/native-provider-fixture.ts": {
+    "runtime": {
+      "read": {
+        "join(directory, 'native-processes.jsonl')": "scratch",
+        "join(directory, 'native-protocol.jsonl')": "scratch",
+        "protocol": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/document-backend-store.ts": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/evaluation-control.ts": {
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/server/local-knowledge.ts": {
+    "reads": {
+      "new URL(\n              `../knowledge/design.architectural-illustration${suffix}.md`,\n              import.meta.url\n            )": [
+        "apps/asyra-design/knowledge/design.architectural-illustration*.md"
+      ],
+      "require.resolve(`@asyra/domain-knowledge/${id}.md`)": [
+        "domain-knowledge/*.md"
+      ]
+    }
+  },
+  "apps/asyra-design/server/responses-checkpoint-store.ts": {
+    "runtime": {
+      "read": {
+        "path": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs": {
+    "runtime": {
+      "read": {
+        "f.evidencePath": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/ai-drawing/__tests__/report-session.test.mjs": {
+    "runtime": {
+      "read": {
+        "join(directory, 'followup-original-turn.json')": "scratch",
+        "join(directory, 'followup-original-turn.txt')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/ai-drawing/recorded-submissions.mjs": {
+    "runtime": {
+      "read": {
+        "path": "scratch",
+        "resolve(directory, 'responses-usage.jsonl')": "scratch",
+        "resolve(records, file)": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/ai-drawing/taipei-101-live-contract.mjs": {
+    "webRoot": "apps/asyra-design"
+  },
+  "apps/asyra-design/test-data/ai-drawing/taipei-101-report-session.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(directory, 'report-session.json')": "scratch",
+        "questionFile": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/ai-drawing/taipei-101-self-report.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(directory, name)": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/analysis.test.mjs": {
+    "runtime": {
+      "read": {
+        "file": "scratch",
+        "path.join(directory, 'analysis.json')": "scratch",
+        "path.join(directory, x.path)": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/assessment.test.mjs": {
+    "runtime": {
+      "read": {
+        "f.output": "scratch",
+        "output": "scratch",
+        "path.join(directory, 'facts.json')": "scratch",
+        "path.join(f.directory, 'records/drawing.jsonl')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs": {
+    "runtime": {
+      "read": {
+        "archive": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs": {
+    "reads": {
+      "new URL('../' + attachment.path, import.meta.url)": ["$references"]
+    },
+    "data": [
+      "apps/asyra-design/test-data/knowledge-evaluation/architecture-101.json"
+    ]
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-boundaries.test.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/public-activity.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(directory, 'activity-analysis.json')": "scratch",
+        "receipt.path": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/analyze.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch",
+        "path.join(directory, 'after.json')": "scratch",
+        "path.join(directory, 'before.json')": "scratch",
+        "path.join(directory, 'run.json')": "scratch",
+        "path.join(recordingDirectory, file)": "scratch",
+        "target": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/assessment.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch",
+        "path.join(directory, 'run.json')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/capture-lifecycle.mjs": {
+    "webRoot": "apps/asyra-design"
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/capture-source.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/checkpoint.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/quality.mjs": {
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs": {
+    "runtime": {
+      "read": {
+        "childPid": "scratch",
+        "cleaned": "scratch",
+        "record": "scratch",
+        "started": "scratch"
+      }
+    }
+  },
+  "apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs": {
+    "runtime": {
+      "read": {
+        "`/proc/${pid}/stat`": "process",
+        "normal.logPath": "scratch",
+        "normal.summaryPath": "scratch",
+        "result.logPath": "scratch"
+      }
+    }
+  },
+  "apps/asyra-framework-site/__tests__/action-film.test.mjs": {
+    "reads": {
+      "new URL(media.file, mediaRoot)": ["$motion"]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/copy-style.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, file)": [
+        "apps/asyra-framework-site/{app,components}/**/*.{ts,tsx,md}"
+      ]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/docs.test.mjs": {
+    "reads": {
+      "path.join(publicDocsRoot, page.path)": ["$publicPages"]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/editorial-files.mjs": {
+    "reads": {
+      "path.join(appRoot, file)": [
+        "apps/asyra-framework-site/app/page.tsx",
+        "apps/asyra-framework-site/app/layout.tsx",
+        "apps/asyra-framework-site/app/not-found.tsx",
+        "apps/asyra-framework-site/app/globals.css",
+        "apps/asyra-framework-site/app/styles/tokens.css"
+      ]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/editorial-landing.test.mjs": {
+    "reads": {
+      "path.join(\n        siteRoot,\n        '../asyra-design/brand/asyra-design-7076-product-evidence.jpg'\n      )": [
+        "apps/asyra-design/brand/asyra-design-7076-product-evidence.jpg"
+      ],
+      "path.join(\n        siteRoot,\n        'public/product-evidence/asyra-design-7076-product-evidence.webp'\n      )": [
+        "apps/asyra-framework-site/public/product-evidence/asyra-design-7076-product-evidence.webp"
+      ],
+      "path.join(siteRoot, '..', '..', 'docs', 'public', 'llms.txt')": [
+        "docs/public/llms.txt"
+      ],
+      "path.join(siteRoot, 'components', 'site-footer.tsx')": [
+        "apps/asyra-framework-site/components/site-footer.tsx"
+      ],
+      "path.join(siteRoot, 'lib', 'site-origin.ts')": [
+        "apps/asyra-framework-site/lib/site-origin.ts"
+      ],
+      "path.join(siteRoot, 'package.json')": [
+        "apps/asyra-framework-site/package.json"
+      ],
+      "path.join(siteRoot, 'public', 'illustrations', filename)": [
+        "apps/asyra-framework-site/public/illustrations/domain-rail-v08-desktop-photoroom-*.webp"
+      ],
+      "path.join(siteRoot, 'public', 'llms.txt')": [
+        "apps/asyra-framework-site/public/llms.txt"
+      ],
+      "path.join(siteRoot, 'scripts', 'build-algorithmic-v12-masks.py')": [
+        "apps/asyra-framework-site/scripts/build-algorithmic-v12-masks.py"
+      ],
+      "path.join(siteRoot, 'scripts', 'build-photoroom-assets.py')": [
+        "apps/asyra-framework-site/scripts/build-photoroom-assets.py"
+      ],
+      "path.join(siteRoot, 'scripts', 'build-transparent-v12-assets.py')": [
+        "apps/asyra-framework-site/scripts/build-transparent-v12-assets.py"
+      ],
+      "path.join(siteRoot, 'scripts', 'requirements-background-removal.txt')": [
+        "apps/asyra-framework-site/scripts/requirements-background-removal.txt"
+      ],
+      "path.join(siteRoot, 'scripts', 'verify-transparent-v12-assets.py')": [
+        "apps/asyra-framework-site/scripts/verify-transparent-v12-assets.py"
+      ],
+      "path.join(siteRoot, 'scripts/build-product-evidence.py')": [
+        "apps/asyra-framework-site/scripts/build-product-evidence.py"
+      ]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/home-integration.test.mjs": {
+    "reads": {
+      "new URL(`../${file}`, import.meta.url)": [
+        "apps/asyra-framework-site/app/page.tsx",
+        "apps/asyra-framework-site/app/asyra-design/page.tsx",
+        "apps/asyra-framework-site/components/home-resources.tsx",
+        "apps/asyra-framework-site/components/product-evidence-slider.tsx",
+        "apps/asyra-framework-site/components/spatial-story.tsx"
+      ]
+    }
+  },
+  "apps/asyra-framework-site/__tests__/routes.test.mjs": {
+    "reads": {
+      "path.join(siteRoot, file)": [
+        "apps/asyra-framework-site/{app,components}/**/*.tsx",
+        "apps/asyra-framework-site/app/releases/framework-release-history.ts",
+        "apps/asyra-framework-site/app/styles/support.css",
+        "apps/asyra-framework-site/app/styles/foundation.css"
+      ]
+    }
+  },
+  "apps/asyra-framework-site/lib/content.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, file)": ["$publicSources"],
+      "path.join(repositoryRoot, relativePath)": [
+        "docs/public/content-manifest.json",
+        "docs/public/generated/content-index.json",
+        "docs/public/generated/package-reference.json",
+        "docs/public/generated/source-map.json"
+      ],
+      "resolvePublicContentPath(page.path)": ["$publicPages"]
+    }
+  },
+  "apps/asyra-sim/app-environment.mjs": {
+    "optional": ["apps/asyra-sim/.env"]
+  },
+  "apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs": {
+    "runtime": {
+      "import": {
+        "pathToFileURL(path.join(root, 'consumer.vite.config.mjs')).href": "scratch"
+      },
+      "read": {
+        "path.join(root, '.build-evidence/assets_entry.js.json')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/__tests__/consumer-isolation.test.mjs": {
+    "runtime": {
+      "read": {
+        "external": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/__tests__/distribution.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(\n        candidate,\n        'sdk/app/scripts/__tests__/supervise-tests.test.mjs'\n      )": "scratch",
+        "path.join(candidate, 'BUILD.json')": "scratch",
+        "path.join(candidate, 'README.md')": "scratch",
+        "path.join(candidate, 'THIRD_PARTY_NOTICES.txt')": "scratch",
+        "path.join(candidate, 'examples/missing-method-project.json')": "scratch",
+        "path.join(candidate, 'sdk/app/e2e/fixtures/missing-method-project.json')": "scratch",
+        "path.join(candidate, 'sdk/app/package.json')": "scratch",
+        "path.join(candidate, 'sdk/app/public/_headers')": "scratch",
+        "path.join(candidate, 'sdk/app/scripts/supervise-tests.py')": "scratch",
+        "path.join(consumer, 'scripts/__tests__/supervise-tests.test.mjs')": "scratch",
+        "path.join(consumer, 'scripts/supervise-tests.py')": "scratch"
+      }
+    },
+    "reads": {
+      "path.join(repository, source)": [
+        "apps/asyra-sim/README.md",
+        "docs/ai/apps/asyra-sim/**/*.md"
+      ]
+    },
+    "data": ["apps/asyra-sim/scripts/notices/**/*"]
+  },
+  "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs": {
+    "runtime": {
+      "read": {
+        "`/proc/${pid}/stat`": "process",
+        "path.join(repository, 'tmp/test-supervision/ci-budget.json')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/assemble-distribution.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/build-consumer.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch",
+        "path.join(consumer, 'yarn.lock')": "scratch",
+        "path.join(snapshot, 'yarn.lock')": "scratch",
+        "typeFiles": "scratch",
+        "versionLog": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/consumer-contract.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/distribution-files.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/distribution-notices.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch",
+        "path.join(evidence, filename)": "scratch",
+        "path.join(supplements, 'sources.json')": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/local-server.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "apps/asyra-sim/scripts/verify-files.mjs": {
+    "optional": ["apps/asyra-sim/scripts/SHA256SUMS"]
+  },
+  "apps/asyra-sim/src/ui/shell/__tests__/ui-boundaries.test.ts": {
+    "reads": {
+      "filename": ["apps/asyra-sim/src/ui/**/*.tsx"]
+    }
+  },
+  "apps/asyra-whiteboard/server/rooms.ts": {
+    "runtime": {
+      "read": {
+        "directory": "scratch",
+        "join(directory, `${id}.events`)": "scratch",
+        "join(directory, `${id}.json`)": "scratch",
+        "temporary": "scratch"
+      }
+    }
+  }
+}

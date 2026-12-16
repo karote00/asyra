@@ -1,0 +1,331 @@
+{
+  ".github/__tests__/app-cloudflare.test.mjs": {
+    "runtime": {
+      "read": {
+        "output": "scratch",
+        "path.join(root, 'output')": "scratch",
+        "path.join(root, 'summary')": "scratch",
+        "path.join(root, 'tmp/cloudflare-cli/package.json')": "scratch"
+      }
+    },
+    "reads": {
+      "file": [
+        ".github/workflows/app-cloudflare.yml",
+        ".github/workflows/design-cloudflare.yml",
+        ".github/workflows/fieldscope-cloudflare.yml",
+        ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/bim-cloudflare.yml"
+      ]
+    }
+  },
+  ".github/__tests__/site-cloudflare.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, 'output')": "scratch",
+        "path.join(root, 'summary')": "scratch",
+        "path.join(root, 'tmp/cloudflare-cli/package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/app-cloudflare.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(output, '.env')": "scratch",
+        "path.join(output, '404.html')": "scratch",
+        "path.join(output, '_headers')": "scratch",
+        "path.join(output, 'assets/worker.js')": "scratch",
+        "path.join(output, 'deployment-version.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/app-delivery.test.mjs": {
+    "runtime": {
+      "import": {
+        "pathToFileURL(file)": "scratch"
+      },
+      "read": {
+        "file": "scratch",
+        "identical": "scratch",
+        "next": "scratch",
+        "source": "scratch"
+      }
+    },
+    "reads": {
+      "join('apps', product, 'package.json')": [
+        "apps/asyra-design/package.json",
+        "apps/asyra-whiteboard/package.json"
+      ],
+      "join('apps', product, name)": [
+        "apps/asyra-design/.env.example",
+        "apps/asyra-design/src/workspace.tsx",
+        "apps/asyra-design/vite.config.ts",
+        "apps/asyra-whiteboard/.env.example",
+        "apps/asyra-whiteboard/src/workspace.tsx",
+        "apps/asyra-whiteboard/vite.config.ts"
+      ],
+      "join(root, 'package.json')": [
+        "create-app/asyra-design/template/package.json",
+        "create-app/asyra-whiteboard/template/package.json",
+        "sdk/design/package.json",
+        "sdk/whiteboard/package.json",
+        "sdk/sdk-components/package.json",
+        "sdk/simulation/package.json"
+      ],
+      "join(root, name)": [
+        "create-app/asyra-design/template/.env.example",
+        "create-app/asyra-design/template/src/workspace.tsx",
+        "create-app/asyra-design/template/vite.config.ts",
+        "create-app/asyra-whiteboard/template/.env.example",
+        "create-app/asyra-whiteboard/template/src/workspace.tsx",
+        "create-app/asyra-whiteboard/template/vite.config.ts"
+      ]
+    },
+    "data": [
+      "sdk/design/src/*.ts",
+      "sdk/whiteboard/src/*.ts",
+      "sdk/sdk-components/src/*.ts",
+      "sdk/simulation/src/*.ts"
+    ]
+  },
+  "scripts/__tests__/create-app-archive.test.mjs": {
+    "data": [
+      "create-app/starter-app/bin/**/*",
+      "create-app/starter-app/package.json",
+      "create-app/starter-app/template/**/*",
+      "create-app/starter-app/template/.env.example"
+    ],
+    "runtime": {
+      "read": {
+        "path.join(generatedProject, '.gitignore')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/create-app-cli.test.mjs": {
+    "runtime": {
+      "read": {
+        "foreignSentinel": "scratch",
+        "guidePath": "scratch",
+        "path.join(projectDirectory, '.yarnrc.yml')": "scratch",
+        "path.join(projectDirectory, 'AGENTS.md')": "scratch",
+        "path.join(projectDirectory, 'README.md')": "scratch",
+        "path.join(projectDirectory, 'package.json')": "scratch",
+        "path.join(projectDirectory, guide)": "scratch",
+        "path.join(target, 'sentinel.txt')": "scratch",
+        "target": "scratch"
+      }
+    },
+    "reads": {
+      "bin": [
+        "create-app/asyra-design/bin/index.js",
+        "create-app/asyra-whiteboard/bin/index.js"
+      ],
+      "path.join(root, 'package.json')": [
+        "create-app/asyra-design/package.json",
+        "create-app/asyra-whiteboard/package.json"
+      ]
+    },
+    "data": [
+      "create-app/starter-app/bin/index.js",
+      "create-app/starter-app/package.json",
+      "create-app/starter-app/template/**/*",
+      "create-app/starter-app/template/.env.example"
+    ]
+  },
+  "scripts/__tests__/developer-agent-practices.test.mjs": {
+    "runtime": {
+      "import": {
+        "`data:text/javascript;base64,${Buffer.from(code[1]).toString('base64')}`": "memory",
+        "`data:text/javascript;base64,${Buffer.from(deltaCode[1]).toString('base64')}`": "memory"
+      }
+    }
+  },
+  "scripts/__tests__/domain-knowledge.test.mjs": {
+    "reads": {
+      "path.join(directory, `${id}.md`)": ["domain-knowledge/*.md"]
+    }
+  },
+  "scripts/__tests__/fixtures/release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/framework-release-artifacts.test.mjs": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/framework-release-publisher.test.mjs": {
+    "runtime": {
+      "read": {
+        "artifact.tarballPath": "scratch",
+        "path.join(root, 'tmp', recordPath)": "scratch",
+        "path.join(root, 'tmp', resultFile)": "scratch",
+        "path.join(root, 'tmp/framework-release-guidance.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/local-validation-runner.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(outputDirectory, 'result.json')": "scratch",
+        "pidPath": "scratch",
+        "result.checks[0].logPath": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/pixi-proof-identity.test.mjs": {
+    "installed": ["node_modules/pixi.js/package.json"]
+  },
+  "scripts/__tests__/release-automation.test.mjs": {
+    "runtime": {
+      "read": {
+        "frameworkManifestPath": "scratch",
+        "manifestPath": "scratch",
+        "path.join(directory, 'project-' + name, 'package.json')": "scratch"
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, config.dest, 'package.json')": [
+        "create-app/asyra-design/template/package.json"
+      ]
+    },
+    "data": ["packages/*/package.json"]
+  },
+  "scripts/__tests__/release-guidance.test.mjs": {
+    "runtime": {
+      "read": {
+        "archived.options.output": "scratch",
+        "coreFile": "scratch",
+        "corePath": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/security-audit.test.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(evidence, 'direct.ndjson')": "scratch",
+        "path.join(evidence, 'recursive.ndjson')": "scratch",
+        "path.join(evidence, 'summary.json')": "scratch",
+        "path.join(evidence, `${scope}.ndjson`)": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/workflow-cli.test.cjs": {
+    "runtime": {
+      "read": {
+        "env.GITHUB_STEP_SUMMARY": "scratch",
+        "path.join(cwd, 'tmp/ci-results/workflow-result.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/workspace-build-direct-ci.test.mjs": {
+    "imports": {
+      "pathToFileURL(\n      path.join(\n        repositoryRoot,\n        'packages/props-manager/dist/components/base.js'\n      )\n    )": [
+        "packages/props-manager/dist/components/base.js"
+      ],
+      "pathToFileURL(path.join(repositoryRoot, 'packages/utils/dist/index.js'))": [
+        "packages/utils/dist/index.js"
+      ]
+    },
+    "artifacts": {
+      "packages/props-manager/dist/components/base.js": "build:packages/props-manager",
+      "packages/utils/dist/index.js": "build:packages/utils"
+    }
+  },
+  "scripts/app-cloudflare.mjs": {
+    "runtime": {
+      "read": {
+        "new URL(`../${app.root}/public/_headers`, import.meta.url)": "scratch",
+        "path.join(root, app.root, 'public/_headers')": "scratch"
+      }
+    }
+  },
+  "scripts/cloudflare-release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(app.directory, 'deployment-version.json')": "scratch"
+      }
+    }
+  },
+  "scripts/deps-validate.js": {
+    "runtime": {
+      "read": {
+        "file": "scratch",
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/framework-release-artifacts.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/framework-release-packages.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch",
+        "path.join(releasesRoot, name)": "scratch",
+        "path.join(repositoryRoot, prerequisite.planPath)": "scratch"
+      }
+    }
+  },
+  "scripts/pixi-proof-identity.mjs": {
+    "installed": ["node_modules/pixi.js/package.json"]
+  },
+  "scripts/publish-create-app.js": {
+    "runtime": {
+      "read": {
+        "path.join(paths.directory, 'package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/publish-framework-release.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "entry": "scratch",
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/release-package-artifacts.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-api-diff.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, 'package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-editor-package.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, 'package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-workspace-types.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(outDir, filename)": "scratch"
+      }
+    }
+  }
+}

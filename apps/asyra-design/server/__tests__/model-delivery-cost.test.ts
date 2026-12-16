@@ -18,11 +18,20 @@ it('compares complete model result contracts against the same owner declarations
 
   complete.source =
     'Deterministic complete owner schemas before model field selection; internal fields included. No model execution.'
-  delete complete.sources['server/local-design-review.ts']
-  for (const source of Object.keys(complete.sources)) {
-    complete.sources[source] = createHash('sha256')
-      .update(readFileSync(resolve(source)))
-      .digest('hex')
+
+  const digest = (bytes: Uint8Array) =>
+    createHash('sha256').update(bytes).digest('hex')
+
+  complete.sources = {
+    'server/design-workflow-discovery.ts': digest(
+      readFileSync(resolve('server/design-workflow-discovery.ts'))
+    ),
+    'server/local-design-workflow.ts': digest(
+      readFileSync(resolve('server/local-design-workflow.ts'))
+    ),
+    'src/ai/tool-contract.ts': digest(
+      readFileSync(resolve('src/ai/tool-contract.ts'))
+    )
   }
 
   const cases = {

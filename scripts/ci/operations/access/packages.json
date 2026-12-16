@@ -1,0 +1,123 @@
+{
+  "packages/ai-agent-runtime/src/__tests__/public-boundary.test.ts": {
+    "reads": {
+      "file": [
+        "packages/ai-agent-runtime/src/index.ts",
+        "packages/ai-agent-runtime/src/batch-runner.ts"
+      ]
+    },
+    "modules": [
+      "packages/ai-agent-runtime/src/index.ts",
+      "packages/ai-agent-runtime/src/batch-runner.ts"
+    ]
+  },
+  "packages/ai-agent-runtime/src/node/__tests__/record-collector.test.ts": {
+    "runtime": {
+      "read": {
+        "join(directory, 'persisted-request.jsonl')": "scratch",
+        "path": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/node/file-record-collector.ts": {
+    "runtime": {
+      "read": {
+        "path": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/node/record-sink.ts": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/node/report-cli.ts": {
+    "runtime": {
+      "read": {
+        "feedbackPath": "scratch",
+        "join(directory, 'assessments', file.name)": "scratch",
+        "join(directory, file)": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/node/source-identity.ts": {
+    "runtime": {
+      "read": {
+        "location": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/node/sqlite-tool-store.ts": {
+    "runtime": {
+      "read": {
+        "path": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/profiler/__tests__/records.test.ts": {
+    "runtime": {
+      "read": {
+        "join(directory, 'record-cost.recording.json')": "scratch",
+        "join(directory, diagnostic.input.payload.path)": "scratch",
+        "join(directory, diagnostic.output.payload.path)": "scratch",
+        "join(directory, file)": "scratch",
+        "join(directory, first.path)": "scratch",
+        "saved.path": "scratch"
+      }
+    }
+  },
+  "packages/ai-agent-runtime/src/profiler/__tests__/report-cli.test.ts": {
+    "runtime": {
+      "read": {
+        "join(directory, 'assessments', opinions[0])": "scratch"
+      }
+    }
+  },
+  "packages/collaboration/src/__tests__/composition.test.ts": {
+    "reads": {
+      "path.join(packageRoot, 'package.json')": [
+        "packages/core/package.json",
+        "packages/factory/package.json",
+        "packages/preset/package.json",
+        "packages/persistence/package.json"
+      ],
+      "sourcePath": [
+        "packages/core/src/**/*.{ts,tsx,mjs,js,cjs}",
+        "packages/factory/src/**/*.{ts,tsx,mjs,js,cjs}",
+        "packages/preset/src/**/*.{ts,tsx,mjs,js,cjs}",
+        "packages/persistence/src/**/*.{ts,tsx,mjs,js,cjs}"
+      ]
+    }
+  },
+  "packages/factory/src/__tests__/flow-proof.config.ts": {
+    "reads": {
+      "resolve(sourceRoot, 'packages/factory/flow-contracts.json')": [
+        "packages/factory/flow-contracts.json"
+      ]
+    }
+  },
+  "packages/factory/src/__tests__/history-replay.config.ts": {
+    "reads": {
+      "resolve(sourceRoot, 'packages/factory/history-replay-flow-contracts.json')": [
+        "packages/factory/history-replay-flow-contracts.json"
+      ]
+    }
+  },
+  "packages/render-engine-pixi/src/__tests__/package-boundary.test.ts": {
+    "reads": {
+      "file": ["$render-engine-pixi"]
+    }
+  },
+  "packages/render-engine/src/__tests__/package-boundary.test.ts": {
+    "reads": {
+      "file": ["$render-engine"]
+    }
+  },
+  "packages/render/src/__tests__/render-engine-package-boundary.test.ts": {
+    "reads": {
+      "file": ["$render"]
+    }
+  }
+}

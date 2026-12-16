@@ -7,7 +7,11 @@ import { fileLinks } from '../../ci/operations/syntax.mjs'
 import test from 'node:test'
 import { testOwners } from '../../ci/operations/suites.mjs'
 
-function catalog(files, updates = {}) {
+function catalog(
+  files,
+  updates = {},
+  imports = (file) => new Set([file.endsWith('.ts') ? 'vitest' : 'node:test'])
+) {
   const providers = new Map([
     ['@org/new', { manifest: 'apps/new/package.json' }],
     ['@org/lib', { manifest: 'packages/new/package.json' }]
@@ -26,6 +30,7 @@ function catalog(files, updates = {}) {
     files,
     providers,
     policy,
+    imports,
     discovery: {},
     isolated: {},
     journeys: {}
@@ -178,10 +183,19 @@ test('ordinary workspace suites have no opt-in case registration or environment-
     files,
     providers,
     policy,
+
+    imports: (file) => fileLinks(file, read(file)).modules,
+
     discovery: browserCadence.discovery,
     isolated: isolatedBrowserProofs,
     journeys
   })
+
+  assert.equal(
+    owners.get('packages/ai-agent-runtime/src/__tests__/host-journey.test.mjs')
+      .runner,
+    'vitest'
+  )
   const controls = []
 
   for (const [file, row] of owners) {
@@ -212,4 +226,20 @@ test('ordinary workspace suites have no opt-in case registration or environment-
   }
 
   assert.deepEqual([...new Set(controls)], [])
+})
+
+test('the imported harness selects the source runner even for mixed extensions', () => {
+  const js = 'apps/new/src/sample.test.mjs'
+  const tsFile = 'apps/new/src/probe.test.ts'
+  const rows = catalog(
+    [js, tsFile],
+    {},
+    (file) => new Set([file === js ? 'vitest' : 'node:test'])
+  )
+
+  assert.equal(rows.get(js).runner, 'vitest')
+  assert.equal(rows.get(tsFile).runner, 'node')
+  for (const modules of [[], ['vitest', 'node:test']]) {
+    assert.throws(() => catalog([js], {}, () => new Set(modules)), /runner/)
+  }
 })

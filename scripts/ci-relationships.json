@@ -1386,6 +1386,13 @@
       "patterns": ["create-app/**", "scripts/create-app*"],
       "tests": ["scripts/__tests__/create-app-cli.test.mjs"]
     },
+    "starterArchive": {
+      "patterns": [
+        "create-app/starter-app/**",
+        "scripts/__tests__/create-app-fixture.mjs"
+      ],
+      "tests": ["scripts/__tests__/create-app-archive.test.mjs"]
+    },
     "http": {
       "patterns": ["scripts/wait-for-http*"],
       "tests": ["scripts/__tests__/wait-for-http.test.mjs"]
@@ -1745,6 +1752,7 @@
     "scripts/__tests__/ci-scope.test.mjs",
     "scripts/__tests__/ci-cadence.test.mjs",
     "scripts/__tests__/create-app-cli.test.mjs",
+    "scripts/__tests__/create-app-archive.test.mjs",
     "scripts/__tests__/app-delivery.test.mjs",
     "scripts/__tests__/deps-validate.test.mjs",
     "scripts/__tests__/dependency-consumers.test.mjs",

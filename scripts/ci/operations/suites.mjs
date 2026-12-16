@@ -150,7 +150,7 @@ function fixture(file, owner) {
   throw new Error('Unassigned fixture - ' + file)
 }
 
-function source(file, owner, policy, workspace) {
+function source(file, owner, policy, workspace, imports) {
   if (file.endsWith('.manual.test.ts')) {
     throw new Error('Unassigned manual contract - ' + file)
   }
@@ -201,7 +201,14 @@ function source(file, owner, policy, workspace) {
     throw new Error('Unassigned test - ' + file)
   }
 
-  const runner = /\.[cm]?js$/.test(file) ? 'node' : 'vitest'
+  const modules = imports(file)
+  const runners = ['node:test', 'vitest'].filter((name) => modules.has(name))
+
+  if (runners.length !== 1) {
+    throw new Error('Missing or ambiguous test runner - ' + file)
+  }
+
+  const runner = runners[0] === 'node:test' ? 'node' : 'vitest'
   const daily = workspace
     ? policy.workspaces.daily.some((pattern) =>
         path.matchesGlob(owner, pattern)
@@ -213,10 +220,11 @@ function source(file, owner, policy, workspace) {
   return entry(file, owner, runner, daily ? 'daily' : 'weekly', ordinary)
 }
 
-// This pass consumes paths and contract metadata exclusively. Never import
-// a product test, browser runner or workspace configuration to assign it.
+// Match dedicated entries before asking the source index for imports.
+// Never evaluate test code or read browser sources to assign a runner.
 export function testOwners({
   files,
+  imports,
   providers,
   policy,
   discovery,
@@ -245,7 +253,7 @@ export function testOwners({
       } else if (file.startsWith('fixtures/')) {
         row = fixture(file, owner)
       } else {
-        row = source(file, owner, policy, workspace)
+        row = source(file, owner, policy, workspace, imports)
       }
     }
 
