@@ -132,7 +132,7 @@ C. One Feature creation/resize lifecycle and tool-data handoff; remove supersede
    tool-ID drag branches and provisional tests, replacing them with stronger
    cross-tool cases. Do not remove valid history/cancel/storage coverage.
 D. Normal inspector integration, focused interaction/performance/visual gates,
-   typecheck/lint/build, and current Flow Inspector evidence.
+   typecheck, lint, build and source-bound verification reports.
 
 This slice covers App domain/geometry, schema/commands, creation Feature/input,
 projection, persistence migration, ordinary inspector and their direct tests/docs.
@@ -166,33 +166,32 @@ scope. Existing landmark data must continue to load unchanged.
 
 ## Reproduce the first tool gate
 
-Start the App with its existing `.env` `APP_URL`, then run:
+Run each check separately. Start the App with its configured `APP_URL` before
+either browser command.
 
 ```sh
 yarn workspace @asyra/asyra-bim verify:creation
+yarn workspace @asyra/asyra-bim test:e2e:catalog
+yarn workspace @asyra/asyra-bim test:e2e:creation-performance
 ```
 
-This runs the retained domain/navigation cases, normal browser creation cases,
-visual captures and landmark creation/movement work-count tests. To enforce the
-existing hardware timing budget, run the same command with
-`MODEL_HARDWARE_RENDER=1`; report the actual graphics environment and any variance.
-The ordinary software-rendered gate proves behavior/work counts, not hardware FPS.
-Browser artifacts are under `apps/asyra-bim/test-results/`. Visual screenshots
-must be inspected; their existence or a passing browser process is not acceptance.
-The full App verifier includes semantic creation in command, projection, storage
-and visual owner mappings. This focused command does not close M1 dependencies.
+The source check covers domain and navigation. The catalog command verifies
+browser creation and captures visuals. The performance command checks work
+counts. Set `MODEL_HARDWARE_RENDER=1` for the hardware timing budget and
+report the actual graphics environment. Inspect visual evidence separately.
+These checks do not close the remaining M1 dependencies.
 
 ## Closure
 
 Run the focused cases at each owner boundary, then App types/lint/build, the
 relevant existing interaction/storage cases and final representative performance
-and visual review. Publish current results to the modeling Flow Inspector.
+and visual review. Retain the source revision and reports with the review.
 Missing, skipped or failed required cases block the corresponding completion.
 Do not claim all building/bridge authoring from passing only the first five tools.
 
 ## Previous camera-frame evidence (superseded)
 
-Run `MODEL_HARDWARE_RENDER=1 yarn workspace @asyra/asyra-bim verify:creation`
+Run `MODEL_HARDWARE_RENDER=1 yarn workspace @asyra/asyra-bim test:e2e:creation-performance`
 against the configured local App URL. The focused suite includes affine admission,
 reflection normals, curve error, shared resize, version migration, one-session
 creation, reversal, ordinary inspector edits, history, reload and work budgets.
@@ -272,11 +271,10 @@ regression failed before the orientation correction and is retained permanently.
 
 ## Geometry/component verification command
 
-`yarn workspace @asyra/asyra-bim verify:catalog` runs the scoped domain and normal
-browser cases, retains JSON results and screenshots under
-`apps/asyra-bim/test-results/creation-verification/`, and publishes source-bound
-results to the `commands.creation-catalog` Flow Inspector criterion. Missing/skipped/failed cases
-or a source change cannot pass. This does not mark unrelated roadmap tasks done.
+`yarn workspace @asyra/asyra-bim verify:catalog` runs the scoped domain and integration cases.
+`yarn workspace @asyra/asyra-bim test:e2e:catalog` checks the browser interactions.
+Both retain separate results under the main repository's `tmp/bim-implementation/`.
+Missing, skipped or failed cases or a source change block acceptance.
 Run `MODEL_HARDWARE_RENDER=1 yarn workspace @asyra/asyra-bim test:e2e
 creation-performance.spec.ts -g "creation updates" --output=test-results/catalog-performance`
 for the existing actual-work and hardware frame-time budgets. These are scoped

@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test'
 import { resolveAppEnvironment } from './app-environment'
+import { softwareOptions } from './playwright-display'
 const environment = resolveAppEnvironment()
 
 export default defineConfig({
@@ -20,9 +21,7 @@ export default defineConfig({
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
       args:
-        process.env.MODEL_HARDWARE_RENDER === '1'
-          ? []
-          : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        process.env.MODEL_HARDWARE_RENDER === '1' ? [] : softwareOptions().args
     },
     screenshot: 'only-on-failure'
   }
