@@ -1,3 +1,4 @@
+import { externalPackage } from './artifacts.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -103,13 +104,8 @@ export function sealExternals(dist, modules, tools) {
       continue
     }
 
-    const pkg = /^([a-z0-9-]+)-[a-f0-9]{16}$/.exec(name)?.[1]
+    const expected = externalPackage(file, modules, tools)
 
-    assert.ok(pkg && tools.includes(pkg), 'Unknown external - ' + name)
-    const expected = path.join(modules, pkg)
-
-    assert.equal(fs.realpathSync(file), expected)
-    assert.equal(path.resolve(folder, fs.readlinkSync(file)), expected)
     fs.unlinkSync(file)
     fs.cpSync(expected, file, { recursive: true, verbatimSymlinks: true })
   }

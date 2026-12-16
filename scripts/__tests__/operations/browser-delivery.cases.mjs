@@ -1,3 +1,6 @@
+import { testFolder } from './worker-fixture.mjs'
+import { inventoryTree } from '../../ci/execution/artifacts.mjs'
+import path from 'node:path'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -241,4 +244,124 @@ test('consumer reports reject missing, failed, empty and duplicate files even if
     process.argv = args
     process.exitCode = status
   }
+})
+
+test('local Next builds verify declared server links without mutating them or trusting development output', async (t) => {
+  const root = testFolder(t)
+  const directory = 'apps/example'
+  const owner = { name: 'site', directory, task: 'site#build', source: false }
+  const app = path.join(root, directory)
+  const dist = path.join(app, 'dist')
+  const modules = path.join(root, 'node_modules')
+  const link = path.join(dist, 'node_modules', 'library-0123456789abcdef')
+  const lib = path.join(modules, 'library')
+  const wrong = path.join(modules, 'another')
+
+  for (const dir of [lib, wrong, path.dirname(link), path.join(dist, 'dev')]) {
+    fs.mkdirSync(dir, { recursive: true })
+  }
+
+  const external = path.join(lib, 'index.js')
+  const page = path.join(dist, 'page.html')
+
+  fs.writeFileSync(external, 'export default 1')
+  fs.writeFileSync(page, 'first')
+  const manifest = path.join(app, 'package.json')
+
+  const save = (deps) =>
+    fs.writeFileSync(
+      manifest,
+      JSON.stringify({ scripts: { build: 'next build' }, dependencies: deps })
+    )
+
+  save({ library: '1' })
+  fs.symlinkSync(path.relative(path.dirname(link), lib), link)
+  assert.throws(() => inventoryTree(dist), /Uncontained link/)
+  const { localProduct } = await import('../../ci/local-workspace-builds.mjs')
+
+  const read = () => localProduct(root, owner)
+
+  const original = read()
+
+  assert.ok(fs.lstatSync(link).isSymbolicLink())
+  fs.writeFileSync(path.join(dist, 'dev', 'hot-update.js'), 'dev')
+  assert.deepEqual(read(), original)
+  fs.writeFileSync(external, 'export default 2')
+  assert.notDeepEqual(read(), original)
+  fs.writeFileSync(external, 'export default 1')
+  save({})
+  assert.throws(read, /Unknown external/)
+  save({ library: '1', another: '1' })
+  fs.unlinkSync(link)
+  fs.symlinkSync(path.relative(path.dirname(link), wrong), link)
+  assert.throws(read)
+  fs.unlinkSync(link)
+  fs.symlinkSync(path.relative(path.dirname(link), lib), link)
+  fs.writeFileSync(page, 'changed')
+  assert.notDeepEqual(read(), original)
+  assert.throws(() => inventoryTree(dist), /Uncontained link/)
+})
+test('a browser consumer rejects substituted output even with a valid task list and unchanged scope', async (t) => {
+  const root = testFolder(t)
+  const owners = ['one', 'two']
+  const workspaceGraph = owners.map((name) => ({
+    name,
+    directory: 'apps/' + name,
+    buildTask: 'build',
+    dependencies: []
+  }))
+
+  for (const w of workspaceGraph) {
+    const app = path.join(root, w.directory)
+
+    fs.mkdirSync(path.join(app, 'dist'), { recursive: true })
+    fs.writeFileSync(
+      path.join(app, 'package.json'),
+      JSON.stringify({ scripts: { build: 'vite build' } })
+    )
+    fs.writeFileSync(path.join(app, 'dist', 'index.js'), 'built')
+  }
+
+  const identity = { repository: 'local' }
+  const relationshipMap = {
+    executionPlan: { localOnly: true },
+    workspaceMatrix: workspaceGraph,
+    workspaceGraph
+  }
+  const relationshipMapDigest = digest(relationshipMap)
+  const scope = { identity, relationshipMapDigest, names: owners }
+  const plan = localBuildPlan(workspaceGraph, owners)
+  const tasks = plan.tasks.map((taskId) => ({
+    taskId,
+    execution: { exitCode: 0 }
+  }))
+  const products = Object.fromEntries(
+    plan.owners.map((owner) => [
+      owner.name,
+      inventoryTree(path.join(root, owner.directory, 'dist'))
+    ])
+  )
+
+  fs.writeFileSync(
+    path.join(root, 'local-builds.json'),
+    JSON.stringify({ scope, tasks, products })
+  )
+  const { prepareLocalBuilds } =
+    await import('../../ci/local-workspace-builds.mjs')
+
+  const verify = () =>
+    prepareLocalBuilds(
+      { identity, relationshipMap, relationshipMapDigest },
+      workspaceGraph[1],
+      owners,
+      root,
+      root
+    )
+
+  verify()
+  fs.writeFileSync(
+    path.join(root, workspaceGraph[1].directory, 'dist', 'index.js'),
+    'substituted'
+  )
+  assert.throws(verify, /Changed local product/)
 })

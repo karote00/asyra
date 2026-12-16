@@ -5,7 +5,23 @@ import { createHash } from 'node:crypto'
 import { digest } from '../planning/identity.mjs'
 import { safePath } from '../planning/paths.mjs'
 
-export function inventoryTree(folder) {
+export function externalPackage(file, modules, tools) {
+  const name = path.basename(file)
+  const pkg = /^([a-z0-9-]+)-[a-f0-9]{16}$/.exec(name)?.[1]
+
+  assert.ok(pkg && tools.includes(pkg), 'Unknown external - ' + name)
+  const expected = path.join(modules, pkg)
+
+  assert.equal(fs.realpathSync(file), expected)
+  assert.equal(
+    path.resolve(path.dirname(file), fs.readlinkSync(file)),
+    expected
+  )
+
+  return expected
+}
+
+export function inventoryTree(folder, { localNext } = {}) {
   const root = fs.realpathSync(folder)
 
   assert.ok(fs.lstatSync(folder).isDirectory(), 'Invalid artifact directory')
@@ -25,6 +41,21 @@ export function inventoryTree(folder) {
       if (info.isSymbolicLink()) {
         const link = fs.readlinkSync(file)
 
+        if (localNext && name === 'node_modules') {
+          const target = externalPackage(
+            file,
+            localNext.modules,
+            localNext.dependencies
+          )
+
+          assert.ok(!path.isAbsolute(link))
+          const result = inventoryTree(target)
+
+          rows.push([relative, 'external', link, result])
+          bytes += result.bytes
+          continue
+        }
+
         assert.ok(
           !path.isAbsolute(link) &&
             safePath(path.relative(root, path.resolve(dir, link))) &&
@@ -33,6 +64,11 @@ export function inventoryTree(folder) {
         )
         rows.push([relative, 'link', link])
       } else if (info.isDirectory()) {
+        // Next's development server writes a separate mutable product here.
+        if (localNext && relative === 'dev') {
+          continue
+        }
+
         rows.push([relative, 'directory'])
         visit(relative)
       } else {

@@ -1,3 +1,4 @@
+import { verifyProductionBuild } from './ci/local-workspace-builds.mjs'
 import { inspectBrowserReport } from './ci/browser-results.cjs'
 import { browserScope, verifyBrowserWork } from './ci/browser-work.mjs'
 import { verifyBrowserCases } from './ci/browser-evidence.mjs'
@@ -307,6 +308,17 @@ export async function runLocalChecks({
     result.checks.push(record)
     save()
     onProgress?.(`Running ${command.id}`)
+    if (command.id.startsWith('e2e-production-')) {
+      try {
+        verifyProductionBuild(command, repositoryRoot, outputDirectory, group)
+      } catch (error) {
+        record.error = error.message
+        record.status = 'failed'
+        result.status = 'failed'
+        break
+      }
+    }
+
     if (command.evidence?.files) {
       try {
         if (!keys || !discoverBrowserCases) {

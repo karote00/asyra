@@ -406,3 +406,24 @@ test('ordinary local checks reject injected discovery even when an adapter is su
   assert.equal(result.status, 'failed')
   assert.match(result.checks[0].error, /requires explicit E2E/)
 })
+
+test('a production browser process cannot start without its current local build evidence', async (t) => {
+  const outputDirectory = directory(t)
+  const started = []
+  const result = await runLocalChecks({
+    repositoryRoot,
+    outputDirectory,
+    commands: [
+      {
+        ...command('e2e-production-1234567890abcdef', 'process.exit(0)'),
+        env: { ARTIFACT_APPS: '["asyra-framework"]' }
+      }
+    ],
+
+    onStarted: (pid) => started.push(pid)
+  })
+
+  assert.deepEqual(started, [])
+  assert.equal(result.status, 'failed')
+  assert.match(result.checks[0].error, /scope-evidence/)
+})
