@@ -1,3 +1,4 @@
+import { versionFixture } from './version-fixture.mjs'
 import { generatorFixture } from './generator-fixture.mjs'
 import { serveFixture } from './server-fixture.mjs'
 import { syncRecording } from './record-sync.mjs'
@@ -12,6 +13,7 @@ const { args, env } = JSON.parse(fs.readFileSync(0, 'utf8'))
 const probes = probesFor(args.at(-1))
 const git = gitFixture(gitCounts(args.at(-1)))
 const generator = generatorFixture()
+const version = versionFixture(env.TOOL_ROOT)
 const commands = []
 const denied = []
 const server = probes.includes('loopback-server')
@@ -37,7 +39,9 @@ input.on('line', (line) => {
     const request = JSON.parse(line)
     let response
 
-    if (probe.startsWith('starter-')) {
+    if (probe.startsWith('version-')) {
+      response = version(probe, request)
+    } else if (probe.startsWith('starter-')) {
       response = generator(probe, request)
     } else if (probe === 'record-sync') {
       response = syncRecording(request)

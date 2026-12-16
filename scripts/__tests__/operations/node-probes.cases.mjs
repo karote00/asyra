@@ -376,3 +376,58 @@ test('generator commands are restricted to one CLI and reject a second install o
     assert.throws(() => verifyNode(op, bad, tool))
   }
 })
+
+test('Changesets works in a private fixture with one version operation and no publishing or hidden Git calls', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const parent = testFolder(t)
+  const file = 'scripts/__tests__/changeset-all-patch.test.mjs'
+  const op = graph.operation('test:' + file)
+
+  assert.deepEqual(op.tools, ['@changesets/cli'])
+  const [{ material }] = resourceIndex({
+    ...inventory,
+    platform: process.platform
+  }).resources(op)
+  const source = inventory.select(op)
+
+  inventory.select(material)
+  const tool = toolStore({
+    parent,
+    source,
+    cache: path.resolve('.yarn/cache')
+  }).prepare(material)
+  const result = isolatedNode(op, source, parent, tool)
+
+  assert.ok(
+    result.events.find((e) => e.type === 'summary')?.success,
+    JSON.stringify(result.broker) + result.stderr.slice(0, 1100)
+  )
+  assert.deepEqual(
+    verifyNode(op, result, tool)
+      .launches.filter((r) => r.probe)
+      .map((r) => r.probe),
+    ['version-init', 'version-apply']
+  )
+  for (const [before, after] of [
+    ["'version'", "'other-action'"],
+    ["['init', '-q']", "['status']"]
+  ]) {
+    const bad = isolatedNode(
+      op,
+      {
+        entries: source.entries,
+
+        bytes: (f) =>
+          f === file
+            ? Buffer.from(source.bytes(f).toString().replace(before, after))
+            : source.bytes(f)
+      },
+      parent,
+      tool
+    )
+
+    assert.ok(bad.broker.denied.length)
+    assert.throws(() => verifyNode(op, bad, tool))
+  }
+})

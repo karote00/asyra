@@ -159,7 +159,8 @@
       }
     },
     "modules": ["scripts/changeset-all-patch.js"],
-    "installed": ["node_modules/@changesets/cli/bin.js"]
+    "tools": ["@changesets/cli"],
+    "scratch": ["tmp"]
   },
   "scripts/__tests__/create-app-archive.test.mjs": {
     "data": [

@@ -30,6 +30,10 @@ export function supportedNode(op) {
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
+    'scripts/__tests__/changeset-all-patch.test.mjs',
+    ['version-init', 'version-apply']
+  ],
+  [
     'scripts/__tests__/create-app-cli.test.mjs',
     [
       'starter-yarn',

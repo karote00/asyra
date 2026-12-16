@@ -144,7 +144,7 @@ export function gitFixture(counts) {
     if (!safety && !linked) {
       assert.match(
         relative,
-        /^tmp\/(?:framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
+        /^tmp\/(?:changeset-version|framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
       )
     }
 
