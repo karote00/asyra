@@ -1,3 +1,4 @@
+import * as rules from './naming/text.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -18,28 +19,17 @@ const retained = JSON.parse(
 )
 
 export const isRetainedEvidence = (file, bytes) =>
-  /^fixtures\/app-update-text-(consumer|subsequent|cross-version)\/evidence\//.test(
-    file
-  ) && retained[file] === createHash('sha256').update(bytes).digest('hex')
+  rules.isRetainedEvidence(file, bytes, retained)
 
-export function checkHomePaths(
+export const checkHomePaths = (
   files,
   read = (file) => fs.readFileSync(path.join(root, file))
-) {
-  return files.filter((file) => {
-    const bytes = read(file)
+) => rules.checkHomePaths(files, read, retained)
 
-    if (bytes.subarray(0, 8000).includes(0)) {
-      return false
-    }
-
-    return (
-      /\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+/.test(
-        bytes.toString()
-      ) && !isRetainedEvidence(file, bytes)
-    )
-  })
-}
+export const repositoryTextViolations = (
+  files,
+  read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
+) => rules.repositoryTextViolations(files, read)
 
 export function presentFiles(files, repositoryRoot) {
   if (!selection.validFiles(files)) {
@@ -84,37 +74,6 @@ export function trackedFiles(...paths) {
   )
     .split('\0')
     .filter((file) => file && !browserSource(file))
-}
-
-export function repositoryTextViolations(
-  files,
-  read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
-) {
-  const invalid = []
-
-  for (const file of files) {
-    const code =
-      /^(?:scripts|packages)\/.*\.(?:cjs|mjs|js|tsx?)$/.test(file) &&
-      !file.endsWith('debug-global-boundary.test.mjs')
-    const copy =
-      /^readme(?:\.[^.]+)?$/i.test(path.basename(file)) ||
-      file.startsWith('docs/public/')
-
-    if (!code && !copy) {
-      continue
-    }
-
-    const text = read(file)
-
-    if (
-      (code && /__[A-Z][A-Za-z0-9_]*__/.test(text)) ||
-      (copy && text.includes(String.fromCodePoint(0x2014)))
-    ) {
-      invalid.push(file)
-    }
-  }
-
-  return invalid
 }
 
 export function authoredInputs() {

@@ -1,3 +1,4 @@
+import { consumers, lintIgnores } from './scripts/ci/lint-files.mjs'
 import cadence from './scripts/ci/test-cadence.json' with { type: 'json' }
 import { browserTests } from './scripts/ci/pull-request-policy.cjs'
 import tseslint from 'typescript-eslint'
@@ -6,8 +7,6 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import readability from './scripts/eslint-readability.mjs'
 import { fileURLToPath } from 'url'
 import path from 'path'
-import { existsSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
@@ -21,44 +20,31 @@ export const sharedLintConfig = tseslint.config(
     }
   },
   {
-    ignores: [
-      // Generated outputs are a lint policy. Git visibility cannot hide authored code.
-      '**/dist/**',
-      '**/coverage/**',
-      '**/tmp/**',
-      '**/.turbo/**',
-      '**/.next/**',
-      '**/.artifacts/**',
-      '**/.app-data/**',
-      '**/test-results/**',
-      '**/playwright-report/**',
-      '**/target/**',
-      'apps/*/distribution/**',
-      'apps/*/visual-review-records/**',
-      'apps/asyra-framework-site/out/**',
-      '.ci-workspace-results/**',
-      '.worktrees/**',
-      '.context-rag/**',
-      '.yarn/**',
-      '.pnp.*',
-      'create-app/*/template/**',
-      '.claude/**/*',
-      'docs/**/*',
-      'tools/flow-inspector/workspace/generated/**/*',
-      'tools/flow-inspector/workspace/workspace-bundle.data.js',
-      '**/*.md',
-      '**/*.mdx',
-      '**/next-env.d.ts'
-    ]
+    ignores: lintIgnores
   },
   tseslint.configs.recommended,
   tseslint.configs.strict,
   tseslint.configs.stylistic,
   eslintPluginPrettierRecommended,
-  readability,
+  ...consumers.map((basePath) => ({
+    basePath,
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: path.resolve(__dirname, basePath) }
+    }
+  })),
+  {
+    ...readability,
+    ignores: [
+      ...(readability.ignores ?? []),
+      ...consumers.map((dir) => dir + '/**')
+    ]
+  },
+  {
+    ignores: consumers.map((dir) => dir + '/**'),
+    rules: { curly: ['error', 'all'] }
+  },
   {
     rules: {
-      curly: ['error', 'all'],
       'no-nested-ternary': 'error',
       'no-unassigned-vars': 'off',
       'no-useless-assignment': 'off',
@@ -69,7 +55,8 @@ export const sharedLintConfig = tseslint.config(
     files: [
       'apps/**/*.{ts,tsx}',
       'create-app/**/*.{ts,tsx}',
-      'packages/**/*.{ts,tsx}'
+      'packages/**/*.{ts,tsx}',
+      ...consumers.map((dir) => dir + '/**/*.{ts,tsx}')
     ],
     rules: {
       // Disable ESLint formatting rules that conflict with Prettier
@@ -166,36 +153,8 @@ export const sharedLintConfig = tseslint.config(
   }
 )
 
-// Standalone consumer snapshots own their lint rules. Keep them in the root
-// scan without applying repository-only formatting or importing Git ignores.
-const consumers = [
-  'fixtures/adoption-priority-consumer',
-  'fixtures/app-update-text-consumer',
-  'fixtures/app-update-text-cross-version',
-  'fixtures/app-update-text-subsequent'
-]
-const consumerLint = []
-
-const ignoreOnly = (config) =>
-  config.ignores &&
-  Object.keys(config).every((key) => ['ignores', 'name'].includes(key))
-
-for (const basePath of consumers) {
-  const directory = path.resolve(__dirname, basePath)
-
-  if (existsSync(directory)) {
-    const { default: rules } = await import(
-      pathToFileURL(path.join(directory, 'eslint.config.js'))
-    )
-
-    consumerLint.push(
-      ...rules
-        .filter((config) => !ignoreOnly(config))
-        .map((config) => ({ ...config, basePath }))
-    )
-  }
-}
-
+// Use the shared semantic rules for consumer snapshots without evaluating
+// their archived standalone configs or importing Git ignores.
 export default [
   {
     ignores: [
@@ -210,16 +169,5 @@ export default [
       ...browserTests
     ]
   },
-  ...sharedLintConfig.map((config) =>
-    ignoreOnly(config)
-      ? config
-      : {
-          ...config,
-          ignores: [
-            ...(config.ignores ?? []),
-            ...consumers.map((dir) => dir + '/**')
-          ]
-        }
-  ),
-  ...consumerLint
+  ...sharedLintConfig
 ]
