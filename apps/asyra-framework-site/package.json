@@ -12,6 +12,7 @@
     "build:asyra-framework-site": "next build",
     "react:build": "yarn build:asyra-framework-site",
     "typecheck": "tsc --noEmit",
+    "typecheck:manual": "tsc -p tsconfig.manual.json --noEmit",
     "test": "yarn test:local",
     "test:routes": "node scripts/route-smoke.mjs",
     "test:e2e": "playwright test --config playwright.config.ts",

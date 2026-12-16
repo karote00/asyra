@@ -45,6 +45,11 @@
     "__tests__/e2e",
     "__tests__/visual-output-paths.test.mjs",
     "playwright.config.ts",
-    "playwright.static.config.ts"
+    "playwright.static.config.ts",
+    "__tests__/artwork-history.test.mjs",
+    "__tests__/artwork-restorations.test.mjs",
+    "__tests__/domain-rail-artwork.test.mjs",
+    "__tests__/social-preview-live.test.mjs",
+    "__tests__/static-delivery.test.mjs"
   ]
 }

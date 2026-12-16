@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "react:build": "yarn build",
     "typecheck": "tsc --noEmit",
+    "typecheck:profiles": "tsc -p tsconfig.profiles.json --noEmit",
     "test:local": "python3 scripts/supervise-tests.py",
     "test:ci": "python3 scripts/supervise-tests.py",
     "test:profiles": "python3 scripts/run-profile-groups.py",

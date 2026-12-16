@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "react:build": "yarn build",
     "typecheck": "tsc --noEmit",
+    "typecheck:manual": "tsc -p tsconfig.manual.json --noEmit",
     "test:local": "python3 scripts/supervise-tests.py --",
     "test:ci": "python3 scripts/supervise-tests.py --",
     "test:heavy": "python3 scripts/supervise-tests.py --heavy",

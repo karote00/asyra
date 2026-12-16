@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "__tests__/artwork-history.test.mjs",
+    "__tests__/artwork-restorations.test.mjs",
+    "__tests__/domain-rail-artwork.test.mjs",
+    "__tests__/social-preview-live.test.mjs",
+    "__tests__/static-delivery.test.mjs"
+  ],
+  "exclude": []
+}
