@@ -817,7 +817,15 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
     guards: {}
   }
 
-  evidence.checkHistory = history
+  const { planRevision } = await import('../ci/revision-impact.cjs')
+
+  history.environment = environment
+
+  const prepare = () => {
+    evidence.checkHistory = planRevision(evidence, history)
+  }
+
+  prepare()
   const calls = []
   const runners = {
     identity,
@@ -846,10 +854,11 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
 
   altered.checks.lint.delta.executedFiles = []
   assert.ok(!validReceipt(evidence, identity, altered, 'lint'))
-  const expected = digest(history)
+  const expected = digest(evidence.checkHistory)
 
   checkHistoryDigest(evidence, expected)
   history.changes = ['docs/ai/workflows/checks.md']
+  prepare()
   assert.throws(() => checkHistoryDigest(evidence, expected))
   assert.ok(!validReceipt(evidence, identity, report, 'lint'))
   const hit = await run()
@@ -858,6 +867,7 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
   assert.equal(hit.checks.lint.reuse.kind, 'reuse')
   assert.equal(calls.length, 1)
   history.changes = changes
+  prepare()
   runners.lint = () => ({
     status: 'not-selected',
     reason: 'no-applicable-files',
@@ -866,6 +876,7 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
   })
   assert.ok(!validReceipt(evidence, identity, await run(), 'lint'))
   history.deleted = [file]
+  prepare()
   const removed = await run()
 
   assert.equal(removed.checks.lint.status, 'passed')
@@ -886,15 +897,18 @@ test('incremental lint requires actual delta coverage and rejects mismatched his
     checks[name] = { mode: 'full', inputs: ['yarn.lock'] }
     history.selection[name] = digest(checks[name])
     history.guards[name] = { environment, status: 'success' }
+    prepare()
     assert.ok(guardProof(evidence, name, environment))
     assert.ok(!guardProof(evidence, name, 'other'))
   }
 
   assert.ok(!guardProof(evidence, 'securityAudit', environment))
   history.changes = [pen]
+  prepare()
   assert.ok(!guardProof(evidence, names[0], environment))
   assert.ok(guardProof(evidence, names[1], environment))
   history.changes = ['packages/core/package.json']
+  prepare()
   for (const name of names) {
     assert.ok(!guardProof(evidence, name, environment))
   }

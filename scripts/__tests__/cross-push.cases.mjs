@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { planRevision } from '../ci/revision-impact.cjs'
 import assert from 'node:assert/strict'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
 const workspaces = readWorkspaceManifests(process.cwd())
@@ -47,7 +48,10 @@ test('10. Cross-push reuse - only independent successful owners leave the worker
   }
 
   const dispatch = (patch = {}) =>
-    workspaceDispatch({ ...scope, checkHistory: { ...history, ...patch } })
+    workspaceDispatch({
+      ...scope,
+      checkHistory: planRevision(scope, { ...history, ...patch })
+    })
 
   const { separateTypes, invalidatedOwners } =
     await import('../ci/workspace-reuse.cjs')
@@ -95,11 +99,12 @@ test('10. Cross-push reuse - only independent successful owners leave the worker
     { ...map.executionPlan, localOnly: true },
     { ...map.executionPlan, cadence: 'weekly' }
   ]) {
+    const isolated = { ...scope, relationshipMap: { ...map, executionPlan } }
+
     assert.deepEqual(
       workspaceDispatch({
-        ...scope,
-        relationshipMap: { ...map, executionPlan },
-        checkHistory: history
+        ...isolated,
+        checkHistory: planRevision(isolated, history)
       }).reused,
       []
     )

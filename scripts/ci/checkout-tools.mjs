@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { installationCatalog } from './workspace-installation.cjs'
 import { runtime } from './check-reuse.cjs'
 import { digestSelection } from './validation-parity.cjs'
 import {
-  installationKey,
-  reusableTools,
+  selectInstallation,
+  plannedInstallation,
   restoreTools
 } from './installed-tools.cjs'
 
@@ -46,15 +47,74 @@ export function probe(event, env, inspectHistory) {
     return
   }
 
+  const environment = runtime(env)
+  const inputs = env.CI_INSTALL_INPUTS
+
+  if (!history.unchanged && inputs) {
+    history.installation = selectInstallation(
+      history,
+      identity,
+      environment,
+      () => inputs
+    )
+    let artifacts = []
+
+    if (history.workspaces?.results.length) {
+      try {
+        const result = JSON.parse(
+          execFileSync(
+            'gh',
+            [
+              'api',
+              'repos/' +
+                identity.repository +
+                '/actions/runs/' +
+                history.identity.run +
+                '/artifacts?per_page=100'
+            ],
+            { encoding: 'utf8' }
+          )
+        )
+
+        if (result.total_count === result.artifacts.length) {
+          artifacts = result.artifacts
+        }
+      } catch {
+        console.log('No verified workspace installation inventory.')
+      }
+    }
+
+    const entries = installationCatalog(
+      history,
+      identity,
+      inputs,
+      environment,
+      artifacts
+    )
+
+    if (Object.keys(entries).length) {
+      history.installations = { inputs, environment, entries }
+    }
+  }
+
   const candidate = { identity, history }
   const outputs = ['candidate=' + digestSelection(candidate)]
-  const tools =
-    history.tools &&
-    reusableTools(history, identity, installationKey(), runtime(env))
+
+  if (history.unchanged) {
+    outputs.push('unchanged=' + digestSelection(candidate))
+  }
+
+  const tools = plannedInstallation(history, identity, environment)
 
   if (
     tools &&
-    (tools.install.mode === 'project' || env.CI_PARSER_INSTALL === 'tools')
+    ((tools.install.mode === 'project' &&
+      env.CI_PARSER_INSTALL === 'project') ||
+      (env.CI_PARSER_INSTALL === 'tools' &&
+        (tools.install.mode === 'project' ||
+          (tools.install.owners?.length === 1 &&
+            tools.install.owners[0] ===
+              JSON.parse(fs.readFileSync('package.json', 'utf8')).name))))
   ) {
     outputs.push('run=' + tools.origin.run)
   }
@@ -74,12 +134,12 @@ export function candidateHistory(env) {
 
 export function restore(env) {
   const { identity, history } = candidateHistory(env)
-  const tools = reusableTools(
-    history,
-    identity,
-    installationKey(),
-    runtime(env)
+
+  assert.equal(
+    identity.integration,
+    execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   )
+  const tools = plannedInstallation(history, identity, runtime(env))
   const archive = 'tmp/ci-tools/archive/tools.tar.zst'
 
   if (!tools || !fs.existsSync(archive)) {

@@ -40,6 +40,7 @@ const requiredCases = Object.freeze([
   '1. Completeness - routing changes run the same acceptance files once each',
   '1. Completeness - the hosted collector rejects a missing routing file even with green sibling tests',
   '1. Completeness - unrelated successful checks cannot stand in for a missing test',
+  '2. Necessity - route each project area and isolate ignore files from real configs',
   '2. Necessity - metadata, browser inputs and focused changes cannot broaden ordinary tests',
   '3. Required coverage - an explicit local preview exercises each changed discovery runner',
   '4. Isolation - PR and local source plans exclude browser work while schedule owners remain active',
@@ -58,10 +59,13 @@ const requiredCases = Object.freeze([
   '8. Failure handling - every required routing dimension must complete',
   '8. Failure handling - reject empty, partial, duplicate and expanded selections and propagate failure',
   '8. Failure handling - routing files alone cannot substitute for executed named cases',
+  '9. Work counts - parser and planner share a bound Git diff and reject mismatched revisions',
+  '9. Work counts - one admitted impact serves every worker and the collector',
   '9. Work counts - one producer per prerequisite and one invocation per requested file',
   '9. Work counts - overlapping local builds execute each task once and reject false summaries',
   '10. Cross-push reuse - only independent successful owners leave the worker matrix',
   '10. Cross-push reuse - an incremental receipt proves the changed tests and retains required routing',
+  '10. Cross-push reuse - every worker restores only its precise installation before invoking Yarn',
   '10. Cross-push reuse - installation inputs and archive bytes must match before extraction',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])

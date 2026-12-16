@@ -700,11 +700,12 @@ test('PR jobs fetch only the integration and base, aggregate reads only its owne
     'scripts',
     'apps/asyra-bim/scripts'
   ])
-  const setup = shared.steps.find((s) =>
-    s.uses?.startsWith('actions/setup-node@')
+  const setup = shared.steps.find(
+    (s) => s.uses?.startsWith('actions/setup-node@') && s.with.cache
   )
 
-  assert.match(setup.with.cache, /check_install/)
+  assert.equal(setup.with.cache, 'yarn')
+  assert.match(setup.if, /check_install/)
   const focus = shared.steps.find((s) =>
     s.run?.includes('yarn workspaces focus')
   )

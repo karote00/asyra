@@ -424,6 +424,12 @@ if (require.main === module) {
     }
 
     jobs.executionPlan = scope?.relationshipMap?.executionPlan ?? null
+    if (scope?.unchanged) {
+      throw new Error(
+        'Metadata updates require a verified synchronization result'
+      )
+    }
+
     checkHistoryDigest(scope, process.env.CI_CHECK_HISTORY)
     const checkout = readCheckout(scope, runtimeIdentity(), process.env)
 

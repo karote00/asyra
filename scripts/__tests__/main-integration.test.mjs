@@ -590,6 +590,136 @@ test('synchronized validation is bound to this checkout, job outcomes, attempt a
   assert.throws(() => verifyProof(scope, event, env))
 })
 
+test('unchanged PR evidence preserves post-merge work only for an authenticated inert delta', async () => {
+  const { metadataProof } = await import('../ci/metadata-proof.mjs')
+  const { verifyProof } = await import('../ci/target-sync.mjs')
+
+  const git = (ref) =>
+    execFileSync('git', ['rev-parse', ref], { encoding: 'utf8' }).trim()
+
+  const previous = receipt()
+  const head = '4'.repeat(40)
+  const event = {
+    action: 'synchronize',
+    number: 14,
+    before: identity.head,
+    after: head,
+    pull_request: {
+      draft: false,
+      base: { ref: 'main', sha: identity.base },
+      head: { sha: head, repo: { full_name: identity.repository } }
+    }
+  }
+  const integration = git('HEAD')
+  const env = {
+    GITHUB_REPOSITORY: identity.repository,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_SHA: integration,
+    GITHUB_RUN_ID: '21',
+    GITHUB_RUN_ATTEMPT: '1',
+    CI_PULL_REQUEST: '14',
+    ImageVersion: '24',
+    ImageOS: 'linux',
+    CI_SYNC_JOBS:
+      'success skipped skipped skipped success success success skipped skipped skipped skipped skipped skipped skipped skipped skipped'
+  }
+  const id = { ...identity, head, run: '21', integration }
+  const { runtime } = await import('../ci/check-reuse.cjs')
+
+  previous.validation.environment.image = env.ImageVersion
+  const { checkResultsFor } = await import('./workflow-fixtures.cjs')
+
+  previous.jobs = {
+    workspaces: { environment: runtime(env) },
+    selectedCheckResults: checkResultsFor({
+      ...classifyChanges(source, manifests),
+      identity
+    })
+  }
+  previous.producerResults = { sourceChecks: 'success', validate: 'success' }
+  const input = {
+    previous,
+    prior: expected,
+    identity: id,
+    event,
+    changes: ['.gitignore'],
+    tree: git('HEAD^{tree}'),
+    env
+  }
+  const proof = metadataProof(input)
+
+  assert.ok(proof)
+  const scope = {
+    version: 2,
+    ...classifyChanges([], manifests),
+    identity: id,
+    synchronization: proof
+  }
+
+  const verify = (s) =>
+    verifyProof(s, event, { ...env, CI_SYNC_PROOF: parity.digestSelection(s) })
+
+  const result = verify(scope)
+
+  assert.deepEqual(result.validation.selection, previous.validation.selection)
+  assert.deepEqual(result.validation.artifacts, previous.validation.artifacts)
+  assert.equal(result.validation.run, id.run)
+  assert.equal(result.validation.tree, input.tree)
+  const { admitCheckHistory } = await import('../ci/target-sync.mjs')
+  const after = '7'.repeat(40)
+  const following = {
+    identity: { ...id, head: after, run: '22' },
+    previous: result,
+    repository: identity.repository,
+    event: {
+      ...event,
+      before: head,
+      after,
+      pull_request: {
+        ...event.pull_request,
+        head: { ...event.pull_request.head, sha: after }
+      }
+    },
+    prior: { ...id, tree: input.tree, number: event.number },
+    changes: ['apps/asyra-bim/src/index.ts']
+  }
+  const history = admitCheckHistory(following)
+
+  assert.deepEqual(history?.identity, identity)
+  assert.deepEqual(history.changes, following.changes)
+  assert.equal(
+    admitCheckHistory({
+      ...following,
+      previous: { ...result, status: 'failed' }
+    }),
+    undefined
+  )
+  for (const patch of [
+    { changes: ['.gitignore', 'apps/asyra-design/src/index.tsx'] },
+    { changes: ['.yarnrc.yml'] },
+    { changes: [] },
+    { prior: { ...expected, base: head } },
+    { identity: { ...id, head: identity.head } },
+    { previous: { ...previous, status: 'failed' } },
+    { env: { ...env, ImageVersion: 'other' } }
+  ]) {
+    assert.equal(metadataProof({ ...input, ...patch }), undefined)
+  }
+
+  assert.throws(() =>
+    verify({
+      ...scope,
+      synchronization: { ...proof, delta: ['packages/core/src/index.ts'] }
+    })
+  )
+  assert.throws(() =>
+    verify({
+      ...scope,
+      ...classifyChanges(['apps/asyra-design/src/index.tsx'], manifests)
+    })
+  )
+})
+
 test('source history rejects foreign, stale, failed and incomplete predecessor evidence', async () => {
   const { admitCheckHistory } = await import('../ci/target-sync.mjs')
   const { checkResultsFor } = await import('./workflow-fixtures.cjs')

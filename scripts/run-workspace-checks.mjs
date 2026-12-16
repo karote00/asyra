@@ -30,7 +30,6 @@ import { ESLint } from 'eslint'
 import { isDeepStrictEqual } from 'node:util'
 import { workspaceDispatch } from './ci/workspace-reuse.cjs'
 import { runtime, checkHistoryDigest } from './ci/check-reuse.cjs'
-import { workspaceResources } from './ci/workspace-resources.cjs'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
 const workspaceDirectoryPattern =
@@ -275,9 +274,9 @@ function resolveWorkspaceEvidence(selected, evidence, identity, mapDigest) {
 export function resolveWorkspaceGroup(selected, evidence, identity, mapDigest) {
   verifyScope(evidence, identity, mapDigest)
   const map = evidence.relationshipMap
-  const job = workspaceResources(workspaceDispatch(evidence).map)
-    .jobs()
-    .find((row) => row.name === selected.name)
+  const job = workspaceDispatch(evidence).map.schedule.jobs.find(
+    (row) => row.name === selected.name
+  )
 
   if (
     !job ||

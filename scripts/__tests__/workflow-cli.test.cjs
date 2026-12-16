@@ -165,14 +165,16 @@ test('the workflow CLI needs only the integrated source and successful product j
   // previously green root result alone cannot certify a changed file.
   const { digestSelection } = require('../ci/validation-parity.cjs')
   const { runtime } = require('../ci/check-reuse.cjs')
+  const { planRevision } = require('../ci/revision-impact.cjs')
   const environment = runtime({ ImageVersion: 'fixture', ImageOS: 'ubuntu' })
   const changed = 'scripts/__tests__/workflow-cli.test.cjs'
-  const history = {
+  const history = planRevision(scope, {
+    environment,
     identity: { ...current, head: 'f'.repeat(40), run: '122' },
     changes: [changed],
     selection: { lint: digestSelection(scope.executionPlan.checks.lint) },
     checks: { lint: { ...all.checks.lint, environment } }
-  }
+  })
 
   assert.equal(run({ CI_RESULT_ATTEMPT: '2' }).status, 0)
   assert.equal(result().identity.attempt, '2')
@@ -235,7 +237,7 @@ test('the workflow CLI needs only the integrated source and successful product j
     null,
     environment
   )
-  const update = {
+  const update = planRevision(scope, {
     ...history,
     environment,
     workspaces: prior,
@@ -245,7 +247,7 @@ test('the workflow CLI needs only the integrated source and successful product j
       [owner.directory]: digestSelection(owner)
     },
     checks: { ...history.checks, naming: { ...all.checks.naming, environment } }
-  }
+  })
 
   const saveNaming = (patch = {}) =>
     save('checks/source-result-naming/naming.json', {
@@ -318,7 +320,7 @@ test('the workflow CLI needs only the integrated source and successful product j
     digest: '8'.repeat(64),
     install: { mode: 'project' }
   }
-  const withTools = {
+  const withTools = planRevision(scope, {
     ...update,
     tools: installation,
     selection: {
@@ -332,7 +334,18 @@ test('the workflow CLI needs only the integrated source and successful product j
         environment
       }
     }
-  }
+  })
+  const { selectInstallation } = require('../ci/installed-tools.cjs')
+
+  const admitInstallation = () =>
+    selectInstallation(
+      withTools,
+      scope.identity,
+      environment,
+      () => installation.inputs
+    )
+
+  withTools.installation = admitInstallation()
   const shared = { ...scope, checkHistory: withTools }
   const commands = []
   const checkoutValidation = runCheckout(shared, installation.digest, (id) => {
@@ -418,6 +431,8 @@ test('the workflow CLI needs only the integrated source and successful product j
   shared.relationshipMap.createAppPackages = packages
   shared.relationshipMapDigest = digestSelection(shared.relationshipMap)
   withTools.tools = { ...installation, archives: packages }
+  withTools.impact = planRevision(shared, withTools).impact
+  withTools.installation = admitInstallation()
   const retained = runCheckout(shared, installation.digest, (id) => {
     assert.ok(commands.includes(id), id)
     const index = commands.indexOf(id) - 1

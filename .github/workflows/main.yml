@@ -50,6 +50,8 @@ jobs:
       actions: read
     outputs:
       source_checks: ${{ steps.scope.outputs.source_checks }}
+      install_inputs: ${{ steps.parser.outputs.install_inputs }}
+      installations: ${{ steps.sync.outputs.installations }}
       check_history: ${{ steps.sync.outputs.history }}
       checkout_validation: ${{ steps.checkout_validation.outputs.digest }}
       checkout_outcome: ${{ steps.checkout_validation.outcome }}
@@ -63,7 +65,7 @@ jobs:
       workspace_install: ${{ steps.scope.outputs.workspace_install }}
       workspace_builds: ${{ steps.sync.outputs.workspace_matrix == '' && steps.scope.outputs.workspace_builds || steps.sync.outputs.workspace_builds }}
       restore_run: ${{ steps.sync.outputs.restore_run }}
-      workspace_build_checkout: ${{ steps.scope.outputs.workspace_build_checkout }}
+      workspace_build_checkout: ${{ steps.sync.outputs.workspace_build_checkout || steps.scope.outputs.workspace_build_checkout }}
       workspace_matrix: ${{ steps.sync.outputs.workspace_matrix || steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
@@ -85,12 +87,10 @@ jobs:
           sparse-checkout-cone-mode: false
           # Same-repository updates may serve source checks and package archives directly.
           sparse-checkout: ${{ !(github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository) && env.SOURCE_CHECKOUT || '' }}
-      - name: Enable pinned Yarn for parser cache lookup
-        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-          cache: yarn
+          package-manager-cache: false
       - name: Check whether source parsing is needed
         id: parser
         env:
@@ -102,9 +102,10 @@ jobs:
           echo "install=$install" >> "$GITHUB_OUTPUT"
       - name: Find an authenticated installation from the preceding revision
         id: probe
-        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && steps.parser.outputs.install != 'none'
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && steps.parser.outputs.empty != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_INSTALL_INPUTS: ${{ steps.parser.outputs.install_inputs }}
           CI_PARSER_INSTALL: ${{ steps.parser.outputs.install }}
         run: node scripts/ci/target-sync.mjs probe
       - name: Download the selected installation once
@@ -123,25 +124,36 @@ jobs:
         env:
           CI_HISTORY_PROBE: ${{ steps.probe.outputs.candidate }}
         run: corepack enable && node scripts/ci/target-sync.mjs restore
+      - name: Enable pinned Yarn for parser cache lookup
+        if: steps.parser.outputs.install != 'none' && steps.tools.outputs.restored == '' && steps.probe.outputs.unchanged == ''
+        run: corepack enable
+      - name: Restore Yarn packages only for a pending parser installation
+        if: steps.parser.outputs.install != 'none' && steps.tools.outputs.restored == '' && steps.probe.outputs.unchanged == ''
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: yarn
       - name: Install root parser tools
-        if: steps.parser.outputs.install == 'tools' && steps.tools.outputs.restored == ''
+        if: steps.parser.outputs.install == 'tools' && steps.tools.outputs.restored == '' && steps.probe.outputs.unchanged == ''
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
           YARN_ENABLE_SCRIPTS: 'false'
         run: corepack enable && yarn workspaces focus
       - name: Install declared parser dependencies
-        if: steps.parser.outputs.install == 'project' && steps.tools.outputs.restored == ''
+        if: steps.parser.outputs.install == 'project' && steps.tools.outputs.restored == '' && steps.probe.outputs.unchanged == ''
         run: corepack enable && yarn install --immutable --mode=skip-build
       - name: Classify changed workspaces and consumers
         id: scope
         env:
+          CI_SCOPE_INPUTS: ${{ steps.parser.outputs.inputs }}
+          CI_UNCHANGED: ${{ steps.probe.outputs.unchanged }}
           CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node scripts/ci-scope.mjs
       - name: Check synchronized target against previous PR evidence
         id: sync
-        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository && steps.parser.outputs.empty != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           CI_HISTORY_PROBE: ${{ steps.probe.outputs.candidate }}
@@ -189,6 +201,9 @@ jobs:
       create_app_result: ${{ steps.create_app.outcome }}
       framework_declaration_result: ${{ steps.framework_declarations.outcome }}
 
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -197,23 +212,30 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ needs.scope.outputs.source_checkout == 'true' && env.SOURCE_CHECKOUT || '' }}
 
-      - name: Enable the pinned package manager before cache lookup
-        if: needs.scope.outputs.check_install == 'project'
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select the repository package manager
         run: corepack enable
-
-      - name: Setup Node.js
+      - name: Restore the verified installation for this assignment
+        id: installed
+        if: needs.scope.outputs.installations != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_INSTALLATIONS: ${{ needs.scope.outputs.installations }}
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
+          INSTALL_MODE: ${{ needs.scope.outputs.check_install }}
+          WORKSPACE_NAMES: ${{ needs.scope.outputs.tool_workspaces }}
+        run: node scripts/ci/workspace-installation.cjs restore
+      - name: Restore Yarn packages on an installation miss
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.check_install == 'project'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-          cache: ${{ needs.scope.outputs.check_install == 'project' && 'yarn' || '' }}
-          package-manager-cache: false
-
-      - name: Select the repository package manager
-        if: needs.scope.outputs.check_install != 'none'
-        run: corepack enable
-
+          cache: yarn
       - name: Install tools for selected contracts
-        if: needs.scope.outputs.check_install == 'tools'
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.check_install == 'tools'
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
           YARN_ENABLE_SCRIPTS: 'false'
@@ -224,8 +246,22 @@ jobs:
           yarn workspaces focus "${owners[@]}"
 
       - name: Install project dependencies
-        if: needs.scope.outputs.check_install == 'project'
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.check_install == 'project'
         run: yarn install --immutable
+
+      - name: Capture clean dependencies before running validation commands
+        id: clean_installation
+        if: contains(fromJSON(needs.scope.outputs.source_checks).*.tools, true) && needs.scope.outputs.framework_declaration_tasks == ''
+        env:
+          RESTORED: ${{ steps.installed.outputs.restored }}
+        run: |
+          set -euo pipefail
+          mkdir -p tmp/source-runtime
+          if [[ -n "$RESTORED" ]]; then
+            mv tmp/ci-installation/tools.tar.zst tmp/source-runtime/tools.tar.zst
+          else
+            node scripts/ci/workspace-installation.cjs package
+          fi
 
       - name: Download CI scope evidence for dependency checks
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -270,19 +306,16 @@ jobs:
       - name: Package the installed toolchain for the selected checks
         if: contains(fromJSON(needs.scope.outputs.source_checks).*.tools, true)
         id: runtime
+        env:
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p tmp/source-runtime
-          test -f .yarn/install-state.gz
-          test -d node_modules
-          {
-            printf '%s\0' .yarn/install-state.gz
-            find . -name .git -prune -o -name node_modules -prune -print0
-            if [ "${{ steps.framework_declarations.outcome }}" = success ]; then
-              find packages -maxdepth 2 -name dist -type d -print0
-            fi
-          } | tar --null -T - -cf - | zstd -1 -T2 -o tmp/source-runtime/tools.tar.zst
+          if [[ "${{ steps.framework_declarations.outcome }}" = success ]]; then
+            node scripts/ci/workspace-installation.cjs declarations
+          else
+            test "${{ steps.clean_installation.outcome }}" = success
+          fi
           echo "digest=$(sha256sum tmp/source-runtime/tools.tar.zst | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           node scripts/ci/installed-tools.cjs >> "$GITHUB_OUTPUT"
       - name: Share the verified installation
@@ -384,6 +417,9 @@ jobs:
       max-parallel: 4
       matrix:
         workspace: ${{ fromJson(needs.scope.outputs.workspace_matrix) }}
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Record original test job deadline
         env:
@@ -401,14 +437,30 @@ jobs:
           sparse-checkout: ${{ matrix.workspace.checkout == 'lean' && env.LEAN_CHECKOUT || matrix.workspace.checkout == 'source' && env.SOURCE_CHECKOUT || '' }}
       - name: Initialize test execution envelope
         run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
-      - name: Setup Yarn
-        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select the repository package manager
+        run: corepack enable
+      - name: Restore the verified installation for this assignment
+        id: installed
+        if: needs.scope.outputs.installations != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_INSTALLATIONS: ${{ needs.scope.outputs.installations }}
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
+          INSTALL_MODE: ${{ needs.scope.outputs.workspace_install }}
+          WORKSPACE_NAMES: ${{ join(matrix.workspace.members, ' ') }}
+        run: node scripts/ci/workspace-installation.cjs restore
+      - name: Restore Yarn packages on an installation miss
+        if: steps.installed.outputs.restored == ''
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: yarn
       - name: Install selected workspaces and root tools
-        if: needs.scope.outputs.workspace_install == 'focus'
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.workspace_install == 'focus'
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
           WORKSPACE_NAMES: ${{ join(matrix.workspace.members, ' ') }}
@@ -417,8 +469,25 @@ jobs:
           test "${#owners[@]}" -gt 0
           root=$(node -p "require('./package.json').name")
           yarn workspaces focus "$root" "${owners[@]}"
-      - if: needs.scope.outputs.workspace_install != 'focus'
+      - if: steps.installed.outputs.restored == '' && needs.scope.outputs.workspace_install != 'focus'
         run: yarn install --immutable
+      - name: Snapshot clean dependencies before builds and tests
+        id: snapshot
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.install_inputs != '' && (needs.scope.outputs.workspace_install == 'focus' || ((needs.scope.outputs.check_install != 'project' || !contains(fromJSON(needs.scope.outputs.source_checks).*.tools, true) || needs.scope.outputs.framework_declaration_tasks != '') && needs.scope.outputs.workspace_builds == '' && strategy.job-index == 0))
+        env:
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
+          INSTALL_MODE: ${{ needs.scope.outputs.workspace_install }}
+          WORKSPACE_NAMES: ${{ join(matrix.workspace.members, ' ') }}
+        run: node scripts/ci/workspace-installation.cjs snapshot
+      - name: Share the exact workspace installation
+        if: steps.snapshot.outputs.name != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.snapshot.outputs.name }}
+          path: tmp/ci-installation/tools.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - name: Download CI scope evidence for workspace checks
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -496,14 +565,30 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: ${{ needs.scope.outputs.workspace_build_checkout == 'lean' && env.LEAN_CHECKOUT || needs.scope.outputs.workspace_build_checkout == 'source' && env.SOURCE_CHECKOUT || '' }}
-      - name: Setup Yarn
-        run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select the repository package manager
+        run: corepack enable
+      - name: Restore the verified installation for this assignment
+        id: installed
+        if: needs.scope.outputs.installations != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_INSTALLATIONS: ${{ needs.scope.outputs.installations }}
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
+          INSTALL_MODE: ${{ needs.scope.outputs.workspace_install }}
+          WORKSPACE_NAMES: ${{ needs.scope.outputs.workspace_builds }}
+        run: node scripts/ci/workspace-installation.cjs restore
+      - name: Restore Yarn packages on an installation miss
+        if: steps.installed.outputs.restored == ''
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: yarn
       - name: Install selected workspaces and root tools
-        if: needs.scope.outputs.workspace_install == 'focus'
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.workspace_install == 'focus'
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
           WORKSPACE_NAMES: ${{ needs.scope.outputs.workspace_builds }}
@@ -512,8 +597,25 @@ jobs:
           test "${#owners[@]}" -gt 0
           root=$(node -p "require('./package.json').name")
           yarn workspaces focus "$root" "${owners[@]}"
-      - if: needs.scope.outputs.workspace_install != 'focus'
+      - if: steps.installed.outputs.restored == '' && needs.scope.outputs.workspace_install != 'focus'
         run: yarn install --immutable
+      - name: Snapshot clean dependencies before builds and tests
+        id: snapshot
+        if: steps.installed.outputs.restored == '' && needs.scope.outputs.install_inputs != '' && (needs.scope.outputs.workspace_install == 'focus' || ((needs.scope.outputs.check_install != 'project' || !contains(fromJSON(needs.scope.outputs.source_checks).*.tools, true) || needs.scope.outputs.framework_declaration_tasks != '')))
+        env:
+          CI_INSTALL_INPUTS: ${{ needs.scope.outputs.install_inputs }}
+          INSTALL_MODE: ${{ needs.scope.outputs.workspace_install }}
+          WORKSPACE_NAMES: ${{ needs.scope.outputs.workspace_builds }}
+        run: node scripts/ci/workspace-installation.cjs snapshot
+      - name: Share the exact workspace installation
+        if: steps.snapshot.outputs.name != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.snapshot.outputs.name }}
+          path: tmp/ci-installation/tools.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
       - name: Download CI scope evidence for workspace checks
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:

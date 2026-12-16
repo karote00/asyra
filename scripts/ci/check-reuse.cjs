@@ -162,7 +162,7 @@ const dependencyChecks = {
   'build-graph': 'turboValidation'
 }
 
-function guardProof(scope, name, environment) {
+function planGuard(scope, name, environment) {
   const history = scope.checkHistory
   const plan = scope.relationshipMap.executionPlan
   const selection = plan.checks[name]
@@ -245,7 +245,7 @@ function historyFor(scope, name) {
   }
 
   const selection = plan.checks[name]
-  const result = history.checks[name]
+  const result = history.checks?.[name]
 
   if (history.selection[name] !== digestSelection(selection)) {
     return
@@ -259,7 +259,7 @@ function historyFor(scope, name) {
   }
 }
 
-function reuseProof(scope, name, environment) {
+function planCheck(scope, name, environment) {
   const prior = historyFor(scope, name)
   const action = decideReuse(
     name,
@@ -275,7 +275,38 @@ function reuseProof(scope, name, environment) {
   return { ...action, from: scope.checkHistory.identity }
 }
 
+function guardProof(scope, name, environment) {
+  const h = scope.checkHistory
+
+  if (
+    environment &&
+    h?.environment === environment &&
+    h.impact?.guards.includes(name)
+  ) {
+    return h.identity
+  }
+}
+
+function reuseProof(scope, name, environment) {
+  const h = scope.checkHistory
+
+  if (environment && h?.environment === environment) {
+    return h.impact?.checks[name]
+  }
+}
+
 function checkHistoryDigest(scope, expected) {
+  const history = scope?.checkHistory
+
+  if (
+    history &&
+    (!history.impact ||
+      !same(history.impact.identity, scope.identity) ||
+      history.impact.relationshipMapDigest !== scope.relationshipMapDigest)
+  ) {
+    throw new Error('Unbound revision impact')
+  }
+
   if (
     (scope?.checkHistory ? digestSelection(scope.checkHistory) : '') !==
     (expected ?? '')
@@ -285,6 +316,8 @@ function checkHistoryDigest(scope, expected) {
 }
 
 module.exports = {
+  planGuard,
+  planCheck,
   guardProof,
   dependencyChecks,
   readGuardReceipts,

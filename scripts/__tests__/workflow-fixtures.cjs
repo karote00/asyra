@@ -4,6 +4,7 @@ const { relativeFile } = require('../ci/browser-policy.cjs')
 const { collect, aggregate } = require('../ci/workflow-results.cjs')
 const { ARTIFACT_APPS } = require('../production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
+const { workspaceSchedule } = require('../ci/workspace-resources.cjs')
 const identity = {
   repository: 'example/project',
   base: 'a'.repeat(40),
@@ -154,6 +155,8 @@ function makeScope({
     designE2EWorkspaceDirectory: 'apps/asyra-design',
     unknownPaths
   }
+
+  relationshipMap.schedule = workspaceSchedule(relationshipMap)
 
   return {
     version: 2,

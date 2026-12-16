@@ -1,3 +1,7 @@
+import { installationKey } from './ci/installation-inputs.cjs'
+import { indexInputs } from './ci/scope-inputs.cjs'
+import { scopeInputs } from './ci/scope-inputs.cjs'
+import { patternExpression, projectInput } from './ci/project-inputs.cjs'
 import {
   buildTaskFor,
   dependencySpecs,
@@ -14,7 +18,7 @@ import {
 import { requiresSuiteParser, selectSuites } from './ci/workspace-suites.mjs'
 import { selectDirectTests } from './ci/direct-tests.mjs'
 import { forbiddenBrowserCommands } from './ci/command-inventory.mjs'
-import { workspaceResources } from './ci/workspace-resources.cjs'
+import { workspaceSchedule } from './ci/workspace-resources.cjs'
 import {
   isolatedProjectInputs,
   lintSelectors,
@@ -464,39 +468,6 @@ function readDocumentationDirectoriesAtCommit(commit, repositoryRoot) {
     .sort()
 }
 
-function workspaceForPath(changedPath, manifests) {
-  return [...manifests.values()]
-    .filter(
-      (workspace) =>
-        changedPath === workspace.directory ||
-        changedPath.startsWith(workspace.directory + '/')
-    )
-    .sort((left, right) => right.directory.length - left.directory.length)[0]
-}
-
-function patternExpression(pattern) {
-  const expression = pattern
-    .split(/(\*\*|\*|\{slug\})/)
-    .map((part) => {
-      if (part === '**') {
-        return '.*'
-      }
-
-      if (part === '*') {
-        return '[^/]*'
-      }
-
-      if (part === '{slug}') {
-        return '([a-z0-9]+(?:-[a-z0-9]+)*)'
-      }
-
-      return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    })
-    .join('')
-
-  return new RegExp(`^${expression}$`)
-}
-
 export function isWorkspaceLocalInput(file) {
   return (
     relationshipPolicy.workspaceLocalInputPatterns.some(
@@ -553,12 +524,7 @@ function digest(value) {
   return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
-const standalonePatterns =
-  relationshipPolicy.standaloneInputs.map(patternExpression)
-
-export function projectInput(file) {
-  return !standalonePatterns.some((pattern) => pattern.test(file))
-}
+export { projectInput }
 
 const projectManifests = (manifests) =>
   new Map(
@@ -697,6 +663,9 @@ function classifyChanges(
   const changedWorkspaceNames = new Set()
   const runtimeNames = new Set()
   const changedCreateAppDirectories = new Set()
+  const dependencyEdges = manifestGraph(headManifests, baseManifests)
+  const { workspaceForPath, addInput, byOwner, consumers } =
+    indexInputs(dependencyEdges)
   const allManifestViews = [headManifests, baseManifests]
   const createAppViews = [createAppManifests, baseCreateAppManifests]
   const recognizedDocumentationRoots = new Set([
@@ -737,7 +706,7 @@ function classifyChanges(
     file.startsWith('domain-knowledge/') ||
     file.startsWith('apps/asyra-design/knowledge/')
 
-  const isRuntime = (file) =>
+  const runtimeInput = (file) =>
     !projectInputs.has(file) &&
     !changedTestTasks.has(file) &&
     !rootImpact.declarationInputs?.has(file) &&
@@ -751,6 +720,10 @@ function classifyChanges(
     !/^(?:apps|packages|sdk)\/[^/]+\/playwright(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
       file
     )
+
+  const runtimeInputs = new Set(productPaths.filter(runtimeInput))
+
+  const isRuntime = (file) => runtimeInputs.has(file)
 
   for (const changedPath of productPaths) {
     if (
@@ -796,6 +769,7 @@ function classifyChanges(
 
     if (workspace) {
       changedWorkspaceNames.add(workspace.name)
+      addInput(workspace.name, changedPath, isRuntime(changedPath))
       if (isRuntime(changedPath)) {
         runtimeNames.add(workspace.name)
       }
@@ -832,6 +806,7 @@ function classifyChanges(
         )
       } else {
         changedWorkspaceNames.add(owner.name)
+        addInput(owner.name, changedPath, true)
         runtimeNames.add(owner.name)
       }
 
@@ -857,7 +832,7 @@ function classifyChanges(
       /^(?:scripts|\.github|\.changeset|agents|\.codex|\.antigravity|release-configs)\//.test(
         changedPath
       ) ||
-      /^(?:eslint\.config\.[cm]?js|turbo(?:\.base)?\.json|\.gitattributes|\.gitignore|\.prettierignore|\.env\.example)$/.test(
+      /^(?:eslint\.config\.[cm]?js|turbo(?:\.base)?\.json|\.gitattributes|\.prettierignore|\.env\.example)$/.test(
         changedPath
       )
     ) {
@@ -878,7 +853,6 @@ function classifyChanges(
     unknownPaths.push(changedPath)
   }
 
-  const dependencyEdges = manifestGraph(headManifests, baseManifests)
   const propagatedNames = new Set(runtimeNames)
   const affectedNames = new Set(changedWorkspaceNames)
 
@@ -902,16 +876,10 @@ function classifyChanges(
     }
   }
 
-  let changed = true
-
-  while (changed) {
-    changed = false
-    for (const { dependency, consumer } of dependencyEdges) {
-      if (propagatedNames.has(dependency) && !propagatedNames.has(consumer)) {
-        propagatedNames.add(consumer)
-        affectedNames.add(consumer)
-        changed = true
-      }
+  for (const owner of [...propagatedNames]) {
+    for (const name of consumers(owner)) {
+      propagatedNames.add(name)
+      affectedNames.add(name)
     }
   }
 
@@ -1021,44 +989,7 @@ function classifyChanges(
   const workspaceMatrix = affectedWorkspaces
     .filter((workspace) => workspace.buildTask && workspace.testTask)
     .map(({ name, directory, buildTask, lintTask, testTask, e2eTask }) => {
-      const dependencyOwners = new Set([name])
-      let expanded = true
-
-      while (expanded) {
-        expanded = false
-        for (const { dependency, consumer } of dependencyEdges) {
-          if (
-            dependencyOwners.has(consumer) &&
-            !dependencyOwners.has(dependency)
-          ) {
-            dependencyOwners.add(dependency)
-            expanded = true
-          }
-        }
-      }
-
-      const ownerPaths = productPaths.filter((changedPath) => {
-        const pathOwner = allManifestViews
-          .map((manifests) => workspaceForPath(changedPath, manifests))
-          .find(Boolean)
-
-        if (pathOwner) {
-          return (
-            pathOwner.name === name ||
-            (dependencyOwners.has(pathOwner.name) && isRuntime(changedPath))
-          )
-        }
-
-        return relationshipPolicy.workspaceInputRules.some((rule) => {
-          const matched = matchesPattern(changedPath, rule.pattern)
-
-          return (
-            matched.matched &&
-            rule.workspaceDirectory.replace('{slug}', matched.slug) ===
-              directory
-          )
-        })
-      })
+      const ownerPaths = [...(byOwner.get(name) ?? [])]
       const manifestPath = directory + '/package.json'
 
       if (changedTestTasks.has(manifestPath)) {
@@ -1892,6 +1823,8 @@ function classifyChanges(
     unknownPaths: [...new Set(unknownPaths)].sort()
   }
 
+  relationshipMap.schedule = workspaceSchedule(relationshipMap)
+
   return {
     relationshipMap,
     relationshipMapDigest: digest(relationshipMap),
@@ -1947,7 +1880,7 @@ function workflowScheduling(classification) {
     ? 'project'
     : scriptSelection.checkInstall(plan)
 
-  const resources = workspaceResources(classification.relationshipMap)
+  const resources = classification.relationshipMap.schedule
 
   return {
     workspaceBuilds: classification.unknownPaths.length ? [] : resources.builds,
@@ -1961,7 +1894,7 @@ function workflowScheduling(classification) {
       plan.cadence === 'change' &&
       !classification.createAppPackages.length &&
       !plan.changedPaths.some((file) => file.startsWith('assets/')),
-    workspaceMatrix: classification.unknownPaths.length ? [] : resources.jobs(),
+    workspaceMatrix: classification.unknownPaths.length ? [] : resources.jobs,
     executionPlan: { checks }
   }
 }
@@ -2024,22 +1957,64 @@ async function main() {
   const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
     encoding: 'utf8'
   }).trim()
-  const changedPaths = loadChangedPaths(diffBase, integration)
+  const identity = {
+    repository: process.env.GITHUB_REPOSITORY ?? 'local',
+    base,
+    head,
+    integration,
+    run: process.env.GITHUB_RUN_ID ?? 'local',
+    attempt: process.env.GITHUB_RUN_ATTEMPT ?? 'local'
+  }
+  const key = { ...identity, diffBase, cadence }
+
+  const read = () => loadChangedPaths(diffBase, integration)
+
+  const inputFile = path.join(root, 'tmp/ci-tools/inputs.json')
 
   if (process.argv.includes('--parser-install')) {
-    process.stdout.write(
-      parserInstall(
-        changedPaths,
-        cadence,
-        [...readWorkspaceManifests(root).values()].map(
-          (owner) => owner.directory
-        ),
-        JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-      )
+    const inputs = scopeInputs(key, read)
+    const install = parserInstall(
+      inputs.paths,
+      cadence,
+      [...readWorkspaceManifests(root).values()].map(
+        (owner) => owner.directory
+      ),
+      JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     )
+
+    if (process.env.GITHUB_OUTPUT) {
+      fs.mkdirSync(path.dirname(inputFile), { recursive: true })
+      fs.writeFileSync(inputFile, JSON.stringify(inputs), { flag: 'wx' })
+      fs.appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        'install_inputs=' +
+          (cadence === 'change' && inputs.paths.some(projectInput)
+            ? installationKey()
+            : '') +
+          '\n' +
+          'inputs=' +
+          digest(inputs) +
+          '\n' +
+          'empty=' +
+          !inputs.paths.some(projectInput) +
+          '\n'
+      )
+    }
+
+    process.stdout.write(install)
 
     return
   }
+
+  const token = process.env.CI_SCOPE_INPUTS
+  const inputs = scopeInputs(
+    key,
+    read,
+    token ? JSON.parse(fs.readFileSync(inputFile, 'utf8')) : undefined,
+    token
+  )
+  const unchanged = process.env.CI_UNCHANGED
+  const changedPaths = unchanged ? [] : inputs.paths
 
   const classification = classifyChanges(
     changedPaths,
@@ -2070,14 +2045,8 @@ async function main() {
 
   const evidence = {
     version: 2,
-    identity: {
-      repository: process.env.GITHUB_REPOSITORY ?? 'local',
-      base,
-      head,
-      integration,
-      run: process.env.GITHUB_RUN_ID ?? 'local',
-      attempt: process.env.GITHUB_RUN_ATTEMPT ?? 'local'
-    },
+    identity,
+    ...(unchanged ? { unchanged } : {}),
     ...classification
   }
   const summary = process.env.GITHUB_STEP_SUMMARY

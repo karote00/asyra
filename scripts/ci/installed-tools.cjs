@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Also runs before installation and in the sparse collector. */
-const { execFileSync } = require('node:child_process')
-const { createHash } = require('node:crypto')
+const { installationKey } = require('./installation-inputs.cjs')
 const { isDeepStrictEqual: same } = require('node:util')
+const { projectInput } = require('./project-inputs.cjs')
 const { registeredScriptTests } = require('../ci-relationships.json')
 const { digestSelection } = require('./validation-parity.cjs')
 const { runtime, reuseProof, dependencyChecks } = require('./check-reuse.cjs')
@@ -19,37 +19,6 @@ const sha = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
 const leaf = (file) =>
   /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
   registeredScriptTests.includes(file)
-
-// Hash modes, names and Git objects directly. A sparse worktree must produce
-// the same key as a full checkout. Never exclude a link or an unknown helper.
-function installationKey(
-  tree = execFileSync('git', ['ls-tree', '-rz', '--full-tree', 'HEAD'], {
-    maxBuffer: 64 * 1024 * 1024
-  })
-) {
-  const hash = createHash('sha256')
-  const entries = tree.toString('latin1').split('\0')
-
-  if (entries.pop() !== '' || !entries.length) {
-    throw new Error('Incomplete installation tree')
-  }
-
-  for (const row of entries) {
-    const tab = row.indexOf('\t')
-
-    if (tab < 0) {
-      throw new Error('Invalid installation input')
-    }
-
-    if (row.startsWith('100644 blob ') && leaf(row.slice(tab + 1))) {
-      continue
-    }
-
-    hash.update(row + '\0', 'latin1')
-  }
-
-  return hash.digest('hex')
-}
 
 function installation(plan, archives) {
   const mode = archives.length ? 'project' : checkInstall(plan)
@@ -115,6 +84,47 @@ function admittedTools(previous) {
   }
 }
 
+// Inspect the installed inputs only in scope. Subsequent stages verify the
+// same checkout, tool record and raw delta via the authenticated handoff.
+function installationDecision(history, identity, environment) {
+  return digestSelection([
+    identity,
+    history.identity,
+    environment,
+    history.environment,
+    history.tools,
+    history.changes
+  ])
+}
+
+function plannedInstallation(history, identity, environment) {
+  if (
+    environment &&
+    history?.installation &&
+    history.installation ===
+      installationDecision(history, identity, environment)
+  ) {
+    return history.tools
+  }
+}
+
+function selectInstallation(
+  history,
+  identity,
+  environment,
+  readKey = installationKey
+) {
+  if (!history.tools || !validFiles(history.changes)) {
+    return
+  }
+
+  const inputs = readKey()
+
+  if (reusableTools(history, identity, inputs, environment)) {
+    return installationDecision(history, identity, environment)
+  }
+}
+
 function reusableTools(history, identity, inputs, environment) {
   const tools = history?.tools
   const origin = tools?.origin
@@ -139,9 +149,7 @@ function reusableTools(history, identity, inputs, environment) {
         id.run !== identity.run &&
         /^[1-9]\d*$/.test(id.run) &&
         /^[1-9]\d*$/.test(id.attempt)
-    ) ||
-    !validFiles(history.changes) ||
-    !history.changes.every(leaf)
+    )
   ) {
     return
   }
@@ -166,7 +174,7 @@ function checkoutCommands(scope) {
   const { checkHistory: h, identity, relationshipMap: map } = scope
   const plan = map.executionPlan
   const checks = plan.checks
-  const tools = reusableTools(h, identity, h?.tools?.inputs, h?.environment)
+  const tools = plannedInstallation(h, identity, h?.environment)
 
   if (
     !tools ||
@@ -180,6 +188,8 @@ function checkoutCommands(scope) {
     map.fieldscopeProfileFiles?.length ||
     workspaceDispatch(scope).map.workspaceMatrix.length ||
     !same(map.createAppPackages, tools.archives ?? []) ||
+    (map.createAppPackages.length &&
+      !h.changes.every((file) => leaf(file) || !projectInput(file))) ||
     !same(installation(plan, map.createAppPackages), tools.install)
   ) {
     return
@@ -257,7 +267,7 @@ function readCheckout(scope, identity, env) {
 
 if (require.main === module) {
   const lines = [
-    'inputs=' + installationKey(),
+    'inputs=' + (process.env.CI_INSTALL_INPUTS ?? ''),
     'environment=' + (runtime() ?? ''),
     'attempt=' + process.env.GITHUB_RUN_ATTEMPT
   ]
@@ -269,7 +279,8 @@ module.exports = {
   installationKey,
   issuedTools,
   admittedTools,
-  reusableTools,
+  selectInstallation,
+  plannedInstallation,
   restoreTools,
   checkoutCommands,
   readCheckout

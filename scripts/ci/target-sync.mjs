@@ -1,3 +1,5 @@
+import { metadataProof, retainSelection } from './metadata-proof.mjs'
+import { planRevision } from './revision-impact.cjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -12,7 +14,6 @@ import {
 } from '../ci-scope.mjs'
 import { verifiedArtifacts, readResult } from './main-integration.mjs'
 import { admittedWorkspaces, workspaceDispatch } from './workspace-reuse.cjs'
-import { workspaceResources } from './workspace-resources.cjs'
 import { runtime } from './check-reuse.cjs'
 import { admittedTools } from './installed-tools.cjs'
 import { candidateHistory, probe, restore } from './checkout-tools.mjs'
@@ -186,8 +187,6 @@ export function admitCheckHistory({
   previous,
   changes
 }) {
-  const record = previous?.jobs?.selectedCheckResults
-
   if (
     event.action !== 'synchronize' ||
     event.pull_request?.head?.repo?.full_name !== repository ||
@@ -204,7 +203,43 @@ export function admitCheckHistory({
     prior.run === identity.run ||
     !sha(prior.head) ||
     !Array.isArray(changes) ||
-    !verifiedArtifacts(previous, prior) ||
+    !verifiedArtifacts(previous, prior)
+  ) {
+    return
+  }
+
+  // An inert update retains one original successful producer, never a chain
+  // of synthetic successes. Recheck the source and current PR independently.
+  if (previous.retained) {
+    const source = previous.retained
+
+    if (
+      !previous.reusedFrom ||
+      !previous.inputEnvironment ||
+      source.prior?.base !== prior.base ||
+      source.prior.repository !== repository ||
+      source.prior.number !== event.number ||
+      source.prior.head === identity.head ||
+      source.prior.run === identity.run ||
+      !verifiedArtifacts(source.previous, source.prior) ||
+      !same(
+        previous.validation.selection,
+        source.previous.validation.selection
+      ) ||
+      !same(
+        previous.validation.environment,
+        source.previous.validation.environment
+      )
+    ) {
+      return
+    }
+
+    previous = source.previous
+  }
+
+  const record = previous.jobs?.selectedCheckResults
+
+  if (
     !record ||
     !same(record.identity, previous.identity) ||
     record.version !== 1 ||
@@ -292,6 +327,20 @@ function inspectHistory(identity, event, env) {
     }
   }
 
+  const unchanged = metadataProof({
+    previous,
+    prior,
+    identity,
+    event,
+    changes,
+    tree: git('rev-parse', 'HEAD^{tree}'),
+    env
+  })
+
+  if (unchanged) {
+    return { unchanged }
+  }
+
   const history = admitCheckHistory({
     event,
     repository,
@@ -316,7 +365,10 @@ function checkHistory(scope, event, env) {
     return candidate.history
   }
 
-  return inspectHistory(scope.identity, event, env)
+  // A missed first-attempt probe already inspected this predecessor.
+  if (env.GITHUB_RUN_ATTEMPT !== '1') {
+    return inspectHistory(scope.identity, event, env)
+  }
 }
 
 function prepare(scope, event, env) {
@@ -407,6 +459,10 @@ export function verifyProof(scope, event, env) {
   )
   const result = currentRecord(scope, event, env)
 
+  if (proof.kind === 'metadata') {
+    return retainSelection(scope, result, event, env)
+  }
+
   assert.equal(proof.tree, result.validation.tree)
   assert.ok(
     admitSynchronization({
@@ -445,10 +501,22 @@ function main(env) {
   if (process.argv[2] === 'prepare') {
     let proof
 
-    try {
-      proof = prepare(scope, event, env)
-    } catch {
-      console.log('Previous evidence unavailable. Running affected checks.')
+    if (scope.unchanged) {
+      assert.equal(scope.unchanged, env.CI_HISTORY_PROBE)
+      proof = checkHistory(scope, event, env).unchanged
+      assert.ok(proof)
+      retainSelection(
+        { ...scope, synchronization: proof },
+        currentRecord(scope, event, env),
+        event,
+        env
+      )
+    } else {
+      try {
+        proof = prepare(scope, event, env)
+      } catch {
+        console.log('Previous evidence unavailable. Running affected checks.')
+      }
     }
 
     if (!proof) {
@@ -464,11 +532,12 @@ function main(env) {
         console.log('No verified check history. Running selected commands.')
       }
 
-      if (history) {
+      if (history && !history.unchanged) {
+        history = planRevision(scope, history)
         scope.checkHistory = history
         const dispatch = workspaceDispatch(scope)
-        const resources = workspaceResources(dispatch.map)
-        const matrix = resources.jobs()
+        const resources = dispatch.map.schedule
+        const matrix = resources.jobs
         const restore = resources.builds.some((n) =>
           dispatch.bundle?.owners.includes(n)
         )
@@ -476,8 +545,11 @@ function main(env) {
         fs.appendFileSync(
           env.GITHUB_OUTPUT,
           [
+            'installations=' +
+              JSON.stringify(history.installations?.entries ?? {}),
             'workspace_matrix=' + JSON.stringify(matrix),
             'workspace_builds=' + resources.builds.join(' '),
+            'workspace_build_checkout=' + resources.buildCheckout,
             'restore_run=' + (restore ? dispatch.bundle.identity.run : ''),
             ''
           ].join('\n')

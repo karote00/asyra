@@ -1,5 +1,6 @@
 import './routing-proof.mjs'
 import './cross-push.cases.mjs'
+import './revision-impact.cases.mjs'
 import './checkout-reuse.cases.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

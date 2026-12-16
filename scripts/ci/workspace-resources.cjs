@@ -141,8 +141,8 @@ function workerGroups(map, combined) {
   return groups.map((group) => group.entries)
 }
 
-function workspaceResources(map) {
-  const { executionPlan: plan, workspaceGraph } = map
+function installMode(map) {
+  const { executionPlan: plan } = map
   const change = plan.cadence === 'change'
   const audit = plan.checks.securityAudit
   const proven = new Set(map.focusedInstallInputs ?? [])
@@ -163,7 +163,15 @@ function workspaceResources(map) {
     )
       ? 'focus'
       : 'project'
-  const { builds, combined } = buildGroups(map)
+
+  return install
+}
+
+function workspaceResources(map) {
+  const { executionPlan: plan, workspaceGraph } = map
+  const change = plan.cadence === 'change'
+  const groups = buildGroups(map)
+  const { builds, combined } = groups
   const byName = new Map(workspaceGraph.map((w) => [w.name, w]))
 
   const checkout = (name, visited = new Set()) => {
@@ -198,7 +206,8 @@ function workspaceResources(map) {
     'lean'
 
   return {
-    install,
+    install: map.schedule?.install ?? installMode(map),
+    groups,
 
     jobs() {
       return workerGroups(map, combined).map((entries) => {
@@ -228,4 +237,12 @@ function workspaceResources(map) {
   }
 }
 
-module.exports = { buildGroups, workspaceResources }
+// Persist plain data only. Workers cannot derive a different schedule from paths.
+function workspaceSchedule(map) {
+  const resources = workspaceResources(map)
+  const { install, buildCheckout, builds, groups } = resources
+
+  return { install, buildCheckout, builds, groups, jobs: resources.jobs() }
+}
+
+module.exports = { workspaceSchedule, workspaceResources }

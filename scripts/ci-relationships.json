@@ -5,6 +5,8 @@
     "create-app": "archive-readiness"
   },
   "standaloneInputs": [
+    ".gitignore",
+    "**/.gitignore",
     "tools/flow-inspector/**",
     "docs/ai/tools/flow-inspector/**",
     "conversation-flow-inspector.config.json",
@@ -1464,6 +1466,7 @@
         "scripts/__tests__/routing-inventory.mjs",
         "scripts/__tests__/routing-proof.mjs",
         "scripts/__tests__/cross-push.cases.mjs",
+        "scripts/__tests__/revision-impact.cases.mjs",
         "scripts/__tests__/checkout-reuse.cases.mjs",
         "scripts/git-hooks/pre-push",
         "eslint.config.js",
@@ -1875,14 +1878,9 @@
     }
   },
   "metadataInputPatterns": [
-    ".gitignore",
     ".gitattributes",
     ".context-rag.config.json",
     ".claude/skills/*/.openskills.json",
-    "apps/*/.env.example",
-    "apps/*/.gitignore",
-    "packages/*/.gitignore",
-    "sdk/*/.gitignore",
-    "tools/*/.gitignore"
+    "apps/*/.env.example"
   ]
 }

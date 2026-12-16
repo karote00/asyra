@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { requireHostedPlan } from './pull-request-policy.cjs'
-import { buildGroups } from './workspace-resources.cjs'
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
 
@@ -48,7 +47,7 @@ export function buildPlan(
   { relationshipMap: map, identity, relationshipMapDigest },
   tasks
 ) {
-  const { builds: names, combined } = buildGroups(map)
+  const { builds: names, combined } = map.schedule.groups
 
   if (!names.length) {
     return null

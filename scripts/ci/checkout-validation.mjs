@@ -2,11 +2,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  checkoutCommands,
-  installationKey,
-  reusableTools
-} from './installed-tools.cjs'
+import { checkoutCommands, plannedInstallation } from './installed-tools.cjs'
 import {
   checkHistoryDigest,
   dependencyChecks,
@@ -59,10 +55,9 @@ function main(env) {
     return
   }
 
-  const tools = reusableTools(
+  const tools = plannedInstallation(
     scope.checkHistory,
     scope.identity,
-    installationKey(),
     runtime()
   )
 

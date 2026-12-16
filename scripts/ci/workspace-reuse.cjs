@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Used by both the planner and dependency-free final collector. */
 const { digestSelection } = require('./validation-parity.cjs')
 const { validFiles } = require('./ci-script-selection.cjs')
-const { buildGroups } = require('./workspace-resources.cjs')
 const { runtime } = require('./check-reuse.cjs')
 const { workspaces } = require('./test-cadence.json')
 const { registeredScriptTests } = require('../ci-relationships.json')
@@ -20,6 +19,17 @@ function invalidatedOwners(map, changes) {
   }
 
   const sources = new Set(map.publicSources)
+  const routed = new Map()
+
+  for (const row of map.workspaceMatrix) {
+    for (const file of row.inputPaths ?? []) {
+      if (!routed.has(file)) {
+        routed.set(file, [])
+      }
+
+      routed.get(file).push(row.name)
+    }
+  }
 
   for (const file of changes) {
     // The site verifies each canonical source when it loads the public pages.
@@ -61,7 +71,39 @@ function invalidatedOwners(map, changes) {
       continue
     }
 
+    // Use the same edges that selected the commands. A manifest can change
+    // the dependency graph itself, invalidating even absent build owners.
+    if (
+      /(^|\/)(?:package\.json|yarn\.lock|\.yarnrc\.yml)$/.test(file) ||
+      file.startsWith('.yarn/') ||
+      file === 'turbo.json' ||
+      file === 'turbo.base.json'
+    ) {
+      return all()
+    }
+
+    if (routed.has(file)) {
+      for (const name of routed.get(file)) {
+        local.add(name)
+      }
+
+      continue
+    }
+
+    // Reverted paths can be absent from the cumulative PR selection.
+    if (/^create-app\/[^/]+\//.test(file) || file === 'README.md') {
+      continue
+    }
+
     const owner = graph.find((w) => file.startsWith(w.directory + '/'))
+
+    if (
+      owner &&
+      file === owner.directory + '/README.md' &&
+      !sources.has(file)
+    ) {
+      continue
+    }
 
     if (!owner || owner.contentOnly) {
       return all()
@@ -125,7 +167,7 @@ function separateTypes(row, changes) {
   )
 }
 
-function workspaceDispatch(scope) {
+function planWorkspaceDispatch(scope, inspect) {
   const map = scope.relationshipMap
   const { identity, checkHistory: h } = scope
   const cold = { map, reused: [], unitOnly: [] }
@@ -151,7 +193,7 @@ function workspaceDispatch(scope) {
     return cold
   }
 
-  const invalid = invalidatedOwners(map, h.changes)
+  const invalid = inspect(map, h.changes)
   const reused = []
   const unitOnly = []
 
@@ -176,9 +218,6 @@ function workspaceDispatch(scope) {
     }
   }
 
-  const workspaceMatrix = map.workspaceMatrix.filter(
-    (w) => !reused.includes(w.name)
-  )
   const prior = proof.bundle
   const available =
     prior?.environment === h.environment &&
@@ -191,10 +230,26 @@ function workspaceDispatch(scope) {
       : []
   // Discard invalidated artifacts even on a push with no build consumers.
   const bundle = available.length ? { ...prior, owners: available } : undefined
-  const pending = { ...map, workspaceMatrix }
+
+  return { reused, bundle, unitOnly }
+}
+
+function workspaceDispatch(scope) {
+  const map = scope.relationshipMap
+  const impact = scope.checkHistory?.impact
+
+  if (!impact) {
+    return { map, reused: [], unitOnly: [] }
+  }
+
+  const { reused, unitOnly, bundle } = impact
+  const workspaceMatrix = map.workspaceMatrix.filter(
+    (w) => !reused.includes(w.name)
+  )
+  const pending = { ...map, workspaceMatrix, schedule: impact.schedule }
 
   if (bundle && workspaceMatrix.length) {
-    pending.availableBuilds = available
+    pending.availableBuilds = bundle.owners
   }
 
   return { map: pending, reused, bundle, unitOnly }
@@ -227,13 +282,16 @@ function workspaceProof(
       origin: inherited ? record.origin : identity.run
     }
   })
-  const groups = buildGroups(map)
+  const groups = map.schedule.groups
 
   return {
     run: identity.run,
     head: identity.head,
     environment,
     results,
+    ...(scope.checkHistory?.installations && {
+      installations: scope.checkHistory.installations
+    }),
     reused,
     bundle:
       buildDigest && groups.builds.length && !groups.combined
@@ -291,6 +349,7 @@ function admittedWorkspaces(previous) {
 }
 
 module.exports = {
+  planWorkspaceDispatch,
   admittedWorkspaces,
   workspaceDispatch,
   workspaceProof,

@@ -5,7 +5,6 @@ const {
 } = require('./direct-tests.cjs')
 const { validCheckResults } = require('./check-receipts.cjs')
 const { workspaceDispatch } = require('./workspace-reuse.cjs')
-const { buildGroups } = require('./workspace-resources.cjs')
 const {
   validPullRequestPlan,
   workspaceTestTask
@@ -429,7 +428,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
   const dispatch = admitted ? workspaceDispatch(evidence) : null
   const selectedMatrix = dispatch?.map.workspaceMatrix ?? []
-  const groups = admitted ? buildGroups(dispatch.map) : null
+  const groups = admitted ? dispatch.map.schedule.groups : null
   const sharedBuilds = groups?.builds.length > 0 && !groups.combined
 
   if (

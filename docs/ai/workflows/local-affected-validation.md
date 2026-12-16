@@ -151,6 +151,28 @@ later failure, cancellation or missing producer always blocks the aggregate.
 `validate` checks the matrix outcome, job identity, exact membership and
 per-owner coverage. A sibling's success cannot replace a missing result.
 
+### Planning PR work once
+
+The scope job owns the integration diff. Parser setup and classification share
+one file list bound to the base, integration, head, cadence, run and attempt.
+The planner resolves each changed input against the manifest snapshots and
+indexes its downstream consumers once. The relationship map contains the
+selected checks, workspace inputs, build groups, checkout and worker jobs.
+
+The previous push has a different comparison base. Scope projects that delta
+onto the admitted inputs once. It records the outstanding workers, retained
+builds, type checks, source checks and dependency decisions in the authenticated
+history. Each worker and the collector verifies its own inputs and receipts
+against these decisions. They never reconstruct the impact from Git.
+
+A literal `.gitignore` at any depth is excluded from the project inputs.
+Config files such as `.yarnrc.yml` and the distributable `template/gitignore`
+remain distinct. An isolated ignore edit selects no install, scan, test or
+build. Required status reports still run. In a PR with other changes, an
+authenticated metadata-only update preserves the prior validation selection
+and post-merge work. The next update can still use the original receipts.
+Missing or stale evidence requires the ordinary cumulative PR plan.
+
 ### Reusing results on a PR update
 
 For an ordinary synchronize event the scope job looks up the latest run
@@ -160,20 +182,30 @@ A missing parent, different base, failed rerun, partial history or unreadable
 artifact forces fresh execution. Target synchronization has its own proof.
 Local and scheduled checks never consume PR history.
 
-For a registered repository test update the scope runner checks out the
-current integration once. Before installing the parser it can restore the
-previously verified tool archive. The Git tree key covers paths, modes
-and objects outside the registered regular test leaves. The predecessor
-check also verifies the actual changed paths. The installation grade,
-focused owners, runtime and original archive digest must match. Only an
-installation without generated Framework declarations can qualify. A
-missing or expired archive or a digest mismatch uses a fresh install. A
-failed extraction stops the run to avoid a partially installed tree.
+Scope fingerprints installation inputs once on the integrated checkout.
+Root and registered workspace manifests supply Yarn resolution and linking
+fields. Ordinary command edits, documentation, tests, source files and
+unregistered template manifests do not invalidate dependencies. The lockfile,
+Yarn configuration and patches, installer implementation, workflow, file
+modes and links participate in the key. Unbounded local inputs such as
+workspace install hooks and file dependencies disable sharing.
+
+The parser, dependency job, prerequisite builder and individual workers may
+restore an installation from a verified successful PR revision. A full
+project installation serves project requests. Focused archives include
+the exact worker members and root tools. Script tools have a distinct
+profile because lifecycle execution differs. Never restore a parser-only
+skip-build tree for a worker. Recheck the runtime and checkout before
+extraction. The installed state and linked modules are captured before
+checks or builds. Framework declarations are only shared within their run.
+Missing, expired or mismatched archives use the selected Yarn install.
+A failed extraction stops the job before a partial tree can be used.
 
 The planner still classifies the current revision. If no workspace or
 profile work remains and the installation fits the current checks, the
 same checkout runs the selected commands. A prior successful create-app
-archive check covers only the same package list and verified inputs.
+archive check covers only the same package list after independent registered
+test or inert edits. Installation reuse alone cannot satisfy a check.
 A selected security audit still queries the live advisory database. The collector verifies the command
 list, per-check receipts and job outcomes. Duplicate producers, a failed
 step or a missing receipt block delivery. Other changes keep the

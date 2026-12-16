@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { test } = require('node:test')
+const { planRevision } = require('../ci/revision-impact.cjs')
 const assert = require('node:assert/strict')
 const { aggregate } = require('../ci/workflow-results.cjs')
 const { createHash } = require('node:crypto')
@@ -92,7 +93,7 @@ test('dynamic workspace matrix requires exact run-bound build and test evidence'
         workspaceResults: [],
         ...overrides
       },
-      { ...scope, checkHistory: { ...history, ...patch } }
+      { ...scope, checkHistory: planRevision(scope, { ...history, ...patch }) }
     )
 
   const warm = reuse()
