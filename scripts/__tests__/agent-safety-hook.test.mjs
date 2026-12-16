@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { evaluate } from '../agent-safety-hook.mjs'
+import { execFileSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
@@ -15,7 +16,7 @@ const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 )
-const hookPath = path.join(projectRoot, 'scripts/agent-safety-hook.mjs')
+
 const temporaryRoot = path.join(projectRoot, 'tmp')
 
 function makeRepository(branch) {
@@ -54,17 +55,7 @@ function makeLinkedWorktree(t, branch) {
 }
 
 function invokeHook(root, event) {
-  const result = spawnSync(process.execPath, [hookPath], {
-    cwd: root,
-    input: JSON.stringify({ cwd: root, ...event }),
-    encoding: 'utf8',
-    timeout: 5000
-  })
-
-  assert.equal(result.error, undefined, result.error?.message)
-  assert.equal(result.status, 0, result.stderr)
-
-  return JSON.parse(result.stdout)
+  return evaluate({ cwd: root, ...event })
 }
 
 function preTool(root, toolName, toolInput) {

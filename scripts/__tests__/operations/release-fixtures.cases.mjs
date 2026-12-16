@@ -1,5 +1,6 @@
 import { gitFixture } from '../../ci/execution/fixture-git.mjs'
 import test from 'node:test'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { workingSource, testFolder } from './worker-fixture.mjs'
@@ -9,6 +10,7 @@ import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 
 const fixtureTests = [
+  'agent-safety-hook',
   'task-context',
   'framework-release-artifacts',
   'release-sdk',
@@ -44,6 +46,13 @@ test('release fixtures never execute publication commands and only create Git hi
 
     inventory.select(op)
     const tools = material ? store.prepare(material) : undefined
+
+    if (name === 'agent-safety-hook') {
+      assert.ok(op.inputs.includes('scripts/agent-safety-hook.mjs'))
+      assert.deepEqual(op.scratch, ['tmp'])
+      assert.ok(op.calls.every((call) => call.method === 'execFileSync'))
+    }
+
     const result = isolatedNode(op, source, parent, tools)
 
     assert.equal(
@@ -64,6 +73,14 @@ test('release fixtures never execute publication commands and only create Git hi
       const commands = report.launches.slice(2)
 
       assert.ok(commands.length > 0 && commands.every((e) => e.probe === 'git'))
+      if (name === 'agent-safety-hook') {
+        assert.equal(commands.length, 175)
+        assert.equal(
+          result.broker.commands.filter((e) => e.action === 'worktree').length,
+          8
+        )
+      }
+
       if (name === 'task-context') {
         assert.equal(commands.length, 40)
         assert.deepEqual(
@@ -104,4 +121,58 @@ test('Git fixture commands refuse host repositories, unexpected options and unin
   const root = path.join(process.cwd(), 'tmp/release-guidance-uninitialized')
 
   assert.throws(() => launch(root, 'add', '.'))
+})
+
+test('a linked safety fixture can never add or remove the actual checkout', () => {
+  const run = gitFixture({ worktree: 2 })
+
+  for (const args of [
+    [
+      'worktree',
+      'add',
+      '-q',
+      '-b',
+      'codex/linked-feature',
+      process.cwd(),
+      'HEAD'
+    ],
+    ['worktree', 'remove', '--force', process.cwd()]
+  ]) {
+    assert.throws(() =>
+      run({
+        file: 'git',
+        method: 'execFileSync',
+        cwd: path.resolve('tmp/agent-safety-hook-123456'),
+        args
+      })
+    )
+  }
+})
+
+test('the safety CLI handles the event stream and rejects malformed, oversized and protected writes', () => {
+  const hook = (input) =>
+    JSON.parse(
+      execFileSync(process.execPath, ['scripts/agent-safety-hook.mjs'], {
+        input,
+        encoding: 'utf8'
+      })
+    )
+
+  const event = (command) =>
+    JSON.stringify({
+      cwd: process.cwd(),
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command }
+    })
+
+  for (const input of [
+    '{',
+    ' '.repeat(2 * 1024 * 1024 + 1),
+    event('git push origin main')
+  ]) {
+    assert.equal(hook(input).hookSpecificOutput.permissionDecision, 'deny')
+  }
+
+  assert.deepEqual(hook(event('git status')), {})
 })

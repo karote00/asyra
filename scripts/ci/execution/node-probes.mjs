@@ -48,6 +48,18 @@ const allowed = new Map([
 // Caller and command owner check the same immutable contract independently.
 const history = new Map([
   [
+    'scripts/__tests__/agent-safety-hook.test.mjs',
+    {
+      init: 8,
+      config: 16,
+      add: 10,
+      commit: 10,
+      'rev-parse': 99,
+      branch: 24,
+      worktree: 8
+    }
+  ],
+  [
     'scripts/__tests__/task-context.test.mjs',
     {
       init: 3,

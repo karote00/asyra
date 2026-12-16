@@ -1,4 +1,15 @@
 {
+  "scripts/agent-safety-hook.mjs": {
+    "runtime": {
+      "metadata": {
+        "directory": "scratch",
+        "realTarget": "scratch",
+        "event.cwd": "scratch",
+        "event.tool_input?.workdir ?? event.tool_input?.cwd ?? event.cwd": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/agent-safety-hook.test.mjs": { "scratch": ["tmp"] },
   ".github/__tests__/app-cloudflare.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {

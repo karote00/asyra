@@ -37,7 +37,53 @@ const freezeForms = [
   /^ls-files --cached --others --exclude-standard -z -- apps\/asyra-design packages domain-knowledge package\.json yarn\.lock \.yarnrc\.yml$/
 ]
 
+const safetyForms = [
+  /^init -q -b (?:main|codex\/(?:ordinary-work|unsafe-command-proof|different-repository))$/,
+  /^config user\.name Agent Safety Test$/,
+  /^config user\.email agent-safety@example\.test$/,
+  /^add (?:-- )?tracked\.txt$/,
+  /^branch --show-current$/,
+  /^rev-parse (?:--show-toplevel|--path-format=absolute --git-common-dir)$/
+]
+const linkPattern =
+  /^tmp\/agent-safety-(?:link|mixed)-[\w-]+\/(?:feature|second-feature)$/
+
+// A fixture can only remove links it created earlier in this run.
+function worktreeChange(links, cwd, args) {
+  const adding = args[1] === 'add'
+  const target = args[adding ? 5 : 3]
+
+  assert.match(path.relative(process.cwd(), target), linkPattern)
+  assert.equal(path.resolve(target), target)
+  assert.equal(fs.realpathSync(path.dirname(target)), path.dirname(target))
+  if (adding) {
+    assert.deepEqual(args, [
+      'worktree',
+      'add',
+      '-q',
+      '-b',
+      args[4],
+      target,
+      'HEAD'
+    ])
+    assert.match(
+      args[4],
+      /^codex\/(?:linked-feature|mixed-targets|second-feature|merge-destination)$/
+    )
+    assert.ok(!links.has(target) && !fs.existsSync(target))
+
+    return () => links.set(target, cwd)
+  }
+
+  assert.deepEqual(args, ['worktree', 'remove', '--force', target])
+  assert.equal(links.get(target), cwd)
+  assert.equal(fs.realpathSync(target), target)
+
+  return () => links.delete(target)
+}
+
 export function gitFixture(counts) {
+  const links = new Map()
   const initialized = new Set()
 
   return function run({ file, method, args, cwd }) {
@@ -63,7 +109,24 @@ export function gitFixture(counts) {
     const command = args.join(' ').replace(/\b[a-f0-9]{40}\b/g, 'SHA')
 
     const relative = path.relative(process.cwd(), cwd)
-    const permitted = [...forms]
+    const linked = links.has(cwd)
+    const safety = /^tmp\/agent-safety-hook-[\w-]+$/.test(relative)
+    const permitted = linked ? [] : [...forms]
+    let complete
+
+    if (safety || linked) {
+      assert.ok(counts.worktree !== undefined)
+      if (action === 'worktree') {
+        assert.ok(safety)
+        complete = worktreeChange(links, cwd, args)
+      }
+
+      if (linked) {
+        assert.ok(['branch', 'rev-parse'].includes(action))
+      }
+
+      permitted.push(...safetyForms)
+    }
 
     if (relative.startsWith('tmp/task-context-')) {
       permitted.push(...taskForms)
@@ -74,19 +137,33 @@ export function gitFixture(counts) {
     }
 
     assert.ok(
-      permitted.some((form) => form.test(command)),
+      complete || permitted.some((form) => form.test(command)),
       'Unplanned Git arguments - ' + command
     )
 
-    assert.match(
-      relative,
-      /^tmp\/(?:framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
-    )
+    if (!safety && !linked) {
+      assert.match(
+        relative,
+        /^tmp\/(?:framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
+      )
+    }
+
     assert.equal(cwd, path.resolve(relative))
     assert.equal(fs.realpathSync(cwd), cwd)
     const git = path.join(cwd, '.git')
 
-    if (action === 'init') {
+    if (linked) {
+      assert.ok(initialized.has(links.get(cwd)) && fs.lstatSync(git).isFile())
+      const root = path.join(
+        links.get(cwd),
+        '.git',
+        'worktrees',
+        path.basename(cwd)
+      )
+
+      assert.equal(fs.readFileSync(git, 'utf8').trim(), 'gitdir: ' + root)
+      assert.equal(fs.realpathSync(root), root)
+    } else if (action === 'init') {
       assert.ok(!initialized.has(cwd) && !fs.existsSync(git))
       initialized.add(cwd)
     } else {
@@ -115,6 +192,10 @@ export function gitFixture(counts) {
 
     if (error) {
       throw error
+    }
+
+    if (status === 0) {
+      complete?.()
     }
 
     const event = { probe: 'git', pid, action, status }
