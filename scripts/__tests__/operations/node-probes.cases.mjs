@@ -1,3 +1,6 @@
+import { planCandidate } from '../../ci/planning/plan.mjs'
+import { identity, ref } from './plan-examples.mjs'
+import { executeGroup, collectGroups } from '../../ci/execution/group.mjs'
 import test from 'node:test'
 import path from 'node:path'
 import { resourceIndex } from '../../ci/planning/resources.mjs'
@@ -172,4 +175,91 @@ test('Pages runs only the approved publication decision and package root check o
   }
 
   assert.equal(store.effects.filter((r) => r.action === 'install').length, 1)
+})
+
+test('Node dispatch delivers approved probes and verifies the original broker record again on reuse', (t) => {
+  const parent = testFolder(t)
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const targets = [
+    'apps/asyra-design/__tests__/app-environment.test.mjs',
+    'scripts/__tests__/release-sdk.test.mjs'
+  ]
+  const ids = targets.map((f) => 'test:' + f)
+  const selected = {
+    ...graph,
+
+    ids: () => ids
+  }
+
+  for (const id of ids) {
+    const op = selected.operation(id)
+
+    assert.ok(op.calls.length)
+    inventory.select(op)
+  }
+
+  const source = inventory.select({ inputs: [] })
+  const base = { entries: new Map(Object.entries(source.entries)) }
+  const current = { entries: new Map(base.entries) }
+
+  for (const file of targets) {
+    base.entries.set(file, { ...base.entries.get(file), oid: ref('prior') })
+  }
+
+  const records = []
+  const history = {
+    complete: true,
+    records,
+
+    authenticate: (r) => records.includes(r)
+  }
+
+  const plan = (run) =>
+    planCandidate({
+      identity: identity(run),
+      history,
+
+      collect: () => ({ base, current }),
+
+      compile: () => selected
+    })
+
+  const first = plan(1)
+
+  assert.deepEqual(first.required, ids)
+  const result = first.groups.map((g) =>
+    executeGroup(first, g.id, { parent, source: source.bytes })
+  )
+
+  const validate = (p, r, originals) =>
+    collectGroups(p, r, {
+      current: p.identity,
+
+      authenticate: () => true,
+
+      originals
+    })
+
+  records.push(validate(first, result))
+  const reports = new Map(
+    result.flatMap((r) => r.reports).map((r) => [r.id, r])
+  )
+  const broker = reports.get(ids[0]).observed.broker
+
+  assert.equal(broker.commands.length, 1)
+  assert.equal(reports.get(ids[1]).observed.broker, undefined)
+  const next = plan(2)
+
+  assert.deepEqual(next.groups, [])
+  const originals = {
+    load: (_, id) => reports.get(id),
+
+    authenticate: () => true
+  }
+
+  assert.equal(validate(next, [], originals).conclusion, 'success')
+  broker.commands.pop()
+  assert.throws(() => validate(first, result))
+  assert.throws(() => validate(next, [], originals))
 })

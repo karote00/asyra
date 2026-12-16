@@ -1,6 +1,27 @@
 import child from 'node:child_process'
 import { readSync, writeSync } from 'node:fs'
 
+// Imported publisher functions can also expose CLI adapters. The following
+// tests exercise the data APIs only. They must receive no process channel.
+const dataOnly = new Set([
+  'scripts/__tests__/release-sdk.test.mjs',
+  'scripts/__tests__/framework-release-artifacts.test.mjs',
+  'scripts/__tests__/cloudflare-project.test.mjs'
+])
+
+export function supportedNode(op) {
+  const entry = op.args[1]
+
+  if (!op.calls.length) {
+    return true
+  }
+
+  return (
+    Boolean(probesFor(entry)) ||
+    (dataOnly.has(entry) && op.calls.every((call) => call.file !== entry))
+  )
+}
+
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [

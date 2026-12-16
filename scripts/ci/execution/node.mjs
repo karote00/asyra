@@ -1,4 +1,9 @@
-import { probesFor, gitCounts, consumeGit } from './node-probes.mjs'
+import {
+  supportedNode,
+  probesFor,
+  gitCounts,
+  consumeGit
+} from './node-probes.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { nodeGrants, permissions, linkPackages } from './grants.mjs'
 import { spawnSync } from 'node:child_process'
@@ -181,6 +186,10 @@ export function verifyNode(op, result, tools) {
   const { events, pid, code, signal } = result
 
   assert.equal(op.runner, 'node')
+  if (op.calls) {
+    assert.ok(supportedNode(op), 'Unknown process contract - ' + op.id)
+  }
+
   assert.equal(code, 0, result.stderr?.slice(-800))
   assert.equal(signal, null)
   assert.deepEqual(events[0], {

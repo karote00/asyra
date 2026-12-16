@@ -1,3 +1,4 @@
+import { supportedNode } from './node-probes.mjs'
 import { runVitest } from './vitest.mjs'
 import { bundle } from './bundler.mjs'
 import { compileTypes } from './compiler.mjs'
@@ -63,7 +64,7 @@ function commands(plan, group) {
     } else {
       assert.ok(
         (runner === 'node' &&
-          !item.operation.calls.length &&
+          supportedNode(item.operation) &&
           (!item.operation.needs.length || item.operation.mounts?.length)) ||
           ['vitest', 'supervised', 'tsc'].includes(runner) ||
           (runner === 'build' &&
