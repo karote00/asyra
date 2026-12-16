@@ -63,7 +63,7 @@ test('full local source validation shares CI transport without authorizing brows
       )
       assert.ok(
         !workspace.testSelection.inputs.some((f) =>
-          f.endsWith('/component-prior-gates.test.ts')
+          f.endsWith('/component-prior-gates.manual.test.ts')
         )
       )
     } else if (workspace.testTask === 'test:e2e:consumer') {

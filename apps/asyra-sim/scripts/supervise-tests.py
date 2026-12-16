@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import subprocess
@@ -235,6 +236,13 @@ def positive(value):
 
 
 def phase_commands(base, extra, heavy):
+    if any(".manual." in arg or arg.startswith(("--config", "-c")) for arg in extra):
+        if (heavy or len(extra) != 3 or
+                extra[1:] != ["--config", "vitest.manual.config.ts"] or
+                not re.fullmatch(r"src/analysis/methods/__tests__/[a-z0-9-]+[.]manual[.]test[.]ts", extra[0])):
+            raise ValueError("Manual selection requires one exact experiment and its config")
+        expected = int(Path(extra[0]).name == "capacity-owner-profile.manual.test.ts")
+        return [("manual", base + extra, expected)]
     files = [arg for arg in extra if ".test." in arg or ".spec." in arg]
     selected = [entry for entry in HEAVY_CASES
                 if not files or any(Path(arg).name == Path(entry[1]).name for arg in files)]

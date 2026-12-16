@@ -515,7 +515,8 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
     ['lint', 'node ../../scripts/local-validation.mjs --e2e --run'],
     ['test:ci', 'vitest run || true'],
     ['test:ci', 'node --test __tests__/playwright-config.test.mjs'],
-    ['test:ci', 'npm run test:server-response-harness'],
+    ['test:ci', 'npm run test:manual:recorded-bootstrap'],
+    ['test:ci', 'npm run injected-harness'],
     ['build', 'vitest run server/__tests__/*.test.ts'],
     ['lint', 'yarn workspace @asyra/asyra-framework-site test:artwork:local'],
     [
@@ -540,6 +541,9 @@ test('PR planning rejects nested browser commands in source tests, lint and buil
     app.manifest.scripts[key] = 'yarn nested-evidence'
     app.manifest.scripts['nested-evidence'] = 'npm run nested-browser'
     app.manifest.scripts['nested-browser'] = command
+    app.manifest.scripts['injected-harness'] =
+      app.manifest.scripts['test:server-response-harness'] +
+      ' test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts'
     const result = classifyChanges(
       [design + '/package.json'],
       owners,
@@ -616,7 +620,7 @@ test('direct edits to environment-only checks cannot become a full workspace run
     'apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs',
     design +
       '/server/__tests__/native-conversation-handoff.integration.test.ts',
-    design + '/server/__tests__/recorded-bootstrap.test.ts',
+    design + '/server/__tests__/recorded-bootstrap.manual.test.ts',
     design + '/test-data/ai-drawing/__tests__/remote-recording.test.mjs',
     design +
       '/test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs'

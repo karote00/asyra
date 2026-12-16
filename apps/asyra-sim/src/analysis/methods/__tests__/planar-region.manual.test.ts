@@ -183,4 +183,4 @@ it('screens all original source bindings once under the frozen preparation ceili
       expect(row.result.regions.flat().length).toBe(row.triangles)
     }
   }
-}, 30000)
+})

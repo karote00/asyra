@@ -171,6 +171,7 @@ export function inputGraph({
     }
 
     rows.set(root, {
+      modules: [...pending].sort(),
       runtime,
       artifacts: [...artifacts].map(([path, producer]) => ({ path, producer })),
       inputs: [...inputs].sort(),
@@ -190,6 +191,8 @@ export function inputGraph({
   }
 
   return {
+    modules: (root) => [...row(root).modules],
+
     runtime: (root) => structuredClone(row(root).runtime),
 
     artifacts: (root) => structuredClone(row(root).artifacts),

@@ -151,7 +151,13 @@ function fixture(file, owner) {
 }
 
 function source(file, owner, policy, workspace, imports) {
-  if (file.endsWith('.manual.test.ts')) {
+  if (
+    file.endsWith('.manual.test.ts') ||
+    /\/(?:native-[^/]+\.integration\.test\.ts|[^/]+-browser\.test\.ts)$/.test(
+      file
+    ) ||
+    /^packages\/[^/]+\/src\/.+\/native-[^/]+\.test\.mjs$/.test(file)
+  ) {
     throw new Error('Unassigned manual contract - ' + file)
   }
 
@@ -225,6 +231,7 @@ function source(file, owner, policy, workspace, imports) {
 export function testOwners({
   files,
   imports,
+  independent = () => false,
   providers,
   policy,
   discovery,
@@ -248,7 +255,11 @@ export function testOwners({
         row = entry(file, owner, 'archive', null, [], 'Distributed template')
       } else if (file.startsWith('assets/')) {
         row = entry(file, owner, 'python', 'manual')
-      } else if (file.startsWith('tools/') && !workspace) {
+      } else if (
+        file.startsWith('tools/') &&
+        !workspace &&
+        independent(owner)
+      ) {
         row = entry(file, owner, 'standalone', null, [], 'Independent tool')
       } else if (file.startsWith('fixtures/')) {
         row = fixture(file, owner)

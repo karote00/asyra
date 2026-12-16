@@ -16,6 +16,24 @@ const files = execFileSync(
 
 const read = (file) => fs.readFileSync(file, 'utf8')
 
+test('declarations come from the requested snapshot and cannot leak between revisions', () => {
+  const key = 'scripts/ci/operations/access/tooling.json'
+
+  const rule = (target) =>
+    accessContracts([key], (file) => {
+      assert.equal(file, key)
+
+      return JSON.stringify({ 'test.mjs': { reads: { input: [target] } } })
+    })
+
+  const a = rule('a.json')
+  const b = rule('b.json')
+
+  assert.deepEqual(a['test.mjs'].reads.input, ['a.json'])
+  assert.deepEqual(b['test.mjs'].reads.input, ['b.json'])
+  assert.deepEqual(Object.keys(accessContracts([], () => assert.fail())), [])
+})
+
 const declarations = accessContracts(files, read)
 
 function actual(roots) {

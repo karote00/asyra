@@ -17,6 +17,44 @@ import { setTimeout as delay } from 'node:timers/promises'
 const supervisor = fileURLToPath(
   new URL('../supervise-tests.py', import.meta.url)
 )
+
+test('manual selection requires one exact experiment and preserves its receipt contract', () => {
+  const code = String.raw`
+import json, runpy, sys
+run = runpy.run_path(sys.argv[1])['phase_commands']
+prefix = 'src/analysis/methods/__tests__/'
+profile = prefix + 'capacity-owner-profile.manual.test.ts'
+experiment = prefix + 'lazy-hierarchy.manual.test.ts'
+config = ['--config','vitest.manual.config.ts']
+def select(args):
+    return run(['vitest','run'], args, False)
+for args in [config, [profile], ['lazy-hierarchy.manual.test.ts',*config],
+             [profile, experiment, *config], [experiment,*config,'-t','first'],
+             [experiment, '--config=vitest.manual.config.ts'], [profile,*config,'--passWithNoTests']]:
+    try:
+        select(args)
+    except ValueError:
+        continue
+    raise AssertionError(args)
+print(json.dumps([select([file,*config]) for file in (profile,experiment)]))
+`
+  const result = spawnSync('python3', ['-c', code, supervisor], {
+    encoding: 'utf8'
+  })
+
+  assert.equal(result.status, 0, result.stderr)
+  const groups = JSON.parse(result.stdout)
+
+  assert.deepEqual(
+    groups.map((group) => group.length),
+    [1, 1]
+  )
+  assert.deepEqual(
+    groups.map((group) => group[0][2]),
+    [1, 0]
+  )
+})
+
 const child = String.raw`
 const fs = require('node:fs'), cp = require('node:child_process');
 const mode = process.argv[1];

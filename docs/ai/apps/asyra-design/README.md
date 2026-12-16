@@ -24,6 +24,14 @@ This folder is the app-level implementation context for **Asyra Design**.
 18. `BEST_PRACTICES.md`
 19. `decisions/releases/*` (app decision history by release timeline)
 
+## Source and diagnostic test entry points
+
+Use `yarn workspace @asyra/asyra-design test:manual:recorded-bootstrap` for
+the recorded-document encoding probe. Only this explicit probe reads the
+large recording for this measurement. The server response harness excludes
+the recording and browser discovery contracts. Source checks do not enable
+diagnostics through environment flags.
+
 ## Interpretation Priority
 
 When docs overlap, follow this order:

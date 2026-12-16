@@ -9,8 +9,7 @@ import * as convex from '../convex-query'
 import { representativeSnapshot } from './representative-fixture'
 import { supervisedTestProgress } from './heavy-test-progress'
 
-const enabled = process.env.SIM_CAPACITY_PROFILE === '1'
-const progress = enabled ? supervisedTestProgress() : undefined
+const progress = supervisedTestProgress()
 
 afterEach(() => {
   progress?.endQuery()
@@ -18,7 +17,7 @@ afterEach(() => {
 })
 afterAll(() => progress?.finish(1))
 
-it.skipIf(!enabled)(
+it(
   'measures both unchanged timeout candidates once with a finite diagnostic window',
   async () => {
     if (!progress) {

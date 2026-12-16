@@ -1,0 +1,246 @@
+import { posix as path } from 'node:path'
+import { accessContracts } from './access.mjs'
+import { inputGraph } from './inputs.mjs'
+import { workspaceProviders } from './providers.mjs'
+import { testOwners } from './suites.mjs'
+import { fileLinks } from './syntax.mjs'
+
+const sourceRunners = new Set(['node', 'vitest', 'supervised', 'tsc'])
+
+const environmentOf = (args) =>
+  args.includes('--environment')
+    ? args[args.indexOf('--environment') + 1]
+    : undefined
+
+function executable(row, scripts, options, files) {
+  const { owner, file } = row
+  const relative = path.relative(owner, file)
+  const profile = {
+    id: 'test:' + file,
+    owner,
+    events: row.events,
+    runner: row.runner,
+    roots: [file],
+    inputs: [],
+    cwd: owner
+  }
+
+  if (row.runner === 'node') {
+    return { ...profile, cwd: '.', args: ['--test', file] }
+  }
+
+  if (row.runner === 'tsc') {
+    const args = scripts['test:types']?.split(/\s+/)
+
+    if (
+      !args ||
+      args[0] !== 'tsc' ||
+      args.at(-1) !== relative ||
+      !args.includes('--noEmit') ||
+      args.some((value) => /[;&|$<>]/.test(value))
+    ) {
+      throw new Error('Unknown type test entry - ' + file)
+    }
+
+    return { ...profile, args: args.slice(1), tools: ['typescript'] }
+  }
+
+  const config = owner + '/vitest.config.ts'
+
+  if (!files.has(config)) {
+    throw new Error('Missing source runner configuration - ' + file)
+  }
+
+  profile.roots.push(config)
+  const main = scripts['test:ci'] ?? ''
+  const parts = main.split(/\s+/)
+  const supervised =
+    parts[0] === 'python3' && parts[1] === 'scripts/supervise-tests.py'
+
+  if (supervised) {
+    if (
+      ![
+        'python3 scripts/supervise-tests.py --',
+        'python3 scripts/supervise-tests.py'
+      ].includes(main) ||
+      !files.has(owner + '/' + parts[1])
+    ) {
+      throw new Error('Unknown supervisor contract - ' + file)
+    }
+
+    return {
+      ...profile,
+      runner: 'supervised',
+      inputs: [owner + '/' + parts[1]],
+      tools: ['vitest'],
+      args: [parts[1], parts[2] ?? '--file', relative]
+    }
+  }
+
+  if (row.runner === 'supervised') {
+    throw new Error('Missing supervisor - ' + file)
+  }
+
+  const suites = options.suites?.[owner]?.tasks ?? []
+  const selected = suites
+    .map((name) => scripts[name]?.split(/\s+/))
+    .filter((args) => args?.[0] === 'vitest' && args.includes(relative))
+
+  if (selected.length > 1) {
+    throw new Error('Ambiguous Vitest source selection - ' + file)
+  }
+
+  const direct = options.direct?.[owner]?.vitestDom?.some((root) =>
+    relative.startsWith(root + '/')
+  )
+  const env =
+    environmentOf(selected[0] ?? parts) ?? (direct ? 'jsdom' : undefined)
+
+  if (env && !['node', 'jsdom'].includes(env)) {
+    throw new Error('Unknown source environment - ' + file)
+  }
+
+  return {
+    ...profile,
+    tools: env === 'jsdom' ? ['vitest', 'jsdom'] : ['vitest'],
+    args: [
+      'run',
+      '--config',
+      'vitest.config.ts',
+      ...(env ? ['--environment', env] : []),
+      '--no-file-parallelism',
+      relative
+    ]
+  }
+}
+
+// One read cache and one syntax cache per immutable snapshot. All runners
+// consume the same relationships, including configuration and setup imports.
+export function testIndex({
+  files,
+  read: load,
+  policy,
+  discovery,
+  isolated,
+  journeys,
+  parse = fileLinks
+}) {
+  const names = new Set(files)
+
+  if (names.size !== files.length) {
+    throw new Error('Duplicate snapshot path')
+  }
+
+  const contents = new Map()
+  const syntax = new Map()
+  const manifests = new Map()
+
+  function read(file) {
+    if (!names.has(file)) {
+      throw new Error('Outside source snapshot - ' + file)
+    }
+
+    if (!contents.has(file)) {
+      contents.set(file, load(file))
+    }
+
+    return contents.get(file)
+  }
+
+  function links(file) {
+    if (!syntax.has(file)) {
+      syntax.set(file, parse(file, read(file)))
+    }
+
+    return syntax.get(file)
+  }
+
+  function scripts(owner) {
+    const file = owner + '/package.json'
+
+    if (!manifests.has(file)) {
+      manifests.set(file, JSON.parse(read(file)).scripts ?? {})
+    }
+
+    return manifests.get(file)
+  }
+
+  const providers = workspaceProviders(names, read)
+  const owners = testOwners({
+    files,
+    providers,
+    policy,
+    discovery,
+    isolated,
+    journeys,
+
+    imports: (file) => links(file).modules,
+
+    independent: (owner) =>
+      names.has(owner + '/package.json') && Boolean(scripts(owner).test)
+  })
+  const roots = new Map()
+  const entries = new Map()
+
+  for (const row of owners.values()) {
+    if (!row.events.includes('pr') || !sourceRunners.has(row.runner)) {
+      continue
+    }
+
+    const entry = executable(
+      row,
+      row.runner === 'node' ? {} : scripts(row.owner),
+      policy.workspaces,
+      names
+    )
+
+    entries.set(row.file, entry)
+    for (const root of entry.roots) {
+      if (roots.has(root) && roots.get(root) !== entry.cwd) {
+        throw new Error('Conflicting source directories - ' + root)
+      }
+
+      roots.set(root, entry.cwd)
+    }
+  }
+
+  const declarations = accessContracts(files, read)
+  const sources = inputGraph({
+    files,
+    roots: roots.keys(),
+    read,
+    links,
+    workspace: providers,
+    declarations,
+
+    cwd: (file) => roots.get(file)
+  })
+
+  function declaration(file) {
+    const row = entries.get(file)
+
+    if (!row) {
+      throw new Error('Unknown source operation - ' + file)
+    }
+
+    for (const root of row.roots) {
+      sources.requireResolved(root)
+      for (const module of sources.modules(root)) {
+        if (module !== file && owners.has(module)) {
+          throw new Error(file + ' imports another test - ' + module)
+        }
+      }
+    }
+
+    return structuredClone(row)
+  }
+
+  return {
+    sources,
+    owners,
+    providers,
+    declaration,
+
+    declarations: () => [...entries.keys()].map(declaration)
+  }
+}

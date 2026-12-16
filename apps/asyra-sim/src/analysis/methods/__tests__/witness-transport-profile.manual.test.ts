@@ -176,7 +176,6 @@ describe('passive neighboring source witness transport', () => {
           baselineLeaves: baseline.leaves
         })
       )
-    },
-    20000
+    }
   )
 })

@@ -1,8 +1,5 @@
 import { posix as path } from 'node:path'
 import { forbiddenSource } from '../source-test-policy.cjs'
-import applications from './access/applications.json' with { type: 'json' }
-import packages from './access/packages.json' with { type: 'json' }
-import tooling from './access/tooling.json' with { type: 'json' }
 
 // Bind a computed input to the same immutable tree as its reader. Derived
 // menus are lazy so a narrow operation never opens unrelated manifests.
@@ -128,7 +125,13 @@ export function accessContracts(files, read) {
     return selections.get(key)
   }
 
-  for (const group of [applications, packages, tooling]) {
+  for (const manifest of files
+    .filter((file) =>
+      /^scripts\/ci\/operations\/access\/[^/]+\.json$/.test(file)
+    )
+    .sort()) {
+    const group = json(manifest)
+
     for (const [file, rule] of Object.entries(group)) {
       if (Object.hasOwn(declarations, file)) {
         throw new Error('Duplicate reader - ' + file)

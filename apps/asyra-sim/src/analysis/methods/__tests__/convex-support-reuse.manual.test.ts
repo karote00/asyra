@@ -114,4 +114,4 @@ it('preserves the complete recorded scenario-zero population and charged work', 
   // The authoritative control is persisted JSON (which cannot encode -0).
   // Local receipts above separately compare every binary64 output bit.
   expect(JSON.stringify(pairs)).toBe(JSON.stringify(control.pairs))
-}, 45000) // actual geometry invocation retains its existing 30000 ms runtime deadline. // Test harness allowance includes fixture creation/receipt comparison. The
+}) // actual geometry invocation retains its existing 30000 ms runtime deadline. // Test harness allowance includes fixture creation/receipt comparison. The

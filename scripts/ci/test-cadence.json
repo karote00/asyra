@@ -52,8 +52,8 @@
         "apps/asyra-framework-site/__tests__/artwork-history.test.mjs",
         "apps/asyra-framework-site/__tests__/artwork-restorations.test.mjs"
       ],
-      "E2E_LARGE_DOCUMENT": [
-        "apps/asyra-design/server/__tests__/recorded-bootstrap.test.ts"
+      "RECORDED_BOOTSTRAP": [
+        "apps/asyra-design/server/__tests__/recorded-bootstrap.manual.test.ts"
       ],
       "SITE_URL": [
         "apps/asyra-framework-site/__tests__/social-preview-live.test.mjs"
@@ -212,7 +212,7 @@
         "src/analysis/methods/__tests__/witnessed-zero-source-work.test.ts"
       ],
       "manual": [
-        "src/analysis/methods/__tests__/actual-frontier-profile.test.ts",
+        "src/analysis/methods/__tests__/actual-frontier-profile.manual.test.ts",
         "src/analysis/methods/__tests__/adjacent-witness-profile.manual.test.ts",
         "src/analysis/methods/__tests__/convex-support-reuse.manual.test.ts",
         "src/analysis/methods/__tests__/cross-axis-profile.manual.test.ts",
@@ -220,30 +220,30 @@
         "src/analysis/methods/__tests__/planar-region.manual.test.ts",
         "src/analysis/methods/__tests__/witness-seed-profile.manual.test.ts",
         "src/analysis/methods/__tests__/witness-transport-profile.manual.test.ts",
-        "src/analysis/methods/__tests__/capacity-owner-profile.test.ts",
-        "src/analysis/methods/__tests__/component-preparation-profile.test.ts",
-        "src/analysis/methods/__tests__/component-prior-gates.test.ts",
-        "src/analysis/methods/__tests__/component-seed-profile.test.ts",
-        "src/analysis/methods/__tests__/component-transfer-profile.test.ts",
-        "src/analysis/methods/__tests__/endpoint-preflight-profile.test.ts",
-        "src/analysis/methods/__tests__/euclidean-bounds-profile.test.ts",
-        "src/analysis/methods/__tests__/interval-census-profile.test.ts",
-        "src/analysis/methods/__tests__/interval-separation-profile.test.ts",
-        "src/analysis/methods/__tests__/lazy-hierarchy.test.ts",
-        "src/analysis/methods/__tests__/node-bounds-profile.test.ts",
-        "src/analysis/methods/__tests__/node-source-bound-profile.test.ts",
-        "src/analysis/methods/__tests__/projection-reuse-profile.test.ts",
-        "src/analysis/methods/__tests__/rotation-preparation-profile.test.ts",
-        "src/analysis/methods/__tests__/sah-preparation-profile.test.ts",
-        "src/analysis/methods/__tests__/segment-repetition-profile.test.ts",
-        "src/analysis/methods/__tests__/source-bounds-profile.test.ts",
-        "src/analysis/methods/__tests__/source-query-cost.test.ts",
-        "src/analysis/methods/__tests__/static-projection-profile.test.ts",
-        "src/analysis/methods/__tests__/traversal-order-profile.test.ts",
-        "src/analysis/methods/__tests__/triangle-bound-profile.test.ts",
-        "src/analysis/methods/__tests__/triangle-projection-policy-profile.test.ts",
-        "src/analysis/methods/__tests__/triangle-projection-prior-gates.test.ts",
-        "src/analysis/methods/__tests__/warning-separation-profile.test.ts"
+        "src/analysis/methods/__tests__/capacity-owner-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/component-preparation-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/component-prior-gates.manual.test.ts",
+        "src/analysis/methods/__tests__/component-seed-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/component-transfer-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/endpoint-preflight-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/euclidean-bounds-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/interval-census-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/interval-separation-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/lazy-hierarchy.manual.test.ts",
+        "src/analysis/methods/__tests__/node-bounds-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/node-source-bound-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/projection-reuse-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/rotation-preparation-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/sah-preparation-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/segment-repetition-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/source-bounds-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/source-query-cost.manual.test.ts",
+        "src/analysis/methods/__tests__/static-projection-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/traversal-order-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/triangle-bound-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/triangle-projection-policy-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/triangle-projection-prior-gates.manual.test.ts",
+        "src/analysis/methods/__tests__/warning-separation-profile.manual.test.ts"
       ]
     }
   },

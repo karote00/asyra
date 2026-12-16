@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { commandInventory, inspectSource } from '../ci/validation-inventory.mjs'
 import { manualWorkspaceTests } from '../ci-cadence.mjs'
+import ts from 'typescript'
 
 const inventoryInputs = JSON.parse(
   fs.readFileSync('scripts/ci-relationships.json', 'utf8')
@@ -136,16 +137,85 @@ test('active CI scripts cannot inherit hidden failures or workspace-wide test co
   )
 })
 
+const replay = new Map(
+  [
+    [
+      'component-prior-gates.manual.test.ts',
+      ['dual-tree-work', 'projected-rejection-work']
+    ],
+    [
+      'triangle-projection-prior-gates.manual.test.ts',
+      [
+        'dual-tree-work',
+        'projected-rejection-work',
+        'sibling-order-work',
+        'original-mesh-oracle',
+        'original-mesh',
+        'original-motion',
+        'workpiece-contact'
+      ]
+    ]
+  ].map(([name, files]) => [
+    'apps/asyra-sim/src/analysis/methods/__tests__/' + name,
+    files.map((base) => './' + base + '.test')
+  ])
+)
+
+function verifyReplay(file, text, expected) {
+  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
+  const requests = tree.statements.flatMap((statement) => {
+    if (
+      !ts.isExpressionStatement(statement) ||
+      !ts.isAwaitExpression(statement.expression)
+    ) {
+      return []
+    }
+
+    const call = statement.expression.expression
+
+    assert.ok(
+      ts.isCallExpression(call) &&
+        call.expression.kind === ts.SyntaxKind.ImportKeyword,
+      file
+    )
+    assert.equal(call.arguments.length, 1, file)
+    assert.ok(ts.isStringLiteral(call.arguments[0]), file)
+
+    return [call.arguments[0].text]
+  })
+
+  assert.deepEqual(requests, expected, file)
+  for (const request of requests) {
+    const source = path.join(path.dirname(file), request + '.ts')
+    const result = inspectSource(source, fs.readFileSync(source, 'utf8'))
+
+    assert.equal(result.parseErrors, 0, source)
+    assert.deepEqual(result.controls, [], source)
+    assert.ok(result.unconditional.length, source)
+  }
+}
+
 test('manual source files use explicit selection or conditional top-level suites', () => {
   const files = [...manualWorkspaceTests.keys()]
 
+  for (const owner of replay.keys()) {
+    assert.ok(files.includes(owner), owner)
+  }
+
   assert.ok(files.length)
   for (const file of files) {
-    const analysis = inspectSource(file, fs.readFileSync(file, 'utf8'))
+    const text = fs.readFileSync(file, 'utf8')
+    const analysis = inspectSource(file, text)
 
     assert.equal(analysis.parseErrors, 0, file)
     if (file.endsWith('.manual.test.ts')) {
       assert.deepEqual(analysis.controls, [], file)
+      if (replay.has(file)) {
+        assert.deepEqual(analysis.unconditional, [], file)
+        verifyReplay(file, text, replay.get(file))
+        continue
+      }
+
       assert.ok(analysis.unconditional.length, file)
       continue
     }

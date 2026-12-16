@@ -11,6 +11,8 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       '**/*.manual.test.ts',
+      'scripts/__tests__/execution-continuity.test.ts',
+      'test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts',
       '**/native-*.integration.test.ts'
     ],
     testTimeout: 0,

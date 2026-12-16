@@ -860,7 +860,7 @@ test('experiment-only Sim files are never automatically admitted and mixed files
     await import('../ci/supervised-policy.cjs')
   const directory = 'apps/asyra-sim'
   const prefix = 'src/analysis/methods/__tests__/'
-  const file = prefix + 'component-prior-gates.test.ts'
+  const file = prefix + 'component-prior-gates.manual.test.ts'
   const path = directory + '/' + file
   const manual = testInventory().filter(
     (r) => r.file.startsWith(directory + '/src/') && r.cadence === 'manual'

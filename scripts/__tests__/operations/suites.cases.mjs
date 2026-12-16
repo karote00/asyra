@@ -184,6 +184,10 @@ test('ordinary workspace suites have no opt-in case registration or environment-
     providers,
     policy,
 
+    independent: (owner) =>
+      files.includes(owner + '/package.json') &&
+      Boolean(json(owner + '/package.json').scripts?.test),
+
     imports: (file) => fileLinks(file, read(file)).modules,
 
     discovery: browserCadence.discovery,

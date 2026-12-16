@@ -246,7 +246,6 @@ describe('actual two-query witness seed deltas', () => {
           candidate
         })
       )
-    },
-    20000
+    }
   )
 })
