@@ -108,6 +108,7 @@ import {
   localToolFailureReply,
   batchInputFailure,
   localToolFailureSchema,
+  nativeToolFailureSchema,
   localReceiptFailureSchema,
   localExecutionReceiptSchema,
   localBatchFailureSchema,
@@ -247,7 +248,7 @@ const usageResults = (
     partialOutputSchema?: unknown
     recoveryOutputSchema?: unknown
   },
-  boundary: unknown = localToolFailureSchema
+  boundary: unknown
 ) =>
   workflowUsageParameters(
     resultAlternatives([
@@ -2054,9 +2055,9 @@ export const createLocalOperationTools = (
         : (scopedRegistered ?? ownerModelResults)
       const failure = selectedResources
         ? {
-            ...localToolFailureSchema,
+            ...nativeToolFailureSchema,
             properties: {
-              ...localToolFailureSchema.properties,
+              ...nativeToolFailureSchema.properties,
               executionResult: {
                 anyOf: [
                   { type: 'null' },
@@ -2069,7 +2070,7 @@ export const createLocalOperationTools = (
               }
             }
           }
-        : localToolFailureSchema
+        : nativeToolFailureSchema
 
       const invocationSelection = selectResultFields(results)
       // Named actions execute the canonical wrapper; invoke_tool wraps its leaf.
@@ -5233,9 +5234,7 @@ export const createLocalOperationTools = (
 
           return {
             rank: entry.rank,
-            capability: detailed
-              ? entry.capability
-              : { purpose: entry.capability.purpose },
+            capability: entry.capability,
             ...(Object.keys(match).length && { match })
           }
         }

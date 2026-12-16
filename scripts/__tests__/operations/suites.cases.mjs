@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process'
+import { workspaceProviders } from '../../ci/operations/providers.mjs'
+import ts from 'typescript'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { fileLinks } from '../../ci/operations/syntax.mjs'
@@ -66,6 +69,17 @@ test('unowned tests and missing, unassigned or multiply assigned browser suites 
   assert.throws(() => catalog([file], config))
 })
 
+test('manual contracts need explicit ownership and cannot pass through skipped registration', () => {
+  const file = 'apps/new/src/test.manual.test.ts'
+
+  assert.throws(() => catalog([file]), /Unassigned manual/)
+  const rows = catalog([file], {
+    workspaces: { daily: [], manual: { REQUIRE_FILE: [file] } }
+  })
+
+  assert.deepEqual(rows.get(file).events, ['manual'])
+})
+
 test('edited profiles and browser group contracts never enter source execution', () => {
   for (const file of [
     'apps/new/src/cpu.source.profile.test.ts',
@@ -112,4 +126,90 @@ test('ordinary tooling readers do not open browser fixtures, runners or browser-
       file
     )
   }
+})
+
+test('ordinary Design source and site editorial contracts do not build bundles or validate local artwork ignores', () => {
+  const bundle = 'apps/new/__tests__/framework-production-bundle.test.mjs'
+
+  assert.deepEqual(catalog([bundle]).get(bundle).events, [
+    'daily',
+    'local-browser',
+    'main',
+    'weekly'
+  ])
+
+  for (const file of [
+    'apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs',
+    'apps/asyra-framework-site/__tests__/editorial-landing.test.mjs'
+  ]) {
+    const links = fileLinks(file, fs.readFileSync(file, 'utf8'))
+
+    assert.equal(links.modules.has('vite'), false, file)
+    assert.deepEqual(
+      [...links.reads, ...links.relative, ...links.computedReads].filter(
+        (ref) => ref.includes('.gitignore')
+      ),
+      [],
+      file
+    )
+  }
+})
+
+test('ordinary workspace suites have no opt-in case registration or environment-triggered diagnostics', () => {
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
+  )
+    .split('\0')
+    .filter(Boolean)
+
+  const read = (file) => fs.readFileSync(file, 'utf8')
+
+  const json = (file) => JSON.parse(read(file))
+
+  const policy = json('scripts/ci/test-cadence.json')
+  const { browserCadence, isolatedBrowserProofs } = json(
+    'scripts/ci-relationships.json'
+  )
+  const journeys = json('scripts/ci/design-journeys.json')
+  const providers = workspaceProviders(new Set(files), read)
+  const owners = testOwners({
+    files,
+    providers,
+    policy,
+    discovery: browserCadence.discovery,
+    isolated: isolatedBrowserProofs,
+    journeys
+  })
+  const controls = []
+
+  for (const [file, row] of owners) {
+    if (
+      !file.endsWith('.manual.test.ts') &&
+      (!row.events.includes('pr') ||
+        !['vitest', 'supervised'].includes(row.runner))
+    ) {
+      continue
+    }
+
+    const tree = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest)
+
+    function visit(node) {
+      if (
+        ts.isCallExpression(node) &&
+        /^(?:it|test|describe|suite)\.(?:only|skip|skipIf|runIf|todo)(?:\.|$)/.test(
+          node.expression.getText(tree)
+        )
+      ) {
+        controls.push(file)
+      }
+
+      ts.forEachChild(node, visit)
+    }
+
+    visit(tree)
+  }
+
+  assert.deepEqual([...new Set(controls)], [])
 })

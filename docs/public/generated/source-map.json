@@ -18,7 +18,7 @@
         },
         {
           "path": "apps/asyra-design/server/local-operation-tools.ts",
-          "sha256": "81bfc4295db3ae307c3a43b2cef14c786abbe3476811545e3ad58cc8eeb87749"
+          "sha256": "6ab711976feeab8f3843cc07c3f43f815a0c16220dc3e25735c8c66458fa3779"
         }
       ]
     },
@@ -976,7 +976,7 @@
       "sources": [
         {
           "path": "apps/asyra-design/server/local-operation-tools.ts",
-          "sha256": "81bfc4295db3ae307c3a43b2cef14c786abbe3476811545e3ad58cc8eeb87749"
+          "sha256": "6ab711976feeab8f3843cc07c3f43f815a0c16220dc3e25735c8c66458fa3779"
         },
         {
           "path": "apps/asyra-design/server/local-design-workflow.ts",

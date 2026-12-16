@@ -2,16 +2,8 @@
   "extends": "./tsconfig.ai-server.json",
   "compilerOptions": {
     "allowJs": true,
-    "lib": [
-      "ES2022",
-      "ES2023.Array",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "node",
-      "vite/client"
-    ],
+    "lib": ["ES2022", "ES2023.Array", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
     "jsx": "react-jsx"
   },
   "include": [
@@ -23,6 +15,7 @@
     "server/__tests__/data-review.integration.test.ts",
     "src/types.d.ts",
     "server/__tests__/local-ai-provider.test.ts",
+    "server/__tests__/native-registration.manual.test.ts",
     "server/__tests__/capability-search.test.ts",
     "server/__tests__/discovery-identity-recovery.test.ts",
     "server/__tests__/selected-prefix-recovery.test.ts",

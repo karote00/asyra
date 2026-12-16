@@ -907,7 +907,11 @@ actionable recovery, including automatic-check failures. Projection cannot chang
 execution settlement, mutate canonical receipts, rerun an owner or replay writes.
 Model delivery failure preserves the acknowledged semantic owner result under
 existing executionResult when its declaration can validate that evidence, plus
-explicit delivery failure and no-replay guidance. Child delivery failures must
+explicit delivery failure and no-replay guidance. The host validates the full
+failure acknowledgement. Native delivery may omit a single issue identical to
+the envelope code and message. The published failure schema requires both
+fields, status and settlement. Distinct issues remain visible and typed.
+Child delivery failures must
 make the enclosing model acknowledgement incomplete without changing canonical
 execution settlement. Owner partial/failed evidence without a successful delivery
 view remains described by the acquired partial contract. Reusable and recovery
@@ -1425,6 +1429,15 @@ usage. It cannot be changed by a model tool. Compiler and browser safety ceiling
 remain 10,000; no other budget increases. Recovery preserves whole instances,
 geometry, order and existing no-replay rules. The runner records both limits and
 never claims recovery coverage when a live submission does not exceed the limit.
+
+Use `yarn workspace @asyra/asyra-design test:manual:native-registration`
+with `LOCAL_AI_PROTOCOL_EXECUTABLE` set to verify installed native registration
+without inference. Ordinary provider tests exclude this probe even if the
+variable is set.
+
+The work input excludes the host evaluation window and retrospective questions
+even when there is no other metadata. Reporting instructions belong to the
+reporting turn after settlement.
 
 An explicitly configured local evaluation window separates the work deadline from
 an independent report policy: `reportTimeoutMs: null` waits for report completion

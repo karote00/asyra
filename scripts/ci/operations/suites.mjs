@@ -151,6 +151,10 @@ function fixture(file, owner) {
 }
 
 function source(file, owner, policy, workspace) {
+  if (file.endsWith('.manual.test.ts')) {
+    throw new Error('Unassigned manual contract - ' + file)
+  }
+
   if (browserName.test(file)) {
     throw new Error('Unassigned browser contract - ' + file)
   }

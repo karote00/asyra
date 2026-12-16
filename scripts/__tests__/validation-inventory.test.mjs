@@ -136,7 +136,7 @@ test('active CI scripts cannot inherit hidden failures or workspace-wide test co
   )
 })
 
-test('manual source files have explicit conditions and no unconditional top-level suites', () => {
+test('manual source files use explicit selection or conditional top-level suites', () => {
   const files = [...manualWorkspaceTests.keys()]
 
   assert.ok(files.length)
@@ -144,6 +144,12 @@ test('manual source files have explicit conditions and no unconditional top-leve
     const analysis = inspectSource(file, fs.readFileSync(file, 'utf8'))
 
     assert.equal(analysis.parseErrors, 0, file)
+    if (file.endsWith('.manual.test.ts')) {
+      assert.deepEqual(analysis.controls, [], file)
+      assert.ok(analysis.unconditional.length, file)
+      continue
+    }
+
     assert.ok(analysis.controls.length, file)
     assert.deepEqual(analysis.unconditional, [], file)
   }

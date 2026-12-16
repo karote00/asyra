@@ -32,6 +32,9 @@
     "daily": ["apps/*", "sdk/*", "packages/preset"],
     "weekly": ["packages/*"],
     "manual": {
+      "LOCAL_AI_PROTOCOL_EXECUTABLE": [
+        "apps/asyra-design/server/__tests__/native-registration.manual.test.ts"
+      ],
       "NATIVE_DELIVERY_CODEX": [
         "apps/asyra-design/server/__tests__/native-output-observation.integration.test.ts",
         "apps/asyra-design/server/__tests__/native-provider-handoff.integration.test.ts",
@@ -210,6 +213,13 @@
       ],
       "manual": [
         "src/analysis/methods/__tests__/actual-frontier-profile.test.ts",
+        "src/analysis/methods/__tests__/adjacent-witness-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/convex-support-reuse.manual.test.ts",
+        "src/analysis/methods/__tests__/cross-axis-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/nonwarning-boundary-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/planar-region.manual.test.ts",
+        "src/analysis/methods/__tests__/witness-seed-profile.manual.test.ts",
+        "src/analysis/methods/__tests__/witness-transport-profile.manual.test.ts",
         "src/analysis/methods/__tests__/capacity-owner-profile.test.ts",
         "src/analysis/methods/__tests__/component-preparation-profile.test.ts",
         "src/analysis/methods/__tests__/component-prior-gates.test.ts",

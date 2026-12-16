@@ -155,28 +155,11 @@ test('the public llms discovery surface mirrors the generated documentation inve
   assert.doesNotMatch(websiteLlms, /docs\/ai\//)
 })
 
-test('local artwork sources are Git-ignored and run only through the opt-in artwork gate', async () => {
-  const ignore = await readFile(
-    path.join(siteRoot, '..', '..', '.gitignore'),
-    'utf8'
-  )
+test('local artwork sources run only through the opt-in artwork gate', async () => {
   const packageJson = JSON.parse(
     await readFile(path.join(siteRoot, 'package.json'), 'utf8')
   )
 
-  assert.match(ignore, /^apps\/asyra-framework-site\/artwork\/$/m)
-  assert.match(
-    ignore,
-    /^apps\/asyra-framework-site\/public\/illustrations\/\*$/m
-  )
-  assert.match(
-    ignore,
-    /^!apps\/asyra-framework-site\/public\/illustrations\/\*-photoroom-\*\.webp$/m
-  )
-  assert.match(
-    ignore,
-    /^!apps\/asyra-framework-site\/public\/illustrations\/poc-storyboard-stage-\*\.png$/m
-  )
   assert.equal(
     packageJson.scripts['test:artwork:local'],
     'LOCAL_ARTWORK_TESTS=1 node --test __tests__/domain-rail-artwork.test.mjs __tests__/artwork-history.test.mjs __tests__/artwork-restorations.test.mjs'

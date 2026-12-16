@@ -113,6 +113,13 @@ real-world accuracy claim.
 
 ## Working Rules
 
+Run a capacity investigation through the matching `test:manual:<name>`
+workspace script, for example `yarn workspace @asyra/asyra-sim test:manual:adjacent-witness-profile`.
+Each command selects one diagnostic file under the supervisor. The
+`planar-region` and `convex-support-reuse` diagnostics also need their
+reviewed `SIM_PLANAR_CENSUS_FILE` and `SIM_SUPPORT_REUSE_CONTROL_FILE`
+respectively. Ordinary runs exclude these diagnostics regardless of environment.
+
 Inherit the
 [bounded-scope](../../framework/rules/bounded-task-scope-and-closure.md),
 [test-first](../../framework/rules/bugfix-test-first.md),
