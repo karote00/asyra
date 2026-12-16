@@ -1,3 +1,4 @@
+import { cadencePolicy } from './ci-cadence.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -9,7 +10,6 @@ import {
   validationCheckCommands
 } from './validation-checks.mjs'
 import {
-  relationshipPolicy,
   classifyChanges,
   readWorkspaceManifests,
   readWorkspaceManifestsAtCommit,
@@ -225,9 +225,7 @@ export function checkTarget(
   const shared = targetPaths.find(
     (file) =>
       sourcePaths.includes(file) ||
-      Object.values(relationshipPolicy.browserCadence.runnerInputs)
-        .flat()
-        .includes(file) ||
+      Object.values(cadencePolicy.runnerInputs).flat().includes(file) ||
       /^(?:\.github\/workflows\/main\.yml|scripts\/(?:ci-scope\.mjs|ci-relationships\.json|ci-input-impact\.mjs|validation-checks\.mjs|run-(?:ci|workspace)-checks\.mjs|ci\/(?:test-cadence\.json|pull-request-policy\.cjs)))$/.test(
         file
       )

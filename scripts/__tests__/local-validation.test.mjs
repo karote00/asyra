@@ -489,7 +489,7 @@ test('local lint checks consume file evidence and reject a mismatched execution 
 test('existing separately owned E2E groups declare local argv and result evidence', () => {
   const policy = JSON.parse(
     fs.readFileSync(
-      path.join(repositoryRoot, 'scripts/ci-relationships.json'),
+      path.join(repositoryRoot, 'scripts/ci/test-cadence.json'),
       'utf8'
     )
   )
@@ -752,23 +752,25 @@ test('browser inputs follow command, source closure and execution environment ac
   assert.deepEqual(keys(), beforeTools)
   update('scripts/ci/test-cadence.json', policy('two', 'second.spec.ts'))
   assert.notEqual(keys()[0], beforeTools[0])
-  update('scripts/outer.mjs', "import './ci-relationships.json'")
+  assert.equal(keys()[1], beforeTools[1])
 
   const relations = (label, proof) =>
     JSON.stringify({
-      repositoryScriptGroups: { other: { tests: [label] } },
+      browser: { 'apps/client': { daily: ['second.spec.ts'] } },
+      repository: { toolWorkspaces: { test: label } },
       isolatedBrowserProofs: {
         'apps/client': { groups: [{ proofPatterns: [proof] }] }
       }
     })
 
-  update('scripts/ci-relationships.json', relations('one', 'first.spec.ts'))
+  update('scripts/ci/test-cadence.json', relations('one', 'first.spec.ts'))
   const beforeContract = keys()
 
-  update('scripts/ci-relationships.json', relations('two', 'first.spec.ts'))
+  update('scripts/ci/test-cadence.json', relations('two', 'first.spec.ts'))
   assert.deepEqual(keys(), beforeContract)
-  update('scripts/ci-relationships.json', relations('two', 'second.spec.ts'))
+  update('scripts/ci/test-cadence.json', relations('two', 'second.spec.ts'))
   assert.notEqual(keys()[0], beforeContract[0])
+  assert.equal(keys()[1], beforeContract[1])
   update('apps/client/LICENSE', 'new license')
   const beforeMetadata = keys()
 

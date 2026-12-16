@@ -45,18 +45,12 @@ export function sourceBoundary({ policy, discovery }) {
 
 export function snapshotBoundary(files, read) {
   const policyFile = 'scripts/ci/test-cadence.json'
-  const discoveryFile = 'scripts/ci-relationships.json'
 
-  if (!files.includes(policyFile) && !files.includes(discoveryFile)) {
+  if (!files.includes(policyFile)) {
     return dedicatedSource
   }
 
-  if (!files.includes(policyFile) || !files.includes(discoveryFile)) {
-    throw new Error('Incomplete snapshot policy')
-  }
+  const policy = JSON.parse(read(policyFile))
 
-  return sourceBoundary({
-    policy: JSON.parse(read(policyFile)),
-    discovery: JSON.parse(read(discoveryFile)).browserCadence.discovery
-  })
+  return sourceBoundary({ policy, discovery: policy.browserCadence.discovery })
 }

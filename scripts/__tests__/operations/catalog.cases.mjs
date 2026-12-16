@@ -22,6 +22,11 @@ test('one tree binds actual test, check, tool and build operations in both direc
     files,
 
     read(file) {
+      assert.notEqual(
+        file,
+        'scripts/ci-relationships.json',
+        'A source plan must not read the routing table'
+      )
       assert.ok(!seen.has(file), file)
       seen.add(file)
       assert.doesNotMatch(
@@ -33,6 +38,41 @@ test('one tree binds actual test, check, tool and build operations in both direc
     }
   })
   const ids = graph.ids()
+
+  for (const id of ids.filter((id) => id.startsWith('test:'))) {
+    assert.ok(
+      !graph.operation(id).inputs.includes('scripts/ci-relationships.json'),
+      id
+    )
+  }
+
+  for (const file of [
+    'changeset-all-patch',
+    'workspace-map',
+    'workspace-automation'
+  ]) {
+    assert.equal(
+      ids.filter((id) => id === 'test:scripts/__tests__/' + file + '.test.mjs')
+        .length,
+      1
+    )
+  }
+
+  const tests = ids.filter((id) => id.startsWith('test:'))
+
+  assert.ok(
+    !tests.includes('test:scripts/__tests__/release-knowledge.test.mjs')
+  )
+  assert.ok(
+    !tests.includes(
+      'test:apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
+    )
+  )
+  assert.ok(
+    !tests.some((id) =>
+      /example-inventory|example-package-inputs|examples-readiness/.test(id)
+    )
+  )
   const tools = resourceIndex({
     files,
 

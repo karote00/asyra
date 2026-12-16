@@ -163,9 +163,14 @@ test('the Sim command forwards explicit Playwright arguments', () => {
     /require\.resolve\('@playwright\/test\/cli'\),\s*'test',\s*\.\.\.process\.argv\.slice\(2\)/
   )
   assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
-    )
+    fs
+      .statSync(
+        path.join(
+          repositoryRoot,
+          'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
+        )
+      )
+      .isFile()
   )
 })
 

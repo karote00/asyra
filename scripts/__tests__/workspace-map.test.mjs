@@ -108,8 +108,22 @@ test('diagram ports preserve each declared relationship and each qualified build
 
 test('product profiles cover every app and follow the actual preset entrypoints', async () => {
   const nodes = graphData()
-  const sources = readJSON('scripts/ci-relationships.json')
-    .repositoryScriptGroups.productProfiles.patterns
+  const sources = readJSON('scripts/workspace-map/preset-entries.json')
+  const owners = new Set(
+    nodes
+      .filter(
+        (n) =>
+          n.group === 'apps' &&
+          n.edges.some(([name]) => name === '@asyra/preset')
+      )
+      .map((n) => n.dir)
+  )
+
+  assert.deepEqual(
+    new Set(sources.map((file) => file.split('/').slice(0, 2).join('/'))),
+    owners
+  )
+  assert.equal(sources.length, owners.size)
   const ts = await import('typescript')
   const resolver = fs.readFileSync(
     path.join(repositoryRoot, 'packages/preset/src/composition/resolve.ts'),

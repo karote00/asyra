@@ -1,8 +1,7 @@
 // Shared by the scheduler, worker command adapters and the result collector.
 // This file must also work in the aggregate's sparse scripts-only checkout.
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS collector */
-const { browserCadence } = require('../ci-relationships.json')
-const { browserChecks } = require('./test-cadence.json')
+const { browserCadence, browserChecks } = require('./test-cadence.json')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const browserConsumers = new Set(browserChecks.consumerWorkspaces)

@@ -187,7 +187,7 @@ test('maintained E2E configuration excludes the retired balanced correctness gat
     /balanced_ai_correctness/
   )
   assert.doesNotMatch(
-    readText('scripts/ci-relationships.json'),
+    readText('scripts/ci/test-cadence.json'),
     /balanced-ai-correctness/
   )
   assert.doesNotMatch(

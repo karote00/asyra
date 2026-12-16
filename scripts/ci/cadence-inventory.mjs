@@ -82,7 +82,7 @@ export function validateSchedule(
   const { workspaces, repository, profiles, production, browser } = schedule
 
   const { consumerWorkspaces } = schedule.browserChecks
-  const repositoryTests = Object.keys(policy.browserCadence.discovery)
+  const repositoryTests = Object.keys(testCadence.browserCadence.discovery)
 
   partition(
     'browser consumers',
@@ -95,7 +95,7 @@ export function validateSchedule(
     'browser discovery',
     repositoryTests.length > 0 &&
       repositoryTests.every((file) => {
-        const { patterns, owners } = policy.browserCadence.discovery[file]
+        const { patterns, owners } = testCadence.browserCadence.discovery[file]
 
         return (
           patterns.length &&
@@ -280,7 +280,7 @@ export function browserInventory(registry = testCadence, files = testFiles()) {
 
     if (
       directory === policy.fieldscopeProfilesWorkspaceDirectory &&
-      policy.browserCadence.desktopGpuCompanions[parts.join('/')]
+      testCadence.browserCadence.desktopGpuCompanions[parts.join('/')]
     ) {
       change = 'companion'
     } else if (['manual', 'hardware'].includes(cadence)) {
@@ -322,7 +322,7 @@ export function browserInventory(registry = testCadence, files = testFiles()) {
   }
 
   for (const [directory, contract] of Object.entries(
-    policy.isolatedBrowserProofs
+    testCadence.isolatedBrowserProofs
   )) {
     for (const group of contract.groups) {
       for (const file of group.proofPatterns) {
@@ -461,7 +461,7 @@ export function testInventory(paths) {
       change = ['daily', 'weekly'].includes(cadence) ? 'affected' : 'none'
     ) => {
       const browserOnly =
-        Object.hasOwn(policy.browserCadence.discovery, file) ||
+        Object.hasOwn(testCadence.browserCadence.discovery, file) ||
         testCadence.browserChecks.consumerWorkspaces.some((dir) =>
           file.startsWith(dir + '/')
         ) ||
@@ -477,7 +477,7 @@ export function testInventory(paths) {
       }
     }
 
-    if (Object.hasOwn(policy.browserCadence.discovery, file)) {
+    if (Object.hasOwn(testCadence.browserCadence.discovery, file)) {
       return row('daily', 'Browser discovery')
     }
 

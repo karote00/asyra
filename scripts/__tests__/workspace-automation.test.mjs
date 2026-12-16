@@ -67,27 +67,16 @@ const readText = (relativePath) =>
 test('the local naming command runs the same formal gate retained in CI', () => {
   const scripts = readJSON('package.json').scripts
 
-  const { namingTests, registeredScriptTests } = readJSON(
-    'scripts/ci-relationships.json'
-  )
   const required = [
     'scripts/__tests__/brand-neutral-code.test.mjs',
     'scripts/__tests__/display-name-separators.test.mjs',
     'scripts/__tests__/repository-text.test.mjs'
   ]
 
-  assert.deepEqual(namingTests, required)
   assert.equal(
     scripts['lint:naming'],
-    ['node', '--test', ...namingTests].join(' ')
+    ['node', '--test', ...required].join(' ')
   )
-  for (const file of required) {
-    assert.equal(
-      registeredScriptTests.filter((entry) => entry === file).length,
-      1,
-      file
-    )
-  }
 })
 
 test('the committed lockfile retains canonical descriptor order after workspace renames', () => {
@@ -278,11 +267,6 @@ test('root commands validate the committed Turbo graph without rewriting it', ()
   ]) {
     assert.equal(rootManifest.scripts[scriptName], undefined)
   }
-
-  assert.doesNotMatch(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.join(' '),
-    /example-inventory|example-package-inputs|examples-readiness/
-  )
 })
 
 test('Asyra Design keeps frontend startup, live transport, and local persistence separate', () => {

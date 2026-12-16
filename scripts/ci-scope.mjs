@@ -162,7 +162,7 @@ function selectUpstreamBrowserProofs(
   workspaces,
   root,
   registered,
-  contract = relationshipPolicy.isolatedBrowserProofs?.[directory]
+  contract = testCadence.isolatedBrowserProofs?.[directory]
 ) {
   if (!contract || !inputs.length) {
     return null
@@ -977,7 +977,6 @@ function classifyChanges(
   const browser = browserPlanner({
     root,
     cadence,
-    policy: relationshipPolicy,
     matchesPattern,
     unknownPaths,
     head: headManifests,
@@ -1245,7 +1244,7 @@ function classifyChanges(
       if (
         !sourceOnly &&
         cadence === 'change' &&
-        relationshipPolicy.isolatedBrowserProofs[directory]
+        testCadence.isolatedBrowserProofs[directory]
       ) {
         const sourceInputs = ownerPaths.filter((input) => {
           const owner = workspaceForPath(input, headManifests)
@@ -1741,7 +1740,7 @@ function classifyChanges(
         selected: e2eSuites,
         discovery: sourceOnly
           ? []
-          : Object.entries(relationshipPolicy.browserCadence.discovery)
+          : Object.entries(testCadence.browserCadence.discovery)
               .filter(
                 ([test, rule]) =>
                   cadence !== 'change' ||
@@ -1764,7 +1763,7 @@ function classifyChanges(
         functionalMode: designPlan.functionalMode,
         functionalCases: designPlan.functionalCases,
         decisions: browser.decisions,
-        notSelected: relationshipPolicy.e2eSuites
+        notSelected: testCadence.e2eSuites
           .map(({ id }) => id)
           .filter((id) => !e2eSuites.includes(id)),
         workspaces: workspaceMatrix

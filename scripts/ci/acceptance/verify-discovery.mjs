@@ -13,14 +13,11 @@ const read = (file) => fs.readFileSync(file, 'utf8')
 
 const json = (file) => JSON.parse(read(file))
 
-const { browserCadence, isolatedBrowserProofs } = json(
-  'scripts/ci-relationships.json'
-)
 const policy = json('scripts/ci/test-cadence.json')
 const metadata = {
   policy,
-  discovery: browserCadence.discovery,
-  isolated: isolatedBrowserProofs,
+  discovery: policy.browserCadence.discovery,
+  isolated: policy.isolatedBrowserProofs,
   journeys: json('scripts/ci/design-journeys.json')
 }
 const index = testIndex({ files, read, ...metadata })

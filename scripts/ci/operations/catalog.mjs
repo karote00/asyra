@@ -23,13 +23,11 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
 
   const json = (file) => JSON.parse(read(file))
 
-  const { browserCadence, isolatedBrowserProofs } = json(
-    'scripts/ci-relationships.json'
-  )
+  const policy = json('scripts/ci/test-cadence.json')
   const metadata = {
-    policy: json('scripts/ci/test-cadence.json'),
-    discovery: browserCadence.discovery,
-    isolated: isolatedBrowserProofs,
+    policy,
+    discovery: policy.browserCadence.discovery,
+    isolated: policy.isolatedBrowserProofs,
     journeys: json('scripts/ci/design-journeys.json')
   }
   const forbidden = sourceBoundary(metadata)

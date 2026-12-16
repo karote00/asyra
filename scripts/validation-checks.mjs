@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
 const policy = JSON.parse(
-  fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
+  fs.readFileSync(new URL('./ci/test-cadence.json', import.meta.url), 'utf8')
 )
 
 export function readValidationPlan(evidence) {

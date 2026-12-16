@@ -489,7 +489,6 @@
       "path.join(repositoryRoot, relativePath)": [
         "$rootAndWorkspaces",
         "scripts/__tests__/fixtures/retained-app-update-evidence.json",
-        "scripts/ci-relationships.json",
         "create-app/asyra-design/template/package.json",
         "packages/collaboration/tsconfig.json",
         "packages/factory/tsconfig.json",
@@ -566,7 +565,7 @@
       "path.join(repositoryRoot, relativePath)": [
         "$workspaceManifests",
         "$generatorMetadata",
-        "scripts/ci-relationships.json",
+        "scripts/workspace-map/preset-entries.json",
         "turbo.json"
       ]
     }

@@ -121,11 +121,7 @@ test('release registry installation and private Git ignore policy require dedica
   const release = 'scripts/__tests__/release-knowledge.test.mjs'
 
   assert.ok(schedule.release.includes(release))
-  assert.ok(
-    !JSON.parse(
-      read('scripts/ci-relationships.json')
-    ).registeredScriptTests.includes(release)
-  )
+
   assert.doesNotMatch(
     read('scripts/__tests__/release-automation.test.mjs'),
     /['"]check-ignore['"]/

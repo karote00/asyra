@@ -58,9 +58,7 @@ export function toolingSelectors(files, providers, json) {
         json('scripts/__tests__/fixtures/retained-app-update-evidence.json')
       ),
 
-    profileEntries: () =>
-      json('scripts/ci-relationships.json').repositoryScriptGroups
-        .productProfiles.patterns,
+    profileEntries: () => json('scripts/workspace-map/preset-entries.json'),
 
     contributionGuides: () =>
       files.filter((f) => /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(f)),

@@ -180,7 +180,7 @@ test('software-rendered browser cases budget pixels and keep desktop CSS layout'
 test('Software-rendered sources have desktop companion coverage', () => {
   const { browserCadence } = JSON.parse(
     fs.readFileSync(
-      path.join(appRoot, '../../scripts/ci-relationships.json'),
+      path.join(appRoot, '../../scripts/ci/test-cadence.json'),
       'utf8'
     )
   )

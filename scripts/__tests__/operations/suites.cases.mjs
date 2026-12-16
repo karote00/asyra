@@ -213,9 +213,6 @@ test('ordinary workspace suites have no opt-in case registration or environment-
   const json = (file) => JSON.parse(read(file))
 
   const policy = json('scripts/ci/test-cadence.json')
-  const { browserCadence, isolatedBrowserProofs } = json(
-    'scripts/ci-relationships.json'
-  )
   const journeys = json('scripts/ci/design-journeys.json')
   const providers = workspaceProviders(new Set(files), read)
   const owners = testOwners({
@@ -229,8 +226,8 @@ test('ordinary workspace suites have no opt-in case registration or environment-
 
     imports: (file) => fileLinks(file, read(file)).modules,
 
-    discovery: browserCadence.discovery,
-    isolated: isolatedBrowserProofs,
+    discovery: policy.browserCadence.discovery,
+    isolated: policy.isolatedBrowserProofs,
     journeys
   })
 

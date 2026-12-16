@@ -452,18 +452,13 @@ test('Design rejects unresolved or broadened change plans before starting a brow
 
 test('the policy covers every browser entry and routes only to registered proofs', async () => {
   const { execFileSync } = await import('node:child_process')
-  const { readFileSync } = await import('node:fs')
   const { browserPlanner } = await import('../ci/browser-routing.mjs')
-  const policy = JSON.parse(
-    readFileSync('scripts/ci-relationships.json', 'utf8')
-  )
   const { testCadence } = await import('../ci-cadence.mjs')
   const { routes, packageChecks, spatialConsumers, desktopGpuCompanions } =
-    policy.browserCadence
+    testCadence.browserCadence
   const unknownPaths = []
   const planner = browserPlanner({
     root: process.cwd(),
-    policy,
     head: [],
     unknownPaths
   })

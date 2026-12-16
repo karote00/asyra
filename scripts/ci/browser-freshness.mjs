@@ -1,3 +1,4 @@
+import { testCadence } from '../ci-cadence.mjs'
 import fs from 'node:fs'
 import { isTestData, testDataProofs } from './browser-routing.mjs'
 import { relativeImports } from '../test-impact.mjs'
@@ -92,7 +93,7 @@ export function browserRoots(command, graph) {
   } else if (id === 'e2e-discovery') {
     roots = [
       ...new Set(
-        Object.entries(relationshipPolicy.browserCadence.discovery)
+        Object.entries(testCadence.browserCadence.discovery)
           .filter(([file]) => command.args.includes(file))
           .flatMap(([, contract]) => contract.owners)
       )
@@ -102,7 +103,7 @@ export function browserRoots(command, graph) {
     }
   } else if (id.startsWith('e2e-bim-')) {
     roots = ['apps/asyra-bim']
-  } else if (relationshipPolicy.e2eSuites.some((s) => 'e2e-' + s.id === id)) {
+  } else if (testCadence.e2eSuites.some((s) => 'e2e-' + s.id === id)) {
     roots = ['apps/asyra-design']
   } else {
     throw new Error('Unknown browser command: ' + id)
@@ -248,7 +249,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
     )
     const discovery = command.id === 'e2e-discovery'
     const discoveryInputs = discovery
-      ? Object.entries(relationshipPolicy.browserCadence.discovery)
+      ? Object.entries(testCadence.browserCadence.discovery)
           .filter(([test]) => command.args.includes(test))
           .flatMap(([test, rule]) => [
             discoveryRunner(test).input,
@@ -256,7 +257,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
           ])
       : []
     const production = Boolean(command.env?.ARTIFACT_APPS)
-    const inputs = relationshipPolicy.browserCadence.runnerInputs
+    const inputs = testCadence.browserCadence.runnerInputs
     const workspace = command.evidence.type === 'workspace'
     const runners = new Set([
       ...inputs.common,
@@ -280,7 +281,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
       owners.has(r.workspaceDirectory)
     )
     const sources = []
-    const suite = relationshipPolicy.e2eSuites.find(
+    const suite = testCadence.e2eSuites.find(
       (s) => 'e2e-' + s.id === command.id
     )
     const buildOnly =
@@ -363,9 +364,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
         if (
           suite &&
           /\/playwright[.-]/.test(file) &&
-          relationshipPolicy.e2eSuites.some((s) =>
-            s.supportInputs.includes(file)
-          ) &&
+          testCadence.e2eSuites.some((s) => s.supportInputs.includes(file)) &&
           !suite.supportInputs.includes(file)
         ) {
           continue
@@ -466,20 +465,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
           // A repository tooling install cannot affect a browser producer.
           let input = tracked.get(dependency)
 
-          if (dependency === 'scripts/ci-relationships.json') {
-            // The browser validator reads isolated proof groups. The effective
-            // selection is already in the command. Source-only test groups
-            // and unrelated owners do not change browser execution.
-            const policy = once('relationships', () =>
-              JSON.parse(read(dependency))
-            )
-
-            input = digest(
-              [...owners.keys()]
-                .sort()
-                .map((dir) => [dir, policy.isolatedBrowserProofs?.[dir]])
-            )
-          } else if (dependency === 'scripts/ci/test-cadence.json') {
+          if (dependency === 'scripts/ci/test-cadence.json') {
             const policy = once('cadence', () => JSON.parse(read(dependency)))
 
             input = digest(
@@ -488,6 +474,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
                 .map((dir) => [
                   dir,
                   policy.browser?.[dir],
+                  policy.isolatedBrowserProofs?.[dir],
                   policy.browserChecks?.consumerWorkspaces?.includes(dir)
                 ])
             )

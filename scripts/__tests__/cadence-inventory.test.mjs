@@ -1044,7 +1044,7 @@ test('local impact - manual Design specs stay classified on direct edits without
 })
 
 test('local impact - every desktop GPU proof has a real software companion and never enters hosted runs', () => {
-  const peers = policy.browserCadence.desktopGpuCompanions
+  const peers = testCadence.browserCadence.desktopGpuCompanions
   const owner = testCadence.browser[field]
 
   assert.ok(Object.keys(peers).length)
@@ -1120,7 +1120,7 @@ test('CI shell entry changes never schedule product suites, even when mixed with
     'scripts/ci/design-browser.mjs'
   ]
 
-  for (const suite of policy.e2eSuites) {
+  for (const suite of testCadence.e2eSuites) {
     assert.ok(!suite.supportInputs.some((file) => wrappers.includes(file)))
   }
 

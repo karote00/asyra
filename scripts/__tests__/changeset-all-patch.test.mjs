@@ -11,12 +11,6 @@ const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
 )
-const registry = JSON.parse(
-  fs.readFileSync(
-    path.join(repositoryRoot, 'scripts/ci-relationships.json'),
-    'utf8'
-  )
-)
 const changesetConfig = JSON.parse(
   fs.readFileSync(path.join(repositoryRoot, '.changeset/config.json'), 'utf8')
 )
@@ -39,13 +33,6 @@ test('exceptional Changeset generator declares the fixed allowlist and explicit 
     scriptSource,
     /yarn workspaces list/,
     'generator must not rediscover arbitrary public workspaces'
-  )
-})
-
-test('root script gate includes the exceptional Changeset generator tests', () => {
-  assert.match(
-    registry.registeredScriptTests.join(' '),
-    /scripts\/__tests__\/changeset-all-patch\.test\.mjs/
   )
 })
 

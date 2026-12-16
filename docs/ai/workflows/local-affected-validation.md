@@ -315,8 +315,8 @@ dependency or export change retains product propagation and graph validation.
 ## Adjusting the test schedule
 
 Edit [test-cadence.json](../../../scripts/ci/test-cadence.json) to change
-when a test runs. [ci-relationships.json](../../../scripts/ci-relationships.json)
-owns the links between changed inputs, registered tests and their consumers.
+when a test runs. The same file owns browser discovery, selection,
+isolated proof groups and commands.
 Each command reads its selection from the plan or the same registry.
 
 For compound workspace commands, declare the independently runnable tasks in
@@ -429,7 +429,8 @@ explicit Vitest file arguments. A test may only delegate to a fixture through
 its registered runner. Each `fixtureTests` pattern belongs to one repository
 group and the inventory identifies that runner in `via`.
 
-Register browser contracts under `browserCadence.discovery`. Run selected
+Register browser contracts under `browserCadence.discovery` in
+`test-cadence.json`. Run selected
 files explicitly with `node scripts/ci/run-browser-discovery.mjs <files...>`.
 Scheduled discovery uses `--all`. In `browserCadence`, `discoveryEntry` is
 shared by all discovery contracts. Each file must match one suffix in
@@ -575,7 +576,7 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   and files. `not-selected` contributes no browser command. `related` requires
   an exact nonempty list. Scheduled and manual runs also resolve explicit files.
   Add new browser files to `scripts/ci/test-cadence.json` and maintain the matching
-  routes in `scripts/ci-relationships.json`. Remove retired entries together
+  routes and isolated proof groups in that same file. Remove retired entries together
   with their files. A deletion needs evidence from the base revision.
 - Design uses registered functional journeys for mapped implementation paths.
   Direct spec edits retain the file's ordinary cases. Some cases require an
