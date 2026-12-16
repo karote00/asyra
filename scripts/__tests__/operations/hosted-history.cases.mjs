@@ -203,3 +203,65 @@ test('reused results preserve their original run and require the earlier report 
   assert.deepEqual(lookup(replay), proof)
   assert.deepEqual(replay.originals.load(proof, name, key), runner)
 })
+
+import { verifyActiveAttempt } from '../../ci/hosted/github.mjs'
+
+test('queued matrix runs require a unique active job on this exact attempt and cannot certify prior success', () => {
+  const queued = { ...header(target), status: 'queued', conclusion: null }
+  const worker = { GITHUB_JOB: 'worker', GROUP_ID: 'g2' }
+  const active = {
+    name: 'worker (g2)',
+    run_id: target.run,
+    run_attempt: target.attempt,
+    head_sha: target.head,
+    status: 'in_progress',
+    conclusion: null
+  }
+  let lists = 0
+
+  const verify = (run = queued, rows = [active], env = worker) =>
+    verifyActiveAttempt(target, run, env, () => {
+      lists++
+
+      return rows
+    })
+
+  verify()
+  assert.equal(lists, 1)
+  verify({ ...queued, status: 'in_progress' })
+  assert.equal(lists, 1)
+  for (const job of ['plan', 'validate']) {
+    verify(queued, [{ ...active, name: job }], { GITHUB_JOB: job })
+  }
+
+  for (const patch of [
+    { id: 1 },
+    { head_sha: ref('moving') },
+    { run_attempt: 2 },
+    { status: 'completed' },
+    { conclusion: 'success' },
+    { conclusion: 'cancelled' },
+    { status: 'waiting' },
+    { event: 'push' },
+    { path: 'other.yml' }
+  ]) {
+    assert.throws(() => verify({ ...queued, ...patch }))
+  }
+
+  for (const patch of [
+    { name: 'worker (g1)' },
+    { run_id: 1 },
+    { run_attempt: 2 },
+    { head_sha: ref('moving') },
+    { status: 'queued' },
+    { status: 'completed' },
+    { conclusion: 'cancelled' }
+  ]) {
+    assert.throws(() => verify(queued, [{ ...active, ...patch }]))
+  }
+
+  assert.throws(() => verify(queued, []))
+  assert.throws(() => verify(queued, [active, active]))
+  assert.throws(() => verify(queued, [active], { GITHUB_JOB: 'worker' }))
+  assert.throws(() => verify(queued, [active], { GITHUB_JOB: 'validate' }))
+})

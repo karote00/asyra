@@ -16,7 +16,10 @@ import { resourceIndex } from '../../ci/planning/resources.mjs'
 import { planCandidate } from '../../ci/planning/plan.mjs'
 import { digest } from '../../ci/planning/identity.mjs'
 import { blobId } from '../../ci/planning/trees.mjs'
-import { executeGroup, collectGroups } from '../../ci/execution/group.mjs'
+import { execFileSync } from 'node:child_process'
+import { runWorker } from '../../ci/hosted/jobs.mjs'
+import { readGroups } from '../../ci/hosted/transfer.mjs'
+import { collectGroups } from '../../ci/execution/group.mjs'
 import { compareWork } from './oracle.mjs'
 
 const title =
@@ -33,7 +36,7 @@ const nodeId = ids.at(-1)
 
 const checksum = (outcome) => digest(outcome)
 
-test('2224 - cold, changed and proven Sim selections charge actual bytes, tools, processes and cases exactly once', (t) => {
+test('2224 - cold, changed and proven Sim selections charge actual bytes, tools, processes and cases exactly once', async (t) => {
   const inventory = workingSource()
   const parent = testFolder(t)
   const cache = path.resolve('.yarn/cache')
@@ -129,32 +132,48 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
 
       tools: registry.resources
     })
-    const fetched = []
-
-    const source = (file) => {
-      fetched.push(file)
-
-      return file === sim ? bytes : snapshot.bytes(file)
-    }
-
     const pool = resources(documents, remote)
     const selection = pool.select(plan)
-    const result = plan.groups.map((group) => {
-      const dir = path.join(parent, String(pass))
+    // Exercise the hosted adapter with a relative output directory. The warm
+    // repository contains only the changed blob. All other inputs must restore.
+    const dir = path.relative(process.cwd(), path.join(parent, String(pass)))
+    const previous = process.env.GIT_OBJECT_DIRECTORY
+    const objects = path.resolve(dir, 'git-objects')
+    const result = []
 
-      fs.mkdirSync(dir)
-      const assets = workerAssets(dir, group.id, selection, remote)
-      const record = executeGroup(plan, group.id, {
-        parent: dir,
-        source,
-        cache,
-        ...assets
-      })
+    fs.mkdirSync(objects, { recursive: true })
+    try {
+      process.env.GIT_OBJECT_DIRECTORY = objects
+      for (const group of plan.groups) {
+        const checkout = plan.resources.find((r) => r.kind === 'checkout')
+        const files = pass === 1 ? Object.keys(checkout.entries) : [sim]
 
-      record.materials = assets.finish()
+        for (const file of files) {
+          const input = file === sim ? bytes : snapshot.bytes(file)
+          const hash = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+            input,
+            encoding: 'utf8'
+          }).trim()
 
-      return record
-    })
+          assert.equal(hash, checkout.entries[file].oid)
+        }
+
+        const assets = workerAssets(dir, group.id, selection, remote)
+
+        result.push(await runWorker(dir, plan, group.id, { ...assets, cache }))
+      }
+    } finally {
+      if (previous === undefined) {
+        delete process.env.GIT_OBJECT_DIRECTORY
+      } else {
+        process.env.GIT_OBJECT_DIRECTORY = previous
+      }
+    }
+
+    assert.deepEqual(readGroups(dir, plan), result)
+    const fetched = result.flatMap((r) =>
+      r.objects.filter((o) => o.source === 'fetch').map((o) => o.file)
+    )
     const materials = verifyMaterials(result)
 
     const verify = (list, prior = originals, candidate = plan.identity) =>

@@ -237,7 +237,8 @@ export async function runWorker(dir, plan, id, adapters = {}) {
       (file) => !adapters.objects?.has(checkout.entries[file].oid)
     )
   )
-  const parent = fs.mkdtempSync(path.join(dir, 'execution-'))
+  // Child permissions and symlinks must not depend on the child's cwd.
+  const parent = fs.mkdtempSync(path.resolve(dir, 'execution-'))
 
   try {
     const result = executeGroup(plan, id, {

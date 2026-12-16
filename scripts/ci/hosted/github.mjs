@@ -228,12 +228,48 @@ export function transport(dir, env) {
     )
     const current = api('actions/runs/' + id.run)
 
-    assert.equal(current.run_attempt, id.attempt)
-    assert.equal(current.head_sha, id.head)
-    assert.equal(current.event, 'pull_request')
-    assert.equal(current.path, '.github/workflows/main.yml')
-    assert.equal(current.status, 'in_progress')
+    verifyActiveAttempt(id, current, env, () =>
+      pageRows(
+        api,
+        'actions/runs/' + id.run + '/attempts/' + id.attempt + '/jobs',
+        'jobs'
+      )
+    )
   }
 
   return { api, prior, confirm, receipt, entry, file, json }
+}
+
+export function verifyActiveAttempt(id, current, env, list) {
+  assert.equal(current.id, id.run)
+  assert.equal(current.conclusion, null)
+  assert.equal(current.run_attempt, id.attempt)
+  assert.equal(current.head_sha, id.head)
+  assert.equal(current.event, 'pull_request')
+  assert.equal(current.path, '.github/workflows/main.yml')
+  if (current.status === 'in_progress') {
+    return
+  }
+
+  // With max-parallel, the workflow can remain queued while the current
+  // matrix job is already running. A queued run alone proves nothing.
+  assert.equal(current.status, 'queued')
+  const role = env.GITHUB_JOB
+
+  assert.ok(['plan', 'worker', 'validate'].includes(role))
+  if (role === 'worker') {
+    assert.match(env.GROUP_ID, /^g(?:0|[1-9]\d{0,2})$/)
+  }
+
+  const name = role === 'worker' ? 'worker (' + env.GROUP_ID + ')' : role
+  const jobs = list().filter((job) => job.name === name)
+
+  assert.equal(jobs.length, 1, 'Missing or duplicate active job - ' + name)
+  const [job] = jobs
+
+  assert.equal(job.run_id, id.run)
+  assert.equal(job.run_attempt, id.attempt)
+  assert.equal(job.head_sha, id.head)
+  assert.equal(job.conclusion, null)
+  assert.equal(job.status, 'in_progress')
 }
