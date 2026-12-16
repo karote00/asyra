@@ -82,6 +82,7 @@ function planRevision(scope, history, inspect = invalidatedOwners, delta) {
     impact: {
       identity,
       relationshipMapDigest,
+      ...(scope.testReview ? { testReview: scope.testReview } : {}),
       reused,
       unitOnly,
       groups,

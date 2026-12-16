@@ -2,79 +2,10 @@
 const assert = require('node:assert/strict')
 const { existsSync, readFileSync } = require('node:fs')
 const path = require('node:path')
-const ts = require('typescript')
+const { checkDeadlines } = require('../ci/test-source-checks.cjs')
 const root = path.resolve(__dirname, '../..')
 
 const read = (file) => readFileSync(path.join(root, file), 'utf8')
-
-function checkDeadlines(files) {
-  const timed = []
-  const cases = files.filter((file) =>
-    /\.(?:test|spec|browser-test|cases)\.[cm]?[jt]sx?$/.test(file)
-  )
-
-  for (const file of cases) {
-    const text = read(file)
-
-    if (!/timeout\s*:|\.setTimeout\(|,\s*[1-9][\d_]*\s*\)/.test(text)) {
-      continue
-    }
-
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-
-    function inspect(node) {
-      if (ts.isCallExpression(node)) {
-        const name = node.expression.getText(source)
-
-        const add = () =>
-          timed.push(
-            file +
-              '#' +
-              (source.getLineAndCharacterOfPosition(node.getStart()).line + 1)
-          )
-
-        if (
-          name === 'test.setTimeout' &&
-          node.arguments[0]?.getText(source) !== '0'
-        ) {
-          add()
-        }
-
-        if (
-          /^(?:test|it|describe|before|after|beforeEach|afterEach)(?:\.(?:skip|only|before|after|beforeEach|afterEach|describe|configure))*$/.test(
-            name
-          )
-        ) {
-          for (const arg of node.arguments) {
-            if (ts.isNumericLiteral(arg) && Number(arg.text) > 0) {
-              add()
-            }
-
-            if (!ts.isObjectLiteralExpression(arg)) {
-              continue
-            }
-
-            if (
-              arg.properties.some(
-                (p) =>
-                  p.name?.getText(source) === 'timeout' &&
-                  !['0', 'Infinity'].includes(p.initializer?.getText(source))
-              )
-            ) {
-              add()
-            }
-          }
-        }
-      }
-
-      ts.forEachChild(node, inspect)
-    }
-
-    inspect(source)
-  }
-
-  assert.deepEqual(timed, [])
-}
 
 function checkBrowserDefaults(files) {
   const missing = []

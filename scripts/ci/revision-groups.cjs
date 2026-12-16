@@ -8,8 +8,11 @@ const {
 const { validSupervisedSelection } = require('./supervised-policy.cjs')
 const { browserSource } = require('./source-test-policy.cjs')
 const { validOutcome } = require('./check-reuse.cjs')
-const { routingFiles } = require('./routing-contract.cjs')
-const { registeredScriptTests } = require('../ci-relationships.json')
+const { validFiles, hostedTests } = require('./ci-script-selection.cjs')
+const {
+  registeredScriptTests,
+  repositoryScriptGroups: groups
+} = require('../ci-relationships.json')
 
 // A revision is a second comparison (last successful head to this head).
 // A change to resolution, configuration, or the planner itself needs a new
@@ -72,16 +75,74 @@ function priorContract(scope, name) {
   }
 }
 
-function inspectors(changes) {
-  return [
-    ...routingFiles,
-    'scripts/__tests__/validation-timing.test.cjs',
-    ...(changes.some((file) => !file.includes('/__tests__/'))
-      ? ['scripts/__tests__/hosting-retirement.test.mjs']
-      : []),
-    'scripts/__tests__/cadence-inventory.test.mjs',
-    'scripts/__tests__/ci-independence.test.mjs'
-  ]
+function modifiedTests(history, files) {
+  if (!validFiles(files) || !validFiles(history?.modified)) {
+    return false
+  }
+
+  const modified = new Set(history.modified)
+  const deleted = new Set(history.deleted ?? [])
+
+  return files.every(
+    (file) =>
+      /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) &&
+      !browserSource(file) &&
+      modified.has(file) &&
+      !deleted.has(file)
+  )
+}
+
+// A file name is insufficient. Only a same-mode modification with a current
+// syntax, deadline and executable graph review can inherit inventory results.
+function repositoryDelta(scope, before, selection, change) {
+  const { checkHistory: h, testReview: review } = scope
+  const required = new Set(change.tests ?? [])
+
+  const tests = h.changes.filter((file) =>
+    /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)
+  )
+
+  if (
+    tests.length &&
+    (!modifiedTests(h, tests) ||
+      !review ||
+      !same(review.identity, scope.identity) ||
+      review.environment !== h.environment ||
+      (review.from && !same(review.from, h.identity)) ||
+      review.relationshipMapDigest !== scope.relationshipMapDigest ||
+      !validFiles(review.files) ||
+      tests.some(
+        (file) =>
+          !review.files.includes(file) ||
+          (hostedTests.includes(file) && !required.has(file))
+      ))
+  ) {
+    return
+  }
+
+  if (tests.length !== h.changes.length) {
+    // Non-test changes can alter resolution, configuration or ownership.
+    for (const group of [
+      groups.routingAcceptance,
+      groups.functionalTiming,
+      groups.cadenceInventory,
+      groups.ownerVerification
+    ]) {
+      for (const test of group.tests) {
+        required.add(test)
+      }
+    }
+  }
+
+  if (h.changes.some((file) => !file.includes('/__tests__/'))) {
+    for (const test of groups.retiredHostingInputs.tests) {
+      required.add(test)
+    }
+  }
+
+  return selection.tests.filter(
+    (test) => required.has(test) || !before.tests.includes(test)
+  )
 }
 
 function projectedCheck(scope, name, delta) {
@@ -108,16 +169,13 @@ function projectedCheck(scope, name, delta) {
       return
     }
 
-    const required = new Set([
-      ...inspectors(h.changes),
-      ...(change.tests ?? [])
-    ])
-
-    files = selection.tests.filter(
-      (t) => required.has(t) || !before.tests.includes(t)
-    )
-    if (files.length === selection.tests.length) {
+    files = repositoryDelta(scope, before, selection, change)
+    if (!files || files.length === selection.tests.length) {
       return
+    }
+
+    if (!files.length) {
+      return { kind: 'reuse', from: h.identity }
     }
   } else if (name === 'lint' || name === 'naming') {
     if (selection.mode === 'full') {
@@ -337,6 +395,7 @@ function physicalWorkspace(entry, group) {
 }
 
 module.exports = {
+  modifiedTests,
   projectable,
   projection,
   projectedCheck,

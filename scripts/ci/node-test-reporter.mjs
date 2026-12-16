@@ -1,3 +1,4 @@
+import policy from '../ci-relationships.json' with { type: 'json' }
 import { routingFiles, verifyRoutingCases } from './routing-contract.cjs'
 import path from 'node:path'
 
@@ -30,6 +31,7 @@ export default async function* verifyNodeTests(events) {
         'scripts/__tests__/cross-push.cases.mjs',
         'scripts/__tests__/revision-impact.cases.mjs',
         'scripts/__tests__/revision-groups.cases.mjs',
+        'scripts/__tests__/revision-tests.cases.mjs',
         'scripts/__tests__/checkout-reuse.cases.mjs'
       ].includes(path.relative(process.cwd(), data.file))
     ) {
@@ -55,9 +57,21 @@ export default async function* verifyNodeTests(events) {
     }
   }
 
-  for (const file of routingFiles) {
-    if (requested.has(file) && !seen.has(file)) {
-      failures.push('Missing routing file - ' + file)
+  // The repository runner always passes literal registered files. Other
+  // Node entry points may pass a directory or a pattern instead.
+  if (
+    [...requested].some((file) => policy.registeredScriptTests.includes(file))
+  ) {
+    for (const file of requested) {
+      if (!seen.has(file)) {
+        failures.push('Missing repository test - ' + file)
+      }
+    }
+
+    for (const file of seen) {
+      if (!requested.has(file)) {
+        failures.push('Unexpected repository test - ' + file)
+      }
     }
   }
 

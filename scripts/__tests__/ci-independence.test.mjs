@@ -1,3 +1,4 @@
+import { checkHandoff, designEntrypoints } from '../ci/test-source-checks.cjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
@@ -130,7 +131,7 @@ test('project commands, owner verification and contributor workflows have no dor
     'package.json',
     'apps/asyra-framework-site/package.json',
     'apps/asyra-design/package.json',
-    'apps/asyra-design/__tests__/test-entrypoints.test.mjs',
+    designEntrypoints,
     'apps/asyra-bim/scripts/verify-app.mjs',
     'apps/asyra-bim/scripts/verify-creation.mjs',
     'apps/asyra-bim/scripts/verify-geometry.mjs',
@@ -141,11 +142,7 @@ test('project commands, owner verification and contributor workflows have no dor
       .filter((name) => name.endsWith('.md'))
       .map((name) => 'docs/ai/workflows/' + name)
   ]) {
-    assert.doesNotMatch(
-      readFileSync(file, 'utf8'),
-      /flow[-_ ]?inspector|inspector[-_ ]flow|conversation-scope\.mjs|verify-conversation\.mjs|plan-flow-documents/i,
-      file
-    )
+    checkHandoff(file, read(file))
   }
 })
 

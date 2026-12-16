@@ -124,10 +124,13 @@ export function probe(event, env, inspectHistory) {
   fs.appendFileSync(env.GITHUB_OUTPUT, outputs.join('\n') + '\n')
 }
 
-export function candidateHistory(env) {
+export function candidateHistory(env, identity) {
   const candidate = JSON.parse(fs.readFileSync(candidateFile, 'utf8'))
 
   assert.equal(digestSelection(candidate), env.CI_HISTORY_PROBE)
+  if (identity) {
+    assert.deepEqual(candidate.identity, identity)
+  }
 
   return candidate
 }

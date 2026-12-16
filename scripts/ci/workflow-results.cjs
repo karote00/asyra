@@ -231,6 +231,9 @@ function aggregate(
                 ].includes(key)
               )
             ),
+            ...(scopeEvidence.testReview
+              ? { testReview: scopeEvidence.testReview }
+              : {}),
             toolchain: jobs.toolchain,
             checkoutValidation: jobs.checkoutValidation,
             workspaces: workspaceProof(

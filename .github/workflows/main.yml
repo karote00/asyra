@@ -146,6 +146,7 @@ jobs:
         id: scope
         env:
           CI_SCOPE_INPUTS: ${{ steps.parser.outputs.inputs }}
+          CI_HISTORY_PROBE: ${{ steps.probe.outputs.candidate }}
           CI_UNCHANGED: ${{ steps.probe.outputs.unchanged }}
           CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}

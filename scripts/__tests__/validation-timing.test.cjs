@@ -5,7 +5,11 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const { browserSource } = require('../ci/source-test-policy.cjs')
-const { checkDeadlines } = require('./source-audits.cjs')
+const {
+  checkDeadlines,
+  checkFixtureLimits,
+  fixtureHarness
+} = require('../ci/test-source-checks.cjs')
 const root = path.resolve(__dirname, '../..')
 const files = execFileSync(
   'git',
@@ -37,7 +41,7 @@ test('Vitest entries disable case and hook defaults independently of server guar
       'fixtures/app-update-text-cross-version/evidence/original-evidence-sha256.json'
     )
   )
-  const harness = read('scripts/__tests__/app-update-fixtures.test.mjs')
+  const harness = read(fixtureHarness)
 
   for (const file of files) {
     if (/(?:^|\/)package\.json$/.test(file) && file !== 'package.json') {
@@ -63,11 +67,7 @@ test('Vitest entries disable case and hook defaults independently of server guar
           .digest('hex')
 
         assert.equal(digest, archived[file], file)
-        assert.match(
-          harness,
-          /command === 'test'\s*\? \['--testTimeout=0', '--hookTimeout=0'\]\s*: \[\]/
-        )
-        assert.match(harness, /fixture,\s*command,\s*\.\.\.options/)
+        checkFixtureLimits(harness)
         continue
       }
 

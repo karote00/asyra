@@ -73,6 +73,13 @@ const requiredCases = Object.freeze([
   '10. Cross-push reuse - the collector rejects extra missing and mismatched delta work',
   '10. Cross-push reuse - an isolated direct test can use the verified checkout and compiled owner',
   '10. Cross-push reuse - registered repository contracts in app and tool directories do not restart products',
+  '10. Cross-push reuse - a reviewed test edit runs only its owner and inherits complete routing evidence',
+  '10. Cross-push reuse - changed test membership and incomplete source review cannot inherit a body check',
+  '10. Cross-push reuse - scoped admission checks syntax deadlines and indirect calls on the same source',
+  '10. Cross-push reuse - Git membership and mode changes cannot claim a content edit',
+  '10. Cross-push reuse - scope follows only reviewed changed roots under the same authenticated graph',
+  '10. Cross-push reuse - every registered test retains only its direct consumers',
+  '10. Cross-push reuse - repository summaries must match requested files in both directions',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 

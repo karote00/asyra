@@ -1,5 +1,11 @@
 import fs from 'node:fs'
+import { isDeepStrictEqual as same } from 'node:util'
+import { runtime } from './check-reuse.cjs'
+import { modifiedTests } from './revision-groups.cjs'
+import policy from '../ci-relationships.json' with { type: 'json' }
 import path from 'node:path'
+import { checkImportRoots } from './test-import-checks.mjs'
+import { checkTestSource } from './test-source-checks.cjs'
 import { executableLinks } from './source-test-links.mjs'
 import {
   commandInventory,
@@ -47,7 +53,7 @@ const localCode = /\.[cm]?[jt]sx?$/
 
 export function reviewSourceTests(
   entries,
-  { sources, roots, packages, paths, taskIds, matrix } = {}
+  { sources, roots, packages, paths, taskIds, matrix, reviewTests = [] } = {}
 ) {
   const names = new Set(sources ? sources.keys() : (paths ?? repositoryFiles()))
 
@@ -66,6 +72,8 @@ export function reviewSourceTests(
   const blocked = new Set(
     entries.filter((row) => row.pullRequest === 'none').map((row) => row.file)
   )
+  const pending = new Set(reviewTests)
+  const reviewedTests = []
   const testFiles = new Set(entries.map((row) => row.file))
 
   const fromTest = (route) => route.some((f) => testFiles.has(f))
@@ -86,6 +94,10 @@ export function reviewSourceTests(
   const definitions = sources
     ? owners
     : [{ directory: '.', ...JSON.parse(read('package.json')) }, ...owners]
+  const trees = checkImportRoots(
+    new Set(inputs.filter((file) => pending.has(file))),
+    read
+  )
   const commands = commandInventory(definitions)
   const tasks = new Map(commands.map((row) => [row.id, row]))
   const seenTasks = new Set()
@@ -316,7 +328,13 @@ export function reviewSourceTests(
 
     for (const { specifier, argv, read: input } of executableLinks(
       file,
-      read(file)
+      trees.get(file) ?? read(file),
+      pending.has(file) && testFiles.has(file)
+        ? (tree) => {
+            checkTestSource(tree)
+            reviewedTests.push(file)
+          }
+        : undefined
     )) {
       if (
         input &&
@@ -378,6 +396,7 @@ export function reviewSourceTests(
 
   return {
     configurations,
+    reviewedTests: reviewedTests.sort(),
     tasks: [...seenTasks],
     roots: inputs,
     files: [...files],
@@ -386,11 +405,21 @@ export function reviewSourceTests(
   }
 }
 
-export function requireSourceBoundary(classification) {
-  const paths = repositoryFiles()
-  const entries = testInventory(paths)
+export function sourceBoundaryPlan(
+  classification,
+  entries,
+  history,
+  environment
+) {
   const checks = classification.executionPlan.checks
   const shared = new Set(checks.repositoryScripts.tests ?? [])
+
+  if (checks.naming?.mode === 'full') {
+    for (const file of policy.namingTests) {
+      shared.add(file)
+    }
+  }
+
   const active = classification.workspaceMatrix.filter(
     (w) => w.testSelection.mode !== 'not-selected'
   )
@@ -403,13 +432,79 @@ export function requireSourceBoundary(classification) {
     )
     .map((row) => row.file)
 
-  const { violations } = reviewSourceTests(entries, {
+  const {
+    identity,
+    relationshipMapDigest,
+    executionPlan: plan
+  } = classification
+  const prior = history?.testReview
+
+  // The previous successful run checked the same roots and workspace tasks.
+  // A changed test cannot import another test. Follow its entire new graph,
+  // including subprocesses, without reopening unchanged sibling roots.
+  if (
+    prior &&
+    identity &&
+    identity.repository !== 'local' &&
+    plan.cadence === 'change' &&
+    !plan.localOnly &&
+    environment &&
+    environment === prior.environment &&
+    same(prior.identity, history.identity) &&
+    identity.repository === prior.identity.repository &&
+    identity.base === prior.identity.base &&
+    identity.head !== prior.identity.head &&
+    identity.run !== prior.identity.run &&
+    relationshipMapDigest &&
+    prior.relationshipMapDigest === relationshipMapDigest &&
+    modifiedTests(history, history.changes) &&
+    history.changes.every(
+      (file) => roots.includes(file) && plan.changedPaths.includes(file)
+    )
+  ) {
+    return {
+      roots: history.changes,
+      reviewTests: history.changes,
+      matrix: [],
+      from: prior.identity
+    }
+  }
+
+  return {
     roots,
-    paths,
+    reviewTests: plan.changedPaths,
     matrix: classification.workspaceMatrix
+  }
+}
+
+export function requireSourceBoundary(classification, history) {
+  const paths = repositoryFiles()
+  const entries = testInventory(paths)
+  const environment = runtime()
+  const review = sourceBoundaryPlan(
+    classification,
+    entries,
+    history,
+    environment
+  )
+  const { violations, reviewedTests } = reviewSourceTests(entries, {
+    ...review,
+    paths
   })
 
   if (violations.length) {
     throw new Error('Forbidden PR execution path - ' + violations.join('\n'))
+  }
+
+  if (review.from && !same([...review.roots].sort(), reviewedTests)) {
+    throw new Error('Missing changed test review')
+  }
+
+  return {
+    identity: classification.identity,
+    relationshipMapDigest: classification.relationshipMapDigest,
+    environment,
+    files: reviewedTests,
+    ...(review.from ? { from: review.from } : {})
   }
 }

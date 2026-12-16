@@ -2031,6 +2031,8 @@ async function main() {
     }
   )
 
+  let testReview
+
   // Complete the import and subprocess check before publishing any job matrix.
   if (
     cadence === 'change' &&
@@ -2040,13 +2042,22 @@ async function main() {
     const { requireSourceBoundary } =
       await import('./ci/source-test-boundary.mjs')
 
-    requireSourceBoundary(classification)
+    let history
+
+    if (process.env.CI_HISTORY_PROBE) {
+      const { candidateHistory } = await import('./ci/checkout-tools.mjs')
+
+      history = candidateHistory(process.env, identity).history
+    }
+
+    testReview = requireSourceBoundary({ ...classification, identity }, history)
   }
 
   const evidence = {
     version: 2,
     identity,
     ...(unchanged ? { unchanged } : {}),
+    ...(testReview ? { testReview } : {}),
     ...classification
   }
   const summary = process.env.GITHUB_STEP_SUMMARY

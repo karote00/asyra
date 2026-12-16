@@ -242,12 +242,24 @@ checks the physical selection, origin, environment and actual results
 before carrying the current contract forward. A direct Node test outside
 compiled sources can also use the owner's verified build archive.
 
-Repository tests combine newly selected and affected files with the required
-routing and inventory checks. File lint and naming retain only coverage
-outside the new delta. Each receipt distinguishes the physical work from
-the cumulative selection. A helper, toolchain or configuration change
-requires fresh evidence for the affected checks. The root naming checks
-own repository text rules. Product suites own their local rules.
+Repository Tests runs newly selected files and the files owned by the current
+revision. An edit to an existing test can reuse the previous routing and
+inventory results when the regular file mode is unchanged and scope proves
+the current file passed its source checks. Scope checks syntax, functional
+deadlines, imports, indirect commands and file-specific rules on the same
+source. The import roots for the additional driver and launcher checks live
+in the validation inventory group in `scripts/ci-relationships.json`.
+
+With the same relationship map, runtime and successful source review, scope
+follows only the modified test roots and their dependencies. Adding, deleting
+or renaming a test, changing its mode or changing shared helpers invalidates
+this shortcut. Missing proof requires fresh checks. Ordinary workspace tests
+and naming tests stay with their own runners. The Node reporter checks the
+actual file summaries against the requested files. The collector verifies
+the physical delta separately from cumulative coverage, including every
+inherited routing case. File lint and naming retain only coverage outside
+the new delta. The root naming checks own repository text rules. Product
+suites own their local rules.
 
 Dependency validation scans changed import sources within covered owners.
 An uncovered owner or a source deletion requires a scan of that directory

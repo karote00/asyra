@@ -320,21 +320,41 @@ test('the workflow CLI needs only the integrated source and successful product j
     digest: '8'.repeat(64),
     install: { mode: 'project' }
   }
-  const withTools = planRevision(scope, {
-    ...update,
-    tools: installation,
-    selection: {
-      ...update.selection,
-      repositoryScripts: digestSelection(repositoryScripts)
-    },
-    checks: {
-      ...update.checks,
-      repositoryScripts: {
-        ...currentChecks.checks.repositoryScripts,
-        environment
+  const { classifyChanges, readWorkspaceManifests } = require('../ci-scope.mjs')
+  const manifests = readWorkspaceManifests(repository)
+  const deltaPlan = classifyChanges(
+    [changed],
+    manifests,
+    manifests
+  ).relationshipMap
+
+  scope.testReview = {
+    environment: environment,
+    identity: current,
+    relationshipMapDigest: scope.relationshipMapDigest,
+    files: [changed]
+  }
+  const withTools = planRevision(
+    scope,
+    {
+      modified: [changed],
+      ...update,
+      tools: installation,
+      selection: {
+        ...update.selection,
+        repositoryScripts: digestSelection(repositoryScripts)
+      },
+      checks: {
+        ...update.checks,
+        repositoryScripts: {
+          ...currentChecks.checks.repositoryScripts,
+          environment
+        }
       }
-    }
-  })
+    },
+    undefined,
+    deltaPlan
+  )
   const { selectInstallation } = require('../ci/installed-tools.cjs')
 
   const admitInstallation = () =>
@@ -431,7 +451,16 @@ test('the workflow CLI needs only the integrated source and successful product j
   shared.relationshipMap.createAppPackages = packages
   shared.relationshipMapDigest = digestSelection(shared.relationshipMap)
   withTools.tools = { ...installation, archives: packages }
-  withTools.impact = planRevision(shared, withTools).impact
+  shared.testReview = {
+    ...shared.testReview,
+    relationshipMapDigest: shared.relationshipMapDigest
+  }
+  withTools.impact = planRevision(
+    shared,
+    withTools,
+    undefined,
+    deltaPlan
+  ).impact
   withTools.installation = admitInstallation()
   const retained = runCheckout(shared, installation.digest, (id) => {
     assert.ok(commands.includes(id), id)

@@ -3,8 +3,13 @@ import ts from 'typescript'
 
 // Only evaluate literal data flows into executable calls. Mentioning a test in
 // a routing table or a negative assertion must never cause the test to run.
-export function executableLinks(file, text) {
-  const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+export function executableLinks(file, source, review) {
+  const tree =
+    typeof source === 'string'
+      ? ts.createSourceFile(file, source, ts.ScriptTarget.Latest, false)
+      : source
+
+  review?.(tree)
   const bindings = new Map()
   const aliases = new Map()
   const links = []

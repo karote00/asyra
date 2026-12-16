@@ -14,8 +14,8 @@ const profileFile = /\.profile\.test\.ts$/
 // never resolution, filesystem existence, affected paths or test outcomes.
 const syntaxByFile = new Map()
 
-function readImports(ts, file, erasesTypes) {
-  const text = fs.readFileSync(file, 'utf8')
+function readImports(ts, file, erasesTypes, tree) {
+  const text = tree?.text ?? fs.readFileSync(file, 'utf8')
   const digest = createHash('sha256').update(text).digest('hex')
   const saved = syntaxByFile.get(file)
 
@@ -23,7 +23,8 @@ function readImports(ts, file, erasesTypes) {
     return { ...saved, reused: true }
   }
 
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+  const source =
+    tree ?? ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
   let uncertain = source.parseDiagnostics.length > 0
   const specifiers = []
 
@@ -109,8 +110,8 @@ function readImports(ts, file, erasesTypes) {
 
 // Resolve relative executable inputs using the same syntax facts as the
 // affected-test traversal. Resolution stays local to the current snapshot.
-export function relativeImports(file) {
-  return readImports(require('typescript'), file, false)
+export function relativeImports(file, tree) {
+  return readImports(require('typescript'), file, false, tree)
     .specifiers.filter(([name, typeOnly]) => !typeOnly && name.startsWith('.'))
     .map(([name]) => name.split(/[?#]/)[0])
 }

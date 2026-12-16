@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Shared with the workflow collector. */
 const { isDeepStrictEqual: same } = require('node:util')
 const { matchesFileResults, validFiles } = require('./ci-script-selection.cjs')
-const { routingFiles, validRoutingReceipt } = require('./routing-contract.cjs')
+const { validRoutingReceipt } = require('./routing-contract.cjs')
 const { isSameRunEvidence } = require('./browser-results.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
@@ -92,33 +92,10 @@ function decideReuse(name, selection, prior, environment) {
     return reuse
   }
 
-  // A registered test is a leaf. Keep the independent repository inspectors
-  // which parse other tests. Helpers, configs and unregistered inputs stay cold.
+  // Only the scope producer can project a nonempty repository delta.
+  // A path alone cannot prove that the test graph and policy still hold.
   if (name === 'repositoryScripts') {
-    if (
-      selection.mode !== 'files' ||
-      !prior.changes.every(
-        (file) =>
-          /^scripts\/__tests__\/[\w-]+\.test\.[cm]js$/.test(file) &&
-          selection.tests.includes(file)
-      )
-    ) {
-      return fresh
-    }
-
-    const required = new Set([
-      ...prior.changes,
-      ...routingFiles,
-      'scripts/__tests__/validation-timing.test.cjs',
-      'scripts/__tests__/hosting-retirement.test.mjs',
-      'scripts/__tests__/cadence-inventory.test.mjs',
-      'scripts/__tests__/ci-independence.test.mjs'
-    ])
-    const files = selection.tests.filter((file) => required.has(file))
-
-    return files.length < selection.tests.length
-      ? { kind: 'incremental', files }
-      : fresh
+    return fresh
   }
 
   if (name === 'naming') {
@@ -315,6 +292,7 @@ function checkHistoryDigest(scope, expected) {
     history &&
     (!history.impact ||
       !same(history.impact.identity, scope.identity) ||
+      !same(history.impact.testReview, scope.testReview) ||
       history.impact.relationshipMapDigest !== scope.relationshipMapDigest)
   ) {
     throw new Error('Unbound revision impact')

@@ -238,8 +238,9 @@ test('10. Cross-push reuse - an incremental receipt proves the changed tests and
       'image'
     )
 
-  assert.equal(decide([changed]).kind, 'incremental')
-  assert.deepEqual(decide([changed]).files, [changed, ...routingFiles])
+  assert.equal(decide([]).kind, 'reuse')
+  // Without a verified comparison the fallback cannot invent a test subset.
+  assert.equal(decide([changed]).kind, 'fresh')
   assert.equal(
     decide([changed, 'scripts/ci/validation-history.cjs']).kind,
     'fresh'

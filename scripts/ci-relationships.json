@@ -946,7 +946,10 @@
     },
     "sourceAudits": {
       "ownsInputs": true,
-      "patterns": ["scripts/__tests__/source-audits.cjs"],
+      "patterns": [
+        "scripts/__tests__/source-audits.cjs",
+        "scripts/ci/test-source-checks.cjs"
+      ],
       "tests": [
         "scripts/__tests__/hosting-retirement.test.mjs",
         "scripts/__tests__/validation-timing.test.cjs"
@@ -1043,7 +1046,10 @@
       ]
     },
     "ownerVerification": {
-      "patterns": ["fixtures/canvas/verify.mjs"],
+      "patterns": [
+        "fixtures/canvas/verify.mjs",
+        "scripts/ci/test-source-checks.cjs"
+      ],
       "tests": ["scripts/__tests__/ci-independence.test.mjs"],
       "contractOnly": true
     },
@@ -1468,6 +1474,8 @@
         "scripts/__tests__/cross-push.cases.mjs",
         "scripts/__tests__/revision-impact.cases.mjs",
         "scripts/__tests__/revision-groups.cases.mjs",
+        "scripts/__tests__/revision-tests.cases.mjs",
+        "scripts/__tests__/revision-fixtures.mjs",
         "scripts/__tests__/checkout-reuse.cases.mjs",
         "scripts/git-hooks/pre-push",
         "eslint.config.js",
@@ -1491,6 +1499,21 @@
       ]
     },
     "validationInventory": {
+      "driverRoots": [
+        "apps/asyra-design/test-data/knowledge-evaluation/__tests__/consultation.test.mjs",
+        "scripts/__tests__/bim-display.test.mjs"
+      ],
+      "launcherRoots": [
+        "scripts/run-workspace-checks.mjs",
+        "scripts/validation-checks.mjs",
+        "scripts/local-validation-runner.mjs",
+        "scripts/__tests__/ci-cadence.test.mjs",
+        "scripts/__tests__/cadence-inventory.test.mjs",
+        "scripts/__tests__/local-validation.test.mjs",
+        "scripts/__tests__/pull-request-browser.test.mjs",
+        "apps/asyra-fieldscope/scripts/__tests__/e2e-ci-groups.test.mjs",
+        "apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs"
+      ],
       "patterns": [
         "scripts/ci/validation-inventory.mjs",
         "scripts/ci/cadence-inventory.mjs",
@@ -1502,6 +1525,7 @@
         "tools/*/package.json",
         "scripts/__tests__/native-client-entry.test.mjs",
         "scripts/ci/source-test-*",
+        "scripts/ci/test-import-checks.mjs",
         "scripts/ci/command-inventory.mjs",
         "scripts/ci/pull-request-policy.cjs"
       ],

@@ -265,6 +265,10 @@ export function admitCheckHistory({
     selection: previous.validation.selection,
     environment: runtime(),
     contracts: previous.jobs?.contracts,
+    ...(previous.jobs.testReview?.relationshipMapDigest ===
+    record.relationshipMapDigest
+      ? { testReview: previous.jobs.testReview }
+      : {}),
     workspaces: admittedWorkspaces(previous),
     tools: admittedTools(previous),
     checks: record.checks,
@@ -279,6 +283,37 @@ export function admitCheckHistory({
     ),
     changes
   }
+}
+
+export function revisionPaths(delta) {
+  const parts = new TextDecoder('utf-8', { fatal: true })
+    .decode(delta)
+    .split('\0')
+
+  assert.equal(parts.pop(), '')
+  assert.equal(parts.length % 2, 0, 'Incomplete Git change')
+  const changes = []
+  const deleted = []
+  const modified = []
+
+  for (let i = 0; i < parts.length; i += 2) {
+    if (
+      !/^:(?:100644|100755|000000) (?:100644|100755|000000) /.test(parts[i])
+    ) {
+      return
+    }
+
+    changes.push(parts[i + 1])
+    // With rename detection disabled, a move is a deletion plus an addition.
+    // Only edits to an existing regular file with unchanged mode qualify.
+    if (/^:(100644|100755) \1 [0-9a-f]+ [0-9a-f]+ M$/.test(parts[i])) {
+      modified.push(parts[i + 1])
+    } else if (parts[i].endsWith(' D')) {
+      deleted.push(parts[i + 1])
+    }
+  }
+
+  return { changes, deleted, modified }
 }
 
 function inspectHistory(identity, event, env) {
@@ -310,26 +345,13 @@ function inspectHistory(identity, event, env) {
     ['diff', '--no-renames', '--raw', '-z', event.before, 'HEAD', '--'],
     { timeout: 30000, maxBuffer: 8 * 1024 * 1024 }
   )
-  const parts = new TextDecoder('utf-8', { fatal: true })
-    .decode(delta)
-    .split('\0')
+  const paths = revisionPaths(delta)
 
-  assert.equal(parts.pop(), '')
-  const changes = []
-  const deleted = []
-
-  for (let i = 0; i < parts.length; i += 2) {
-    if (
-      !/^:(?:100644|100755|000000) (?:100644|100755|000000) /.test(parts[i])
-    ) {
-      return
-    }
-
-    changes.push(parts[i + 1])
-    if (parts[i].endsWith(' D')) {
-      deleted.push(parts[i + 1])
-    }
+  if (!paths) {
+    return
   }
+
+  const { changes, deleted, modified } = paths
 
   const unchanged = metadataProof({
     previous,
@@ -355,7 +377,7 @@ function inspectHistory(identity, event, env) {
   })
 
   if (history) {
-    return { ...history, deleted }
+    return { ...history, deleted, modified }
   }
 }
 
@@ -386,11 +408,7 @@ export function revisionMap(history) {
 function checkHistory(scope, event, env) {
   currentRecord(scope, event, env)
   if (env.CI_HISTORY_PROBE) {
-    const candidate = candidateHistory(env)
-
-    assert.deepEqual(candidate.identity, scope.identity)
-
-    return candidate.history
+    return candidateHistory(env, scope.identity).history
   }
 
   // A missed first-attempt probe already inspected this predecessor.

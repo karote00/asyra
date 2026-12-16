@@ -1,80 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readWorkspaceManifests, classifyChanges } from '../ci-scope.mjs'
-import { identity, checkResultsFor } from './workflow-fixtures.cjs'
+import { identity } from './workflow-fixtures.cjs'
 import { planRevision } from '../ci/revision-impact.cjs'
-import { workspaceProof } from '../ci/workspace-reuse.cjs'
 import { digestSelection } from '../ci/validation-parity.cjs'
-
-const manifests = readWorkspaceManifests(process.cwd())
-
-const plan = (paths) => ({
-  ...classifyChanges(paths, manifests, manifests),
-  identity,
-  version: 2
-})
-
-const before = { ...identity, run: '101', head: '1'.repeat(40) }
-const environment = 'a'.repeat(64)
-const design = 'apps/asyra-design/__tests__/test-entrypoints.test.mjs'
-const utils = 'packages/utils/src/__tests__/number.test.ts'
-const sim = 'apps/asyra-sim/src/init/__tests__/app-environment.test.ts'
-const field = 'apps/asyra-fieldscope/src/domain/__tests__/crop-detail.test.ts'
-const all = [
-  'scripts/ci/check-reuse.cjs',
-  'eslint.config.js',
-  'scripts/deps-validate.js',
-  'apps/asyra-design/vite.config.ts',
+import {
+  fixture,
+  plan,
+  before,
+  environment,
+  manifests,
+  supervisor,
   design,
   sim,
-  utils,
   field,
-  sim.replace('app-environment', 'bootstrap'),
-  utils.replace('number', 'setter'),
-  field.replace('crop-detail', 'crop-layout')
-]
-
-function fixture(changes, paths = all, previous = paths) {
-  const scope = plan(paths)
-  const old = plan(previous)
-  const contracts = old.executionPlan.checks
-  const checks = checkResultsFor(old).checks
-
-  for (const c of Object.values(checks)) {
-    c.environment = environment
-  }
-
-  const rows = old.workspaceMatrix
-  const history = {
-    changes,
-    identity: before,
-    environment,
-    checks,
-    contracts,
-    guards: { dependencyValidation: { status: 'success', environment } },
-    selection: Object.fromEntries(
-      [...Object.entries(contracts), ...rows.map((w) => [w.directory, w])].map(
-        ([key, c]) => [key, digestSelection(c)]
-      )
-    ),
-    workspaces: workspaceProof(
-      { ...old, identity: before },
-      rows.map((w) => ({ workspace: w.name, environment, status: 'success' })),
-      null,
-      environment
-    )
-  }
-
-  const run = (override = {}) =>
-    planRevision(
-      scope,
-      { ...history, ...override },
-      undefined,
-      plan(changes).relationshipMap
-    )
-
-  return { scope, history, run }
-}
+  utils,
+  all
+} from './revision-fixtures.mjs'
 
 test('10. Cross-push reuse - project checks consume exact file and directory deltas after a broad push', async () => {
   const { run, history } = fixture([design])
@@ -84,15 +25,11 @@ test('10. Cross-push reuse - project checks consume exact file and directory del
   assert.deepEqual(impact.checks.naming.files, [design])
   assert.deepEqual(impact.dependencyWork.files, [design])
   assert.deepEqual(impact.dependencyWork.directories, ['apps/asyra-design'])
-  assert.ok(
-    impact.checks.repositoryScripts.files.includes(
-      'scripts/__tests__/routing-acceptance.test.mjs'
-    )
-  )
-  assert.ok(
-    impact.checks.repositoryScripts.files.length <
-      history.checks.repositoryScripts.executedTests.length
-  )
+  assert.deepEqual(impact.checks.repositoryScripts, {
+    kind: 'reuse',
+    from: before
+  })
+  assert.ok(history.checks.repositoryScripts.executedTests.includes(supervisor))
   assert.equal(run({ guards: {} }).impact.dependencyWork, undefined)
   assert.deepEqual(run({ environment: 'another' }).impact.checks, {})
   const mixed = fixture(
@@ -226,10 +163,9 @@ test('10. Cross-push reuse - the collector rejects extra missing and mismatched 
   const { executeCheck } = await import('../run-ci-checks.mjs')
   const { validReceipt } = await import('../ci/check-receipts.cjs')
   const { readGuardReceipts } = await import('../ci/check-reuse.cjs')
-  const { requiredCases } = await import('../ci/routing-contract.cjs')
   const { dependencyCommand } = await import('../validation-checks.mjs')
   const { run, scope } = fixture(
-    [design],
+    [design, supervisor],
     all,
     all.filter((f) => f !== design)
   )
@@ -250,8 +186,7 @@ test('10. Cross-push reuse - the collector rejects extra missing and mismatched 
         return name === 'repositoryScripts'
           ? {
               status: 'passed',
-              executedTests: selection.tests,
-              routingCases: [...requiredCases]
+              executedTests: selection.tests
             }
           : {
               status: 'passed',
@@ -287,8 +222,12 @@ test('10. Cross-push reuse - the collector rejects extra missing and mismatched 
     'scripts/deps-validate.js',
     '--workspace',
     'apps/asyra-design',
+    '--workspace',
+    'apps/asyra-sim',
     '--file',
-    design
+    design,
+    '--file',
+    supervisor
   ])
   const name = 'dependencyValidation'
   const guard = {
@@ -312,7 +251,10 @@ test('10. Cross-push reuse - the collector rejects extra missing and mismatched 
   assert.throws(() => read({ ...guard, work: undefined }))
   const deletion = run({ deleted: [design] })
 
-  assert.equal(deletion.impact.dependencyWork?.files, undefined)
+  assert.deepEqual(deletion.impact.dependencyWork?.files, [supervisor])
+  assert.deepEqual(deletion.impact.dependencyWork?.fullDirectories, [
+    'apps/asyra-design'
+  ])
   const mismatch = planRevision(
     scope,
     scope.checkHistory,
@@ -384,7 +326,7 @@ test('10. Cross-push reuse - registered repository contracts in app and tool dir
   const { checkoutCommands, selectInstallation } =
     await import('../ci/installed-tools.cjs')
   const files = [
-    'apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs',
+    supervisor,
     'scripts/docs/__tests__/public-content-contract.test.mjs',
     '.github/__tests__/app-cloudflare.test.mjs'
   ]
@@ -419,7 +361,5 @@ test('10. Cross-push reuse - registered repository contracts in app and tool dir
   assert.deepEqual(impact.schedule.jobs, [])
   assert.deepEqual(impact.dependencyWork?.files, [files[0]])
   assert.ok(checkoutCommands(scope)?.includes('repository-tests'))
-  for (const file of files) {
-    assert.ok(impact.checks.repositoryScripts.files.includes(file), file)
-  }
+  assert.deepEqual(impact.checks.repositoryScripts.files, [...files].sort())
 })

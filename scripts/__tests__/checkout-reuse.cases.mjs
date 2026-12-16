@@ -38,6 +38,7 @@ function fixture() {
     identity: previous,
     environment: image,
     changes: [leaf],
+    modified: [leaf],
     checks,
     selection: Object.fromEntries(
       Object.entries(scope.executionPlan.checks).map(([k, v]) => [
@@ -60,7 +61,18 @@ function fixture() {
     image,
     () => inputs
   )
-  scope.checkHistory = planRevision(scope, scope.checkHistory)
+  scope.testReview = {
+    environment: image,
+    identity,
+    relationshipMapDigest: scope.relationshipMapDigest,
+    files: [leaf]
+  }
+  scope.checkHistory = planRevision(
+    scope,
+    scope.checkHistory,
+    undefined,
+    classifyChanges([leaf], w, w).relationshipMap
+  )
 
   return scope
 }

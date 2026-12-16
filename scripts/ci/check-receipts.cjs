@@ -7,7 +7,7 @@ const {
 } = require('./ci-script-selection.cjs')
 const { validOutcome, reuseProof } = require('./check-reuse.cjs')
 const { isSameRunEvidence } = require('./browser-results.cjs')
-const { validRoutingReceipt } = require('./routing-contract.cjs')
+const { validRoutingReceipt, routingFiles } = require('./routing-contract.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 
 function envelope(scope, identity, checks) {
@@ -70,7 +70,7 @@ function coverage(scope, name, delta) {
     result.executedTests = selection.tests.filter((file) => known.has(file))
     const cases = delta?.routingCases ?? before.routingCases
 
-    if (cases) {
+    if (cases && selection.tests.includes(routingFiles[0])) {
       result.routingCases = cases
     }
   } else if (selection.mode === 'files') {
