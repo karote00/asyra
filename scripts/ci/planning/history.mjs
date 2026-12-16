@@ -1,94 +1,134 @@
 import { digest, isDigest, scope, validateCandidate } from './identity.mjs'
 
-// The adapter checks authenticity against original runner records. A cache
-// hit, a previous plan, or an unverified pass can never stand in for proof.
-export function proofLookup(identity, history) {
-  if (
-    !history ||
-    identity.fork ||
-    !history.complete ||
-    typeof history.authenticate !== 'function'
-  ) {
-    return () => null
-  }
+const miss = () => null
 
-  const seen = new Map()
+function sequence(identity, history) {
   const boundary = digest(scope(identity))
+  const items = []
+  const attempts = new Set()
 
-  for (const item of history.records) {
-    let verified = false
+  for (const record of history.records) {
+    const { identity: prior, order, outcomes, conclusion } = record
 
-    try {
-      validateCandidate(item.identity)
-      if (digest(scope(item.identity)) !== boundary) {
-        continue
-      }
-
-      verified = history.authenticate(item) === true
-    } catch {
-      return () => null
-    }
-
-    if (!verified) {
-      return () => null
-    }
-
-    const { run, attempt } = item.identity
-
-    if (
-      run > identity.run ||
-      (run === identity.run && attempt >= identity.attempt)
-    ) {
+    validateCandidate(prior)
+    if (digest(scope(prior)) !== boundary) {
       continue
     }
 
-    if (!Array.isArray(item.outcomes)) {
-      return () => null
+    if (history.authenticate(record) !== true) {
+      throw new Error('Unverified receipt')
     }
 
-    for (const outcome of item.outcomes) {
-      if (!isDigest(outcome.key) || !outcome.id) {
-        return () => null
-      }
+    const { run, attempt } = prior
 
-      const token = outcome.key
-      const prior = seen.get(token)
+    if (run === identity.run && attempt >= identity.attempt) {
+      continue
+    }
+
+    if (run > identity.run && order === undefined) {
+      continue
+    }
+
+    const token = run + '-' + attempt
+
+    if (
+      attempts.has(token) ||
+      !Array.isArray(outcomes) ||
+      (!outcomes.length && conclusion !== 'success') ||
+      (order !== undefined && (!Number.isSafeInteger(order) || order < 1))
+    ) {
+      throw new Error('Incomplete or duplicate attempt')
+    }
+
+    attempts.add(token)
+    items.push(record)
+  }
+
+  const ordered = items.some((row) => row.order !== undefined)
+
+  if (ordered && items.some((row) => row.order === undefined)) {
+    throw new Error('Incomparable receipt clocks')
+  }
+
+  return items.sort((a, b) =>
+    ordered
+      ? a.order - b.order
+      : a.identity.run - b.identity.run ||
+        a.identity.attempt - b.identity.attempt
+  )
+}
+
+function replay(items) {
+  const seen = new Map()
+
+  for (const { identity, conclusion, outcomes, order } of items) {
+    const { run, attempt, head, tree } = identity
+    const keys = new Set()
+    const ids = new Set()
+    const green =
+      conclusion === 'success' &&
+      outcomes.every((row) => row.status === 'passed')
+
+    for (const outcome of outcomes) {
+      const { key, id, status, original, proof } = outcome
 
       if (
-        prior &&
-        (prior.run > run || (prior.run === run && prior.attempt > attempt))
+        !isDigest(key) ||
+        typeof id !== 'string' ||
+        !id ||
+        ids.has(id) ||
+        keys.has(key)
       ) {
-        continue
+        throw new Error('Ambiguous result')
       }
 
-      const ambiguous = prior?.run === run && prior.attempt === attempt
+      ids.add(id)
+      keys.add(key)
+      const prior = seen.get(key)
+      const duplicate = order !== undefined && order === prior?.order
       const success =
-        !ambiguous &&
-        outcome.status === 'passed' &&
-        outcome.original === true &&
-        isDigest(outcome.digest) &&
-        item.conclusion === 'success'
+        !duplicate && green && status === 'passed' && isDigest(outcome.digest)
+      let source = null
 
-      seen.set(token, {
-        id: outcome.id,
-        run,
-        attempt,
-        proof: success
-          ? {
-              run,
-              attempt,
-              digest: outcome.digest,
-              head: item.identity.head,
-              tree: item.identity.tree
-            }
-          : null
-      })
+      if (success && original === true && proof === undefined) {
+        source = { run, attempt, digest: outcome.digest, head, tree }
+      } else if (
+        success &&
+        original === false &&
+        prior?.id === id &&
+        prior.source &&
+        prior.source.digest === outcome.digest &&
+        digest(prior.source) === digest(proof)
+      ) {
+        source = prior.source
+      }
+
+      seen.set(key, { id, order, source })
     }
   }
 
   return (row) => {
     const found = seen.get(row.key)
 
-    return found?.id === row.operation.id ? found.proof : null
+    return found?.id === row.operation.id ? found.source : null
+  }
+}
+
+// The adapter checks authenticity and completeness against original runner
+// records. A cache hit or a green aggregate alone never constitutes evidence.
+export function proofLookup(identity, history) {
+  if (
+    identity.fork ||
+    history?.complete !== true ||
+    !Array.isArray(history.records) ||
+    typeof history.authenticate !== 'function'
+  ) {
+    return miss
+  }
+
+  try {
+    return replay(sequence(identity, history))
+  } catch {
+    return miss
   }
 }
