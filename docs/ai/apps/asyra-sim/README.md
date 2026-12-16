@@ -39,6 +39,19 @@ single robot workcell**, not a complete factory simulator.
   distribution, and resource choices. A working viewport does not establish
   R0 readiness.
 
+## Consumer isolation checks
+
+Run `node --test apps/asyra-sim/scripts/__tests__/consumer-isolation.test.mjs`
+from the repository root for the portable profile and host contract. PRs
+exercise both cases without launching an independent consumer.
+
+Changes to consumer isolation also require the native check on macOS before
+delivery. Run
+`node --test apps/asyra-sim/scripts/__tests__/consumer-sandbox.manual.test.mjs`.
+It launches the real sandbox and verifies access to local packages, denial
+of ancestor packages and denial of symlink escapes. An unsupported host
+cannot provide that evidence.
+
 ## Reading Guide
 
 Before resuming implementation, read the requested

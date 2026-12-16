@@ -623,13 +623,6 @@
       }
     }
   },
-  "apps/asyra-sim/scripts/__tests__/consumer-isolation.test.mjs": {
-    "runtime": {
-      "read": {
-        "external": "scratch"
-      }
-    }
-  },
   "apps/asyra-sim/scripts/__tests__/distribution.test.mjs": {
     "scratch": ["apps/asyra-sim/.artifacts/consumer-tests"],
     "fixtureLinks": ["site/index.html", "guide.md"],

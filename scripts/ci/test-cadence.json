@@ -34,6 +34,9 @@
     "daily": ["apps/*", "sdk/*", "packages/preset"],
     "weekly": ["packages/*"],
     "manual": {
+      "MACOS_CONSUMER_SANDBOX": [
+        "apps/asyra-sim/scripts/__tests__/consumer-sandbox.manual.test.mjs"
+      ],
       "LOCAL_AI_PROTOCOL_EXECUTABLE": [
         "apps/asyra-design/server/__tests__/native-registration.manual.test.ts"
       ],

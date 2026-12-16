@@ -10,8 +10,17 @@ export function isolatedConsumerCommand(directory, command, args) {
     )
   }
 
+  const profile = consumerSandboxProfile(realpathSync(directory))
+
+  return {
+    command: '/usr/bin/sandbox-exec',
+    args: ['-p', profile, command, ...args]
+  }
+}
+
+export function consumerSandboxProfile(directory) {
   const denied = []
-  let ancestor = path.dirname(realpathSync(directory))
+  let ancestor = path.dirname(directory)
 
   while (true) {
     denied.push(path.join(ancestor, 'node_modules'))
@@ -24,16 +33,11 @@ export function isolatedConsumerCommand(directory, command, args) {
     ancestor = parent
   }
 
-  const profile = [
+  return [
     '(version 1)',
     '(allow default)',
     ...denied.map(
       (directory) => `(deny file-read* (subpath ${JSON.stringify(directory)}))`
     )
   ].join('\n')
-
-  return {
-    command: '/usr/bin/sandbox-exec',
-    args: ['-p', profile, command, ...args]
-  }
 }
