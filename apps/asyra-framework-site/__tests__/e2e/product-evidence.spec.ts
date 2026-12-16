@@ -520,7 +520,7 @@ for (const width of [320, 390, 1024, 1440]) {
       ['Open Asyra FieldScope ↗', 'https://fieldscope.asyra.dev'],
       [
         'Crop model source ↗',
-        'https://github.com/karote00/asyra/blob/main/apps/asyra-fieldscope/src/domain/crop-layout.ts'
+        'https://github.com/karote00/asyra/blob/main/sdk/fieldscope/src/domain/crop-layout.ts'
       ],
       [
         'Crop layout tests ↗',

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { access, readFile } from 'node:fs/promises'
+import { access, readdir, readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { URL } from 'node:url'
 import { storyChapters } from '../lib/spatial-story.mjs'
@@ -62,6 +62,7 @@ test('homepage product evidence covers Design, Asyra FieldScope and Sim with ver
   }
 
   for (const destination of [
+    'https://github.com/karote00/asyra/blob/main/sdk/fieldscope/src/domain/crop-layout.ts',
     'https://github.com/karote00/asyra/blob/main/apps/asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts',
     'https://design.asyra.dev/?fileId=demo',
     'https://fieldscope.asyra.dev',
@@ -84,6 +85,12 @@ test('homepage product evidence covers Design, Asyra FieldScope and Sim with ver
   await Promise.all([
     access(
       new URL(
+        '../../../sdk/fieldscope/src/domain/crop-layout.ts',
+        import.meta.url
+      )
+    ),
+    access(
+      new URL(
         '../../asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts',
         import.meta.url
       )
@@ -96,6 +103,18 @@ test('homepage product evidence covers Design, Asyra FieldScope and Sim with ver
     )
   ])
 })
+test('every public FieldScope image belongs to the current greenhouse gallery', async () => {
+  const content = await read('components/home-resources.tsx')
+  const directory = new URL('../public/product-evidence/', import.meta.url)
+  const images = (await readdir(directory)).filter((file) =>
+    file.startsWith('fieldscope-')
+  )
+
+  for (const image of images) {
+    assert.ok(content.includes('/product-evidence/' + image), image)
+  }
+})
+
 test('homepage Asyra FieldScope and Sim cases include real product screenshots', async () => {
   const content = await read('components/home-resources.tsx')
   const slider = await read('components/product-evidence-slider.tsx')

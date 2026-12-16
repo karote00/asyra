@@ -276,7 +276,7 @@ persistence contracts, and explicit optional collaboration and AI paths.
 Other Apps show how different domains remain App-owned:
 
 - **Asyra FieldScope** models a greenhouse with cucumber and tomato crops in an
-  App-owned Three.js scene. Its [crop layout source](apps/asyra-fieldscope/src/domain/crop-layout.ts)
+  App-owned Three.js scene. Its [crop layout source](sdk/fieldscope/src/domain/crop-layout.ts)
   and [formal crop tests](apps/asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts)
   cover the planted scene. This is Asyra FieldScope behavior, not an official 3D
   Preset or a built-in agricultural model.

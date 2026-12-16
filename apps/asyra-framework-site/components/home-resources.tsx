@@ -135,7 +135,7 @@ export function HomeResources() {
                   Open Asyra FieldScope ↗
                 </a>
                 <a
-                  href="https://github.com/karote00/asyra/blob/main/apps/asyra-fieldscope/src/domain/crop-layout.ts"
+                  href="https://github.com/karote00/asyra/blob/main/sdk/fieldscope/src/domain/crop-layout.ts"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center border-b border-current pb-1"

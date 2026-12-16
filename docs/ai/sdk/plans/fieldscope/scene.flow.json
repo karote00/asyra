@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope-sdk",
   "flowId": "scene",
-  "revision": 3,
+  "revision": 6,
   "definition": {
     "title": "FieldScope scene handoff",
     "purpose": "Reproduce the greenhouse from a portable configuration and retain the application behavior.",
@@ -27,7 +27,7 @@
           }
         ],
         "specRefs": [
-          "docs/ai/sdk/plans/fieldscope/plan.md"
+          "sdk/fieldscope/README.md"
         ],
         "implementationRefs": [
           "sdk/fieldscope/src"
@@ -59,7 +59,7 @@
           }
         ],
         "specRefs": [
-          "docs/ai/sdk/plans/fieldscope/plan.md"
+          "sdk/fieldscope/README.md"
         ],
         "implementationRefs": [
           "apps/asyra-fieldscope/src"
@@ -70,7 +70,32 @@
     "criteria": []
   },
   "current": {
-    "observations": [],
+    "observations": [
+      {
+        "nodeId": "scene",
+        "criterionId": "replay",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "52c0ca9d41f7afbe69412a73e132cc3777a8e1279b05adc4afa6ca1cd9d57a97",
+        "actor": "sdk-verification",
+        "executionId": "5408aab9-1a27-4ed9-972c-39f1c450a593",
+        "caseId": "scene-replay",
+        "summary": "The three SDK checks passed including identity, content rejection, neutral source properties and scene reuse. Both source and installed projections agreed at 50 m and 30 m.",
+        "at": "2026-12-16T12:05:02.329Z"
+      },
+      {
+        "nodeId": "consumer",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "9855f6581a9921ce0a5c385b25ed6249d15bb080926d3354bb9d2954b3c5a5e0",
+        "actor": "sdk-verification",
+        "executionId": "851e2003-2cb3-487f-9692-02ee69d87324",
+        "caseId": "scene-integration",
+        "summary": "The greenhouse browser entry check and 17 camera, editing, crop, drain and structural checks passed. The 168 ordinary application tests and geometry profiles also passed.",
+        "at": "2026-12-16T12:05:02.463Z"
+      }
+    ],
     "notes": [],
     "progress": [],
     "sources": [],
