@@ -6,6 +6,7 @@ import ts from 'typescript'
 // filesystem access from a domain method such as indexedDB.open().
 export function dataReads(file, tree) {
   const probes = []
+  const declarationWrites = []
   const reads = new Set()
   const computedReads = new Set()
   const fsNames = new Set()
@@ -222,6 +223,24 @@ export function dataReads(file, tree) {
       const fsCall = directCall
         ? functions.has(member)
         : fsNames.has(source) || source === 'fs'
+
+      if (fsCall && command === 'writeFile' && node.arguments.length >= 2) {
+        const dest = node.arguments[0]
+
+        if (
+          ts.isCallExpression(dest) &&
+          text(dest.expression) === 'path.join' &&
+          dest.arguments.length === 2 &&
+          text(dest.arguments[0]) === 'outDir'
+        ) {
+          const file = dest.arguments[1]
+
+          if (ts.isStringLiteral(file) && /^[\w-]+\.d\.ts$/.test(file.text)) {
+            declarationWrites.push(file.text)
+          }
+        }
+      }
+
       let kind
 
       if (/^(?:exists|access)(Sync)?$/.test(command)) {
@@ -325,6 +344,7 @@ export function dataReads(file, tree) {
 
   return {
     probes,
+    declarationWrites,
     reads: absolute,
     relative,
     computedReads,

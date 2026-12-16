@@ -716,6 +716,19 @@
       ]
     }
   },
+  "scripts/docs/public-api-index.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, 'docs/public/generated/api-index.json')": [
+        "docs/public/generated/api-index.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-documentation-validation.test.mjs": {
+    "presence": ["docs/public/missing-page.md"]
+  },
+  "scripts/docs/__tests__/public-readme-validation.test.mjs": {
+    "presence": ["missing-readme-target.md"]
+  },
   "scripts/docs/__tests__/public-documentation.test.mjs": {
     "probes": {
       "presence": {
@@ -731,13 +744,8 @@
         "path.join(repositoryRoot, source.path)": ["$canonicalSources"]
       }
     },
-    "runtime": {
-      "presence": {
-        "path.join(root, 'tmp')": "scratch"
-      }
-    },
     "reads": {
-      "manifestPath": ["docs/public/content-manifest.json"],
+      "path.join(repositoryRoot, 'docs/public', page.path)": ["$publicPages"],
       "path.join(repositoryRoot, WEBSITE_LLM_DISCOVERY_PATH)": [
         "apps/asyra-framework-site/public/llms.txt"
       ],
@@ -803,38 +811,6 @@
       ],
       "targetPath": ["$documentationHeadings"]
     }
-  },
-  "scripts/docs/public-documentation.mjs": {
-    "probes": {
-      "presence": {
-        "artifactPath": [
-          "apps/asyra-framework-site/public/llms.txt",
-          "docs/public/generated/api-index.json",
-          "docs/public/generated/content-index.json",
-          "docs/public/generated/source-map.json",
-          "docs/public/llms.txt",
-          "docs/public/updates/history.md"
-        ],
-        "sourcePath": ["$declarationTs"],
-        "tsxPath": ["$declarationTsx"]
-      }
-    },
-    "reads": {
-      "artifactPath": [
-        "apps/asyra-framework-site/public/llms.txt",
-        "docs/public/generated/api-index.json",
-        "docs/public/generated/content-index.json",
-        "docs/public/generated/source-map.json",
-        "docs/public/llms.txt",
-        "docs/public/updates/history.md"
-      ],
-      "path.join(root, relativePath)": [
-        "$publicPages",
-        "$canonicalSources",
-        "packages/*/package.json"
-      ]
-    },
-    "modules": ["$publicApi"]
   },
   "scripts/docs/public-package-readmes.mjs": {
     "reads": {
@@ -1170,6 +1146,33 @@
     "reads": {
       "manifestPath": [
         "$workspaceVersions"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-api-sources.test.mjs": {
+    "compiler": true,
+    "scratch": ["tmp"]
+  },
+  "scripts/docs/public-api-sources.mjs": {
+    "probes": {
+      "presence": {
+        "sourcePath": ["$declarationTs"],
+        "tsxPath": ["$declarationTsx"]
+      }
+    },
+    "reads": {
+      "path.join(root, relativePath)": ["packages/*/package.json"]
+    },
+    "typeSources": ["$publicApi"]
+  },
+  "scripts/docs/public-pages.mjs": {
+    "reads": {
+      "path.join(root, relativePath)": ["$publicPages"],
+      "path.join(repositoryRoot, file)": [
+        "apps/asyra-framework-site/public/llms.txt",
+        "docs/public/generated/content-index.json",
+        "docs/public/llms.txt",
+        "docs/public/updates/history.md"
       ]
     }
   }

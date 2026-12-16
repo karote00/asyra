@@ -143,7 +143,10 @@ export function resourceIndex({ files, read, platform }) {
       throw new Error('Unknown or ambiguous tool - ' + name)
     }
 
+    const compiles =
+      Boolean(row.aliases) || row.tool === 'tsc' || row.runner === 'tsc'
     const key = JSON.stringify([
+      compiles,
       local?.file,
       row.tools,
       row.runner === 'tsc' || row.runner === 'build'
@@ -214,6 +217,23 @@ export function resourceIndex({ files, read, platform }) {
 
       for (const tool of row.tools) {
         roots[tool] = select(tool)
+      }
+
+      if (compiles) {
+        // External source modules can supply declarations through a sibling
+        // @types package. Do not inherit ambient types from a parent checkout.
+        for (const name of Object.keys(roots)) {
+          if (name.startsWith('@types/')) {
+            continue
+          }
+
+          const declaration =
+            '@types/' + name.replace(/^@/, '').replace('/', '__')
+
+          if (!roots[declaration] && available.has(declaration)) {
+            roots[declaration] = select(declaration)
+          }
+        }
       }
 
       const { patches, ...project } = locks.project(roots, select)

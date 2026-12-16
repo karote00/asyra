@@ -133,6 +133,7 @@ export function inputGraph({
 
     const artifacts = new Map()
     const pending = new Set([root])
+    const compiled = new Set()
     const directory = cwd(root)
     const commands = []
     const runtime = []
@@ -209,6 +210,10 @@ export function inputGraph({
         probe(item)
       }
 
+      for (const entry of facts.typeSources) {
+        compiled.add(entry)
+      }
+
       for (const child of facts.edges) {
         pending.add(child)
       }
@@ -235,6 +240,32 @@ export function inputGraph({
       }
     }
 
+    // Compiler-only files retain module and declaration dependencies. They
+    // cannot confer runtime permissions or register additional tests.
+    for (const file of compiled) {
+      if (pending.has(file) || !admit(file)) {
+        continue
+      }
+
+      const facts = source(file)
+
+      for (const issue of facts.issues) {
+        problems.add(file + ' - ' + issue)
+      }
+
+      for (const dependency of facts.declarations) {
+        admit(dependency)
+      }
+
+      for (const child of facts.edges) {
+        compiled.add(child)
+      }
+
+      for (const tool of facts.tools) {
+        tools.add(tool)
+      }
+    }
+
     for (const file of inputs) {
       presence.delete(file)
     }
@@ -258,6 +289,7 @@ export function inputGraph({
         .sort()
         .map((path) => ({ path, members: directories.get(path) })),
       modules: [...pending].sort(),
+      typeSources: [...compiled].filter((file) => !pending.has(file)).sort(),
       runtime,
       artifacts: [...artifacts].map(([path, producer]) => ({ path, producer })),
       inputs: [...inputs].sort(),
@@ -282,6 +314,8 @@ export function inputGraph({
     directories: (root) => structuredClone(row(root).directories),
 
     modules: (root) => [...row(root).modules],
+
+    typeSources: (root) => [...row(root).typeSources],
 
     runtime: (root) => structuredClone(row(root).runtime),
 

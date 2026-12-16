@@ -4,10 +4,10 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { validatePublicImportMentions } from '../public-api-index.mjs'
 import {
   validateMarkdownLinks,
   validatePublicDocumentation,
-  validatePublicImportMentions,
   validatePageStructure,
   validateStarterEntry
 } from '../public-documentation-validation.mjs'

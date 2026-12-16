@@ -70,7 +70,7 @@
       "apps/asyra-design/tsconfig.json",
       "apps/asyra-design/tsconfig.pen-handoff.json"
     ],
-    "modules": ["apps/asyra-design/src/types.d.ts"]
+    "typeSources": ["apps/asyra-design/src/types.d.ts"]
   },
   "apps/asyra-design/__tests__/source-audits.mjs": {
     "reads": {

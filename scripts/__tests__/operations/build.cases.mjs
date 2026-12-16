@@ -203,3 +203,35 @@ test('all build owners have one executable producer, separate from test and brow
     ['typecheck:apps/asyra-design/tsconfig.flow-proof.json']
   )
 })
+
+test('SDK type queries require an actual write to the declaration directory', async () => {
+  const { buildInputs } = await import('../../ci/operations/build-inputs.mjs')
+  const workspaces = catalog.workspaceCatalog('.')
+  const editor = workspaces.find((w) => w.dir === 'sdk/design')
+  const producer = editor.dir + '/build-inputs/sdk-types.mjs'
+  const source = read(producer)
+
+  const select = (text) =>
+    buildInputs(
+      files,
+      (f) => (f === producer ? text : read(f)),
+      workspaces
+    )(editor, 'node')
+
+  assert.ok(select(source).inputs.has(producer))
+  for (const fake of [
+    source.replace(
+      "path.join(outDir, 'element-types.d.ts')",
+      "path.join(temp, 'element-types.d.ts')"
+    ),
+    source.replace('await writeFile(', 'await readFile(')
+  ]) {
+    assert.throws(
+      () =>
+        select(
+          fake + "\n// writeFile(path.join(outDir, 'element-types.d.ts'), data)"
+        ),
+      /element-types/
+    )
+  }
+})

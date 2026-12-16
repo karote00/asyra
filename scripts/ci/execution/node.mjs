@@ -171,6 +171,13 @@ export function verifyNode(op, result, tools) {
         continue
       }
 
+      if (kind === 'module') {
+        assert.ok(
+          !op.typeSources?.includes(file),
+          'Executed compiler input - ' + file
+        )
+      }
+
       const observed =
         kind === 'probe' &&
         (op.presence?.includes(file) || op.absent?.includes(file))

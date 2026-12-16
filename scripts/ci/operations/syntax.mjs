@@ -14,6 +14,7 @@ export function fileLinks(file, text) {
   const modules = new Set(parsed.specifiers.map(([s]) => s))
   const {
     probes,
+    declarationWrites,
     reads,
     relative,
     computedReads,
@@ -58,6 +59,7 @@ export function fileLinks(file, text) {
     workspaceImports: internalImports(tree),
     registrations: text.includes('node:test') ? nodeRegistrations(tree) : [],
     probes,
+    declarationWrites,
     reads,
     relative,
     commands,

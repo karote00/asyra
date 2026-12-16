@@ -72,7 +72,12 @@ export function buildInputs(
         'workspace-host.js',
         types[1] + '.js'
       ])
-      const source = read(dir + '/build-inputs/sdk-types.mjs')
+      const helper = dir + '/build-inputs/sdk-types.mjs'
+      const source = read(helper)
+
+      for (const filename of parse(helper).declarationWrites) {
+        entries.add(filename.replace(/\.d\.ts$/, '.js'))
+      }
 
       for (const [, name] of source.matchAll(
         /\['[\w-]+',\s*'([\w-]+-registry)'\]/g

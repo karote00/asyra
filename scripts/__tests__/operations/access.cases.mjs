@@ -266,3 +266,42 @@ test('isolated documentation checks include the README example and linked Sim so
     assert.deepEqual(graph.consumers(target), [entry], target)
   }
 })
+
+test('compiling a source traces imported types but cannot grant its data reads or launches', () => {
+  const reader = "import {test} from 'node:test';test('check',()=>{})"
+  const types =
+    "import {spawn} from 'node:child_process';import fs from 'node:fs';export type Name=import('./contract').Name;fs.readFileSync('unrelated');spawn('test')"
+  const source = {
+    'test.mjs': reader,
+    'app.ts': types,
+    'contract.ts': 'export type Name=string',
+    unrelated: 'other'
+  }
+
+  function build(text) {
+    return inputGraph({
+      files: Object.keys(source),
+      roots: ['test.mjs'],
+
+      read: (file) => (file === 'test.mjs' ? text : source[file]),
+
+      declarations: { 'test.mjs': { typeSources: ['app.ts'] } }
+    })
+  }
+
+  const graph = build(reader)
+
+  graph.requireResolved('test.mjs')
+  assert.deepEqual(graph.dependencies('test.mjs'), [
+    'app.ts',
+    'contract.ts',
+    'test.mjs'
+  ])
+  assert.deepEqual(graph.commands('test.mjs'), [])
+  assert.deepEqual(graph.modules('test.mjs'), ['test.mjs'])
+  assert.deepEqual(graph.consumers('contract.ts'), ['test.mjs'])
+  const both = build(reader + ";import './app.ts'")
+
+  assert.equal(both.commands('test.mjs').length, 1)
+  assert.ok(both.dependencies('test.mjs').includes('unrelated'))
+})

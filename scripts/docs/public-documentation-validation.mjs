@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 import { readPublicContentContract } from './public-content-contract.mjs'
-import { checkPublicDocumentation } from './public-documentation.mjs'
+import {
+  readApiIndex,
+  validatePublicImportMentions
+} from './public-api-index.mjs'
 import { validateCommunityPolicy } from './support-policy-validation.mjs'
 
 const BUILD_HEADINGS = Object.freeze([
@@ -159,50 +162,6 @@ export const validateStarterEntry = ({ source }) => {
     )
   ) {
     throw new Error('Public overview contains an unsupported Starter command')
-  }
-}
-
-export const validatePublicImportMentions = ({ apiIndex, pageId, source }) => {
-  const packagesByName = new Map(
-    apiIndex.packages.map((packageRecord) => [
-      packageRecord.name,
-      packageRecord
-    ])
-  )
-
-  for (const match of source.matchAll(
-    /@asyra\/(?:[a-z0-9-]+|\*)(?:\/[a-z0-9._/-]+)?/gi
-  )) {
-    const mention = match[0]
-
-    if (mention === '@asyra/*') {
-      continue
-    }
-
-    const [, packageDirectory, ...subpathParts] = mention.split('/')
-    const packageName = `@asyra/${packageDirectory}`
-    const packageRecord = packagesByName.get(packageName)
-
-    if (!packageRecord) {
-      throw new Error(`${pageId} names an unsupported package: ${mention}`)
-    }
-
-    if (
-      subpathParts.some((segment) =>
-        ['dist', 'internal', 'src'].includes(segment)
-      )
-    ) {
-      throw new Error(`${pageId} names a private package path: ${mention}`)
-    }
-
-    const entryPath =
-      subpathParts.length === 0 ? '.' : `./${subpathParts.join('/')}`
-
-    if (!packageRecord.publicEntries.includes(entryPath)) {
-      throw new Error(
-        `${pageId} names an unsupported public subpath: ${mention}`
-      )
-    }
   }
 }
 
@@ -441,7 +400,7 @@ const validateTypeScriptSnippets = ({ page, source }) => {
 
 export const validatePublicDocumentation = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
-  const bundle = await checkPublicDocumentation({ repositoryRoot: root })
+  const apiIndex = readApiIndex(root)
   const content = await readPublicContentContract({ repositoryRoot: root })
   const sdkPackages = ['design', 'whiteboard'].map((directory) => {
     const manifest = JSON.parse(
@@ -451,7 +410,7 @@ export const validatePublicDocumentation = async ({ repositoryRoot }) => {
     return { name: manifest.name, publicEntries: Object.keys(manifest.exports) }
   })
   const importIndex = {
-    packages: [...bundle.apiIndex.packages, ...sdkPackages]
+    packages: [...apiIndex.packages, ...sdkPackages]
   }
   const expectedMarkdown = new Set(
     content.pages.map((page) => path.resolve(root, 'docs/public', page.path))
@@ -527,7 +486,7 @@ export const validatePublicDocumentation = async ({ repositoryRoot }) => {
       source
     })
     apiReferenceCount += validateApiReferences({
-      apiIndex: bundle.apiIndex,
+      apiIndex: apiIndex,
       page,
       repositoryRoot: root,
       source

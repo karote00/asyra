@@ -271,6 +271,12 @@ export function testIndex({
       }
 
       const compiler = declarations[file]?.compiler === true
+      const typeSources = sources.typeSources(file)
+
+      if (typeSources.length && !compiler) {
+        throw new Error('Undeclared compiler - ' + file)
+      }
+
       const aliases = {}
 
       if (compiler) {
@@ -292,7 +298,7 @@ export function testIndex({
       return structuredClone({
         ...row,
         cases,
-        ...(compiler ? { aliases } : {}),
+        ...(compiler ? { aliases, typeSources } : {}),
         ...(declarations[file]?.thread
           ? { thread: declarations[file].thread }
           : {}),

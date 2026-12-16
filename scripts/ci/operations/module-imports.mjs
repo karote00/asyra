@@ -53,6 +53,17 @@ export function readImports(ts, file, erasesTypes, tree) {
       }
     }
 
+    if (ts.isImportTypeNode(node)) {
+      if (
+        ts.isLiteralTypeNode(node.argument) &&
+        ts.isStringLiteralLike(node.argument.literal)
+      ) {
+        add(node.argument.literal.text, true)
+      } else {
+        uncertain = true
+      }
+    }
+
     if (ts.isImportEqualsDeclaration(node)) {
       const expression = node.moduleReference.expression
 

@@ -146,3 +146,9 @@ export const readApprovedDocumentationInputs = async ({ repositoryRoot }) => {
     schemaVersion: 1
   })
 }
+
+export const packageGuide = (directory) => {
+  const guideId = 'reference/packages/' + directory
+
+  return { guideId, guidePath: 'docs/public/' + guideId + '.md' }
+}

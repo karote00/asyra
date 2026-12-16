@@ -40,6 +40,8 @@ export function sourceFacts({
     const metadata = {
       edges,
       probes: [],
+      typeSources: expand(declared.typeSources, names, issues),
+      declarations: new Set(),
       data,
       tools,
       issues,
@@ -192,6 +194,7 @@ export function sourceFacts({
 
     for (const ref of config?.references ?? []) {
       data.add(ref)
+      metadata.declarations.add(ref)
     }
 
     for (const specifier of info.modules) {
@@ -216,10 +219,12 @@ export function sourceFacts({
 
       if (match.config) {
         data.add(match.config)
+        metadata.declarations.add(match.config)
       }
 
       if (match.manifest) {
         data.add(match.manifest)
+        metadata.declarations.add(match.manifest)
       }
 
       if (match.external) {
