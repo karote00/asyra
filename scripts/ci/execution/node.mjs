@@ -1,3 +1,4 @@
+import { evaluationProof } from './evaluation-proof.mjs'
 import { verifyProcesses } from './process-proof.mjs'
 import { verifyRegistrations } from './registrations.mjs'
 import {
@@ -227,6 +228,7 @@ export function verifyNode(op, result, tools) {
   const threads = []
   const probes = []
   const expected = probesFor(op.args[1])
+  const evaluation = expected?.[0] === 'evaluation' ? evaluationProof() : null
   const deadlineThreads = new Set()
   const counts = gitCounts(op.args[1])
   const addons = new Set()
@@ -305,6 +307,18 @@ export function verifyNode(op, result, tools) {
           Number.isSafeInteger(event.pid) &&
           event.pid > 0
       )
+      if (evaluation) {
+        assert.equal(event.probe, probe)
+        evaluation.accept(event)
+        probes.push(
+          { probe, pid: event.pid },
+          ...event.actions
+            .slice(1)
+            .map((a) => ({ runner: 'fixture-child', pid: a.pid }))
+        )
+        continue
+      }
+
       if (streamed(expected)) {
         assert.deepEqual(event, { type, probe, pid: event.pid })
         probes.push({ probe, pid: event.pid })
@@ -455,6 +469,7 @@ export function verifyNode(op, result, tools) {
     expected?.length ?? 0
   )
   if (expected) {
+    evaluation?.finish()
     const { broker } = result
 
     assert.ok(Number.isSafeInteger(broker.pid) && broker.pid > 0)

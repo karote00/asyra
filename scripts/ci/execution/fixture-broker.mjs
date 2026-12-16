@@ -1,3 +1,4 @@
+import { evaluationFixture } from './evaluation-fixture.mjs'
 import { processBroker } from './process-broker.mjs'
 import {
   interruptSupervisor,
@@ -50,7 +51,9 @@ const stream = streamed(probes) ? processBroker(proc, commands, denied) : null
 const channel = proc.stdio[4]
 const input = createInterface({ input: channel, crlfDelay: Infinity })
 
-input.on('line', (line) => {
+const evaluate = evaluationFixture()
+
+input.on('line', async (line) => {
   try {
     const request = JSON.parse(line)
 
@@ -81,7 +84,9 @@ input.on('line', (line) => {
     const probe = probes[commands.length]
     let response
 
-    if (probe.startsWith('supervisor:')) {
+    if (probe === 'evaluation') {
+      response = await evaluate(request)
+    } else if (probe.startsWith('supervisor:')) {
       response = runSupervisor(probe, request)
     } else if (probe.startsWith('version-')) {
       response = version(probe, request)

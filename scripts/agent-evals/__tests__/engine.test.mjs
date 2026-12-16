@@ -327,10 +327,20 @@ test('invalid run identities, versions, duplicate aggregate samples, and symlink
   )
   const prepared = runner.prepare('docs-routing', 'trial', 'actor', 'replay')
 
-  symlinkSync(
-    path.join(repositoryRoot, 'package.json'),
-    path.join(prepared.workspace, 'outside.json')
-  )
+  const target = path.join(prepared.workspace, 'outside.json')
+  const staged = process.permission && process.env.TEST_LINK_DIRECTORY
+
+  if (staged) {
+    const link = path.join(staged, 'run.json')
+
+    assert.equal(fs.readlinkSync(link), '../run.json')
+    fs.renameSync(link, target)
+  } else {
+    symlinkSync('../run.json', target)
+  }
+
+  assert.equal(fs.readlinkSync(target), '../run.json')
+  assert.equal(fs.realpathSync(target), path.join(prepared.run, 'run.json'))
   assert.throws(() => runner.evaluate('trial'), /symlinks/)
   assert.throws(() => runner.summarize(['trial', 'trial']), /distinct/)
   writeFileSync(

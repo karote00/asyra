@@ -1,3 +1,4 @@
+import { evaluationFixture } from '../../ci/execution/evaluation-fixture.mjs'
 import { consumerFixture } from '../../ci/execution/consumer-fixture.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -94,6 +95,56 @@ test('consumer probes reject shell expansion, replacement Git options and reposi
       args: ['diff', '--ext-diff'],
       method: 'spawn',
       options: { cwd }
+    })
+  )
+})
+
+test('Agent evaluation preserves real CLI outcomes and isolates its generated candidate tests and oracles', (t) => {
+  const { op, tool, result, report } = prepare(
+    t,
+    'scripts/agent-evals/__tests__/engine.test.mjs'
+  )
+
+  assert.equal(report.cases.length, 27)
+  assert.equal(report.launches.length, 162)
+  assert.equal(
+    result.broker.commands.reduce(
+      (n, c) =>
+        n + c.actions.filter((item) => item.outcome === 'ETIMEDOUT').length,
+      0
+    ),
+    2
+  )
+  for (const f of [
+    'AGENTS.md',
+    'docs/ai/workflows/agent-task.md',
+    'scripts/agent-evals/cli.mjs',
+    'scripts/agent-evals/__tests__/behavior-oracle.mjs',
+    'docs/ai/workflows/feature.md'
+  ]) {
+    assert.ok(op.inputs.includes(f), f)
+  }
+
+  const changed = structuredClone(result)
+
+  changed.broker.commands.find((c) => c.actions.length > 1).actions.pop()
+  assert.throws(() => verifyNode(op, changed, tool))
+})
+
+test('evaluation cannot redirect the workspace to the repository or expand to other commands', async () => {
+  const run = evaluationFixture()
+  const options = { cwd: process.cwd(), encoding: 'utf8' }
+  const file = process.execPath
+  const method = 'spawnSync'
+
+  assert.throws(() => run({ method, file, args: ['--test'], options }))
+  assert.throws(() => run({ method, file: 'git', args: ['status'], options }))
+  await assert.rejects(
+    run({
+      method,
+      file,
+      args: [path.resolve('scripts/agent-evals/cli.mjs'), 'list', '--run'],
+      options
     })
   )
 })

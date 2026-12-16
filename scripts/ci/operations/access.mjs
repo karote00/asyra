@@ -1,3 +1,4 @@
+import ts from 'typescript'
 import { workspaceProviders } from './providers.mjs'
 import { toolingSelectors } from './tooling.mjs'
 import { documentationSelectors } from './documentation.mjs'
@@ -33,6 +34,41 @@ export function accessContracts(
   const selectors = {
     ...documentationSelectors(files, read, providers),
     ...toolingSelectors(files, providers, json),
+
+    evaluationReferences: () => {
+      const file = 'scripts/agent-evals/catalog.mjs'
+      const syntax = ts.createSourceFile(
+        file,
+        read(file),
+        ts.ScriptTarget.Latest,
+        true
+      )
+      const list = syntax.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((node) => node.declarationList.declarations)
+        .find((entry) => entry.name.getText(syntax) === 'cases')?.initializer
+
+      if (!list || !ts.isArrayLiteralExpression(list)) {
+        throw new Error('Missing evaluation cases')
+      }
+
+      return list.elements.flatMap((entry) => {
+        const refs = entry.properties?.find(
+          (p) => p.name?.getText(syntax) === 'references'
+        )?.initializer
+
+        if (
+          !refs ||
+          !ts.isArrayLiteralExpression(refs) ||
+          !refs.elements.length ||
+          !refs.elements.every(ts.isStringLiteral)
+        ) {
+          throw new Error('Expected explicit evaluation references')
+        }
+
+        return refs.elements.map((value) => value.text)
+      })
+    },
 
     homeImages: () =>
       Array.from(

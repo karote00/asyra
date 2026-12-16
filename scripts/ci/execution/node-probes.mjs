@@ -31,6 +31,10 @@ export function supportedNode(op) {
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
+    'scripts/agent-evals/__tests__/engine.test.mjs',
+    Array(149).fill('evaluation')
+  ],
+  [
     'scripts/__tests__/dependency-consumers.test.mjs',
     'init config config add commit branch read diff log quote'
       .split(' ')
@@ -480,6 +484,23 @@ export function guardProbe(emit, probes) {
         pid: response.event.pid
       }
     }
+  }
+
+  if (probes[0] === 'evaluation') {
+    child.execFileSync = deny
+    child.spawnSync = (file, args, options) => {
+      const response = exchange({ method: 'spawnSync', file, args, options })
+
+      if (!response.event) {
+        return deny()
+      }
+
+      emit('probe', response.event)
+
+      return response
+    }
+
+    return
   }
 
   if (streamed(probes)) {

@@ -590,8 +590,25 @@
         "marker": "scratch",
         "path.join(prepared.run, 'suite.json')": "scratch",
         "result.artifact": "scratch"
+      },
+      "metadata": {
+        "link": "scratch",
+        "target": "scratch"
       }
-    }
+    },
+    "data": [
+      "AGENTS.md",
+      "docs/ai/workflows/agent-task.md",
+      "scripts/agent-evals/cli.mjs",
+      "scripts/agent-evals/__tests__/behavior-oracle.mjs",
+      "$evaluationReferences"
+    ],
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "parent": "run.json"
+      }
+    ]
   },
   "scripts/agent-evals/engine.mjs": {
     "runtime": {
