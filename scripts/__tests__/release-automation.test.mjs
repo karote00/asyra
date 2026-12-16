@@ -115,7 +115,7 @@ test('release validation covers build, tests, dependencies, collaboration, and g
     'yarn clean',
     'yarn react:build',
     'yarn lint',
-    'yarn test:scripts',
+    'node --test scripts/__tests__/app-delivery.test.mjs',
     'yarn turbo run test:ci --filter=@asyra/asyra-design... --concurrency=1',
     'yarn deps:validate',
     'yarn workspace @asyra/asyra-design test:e2e:collaboration',
@@ -167,19 +167,13 @@ test('public release uses the shared direct-dependency security gate', () => {
   const manifest = JSON.parse(
     readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8')
   )
-  const workflow = readFileSync(
-    path.join(repositoryRoot, '.github/workflows/main.yml'),
-    'utf8'
-  )
+  const plan = readPlan('scripts/release-validate.js', ['--framework'])
 
   assert.equal(
     manifest.scripts['security:audit'],
     'node scripts/security-audit.mjs'
   )
-  assert.match(
-    workflow,
-    /- name: Audit high-severity dependencies\s+id: security_audit\s+if: \$\{\{ fromJSON\(needs.scope.outputs.execution_plan\).checks.securityAudit.mode == 'full' \}\}\s+run: node scripts\/validation-checks.mjs --check security-audit/u
-  )
+  assert.equal(plan.filter((step) => step === 'yarn security:audit').length, 1)
 })
 
 test('generated template smoke build resolves tooling through its synchronized canonical app', () => {
@@ -194,7 +188,7 @@ test('generated template smoke build resolves tooling through its synchronized c
   )
   assert.match(
     buildReleaseTemplate,
-    /const sourceConfigPath = path\.join\(sourceRoot, 'vite\.config\.ts'\)/
+    /const sourceConfigPath = path\.join\(sourceRoot, releaseConfig\.buildConfig\)/
   )
   assert.match(
     buildReleaseTemplate,

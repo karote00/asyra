@@ -87,7 +87,10 @@ test('source material is checked by content once, cannot escape the input tree a
       op: {
         ...op,
         scratch: ['tmp'],
-        fixtureLinks: [{ parent: 'outside.png' }]
+        fixtureLinks: [
+          { parent: 'outside.png' },
+          { parent: 'other.md', levels: 3 }
+        ]
       },
       source,
       parent
@@ -96,6 +99,13 @@ test('source material is checked by content once, cannot escape the input tree a
       const link = path.join(env.TEST_LINK_DIRECTORY, 'outside.png')
 
       assert.equal(readlinkSync(link), '../outside.png')
+      const deep = path.join(env.TEST_LINK_DIRECTORY, 'level/level/other.md')
+
+      assert.equal(readlinkSync(deep), '../../../other.md')
+      assert.equal(
+        path.resolve(path.dirname(deep), readlinkSync(deep)),
+        path.join(writable[0], 'other.md')
+      )
       assert.equal(
         path.resolve(path.dirname(link), readlinkSync(link)),
         path.join(writable[0], 'outside.png')
@@ -121,6 +131,9 @@ test('source material is checked by content once, cannot escape the input tree a
   }
 
   for (const fixtureLinks of [
+    [{ parent: 'unsafe', levels: 0 }],
+    [{ parent: 'unsafe', levels: 42 }],
+    [{ parent: 'unsafe', levels: 1.5 }],
     ['../unsafe'],
     ['/external'],
     ['e2e/hidden'],

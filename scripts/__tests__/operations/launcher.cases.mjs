@@ -1,3 +1,5 @@
+import { runOwnedBuildCommand } from '../workspace-build-validation-helpers.mjs'
+import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
@@ -57,4 +59,49 @@ test('the simulation server runs only its own CLI and releases the port after a 
     assert.ok(denied.broker.denied.length > 0)
     assert.throws(() => verifyNode(op, denied))
   }
+})
+
+test('invalid bundle arguments stop before any output is written', () => {
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/developer-agent-bundle.mjs', '--write', '--unknown'],
+    { encoding: 'utf8' }
+  )
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Usage:/)
+  assert.equal(result.stdout, '')
+})
+
+test('a timed-out build command terminates its descendant process', async () => {
+  let failure
+
+  try {
+    await runOwnedBuildCommand(
+      'sh',
+      ['-c', 'sleep 30 & echo "descendant=$!"; wait'],
+      { githubActions: false, timeoutMs: 100 }
+    )
+  } catch (error) {
+    failure = error
+  }
+
+  assert.match(failure?.message ?? '', /timed out/u)
+  const descendantPid = Number(failure.output.match(/descendant=(\d+)/u)?.[1])
+
+  assert.ok(Number.isInteger(descendantPid) && descendantPid > 0)
+  let status = ''
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    status = spawnSync('ps', ['-o', 'stat=', '-p', String(descendantPid)], {
+      encoding: 'utf8'
+    }).stdout.trim()
+    if (status === '' || status.startsWith('Z')) {
+      break
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+
+  assert.ok(status === '' || status.startsWith('Z'), status)
 })

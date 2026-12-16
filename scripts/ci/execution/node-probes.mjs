@@ -7,6 +7,7 @@ import { readSync, writeSync } from 'node:fs'
 // Imported publisher functions can also expose CLI adapters. The following
 // tests exercise the data APIs only. They must receive no process channel.
 const dataOnly = new Set([
+  'scripts/__tests__/workspace-automation.test.mjs',
   'apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs',
   'scripts/__tests__/release-sdk.test.mjs',
   'scripts/__tests__/framework-release-artifacts.test.mjs',

@@ -141,10 +141,20 @@ export function isolatedTree({ op, source, parent }, execute) {
         const name = sibling ? entry?.parent : entry
 
         admissible(name)
-        const target = sibling ? '../' + name : name
+        const levels = sibling ? (entry.levels ?? 1) : 0
 
-        assert.ok(path.resolve(folder, target).startsWith(writable[0] + '/'))
-        fs.symlinkSync(target, path.join(folder, path.basename(name)))
+        assert.ok(
+          !sibling ||
+            (Number.isSafeInteger(levels) && levels > 0 && levels <= 16),
+          'Invalid material depth'
+        )
+        const base = path.join(folder, 'level/'.repeat(Math.max(0, levels - 1)))
+
+        fs.mkdirSync(base, { recursive: true })
+        const target = '../'.repeat(levels) + name
+
+        assert.ok(path.resolve(base, target).startsWith(writable[0] + '/'))
+        fs.symlinkSync(target, path.join(base, path.basename(name)))
       }
 
       env.TEST_LINK_DIRECTORY = folder

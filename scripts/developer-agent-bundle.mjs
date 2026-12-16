@@ -576,7 +576,7 @@ export function writeBundle(root) {
   return record
 }
 
-function main(args) {
+export function runBundle(args) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
   if (args[0] === '--export-skill' && args.length === 2) {
@@ -617,12 +617,9 @@ function main(args) {
   )
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (import.meta.main) {
   try {
-    main(process.argv.slice(2))
+    runBundle(process.argv.slice(2))
   } catch (error) {
     process.stderr.write(error.message + '\n')
     process.exitCode = 1

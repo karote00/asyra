@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import { isRetainedEvidence as retainedBytes } from '../ci/naming/text.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -176,12 +176,13 @@ test('root commands validate the committed Turbo graph without rewriting it', ()
     rootManifest.scripts['gen:turbo:check'],
     'node scripts/gen-turbo.js --check'
   )
-  assert.match(rootManifest.scripts['test:workspaces:local'], /test:scripts/)
-  assert.match(rootManifest.scripts['test:workspaces:ci'], /test:scripts/)
-  assert.match(
-    rootManifest.scripts['test:workspaces:local'],
-    /turbo run test:local --concurrency=2/
-  )
+  for (const mode of ['local', 'ci']) {
+    assert.equal(
+      rootManifest.scripts['test:workspaces:' + mode],
+      'turbo run test:' + mode + ' --concurrency=2'
+    )
+  }
+
   for (const scriptName of [
     'examples:run',
     'examples:inventory',
@@ -557,35 +558,35 @@ test('build execution counter includes nested local and CI task starts', () => {
   assert.equal(countUtilsBuildExecutions(outer), 1)
 })
 
-test('a timed-out build command terminates its descendant process', async () => {
-  let failure
+test('a timed-out build kills the whole owned process group and retains diagnostics', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    pid: 42,
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter()
+  })
+  const calls = []
+  const running = runOwnedBuildCommand('fixture', [], {
+    githubActions: false,
+    timeoutMs: 1,
 
-  try {
-    await runOwnedBuildCommand(
-      'sh',
-      ['-c', 'sleep 30 & echo "descendant=$!"; wait'],
-      { githubActions: false, timeoutMs: 100 }
-    )
-  } catch (error) {
-    failure = error
-  }
+    start(command, args, opts) {
+      assert.equal(command, 'fixture')
+      assert.deepEqual(args, [])
+      assert.equal(opts.detached, true)
 
-  assert.match(failure?.message ?? '', /timed out/u)
-  const descendantPid = Number(failure.output.match(/descendant=(\d+)/u)?.[1])
+      return child
+    },
 
-  assert.ok(Number.isInteger(descendantPid) && descendantPid > 0)
-  let status = ''
-
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    status = spawnSync('ps', ['-o', 'stat=', '-p', String(descendantPid)], {
-      encoding: 'utf8'
-    }).stdout.trim()
-    if (status === '' || status.startsWith('Z')) {
-      break
+    terminate(pid, signal) {
+      calls.push([pid, signal])
+      child.emit('close', null)
     }
+  })
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-
-  assert.ok(status === '' || status.startsWith('Z'), status)
+  child.stdout.emit('data', 'working')
+  await assert.rejects(running, {
+    message: 'fixture timed out',
+    output: 'working'
+  })
+  assert.deepEqual(calls, [[-42, 'SIGKILL']])
 })

@@ -258,12 +258,35 @@
         "path.join(ROOT, '.claude/skills')": [".claude/skills"],
         "path.join(ROOT, PLUGIN, 'skills')": ["$agentSkills"]
       }
-    }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "parent": "saved-references",
+        "levels": 4
+      },
+      {
+        "parent": "saved-guide.md",
+        "levels": 3
+      },
+      {
+        "parent": "original.md",
+        "levels": 6
+      },
+      "existing"
+    ]
   },
   "scripts/__tests__/developer-agent-fixture.mjs": {
     "runtime": {
       "read": {
         "path.join(root, file)": "scratch"
+      },
+      "metadata": {
+        "input": "scratch",
+        "destination": "scratch"
+      },
+      "listing": {
+        "plugin": "scratch"
       }
     },
     "probes": {

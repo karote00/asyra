@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import {
+  runBundle,
   checkBundle,
   createBundle,
   inspectPlugin,
@@ -21,6 +21,7 @@ import {
   read,
   write,
   saveJson,
+  linkFixture,
   fixture,
   changeVersion
 } from './developer-agent-fixture.mjs'
@@ -386,7 +387,7 @@ test('source traversal and symlinked destinations cannot escape the checkout', (
   const saved = path.join(clean, 'saved-references')
 
   fs.renameSync(destination, saved)
-  fs.symlinkSync(saved, destination, 'dir')
+  linkFixture(saved, destination, 'dir')
   assert.throws(() => writeBundle(clean), /Symlink bundle path/)
   assert.throws(
     () => inspectPlugin(path.join(clean, PLUGIN)),
@@ -400,7 +401,7 @@ test('symlinked input files are rejected before writes', () => {
   const saved = path.join(root, 'saved-guide.md')
 
   fs.renameSync(source, saved)
-  fs.symlinkSync(saved, source)
+  linkFixture(saved, source)
   assert.throws(() => writeBundle(root), /Symlink bundle path/)
 })
 
@@ -473,14 +474,8 @@ test('reference conversion keeps code and bundled links, externalizes provenance
 
 test('CLI rejects unsupported arguments without touching its bundle', () => {
   const before = read(ROOT, RECORD)
-  const result = spawnSync(
-    process.execPath,
-    ['scripts/developer-agent-bundle.mjs', '--write', '--unknown'],
-    { cwd: ROOT, encoding: 'utf8' }
-  )
 
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /Usage:/)
+  assert.throws(() => runBundle(['--write', '--unknown']), /Usage:/)
   assert.equal(read(ROOT, RECORD), before)
 })
 
@@ -624,7 +619,7 @@ test('standalone inspection rejects changed, missing, extra and symlinked resour
         path.join(destination, resource),
         path.join(root, 'original.md')
       )
-      fs.symlinkSync(
+      linkFixture(
         path.join(root, 'original.md'),
         path.join(destination, resource)
       )
@@ -651,7 +646,7 @@ test('Skill export refuses overwrites, traversal, symlinks and missing sources',
   }
 
   assert.equal(read(root, 'existing/keep.txt'), 'user data')
-  fs.symlinkSync(path.join(root, 'existing'), path.join(root, 'linked'), 'dir')
+  linkFixture(path.join(root, 'existing'), path.join(root, 'linked'), 'dir')
   assert.throws(() => exportSkill(root, 'linked/skill'), /Symlink/)
   assert.throws(
     () => exportSkill(root, `${PLUGIN}/${SKILL}/nested`),
