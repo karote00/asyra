@@ -171,8 +171,7 @@ export function assertInstalledPackages(directory, packages) {
   }
 }
 
-export const consumerBuildConfig = `import { defineConfig } from 'vite'
-import base from './vite.build.config.ts'
+export const consumerBuildConfig = `import base from './vite.build.config.ts'
 import { realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 function fence() {
@@ -193,8 +192,8 @@ function fence() {
     }
   }
 }
-export default defineConfig(async (environment) => {
+export default async function consumerConfig(environment) {
   const config = await (typeof base === 'function' ? base(environment) : base)
   return { ...config, plugins: [...(config.plugins ?? []), fence()], worker: { ...config.worker, plugins: () => [fence()] } }
-})
+}
 `

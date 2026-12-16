@@ -603,7 +603,17 @@
   "apps/asyra-sim/app-environment.mjs": {
     "optional": ["apps/asyra-sim/.env"]
   },
+  "apps/asyra-sim/scripts/__tests__/fixture-link.mjs": {
+    "runtime": { "metadata": { "input": "scratch", "destination": "scratch" } }
+  },
   "apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs": {
+    "scratch": ["apps/asyra-sim/.artifacts/consumer-tests"],
+    "fixtureLinks": [
+      { "parent": "outside.json" },
+      { "parent": "object-outside.js" },
+      { "parent": "factory-outside.js" },
+      { "parent": "async-factory-outside.js" }
+    ],
     "runtime": {
       "import": {
         "pathToFileURL(path.join(root, 'consumer.vite.config.mjs')).href": "scratch"
@@ -625,7 +635,6 @@
     "fixtureLinks": ["site/index.html", "guide.md"],
     "presence": ["$simulationLinks"],
     "runtime": {
-      "metadata": { "input": "scratch", "destination": "scratch" },
       "read": {
         "path.join(\n        candidate,\n        'sdk/app/scripts/__tests__/supervise-tests.test.mjs'\n      )": "scratch",
         "path.join(candidate, 'BUILD.json')": "scratch",

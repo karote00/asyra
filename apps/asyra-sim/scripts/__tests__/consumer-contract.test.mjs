@@ -1,10 +1,10 @@
+import { linkFixture } from './fixture-link.mjs'
 import assert from 'node:assert/strict'
 import {
   mkdirSync,
   mkdtempSync,
   rmSync,
   writeFileSync,
-  symlinkSync,
   readFileSync
 } from 'node:fs'
 import path from 'node:path'
@@ -185,7 +185,7 @@ test('type and installed-package evidence cannot use ancestor hoisting or symbol
   )
   const linked = path.join(root, 'linked.json')
 
-  symlinkSync(outside, linked)
+  linkFixture(outside, linked)
   assert.throws(() => assertOwnedPaths(root, [linked]), /escaped/)
 })
 
@@ -234,12 +234,15 @@ for (const [kind, base] of [
     const root = path.join(directory, 'consumer')
 
     mkdirSync(path.join(root, '.build-evidence'), { recursive: true })
-    const outside = path.join(directory, 'outside.js'),
+    const outside = path.join(
+        directory,
+        kind.replace(' ', '-') + '-outside.js'
+      ),
       inside = path.join(root, 'inside.js')
 
     writeFileSync(outside, 'export const value = 1')
     writeFileSync(inside, 'export const value = 2')
-    symlinkSync(outside, path.join(root, 'linked.js'))
+    linkFixture(outside, path.join(root, 'linked.js'))
     writeFileSync(
       path.join(root, 'vite.build.config.ts'),
       `export default ${base}`

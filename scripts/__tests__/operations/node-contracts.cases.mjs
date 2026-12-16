@@ -178,3 +178,27 @@ test('a declared listing preserves only the observed file names and directory ki
 
   assert.deepEqual(source.fetched, [])
 })
+
+test('Sim consumer configuration exercises its real fence with no build, Vite installation or command launch', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const parent = testFolder(t)
+  const op = graph.operation(
+    'test:apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs'
+  )
+
+  assert.ok(op.inputs.includes('apps/asyra-sim/scripts/consumer-builder.mjs'))
+  assert.deepEqual(op.tools, [])
+  assert.deepEqual(op.needs, [])
+  const result = isolatedNode(op, inventory.select(op), parent)
+
+  assert.equal(
+    result.events.find((e) => e.type === 'summary')?.success,
+    true,
+    result.stderr.slice(0, 960)
+  )
+  const observed = verifyNode(op, result)
+
+  assert.equal(observed.launches.length, 1)
+  assert.equal(observed.cases.length, 9)
+})
