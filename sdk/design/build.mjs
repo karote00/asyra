@@ -1,24 +1,27 @@
-import { buildEditorPackage } from '../../scripts/sdk-editor-package.mjs'
+import {
+  buildEditorPackage,
+  copyEditorFiles
+} from '../../scripts/sdk-editor-package.mjs'
 import path from 'node:path'
 import {
   editorDefines,
   verifyEditorBindings
 } from '../../scripts/sdk-workspace-build.mjs'
 import { workspace } from './app.definition.mjs'
-import { cp, writeFile } from 'node:fs/promises'
+import { copyFile, writeFile } from 'node:fs/promises'
 import { build } from 'vite'
 await buildEditorPackage(import.meta.url, {
   workspace,
   includeInputs: true,
 
   async finish({ root, inputs, compiled, output }) {
-    await cp(path.join(compiled, 'src'), output, { recursive: true })
+    await copyEditorFiles(path.join(compiled, 'src'), output)
     for (const name of [
       'runtime.d.ts',
       'canvas-engine.d.ts',
       'document-store.d.ts'
     ]) {
-      await cp(
+      await copyFile(
         path.join(compiled, 'build-inputs', name),
         path.join(output, name)
       )

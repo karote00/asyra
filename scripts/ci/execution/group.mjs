@@ -66,7 +66,8 @@ function commands(plan, group) {
           !item.operation.calls.length &&
           (!item.operation.needs.length || item.operation.mounts?.length)) ||
           ['vitest', 'supervised', 'tsc'].includes(runner) ||
-          (runner === 'build' && ['tsc', 'vite'].includes(item.operation.tool)),
+          (runner === 'build' &&
+            ['tsc', 'vite', 'node'].includes(item.operation.tool)),
         'Unsupported worker - ' + id
       )
       commands.push({ runner, items: [item] })
@@ -186,7 +187,9 @@ export function executeGroup(
     } else if (runner === 'vitest' || runner === 'supervised') {
       reports.push(runVitest({ item: items[0], source, parent, tool, archive }))
     } else if (runner === 'tsc' || runner === 'build') {
-      const run = operation.tool === 'vite' ? bundle : compileTypes
+      const run = ['node', 'vite'].includes(operation.tool)
+        ? bundle
+        : compileTypes
 
       reports.push(run({ item: items[0], source, parent, tool, archive }))
     } else {

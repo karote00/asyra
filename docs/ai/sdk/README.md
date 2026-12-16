@@ -110,7 +110,7 @@ typed extensions, adapters, packaging and five-role developer verification.
 The App retains its own product plan and canonical editing owners.
 
 Build with `yarn turbo run build:whiteboard --filter=@asyra/whiteboard --concurrency=1`. Run
-`PLAYWRIGHT_CHANNEL=chrome yarn workspace @asyra/whiteboard test:ci` for clean
+`PLAYWRIGHT_CHANNEL=chrome yarn workspace @asyra/whiteboard test:e2e:consumer` for clean
 archive installations, JavaScript/React dev and production, SSR/declarations,
 provider failures and the five role journeys. The
 [fixture guide](../../../fixtures/whiteboard/README.md) records the test boundary.
@@ -149,6 +149,10 @@ owners for reusable behavior. No editor depends on a CLI project at runtime.
 - `scripts/sdk-editor-package.mjs` projects handwritten sources into a fresh
   temporary build. `scripts/sdk-generate.mjs` writes only its reserved
   `src/generated/api.ts`. Handwritten modules in `runtime/` and `react/` import `../generated/api.js`.
+  The workspace type check supplies the exact App files used for Tailwind
+  discovery. Keep editor styles in those modules or register explicit inline
+  utilities in the stylesheet. Check the copied workspace host before loader
+  minification. Only the staged files may be rewritten.
   A pre-existing generated directory fails the build. Never edit dist or
   commit generated bindings. Successful compilation and product checks
   replace dist, including dist/generated. New App methods stay private until

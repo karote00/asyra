@@ -150,7 +150,12 @@ export function buildDeclarations({
       const local = project
         ? project.roots.filter((f) => !emits || sourceFile(f))
         : undefined
-      const { inputs, needs, external } = select(ws, tool, local, project)
+      const { inputs, needs, external, editor } = select(
+        ws,
+        tool,
+        local,
+        project
+      )
 
       let declarations
 
@@ -208,6 +213,7 @@ export function buildDeclarations({
         inputs: [...inputs],
         needs: [...needs],
         outputs: emits ? [outDir] : [],
+        ...(editor ? { editor } : {}),
         ...(declarations ? { declarations } : {}),
         ...(emits && project
           ? {

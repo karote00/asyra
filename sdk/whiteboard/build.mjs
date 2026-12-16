@@ -2,7 +2,7 @@ import { buildEditorPackage } from '../../scripts/sdk-editor-package.mjs'
 import path from 'node:path'
 import { minify } from 'vite'
 import { workspace } from './app.definition.mjs'
-import { readFile, stat, writeFile } from 'node:fs/promises'
+import { chmod, readFile, stat, writeFile } from 'node:fs/promises'
 
 await buildEditorPackage(import.meta.url, {
   workspace,
@@ -39,6 +39,9 @@ await buildEditorPackage(import.meta.url, {
         throw new AggregateError(errors, 'Failed to minify ' + file)
       }
 
+      // Copies inherit permissions from immutable sources and restored packages.
+      // Only the staged loader may be rewritten by the minifier.
+      await chmod(destination, 0o644)
       await writeFile(destination, code)
     }
 

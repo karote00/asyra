@@ -1,3 +1,5 @@
+import { editorInputs } from './editor-inputs.mjs'
+import { createHash } from 'node:crypto'
 import { isBuiltin } from 'node:module'
 import { posix as path } from 'node:path'
 import { projectResolver } from './resolve.mjs'
@@ -56,42 +58,6 @@ export function buildInputs(
     )
   }
 
-  const outputs = new Map()
-
-  function editorOutputs(dir) {
-    if (!outputs.has(dir)) {
-      const config = read(dir + '/app.definition.mjs')
-      const types = /filename:\s*['"]([\w-]+)\.d\.ts['"]/.exec(config)
-
-      if (!types) {
-        throw new Error('Missing SDK declaration output - ' + dir)
-      }
-
-      const entries = new Set([
-        'generated/api.js',
-        'workspace-assets.js',
-        'workspace-host.js',
-        types[1] + '.js'
-      ])
-      const helper = dir + '/build-inputs/sdk-types.mjs'
-      const source = read(helper)
-
-      for (const filename of parse(helper).declarationWrites) {
-        entries.add(filename.replace(/\.d\.ts$/, '.js'))
-      }
-
-      for (const [, name] of source.matchAll(
-        /\['[\w-]+',\s*'([\w-]+-registry)'\]/g
-      )) {
-        entries.add(name + '.js')
-      }
-
-      outputs.set(dir, entries)
-    }
-
-    return outputs.get(dir)
-  }
-
   return function select(ws, tool, project, compiler) {
     const { dir } = ws
     const sources = new Set()
@@ -144,15 +110,6 @@ export function buildInputs(
         }
       } else if (tool === 'node') {
         add(ws, /^(?:app\.definition\.mjs$|build\.mjs$|build-inputs\/)/)
-        for (const file of files) {
-          if (
-            /^scripts\/sdk-(?:editor-package|generate|workspace-(?:bundle|build|contract|types))\.mjs$/.test(
-              file
-            )
-          ) {
-            sources.add(file)
-          }
-        }
       } else {
         throw new Error('Unknown producer - ' + dir)
       }
@@ -175,47 +132,52 @@ export function buildInputs(
       sources.add(target)
     }
 
-    if (tool === 'node') {
-      for (const name of ws.dependencies) {
-        const dependency = byName.get(name)
-
-        if (dependency.group === 'apps') {
-          inputs.add(dependency.dir + '/package.json')
-          inputs.add(dependency.dir + '/tsconfig.json')
-          const definition = read(dir + '/app.definition.mjs')
-
-          for (const match of definition.matchAll(
-            /(?:ambientTypes|files):\s*\[([^\]]*)\]/g
-          )) {
-            for (const [, entry] of match[1].matchAll(/['"]([^'"]+)['"]/g)) {
-              include(
-                dependency.dir +
-                  '/' +
-                  (entry.startsWith('src/') ? entry : 'src/' + entry),
-                dir
-              )
-            }
-          }
-
-          if (
-            names.has(dependency.dir + '/src/properties/inspector-registry.ts')
-          ) {
-            include(
-              dependency.dir + '/src/properties/inspector-registry.ts',
-              dir
-            )
-          }
-        }
-      }
-    }
+    const editor =
+      tool === 'node'
+        ? editorInputs({ ws, byName, inputs, include, external, read, parse })
+        : undefined
 
     for (const file of sources) {
       inputs.add(file)
+      if (file.endsWith('.css')) {
+        for (const [, target] of read(file).matchAll(
+          /@(?:config|import|plugin|reference)\s+['"]([^'"]+)['"]/g
+        )) {
+          if (target.startsWith('.')) {
+            include(path.join(path.dirname(file), target), file)
+          } else if (target === 'tailwindcss') {
+            external.add(target)
+          }
+        }
+      }
+
       if (!/\.[cm]?[jt]sx?$/.test(file)) {
         continue
       }
 
       const info = parse(file)
+
+      if (tool === 'node') {
+        for (const probe of info.probes ?? []) {
+          if (probe.kind === 'metadata' && probe.path && !probe.relative) {
+            if (
+              !names.has(probe.path) ||
+              forbidden(probe.path) ||
+              !sourceFile(probe.path)
+            ) {
+              throw new Error('Missing SDK copy source - ' + probe.path)
+            }
+
+            inputs.add(probe.path)
+            if (probe.path === 'scripts/sdk-workspace-host.mjs') {
+              editor.host = createHash('sha256')
+                .update(read(probe.path))
+                .digest('hex')
+            }
+          }
+        }
+      }
+
       const ctx = projectAt(path.dirname(file))
 
       for (const config of ctx?.references ?? []) {
@@ -311,7 +273,7 @@ export function buildInputs(
               continue
             }
 
-            if (editorOutputs(dir).has(generated)) {
+            if (editor.virtual.includes(generated)) {
               continue
             }
           }
@@ -325,6 +287,13 @@ export function buildInputs(
       throw new Error('Build closure - ' + [...issues].slice(0, 6).join(', '))
     }
 
-    return { inputs, needs, external }
+    if (
+      tool === 'node' &&
+      (!editor?.host || !editor.types.length || !inputs.has(editor.entry))
+    ) {
+      throw new Error('Missing editor input - ' + dir)
+    }
+
+    return { inputs, needs, external, editor }
   }
 }

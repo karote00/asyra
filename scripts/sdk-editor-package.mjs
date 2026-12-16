@@ -4,7 +4,8 @@ import { bundleWorkspace } from './sdk-workspace-bundle.mjs'
 import { emitWorkspaceTypes } from './sdk-workspace-types.mjs'
 import { execFileSync } from 'node:child_process'
 import {
-  cp,
+  copyFile,
+  readdir,
   readFile,
   mkdir,
   mkdtemp,
@@ -15,13 +16,31 @@ import {
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
-import { URL, fileURLToPath } from 'node:url'
+import { fileURLToPath } from 'node:url'
+
+// Stage only regular inputs. Directory copies must not follow links or
+// probe ancestors outside the package workspace.
+export async function copyEditorFiles(source, destination) {
+  await mkdir(destination, { recursive: true })
+  for (const item of await readdir(source, { withFileTypes: true })) {
+    const from = path.join(source, item.name)
+    const to = path.join(destination, item.name)
+
+    if (item.isDirectory()) {
+      await copyEditorFiles(from, to)
+    } else if (item.isFile()) {
+      await copyFile(from, to)
+    } else {
+      throw new Error('Unsupported editor input - ' + from)
+    }
+  }
+}
 
 export async function buildEditorPackage(
   url,
   { workspace, finish, includeInputs = false }
 ) {
-  const root = fileURLToPath(new URL('.', url))
+  const root = path.dirname(fileURLToPath(url))
   const manifest = JSON.parse(
     await readFile(path.join(root, 'package.json'), 'utf8')
   )
@@ -47,12 +66,12 @@ export async function buildEditorPackage(
   try {
     const src = path.join(staging, 'src')
 
-    await cp(path.join(root, 'src'), src, { recursive: true })
+    await copyEditorFiles(path.join(root, 'src'), src)
     await generateApi(src, workspace.api)
     const projectedInputs = path.join(staging, 'build-inputs')
 
     if (includeInputs) {
-      await cp(inputs, projectedInputs, { recursive: true })
+      await copyEditorFiles(inputs, projectedInputs)
     }
 
     const entry = path.join(inputs, workspace.entry)
@@ -71,14 +90,25 @@ export async function buildEditorPackage(
         ]
       })
     )
-    compile(workspaceProject)
+    const styleSources = execFileSync(
+      process.execPath,
+      [tsc, '-p', workspaceProject, '--listFiles'],
+      {
+        cwd: root,
+        stdio: ['ignore', 'pipe', 'inherit'],
+        encoding: 'utf8'
+      }
+    )
+      .trim()
+      .split(/\r?\n/)
     const components = path.dirname(
       createRequire(url).resolve('@asyra/sdk-components')
     )
 
-    await cp(path.join(components, 'shared'), path.join(output, 'shared'), {
-      recursive: true
-    })
+    await copyEditorFiles(
+      path.join(components, 'shared'),
+      path.join(output, 'shared')
+    )
 
     await emitWorkspaceTypes({
       ...workspace.types,
@@ -87,6 +117,7 @@ export async function buildEditorPackage(
     })
     await bundleWorkspace({
       ...workspace,
+      styleSources,
       entry,
       outDir: output,
 

@@ -50,7 +50,7 @@ function verify(item, report) {
       break
     case 'build':
     case 'tsc':
-      if (operation.tool === 'vite') {
+      if (['vite', 'node'].includes(operation.tool)) {
         verifyBundle(item, report)
         break
       }

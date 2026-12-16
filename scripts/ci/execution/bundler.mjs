@@ -1,3 +1,4 @@
+import { verifyEditor } from './editor-proof.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -9,6 +10,9 @@ import { safePath } from '../planning/paths.mjs'
 import { isDigest } from '../planning/identity.mjs'
 
 const harness = fileURLToPath(new URL('./vite-child.mjs', import.meta.url))
+const editorHarness = fileURLToPath(
+  new URL('./editor-child.mjs', import.meta.url)
+)
 const observer = fileURLToPath(new URL('./tool-process.mjs', import.meta.url))
 
 export function verifyBundle({ operation: op, tools }, { pid, observed }) {
@@ -23,12 +27,11 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
     output
   } = observed
 
-  assert.equal(op.tool, 'vite')
+  assert.ok(['node', 'vite'].includes(op.tool))
   assert.equal(op.runner, 'build')
   assert.equal(observed.pid, pid)
   assert.deepEqual(observed.tools, tools)
   assert.equal(tools.length, 1)
-  assert.equal(configured, 1)
   assert.equal(services.length, 1)
   const [service] = services
 
@@ -47,6 +50,11 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
     )
   }
 
+  if (op.tool === 'node') {
+    return verifyEditor(op, observed)
+  }
+
+  assert.equal(configured, 1)
   assert.ok(['', 'frontend'].includes(target))
   const inputs = new Set(op.inputs)
 
@@ -106,7 +114,7 @@ export function bundle({ item, source, parent, tool, archive }) {
   const { operation: op, key } = item
 
   assert.ok(
-    op.tool === 'vite' &&
+    ['node', 'vite'].includes(op.tool) &&
       op.runner === 'build' &&
       op.cwd === op.owner &&
       safePath(op.cwd)
@@ -115,12 +123,13 @@ export function bundle({ item, source, parent, tool, archive }) {
 
   return isolatedTree({ op, source, parent }, (area) => {
     const { cwd, env } = area
+    const worker = op.tool === 'node' ? editorHarness : harness
     const root = path.join(cwd, op.cwd)
     const flags = [
       '--permission',
       '--allow-child-process',
       '--allow-addons',
-      ...[cwd, harness, observer].map((file) => '--allow-fs-read=' + file)
+      ...[cwd, worker, observer].map((file) => '--allow-fs-read=' + file)
     ]
 
     // Bound upward workspace detection to this isolated checkout.
@@ -130,6 +139,26 @@ export function bundle({ item, source, parent, tool, archive }) {
       { mode: 0o444, flag: 'wx' }
     )
     archive.mount(op, area)
+    if (op.tool === 'node') {
+      const { name, dir } = op.editor
+
+      assert.ok(
+        op.inputs.includes(dir + '/package.json') &&
+          op.inputs.includes(dir + '/src/workspace.tsx')
+      )
+      assert.equal(
+        JSON.parse(fs.readFileSync(path.join(cwd, dir, 'package.json'), 'utf8'))
+          .name,
+        name
+      )
+      assert.ok(!area.packages.has(name))
+      area.packages.set(name, dir)
+      const scratch = path.join(cwd, 'tmp')
+
+      fs.mkdirSync(scratch)
+      flags.push('--allow-fs-write=' + scratch)
+    }
+
     toolGrants(op, tool, area, flags)
     const dist = path.join(root, 'dist')
 
@@ -138,7 +167,7 @@ export function bundle({ item, source, parent, tool, archive }) {
       flags.push('--allow-fs-write=' + dir)
     }
 
-    const proc = spawnSync(process.execPath, [...flags, harness], {
+    const proc = spawnSync(process.execPath, [...flags, worker], {
       cwd: root,
       env: {
         ...env,
@@ -174,6 +203,7 @@ export function bundle({ item, source, parent, tool, archive }) {
         path.relative(dist, path.join(entry.parentPath, entry.name))
       )
       .sort()
+
     const folder = fs.mkdtempSync(path.join(parent, 'bundle-'))
 
     fs.renameSync(dist, folder)

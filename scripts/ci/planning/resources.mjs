@@ -158,7 +158,9 @@ export function resourceIndex({ files, read, platform }) {
     }
 
     const compiles =
-      Boolean(row.aliases) || row.tool === 'tsc' || row.runner === 'tsc'
+      Boolean(row.aliases || row.editor) ||
+      row.tool === 'tsc' ||
+      row.runner === 'tsc'
     const key = JSON.stringify([
       compiles,
       ['vitest', 'supervised'].includes(row.runner),

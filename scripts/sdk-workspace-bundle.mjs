@@ -1,3 +1,4 @@
+import { workspaceStyleSources } from './sdk-workspace-styles.mjs'
 import {
   editorDefines,
   prepareWorkspace,
@@ -11,6 +12,7 @@ import path from 'node:path'
 
 export async function bundleWorkspace({
   root,
+  styleSources,
   outDir,
   entry,
   runtime,
@@ -22,7 +24,7 @@ export async function bundleWorkspace({
     envDir: false,
     configFile: false,
     publicDir: false,
-    plugins: [tailwindcss()],
+    plugins: [workspaceStyleSources(root, styleSources), tailwindcss()],
     css: { postcss: { plugins: [workspaceStyles] } },
     oxc: { jsx: { runtime: 'automatic' } },
     define: editorDefines,
