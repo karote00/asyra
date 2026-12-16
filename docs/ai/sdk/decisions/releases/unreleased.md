@@ -26,3 +26,11 @@ Consequences: all five public developer workflows pass from installed archives;
 version 0.1.0 and MIT remain unchanged. Registry publication and website updates
 are intentionally deferred. Commercial research and additional device promises
 are outside this completed engineering contract.
+
+## 2026-12-16 - FieldScope scene handoff
+
+Archive the [scene plan](/docs/ai/sdk/plans/completed/fieldscope/plan.md)
+after review of 3de7e51dcfaec2f766909683f1f4caed3ac08fc1. FieldScope uses the same
+planting, mesh and view owners as an installed consumer. The package stays
+private to the workspace. This decision does not publish a registry version
+or change the terms of any linked material.
