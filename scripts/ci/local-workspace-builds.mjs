@@ -1,3 +1,4 @@
+import { artifactBuildEnvironment } from '../production-artifact-verification.mjs'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
 import { DEPLOYMENT_APPS } from '../cloudflare-targets.mjs'
 import assert from 'node:assert/strict'
@@ -68,7 +69,7 @@ export function validateLocalBuilds(plan, tasks) {
   return plan.tasks
 }
 
-export function buildOnce(plan, root) {
+export function buildOnce(plan, root, execute = execFileSync) {
   const runs = path.join(root, '.turbo/runs')
 
   const list = () =>
@@ -78,11 +79,12 @@ export function buildOnce(plan, root) {
 
   const existing = new Set(list())
 
-  execFileSync(
+  execute(
     'yarn',
     ['turbo', 'run', ...plan.tasks, '--concurrency=2', '--summarize'],
     {
       cwd: root,
+      env: artifactBuildEnvironment(plan.tasks),
       stdio: 'inherit'
     }
   )

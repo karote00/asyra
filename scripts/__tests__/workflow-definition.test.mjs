@@ -47,12 +47,19 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
     assert.ok(job['timeout-minutes'] > 0)
     const commands = job.steps
       .filter((step) => step.run)
-      .map((step) => step.run)
+      .map(({ run, if: condition }) => [run, condition])
     const role = id === 'validate' ? 'verify' : id
 
     assert.deepEqual(commands, [
-      ...(role === 'verify' ? [] : ['corepack enable && corepack install']),
-      'node scripts/ci/hosted/request.mjs ' + role
+      ...(role === 'worker'
+        ? [
+            [
+              'corepack enable && corepack install',
+              'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
+            ]
+          ]
+        : []),
+      ['node scripts/ci/hosted/request.mjs ' + role, undefined]
     ])
     const actions = job.steps.filter((step) => step.uses)
 
@@ -87,6 +94,7 @@ test('read-only jobs consume exactly one immutable plan and only the designated 
     )
   }
 
+  assert.equal(jobs.plan.outputs.yarn, '${{ steps.plan.outputs.yarn }}')
   const publish = jobs.validate.steps.at(-1)
 
   assert.equal(publish.name, 'Publish source evidence')

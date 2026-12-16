@@ -1,3 +1,4 @@
+import { artifactBuildEnvironment } from '../production-artifact-verification.mjs'
 import { testCadence } from '../ci-cadence.mjs'
 import fs from 'node:fs'
 import { isTestData, testDataProofs } from './browser-routing.mjs'
@@ -436,7 +437,9 @@ export function browserKeys(plan, commands, root, env = process.env) {
             file.includes('/e2e/') ||
             /\/playwright[.-]/.test(file) ||
             file.endsWith('.browser.spec.ts') ||
-            (production && file.startsWith('scripts/production-artifact-'))
+            (production &&
+              (inputs.production.includes(file) ||
+                file.startsWith('scripts/production-artifact-')))
         )
     )
 
@@ -525,11 +528,19 @@ export function browserKeys(plan, commands, root, env = process.env) {
       )
     ])
 
+    const effectiveEnv =
+      production || buildOnly
+        ? artifactBuildEnvironment(
+            [...owners.values()].map((w) => w.name + '#' + w.buildTask),
+            env
+          )
+        : env
+
     return digest({
       version: 3,
       runtime,
       tasks,
-      env: executionEnvironment(env, owners),
+      env: executionEnvironment(effectiveEnv, owners),
       contract,
       deps,
       sources

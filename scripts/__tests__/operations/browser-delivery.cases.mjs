@@ -11,6 +11,7 @@ import {
   browserExternal
 } from '../../ci/browser-inputs.mjs'
 import {
+  buildOnce,
   localBuildPlan,
   validateLocalBuilds
 } from '../../ci/local-workspace-builds.mjs'
@@ -364,4 +365,40 @@ test('a browser consumer rejects substituted output even with a valid task list 
     'substituted'
   )
   assert.throws(verify, /Changed local product/)
+})
+
+test('combined local and scheduled builds isolate static Design from local collaboration', (t) => {
+  const root = testFolder(t)
+  const runs = path.join(root, '.turbo/runs')
+  const tasks = [
+    '@asyra/asyra-design#react:build',
+    '@asyra/asyra-sim#react:build'
+  ]
+  const original = process.env.VITE_COLLABORATION_WS_URL
+  let calls = 0
+
+  fs.mkdirSync(runs, { recursive: true })
+
+  const execute = (command, args, options) => {
+    calls++
+    assert.equal(command, 'yarn')
+    assert.deepEqual(args, [
+      'turbo',
+      'run',
+      ...tasks,
+      '--concurrency=2',
+      '--summarize'
+    ])
+    assert.equal(options.env.VITE_COLLABORATION_WS_URL.trim(), '')
+    assert.equal(process.env.VITE_COLLABORATION_WS_URL, original)
+    fs.writeFileSync(
+      path.join(runs, 'static.json'),
+      JSON.stringify({
+        tasks: tasks.map((taskId) => ({ taskId, execution: { exitCode: 0 } }))
+      })
+    )
+  }
+
+  assert.equal(buildOnce({ tasks }, root, execute).length, 2)
+  assert.equal(calls, 1)
 })

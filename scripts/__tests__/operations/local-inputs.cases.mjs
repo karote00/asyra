@@ -208,3 +208,48 @@ test('browser inputs follow command, source closure and execution environment ac
   commands[0].args.push('--different')
   assert.notEqual(keys()[0], current[0])
 })
+
+test('static browser proofs follow the build owner and helpers but ignore the overridden live socket', async (t) => {
+  const { browserKeys } = await import('../../ci/browser-freshness.mjs')
+  const { root, write } = fixture(t)
+  const workspaceGraph = [
+    {
+      name: '@asyra/asyra-design',
+      directory: 'apps/asyra-design',
+      dependencies: [],
+      buildTask: 'react:build'
+    }
+  ]
+  const plan = { relationshipMap: { workspaceGraph } }
+  const commands = [
+    {
+      id: 'e2e-production-design',
+      executable: process.execPath,
+      args: ['scripts/production-artifact-verification.mjs', 'test'],
+      evidence: { type: 'exit' },
+      env: { ARTIFACT_APPS: '["asyra-design"]' }
+    }
+  ]
+
+  const key = (env = {}) => browserKeys(plan, commands, root, env)[0]
+
+  const builder = 'scripts/ci/local-workspace-builds.mjs'
+  const helper = 'scripts/ci/verify-outputs.mjs'
+
+  fs.mkdirSync(path.join(root, 'scripts/ci'), { recursive: true })
+  write(helper, 'export const version = 1')
+  write(builder, "import './verify-outputs.mjs'")
+  const initial = key()
+
+  write(helper, 'export const version = 2')
+  const updated = key()
+
+  assert.notEqual(initial, updated)
+  write(builder, "import './verify-outputs.mjs'\nexport const version = 3")
+  assert.notEqual(key(), updated)
+  assert.equal(
+    key({ VITE_COLLABORATION_WS_URL: 'ws://localhost:4200/collaboration' }),
+    key()
+  )
+  assert.notEqual(key({ VITE_PUBLIC_ASSET_BASE: '/build' }), key())
+})

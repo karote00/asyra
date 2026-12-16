@@ -25,6 +25,14 @@ const verification = {
   }
 }
 
+// A developer .env can define the live socket. Supply a nonempty value so
+// build tools preserve the override. Design trims it to an offline endpoint.
+export function artifactBuildEnvironment(tasks, env = process.env) {
+  return tasks.includes(verification['asyra-design'].task)
+    ? { ...env, VITE_COLLABORATION_WS_URL: ' ' }
+    : env
+}
+
 export function expectedArtifactCases(ids) {
   assert.ok(
     Array.isArray(ids) && ids.length && new Set(ids).size === ids.length
@@ -114,6 +122,10 @@ export function runArtifactTasks(
 
   for (const [command, args] of commands) {
     const options = { stdio: 'inherit' }
+
+    if (mode === 'build' && args[0] === 'turbo') {
+      options.env = artifactBuildEnvironment(args)
+    }
 
     if (mode === 'test') {
       options.env = {

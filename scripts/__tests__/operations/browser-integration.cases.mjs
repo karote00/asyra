@@ -86,3 +86,45 @@ test('a post-merge build never repeats graph checks or Design typecheck', () => 
   ])
   assert.ok(commands[1].includes('--test-name-pattern=^(Design) production '))
 })
+
+test('only the static Design build overrides the developer collaboration endpoint', () => {
+  const key = 'VITE_COLLABORATION_WS_URL'
+  const original = process.env.VITE_COLLABORATION_WS_URL
+  const developer = 'ws://localhost:4210/collaboration'
+
+  try {
+    process.env.VITE_COLLABORATION_WS_URL = developer
+    for (const apps of [
+      ['asyra-design'],
+      ['asyra-sim'],
+      ['asyra-design', 'asyra-bim']
+    ]) {
+      const calls = []
+
+      runVerification(
+        'build',
+        JSON.stringify(apps),
+        (command, args, options) => {
+          const value = (options.env ?? process.env)[key]
+
+          calls.push([command, args[0], value])
+
+          return { status: 0 }
+        }
+      )
+      assert.equal(calls[0][1], 'turbo')
+      assert.equal(
+        calls[0][2].trim(),
+        apps.includes('asyra-design') ? '' : developer
+      )
+      assert.ok(calls.slice(1).every((row) => row[2] === developer))
+      assert.equal(process.env.VITE_COLLABORATION_WS_URL, developer)
+    }
+  } finally {
+    if (original === undefined) {
+      delete process.env.VITE_COLLABORATION_WS_URL
+    } else {
+      process.env.VITE_COLLABORATION_WS_URL = original
+    }
+  }
+})

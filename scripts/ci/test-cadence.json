@@ -220,7 +220,10 @@
         "scripts/ci/discover-browser-cases.mjs",
         "scripts/ci/browser-policy.cjs"
       ],
-      "production": ["scripts/ci/node-test-reporter.mjs"],
+      "production": [
+        "scripts/ci/local-workspace-builds.mjs",
+        "scripts/ci/node-test-reporter.mjs"
+      ],
       "planning": [
         "scripts/local-validation.mjs",
         "scripts/local-validation-inputs.mjs",
