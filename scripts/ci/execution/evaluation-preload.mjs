@@ -1,4 +1,5 @@
-import { exchange, guardProbe } from './node-probes.mjs'
+import { exchange } from './exchange.mjs'
+import { guardProbe } from './node-probes.mjs'
 import { syncBuiltinESMExports } from 'node:module'
 import assert from 'node:assert/strict'
 assert.ok(

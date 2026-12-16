@@ -4,7 +4,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import child from 'node:child_process'
 import { exchange } from './exchange.mjs'
-export { exchange }
 
 // Imported publisher functions can also expose CLI adapters. The following
 // tests exercise the data APIs only. They must receive no process channel.

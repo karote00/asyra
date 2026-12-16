@@ -10,9 +10,12 @@ export async function fixtureCli({
   preload,
   execute
 }) {
-  const harness = ['process-client', 'node-probes', preload].map((n) =>
-    fileURLToPath(new URL(n + '.mjs', import.meta.url))
-  )
+  const harness = [
+    'process-client',
+    'exchange',
+    ...(preload === 'evaluation-preload' ? ['node-probes'] : []),
+    preload
+  ].map((n) => fileURLToPath(new URL(n + '.mjs', import.meta.url)))
   const child = spawn(
     file,
     [

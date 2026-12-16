@@ -65,8 +65,8 @@ export function nativeFixture(probe, { file, args, options }) {
   const input = mode === 'state' ? ['-e', state] : ['app-server']
 
   assert.deepEqual(args, [path.resolve(script), config, ...input])
-  const harness = ['node-probes', 'process-client', 'native-preload'].map(
-    (name) => fileURLToPath(new URL(name + '.mjs', import.meta.url))
+  const harness = ['exchange', 'process-client', 'native-preload'].map((name) =>
+    fileURLToPath(new URL(name + '.mjs', import.meta.url))
   )
 
   return {
@@ -76,7 +76,7 @@ export function nativeFixture(probe, { file, args, options }) {
       ...harness.concat(args[0], directory).map((f) => '--allow-fs-read=' + f),
       '--allow-fs-write=' + directory,
       '--import',
-      harness[2],
+      harness.at(-1),
       ...args
     ],
     options: { stdio: [...stdio, 'ignore', 'pipe', 'ipc'] },
