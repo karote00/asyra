@@ -65,6 +65,7 @@ export function metadataProof({
       jobs: {
         guards: previous.jobs?.guards,
         workspaces: previous.jobs?.workspaces,
+        contracts: previous.jobs?.contracts,
         toolchain: previous.jobs?.toolchain,
         checkoutValidation: previous.jobs?.checkoutValidation,
         selectedCheckResults: previous.jobs?.selectedCheckResults

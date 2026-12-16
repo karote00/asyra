@@ -55,6 +55,9 @@ function prerequisiteBuilds({
 
   for (const { name } of workspaceMatrix) {
     visit(name, name, new Set())
+    if (availableBuilds?.includes(name)) {
+      parents.add(name)
+    }
   }
 
   if (

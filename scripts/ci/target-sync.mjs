@@ -1,4 +1,6 @@
 import { metadataProof, retainSelection } from './metadata-proof.mjs'
+import { projectable } from './revision-groups.cjs'
+import { projectInput } from './project-inputs.cjs'
 import { planRevision } from './revision-impact.cjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -8,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { TextDecoder, isDeepStrictEqual as same } from 'node:util'
 import {
   classifyChanges,
+  readCreateAppManifests,
   loadChangedPaths,
   readWorkspaceManifests,
   readWorkspaceManifestsAtCommit
@@ -261,6 +264,7 @@ export function admitCheckHistory({
     identity: previous.identity,
     selection: previous.validation.selection,
     environment: runtime(),
+    contracts: previous.jobs?.contracts,
     workspaces: admittedWorkspaces(previous),
     tools: admittedTools(previous),
     checks: record.checks,
@@ -353,6 +357,30 @@ function inspectHistory(identity, event, env) {
   if (history) {
     return { ...history, deleted }
   }
+}
+
+// Inputs affecting manifests and configuration never enter this path.
+export function revisionMap(history) {
+  const changes = history.changes.filter(projectInput)
+
+  if (!projectable(changes)) {
+    return
+  }
+
+  const root = process.cwd()
+  const manifests = readWorkspaceManifests(root)
+  const cli = readCreateAppManifests(root)
+
+  return classifyChanges(
+    changes,
+    manifests,
+    manifests,
+    cli,
+    cli,
+    undefined,
+    undefined,
+    { baseRevision: history.identity.head, repositoryRoot: root }
+  ).relationshipMap
 }
 
 function checkHistory(scope, event, env) {
@@ -533,7 +561,7 @@ function main(env) {
       }
 
       if (history && !history.unchanged) {
-        history = planRevision(scope, history)
+        history = planRevision(scope, history, undefined, revisionMap(history))
         scope.checkHistory = history
         const dispatch = workspaceDispatch(scope)
         const resources = dispatch.map.schedule
@@ -559,6 +587,10 @@ function main(env) {
             workspaceReuse: {
               run: history.identity.run,
               reused: dispatch.reused,
+              groups: dispatch.groups,
+              checks: history.impact.checks,
+              dependencies: history.impact.dependencyWork,
+              guards: history.impact.guards,
               workers: matrix.map((j) => j.members),
               prerequisites: resources.builds
             }

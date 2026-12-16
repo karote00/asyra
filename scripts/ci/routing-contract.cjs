@@ -67,6 +67,11 @@ const requiredCases = Object.freeze([
   '10. Cross-push reuse - an incremental receipt proves the changed tests and retains required routing',
   '10. Cross-push reuse - every worker restores only its precise installation before invoking Yarn',
   '10. Cross-push reuse - installation inputs and archive bytes must match before extraction',
+  '10. Cross-push reuse - project checks consume exact file and directory deltas after a broad push',
+  '10. Cross-push reuse - test groups narrow independently without running the cumulative command',
+  '10. Cross-push reuse - every ordinary workspace isolates its own changed test and rejects stale history',
+  '10. Cross-push reuse - the collector rejects extra missing and mismatched delta work',
+  '10. Cross-push reuse - an isolated direct test can use the verified checkout and compiled owner',
   '10. Cross-push reuse - a shared checkout must execute exactly the admitted commands and prove every result'
 ])
 

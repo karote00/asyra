@@ -136,18 +136,21 @@ export function authoredInputs() {
 
   const { naming } = evidence.relationshipMap.executionPlan.checks
 
-  if (naming.mode === 'full') {
-    if (process.env.CI_NAMING_DELTA !== undefined) {
-      if (
-        process.env.CI_NAMING_DELTA !==
-        JSON.stringify(evidence.checkHistory?.changes)
-      ) {
-        throw new Error('Unverified naming delta')
-      }
+  if (process.env.CI_NAMING_DELTA !== undefined) {
+    const action = evidence.checkHistory?.impact?.checks?.naming
 
-      return presentFiles(evidence.checkHistory.changes, root)
+    if (
+      action?.kind !== 'incremental' ||
+      !selection.validFiles(action.files) ||
+      process.env.CI_NAMING_DELTA !== JSON.stringify(action.files)
+    ) {
+      throw new Error('Unverified naming delta')
     }
 
+    return presentFiles(action.files, root)
+  }
+
+  if (naming.mode === 'full') {
     return null
   }
 

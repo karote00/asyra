@@ -131,6 +131,40 @@ test('dependency scans visit just selected owners and still resolve peer types a
       '@asyra/editor'
     )
   )
+  const selected = ['sdk/editor/build-inputs/init.ts']
+  const delta = await validateDependencies({ ...options, files: selected })
+
+  const mixed = await validateDependencies({
+    ...options,
+    directories: ['sdk/editor', 'packages/types'],
+    files: selected,
+    fullDirectories: ['packages/types']
+  })
+
+  assert.equal(mixed.missingDependencies.has('@asyra/editor'), false)
+  assert.ok(mixed.missingDependencies.has('@asyra/types'))
+  assert.deepEqual(mixed.scanned, selected)
+  assert.deepEqual(delta.scanned, selected)
+  assert.equal(delta.missingDependencies.size, 0)
+  const invalid = 'sdk/editor/src/index.ts'
+
+  assert.ok(
+    (
+      await validateDependencies({ ...options, files: [invalid] })
+    ).missingDependencies.has('@asyra/editor')
+  )
+  for (const files of [
+    [],
+    ['sdk/editor/unknown.ts'],
+    ['packages/types/index.ts'],
+    [invalid, invalid]
+  ]) {
+    await assert.rejects(
+      validateDependencies({ ...options, files }),
+      /dependency file/
+    )
+  }
+
   const full = await validateDependencies({ rootDir })
 
   assert.ok(full.missingDependencies.has('@asyra/types'))

@@ -175,6 +175,28 @@ function checkoutCommands(scope) {
   const plan = map.executionPlan
   const checks = plan.checks
   const tools = plannedInstallation(h, identity, h?.environment)
+  const pending = workspaceDispatch(scope)
+  const tests = new Set()
+
+  for (const row of pending.map.workspaceMatrix) {
+    const group = pending.groups[row.name]
+
+    if (!group || !same(group.from, h.identity)) {
+      return
+    }
+
+    for (const input of group.selection.inputs) {
+      const file =
+        group.selection.mode === 'related' ? input : row.directory + '/' + input
+
+      if (
+        /\.test\.[cm]?[jt]sx?$/.test(file) &&
+        file.startsWith(row.directory + '/')
+      ) {
+        tests.add(file)
+      }
+    }
+  }
 
   if (
     !tools ||
@@ -186,10 +208,11 @@ function checkoutCommands(scope) {
     checks.e2e.selected.length ||
     checks.productionArtifacts.apps.length ||
     map.fieldscopeProfileFiles?.length ||
-    workspaceDispatch(scope).map.workspaceMatrix.length ||
     !same(map.createAppPackages, tools.archives ?? []) ||
     (map.createAppPackages.length &&
-      !h.changes.every((file) => leaf(file) || !projectInput(file))) ||
+      !h.changes.every(
+        (file) => leaf(file) || tests.has(file) || !projectInput(file)
+      )) ||
     !same(installation(plan, map.createAppPackages), tools.install)
   ) {
     return

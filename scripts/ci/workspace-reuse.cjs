@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Used by both the planner and dependency-free final collector. */
+const { projectGroup } = require('./revision-groups.cjs')
 const { digestSelection } = require('./validation-parity.cjs')
 const { validFiles } = require('./ci-script-selection.cjs')
 const { runtime } = require('./check-reuse.cjs')
@@ -167,10 +168,10 @@ function separateTypes(row, changes) {
   )
 }
 
-function planWorkspaceDispatch(scope, inspect) {
+function planWorkspaceDispatch(scope, inspect, delta) {
   const map = scope.relationshipMap
   const { identity, checkHistory: h } = scope
-  const cold = { map, reused: [], unitOnly: [] }
+  const cold = { map, reused: [], unitOnly: [], groups: {} }
   const proof = h?.workspaces
 
   if (
@@ -194,27 +195,72 @@ function planWorkspaceDispatch(scope, inspect) {
   }
 
   const invalid = inspect(map, h.changes)
+  const changed = new Map(delta?.workspaceMatrix.map((row) => [row.name, row]))
+  const groups = {}
   const reused = []
   const unitOnly = []
 
   for (const row of map.workspaceMatrix) {
     const matches = proof.results.filter((r) => r?.name === row.name)
     const selection = digestSelection(row)
+    const prior = matches[0]
+    const contract = prior?.selection === selection ? row : prior?.contract
 
     if (
       matches.length === 1 &&
       matches[0].directory === row.directory &&
-      matches[0].selection === selection &&
+      contract?.name === row.name &&
+      contract.directory === row.directory &&
+      matches[0].selection === digestSelection(contract) &&
       matches[0].status === 'success' &&
       matches[0].environment === h.environment &&
-      h.selection[row.directory] === selection &&
+      h.selection[row.directory] === prior.selection &&
       row.e2eSelection.mode === 'not-selected'
     ) {
-      if (!invalid.has(row.name)) {
+      const group = projectGroup(
+        row,
+        contract,
+        changed.get(row.name),
+        h.identity,
+        delta?.executionPlan
+      )
+
+      if (group) {
+        groups[row.name] = group
+      } else if (
+        !invalid.has(row.name) &&
+        !changed.has(row.name) &&
+        prior.selection === selection
+      ) {
         reused.push(row.name)
-      } else if (separateTypes(row, h.changes)) {
+      } else if (
+        prior.selection === selection &&
+        separateTypes(row, h.changes)
+      ) {
         unitOnly.push(row.name)
       }
+    }
+  }
+
+  // A top-level, direct Node test is outside the compiled source tree.
+  // Do not extend this to TypeScript tests or source and configuration edits.
+  const testOnly = new Set()
+
+  for (const [name, group] of Object.entries(groups)) {
+    const row = changed.get(name)
+
+    if (
+      group.selection.runner.command === 'direct' &&
+      group.selection.inputs.every((file) =>
+        /^__tests__\/[\w-]+\.test\.mjs$/.test(file)
+      ) &&
+      h.changes.every((file) =>
+        group.selection.inputs.some(
+          (input) => row.directory + '/' + input === file
+        )
+      )
+    ) {
+      testOnly.add(name)
     }
   }
 
@@ -226,12 +272,14 @@ function planWorkspaceDispatch(scope, inspect) {
     prior.identity.repository === identity.repository &&
     prior.identity.base === identity.base &&
     Array.isArray(prior.owners)
-      ? prior.owners.filter((n) => !invalid.has(n))
+      ? prior.owners.filter(
+          (n) => testOnly.has(n) || (!invalid.has(n) && !changed.has(n))
+        )
       : []
   // Discard invalidated artifacts even on a push with no build consumers.
   const bundle = available.length ? { ...prior, owners: available } : undefined
 
-  return { reused, bundle, unitOnly }
+  return { reused, bundle, unitOnly, groups }
 }
 
 function workspaceDispatch(scope) {
@@ -239,7 +287,7 @@ function workspaceDispatch(scope) {
   const impact = scope.checkHistory?.impact
 
   if (!impact) {
-    return { map, reused: [], unitOnly: [] }
+    return { map, reused: [], unitOnly: [], groups: {} }
   }
 
   const { reused, unitOnly, bundle } = impact
@@ -252,7 +300,7 @@ function workspaceDispatch(scope) {
     pending.availableBuilds = bundle.owners
   }
 
-  return { map: pending, reused, bundle, unitOnly }
+  return { map: pending, reused, bundle, unitOnly, groups: impact.groups ?? {} }
 }
 
 // Only called for an admitted, successful aggregate. Prior receipts are never
@@ -276,6 +324,7 @@ function workspaceProof(
       name: w.name,
       directory: w.directory,
       selection: digestSelection(w),
+      contract: w,
       status: record?.status,
       environment: record?.environment,
       directCounts: record?.directCounts,

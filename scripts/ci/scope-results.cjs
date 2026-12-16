@@ -4,6 +4,7 @@ const {
   validDirectSelection
 } = require('./direct-tests.cjs')
 const { validCheckResults } = require('./check-receipts.cjs')
+const { physicalWorkspace } = require('./revision-groups.cjs')
 const { workspaceDispatch } = require('./workspace-reuse.cjs')
 const {
   validPullRequestPlan,
@@ -493,7 +494,16 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
             ? { from: evidence.checkHistory.identity, executed: 'test:unit' }
             : undefined
         ) &&
-      validWorkspaceResult(evidence, identity, entry, record)
+      JSON.stringify(record.groupReuse) ===
+        JSON.stringify(dispatch.groups[entry.name]) &&
+      (!(record.typeReuse || record.groupReuse) ||
+        record.environment === evidence.checkHistory.environment) &&
+      validWorkspaceResult(
+        evidence,
+        identity,
+        physicalWorkspace(entry, dispatch.groups[entry.name]),
+        record
+      )
 
     if (!recordValid) {
       blockers.push(entry.name + ': invalid or unsuccessful matrix result')

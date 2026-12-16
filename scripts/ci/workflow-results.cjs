@@ -218,6 +218,19 @@ function aggregate(
       ...(status === 'passed' &&
       scopeEvidence?.relationshipMap?.executionPlan?.cadence === 'change'
         ? {
+            contracts: Object.fromEntries(
+              Object.entries(
+                scopeEvidence.relationshipMap.executionPlan.checks
+              ).filter(([key]) =>
+                [
+                  'dependencyValidation',
+                  'turboValidation',
+                  'repositoryScripts',
+                  'lint',
+                  'naming'
+                ].includes(key)
+              )
+            ),
             toolchain: jobs.toolchain,
             checkoutValidation: jobs.checkoutValidation,
             workspaces: workspaceProof(

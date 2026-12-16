@@ -201,9 +201,12 @@ checks or builds. Framework declarations are only shared within their run.
 Missing, expired or mismatched archives use the selected Yarn install.
 A failed extraction stops the job before a partial tree can be used.
 
-The planner still classifies the current revision. If no workspace or
-profile work remains and the installation fits the current checks, the
-same checkout runs the selected commands. A prior successful create-app
+Scope classifies the complete PR and the verified difference from its
+previous successful head once per comparison. Workers and collectors read
+the resulting decisions from the same authenticated history. When the
+installed tools match and the remaining workers have verified independent
+test selections, the integrated checkout can run the selected source
+commands alongside the workspace schedule. A prior successful create-app
 archive check covers only the same package list after independent registered
 test or inert edits. Installation reuse alone cannot satisfy a check.
 A selected security audit still queries the live advisory database. The collector verifies the command
@@ -231,14 +234,27 @@ invalidated owner. For a registered split suite, a change confined to an
 ordinary unit test outside its type inputs can reuse the type check. Direct
 test results retain the files and passed and skipped case counts.
 
-When only registered repository test leaves change and selection is stable,
-rerun those leaves and the selected routing and inventory checks. Preserve
-the original coverage and record the actual test files in the delta. A
-helper or configuration change invalidates that shortcut. The root naming
-checks own repository text rules. Product suites own their local rules.
-Dependency scans depend on source imports. Turbo generation depends on
-manifests and graph tools. The security audit always queries the current
-advisory database when selected.
+For a remaining workspace, dispatch the existing runner with just its
+affected tests, suites or related inputs. Check the previous contract
+against the selection digest and require coverage of every added group.
+A direct test must not invoke its cumulative parent command. The collector
+checks the physical selection, origin, environment and actual results
+before carrying the current contract forward. A direct Node test outside
+compiled sources can also use the owner's verified build archive.
+
+Repository tests combine newly selected and affected files with the required
+routing and inventory checks. File lint and naming retain only coverage
+outside the new delta. Each receipt distinguishes the physical work from
+the cumulative selection. A helper, toolchain or configuration change
+requires fresh evidence for the affected checks. The root naming checks
+own repository text rules. Product suites own their local rules.
+
+Dependency validation scans changed import sources within covered owners.
+An uncovered owner or a source deletion requires a scan of that directory
+without widening other owners. Manifest and dependency resolution changes
+use the baseline classifier. Turbo generation depends on manifests and
+graph tools. The security audit queries the current advisory database
+whenever selected.
 
 Full ESLint and naming checks use the verified previous tree and apply
 their policies to independent changed paths. A delta receipt lists every

@@ -197,6 +197,18 @@ function planGuard(scope, name, environment) {
   }
 }
 
+function dependencyWork(scope, name, environment) {
+  const history = scope.checkHistory
+
+  if (
+    name === 'dependencyValidation' &&
+    environment &&
+    environment === history?.environment
+  ) {
+    return history.impact?.dependencyWork
+  }
+}
+
 function readGuardReceipts(scope, env, identity) {
   const guards = {}
 
@@ -220,6 +232,7 @@ function readGuardReceipts(scope, env, identity) {
       receipt.name !== name ||
       receipt.status !== 'success' ||
       receipt.digest !== scope.relationshipMapDigest ||
+      !same(receipt.work, dependencyWork(scope, name, receipt.environment)) ||
       !same(receipt.from, guardProof(scope, name, receipt.environment))
     ) {
       throw new Error('Unverified dependency receipt - ' + name)
@@ -316,6 +329,7 @@ function checkHistoryDigest(scope, expected) {
 }
 
 module.exports = {
+  dependencyWork,
   planGuard,
   planCheck,
   guardProof,

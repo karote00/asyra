@@ -1,4 +1,8 @@
-import { admittedIdentity, validFileDelta } from './ci/check-receipts.cjs'
+import {
+  coverage,
+  admittedIdentity,
+  validFileDelta
+} from './ci/check-receipts.cjs'
 import { runtime, reuseProof, checkHistoryDigest } from './ci/check-reuse.cjs'
 import { requireHostedPlan } from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
@@ -223,11 +227,6 @@ async function executeCheck(
     if (reuse) {
       // Coverage inherits the last verified result. The delta lists only
       // paths actually processed by this attempt.
-      const coverage = { ...scope.checkHistory.checks[name] }
-
-      delete coverage.reuse
-      delete coverage.delta
-      Object.assign(result, coverage, { reuse })
       if (reuse.kind === 'incremental') {
         result.delta = await runners[name](
           name === 'repositoryScripts'
@@ -245,6 +244,8 @@ async function executeCheck(
           throw new Error('Incomplete incremental execution')
         }
       }
+
+      Object.assign(result, coverage(scope, name, result.delta), { reuse })
     } else {
       const observed = await runners[name](selection)
 
@@ -354,7 +355,7 @@ async function main() {
 
       naming: (selection) => {
         const incremental =
-          plan.checks.naming.mode === 'full' && selection.mode === 'files'
+          selection.mode === 'files' && selection !== plan.checks.naming
         const files =
           selection.mode === 'full'
             ? null

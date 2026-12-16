@@ -50,6 +50,64 @@ function validFileDelta(scope, proof, delta) {
   )
 }
 
+// Keep cumulative coverage separate from the physical execution receipt.
+// The same join is checked independently in the dependency-free collector.
+function coverage(scope, name, delta) {
+  const selection = scope.relationshipMap.executionPlan.checks[name]
+  const before = scope.checkHistory.checks[name]
+  const result = {
+    mode: selection.mode,
+    inputs: selection.inputs,
+    status: 'passed'
+  }
+
+  if (name === 'repositoryScripts') {
+    const known = new Set([
+      ...before.executedTests,
+      ...(delta?.executedTests ?? [])
+    ])
+
+    result.executedTests = selection.tests.filter((file) => known.has(file))
+    const cases = delta?.routingCases ?? before.routingCases
+
+    if (cases) {
+      result.routingCases = cases
+    }
+  } else if (selection.mode === 'files') {
+    const excluded = new Set(delta?.excludedFiles ?? [])
+    const executed = new Set(delta?.executedFiles ?? [])
+    const priorFiles = new Set(before.executedFiles)
+    const priorExcluded = new Set(before.excludedFiles)
+
+    result.executedFiles = selection.inputs.filter(
+      (file) =>
+        executed.has(file) || (!excluded.has(file) && priorFiles.has(file))
+    )
+    result.excludedFiles = selection.inputs.filter(
+      (file) =>
+        excluded.has(file) || (!executed.has(file) && priorExcluded.has(file))
+    )
+  } else if (name === 'lint') {
+    result.executedFiles = before.executedFiles
+  }
+
+  return result
+}
+
+function matchesCoverage(scope, name, result) {
+  const expected = coverage(scope, name, result.delta)
+
+  return [
+    'mode',
+    'inputs',
+    'status',
+    'executedTests',
+    'routingCases',
+    'executedFiles',
+    'excludedFiles'
+  ].every((key) => same(result[key], expected[key]))
+}
+
 function validReceipt(scope, identity, report, name) {
   const plan = scope.relationshipMap.executionPlan
 
@@ -73,7 +131,10 @@ function validReceipt(scope, identity, report, name) {
 
   const proof = reuseProof(scope, name, result.environment)
 
-  if (!same(proof, result.reuse)) {
+  if (
+    !same(proof, result.reuse) ||
+    (proof && !matchesCoverage(scope, name, result))
+  ) {
     return false
   }
 
@@ -86,10 +147,6 @@ function validReceipt(scope, identity, report, name) {
       return (
         result.delta.status === 'passed' &&
         same(result.delta.executedTests, proof.files) &&
-        same(
-          result.routingCases,
-          scope.checkHistory.checks[name].routingCases
-        ) &&
         validRoutingReceipt(proof.files, result.delta.routingCases)
       )
     }
@@ -99,32 +156,6 @@ function validReceipt(scope, identity, report, name) {
 
   if (result.delta !== undefined) {
     return false
-  }
-
-  if (proof) {
-    const coverage = (r) => {
-      const {
-        status,
-        mode,
-        inputs,
-        executedFiles,
-        excludedFiles,
-        executedTests,
-        routingCases
-      } = r
-
-      return {
-        status,
-        mode,
-        inputs,
-        executedFiles,
-        excludedFiles,
-        executedTests,
-        routingCases
-      }
-    }
-
-    return same(coverage(result), coverage(scope.checkHistory.checks[name]))
   }
 
   return true
@@ -178,6 +209,7 @@ function validCheckResults(scope, identity, report) {
 }
 
 module.exports = {
+  coverage,
   validFileDelta,
   admittedIdentity,
   validCheckResults,

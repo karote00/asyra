@@ -278,6 +278,8 @@ export async function discoverDependencies(rootDir) {
 export async function validateDependencies({
   rootDir = process.cwd(),
   verbose = false,
+  files: selected,
+  fullDirectories = [],
   directories
 } = {}) {
   const root = fs.realpathSync(rootDir)
@@ -314,6 +316,41 @@ export async function validateDependencies({
     throw new Error('Invalid dependency workspace selection')
   }
 
+  if (
+    !Array.isArray(fullDirectories) ||
+    new Set(fullDirectories).size !== fullDirectories.length ||
+    fullDirectories.some((dir) => !selected || !directories?.includes(dir))
+  ) {
+    throw new Error('Invalid full dependency workspace selection')
+  }
+
+  const scanned = []
+
+  if (
+    selected !== undefined &&
+    (!directories ||
+      !Array.isArray(selected) ||
+      !selected.length ||
+      new Set(selected).size !== selected.length ||
+      selected.some(
+        (file) =>
+          typeof file !== 'string' ||
+          !file
+            .split('/')
+            .every(
+              (part) =>
+                part &&
+                !part.startsWith('.') &&
+                part !== 'node_modules' &&
+                part !== 'dist'
+            ) ||
+          !path.matchesGlob(file, SOURCE_GLOB) ||
+          browserSource(file)
+      ))
+  ) {
+    throw new Error('Invalid dependency file selection')
+  }
+
   const selfDependencies = workspaces
     .filter(
       ({ name, dependencies, devDependencies }) =>
@@ -331,24 +368,66 @@ export async function validateDependencies({
       console.log(`\nScanning ${workspace.name}`)
     }
 
-    const nestedManifests = await glob('**/package.json', {
-      cwd: workspace.directory,
-      nodir: true,
-      ignore: ['**/node_modules/**', '**/dist/**']
-    })
-    const nestedPackageIgnores = nestedManifests
-      .filter((manifest) => manifest !== 'package.json')
-      .map((manifest) => `${path.posix.dirname(manifest)}/**`)
+    let files
 
-    const files = await glob(SOURCE_GLOB, {
-      cwd: workspace.directory,
-      absolute: true,
-      ignore: ['**/node_modules/**', '**/dist/**', ...nestedPackageIgnores]
-    })
+    const exact =
+      selected &&
+      !fullDirectories.includes(path.relative(root, workspace.directory))
+
+    if (exact) {
+      const prefix = path.relative(root, workspace.directory) + '/'
+
+      files = selected
+        .filter((file) => file.startsWith(prefix))
+        .map((file) => {
+          const absolute = path.join(root, file)
+
+          if (
+            !fs.lstatSync(absolute, { throwIfNoEntry: false })?.isFile() ||
+            fs.realpathSync(absolute) !== absolute
+          ) {
+            throw new Error('Missing dependency file - ' + file)
+          }
+
+          for (
+            let dir = path.dirname(absolute);
+            dir !== workspace.directory;
+            dir = path.dirname(dir)
+          ) {
+            if (fs.existsSync(path.join(dir, 'package.json'))) {
+              throw new Error('Nested dependency file - ' + file)
+            }
+          }
+
+          return absolute
+        })
+      if (!files.length) {
+        throw new Error('Missing dependency file for ' + prefix)
+      }
+    } else {
+      const nestedManifests = await glob('**/package.json', {
+        cwd: workspace.directory,
+        nodir: true,
+        ignore: ['**/node_modules/**', '**/dist/**']
+      })
+      const nestedPackageIgnores = nestedManifests
+        .filter((manifest) => manifest !== 'package.json')
+        .map((manifest) => `${path.posix.dirname(manifest)}/**`)
+
+      files = await glob(SOURCE_GLOB, {
+        cwd: workspace.directory,
+        absolute: true,
+        ignore: ['**/node_modules/**', '**/dist/**', ...nestedPackageIgnores]
+      })
+    }
 
     for (const file of files.sort()) {
       if (browserSource(path.relative(root, file))) {
         continue
+      }
+
+      if (exact) {
+        scanned.push(path.relative(root, file))
       }
 
       const relativeFile = path.relative(workspace.directory, file)
@@ -374,7 +453,12 @@ export async function validateDependencies({
     }
   }
 
+  if (selected && scanned.length !== selected.length) {
+    throw new Error('Incomplete dependency file selection')
+  }
+
   return {
+    ...(selected && { scanned: scanned.sort() }),
     workspaces,
     selfDependencies,
     missingDependencies,
@@ -428,9 +512,22 @@ function reportValidation(result) {
 
 export async function main(args = process.argv.slice(2)) {
   const directories = []
+  const fullDirectories = []
+  const files = []
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--verbose') {
+      continue
+    }
+
+    if (args[i] === '--file' && args[i + 1]) {
+      files.push(args[++i])
+      continue
+    }
+
+    if (args[i] === '--full-workspace' && args[i + 1]) {
+      fullDirectories.push(args[i + 1])
+      directories.push(args[++i])
       continue
     }
 
@@ -442,9 +539,15 @@ export async function main(args = process.argv.slice(2)) {
   }
 
   const result = await validateDependencies({
+    files: files.length ? files : undefined,
+    fullDirectories,
     directories: directories.length ? directories : undefined,
     verbose: args.includes('--verbose')
   })
+
+  if (result.scanned) {
+    console.log('Dependency files checked', JSON.stringify(result.scanned))
+  }
 
   if (!result.setupError) {
     console.log(

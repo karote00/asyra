@@ -1,6 +1,7 @@
 import { admittedIdentity } from './ci/check-receipts.cjs'
 import {
   dependencyChecks,
+  dependencyWork,
   guardProof,
   runtime,
   checkHistoryDigest
@@ -263,6 +264,24 @@ export function validationCheckCommands(
   return commands
 }
 
+export function dependencyCommand({
+  directories,
+  files = [],
+  fullDirectories = []
+}) {
+  return {
+    executable: process.execPath,
+    args: [
+      'scripts/deps-validate.js',
+      ...directories.flatMap((dir) => [
+        fullDirectories.includes(dir) ? '--full-workspace' : '--workspace',
+        dir
+      ]),
+      ...files.flatMap((file) => ['--file', file])
+    ]
+  }
+}
+
 function main() {
   const evidenceFile = process.env.CI_SCOPE_EVIDENCE_FILE
   const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8'))
@@ -291,7 +310,7 @@ function main() {
     current
   )
   const [option, id, ...extra] = process.argv.slice(2)
-  const command = commands.find((entry) => entry.id === id)
+  let command = commands.find((entry) => entry.id === id)
 
   if (option !== '--check' || extra.length || !command) {
     throw new Error('Choose an admitted validation check with --check <id>')
@@ -307,6 +326,12 @@ function main() {
   }
 
   const from = guard ? guardProof(evidence, guard, environment) : undefined
+
+  const work = dependencyWork(evidence, guard, environment)
+
+  if (work) {
+    command = dependencyCommand(work)
+  }
 
   if (!from) {
     execFileSync(command.executable, command.args, {
@@ -338,7 +363,8 @@ function main() {
       name: guard,
       environment,
       status: 'success',
-      from
+      from,
+      work
     }
     const result = JSON.stringify(receipt)
 

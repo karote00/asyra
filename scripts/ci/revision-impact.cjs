@@ -1,4 +1,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- The scope producer runs before optional package installation. */
+const {
+  projection,
+  projectedCheck,
+  projectedGuard
+} = require('./revision-groups.cjs')
 const { workspaceSchedule } = require('./workspace-resources.cjs')
 const { projectInput } = require('./project-inputs.cjs')
 const { validFiles, sourceChecks } = require('./ci-script-selection.cjs')
@@ -10,7 +15,7 @@ const { planGuard, planCheck, dependencyChecks } = require('./check-reuse.cjs')
 
 // Run once in scope. The authenticated history includes this decision and the
 // original delta. Workers verify the binding and read only their own result.
-function planRevision(scope, history, inspect = invalidatedOwners) {
+function planRevision(scope, history, inspect = invalidatedOwners, delta) {
   if (
     !Array.isArray(history.changes) ||
     (history.changes.length && !validFiles(history.changes))
@@ -20,8 +25,18 @@ function planRevision(scope, history, inspect = invalidatedOwners) {
 
   const { relationshipMap: map, relationshipMapDigest, identity } = scope
   const changes = history.changes.filter(projectInput)
-  const candidate = { ...scope, checkHistory: { ...history, changes } }
-  const { reused, bundle, unitOnly } = planWorkspaceDispatch(candidate, inspect)
+  let candidate = { ...scope, checkHistory: { ...history, changes } }
+  const projected = projection(candidate, delta)
+
+  if (delta && !projected) {
+    candidate = { ...scope, checkHistory: undefined }
+  }
+
+  const { reused, bundle, unitOnly, groups } = planWorkspaceDispatch(
+    candidate,
+    inspect,
+    projected
+  )
   const schedule =
     reused.length || bundle
       ? workspaceSchedule({
@@ -34,9 +49,12 @@ function planRevision(scope, history, inspect = invalidatedOwners) {
       : map.schedule
   const checks = {}
   const guards = []
+  let dependencyWork
 
   for (const { name } of sourceChecks(map.executionPlan)) {
-    const action = planCheck(candidate, name, history.environment)
+    const action = projected
+      ? projectedCheck(candidate, name, projected)
+      : planCheck(candidate, name, history.environment)
 
     if (action) {
       checks[name] = action
@@ -44,7 +62,17 @@ function planRevision(scope, history, inspect = invalidatedOwners) {
   }
 
   for (const name of Object.values(dependencyChecks)) {
-    if (planGuard(candidate, name, history.environment)) {
+    const decision = projected && projectedGuard(candidate, name, projected)
+
+    if (decision?.work) {
+      dependencyWork = decision.work
+    }
+
+    if (
+      projected
+        ? decision?.reuse
+        : planGuard(candidate, name, history.environment)
+    ) {
       guards.push(name)
     }
   }
@@ -56,6 +84,8 @@ function planRevision(scope, history, inspect = invalidatedOwners) {
       relationshipMapDigest,
       reused,
       unitOnly,
+      groups,
+      ...(dependencyWork ? { dependencyWork } : {}),
       schedule,
       ...(bundle ? { bundle } : {}),
       checks,

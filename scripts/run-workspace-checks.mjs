@@ -28,6 +28,7 @@ import { execFileSync } from 'node:child_process'
 import { validateFiles } from './ci/browser-evidence.mjs'
 import { ESLint } from 'eslint'
 import { isDeepStrictEqual } from 'node:util'
+import { physicalWorkspace } from './ci/revision-groups.cjs'
 import { workspaceDispatch } from './ci/workspace-reuse.cjs'
 import { runtime, checkHistoryDigest } from './ci/check-reuse.cjs'
 
@@ -436,10 +437,19 @@ export async function runWorkspace(browserRunner) {
     )
   }
 
-  const { unitOnly } = workspaceDispatch(evidence)
+  const { unitOnly, groups } = workspaceDispatch(evidence)
 
   for (const entry of entries) {
-    const record = await runEntry(entry, {
+    const group = groups[entry.name]
+
+    if (
+      (group || unitOnly.includes(entry.name)) &&
+      runtime() !== evidence.checkHistory.environment
+    ) {
+      throw new Error('Workspace reuse environment changed')
+    }
+
+    const record = await runEntry(physicalWorkspace(entry, group), {
       typeProof: unitOnly.includes(entry.name)
         ? evidence.checkHistory.identity
         : undefined,
@@ -449,6 +459,10 @@ export async function runWorkspace(browserRunner) {
       repositoryRoot,
       builds
     })
+
+    if (group) {
+      record.groupReuse = group
+    }
 
     record.environment = runtime()
     writeWorkspaceResult(record, entry.artifactId, repositoryRoot)

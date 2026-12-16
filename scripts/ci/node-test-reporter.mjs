@@ -29,6 +29,7 @@ export default async function* verifyNodeTests(events) {
         'scripts/__tests__/routing-proof.mjs',
         'scripts/__tests__/cross-push.cases.mjs',
         'scripts/__tests__/revision-impact.cases.mjs',
+        'scripts/__tests__/revision-groups.cases.mjs',
         'scripts/__tests__/checkout-reuse.cases.mjs'
       ].includes(path.relative(process.cwd(), data.file))
     ) {
