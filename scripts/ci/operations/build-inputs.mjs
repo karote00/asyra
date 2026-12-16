@@ -89,13 +89,8 @@ export function buildInputs(
       } else if (tool === 'next') {
         add(
           ws,
-          /^(?:app\/|components\/|assets\/|lib\/|(?:next|postcss)\.config\.\w+$)/
+          /^(?:app\/|components\/|workers\/|lib\/|(?:next|postcss)\.config\.\w+$)/
         )
-        for (const file of files) {
-          if (file.startsWith('docs/public/')) {
-            inputs.add(file)
-          }
-        }
 
         const reader = bindings[dir + '/lib/content.mjs']
 

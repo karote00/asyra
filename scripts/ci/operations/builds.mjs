@@ -1,3 +1,4 @@
+import { siteInputs } from './site-inputs.mjs'
 import { isDeepStrictEqual } from 'node:util'
 import { catalogForFiles } from '../../workspace-catalog.mjs'
 import { projectFiles } from './projects.mjs'
@@ -136,6 +137,7 @@ export function buildDeclarations({
     const steps = buildSteps(ws)
     let producers = 0
     let libraryProject
+    let site
 
     for (const { tool, args, config } of steps) {
       const file = config ? dir + '/' + config : null
@@ -147,15 +149,31 @@ export function buildDeclarations({
       }
 
       const id = emits ? 'build:' + dir : 'typecheck:' + file
-      const local = project
-        ? project.roots.filter((f) => !emits || sourceFile(f))
-        : undefined
+      const additional = site && file === dir + '/tsconfig.json'
+      let local
+
+      if (project) {
+        local = additional
+          ? project.roots.filter((f) => !site.roots.includes(f))
+          : project.roots.filter((f) => !emits || sourceFile(f))
+      }
+
       const { inputs, needs, external, editor } = select(
         ws,
         tool,
         local,
         project
       )
+
+      if (tool === 'next') {
+        site = siteInputs({
+          dir,
+          inputs,
+          external,
+          read,
+          project: projects(dir + '/tsconfig.json')
+        })
+      }
 
       let declarations
 
@@ -213,6 +231,8 @@ export function buildDeclarations({
         inputs: [...inputs],
         needs: [...needs],
         outputs: emits ? [outDir] : [],
+        ...(additional ? { testRoots: true } : {}),
+        ...(tool === 'next' ? { site } : {}),
         ...(editor ? { editor } : {}),
         ...(declarations ? { declarations } : {}),
         ...(emits && project

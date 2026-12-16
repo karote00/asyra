@@ -1,3 +1,4 @@
+import { verifySite, buildSite } from './site.mjs'
 import { verifyEditor } from './editor-proof.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -16,6 +17,10 @@ const editorHarness = fileURLToPath(
 const observer = fileURLToPath(new URL('./tool-process.mjs', import.meta.url))
 
 export function verifyBundle({ operation: op, tools }, { pid, observed }) {
+  if (op.tool === 'next') {
+    return verifySite({ operation: op, tools }, { pid, observed })
+  }
+
   const {
     services,
     addons,
@@ -112,6 +117,10 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
 
 export function bundle({ item, source, parent, tool, archive }) {
   const { operation: op, key } = item
+
+  if (op.tool === 'next') {
+    return buildSite({ item, source, parent, tool, archive })
+  }
 
   assert.ok(
     ['node', 'vite'].includes(op.tool) &&

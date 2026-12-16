@@ -27,7 +27,7 @@ export function linkPackages(area) {
   }
 }
 
-export function toolGrants(op, resource, area, options) {
+export function checkTool(op, resource) {
   const names = op.tools
   const dependencies = tools.get(resource)
 
@@ -35,6 +35,10 @@ export function toolGrants(op, resource, area, options) {
     dependencies && names.every((name) => Object.hasOwn(dependencies, name)),
     'Missing verified tools'
   )
+}
+
+export function toolGrants(op, resource, area, options) {
+  checkTool(op, resource)
   const { env, cwd } = area
   const root = resource.path
 
