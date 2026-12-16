@@ -259,10 +259,10 @@ export function inputGraph({
       }
     }
 
-    // Compiler-only files retain module and declaration dependencies. They
-    // cannot confer runtime permissions or register additional tests.
+    // A runtime import can erase type edges on a shared source. Visit each
+    // compiler entry once in its own view without granting runtime effects.
     for (const file of compiled) {
-      if (pending.has(file) || !admit(file)) {
+      if (!admit(file)) {
         continue
       }
 

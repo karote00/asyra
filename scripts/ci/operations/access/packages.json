@@ -6,7 +6,7 @@
         "packages/ai-agent-runtime/src/batch-runner.ts"
       ]
     },
-    "modules": [
+    "typeSources": [
       "packages/ai-agent-runtime/src/index.ts",
       "packages/ai-agent-runtime/src/batch-runner.ts"
     ]

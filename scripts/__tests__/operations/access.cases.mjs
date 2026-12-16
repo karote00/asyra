@@ -311,6 +311,45 @@ test('compiling a source traces imported types but cannot grant its data reads o
   assert.ok(both.dependencies('test.mjs').includes('unrelated'))
 })
 
+test('a shared entry keeps its compiler dependencies without granting runtime access', () => {
+  const source = {
+    'test.ts': "import { value } from './app'; value()",
+    'app.ts':
+      "import type { Name } from './contract'; export const value = (): Name => 'ok'",
+    'contract.ts':
+      "import { spawn } from 'node:child_process'; spawn('disallowed'); export type Name = string"
+  }
+  const graph = inputGraph({
+    files: Object.keys(source),
+    roots: ['test.ts'],
+
+    read: (file) => source[file],
+
+    runtimes: new Map([
+      [
+        'test.ts',
+        {
+          key: 'vitest',
+
+          resolve: () => undefined
+        }
+      ]
+    ]),
+    declarations: { 'test.ts': { typeSources: ['app.ts'] } }
+  })
+
+  graph.requireResolved('test.ts')
+  assert.deepEqual(graph.dependencies('test.ts'), [
+    'app.ts',
+    'contract.ts',
+    'test.ts'
+  ])
+  assert.deepEqual(graph.consumers('contract.ts'), ['test.ts'])
+  assert.deepEqual(graph.modules('test.ts'), ['app.ts', 'test.ts'])
+  assert.deepEqual(graph.typeSources('test.ts'), ['contract.ts'])
+  assert.deepEqual(graph.commands('test.ts'), [])
+})
+
 test('the signature audit reads compiler sources and both configs without unrelated tests', () => {
   const root = 'apps/asyra-design/server/__tests__/basic-api-contracts.test.ts'
   const graph = actual([root])

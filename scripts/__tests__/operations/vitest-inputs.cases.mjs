@@ -10,6 +10,17 @@ test('Vitest and supervised tests use the effective file environment and the wor
 
   const get = (file) => graph.operation('test:' + file)
 
+  const runtime = 'packages/ai-agent-runtime/src/'
+  const boundary = get(runtime + '__tests__/public-boundary.test.ts')
+
+  for (const name of ['types.ts', 'knowledge-types.ts', 'recipe-types.ts']) {
+    assert.ok(boundary.inputs.includes(runtime + name), name)
+  }
+
+  assert.ok(!boundary.inputs.some((file) => file.startsWith(runtime + 'node/')))
+  assert.deepEqual(boundary.needs, [])
+  assert.deepEqual(boundary.tools, ['vitest'])
+
   const dom = new Set([
     'packages/core',
     'packages/input-system',
