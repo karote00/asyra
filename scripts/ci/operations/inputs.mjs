@@ -13,6 +13,7 @@ export function inputGraph({
   workspace,
   declarations = {},
   cwd = () => '.',
+  runtimes,
   forbidden = dedicatedSource
 }) {
   const names = new Set(files)
@@ -68,12 +69,14 @@ export function inputGraph({
     resolve
   })
 
-  function source(file) {
-    if (!sources.has(file)) {
-      sources.set(file, inspect(file))
+  function source(file, runtime) {
+    const key = runtime ? runtime.key + '\0' + file : file
+
+    if (!sources.has(key)) {
+      sources.set(key, inspect(file, runtime))
     }
 
-    return sources.get(file)
+    return sources.get(key)
   }
 
   for (const root of roots) {
@@ -192,7 +195,7 @@ export function inputGraph({
         continue
       }
 
-      const facts = source(file)
+      const facts = source(file, runtimes?.get(root))
 
       for (const item of facts.issues) {
         problems.add(file + ' - ' + item)

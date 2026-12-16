@@ -1,3 +1,4 @@
+import { testRuntime } from './vitest-inputs.mjs'
 import { nodeRequirements } from './node-cases.mjs'
 import { validatePlacement } from './placement.mjs'
 import { sourceBoundary } from './boundary.mjs'
@@ -105,7 +106,6 @@ function executable(row, scripts, options, files) {
 
   return {
     ...profile,
-    tools: env === 'jsdom' ? ['vitest', 'jsdom'] : ['vitest'],
     args: [
       'run',
       '--config',
@@ -196,6 +196,7 @@ export function testIndex({
   validatePlacement(files, owners)
   const roots = new Map()
   const entries = new Map()
+  const runtimes = new Map()
 
   for (const row of owners.values()) {
     // Weekly command fixtures own the builds they inspect. Keep their
@@ -219,6 +220,14 @@ export function testIndex({
       names
     )
 
+    if (['vitest', 'supervised'].includes(entry.runner)) {
+      const runtime = testRuntime(entry, links, providers, names)
+
+      for (const root of entry.roots) {
+        runtimes.set(root, runtime)
+      }
+    }
+
     entries.set(row.file, entry)
     for (const root of entry.roots) {
       if (roots.has(root) && roots.get(root) !== entry.cwd) {
@@ -234,6 +243,7 @@ export function testIndex({
     forbidden,
     files,
     roots: roots.keys(),
+    runtimes,
     read,
     links,
     workspace: providers,

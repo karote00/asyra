@@ -84,10 +84,37 @@ export function workspaceProviders(files, read) {
     const project = path.join(directory, 'tsconfig.json')
     const config = files.has(project) ? project : undefined
     let entries
+    let runtime
 
     providers.set(name, {
       manifest,
       config,
+
+      get runtime() {
+        if (!runtime) {
+          const table =
+            published &&
+            Object.keys(published).some((key) => key.startsWith('.'))
+              ? published
+              : { '.': published ?? main }
+
+          runtime = Object.fromEntries(
+            Object.entries(table).map(([key, value]) => {
+              const target =
+                typeof value === 'string'
+                  ? value
+                  : (value?.import ?? value?.default)
+
+              return [
+                key,
+                typeof target === 'string' ? path.join(directory, target) : null
+              ]
+            })
+          )
+        }
+
+        return runtime
+      },
 
       get entries() {
         if (entries) {

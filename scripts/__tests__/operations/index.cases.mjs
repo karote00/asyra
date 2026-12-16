@@ -183,11 +183,19 @@ test('one source inventory resolves each application and package entry without r
 
   const page = 'scripts/docs/__tests__/public-documentation.test.mjs'
 
-  assert.ok(
-    index.sources
-      .dependencies(page)
-      .includes('packages/design-system/src/index.tsx')
-  )
+  const producer = 'scripts/docs/__tests__/public-api-sources.test.mjs'
+  const entry = 'packages/design-system/src/index.tsx'
+
+  assert.ok(index.sources.dependencies(producer).includes(entry))
+  assert.ok(!index.sources.dependencies(page).includes(entry))
+  for (const consumer of [producer, page]) {
+    assert.ok(
+      index.sources
+        .dependencies(consumer)
+        .includes('docs/public/generated/api-index.json')
+    )
+  }
+
   assert.ok(
     index.sources
       .dependencies(page)

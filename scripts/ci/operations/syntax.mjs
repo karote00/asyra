@@ -1,3 +1,4 @@
+import { vitestSettings } from './vitest-inputs.mjs'
 import { nodeRegistrations } from './node-cases.mjs'
 import { internalImports } from '../dependency-source.mjs'
 import { processCalls } from './launches.mjs'
@@ -10,7 +11,17 @@ import { readImports } from './module-imports.mjs'
 // references also affect the type checks that share the same source graph.
 export function fileLinks(file, text) {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const parsed = readImports(ts, file, false, tree)
+  const parsed = readImports(ts, file, true, tree)
+  const erased = new Set(
+    parsed.specifiers.filter(([, type]) => type).map(([name]) => name)
+  )
+
+  for (const [name, type] of parsed.specifiers) {
+    if (!type) {
+      erased.delete(name)
+    }
+  }
+
   const modules = new Set(parsed.specifiers.map(([s]) => s))
   const {
     probes,
@@ -56,6 +67,11 @@ export function fileLinks(file, text) {
 
   return {
     modules,
+    erased: [...erased],
+    vitest: vitestSettings(file, tree),
+    directives: [
+      ...text.matchAll(/@(?:vitest|jest)-environment\s+([\w-]+)\b/g)
+    ].map((match) => match[1]),
     workspaceImports: internalImports(tree),
     registrations: text.includes('node:test') ? nodeRegistrations(tree) : [],
     probes,

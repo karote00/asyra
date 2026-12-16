@@ -325,7 +325,10 @@ export function operationGraph({
 
     // A workspace declaration can reference another package's declarations
     // even when its consumer never imports that package directly.
-    if (row.tool && row.needs.length) {
+    if (
+      (row.tool || ['vitest', 'supervised'].includes(row.runner)) &&
+      row.needs.length
+    ) {
       const mounts = new Set(row.needs)
       const inputs = new Set(row.inputs)
 

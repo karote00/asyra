@@ -31,7 +31,7 @@ export function sourceFacts({
   project,
   resolve
 }) {
-  return function source(file) {
+  return function source(file, runtime) {
     const edges = new Set()
     const data = new Set()
     const tools = new Set()
@@ -198,7 +198,10 @@ export function sourceFacts({
     }
 
     for (const specifier of info.modules) {
-      if (isBuiltin(specifier)) {
+      if (
+        isBuiltin(specifier) ||
+        (runtime && info.erased?.includes(specifier))
+      ) {
         continue
       }
 
@@ -215,7 +218,9 @@ export function sourceFacts({
         }
       }
 
-      const match = resolve(file, specifier, config, declared.webRoot)
+      const match =
+        runtime?.resolve(specifier) ??
+        resolve(file, specifier, config, declared.webRoot)
 
       if (match.config) {
         data.add(match.config)
@@ -227,7 +232,9 @@ export function sourceFacts({
         metadata.declarations.add(match.manifest)
       }
 
-      if (match.external) {
+      if (match.build) {
+        metadata.artifacts.set(match.build + '/dist', 'build:' + match.build)
+      } else if (match.external) {
         tools.add(match.external)
       } else if (match.file) {
         edges.add(match.file)
