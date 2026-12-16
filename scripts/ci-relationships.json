@@ -1356,6 +1356,7 @@
         ".github/__tests__/app-cloudflare.test.mjs",
         ".github/__tests__/site-cloudflare.test.mjs",
         "scripts/__tests__/app-cloudflare.test.mjs",
+        "scripts/__tests__/cloudflare-project.test.mjs",
         "scripts/__tests__/cloudflare-headers.test.mjs",
         "scripts/__tests__/hosting-retirement.test.mjs"
       ]
@@ -1670,6 +1671,7 @@
         "scripts/__tests__/production-artifact-resource-evidence.test.mjs",
         "scripts/__tests__/main-integration.test.mjs",
         "scripts/__tests__/app-cloudflare.test.mjs",
+        "scripts/__tests__/cloudflare-project.test.mjs",
         "scripts/__tests__/workflow-definition.test.mjs"
       ],
       "commands": ["build:production-artifacts", "test:production-artifacts"]
@@ -1814,6 +1816,7 @@
     "scripts/__tests__/test-impact.test.mjs",
     "scripts/__tests__/domain-knowledge.test.mjs",
     "scripts/__tests__/app-cloudflare.test.mjs",
+    "scripts/__tests__/cloudflare-project.test.mjs",
     "scripts/__tests__/cloudflare-headers.test.mjs",
     "scripts/__tests__/hosting-retirement.test.mjs",
     "scripts/docs/__tests__/release-update-guidance.test.mjs",

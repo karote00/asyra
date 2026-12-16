@@ -21,7 +21,9 @@ test('every child-free Node contract has the required real cases and works using
   for (const file of [
     'apps/asyra-framework-site/__tests__/copy-style.test.mjs',
     'scripts/__tests__/release-records.test.mjs',
-    'scripts/__tests__/plan-closeout.test.mjs'
+    'scripts/__tests__/plan-closeout.test.mjs',
+    'scripts/__tests__/app-cloudflare.test.mjs',
+    'apps/asyra-framework-site/__tests__/production-smoke.test.mjs'
   ]) {
     const op = graph.operation('test:' + file)
 

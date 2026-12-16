@@ -4,11 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 import { DEPLOYMENT_APPS, deploymentApps } from '../cloudflare-targets.mjs'
-import {
-  prepareApps,
-  waitForDeploymentVersion,
-  ensureProject
-} from '../cloudflare-pages.mjs'
+import { prepareApps, waitForDeploymentVersion } from '../cloudflare-pages.mjs'
 
 test('static delivery preserves assets and headers without publishing source or services', async (t) => {
   const temporaryRoot = path.resolve(import.meta.dirname, '../../tmp')
@@ -76,88 +72,6 @@ test('static delivery preserves assets and headers without publishing source or 
 
 test('publication requires an exact source revision', async () => {
   await assert.rejects(prepareApps({ sha: 'main' }), /full Git commit/)
-})
-
-test('project admission validates existing fixed projects and their identity', async () => {
-  const result = {
-    name: 'asyra-design',
-    production_branch: 'main',
-    subdomain: 'asyra-design.pages.dev'
-  }
-
-  for (const missing of [false]) {
-    const calls = []
-
-    await ensureProject('asyra-design', {
-      accountId: 'a'.repeat(32),
-      token: 'test-token',
-
-      request: async (url, options) => {
-        calls.push({ url, options })
-        if (missing && calls.length === 1) {
-          return { status: 404 }
-        }
-
-        return {
-          ok: true,
-
-          json: async () => ({ success: true, result })
-        }
-      }
-    })
-    assert.equal(calls.length, missing ? 2 : 1)
-    assert.ok(calls[0].url.endsWith('/pages/projects/asyra-design'))
-    assert.equal(calls[0].options.redirect, 'error')
-    if (missing) {
-      assert.equal(calls[1].options.method, 'POST')
-      assert.deepEqual(JSON.parse(calls[1].options.body), {
-        name: 'asyra-design',
-        production_branch: 'main'
-      })
-    }
-  }
-
-  for (const status of [401, 403, 429, 500]) {
-    let count = 0
-
-    await assert.rejects(
-      ensureProject('asyra-design', {
-        accountId: 'a'.repeat(32),
-        token: 'test-token',
-
-        request: async () => {
-          count++
-
-          return { ok: false, status }
-        }
-      }),
-      /request failed/
-    )
-    assert.equal(count, 1, 'An uncertain failure must not create a project')
-  }
-
-  for (const mismatch of [
-    { name: 'other' },
-    { production_branch: 'other' },
-    { subdomain: 'other.pages.dev' },
-    { source: { type: 'github' } }
-  ]) {
-    await assert.rejects(
-      ensureProject('asyra-design', {
-        accountId: 'a'.repeat(32),
-        token: 'test-token',
-
-        request: async () => ({
-          ok: true,
-
-          json: async () => ({
-            success: true,
-            result: { ...result, ...mismatch }
-          })
-        })
-      })
-    )
-  }
 })
 
 test('public readiness tolerates initial propagation but never accepts a stale revision', async () => {
@@ -271,26 +185,6 @@ test('public verification uses the native App policy and rejects a missing secur
     verifyDeployment('asyra-sim', sha),
     /x-content-type-options/
   )
-})
-
-test('direct project creation stops before POST without matching release guidance', async () => {
-  const calls = []
-
-  await assert.rejects(
-    ensureProject('asyra-design', {
-      root: path.join(import.meta.dirname, 'missing-guidance-fixture'),
-      accountId: 'a'.repeat(32),
-      token: 'test-token',
-
-      request: async (url, options) => {
-        calls.push(options.method ?? 'GET')
-
-        return { status: 404 }
-      }
-    }),
-    /Missing release guidance/
-  )
-  assert.deepEqual(calls, ['GET'])
 })
 
 test('each Pages target stages only its own static files', async (t) => {

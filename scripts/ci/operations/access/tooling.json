@@ -28,6 +28,9 @@
       }
     }
   },
+  "scripts/__tests__/cloudflare-project.test.mjs": {
+    "scratch": ["tmp"]
+  },
   "scripts/__tests__/app-cloudflare.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {
@@ -610,8 +613,7 @@
       },
       "metadata": {
         "file": "scratch",
-        "path.join(source, 'index.html')": "scratch",
-        "source": "scratch"
+        "path.join(source, 'index.html')": "scratch"
       }
     }
   },
