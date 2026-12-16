@@ -1,3 +1,4 @@
+import { nodeRegistrations } from './node-cases.mjs'
 import { internalImports } from '../dependency-source.mjs'
 import { processCalls } from './launches.mjs'
 import { dataReads } from './reads.mjs'
@@ -55,6 +56,7 @@ export function fileLinks(file, text) {
   return {
     modules,
     workspaceImports: internalImports(tree),
+    registrations: text.includes('node:test') ? nodeRegistrations(tree) : [],
     probes,
     reads,
     relative,

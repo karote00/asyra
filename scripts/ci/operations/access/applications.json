@@ -222,6 +222,9 @@
       }
     }
   },
+  "apps/asyra-design/test-data/ai-drawing/__tests__/recorded-submissions.test.mjs": {
+    "scratch": ["tmp"]
+  },
   "apps/asyra-design/test-data/ai-drawing/recorded-submissions.mjs": {
     "runtime": {
       "read": {
@@ -299,6 +302,7 @@
     ]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-boundaries.test.mjs": {
+    "scratch": ["tmp"],
     "runtime": {
       "read": {
         "filename": "scratch"
@@ -319,10 +323,18 @@
       }
     }
   },
+  "apps/asyra-design/test-data/knowledge-evaluation/read-payload.mjs": {
+    "runtime": { "read": { "filename": "scratch" } }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/native-boundaries.mjs": {
+    "runtime": {
+      "listing": { "run.recordingDirectory": "scratch" },
+      "read": { "path.join(run.recordingDirectory, name)": "scratch" }
+    }
+  },
   "apps/asyra-design/test-data/knowledge-evaluation/analyze.mjs": {
     "runtime": {
       "read": {
-        "filename": "scratch",
         "path.join(directory, 'after.json')": "scratch",
         "path.join(directory, 'before.json')": "scratch",
         "path.join(directory, 'run.json')": "scratch",
@@ -332,6 +344,9 @@
       "metadata": {
         "directory": "scratch",
         "path.resolve(root, asset.path)": "scratch"
+      },
+      "listing": {
+        "recordingDirectory": "scratch"
       }
     }
   },
@@ -448,6 +463,11 @@
     }
   },
   "apps/asyra-framework-site/__tests__/editorial-landing.test.mjs": {
+    "presence": [
+      "apps/asyra-framework-site/app/**/*.{ts,tsx,css}",
+      "apps/asyra-framework-site/workers/**/*",
+      "apps/asyra-framework-site/components/**/*"
+    ],
     "reads": {
       "path.join(\n        siteRoot,\n        '../asyra-design/brand/asyra-design-7076-product-evidence.jpg'\n      )": [
         "apps/asyra-design/brand/asyra-design-7076-product-evidence.jpg"
@@ -525,6 +545,7 @@
     }
   },
   "apps/asyra-framework-site/__tests__/spatial-story-artwork.test.mjs": {
+    "caseSets": [["thinker-shapes.webp", "closing-atelier.webp"], ["thinker-shapes.webp"]],
     "probes": {
       "metadata": {
         "new URL(name, artwork)": [
@@ -577,14 +598,18 @@
     }
   },
   "apps/asyra-sim/scripts/__tests__/distribution.test.mjs": {
+    "scratch": ["apps/asyra-sim/.artifacts/consumer-tests"],
+    "fixtureLinks": ["site/index.html", "guide.md"],
+    "presence": ["$simulationLinks"],
     "runtime": {
+      "metadata": {"input":"scratch","destination":"scratch"},
       "read": {
         "path.join(\n        candidate,\n        'sdk/app/scripts/__tests__/supervise-tests.test.mjs'\n      )": "scratch",
         "path.join(candidate, 'BUILD.json')": "scratch",
         "path.join(candidate, 'README.md')": "scratch",
         "path.join(candidate, 'THIRD_PARTY_NOTICES.txt')": "scratch",
         "path.join(candidate, 'examples/missing-method-project.json')": "scratch",
-        "path.join(candidate, 'sdk/app/e2e/fixtures/missing-method-project.json')": "scratch",
+        "path.join(candidate, 'sdk/app/samples/missing-method-project.json')": "scratch",
         "path.join(candidate, 'sdk/app/package.json')": "scratch",
         "path.join(candidate, 'sdk/app/public/_headers')": "scratch",
         "path.join(candidate, 'sdk/app/scripts/supervise-tests.py')": "scratch",

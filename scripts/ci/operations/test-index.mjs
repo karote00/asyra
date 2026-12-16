@@ -1,3 +1,4 @@
+import { nodeRequirements } from './node-cases.mjs'
 import { validatePlacement } from './placement.mjs'
 import { sourceBoundary } from './boundary.mjs'
 import { posix as path } from 'node:path'
@@ -255,6 +256,26 @@ export function testIndex({
           throw new Error(file + ' imports another test - ' + module)
         }
       }
+    }
+
+    if (row.runner === 'node') {
+      const cases = sources
+        .modules(file)
+        .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
+        .flatMap((f) =>
+          nodeRequirements(f, links(f).registrations, declarations[f]?.caseSets)
+        )
+
+      if (!cases.length) {
+        throw new Error('No reviewed Node registrations - ' + file)
+      }
+
+      return structuredClone({
+        ...row,
+        cases,
+        scratch: declarations[file]?.scratch ?? [],
+        fixtureLinks: declarations[file]?.fixtureLinks ?? []
+      })
     }
 
     return structuredClone(row)

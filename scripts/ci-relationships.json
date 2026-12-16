@@ -581,7 +581,7 @@
       },
       {
         "reason": "sim-recovery",
-        "pattern": "apps/asyra-sim/(e2e/fixtures/missing-method-project\\.json)",
+        "pattern": "apps/asyra-sim/(samples/missing-method-project\\.json)",
         "proofs": {
           "apps/asyra-sim": ["e2e/__tests__/pilot-recovery.spec.ts"]
         }

@@ -193,14 +193,35 @@ export function dataReads(file, tree) {
         }
       }
 
-      const dot = expression.lastIndexOf('.')
-      const member = expression.slice(dot + 1)
-      const source = expression.slice(0, dot).replace(/\.promises$/, '')
-      const command = dot === -1 ? (functions.get(member) ?? member) : member
-      const fsCall =
-        dot === -1
-          ? functions.has(member)
-          : fsNames.has(source) || source === 'fs'
+      const callee = node.expression
+      const directCall = ts.isIdentifier(callee)
+      let member = expression
+      let receiver
+
+      if (ts.isPropertyAccessExpression(callee)) {
+        member = callee.name.text
+        receiver = callee.expression
+      } else if (
+        ts.isElementAccessExpression(callee) &&
+        ts.isStringLiteralLike(callee.argumentExpression)
+      ) {
+        member = callee.argumentExpression.text
+        receiver = callee.expression
+      }
+
+      if (
+        receiver &&
+        ts.isPropertyAccessExpression(receiver) &&
+        receiver.name.text === 'promises'
+      ) {
+        receiver = receiver.expression
+      }
+
+      const source = text(receiver)
+      const command = directCall ? (functions.get(member) ?? member) : member
+      const fsCall = directCall
+        ? functions.has(member)
+        : fsNames.has(source) || source === 'fs'
       let kind
 
       if (/^(?:exists|access)(Sync)?$/.test(command)) {
@@ -215,7 +236,7 @@ export function dataReads(file, tree) {
 
       const isRead = fsCall
         ? method.test(command) || kind
-        : dot === -1 && method.test(member) && !member.startsWith('open')
+        : directCall && method.test(member) && !member.startsWith('open')
 
       if (isRead && node.arguments[0]) {
         const arg = node.arguments[0]

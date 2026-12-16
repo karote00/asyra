@@ -50,6 +50,10 @@ export function sourceFacts({
       optional: new Set(declared.optional)
     }
 
+    for (const name of expand(declared.presence, names, issues)) {
+      metadata.probes.push({ kind: 'presence', path: name })
+    }
+
     for (const name of expand(declared.modules, names, issues)) {
       edges.add(name)
     }

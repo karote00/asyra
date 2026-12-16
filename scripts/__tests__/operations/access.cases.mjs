@@ -226,3 +226,43 @@ test('package verification reads the delivered gitignore and never the unrelated
     1
   )
 })
+
+test('multiline and element file system calls keep content, listing and presence dependencies', () => {
+  const script =
+    "import fs from 'node:fs'\n fs\n.readFileSync('data.txt');fs\n.readdirSync('folder');fs['existsSync']('proof.txt')"
+  const graph = inputGraph({
+    files: ['reader.mjs', 'data.txt', 'proof.txt', 'folder/data.txt'],
+    roots: ['reader.mjs'],
+
+    read: () => script
+  })
+
+  graph.requireResolved('reader.mjs')
+  assert.deepEqual(graph.dependencies('reader.mjs'), ['data.txt', 'reader.mjs'])
+  assert.deepEqual(graph.directories('reader.mjs'), [
+    { path: 'folder', members: ['data.txt'] }
+  ])
+  assert.deepEqual(graph.presence('reader.mjs'), ['proof.txt'])
+})
+test('isolated documentation checks include the README example and linked Sim source records', () => {
+  for (const [entry, target] of [
+    [
+      'scripts/docs/__tests__/public-readme-inputs.test.mjs',
+      'apps/asyra-design/src/features/undo-redo/index.ts'
+    ],
+    [
+      'apps/asyra-sim/scripts/__tests__/distribution.test.mjs',
+      'docs/ai/framework/FRAMEWORK_ESSENTIALS.md'
+    ]
+  ]) {
+    const graph = inputGraph({
+      files,
+      roots: [entry],
+      read,
+      declarations: accessContracts(files, read)
+    })
+
+    graph.requireResolved(entry)
+    assert.deepEqual(graph.consumers(target), [entry], target)
+  }
+})

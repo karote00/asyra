@@ -2,7 +2,7 @@ import { posix as path } from 'node:path'
 
 // Link validation reads the destination only when a fragment is checked.
 // Treat a link to a test as a presence check, never as a test invocation.
-function destinations(paths, read, fragments = false) {
+function destinations(paths, read, fragments = false, relativeOnly = false) {
   const targets = new Set()
   const base = JSON.parse(read('package.json')).repository.url.replace(
     /^git\+|\.git$/g,
@@ -16,7 +16,7 @@ function destinations(paths, read, fragments = false) {
         url.startsWith(base + '/') &&
         /^\/(?:blob|tree)\/main\/([^?#]+)/.exec(url.slice(base.length))
 
-      if (repo && !fragments) {
+      if (repo && !fragments && !relativeOnly) {
         targets.add(decodeURIComponent(repo[1]))
         continue
       }
@@ -64,6 +64,18 @@ export function documentationSelectors(files, read, providers) {
     )
 
   return {
+    simulationLinks: () =>
+      destinations(
+        files.filter(
+          (file) =>
+            file === 'apps/asyra-sim/README.md' ||
+            (file.startsWith('docs/ai/apps/asyra-sim/') && file.endsWith('.md'))
+        ),
+        read,
+        false,
+        true
+      ),
+
     canonicalSources: () => manifest().flatMap((p) => p.sources),
 
     packageGuides: () =>

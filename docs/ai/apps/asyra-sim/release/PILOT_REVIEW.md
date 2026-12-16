@@ -77,9 +77,9 @@ affected journey before accepting it.
 
 ## Missing-method recovery exercise
 
-Use the included [synthetic portable project](../../../../../apps/asyra-sim/e2e/fixtures/missing-method-project.json).
+Use the included [synthetic portable project](../../../../../apps/asyra-sim/samples/missing-method-project.json).
 In the extracted distribution it is `examples/missing-method-project.json`;
-the SDK also contains it at `sdk/app/e2e/fixtures/missing-method-project.json`.
+the SDK also contains it at `sdk/app/samples/missing-method-project.json`.
 No coordinator-supplied file or private instruction is necessary.
 
 This fixture is deliberately synthetic. The ordinary independent-sphere example

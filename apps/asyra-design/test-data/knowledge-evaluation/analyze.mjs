@@ -4,6 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { readPayload } from './read-payload.mjs'
 import { parseExecutionRecord } from '@asyra/ai-agent-runtime'
 import { observeKnowledgeUse } from './representation.mjs'
 import { assessRecordedChanges } from './assessment.mjs'
@@ -128,26 +129,6 @@ export function verifyPreservation(before, after, seed, field, expected) {
       stable(Object.keys(before.elements).sort()) ===
       stable(Object.keys(after.elements).sort())
   }
-}
-
-export function readPayload(directory, reference) {
-  if (!reference) {
-    return null
-  }
-
-  const filename = path.resolve(directory, reference.path)
-
-  if (!filename.startsWith(path.resolve(directory) + path.sep)) {
-    throw new Error('Payload escapes evidence directory')
-  }
-
-  const bytes = fs.readFileSync(filename)
-
-  if (createHash('sha256').update(bytes).digest('hex') !== reference.sha256) {
-    throw new Error('Payload digest mismatch')
-  }
-
-  return JSON.parse(bytes)
 }
 
 /** Resolve exact native reply images; never recapture or fetch replacement pixels. */

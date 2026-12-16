@@ -828,7 +828,7 @@ test('local browser ownership follows helpers, runtime configurations and isolat
     ['asyra-sim', 'e2e/playback-observer.ts', 'playback-continuity.spec.ts'],
     [
       'asyra-sim',
-      'e2e/fixtures/missing-method-project.json',
+      'samples/missing-method-project.json',
       'pilot-recovery.spec.ts'
     ],
     ['asyra-whiteboard', 'server/rooms.ts', 'collaboration.spec.ts'],

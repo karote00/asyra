@@ -13,7 +13,7 @@ import {
 } from '@asyra/ai-agent-runtime'
 import { createExecutionRecordSink } from '@asyra/ai-agent-runtime/node'
 import { restorePublicActivity } from '../public-activity.mjs'
-import { readPayload } from '../analyze.mjs'
+import { readPayload } from '../read-payload.mjs'
 
 const root = fileURLToPath(new URL('../../../../../', import.meta.url))
 

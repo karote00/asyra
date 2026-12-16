@@ -219,6 +219,10 @@ export function operationGraph({
     }
 
     row.presence = [...presence].filter((file) => !inputs.has(file)).sort()
+    if (row.presence.length) {
+      row.folders = row.presence.filter((file) => !names.has(file))
+    }
+
     row.directories = [...directories.keys()]
       .sort()
       .map((key) => directories.get(key))
