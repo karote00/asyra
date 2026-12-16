@@ -299,6 +299,28 @@ export function testIndex({
         throw new Error('No reviewed Node registrations - ' + file)
       }
 
+      const profileFixture = declarations[file]?.fixtureProfiles
+      const profileNames = profileFixture
+        ? [...owners.values()]
+            .filter(
+              (other) =>
+                other.runner === 'profile' &&
+                other.owner === row.owner &&
+                (profileFixture === 'catalog' ||
+                  other.file.endsWith('/crop-models.source.profile.test.ts'))
+            )
+            .map((other) => other.file)
+            .sort()
+        : undefined
+
+      if (
+        profileFixture &&
+        (!profileNames.length ||
+          !['catalog', 'selection'].includes(profileFixture))
+      ) {
+        throw new Error('Missing profile fixture - ' + file)
+      }
+
       const compiler = declarations[file]?.compiler === true
       const typeSources = sources.typeSources(file)
 
@@ -327,6 +349,7 @@ export function testIndex({
       return structuredClone({
         ...row,
         cases,
+        ...(profileFixture ? { profileNames } : {}),
         ...(compiler ? { aliases, typeSources } : {}),
         ...(declarations[file]?.thread
           ? { thread: declarations[file].thread }

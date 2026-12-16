@@ -64,6 +64,9 @@ export function isolatedTree({ op, source, parent }, execute) {
       assert.ok(
         dir === 'tmp' ||
           dir.endsWith('/.artifacts/consumer-tests') ||
+          dir === 'apps/asyra-fieldscope/.artifacts/supervisor-tests' ||
+          dir ===
+            'apps/asyra-fieldscope/.artifacts/profile-group-runner-tests' ||
           dir === 'apps/asyra-sim/.artifacts/server-tests'
       )
       const target = path.join(cwd, dir)

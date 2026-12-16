@@ -269,9 +269,6 @@ def phase_commands(base, extra, heavy):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--oracle-command")
-    parser.add_argument("--hard-stop-ms", type=positive)
-    parser.add_argument("--idle-ms", type=positive)
     parser.add_argument("--heavy", action="store_true")
     parser.add_argument("--init-ci", action="store_true")
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
@@ -287,12 +284,6 @@ def main():
         (artifacts / "ci-budget.json").write_text(json.dumps(config) + "\n")
         return 0
     owner_root, vitest, artifacts = resolve_runtime()
-    if args.oracle_command:
-        result = supervise(json.loads(args.oracle_command),
-                           time.monotonic() + args.hard_stop_ms / 1000,
-                           args.idle_ms, 1)
-        print(json.dumps(result))
-        return 0 if result["outcome"] == "passed" else 1
     hard_ms = positive(os.environ.get("TEST_JOB_MS", DEFAULT_JOB_MS))
     idle_ms = positive(os.environ.get("TEST_IDLE_MS", DEFAULT_IDLE_MS))
     cleanup_ms = positive(os.environ.get("TEST_CLEANUP_MS", CLEANUP_MS))

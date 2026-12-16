@@ -30,6 +30,25 @@ export function supportedNode(op) {
 const pages = ['current', 'npm-prefix', 'obsolete']
 const allowed = new Map([
   [
+    'apps/asyra-fieldscope/scripts/__tests__/run-profile-groups.test.mjs',
+    'discover:0:0 discover:0:0 discover:0:0 empty:1:0 run:0:3 run:0:1 run:0:1 run:0:1 run:0:2 run:0:3 run:0:3 run:0:1 interrupt:1:1 spawning:0:1 run:0:1 run:0:1 run:0:1 run:0:1 unknown:0:0 run:0:1 invalid:1:0 invalid:1:0 invalid:1:0 invalid:1:0 discover:0:0 discover:0:0 run:0:1'
+      .split(' ')
+      .map((step) => 'supervisor:profiles:' + step)
+  ],
+  [
+    'apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs',
+    'observe-normal:0:1 observe-failed:0:1 observe-normal:0:1 observe-busy:0:1 observe-normal:0:1 observe-busy:0:1 observe-busy:0:1 observe-descendant:0:1 observe-output:0:1 ordinary:0:0 exclude:2:0 pass:2:0 config:2:0 title:2:0 profiles:0:0 resolve:0:0'
+      .split(' ')
+      .map((step) => 'supervisor:field:' + step)
+  ],
+  [
+    'apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs',
+    'reject-command:2:0 reject-hard:2:0 reject-idle:2:0 manual:0:0 normal:0:1 missing:1:1 failed:1:1 cancel:1:1 busy:1:1 heartbeat:1:1 progress:1:1 truncated:1:1 late:1:1 descendant:1:1 default:0:0 heavy:0:0 resolve:0:0 init:0:0 budget:1:0'
+      .split(' ')
+      .map((step) => 'supervisor:sim:' + step)
+  ],
+
+  [
     'scripts/__tests__/changeset-all-patch.test.mjs',
     ['version-init', 'version-apply']
   ],
@@ -308,7 +327,12 @@ export function guardProbe(emit, probes) {
   }
 
   child.ChildProcess.prototype.spawn = deny
-  if (probes.includes('loopback-server')) {
+  const supervisor = probes[0].startsWith('supervisor:')
+
+  if (
+    probes.includes('loopback-server') ||
+    probes.some((p) => p.startsWith('supervisor:profiles:interrupt:'))
+  ) {
     let active = false
 
     child.spawn = (file, args, options) => {
@@ -348,6 +372,50 @@ export function guardProbe(emit, probes) {
       process.send({ file, args, options })
 
       return remote
+    }
+  }
+
+  if (supervisor) {
+    const read = fs.readFileSync
+
+    fs.readFileSync = (file, ...args) => {
+      if (typeof file === 'string' && file.startsWith('/proc/')) {
+        if (
+          args.length !== 1 ||
+          args[0] !== 'utf8' ||
+          process.platform !== 'linux'
+        ) {
+          return deny()
+        }
+
+        const response = exchange({ method: 'process-state', file })
+
+        if (response.missing) {
+          throw Object.assign(new Error('Process no longer exists'), {
+            code: 'ENOENT'
+          })
+        }
+
+        if (typeof response.state !== 'string') {
+          return deny()
+        }
+
+        return response.state
+      }
+
+      return read(file, ...args)
+    }
+
+    child.spawnSync = (file, args, options = {}) => {
+      const answer = exchange({ file, args, options, method: 'spawnSync' })
+
+      if (answer.error || !answer.event) {
+        return deny()
+      }
+
+      emit('probe', answer.event)
+
+      return { ...answer, status: answer.event.status, pid: answer.event.pid }
     }
   }
 

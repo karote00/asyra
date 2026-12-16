@@ -18,6 +18,21 @@ const supervisor = fileURLToPath(
   new URL('../supervise-tests.py', import.meta.url)
 )
 
+test('production supervision rejects all direct process and test-only deadline options before resolving Vitest', () => {
+  for (const [flag, value] of [
+    ['--oracle-command', '[]'],
+    ['--hard-stop-ms', '1000'],
+    ['--idle-ms', '1000']
+  ]) {
+    const result = spawnSync('python3', [supervisor, flag, value], {
+      encoding: 'utf8'
+    })
+
+    assert.equal(result.status, 2, result.stderr)
+    assert.match(result.stderr, /unrecognized arguments/)
+  }
+})
+
 test('manual selection requires one exact experiment and preserves its receipt contract', () => {
   const code = String.raw`
 import json, runpy, sys
@@ -83,16 +98,24 @@ if (mode === 'heartbeat' || mode === 'progress') {
 }
 `
 
+const exercise = String.raw`
+import json, runpy, sys, time
+supervise = runpy.run_path(sys.argv[1])['supervise']
+result = supervise(json.loads(sys.argv[2]), time.monotonic() + int(sys.argv[3]) / 1000,
+                   int(sys.argv[4]), 1)
+print(json.dumps(result))
+sys.exit(0 if result["outcome"] == "passed" else 1)
+`
+
 function run(mode, hard = 3000, idle = 1000) {
   const result = spawnSync(
     'python3',
     [
+      '-c',
+      exercise,
       supervisor,
-      '--oracle-command',
       JSON.stringify([process.execPath, '-e', child, mode]),
-      '--hard-stop-ms',
       String(hard),
-      '--idle-ms',
       String(idle)
     ],
     { encoding: 'utf8', timeout: 10000 }
@@ -434,7 +457,9 @@ test('fresh CI records the original job deadline before install while execution 
   copyFileSync(supervisor, script)
   const deadline = Date.now() + 600_000
   const environment = {
-    ...process.env,
+    CI: 'true',
+    TZ: 'UTC',
+    LANG: 'C',
     TEST_JOB_DEADLINE_MS: String(deadline),
     TEST_CLEANUP_MS: '60000',
     TEST_IDLE_MS: '120000'

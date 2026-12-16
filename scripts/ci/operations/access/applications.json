@@ -434,7 +434,10 @@
         "record": "scratch",
         "started": "scratch"
       }
-    }
+    },
+    "scratch": ["apps/asyra-fieldscope/.artifacts/profile-group-runner-tests"],
+    "data": ["apps/asyra-fieldscope/scripts/run-profile-groups.py"],
+    "fixtureProfiles": "catalog"
   },
   "apps/asyra-fieldscope/scripts/__tests__/supervise-tests.test.mjs": {
     "runtime": {
@@ -444,7 +447,16 @@
         "normal.summaryPath": "scratch",
         "result.logPath": "scratch"
       }
-    }
+    },
+    "scratch": ["apps/asyra-fieldscope/.artifacts/supervisor-tests"],
+    "data": [
+      "apps/asyra-fieldscope/scripts/supervise-tests.py",
+      "package.json"
+    ],
+    "presence": [
+      "apps/asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts"
+    ],
+    "fixtureProfiles": "selection"
   },
   "apps/asyra-framework-site/__tests__/action-film.test.mjs": {
     "reads": {
@@ -663,7 +675,9 @@
         "`/proc/${pid}/stat`": "process",
         "path.join(repository, 'tmp/test-supervision/ci-budget.json')": "scratch"
       }
-    }
+    },
+    "scratch": ["apps/asyra-sim/.artifacts/consumer-tests"],
+    "data": ["apps/asyra-sim/scripts/supervise-tests.py"]
   },
   "apps/asyra-sim/scripts/assemble-distribution.mjs": {
     "runtime": {

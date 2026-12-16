@@ -14,6 +14,40 @@ import assert from 'node:assert/strict'
 import { safePath } from '../planning/paths.mjs'
 import { dedicatedSource } from '../operations/boundary.mjs'
 
+import fs from 'node:fs'
+
+function materializeProfileNames(op, cwd) {
+  assert.ok(op.profileNames.length)
+  const scope = 'apps/asyra-fieldscope'
+
+  assert.ok(
+    [
+      scope + '/scripts/__tests__/supervise-tests.test.mjs',
+      scope + '/scripts/__tests__/run-profile-groups.test.mjs'
+    ].includes(op.args[1])
+  )
+  // Python selection resolves names and file kinds only. No profile or
+  // installed runner bytes are read, transferred or executable.
+  const markers = [...op.profileNames]
+
+  if (op.args[1].endsWith('/supervise-tests.test.mjs')) {
+    markers.push('node_modules/vitest/vitest.mjs')
+  }
+
+  for (const name of markers) {
+    assert.ok(
+      safePath(name) &&
+        (name === 'node_modules/vitest/vitest.mjs' ||
+          (name.startsWith(scope + '/src/') &&
+            name.endsWith('.profile.test.ts')))
+    )
+    const target = path.join(cwd, name)
+
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, '', { flag: 'wx', mode: 0 })
+  }
+}
+
 const harness = fileURLToPath(new URL('./node-child.mjs', import.meta.url))
 
 export function runNode(entry, inputs) {
@@ -28,6 +62,10 @@ export function isolatedNode(op, source, parent, tools, archive) {
   }
 
   return isolatedTree({ op, source, parent }, (area) => {
+    if (op.profileNames) {
+      materializeProfileNames(op, area.cwd)
+    }
+
     area.options = []
     if (op.needs?.length) {
       assert.ok(archive && op.mounts?.length, 'Missing build store')
@@ -237,7 +275,8 @@ export function verifyNode(op, result, tools) {
         reads.add(file)
       }
     } else if (type === 'probe') {
-      const probe = expected?.[probes.length]
+      const probe =
+        expected?.[probes.filter((p) => p.runner !== 'fixture-child').length]
 
       assert.ok(
         probe &&
@@ -254,13 +293,38 @@ export function verifyNode(op, result, tools) {
         consumeGit(counts, event)
       }
 
+      const supervisor = probe.startsWith('supervisor:')
+      const descendant =
+        probe.startsWith('supervisor:sim:descendant:') ||
+        probe.startsWith('supervisor:field:observe-descendant:')
+
+      if (descendant) {
+        assert.ok(
+          Number.isSafeInteger(event.descendant) && event.descendant > 0
+        )
+      }
+
+      if (supervisor) {
+        const [, , , status, nested] = probe.split(':')
+
+        assert.equal(event.status, Number(status))
+        assert.equal(event.children?.length, Number(nested))
+        for (const child of event.children) {
+          assert.ok(Number.isSafeInteger(child) && child > 0)
+        }
+      }
+
       assert.deepEqual(event, {
         type,
         probe,
         pid: event.pid,
-        ...(probe === 'git'
-          ? { action: event.action, status: event.status }
-          : { status: probe.startsWith('starter-reject-') ? 1 : 0 }),
+        ...(descendant ? { descendant: event.descendant } : {}),
+        ...(supervisor ? { children: event.children } : {}),
+        ...(probe === 'git' ? { action: event.action } : {}),
+        status:
+          supervisor || probe === 'git'
+            ? event.status
+            : Number(probe.startsWith('starter-reject-')),
         ...(probe === 'yarn-version' ? { version: '4.3.1' } : {})
       })
       if (probe === 'record-sync') {
@@ -268,6 +332,15 @@ export function verifyNode(op, result, tools) {
         probes.push({ runner: 'fixture-broker', pid: event.pid })
       } else {
         probes.push({ probe, pid: event.pid })
+        if (descendant) {
+          probes.push({ runner: 'fixture-child', pid: event.descendant })
+        }
+
+        if (supervisor) {
+          for (const pid of event.children) {
+            probes.push({ runner: 'fixture-child', pid })
+          }
+        }
       }
     } else if (type === 'compiler') {
       assert.ok(op.aliases && !compiler)
@@ -336,7 +409,10 @@ export function verifyNode(op, result, tools) {
     }
   }
 
-  assert.equal(probes.length, expected?.length ?? 0)
+  assert.equal(
+    probes.filter((p) => p.runner !== 'fixture-child').length,
+    expected?.length ?? 0
+  )
   if (expected) {
     const { broker } = result
 

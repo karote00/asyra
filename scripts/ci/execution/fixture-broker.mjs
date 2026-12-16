@@ -1,3 +1,8 @@
+import {
+  interruptSupervisor,
+  runSupervisor,
+  processState
+} from './supervisor-fixture.mjs'
 import { versionFixture } from './version-fixture.mjs'
 import { generatorFixture } from './generator-fixture.mjs'
 import { serveFixture } from './server-fixture.mjs'
@@ -17,10 +22,24 @@ const version = versionFixture(env.TOOL_ROOT)
 const commands = []
 const denied = []
 const server = probes.includes('loopback-server')
+const interrupt = probes.some((p) =>
+  p.startsWith('supervisor:profiles:interrupt:')
+)
 const proc = spawn(process.execPath, args, {
   env,
-  stdio: ['ignore', 'inherit', 'inherit', 3, 'pipe', ...(server ? ['ipc'] : [])]
+  stdio: [
+    'ignore',
+    'inherit',
+    'inherit',
+    3,
+    'pipe',
+    ...(server || interrupt ? ['ipc'] : [])
+  ]
 })
+
+if (interrupt) {
+  interruptSupervisor(proc, probes, commands, denied)
+}
 
 if (server) {
   serveFixture(proc, commands, denied)
@@ -31,15 +50,30 @@ const input = createInterface({ input: channel, crlfDelay: Infinity })
 
 input.on('line', (line) => {
   try {
+    const request = JSON.parse(line)
+
+    if (
+      request.method === 'process-state' &&
+      process.platform === 'linux' &&
+      !denied.length
+    ) {
+      channel.write(
+        JSON.stringify(processState(request, commands.at(-1))) + '\n'
+      )
+
+      return
+    }
+
     if (server || denied.length || commands.length >= probes.length) {
       throw new Error('Unplanned process')
     }
 
     const probe = probes[commands.length]
-    const request = JSON.parse(line)
     let response
 
-    if (probe.startsWith('version-')) {
+    if (probe.startsWith('supervisor:')) {
+      response = runSupervisor(probe, request)
+    } else if (probe.startsWith('version-')) {
       response = version(probe, request)
     } else if (probe.startsWith('starter-')) {
       response = generator(probe, request)
