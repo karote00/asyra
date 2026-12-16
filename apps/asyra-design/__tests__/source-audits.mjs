@@ -73,7 +73,7 @@ const collectSourceFiles = (directory) =>
 
 // The standalone CLI template has no repository policy module.
 const workspacePolicy = runsFromWorkspaceApp
-  ? await import('../../../scripts/ci/source-test-policy.cjs')
+  ? await import('../../../scripts/ci/operations/checkout-boundary.mjs')
   : undefined
 
 export function ordinarySource(file) {

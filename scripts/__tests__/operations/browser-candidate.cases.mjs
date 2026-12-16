@@ -58,17 +58,30 @@ test('local product evidence follows actual browser owners independently from so
 })
 
 test('a direct source SDK edit selects its browser consumer without treating the SDK as a browser producer', () => {
-  const plan = preview('sdk/fieldscope/src/farm-document.ts')
-  const work = plan.workspaceMatrix.filter(
-    (w) => w.e2eSelection.mode === 'related'
-  )
+  for (const [source, expected] of [
+    ['src/domain/crop-models.ts', 'public-greenhouse.spec.ts'],
+    ['src/farm-document.ts', 'public-greenhouse.spec.ts'],
+    ['src/index.ts', 'public-greenhouse.spec.ts'],
+    ['src/engine/graphics.ts', 'panels.spec.ts'],
+    ['src/render-app/site-geometry.ts', 'panels.spec.ts'],
+    ['tsconfig.json', 'public-greenhouse.spec.ts']
+  ]) {
+    const plan = preview('sdk/fieldscope/' + source)
+    const work = plan.workspaceMatrix.filter(
+      (w) => w.e2eSelection.mode === 'related'
+    )
 
-  assert.deepEqual(
-    work.map((w) => w.directory),
-    ['apps/asyra-fieldscope']
-  )
-  assert.ok(work[0].e2eSelection.inputs.length)
-  assert.deepEqual(plan.unresolved, [])
+    assert.deepEqual(
+      work.map((w) => w.directory),
+      ['apps/asyra-fieldscope'],
+      source
+    )
+    assert.ok(
+      work[0].e2eSelection.inputs.some((file) => file.endsWith('/' + expected)),
+      source + ' - ' + work[0].e2eSelection.inputs.join(', ')
+    )
+    assert.deepEqual(plan.unresolved, [], source)
+  }
 })
 
 test('dedicated browser owners select an edited proof exactly and use smoke only for runtime edits', () => {

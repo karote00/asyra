@@ -5,7 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
 import { workspaceCatalog } from '../../workspace-catalog.mjs'
-import { forbiddenSource } from '../../ci/source-test-policy.cjs'
+import { forbiddenSource } from '../../ci/operations/checkout-boundary.mjs'
 
 const files = execFileSync(
   'git',

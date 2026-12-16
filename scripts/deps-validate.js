@@ -11,7 +11,7 @@ import fs from 'fs'
 import path from 'path'
 import process from 'process'
 import { fileURLToPath, URL } from 'url'
-import { browserSource } from './ci/source-test-policy.cjs'
+import { forbiddenSource } from './ci/operations/checkout-boundary.mjs'
 import { glob } from 'glob'
 import { validateSourceImports } from './ci/dependency-source.mjs'
 export {
@@ -177,7 +177,7 @@ async function scan(
                 part !== 'dist'
             ) ||
           !path.matchesGlob(file, SOURCE_GLOB) ||
-          browserSource(file)
+          forbiddenSource(file)
       ))
   ) {
     throw new Error('Invalid dependency file selection')
@@ -254,7 +254,7 @@ async function scan(
     }
 
     for (const file of files.sort()) {
-      if (browserSource(path.relative(root, file))) {
+      if (forbiddenSource(path.relative(root, file))) {
         continue
       }
 

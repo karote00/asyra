@@ -15,12 +15,12 @@ import {
   checkDeadlines,
   checkBrowserDefaults,
   checkHosting
-} from '../../__tests__/source-audits.cjs'
+} from './source-audits.mjs'
 import {
   assertDebugHandles,
   assertLocalNames
 } from '../../../apps/asyra-design/__tests__/source-audits.mjs'
-import { browserSource } from '../source-test-policy.cjs'
+import { browserSource } from '../operations/checkout-boundary.mjs'
 
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser source checks require an explicit browser run')
@@ -178,7 +178,13 @@ for (const { directory } of apps) {
   )
   const program = ts.createProgram(
     [...declarations, ...sources.map((file) => path.resolve(file))],
-    { ...project.options, incremental: false, noEmit: true }
+    // Browser tooling also includes TypeScript run directly by Node.
+    {
+      ...project.options,
+      incremental: false,
+      noEmit: true,
+      allowImportingTsExtensions: true
+    }
   )
   const diagnostics = ts.getPreEmitDiagnostics(program)
 

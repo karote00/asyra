@@ -98,3 +98,29 @@ test('manual, browser, production and profile fixtures cannot leak through a sup
     assert.ok(!forbidden(file), file)
   }
 })
+
+test('the checkout owner and the isolated source planner agree on browser fixtures, support and opt-in contracts', async () => {
+  const { forbiddenSource, browserSource } =
+    await import('../../ci/operations/checkout-boundary.mjs')
+
+  for (const file of [
+    'apps/x/e2e/fixtures/image.png',
+    'apps/asyra-quake/performance.config.ts',
+    'scripts/ci/run-browser-discovery.mjs',
+    'scripts/ci/browser-contracts.config.mjs'
+  ]) {
+    assert.equal(forbiddenSource(file), true, file)
+    assert.equal(browserSource(file), true, file)
+  }
+
+  for (const file of [
+    'apps/x/opt-in.manual.test.ts',
+    'apps/x/heavy.profile.test.ts',
+    'apps/asyra-design/server/__tests__/native-registration.manual.test.ts'
+  ]) {
+    assert.equal(forbiddenSource(file), true, file)
+    assert.equal(browserSource(file), false, file)
+  }
+
+  assert.ok(!forbiddenSource('apps/x/src/ordinary.ts'))
+})

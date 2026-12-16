@@ -7,7 +7,7 @@ const dedicated = [
   /(?:^|\/)(?:playwright(?:[.-]|$)|tsconfig\.browser-|vitest\.browser\.)/,
   /(?:^|\/)(?:run-(?:collaboration-)?e2e|run-(?:browser|scheduled-browser)|verify-browser|browser-(?:batches|reports|shards)|e2e-ci-groups)(?:[.-]|$)/,
   /(?:^|\/)(?:[^/]*production-(?:bundle|exclusion)\.test\.|production-artifacts\.browser\.test\.)/,
-  /(?:\.browser(?:\.spec|-test)|\.(?:manual|profile)\.test)\./,
+  /(?:\.browser(?:\.spec|-test))\./,
   /^fixtures\/.*\/__tests__\/consumer\.test\./,
   /^apps\/asyra-bim\/scripts\/modeling-(?:cases|selection)\./,
   /^scripts\/__tests__\/browser-(?:commands|workflow)\.cases\./,
@@ -22,17 +22,37 @@ const dedicated = [
   /(?:^|\/node_modules\/)(?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)(?:\/|$)/
 ]
 
-export function dedicatedSource(file) {
+function dedicatedBrowser(file) {
   const name = path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0])
 
   return dedicated.some((pattern) => pattern.test(name))
 }
 
-export function sourceBoundary({ policy, discovery }) {
+function optInSource(file) {
+  return /\.(?:manual|profile)\.test\./.test(file.split(/[?#]/)[0])
+}
+
+export function dedicatedSource(file) {
+  return dedicatedBrowser(file) || optInSource(file)
+}
+
+export function browserBoundary({ policy, discovery }) {
   const blocked = new Set([
     ...Object.keys(discovery),
     ...(policy.browserChecks.supportFiles ?? []),
     ...policy.browserChecks.localTests,
+    policy.browserCadence?.discoveryEntry,
+    policy.browserCadence?.discoveryRunners?.vitest?.input
+  ])
+
+  return (file) =>
+    dedicatedBrowser(file) ||
+    blocked.has(path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0]))
+}
+
+export function sourceBoundary({ policy, discovery }) {
+  const browser = browserBoundary({ policy, discovery })
+  const blocked = new Set([
     ...Object.values(policy.workspaces.manual).flat(),
     ...Object.entries(policy.supervised).flatMap(([owner, group]) =>
       (group.manual ?? []).map((file) => owner + '/' + file)
@@ -42,7 +62,8 @@ export function sourceBoundary({ policy, discovery }) {
   ])
 
   return (file) =>
-    dedicatedSource(file) ||
+    browser(file) ||
+    optInSource(file) ||
     blocked.has(path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0]))
 }
 

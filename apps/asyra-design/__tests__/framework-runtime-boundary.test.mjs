@@ -1,4 +1,4 @@
-import { forbiddenSource } from '../../../scripts/ci/source-test-policy.cjs'
+import { forbiddenSource } from '../../../scripts/ci/operations/checkout-boundary.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { builtinModules } from 'node:module'
