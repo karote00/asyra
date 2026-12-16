@@ -35,8 +35,8 @@ describe('InputSystem', () => {
     addEventListenerSpy = vi.spyOn(window, 'addEventListener')
     removeEventListenerSpy = vi.spyOn(window, 'removeEventListener')
     preventDefaultSpy = vi.fn()
-    clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
-    setTimeoutSpy = vi.spyOn(global, 'setTimeout')
+    clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout')
+    setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout')
 
     // Mock HTMLElement for event.target
     mockHTMLElement = {
@@ -262,9 +262,10 @@ describe('InputSystem', () => {
     const key = keyMap.keys.KeyA
 
     inputSystem['activeKeys'].add(key)
-    const timerId = 123
+    inputSystem['startTimer'](key)
+    const timerId = inputSystem['timers'].get(key)
 
-    inputSystem['timers'].set(key, timerId as unknown as NodeJS.Timeout)
+    expect(timerId).toBeDefined()
     const event = new KeyboardEvent('keyup', { code: 'KeyA' })
 
     Object.defineProperty(event, 'target', { value: mockHTMLElement })

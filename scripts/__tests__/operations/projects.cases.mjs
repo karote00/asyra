@@ -146,3 +146,42 @@ test('the immutable tree reproduces TypeScript membership and rejects missing an
     /Forbidden/
   )
 })
+
+test('module declaration selection belongs to the compiler project and never falls through to the live tree', async () => {
+  const { projectFiles } = await import('../../ci/operations/projects.mjs')
+  const data = {
+    'tsconfig.json':
+      '{"include":["src"],"compilerOptions":{"module":"ESNext","moduleResolution":"Bundler"}}',
+    'src/a.ts': '',
+    'data.mjs': '',
+    'data.d.mts': '',
+    'local.d.cts': '',
+    'local.cjs': '',
+    'value.ts': '',
+    'value.js': ''
+  }
+
+  const load = () =>
+    projectFiles(Object.keys(data), (name) => data[name])('tsconfig.json')
+
+  const prior = load()
+
+  assert.equal(prior.relativeModule('src/a.ts', '../data.mjs'), 'data.d.mts')
+  assert.equal(prior.relativeModule('src/a.ts', '../local.cjs'), 'local.d.cts')
+  assert.equal(prior.relativeModule('src/a.ts', '../value.js'), 'value.ts')
+  delete data['data.d.mts']
+  assert.equal(load().relativeModule('src/a.ts', '../data.mjs'), 'data.mjs')
+  assert.equal(prior.relativeModule('src/a.ts', '../data.mjs'), 'data.d.mts')
+  data['data.mts'] = ''
+  assert.equal(load().relativeModule('src/a.ts', '../data.mjs'), 'data.mts')
+  const blocked = projectFiles(
+    Object.keys(data),
+    (name) => data[name],
+    (name) => name === 'data.mts'
+  )('tsconfig.json')
+
+  assert.throws(
+    () => blocked.relativeModule('src/a.ts', '../data.mjs'),
+    /Forbidden/
+  )
+})

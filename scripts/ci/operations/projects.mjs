@@ -132,7 +132,77 @@ export function projectFiles(
       throw new Error('Unresolved project - ' + config)
     }
 
+    const options = { ...result.options }
+
+    delete options.configFilePath
+    delete options.noEmit
     const project = Object.freeze({
+      relativeModule(file, specifier, inputs) {
+        const resolved = ts.resolveModuleName(
+          specifier,
+          '/' + file,
+          result.options,
+          {
+            fileExists: host.fileExists,
+            directoryExists: host.directoryExists,
+            getCurrentDirectory: host.getCurrentDirectory,
+
+            readFile(name) {
+              const target = normalize(name)
+
+              if (!names.has(target)) {
+                return
+              }
+
+              if (forbidden(target)) {
+                throw new Error('Forbidden compiler metadata - ' + target)
+              }
+
+              inputs?.add(target)
+
+              return read(target)
+            }
+          }
+        ).resolvedModule
+
+        if (!resolved) {
+          return
+        }
+
+        const selected = normalize(resolved.resolvedFileName)
+
+        if (forbidden(selected)) {
+          throw new Error('Forbidden compiler import - ' + selected)
+        }
+
+        if (!names.has(selected)) {
+          throw new Error('Missing compiler import - ' + selected)
+        }
+
+        return selected
+      },
+
+      outputs(members) {
+        const files = members.map((file) => '/' + file)
+        const selection = { ...result, fileNames: files }
+
+        return files
+          .flatMap((file) => ts.getOutputFileNames(selection, file, false))
+          .map(normalize)
+          .sort()
+      },
+
+      options: Object.freeze(options),
+      typeProviders: Object.freeze(
+        (result.options.types ?? []).map((type) =>
+          type === 'node'
+            ? '@types/node'
+            : type
+                .split('/')
+                .slice(0, type.startsWith('@') ? 2 : 1)
+                .join('/')
+        )
+      ),
       roots: Object.freeze(roots),
       configs: Object.freeze([...configs].sort()),
       emit: !result.options.noEmit,

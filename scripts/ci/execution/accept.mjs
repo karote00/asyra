@@ -1,3 +1,4 @@
+import { verifyCompiler } from './compiler.mjs'
 import assert from 'node:assert/strict'
 import { digest, isDigest, validateCandidate } from '../planning/identity.mjs'
 import { verifyNode } from './node.mjs'
@@ -44,6 +45,14 @@ function verify(item, report) {
     case 'eslint':
       assert.equal(tools.length, operation.runner === 'naming' ? 0 : 1)
       verifyFile(item, observed)
+      break
+    case 'build':
+    case 'tsc':
+      assert.ok(
+        operation.tool === 'tsc' ||
+          (operation.runner === 'tsc' && operation.roots.length === 1)
+      )
+      verifyCompiler(item, report)
       break
     case 'node':
       assert.equal(tools.length, operation.tools.length ? 1 : 0)
@@ -136,6 +145,16 @@ export function acceptReports(plan, fresh, originals) {
     }
 
     verify(item, report)
+    if (status === 'restore') {
+      const archived = plan.resources.find((r) => r.key === key)
+
+      assert.equal(
+        report.observed.output.digest,
+        archived.digest,
+        'Restored bytes do not match original'
+      )
+    }
+
     outcomes.push({
       id,
       key,

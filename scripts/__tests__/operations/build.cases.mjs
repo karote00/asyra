@@ -235,3 +235,97 @@ test('SDK type queries require an actual write to the declaration directory', as
     )
   }
 })
+
+test('type checks own distinct roots and preserve explicit compiler projects and type providers', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const rows = buildDeclarations({ files, read })
+
+  for (const build of rows.filter((o) => o.runner === 'build' && o.project)) {
+    const check = rows.find(
+      (o) => o.project === build.project && o.runner === 'tsc'
+    )
+
+    if (!check) {
+      continue
+    }
+
+    assert.deepEqual(
+      check.members.filter((file) => build.members.includes(file)),
+      [],
+      build.id
+    )
+    assert.ok(check.members.length)
+  }
+
+  const types = rows.find(
+    (op) => op.id === 'typecheck:packages/utils/tsconfig.json'
+  )
+
+  assert.ok(
+    types.members.includes(
+      'packages/utils/src/__tests__/session-cancel-policies.test.ts'
+    )
+  )
+  assert.ok(types.inputs.includes('packages/utils/tsconfig.test-types.json'))
+  const config = rows.find(
+    (o) => o.project === 'apps/asyra-design/tsconfig.typecheck.json'
+  )
+
+  assert.ok(config.tools.includes('vite'))
+  assert.throws(
+    () =>
+      buildDeclarations({
+        files,
+
+        read: (f) =>
+          f === 'packages/utils/tsconfig.test-types.json'
+            ? JSON.stringify({
+                extends: './tsconfig.json',
+                compilerOptions: { noEmit: true, strict: false }
+              })
+            : read(f)
+      }),
+    /type project/i
+  )
+})
+
+test('declarations retain transitive providers across fresh and restored builds without adding unrelated siblings', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const graph = operationGraph({
+    files,
+    declarations: buildDeclarations({ files, read })
+  })
+  const preset = graph.operation('build:packages/preset')
+
+  assert.ok(!preset.needs.includes('build:packages/props-manager'))
+  assert.ok(preset.mounts.includes('build:packages/props-manager'))
+  assert.ok(preset.inputs.includes('packages/props-manager/package.json'))
+  assert.ok(!preset.mounts.includes('build:packages/ai-agent-runtime'))
+  assert.deepEqual(preset.mounts, graph.order(preset.needs).sort())
+  assert.ok(
+    graph
+      .operation('build:packages/ai-agent-runtime')
+      .tools.includes('@types/node')
+  )
+  assert.ok(
+    !graph
+      .operation('build:packages/input-system')
+      .tools.includes('@types/node')
+  )
+})
+
+test('Design compiler consumes the VTracer declaration without loading the server implementation', async () => {
+  const { buildDeclarations } = await import('../../ci/operations/builds.mjs')
+  const graph = operationGraph({
+    files,
+    declarations: buildDeclarations({ files, read })
+  })
+  const id = 'typecheck:apps/asyra-design/tsconfig.ai-server.json'
+
+  assert.ok(
+    graph.consumers('apps/asyra-design/vtracer-tool-server.d.mts').includes(id)
+  )
+  assert.ok(
+    !graph.consumers('apps/asyra-design/vtracer-tool-server.mjs').includes(id)
+  )
+})

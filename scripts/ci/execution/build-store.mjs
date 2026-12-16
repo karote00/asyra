@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import fs from 'node:fs'
+import { inventoryTree } from './artifacts.mjs'
+import { isDigest } from '../planning/identity.mjs'
+import { safePath } from '../planning/paths.mjs'
+
+export function buildStore({ save, restore: load, authenticate } = {}) {
+  const products = new Map()
+  const effects = []
+
+  function check(id) {
+    assert.ok(!products.has(id), 'Duplicate build - ' + id)
+    assert.ok(id.startsWith('build:') && safePath(id.slice(6)))
+  }
+
+  function finish(item, folder, verify) {
+    const {
+      key,
+      operation: { id, owner, outputs }
+    } = item
+
+    check(id)
+    assert.equal(id, 'build:' + owner)
+    assert.deepEqual(outputs, [owner + '/dist'])
+    assert.ok(isDigest(key))
+    const summary = inventoryTree(folder)
+    const product = Object.freeze({ id, key, path: folder, ...summary })
+
+    verify(summary)
+    products.set(id, product)
+    save?.(product)
+
+    return summary
+  }
+
+  function restore(id, record) {
+    check(id)
+    assert.ok(
+      record.kind === 'build' &&
+        [record.digest, record.proof, record.key].every(isDigest)
+    )
+    const product = load(record)
+
+    assert.ok(
+      authenticate(product, record) === true &&
+        product.id === id &&
+        product.key === record.key
+    )
+    const actual = inventoryTree(product.path)
+
+    assert.deepEqual(actual, {
+      digest: record.digest,
+      bytes: product.bytes,
+      members: product.members
+    })
+    assert.equal(product.digest, record.digest)
+    products.set(id, Object.freeze(product))
+    effects.push({ id, key: record.key, ...actual })
+
+    return product
+  }
+
+  function mount(operation, area) {
+    area.packages = new Map()
+    for (const id of operation.mounts ?? operation.needs) {
+      const product = products.get(id)
+
+      assert.ok(product, 'Missing build - ' + id)
+      const dir = id.slice('build:'.length)
+      const manifest = dir + '/package.json'
+
+      assert.ok(
+        operation.inputs.includes(manifest),
+        'Missing dependency manifest - ' + manifest
+      )
+      const { name } = JSON.parse(
+        fs.readFileSync(path.join(area.cwd, manifest))
+      )
+
+      assert.ok(!area.packages.has(name))
+      area.packages.set(name, dir)
+      const target = path.join(area.cwd, dir, 'dist')
+
+      assert.ok(!fs.existsSync(target))
+      fs.cpSync(product.path, target, {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+        verbatimSymlinks: true
+      })
+      assert.equal(inventoryTree(target).digest, product.digest)
+    }
+  }
+
+  return { check, finish, restore, mount, effects }
+}

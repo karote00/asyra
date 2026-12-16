@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { catalogForFiles } from '../../workspace-catalog.mjs'
 import { projectFiles } from './projects.mjs'
 import { buildInputs, sourceFile } from './build-inputs.mjs'
@@ -87,6 +88,34 @@ export function buildSteps({ dir, group, buildTask, scripts }) {
   return [...steps.values()]
 }
 
+function testProject(ws, project, projects, inputs, tests) {
+  const script = ws.scripts['test:types']
+
+  if (!script) {
+    return
+  }
+
+  const file = /^tsc -p (tsconfig\.[a-z-]+\.json)$/.exec(script)?.[1]
+
+  if (!file) {
+    throw new Error('Unrecognized test type project - ' + ws.dir)
+  }
+
+  const check = projects(ws.dir + '/' + file)
+
+  if (
+    check.emit ||
+    !isDeepStrictEqual(project.options, check.options) ||
+    check.roots.some((file) => !tests.includes(file))
+  ) {
+    throw new Error('Distinct test type project - ' + file)
+  }
+
+  for (const config of check.configs) {
+    inputs.add(config)
+  }
+}
+
 export function buildDeclarations({
   files,
   read,
@@ -120,7 +149,7 @@ export function buildDeclarations({
       const local = project
         ? project.roots.filter((f) => !emits || sourceFile(f))
         : undefined
-      const { inputs, needs, external } = select(ws, tool, local)
+      const { inputs, needs, external } = select(ws, tool, local, project)
 
       for (const config of project?.configs ?? []) {
         inputs.add(config)
@@ -143,18 +172,34 @@ export function buildDeclarations({
         tools: [
           ...new Set([
             { tsc: 'typescript', node: 'vite' }[tool] ?? tool,
-            ...external
+            ...external,
+            ...(project?.typeProviders ?? [])
           ])
         ],
         inputs: [...inputs],
         needs: [...needs],
         outputs: emits ? [outDir] : [],
+        ...(emits && project
+          ? {
+              writes: project.outputs(local).map((name) => {
+                if (!name.startsWith(outDir + '/')) {
+                  throw new Error('Invalid declaration output - ' + name)
+                }
+
+                return name.slice(outDir.length + 1)
+              })
+            }
+          : {}),
         ...(local ? { project: file, members: local } : {})
       })
       // Declarations never ship tests. Preserve their existing type obligations
       // as a separate project that does not produce downstream build bytes.
       if (emits && project && local.length !== project.roots.length) {
-        const check = select(ws, tool, project.roots)
+        const tests = project.roots.filter((file) => !sourceFile(file))
+        const ambient = local.filter((f) => f.endsWith('.d.ts'))
+        const check = select(ws, tool, [...tests, ...ambient], project)
+
+        testProject(ws, project, projects, check.inputs, tests)
 
         result.push({
           id: 'typecheck:' + file,
@@ -164,11 +209,18 @@ export function buildDeclarations({
           runner: 'tsc',
           tool,
           args: [...args, '--noEmit'],
-          tools: [...new Set(['typescript', ...check.external])],
+          tools: [
+            ...new Set([
+              'typescript',
+              ...check.external,
+              ...project.typeProviders
+            ])
+          ],
           inputs: [...new Set([...check.inputs, ...project.configs])],
           needs: [...check.needs],
           project: file,
-          members: project.roots
+          members: tests,
+          testRoots: true
         })
       }
     }

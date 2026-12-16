@@ -25,13 +25,16 @@ export function dispatch(execute, operations) {
   const resourceOwner = new Map()
 
   for (const id of execute) {
-    for (const dependency of operations[id].operation.needs) {
+    const { operation } = operations[id]
+    const members = operation.mounts ?? operation.needs
+
+    for (const dependency of members) {
       if (parent.has(dependency)) {
         parent.set(root(id), root(dependency))
       }
     }
 
-    const restored = operations[id].operation.needs.flatMap((other) =>
+    const restored = members.flatMap((other) =>
       operations[other]?.status === 'restore' ? operations[other].resources : []
     )
 

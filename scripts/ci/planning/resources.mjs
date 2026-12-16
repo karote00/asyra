@@ -130,7 +130,21 @@ export function resourceIndex({ files, read, platform }) {
         }
       }
 
-      const choices = [...(available.get(name) ?? [])].sort()
+      const choices = [...(available.get(name) ?? [])]
+        .filter((range) => {
+          if (name !== '@types/node') {
+            return true
+          }
+
+          const engine = local?.data.engines?.node ?? root.engines?.node
+          const major = /^(\d+)\.x$/.exec(engine)?.[1]
+
+          return (
+            major !== undefined &&
+            locks.resolve(name, range).entry.version.split('.')[0] === major
+          )
+        })
+        .sort()
 
       if (
         choices.length &&

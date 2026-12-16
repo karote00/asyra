@@ -91,7 +91,7 @@ export function buildInputs(
     return outputs.get(dir)
   }
 
-  return function select(ws, tool, project) {
+  return function select(ws, tool, project, compiler) {
     const { dir } = ws
     const sources = new Set()
     const inputs = new Set([dir + '/package.json'])
@@ -226,6 +226,10 @@ export function buildInputs(
       }
 
       for (const specifier of info.modules) {
+        if (tool === 'tsc' && isBuiltin(specifier)) {
+          external.add('@types/node')
+        }
+
         if (forbidden(specifier)) {
           issues.add('Forbidden import - ' + file + ' - ' + specifier)
           continue
@@ -248,6 +252,15 @@ export function buildInputs(
           }
 
           continue
+        }
+
+        if (compiler && /^\.{1,2}(?:\/|$)/.test(specifier)) {
+          const selected = compiler.relativeModule(file, specifier, inputs)
+
+          if (selected) {
+            include(selected, file)
+            continue
+          }
         }
 
         const target = resolve(file, specifier, ctx, bindings[file]?.webRoot)

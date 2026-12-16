@@ -272,6 +272,10 @@ export function operationGraph({
       }
     }
 
+    if (Object.hasOwn(row, 'mounts')) {
+      throw new Error('Workspace mounts must be derived - ' + id)
+    }
+
     const all = new Set(row.inputs)
     const absent = new Set(row.absent)
     const observed = new Set([
@@ -317,6 +321,30 @@ export function operationGraph({
       if (unsafe.has(producer)) {
         unsafe.add(id)
       }
+    }
+
+    // A workspace declaration can reference another package's declarations
+    // even when its consumer never imports that package directly.
+    if (row.tool && row.needs.length) {
+      const mounts = new Set(row.needs)
+      const inputs = new Set(row.inputs)
+
+      for (const producer of mounts) {
+        const dependency = get(producer)
+        const manifest = dependency.owner + '/package.json'
+
+        if (!dependency.inputs.includes(manifest) || !all.has(manifest)) {
+          throw new Error('Missing producer manifest - ' + manifest)
+        }
+
+        inputs.add(manifest)
+        for (const target of dependency.mounts ?? dependency.needs) {
+          mounts.add(target)
+        }
+      }
+
+      row.mounts = [...mounts].sort()
+      row.inputs = [...inputs].sort()
     }
 
     if (

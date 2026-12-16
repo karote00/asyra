@@ -101,7 +101,7 @@ export function resolvePlan(input, snapshot) {
       }
     }
 
-    for (const parent of operation.needs) {
+    for (const parent of operation.mounts ?? operation.needs) {
       if (materialized.has(parent)) {
         continue
       }

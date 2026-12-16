@@ -183,3 +183,34 @@ test('identical external packages share one physical install while workspace bin
   assert.notEqual(a.material.key, projected('packages/utils').material.key)
   assert.ok(!a.material.inputs.some((name) => name.startsWith('packages/')))
 })
+
+test('a Node type tool without a workspace pin follows the declared runtime and never chooses an unrelated major', () => {
+  const env = registry()
+  const operation = {
+    runner: 'build',
+    owner: 'packages/ai-agent-runtime',
+    tool: 'tsc',
+    tools: ['typescript', '@types/node']
+  }
+
+  const node = (entry) => entry.material.project.dependencies['@types/node']
+
+  const [runtime] = env.resources(operation)
+
+  assert.equal(node(runtime), 'npm:^24.13.3')
+  const [site] = env.resources({
+    ...operation,
+    owner: 'apps/asyra-framework-site'
+  })
+
+  assert.equal(node(site), 'npm:^16.18.121')
+  const manifest = operation.owner + '/package.json'
+  const other = registry({
+    [manifest]: JSON.stringify({
+      ...JSON.parse(read(manifest)),
+      engines: { node: '30.x' }
+    })
+  })
+
+  assert.throws(() => other.resources(operation), /ambiguous tool/)
+})

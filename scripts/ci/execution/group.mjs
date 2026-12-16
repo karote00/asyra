@@ -1,3 +1,5 @@
+import { compileTypes } from './compiler.mjs'
+import { buildStore } from './build-store.mjs'
 import assert from 'node:assert/strict'
 import { digest, isDigest, validateCandidate } from '../planning/identity.mjs'
 import { snapshotReader } from './materialize.mjs'
@@ -58,9 +60,11 @@ function commands(plan, group) {
       batches.get(index).items.push(item)
     } else {
       assert.ok(
-        runner === 'node' &&
+        (runner === 'node' &&
           !item.operation.calls.length &&
-          !item.operation.needs.length,
+          !item.operation.needs.length) ||
+          runner === 'tsc' ||
+          (runner === 'build' && item.operation.tool === 'tsc'),
         'Unsupported worker - ' + id
       )
       commands.push({ runner, items: [item] })
@@ -70,10 +74,22 @@ function commands(plan, group) {
   return commands
 }
 
+function restoredProducts(plan, group) {
+  return new Set(
+    group.operations.flatMap((id) => {
+      const operation = plan.operations[id].operation
+
+      return (operation.mounts ?? operation.needs).filter(
+        (upstream) => plan.operations[upstream].status === 'restore'
+      )
+    })
+  )
+}
+
 export function executeGroup(
   plan,
   id,
-  { parent, source: load, objects, cache, installations }
+  { parent, source: load, objects, cache, installations, builds }
 ) {
   validateCandidate(plan.identity)
   const group = plan.groups.find((g) => g.id === id)
@@ -92,6 +108,14 @@ export function executeGroup(
     for (const file of all.get(key).inputs) {
       inputs.add(file)
     }
+  }
+
+  const archive = buildStore(builds)
+
+  for (const id of restoredProducts(plan, group)) {
+    const item = plan.operations[id]
+
+    archive.restore(id, all.get(item.key))
   }
 
   const records = []
@@ -157,6 +181,10 @@ export function executeGroup(
         pid: observed.pid,
         observed
       })
+    } else if (runner === 'tsc' || runner === 'build') {
+      reports.push(
+        compileTypes({ item: items[0], source, parent, tool, archive })
+      )
     } else {
       reports.push(...fileBatch({ items, source, parent, tool }))
     }
@@ -175,6 +203,7 @@ export function executeGroup(
     status: 'success',
     objects: records,
     effects: store.effects,
+    restored: archive.effects,
     launches,
     reports
   }
@@ -235,6 +264,23 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
     }
   }
 
+  assert.deepEqual(
+    unique(result.restored.map((r) => r.id)),
+    restoredProducts(plan, group)
+  )
+  for (const { id, key, digest: hash, bytes, members } of result.restored) {
+    const resource = all.get(key)
+
+    assert.ok(
+      !consumed.has(key) &&
+        resource.kind === 'build' &&
+        resource.digest === hash
+    )
+    assert.ok([bytes, members].every((n) => Number.isSafeInteger(n) && n > 0))
+    assert.equal(plan.operations[id].key, key)
+    consumed.add(key)
+  }
+
   const objects = unique(result.objects.map((o) => o.oid))
 
   assert.deepEqual(
@@ -286,7 +332,7 @@ export function collectGroups(
     consumed,
     unique(
       plan.resources
-        .filter((r) => ['tools', 'installation'].includes(r.kind))
+        .filter((r) => ['tools', 'installation', 'build'].includes(r.kind))
         .map((r) => r.key)
     )
   )

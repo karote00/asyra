@@ -8,7 +8,7 @@ export function admit(resource, dependencies) {
   tools.set(Object.freeze(resource), dependencies)
 }
 
-export function nodeGrants(op, resource, area, options) {
+export function toolGrants(op, resource, area, options) {
   const names = op.tools
   const dependencies = tools.get(resource)
 
@@ -20,7 +20,30 @@ export function nodeGrants(op, resource, area, options) {
   const root = resource.path
 
   assert.ok(path.isAbsolute(root) && !/[*,]/.test(root))
-  fs.symlinkSync(root, path.join(cwd, 'node_modules'), 'dir')
+  const target = path.join(cwd, 'node_modules')
+
+  if (area.packages) {
+    fs.mkdirSync(target)
+    for (const name of fs.readdirSync(root)) {
+      fs.symlinkSync(path.join(root, name), path.join(target, name))
+    }
+
+    for (const [name, dir] of area.packages) {
+      assert.match(name, /^@asyra\/[a-z0-9-]+$/)
+      const link = path.join(target, name)
+      const scope = path.dirname(link)
+
+      if (!fs.existsSync(scope)) {
+        fs.mkdirSync(scope)
+      }
+
+      assert.ok(!fs.lstatSync(scope).isSymbolicLink())
+      fs.symlinkSync(path.join(cwd, dir), link, 'dir')
+    }
+  } else {
+    fs.symlinkSync(root, target, 'dir')
+  }
+
   options.push('--allow-fs-read=' + root)
   env.TOOL_ROOT = root
   env.TOOL_KEY = resource.key
@@ -40,6 +63,12 @@ export function nodeGrants(op, resource, area, options) {
     env.TOOL_CASE_PROBE = probe
     options.push('--allow-fs-read=' + probe)
   }
+}
+
+export function nodeGrants(op, resource, area, options) {
+  toolGrants(op, resource, area, options)
+  const { env } = area
+  const names = op.tools
 
   if (op.aliases) {
     assert.ok(names.includes('typescript'))
