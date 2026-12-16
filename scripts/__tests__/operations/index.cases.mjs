@@ -114,6 +114,38 @@ test('one source inventory resolves each application and package entry without r
 
   t.diagnostic(entries.length + ' product and package operations')
   assert.equal(Math.max(...counts.values()), 1)
+  for (const row of index.owners.values()) {
+    if (row.file.startsWith('scripts/__tests__/operations/')) {
+      assert.equal(row.runner, 'acceptance')
+      assert.ok(!row.events.includes('pr'))
+    }
+
+    if (row.file.startsWith('scripts/docs/') && row.events.includes('pr')) {
+      assert.equal(index.declaration(row.file).runner, 'node')
+    }
+  }
+
+  const page = 'scripts/docs/__tests__/public-documentation.test.mjs'
+
+  assert.ok(
+    index.sources
+      .dependencies(page)
+      .includes('packages/design-system/src/index.tsx')
+  )
+  assert.ok(
+    index.sources
+      .dependencies(page)
+      .includes('apps/asyra-framework-site/public/llms.txt')
+  )
+  assert.ok(!index.sources.dependencies(page).includes(sim))
+  const support = 'scripts/docs/__tests__/support-policy-validation.test.mjs'
+
+  assert.ok(
+    index.sources.dependencies(support).includes('packages/utils/README.md')
+  )
+  assert.ok(
+    !index.sources.dependencies(support).includes('packages/utils/src/index.ts')
+  )
   assert.equal(index.declaration(sim).runner, 'node')
   assert.deepEqual(index.sources.dependencies(sim), [
     '.github/workflows/main.yml',

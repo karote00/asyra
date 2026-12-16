@@ -297,9 +297,222 @@
       }
     }
   },
+  "scripts/docs/__tests__/public-content-contract.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, PUBLIC_CONTENT_SCHEMA_PATH)": [
+        "docs/public/schema/content-manifest.schema.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-documentation-inputs.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, packageRecord.contractPath)": [
+          "$packageContracts"
+        ]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, packageRecord.manifestPath)": [
+        "packages/*/package.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-documentation.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(\n          repositoryRoot,\n          'fixtures/app-update-text-subsequent/delivery/revision-2',\n          name\n        )": [
+          "fixtures/app-update-text-subsequent/delivery/revision-2/TASK-PROMPT.md",
+          "fixtures/app-update-text-subsequent/delivery/revision-2/text-spacing-r2-independent.tar.gz",
+          "fixtures/app-update-text-subsequent/delivery/revision-2/text-spacing-r2-independent.tar.gz.sha256"
+        ],
+        "path.join(repositoryRoot, 'docs/public', repositoryLinks[index][2])": [
+          "sdk/design/README.md"
+        ],
+        "path.join(repositoryRoot, page.markdownPath)": ["$publicPages"],
+        "path.join(repositoryRoot, source.path)": ["$canonicalSources"]
+      }
+    },
+    "runtime": {
+      "presence": {
+        "path.join(root, 'tmp')": "scratch"
+      }
+    },
+    "reads": {
+      "manifestPath": ["docs/public/content-manifest.json"],
+      "path.join(repositoryRoot, WEBSITE_LLM_DISCOVERY_PATH)": [
+        "apps/asyra-framework-site/public/llms.txt"
+      ],
+      "path.join(repositoryRoot, guide.markdownPath)": ["$publicPages"]
+    }
+  },
+  "scripts/docs/__tests__/public-package-reference.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, packageRecord.guidePath)": ["$packageGuides"]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, packageRecord.manifestPath)": [
+        "packages/*/package.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-source-map.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, file)": ["$publicPages", "$canonicalSources"]
+    }
+  },
+  "scripts/docs/public-content-contract.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, source)": ["$canonicalSources"],
+        "schemaPath": ["docs/public/schema/content-manifest.schema.json"]
+      }
+    },
+    "reads": {
+      "path.join(root, PUBLIC_CONTENT_MANIFEST_PATH)": [
+        "docs/public/content-manifest.json"
+      ],
+      "schemaPath": ["docs/public/schema/content-manifest.schema.json"]
+    }
+  },
   "scripts/docs/public-documentation-inputs.mjs": {
     "reads": {
       "path.join(root, 'package.json')": ["package.json"]
+    }
+  },
+  "scripts/docs/public-documentation-validation.mjs": {
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
+    },
+    "probes": {
+      "presence": {
+        "targetPath": ["$documentationTargets"]
+      }
+    },
+    "reads": {
+      "filePath": ["$publicMarkdown"],
+      "path.join(repositoryRoot, sourcePath)": ["$canonicalSources"],
+      "path.join(root, 'docs/public/learn/runtime-boundaries-roadmap.md')": [
+        "docs/public/learn/runtime-boundaries-roadmap.md"
+      ],
+      "path.join(root, 'sdk', directory, 'package.json')": [
+        "sdk/design/package.json",
+        "sdk/whiteboard/package.json"
+      ],
+      "targetPath": ["$documentationHeadings"]
+    }
+  },
+  "scripts/docs/public-documentation.mjs": {
+    "probes": {
+      "presence": {
+        "artifactPath": [
+          "apps/asyra-framework-site/public/llms.txt",
+          "docs/public/generated/api-index.json",
+          "docs/public/generated/content-index.json",
+          "docs/public/generated/source-map.json",
+          "docs/public/llms.txt",
+          "docs/public/updates/history.md"
+        ],
+        "sourcePath": ["$declarationTs"],
+        "tsxPath": ["$declarationTsx"]
+      }
+    },
+    "reads": {
+      "artifactPath": [
+        "apps/asyra-framework-site/public/llms.txt",
+        "docs/public/generated/api-index.json",
+        "docs/public/generated/content-index.json",
+        "docs/public/generated/source-map.json",
+        "docs/public/llms.txt",
+        "docs/public/updates/history.md"
+      ],
+      "path.join(root, relativePath)": [
+        "$publicPages",
+        "$canonicalSources",
+        "packages/*/package.json"
+      ]
+    },
+    "modules": ["$publicApi"]
+  },
+  "scripts/docs/public-package-readmes.mjs": {
+    "reads": {
+      "path.join(root, readme.path)": ["packages/*/README.md"]
+    }
+  },
+  "scripts/docs/public-package-reference.mjs": {
+    "probes": {
+      "presence": {
+        "referencePath": ["docs/public/generated/package-reference.json"]
+      }
+    },
+    "reads": {
+      "filePath": [
+        "packages/*/package.json",
+        "$packageContracts",
+        "$packageGuides"
+      ],
+      "path.join(root, guidePath)": ["$packageGuides"],
+      "referencePath": ["docs/public/generated/package-reference.json"]
+    }
+  },
+  "scripts/docs/public-readme-inputs.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, surface.path)": ["$readmes"]
+      }
+    },
+    "reads": {
+      "filePath": ["release-configs/asyra-design.json"]
+    }
+  },
+  "scripts/docs/public-readme-validation.mjs": {
+    "probes": {
+      "presence": {
+        "targetPath": ["$readmeTargets"]
+      }
+    },
+    "reads": {
+      "filePath": ["$readmes"],
+      "path.join(root, inputs.generatedReadme.output)": [
+        "create-app/asyra-design/template/README.md"
+      ],
+      "path.join(root, inputs.generatedReadme.source)": [
+        "apps/asyra-design/README.md"
+      ],
+      "targetPath": ["$readmeHeadings"]
+    }
+  },
+  "scripts/docs/release-update-guidance.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.resolve(repositoryRoot, file)": "scratch",
+        "resolved": "scratch"
+      },
+      "read": {
+        "resolved": "scratch"
+      }
+    }
+  },
+  "scripts/docs/support-policy-validation.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, 'packages', name, 'README.md')": [
+          "packages/*/README.md"
+        ]
+      }
+    },
+    "reads": {
+      "path.join(root, 'SECURITY.md')": ["SECURITY.md"],
+      "path.join(root, sourcePath)": [
+        "SUPPORT.md",
+        "README.md",
+        "docs/public/reference/support-release.md",
+        "packages/*/README.md"
+      ]
     }
   },
   "scripts/framework-package-inventory.mjs": {

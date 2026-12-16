@@ -1,9 +1,10 @@
+import { documentationSelectors } from './documentation.mjs'
 import { posix as path } from 'node:path'
 import { forbiddenSource } from '../source-test-policy.cjs'
 
 // Bind a computed input to the same immutable tree as its reader. Derived
 // menus are lazy so a narrow operation never opens unrelated manifests.
-export function accessContracts(files, read) {
+export function accessContracts(files, read, providers) {
   const declarations = Object.create(null)
   const design = 'apps/asyra-design/'
   const site = 'apps/asyra-framework-site/'
@@ -23,6 +24,8 @@ export function accessContracts(files, read) {
     )
 
   const selectors = {
+    ...documentationSelectors(files, read, providers),
+
     homeImages: () =>
       Array.from(
         read(site + '__tests__/home-integration.test.mjs').matchAll(

@@ -253,6 +253,18 @@ export function testOwners({
     if (!row) {
       if (/^create-app\/[^/]+\/template\//.test(file)) {
         row = entry(file, owner, 'archive', null, [], 'Distributed template')
+      } else if (
+        file.startsWith('scripts/__tests__/operations/') &&
+        file.endsWith('.cases.mjs')
+      ) {
+        row = entry(
+          file,
+          owner,
+          'acceptance',
+          'manual',
+          [],
+          'Independent routing gate'
+        )
       } else if (file.startsWith('assets/')) {
         row = entry(file, owner, 'python', 'manual')
       } else if (

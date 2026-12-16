@@ -204,7 +204,7 @@ export function testIndex({
     }
   }
 
-  const declarations = accessContracts(files, read)
+  const declarations = accessContracts(files, read, providers)
   const sources = inputGraph({
     files,
     roots: roots.keys(),
