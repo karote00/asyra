@@ -68,6 +68,7 @@ export function operationGraph({ files, declarations, sources }) {
   const producers = new Map()
   const membership = new Map()
   const byFile = new Map()
+  const missing = new Map()
   const transitive = new Map()
   const sorted = []
 
@@ -121,9 +122,28 @@ export function operationGraph({ files, declarations, sources }) {
     )
     const tools = new Set(unique(row.tools ?? [], id))
 
+    const absent = new Set(unique(row.absent ?? [], id))
+
+    const materials = new Map()
+
     row.roots = unique(row.roots ?? [], id)
     for (const root of row.roots) {
       sources.requireResolved(root)
+      for (const { path, producer } of sources.artifacts(root)) {
+        if (
+          !safe(path) ||
+          (materials.has(path) && materials.get(path) !== producer)
+        ) {
+          throw new Error('Invalid product - ' + path)
+        }
+
+        materials.set(path, producer)
+      }
+
+      for (const item of sources.absent(root)) {
+        absent.add(item)
+      }
+
       for (const file of sources.dependencies(root)) {
         inputs.add(file)
       }
@@ -135,6 +155,19 @@ export function operationGraph({ files, declarations, sources }) {
 
     if (!inputs.size) {
       throw new Error('Operation without inputs - ' + id)
+    }
+
+    row.materials = [...materials]
+      .map(([path, producer]) => ({ path, producer }))
+      .sort((a, b) => a.path.localeCompare(b.path))
+    row.needs = [...new Set([...row.needs, ...materials.values()])].sort()
+    row.absent = [...absent].sort()
+    if (
+      row.absent.some(
+        (file) => !safe(file) || file.includes('*') || names.has(file)
+      )
+    ) {
+      throw new Error('Contradictory absent input - ' + id)
     }
 
     row.inputs = [...inputs].sort()
@@ -164,11 +197,22 @@ export function operationGraph({ files, declarations, sources }) {
 
     visiting.add(id)
     const row = get(id)
+
+    for (const { path, producer } of row.materials) {
+      if (producers.get(path) !== producer) {
+        throw new Error(
+          'Missing product - ' + id + ' - ' + producer + ' - ' + path
+        )
+      }
+    }
+
     const all = new Set(row.inputs)
+    const absent = new Set(row.absent)
 
     if (
       dedicated.has(row.runner) ||
       row.inputs.some(forbiddenSource) ||
+      row.absent.some(forbiddenSource) ||
       row.args.some((arg) => forbiddenSource(arg.slice(arg.indexOf('=') + 1)))
     ) {
       unsafe.add(id)
@@ -177,6 +221,10 @@ export function operationGraph({ files, declarations, sources }) {
     for (const producer of row.needs) {
       for (const input of resolve(producer)) {
         all.add(input)
+      }
+
+      for (const file of missing.get(producer)) {
+        absent.add(file)
       }
 
       if (unsafe.has(producer)) {
@@ -191,7 +239,8 @@ export function operationGraph({ files, declarations, sources }) {
       throw new Error('Forbidden source operation - ' + id)
     }
 
-    for (const file of all) {
+    missing.set(id, absent)
+    for (const file of [...all, ...absent]) {
       if (!byFile.has(file)) {
         byFile.set(file, new Set())
       }

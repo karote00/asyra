@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
-import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 export const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -88,35 +87,3 @@ export const countUtilsBuildExecutions = (output) =>
         line
       )
     ).length
-
-export async function assertStarterBuildArtifacts() {
-  assertStarterArtifact(
-    fs.existsSync(
-      path.join(repositoryRoot, 'apps/starter-app/dist/frontend/index.html')
-    ),
-    'Starter frontend output'
-  )
-  const utils = await import(
-    pathToFileURL(path.join(repositoryRoot, 'packages/utils/dist/index.js'))
-  )
-  const props = await import(
-    pathToFileURL(
-      path.join(
-        repositoryRoot,
-        'packages/props-manager/dist/components/base.js'
-      )
-    )
-  )
-
-  assertStarterArtifact(
-    typeof utils.Setter === 'function',
-    '@asyra/utils Setter'
-  )
-  assertStarterArtifact(typeof props.default === 'function', 'BaseProperty')
-}
-
-function assertStarterArtifact(passed, artifact) {
-  if (!passed) {
-    throw new Error(`Missing built Starter artifact: ${artifact}`)
-  }
-}

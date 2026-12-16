@@ -133,3 +133,52 @@ test('an unresolved source cannot be silently dropped by an operation', () => {
     /unknown input/
   )
 })
+
+test('propagates absence through producers without inserting a checkout path', () => {
+  const graph = compile((rows) => {
+    rows[0].absent = ['package/removed.ts']
+  })
+
+  assert.deepEqual(graph.consumers('package/removed.ts'), [
+    'build',
+    'integration',
+    'unit'
+  ])
+  assert.deepEqual(graph.inputs('unit'), ['app/unit.mjs', 'package/src/a.ts'])
+  assert.deepEqual(graph.operation('build').absent, ['package/removed.ts'])
+  assert.throws(() =>
+    compile((rows) => {
+      rows[0].absent = ['package/src/a.ts']
+    })
+  )
+})
+
+test('build input edges name both a producer and the output it supplies', () => {
+  function graphFor(producer, path) {
+    const declarations = structuredClone(contracts)
+
+    declarations[1].needs = []
+    declarations[1].roots = ['app/unit.mjs']
+    const sources = {
+      requireResolved: () => true,
+
+      absent: () => [],
+
+      dependencies: () => ['app/unit.mjs'],
+
+      tools: () => [],
+
+      artifacts: () => [{ producer, path }]
+    }
+
+    return operationGraph({ files, declarations, sources })
+  }
+
+  const graph = graphFor('build', 'package/dist/index.js')
+
+  assert.deepEqual(graph.order(['unit']), ['build', 'unit'])
+  assert.deepEqual(graph.operation('unit').needs, ['build'])
+  assert.throws(() => graphFor('build', 'package/dist/wrong.js'))
+  assert.throws(() => graphFor('unit', 'package/dist/index.js'))
+  assert.throws(() => graphFor('missing', 'package/dist/index.js'))
+})

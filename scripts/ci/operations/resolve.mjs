@@ -120,9 +120,26 @@ export function projectResolver(files, read, workspace, forbidden) {
     return info
   }
 
-  function resolve(file, specifier, config) {
+  function resolve(file, specifier, config, webRoot) {
     const module = specifier.replace(/[?#].*$/, '')
     const local = module.startsWith('./') || module.startsWith('../')
+
+    if (module.startsWith('/')) {
+      if (
+        !webRoot ||
+        path.isAbsolute(webRoot) ||
+        webRoot.split('/').includes('..') ||
+        module.includes('\\') ||
+        module
+          .slice(1)
+          .split('/')
+          .some((part) => !part || part === '..' || part === '.')
+      ) {
+        return {}
+      }
+
+      return { file: resolveFile(files, path.join(webRoot, module.slice(1))) }
+    }
 
     if (local) {
       const base = path.join(path.dirname(file), module)

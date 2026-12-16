@@ -10,7 +10,21 @@ export function fileLinks(file, text) {
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const parsed = readImports(ts, file, false, tree)
   const modules = new Set(parsed.specifiers.map(([s]) => s))
-  const { reads, relative, computedReads } = dataReads(file, tree)
+  const { reads, relative, computedReads, imports } = dataReads(file, tree)
+  const computedImports = [...parsed.expressions]
+
+  for (const { expression, choices } of imports) {
+    const index = computedImports.indexOf(expression)
+
+    if (index !== -1) {
+      computedImports.splice(index, 1)
+    }
+
+    for (const target of choices) {
+      modules.add(target)
+    }
+  }
+
   const { commands, observe } = processCalls(tree)
   const links = executableLinks(file, tree, undefined, observe)
 
@@ -30,7 +44,7 @@ export function fileLinks(file, text) {
     relative,
     commands,
     computedReads,
-    computedImports: parsed.expressions,
+    computedImports,
     unresolved: parsed.uncertain && !parsed.expressions.length,
     invalid: tree.parseDiagnostics.length > 0
   }

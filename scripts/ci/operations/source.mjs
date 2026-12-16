@@ -1,0 +1,168 @@
+import { isBuiltin } from 'node:module'
+import { posix as path } from 'node:path'
+const code = /\.[cm]?[jt]sx?$/
+
+function expand(inputs, files, issues) {
+  const selected = []
+
+  for (const pattern of inputs ?? []) {
+    if (!pattern.includes('*')) {
+      selected.push(pattern)
+      continue
+    }
+
+    const members = [...files].filter((file) => path.matchesGlob(file, pattern))
+
+    if (!members.length) {
+      issues.add('empty input pattern ' + pattern)
+    }
+
+    selected.push(...members)
+  }
+
+  return selected
+}
+
+export function sourceFacts({
+  read,
+  links,
+  names,
+  declarations,
+  forbidden,
+  project,
+  resolve
+}) {
+  return function source(file) {
+    const edges = new Set()
+    const data = new Set()
+    const tools = new Set()
+    const issues = new Set()
+    const declared = declarations[file] ?? {}
+    const metadata = {
+      edges,
+      data,
+      tools,
+      issues,
+      commands: [],
+      runtime: [],
+      installed: new Set(declared.installed),
+      artifacts: new Map(),
+      optional: new Set(declared.optional)
+    }
+
+    for (const name of expand(declared.modules, names, issues)) {
+      edges.add(name)
+    }
+
+    for (const name of expand(declared.data, names, issues)) {
+      data.add(name)
+    }
+
+    if (!code.test(file)) {
+      return metadata
+    }
+
+    const info = links(file, read(file))
+
+    metadata.commands = info.commands
+    metadata.relative = info.relative
+    if (info.invalid) {
+      issues.add('syntax')
+    }
+
+    if (info.unresolved) {
+      issues.add('unresolved expression')
+    }
+
+    for (const [kind, expressions, bindings, inputs] of [
+      ['import', info.computedImports, declared.imports, edges],
+      ['read', info.computedReads, declared.reads, data]
+    ]) {
+      for (const expression of expressions) {
+        const targets = bindings?.[expression]
+        const area = declared.runtime?.[kind]?.[expression]
+
+        if (Array.isArray(targets) && targets.length && !area) {
+          for (const target of expand(targets, names, issues)) {
+            inputs.add(target)
+          }
+        } else if (
+          !targets &&
+          (area === 'scratch' ||
+            (kind === 'import' && area === 'memory') ||
+            (kind === 'read' && area === 'process'))
+        ) {
+          metadata.runtime.push({ file, kind, expression, area })
+        } else {
+          issues.add('computed ' + kind + ' ' + expression)
+        }
+      }
+    }
+
+    const config = /\.[cm]?tsx?$/.test(file)
+      ? project(path.dirname(file))
+      : null
+
+    for (const ref of config?.references ?? []) {
+      data.add(ref)
+    }
+
+    for (const specifier of info.modules) {
+      if (isBuiltin(specifier)) {
+        continue
+      }
+
+      if (forbidden(specifier)) {
+        issues.add('forbidden import ' + specifier)
+        continue
+      }
+
+      if (specifier.startsWith('./') || specifier.startsWith('../')) {
+        const target = path.join(path.dirname(file), specifier)
+
+        if (Object.hasOwn(declared.artifacts ?? {}, target)) {
+          const producer = declared.artifacts[target]
+
+          if (
+            !producer ||
+            typeof producer !== 'string' ||
+            names.has(target) ||
+            forbidden(target) ||
+            target.startsWith('../') ||
+            target.includes('\\')
+          ) {
+            issues.add('invalid artifact ' + target)
+          } else {
+            metadata.artifacts.set(target, producer)
+          }
+
+          continue
+        }
+      }
+
+      const match = resolve(file, specifier, config, declared.webRoot)
+
+      if (match.config) {
+        data.add(match.config)
+      }
+
+      if (match.manifest) {
+        data.add(match.manifest)
+      }
+
+      if (match.external) {
+        tools.add(match.external)
+      } else if (match.file) {
+        edges.add(match.file)
+      } else {
+        issues.add('unresolved import ' + specifier)
+      }
+    }
+
+    for (const value of info.reads) {
+      data.add(value)
+    }
+
+    return metadata
+  }
+}

@@ -438,3 +438,207 @@ test('Design source tests consume a shared sample without opening the browser tr
     assert.ok(!graph.issues(root).some((x) => x.includes('/e2e/')))
   }
 })
+
+test('a previously absent input has a reverse edge and becomes a material input on addition', () => {
+  const root = 'probe.mjs',
+    missing = 'samples/retired.svg'
+  const sources = new Map([[root, "readFileSync('./samples/retired.svg')"]])
+
+  function graph() {
+    return inputGraph({
+      files: sources.keys(),
+      roots: [root],
+
+      read: (f) => sources.get(f),
+
+      links: fileLinks,
+      declarations: { [root]: { optional: [missing] } }
+    })
+  }
+
+  const before = graph()
+
+  before.requireResolved(root)
+  assert.deepEqual(before.dependencies(root), [root])
+  assert.deepEqual(before.absent(root), [missing])
+  assert.deepEqual(before.consumers(missing), [root])
+  sources.set(missing, 'wrong')
+  const after = graph()
+
+  after.requireResolved(root)
+  assert.deepEqual(after.dependencies(root), [root, missing])
+  assert.deepEqual(after.absent(root), [])
+  assert.deepEqual(after.consumers(missing), [root])
+})
+test('optional paths never permit external or dedicated files', () => {
+  for (const input of [
+    '/outside',
+    '../outside',
+    'e2e/absent.spec.ts',
+    'e2e/secret.spec.ts'
+  ]) {
+    const { graph } = sample("readFileSync('" + input + "')", {
+      declarations: { 'test.mjs': { optional: [input] } }
+    })
+
+    assert.throws(() => graph.requireResolved('test.mjs'))
+  }
+})
+test('a loop variable cannot borrow the name of an outer literal', () => {
+  const { graph } = sample(
+    "const file='data/good.txt';for(const file of records){ readFileSync(file) }"
+  )
+
+  assert.throws(() => graph.requireResolved('test.mjs'), /computed read/)
+  assert.deepEqual(graph.consumers('data/good.txt'), [])
+})
+test('workspace virtual imports require a declared application root and cannot escape it', () => {
+  const declarations = { 'test.mjs': { webRoot: '.' } }
+
+  for (const spec of ['/a.ts', '/a.js']) {
+    const { graph } = sample("import('" + spec + "')", { declarations })
+
+    graph.requireResolved('test.mjs')
+    assert.deepEqual(graph.consumers('b.ts'), ['test.mjs'])
+  }
+
+  for (const spec of ['/../a.ts', '//a.ts', '/e2e/secret.spec.ts']) {
+    const { graph } = sample("import('" + spec + "')", { declarations })
+
+    assert.throws(() => graph.requireResolved('test.mjs'))
+  }
+})
+
+test('resolves literal config loops and file URL aliases without evaluating modules', () => {
+  for (const text of [
+    "const file=new URL('./a.ts',import.meta.url).href; import(file)",
+    "const file=path.join(import.meta.dirname,'a.ts'); const moduleUrl=`${pathToFileURL(file).href}?123`; import(moduleUrl)",
+    "for(const path of ['a.ts','b.ts']){ import(new URL(`./${path}`,import.meta.url).href) }",
+    'import(`./a.ts?time=${Date.now()}`)'
+  ]) {
+    const { graph } = sample(text)
+
+    graph.requireResolved('test.mjs')
+    assert.deepEqual(graph.consumers('b.ts'), ['test.mjs'])
+  }
+})
+test('mixed static and unknown loop members cannot narrow an unresolved import', () => {
+  for (const body of [
+    "for(const p of ['a.ts',unknown]){import(`./${p}`)}",
+    'import(`./${p}?random=x`)',
+    "function load(p){import(p)};load('./a.ts')"
+  ]) {
+    assert.throws(() => sample(body).graph.requireResolved('test.mjs'))
+  }
+})
+
+test('only the direct CI fixture reads the Starter build products', () => {
+  const helper = 'scripts/__tests__/workspace-build-validation-helpers.mjs'
+  const [, roots] = requiredReaders.find(([file]) => file === helper)
+  const target = 'scripts/__tests__/workspace-build-direct-ci.test.mjs'
+  const graph = inputGraph({
+    files: project,
+    roots,
+
+    read: (file) => fs.readFileSync(file, 'utf8'),
+
+    links: fileLinks
+  })
+
+  for (const name of roots) {
+    assert.equal(
+      graph.issues(name).some((msg) => msg.includes('/dist/')),
+      name === target,
+      name
+    )
+  }
+})
+
+test('materialized inputs need a declared producer and cannot overlap a tracked source', () => {
+  const output = 'lib/dist/a.js'
+  const text = "import('./lib/dist/a.js')"
+  const declarations = { 'test.mjs': { artifacts: { [output]: 'compile' } } }
+  const { graph } = sample(text, { declarations })
+
+  graph.requireResolved('test.mjs')
+  assert.deepEqual(graph.artifacts('test.mjs'), [
+    { path: output, producer: 'compile' }
+  ])
+  assert.deepEqual(graph.dependencies('test.mjs'), ['test.mjs'])
+  for (const [file, producer] of [
+    ['a.ts', 'compile'],
+    ['e2e/secret.spec.ts', 'compile'],
+    ['../outside', 'compile'],
+    [output, '']
+  ]) {
+    const reference = sample("import('./" + file + "')", {
+      declarations: { 'test.mjs': { artifacts: { [file]: producer } } }
+    })
+
+    assert.throws(() => reference.graph.requireResolved('test.mjs'))
+  }
+})
+
+test('scratch reads and imports are expression-specific and cannot grant project reads', () => {
+  const declaration = {
+    runtime: { read: { file: 'scratch' }, import: { source: 'memory' } }
+  }
+  const declarations = { 'test.mjs': declaration }
+  const { graph } = sample('readFileSync(file);import(source)', {
+    declarations
+  })
+
+  graph.requireResolved('test.mjs')
+  assert.deepEqual(graph.dependencies('test.mjs'), ['test.mjs'])
+  assert.deepEqual(
+    graph
+      .runtime('test.mjs')
+      .map((x) => [x.kind, x.expression, x.area])
+      .sort(),
+    [
+      ['import', 'source', 'memory'],
+      ['read', 'file', 'scratch']
+    ]
+  )
+  for (const text of [
+    'readFileSync(otherFile)',
+    'import(file)',
+    "readFileSync('missing')",
+    "readFileSync('/etc/other')",
+    "import('./other.mjs')"
+  ]) {
+    assert.throws(() =>
+      sample(text, { declarations }).graph.requireResolved('test.mjs')
+    )
+  }
+
+  for (const area of ['project', '*', '../unsafe', 'memory']) {
+    const declarations = { 'test.mjs': { runtime: { read: { file: area } } } }
+
+    assert.throws(() =>
+      sample('readFileSync(file)', { declarations }).graph.requireResolved(
+        'test.mjs'
+      )
+    )
+  }
+})
+
+test('literal tool input identifies the installation without pretending it is tracked', () => {
+  const root = 'test.mjs'
+  const declarations = {
+    [root]: { installed: ['node_modules/pixi.js/package.json'] }
+  }
+  const { graph } = sample(
+    "readFileSync('node_modules/pixi.js/package.json')",
+    { declarations }
+  )
+
+  graph.requireResolved(root)
+  assert.deepEqual(graph.tools(root), ['pixi.js'])
+  assert.deepEqual(graph.dependencies(root), [root])
+  assert.throws(() =>
+    sample("readFileSync('node_modules/other/file')", {
+      declarations
+    }).graph.requireResolved(root)
+  )
+})

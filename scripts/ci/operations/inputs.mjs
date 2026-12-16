@@ -1,31 +1,8 @@
-import { isBuiltin } from 'node:module'
+import { sourceFacts } from './source.mjs'
 import { posix as path } from 'node:path'
 import { forbiddenSource } from '../source-test-policy.cjs'
 import { projectResolver } from './resolve.mjs'
 import { workspaceProviders } from './providers.mjs'
-
-const code = /\.[cm]?[jt]sx?$/
-
-function expand(inputs, files, issues) {
-  const selected = []
-
-  for (const pattern of inputs ?? []) {
-    if (!pattern.includes('*')) {
-      selected.push(pattern)
-      continue
-    }
-
-    const members = [...files].filter((file) => path.matchesGlob(file, pattern))
-
-    if (!members.length) {
-      issues.add('empty input pattern ' + pattern)
-    }
-
-    selected.push(...members)
-  }
-
-  return selected
-}
 
 export function inputGraph({
   files,
@@ -58,109 +35,22 @@ export function inputGraph({
     forbidden
   )
 
+  const inspect = sourceFacts({
+    read,
+    links,
+    names,
+    declarations,
+    forbidden,
+    project,
+    resolve
+  })
+
   function source(file) {
-    if (sources.has(file)) {
-      return sources.get(file)
+    if (!sources.has(file)) {
+      sources.set(file, inspect(file))
     }
 
-    const edges = new Set()
-    const data = new Set()
-    const tools = new Set()
-    const issues = new Set()
-    const declared = declarations[file] ?? {}
-    const metadata = { edges, data, tools, issues, commands: [] }
-
-    sources.set(file, metadata)
-    for (const name of expand(declared.modules, names, issues)) {
-      edges.add(name)
-    }
-
-    for (const name of expand(declared.data, names, issues)) {
-      data.add(name)
-    }
-
-    if (!code.test(file)) {
-      return metadata
-    }
-
-    const info = links(file, read(file))
-
-    metadata.commands = info.commands
-    metadata.relative = info.relative
-    if (info.invalid) {
-      issues.add('syntax')
-    }
-
-    if (info.unresolved) {
-      issues.add('unresolved expression')
-    }
-
-    for (const expression of info.computedImports) {
-      const targets = declared.imports?.[expression]
-
-      if (!Array.isArray(targets) || !targets.length) {
-        issues.add('computed import ' + expression)
-      } else {
-        for (const target of expand(targets, names, issues)) {
-          edges.add(target)
-        }
-      }
-    }
-
-    for (const expression of info.computedReads) {
-      const binding = declared.reads?.[expression]
-
-      if (!Array.isArray(binding) || !binding.length) {
-        issues.add('computed read ' + expression)
-      } else {
-        for (const target of expand(binding, names, issues)) {
-          data.add(target)
-        }
-      }
-    }
-
-    const config = /\.[cm]?tsx?$/.test(file)
-      ? project(path.dirname(file))
-      : null
-
-    for (const ref of config?.references ?? []) {
-      data.add(ref)
-    }
-
-    for (const specifier of info.modules) {
-      if (isBuiltin(specifier)) {
-        continue
-      }
-
-      if (forbidden(specifier)) {
-        issues.add('forbidden import ' + specifier)
-        continue
-      }
-
-      const match = resolve(file, specifier, config)
-
-      if (match.config) {
-        data.add(match.config)
-      }
-
-      if (match.manifest) {
-        data.add(match.manifest)
-      }
-
-      if (match.external) {
-        tools.add(match.external)
-      } else if (match.file) {
-        edges.add(match.file)
-      } else {
-        issues.add('unresolved import ' + specifier)
-      }
-    }
-
-    for (const value of info.reads) {
-      data.add(value)
-    }
-
-    return metadata
+    return sources.get(file)
   }
 
   for (const root of roots) {
@@ -171,11 +61,27 @@ export function inputGraph({
     const inputs = new Set()
     const tools = new Set()
     const problems = new Set()
+    const absent = new Set()
+    const artifacts = new Map()
     const pending = new Set([root])
     const directory = cwd(root)
     const commands = []
+    const runtime = []
 
-    function admit(file) {
+    function admit(file, optional) {
+      if (
+        optional?.has(file) &&
+        !names.has(file) &&
+        !forbidden(file) &&
+        !file.startsWith('/') &&
+        !file.includes('\\') &&
+        !file.split('/').some((p) => !p || p === '.' || p === '..')
+      ) {
+        absent.add(file)
+
+        return false
+      }
+
       if (!names.has(file) || forbidden(file)) {
         problems.add('unavailable input ' + file)
 
@@ -185,6 +91,28 @@ export function inputGraph({
       inputs.add(file)
 
       return true
+    }
+
+    function data(file, facts) {
+      const module =
+        /^node_modules\/((?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+)\/(?:[\w.-]+\/)*[\w.-]+$/i.exec(
+          file
+        )
+
+      if (
+        module &&
+        facts.installed.has(file) &&
+        !file.split('/').some((part) => part === '..' || part === '.') &&
+        !forbidden(file) &&
+        !names.has(file)
+      ) {
+        tools.add(module[1])
+        runtime.push({ kind: 'read', area: 'installed', expression: file })
+
+        return
+      }
+
+      admit(file, facts.optional)
     }
 
     // A source cycle is one reachable set. Only operation prerequisites
@@ -200,19 +128,27 @@ export function inputGraph({
         problems.add(file + ' - ' + item)
       }
 
+      for (const [file, producer] of facts.artifacts) {
+        if (artifacts.has(file) && artifacts.get(file) !== producer) {
+          problems.add('ambiguous artifact ' + file)
+        }
+
+        artifacts.set(file, producer)
+      }
+
       for (const child of facts.edges) {
         pending.add(child)
       }
 
       for (const input of facts.data) {
-        admit(input)
+        data(input, facts)
       }
 
       for (const relative of facts.relative ?? []) {
         if (path.isAbsolute(relative)) {
           problems.add('external input ' + relative)
         } else {
-          admit(path.join(directory, relative))
+          data(path.join(directory, relative), facts)
         }
       }
 
@@ -220,12 +156,13 @@ export function inputGraph({
         tools.add(tool)
       }
 
+      runtime.push(...facts.runtime)
       for (const command of facts.commands) {
         commands.push({ file, ...command })
       }
     }
 
-    for (const input of inputs) {
+    for (const input of [...inputs, ...absent]) {
       if (!reverse.has(input)) {
         reverse.set(input, new Set())
       }
@@ -234,7 +171,10 @@ export function inputGraph({
     }
 
     rows.set(root, {
+      runtime,
+      artifacts: [...artifacts].map(([path, producer]) => ({ path, producer })),
       inputs: [...inputs].sort(),
+      absent: [...absent].sort(),
       tools: [...tools].sort(),
       commands,
       problems: [...problems].sort()
@@ -250,6 +190,12 @@ export function inputGraph({
   }
 
   return {
+    runtime: (root) => structuredClone(row(root).runtime),
+
+    artifacts: (root) => structuredClone(row(root).artifacts),
+
+    absent: (root) => [...row(root).absent],
+
     dependencies: (root) => [...row(root).inputs],
 
     consumers: (file) => [...(reverse.get(file) ?? [])].sort(),
