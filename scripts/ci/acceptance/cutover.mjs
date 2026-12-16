@@ -139,7 +139,7 @@ export function requireReady(findings) {
 
 // Always use the real inventory. A synthetic graph or a candidate with
 // omitted legacy tests can exercise a component but cannot authorize delivery.
-export function verifyCutover() {
+export function checkout() {
   const files = execFileSync(
     'git',
     ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
@@ -167,7 +167,11 @@ export function verifyCutover() {
     return contents.get(file)
   }
 
-  const snapshot = { files, read }
+  return { files, read }
+}
+
+export function verifyCutover(snapshot = checkout()) {
+  const { files } = snapshot
   const findings = retiredRoutes(snapshot)
   const index = operationIndex(snapshot)
 
