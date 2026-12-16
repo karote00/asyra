@@ -203,36 +203,59 @@
   },
   "scripts/__tests__/developer-agent-bundle.test.mjs": {
     "runtime": {
-      "listing": {
-        "path.dirname(installed)": "scratch"
-      },
-      "metadata": {
-        "installed": "scratch",
-        "path.join(root, PLUGIN)": "scratch"
-      },
       "presence": {
         "path.join(ROOT, file)": "scratch",
         "path.join(destination, '.codex-plugin')": "scratch",
         "path.join(root, 'dist/skill/private.txt')": "scratch",
         "path.join(root, 'new-skill')": "scratch",
         "path.join(root, PLUGIN, SKILL, 'references', removed)": "scratch",
-        "path.join(snapshot, '.openskills.json')": "scratch",
         "target": "scratch"
       },
       "read": {
         "expected": "scratch",
-        "path.join(directory, relative)": "scratch",
-        "path.join(expectedDirectory, relative)": "scratch",
-        "path.join(root, file)": "scratch",
         "resolved": "scratch",
         "skillFile": "scratch"
+      },
+      "metadata": {
+        "path.join(root, PLUGIN)": "scratch"
       }
     },
     "data": [
-      "$agentBundle",
       "$contributionGuides",
       "README.md",
       "packages/core/package.json"
+    ],
+    "probes": {
+      "metadata": {
+        "path.join(ROOT, PLUGIN)": [
+          "$agentRoot"
+        ]
+      },
+      "listing": {
+        "path.join(ROOT, '.claude/skills')": [
+          ".claude/skills"
+        ],
+        "path.join(ROOT, PLUGIN, 'skills')": [
+          "$agentSkills"
+        ]
+      }
+    }
+  },
+  "scripts/__tests__/developer-agent-fixture.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, file)": "scratch"
+      }
+    },
+    "probes": {
+      "metadata": {
+        "path.join(ROOT, PLUGIN)": [
+          "$agentRoot"
+        ]
+      }
+    },
+    "data": [
+      "$agentBundle"
     ]
   },
   "scripts/__tests__/developer-agent-practices.test.mjs": {

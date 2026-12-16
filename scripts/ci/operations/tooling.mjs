@@ -7,7 +7,26 @@ export function toolingSelectors(files, providers, json) {
     .filter((file) => file.startsWith('create-app/'))
     .map((file) => file.split('/')[1])
 
+  function agentFolder() {
+    const bundles = json('.agents/plugins/marketplace.json')
+      .plugins.filter((entry) => entry.source.source === 'local')
+      .map((entry) => entry.source.path.replace(/^\.\//, '') + '/')
+      .filter((dir) => files.includes(dir + 'bundle.config.json'))
+
+    if (bundles.length !== 1) {
+      throw new Error('Ambiguous developer bundle')
+    }
+
+    const [folder] = bundles
+
+    return folder
+  }
+
   return {
+    agentRoot: () => [agentFolder().slice(0, -1)],
+
+    agentSkills: () => [agentFolder() + 'skills'],
+
     rootAndWorkspaces: () => ['package.json', ...manifests],
 
     workspaceManifests: () => manifests,
@@ -47,16 +66,7 @@ export function toolingSelectors(files, providers, json) {
       files.filter((f) => /^\.claude\/skills\/[^/]+\/SKILL\.md$/.test(f)),
 
     agentBundle: () => {
-      const bundles = json('.agents/plugins/marketplace.json')
-        .plugins.filter((entry) => entry.source.source === 'local')
-        .map((entry) => entry.source.path.replace(/^\.\//, '') + '/')
-        .filter((dir) => files.includes(dir + 'bundle.config.json'))
-
-      if (bundles.length !== 1) {
-        throw new Error('Ambiguous developer bundle')
-      }
-
-      const [folder] = bundles
+      const folder = agentFolder()
 
       return [
         ...files.filter((f) => f.startsWith(folder)),

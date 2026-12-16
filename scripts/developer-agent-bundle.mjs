@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 const PLUGIN = 'plugins/asyra-skill'
 const SKILL = 'skills/asyra-skill'
+
+export { PLUGIN as pluginDirectory, SKILL as skillDirectory }
 const RECORD = `${SKILL}/bundle.json`
 const MANIFEST = '.codex-plugin/plugin.json'
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'

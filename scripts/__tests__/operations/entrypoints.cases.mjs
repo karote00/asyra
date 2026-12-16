@@ -132,3 +132,24 @@ test('release registry installation and private Git ignore policy require dedica
   )
   assert.ok(!read('scripts/release-knowledge.mjs').includes("'--test'"))
 })
+
+test('Skill distribution checks cannot acquire a real installer through an environment flag', () => {
+  const ordinary = 'scripts/__tests__/developer-agent-bundle.test.mjs'
+  const installer = 'scripts/__tests__/developer-agent-installers.test.mjs'
+  const source = readFileSync(ordinary, 'utf8')
+
+  assert.doesNotMatch(
+    source,
+    /RUN_SKILL_INSTALLER_TESTS|INSTALLER_BASE_REF|skill-installers|publicHead/
+  )
+  const candidate = readFileSync(installer, 'utf8')
+
+  assert.match(candidate, /INSTALLER_BASE_REF/)
+  assert.doesNotMatch(candidate, /RUN_SKILL_INSTALLER_TESTS/)
+  const policy = JSON.parse(
+    readFileSync('scripts/ci/test-cadence.json', 'utf8')
+  )
+
+  assert.ok(policy.repository.ownerOnly.includes(installer))
+  assert.ok(!policy.repository.ownerOnly.includes(ordinary))
+})

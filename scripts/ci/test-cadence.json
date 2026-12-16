@@ -176,7 +176,7 @@
       "scripts/__tests__/release-template-artifacts.test.mjs",
       "scripts/__tests__/release-template-readiness.test.mjs"
     ],
-    "ownerOnly": ["scripts/__tests__/private-environment.test.mjs", "scripts/__tests__/native-client-entry.test.mjs"],
+    "ownerOnly": ["scripts/__tests__/developer-agent-installers.test.mjs", "scripts/__tests__/private-environment.test.mjs", "scripts/__tests__/native-client-entry.test.mjs"],
     "commandGroups": {
       "apps/asyra-fieldscope": {
         "test:profile-runner": "profileRunner",
