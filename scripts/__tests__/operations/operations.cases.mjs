@@ -2,13 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { operationGraph } from '../../ci/operations/graph.mjs'
 
+const manifest = 'package/package.json'
+const runtimeTools = new Map([[manifest, ['runtime']]])
 const contracts = [
   {
     id: 'build',
     owner: 'package',
     runner: 'tsc',
     args: ['-b'],
-    inputs: ['package/src/*.ts'],
+    inputs: [manifest, 'package/src/*.ts'],
     outputs: ['package/dist/index.js'],
     needs: [],
     events: []
@@ -33,6 +35,7 @@ const contracts = [
   }
 ]
 const files = [
+  manifest,
   'package/src/a.ts',
   'app/unit.mjs',
   'app/link.mjs',
@@ -44,7 +47,7 @@ const compile = (patch) => {
 
   patch?.(declarations)
 
-  return operationGraph({ files, declarations })
+  return operationGraph({ runtimeTools, files, declarations })
 }
 
 test('shares prerequisites without turning them into independent checks', () => {
@@ -56,7 +59,11 @@ test('shares prerequisites without turning them into independent checks', () => 
     'unit'
   ])
   assert.deepEqual(graph.consumers('app/unit.mjs'), ['unit'])
-  assert.deepEqual(graph.inputs('unit'), ['app/unit.mjs', 'package/src/a.ts'])
+  assert.deepEqual(graph.inputs('unit'), [
+    'app/unit.mjs',
+    manifest,
+    'package/src/a.ts'
+  ])
   assert.deepEqual(graph.order(['unit', 'integration']), [
     'build',
     'integration',
@@ -64,6 +71,22 @@ test('shares prerequisites without turning them into independent checks', () => 
   ])
   assert.deepEqual(graph.consumers('app/empty.txt'), [])
   assert.deepEqual(graph.operation('unit').events, ['daily', 'pr'])
+})
+
+test('consumers cannot mount a producer without its manifest and explicit runtime imports', () => {
+  assert.deepEqual(compile().operation('unit').tools, ['runtime'])
+  assert.deepEqual(compile().operation('unit').mounts, ['build'])
+  assert.throws(
+    () => operationGraph({ files, declarations: contracts }),
+    /Missing runtime manifest/
+  )
+  assert.throws(
+    () =>
+      compile((rows) => {
+        rows[0].inputs = ['package/src/*.ts']
+      }),
+    /Missing producer manifest/
+  )
 })
 
 test('rejects cycles, ambiguous resources, missing prerequisites and empty selections', () => {
@@ -104,6 +127,7 @@ test('resolves membership separately for each immutable tree', () => {
   const old = compile()
   const after = operationGraph({
     files: [...files, 'package/src/b.ts'],
+    runtimeTools,
     declarations: contracts
   })
 
@@ -129,7 +153,13 @@ test('an unresolved source cannot be silently dropped by an operation', () => {
   const declarations = [{ ...contracts[1], needs: [], roots: ['app/unit.mjs'] }]
 
   assert.throws(
-    () => operationGraph({ files, declarations, sources: unresolved }),
+    () =>
+      operationGraph({
+        runtimeTools,
+        files,
+        declarations,
+        sources: unresolved
+      }),
     /unknown input/
   )
 })
@@ -144,7 +174,11 @@ test('propagates absence through producers without inserting a checkout path', (
     'integration',
     'unit'
   ])
-  assert.deepEqual(graph.inputs('unit'), ['app/unit.mjs', 'package/src/a.ts'])
+  assert.deepEqual(graph.inputs('unit'), [
+    'app/unit.mjs',
+    manifest,
+    'package/src/a.ts'
+  ])
   assert.deepEqual(graph.operation('build').absent, ['package/removed.ts'])
   assert.throws(() =>
     compile((rows) => {
@@ -171,7 +205,7 @@ test('build input edges name both a producer and the output it supplies', () => 
       artifacts: () => [{ producer, path }]
     }
 
-    return operationGraph({ files, declarations, sources })
+    return operationGraph({ runtimeTools, files, declarations, sources })
   }
 
   const graph = graphFor('build', 'package/dist/index.js')

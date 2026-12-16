@@ -85,22 +85,24 @@ export function operationIndex({ files, read: load, prepare, syntax }) {
 
   checks.push(auditDeclaration(files, admitted, tests.providers))
 
-  return { tests, builds, checks, forbidden }
+  function graph() {
+    return operationGraph({
+      files,
+      forbidden,
+      sources: tests.sources,
+      runtimeTools: new Map(
+        [...tests.providers.values()].map((provider) => [
+          provider.manifest,
+          provider.runtimeTools
+        ])
+      ),
+      declarations: [...tests.declarations(), ...builds, ...checks]
+    })
+  }
+
+  return { tests, builds, checks, forbidden, graph }
 }
 
 export function sourceOperations(snapshot) {
-  const { tests, builds, checks, forbidden } = operationIndex(snapshot)
-
-  return operationGraph({
-    files: snapshot.files,
-    forbidden,
-    sources: tests.sources,
-    runtimeTools: new Map(
-      [...tests.providers.values()].map((provider) => [
-        provider.manifest,
-        provider.runtimeTools
-      ])
-    ),
-    declarations: [...tests.declarations(), ...builds, ...checks]
-  })
+  return operationIndex(snapshot).graph()
 }
