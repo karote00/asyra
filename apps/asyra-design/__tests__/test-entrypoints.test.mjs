@@ -6,17 +6,15 @@ import test from 'node:test'
 const { scripts } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')
 )
-const ordinary = scripts['test:ci']
-  .split(' && ')
-  .map((call) => {
-    assert.match(call, /^npm run (?:test|typecheck):[a-z-]+$/)
-    const command = scripts[call.slice(8)]
+const ordinarySuites = scripts['test:ci'].split(' && ').map((call) => {
+  assert.match(call, /^npm run (?:test|typecheck):[a-z-]+$/)
+  const command = scripts[call.slice(8)]
 
-    assert.ok(command, call)
+  assert.ok(command, call)
 
-    return command
-  })
-  .join(' && ')
+  return call.slice(8)
+})
+const ordinary = ordinarySuites.map((name) => scripts[name]).join(' && ')
 const appCases = [
   'src/common-apis/__tests__/stroke-transform.integration.test.ts',
   'src/init/__tests__/vector-selection-projection.integration.test.ts',
@@ -102,6 +100,23 @@ test('ordinary CI and local verification compose the same registered source suit
   assert.ok(
     ordinary.split(/\s+/).includes('__tests__/test-entrypoints.test.mjs')
   )
+})
+
+test('ordinary Design checks consume the prepared installation directly', () => {
+  // npm can run pre/post hooks even when the main script only invokes a test.
+  for (const name of ['test:ci', 'test:local', ...ordinarySuites]) {
+    for (const hook of ['pre' + name, 'post' + name]) {
+      assert.equal(scripts[hook], undefined, hook)
+    }
+  }
+
+  for (const name of ordinarySuites) {
+    assert.match(
+      scripts[name],
+      /^(?:node --test|vitest run|tsc --noEmit)(?: [\w./:=-]+)+$/,
+      name
+    )
+  }
 })
 
 test('only the explicit server harness selects native provider tests', () => {
