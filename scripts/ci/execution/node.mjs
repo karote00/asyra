@@ -135,11 +135,15 @@ function launch(entry, inputs, area) {
 
   grants.push(
     '--allow-fs-read=' +
-      fileURLToPath(new URL('./node-probes.mjs', import.meta.url))
+      fileURLToPath(new URL('./node-probes.mjs', import.meta.url)),
+    '--allow-fs-read=' +
+      fileURLToPath(new URL('./exchange.mjs', import.meta.url))
   )
   grants.push(
     '--allow-fs-read=' +
-      fileURLToPath(new URL('./prettier-worker.mjs', import.meta.url))
+      fileURLToPath(new URL('./prettier-worker.mjs', import.meta.url)),
+    '--allow-fs-read=' +
+      fileURLToPath(new URL('./vtracer-worker.mjs', import.meta.url))
   )
   const args = [
     '--permission',

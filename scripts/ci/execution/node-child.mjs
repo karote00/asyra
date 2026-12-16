@@ -10,7 +10,7 @@ import {
 import { dirname, relative, resolve } from 'node:path'
 import fs, { writeSync } from 'node:fs'
 import child from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { vectorWorker } from './vtracer-worker.mjs'
 import workers from 'node:worker_threads'
 
 const cwd = process.cwd()
@@ -211,24 +211,23 @@ if (process.env.TOOL_WORKER) {
 
   workers.Worker = new Proxy(workers.Worker, {
     construct(target, args) {
-      const [program, options] = args
+      try {
+        if (started >= count) {
+          throw new Error('Thread count exceeded')
+        }
 
-      const formatter = tool === 'eslint-plugin-prettier'
-      const valid = formatter
-        ? prettierWorker(args, hash)
-        : !(
-            options?.eval !== true ||
-            !local(options.workerData?.modulePath ?? '').startsWith(
-              'node_modules/' + tool + '/'
-            ) ||
-            typeof program !== 'string' ||
-            createHash('sha256').update(program).digest('hex') !== hash ||
-            Object.keys(options).some(
-              (k) => !['eval', 'transferList', 'workerData'].includes(k)
-            )
+        if (tool === 'eslint-plugin-prettier') {
+          if (!prettierWorker(args, hash)) {
+            throw new Error('Unexpected formatter')
+          }
+        } else {
+          args = vectorWorker(
+            args,
+            { tool, program: hash },
+            process.env.TOOL_ROOT
           )
-
-      if (started >= count || !valid) {
+        }
+      } catch {
         emit('denied', { method: 'Worker' })
         throw new Error('Unexpected worker')
       }

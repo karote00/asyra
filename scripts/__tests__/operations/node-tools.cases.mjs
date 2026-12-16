@@ -1,3 +1,5 @@
+import { vectorWorker } from '../../ci/execution/vtracer-worker.mjs'
+import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { prettierWorker } from '../../ci/execution/prettier-worker.mjs'
 import assert from 'node:assert/strict'
@@ -156,4 +158,41 @@ test('the formatter worker rejects process arguments, alternate loaders, entry c
     false
   )
   assert.equal(prettierWorker([url, options], '0'.repeat(64)), false)
+})
+
+test('the vector worker admits only the reviewed script and exact installed entry with transferred bytes', () => {
+  const program = 'void 0'
+  const contract = {
+    tool: '@visioncortex/vtracer',
+    program: createHash('sha256').update(program).digest('hex')
+  }
+  const bytes = new ArrayBuffer(8)
+  const root = path.resolve('node_modules')
+  const modulePath = path.join(root, contract.tool, 'index.js')
+  const options = {
+    workerData: { modulePath, bytes, options: {} },
+    eval: true,
+    transferList: [bytes]
+  }
+  const [, approved] = vectorWorker([program, options], contract, root)
+
+  assert.deepEqual(approved.execArgv, [
+    '--permission',
+    '--allow-fs-read=' + path.dirname(modulePath)
+  ])
+  assert.deepEqual(approved.env, {})
+  assert.throws(() => vectorWorker([program + ' ', options], contract, root))
+  for (const edit of [
+    {
+      workerData: { ...options.workerData, modulePath: modulePath + '.other' }
+    },
+    { transferList: [bytes.slice(0)] },
+    { env: {} },
+    { eval: false },
+    { execArgv: [] }
+  ]) {
+    assert.throws(() =>
+      vectorWorker([program, { ...options, ...edit }], contract, root)
+    )
+  }
 })

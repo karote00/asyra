@@ -104,7 +104,8 @@ it('uses the same prepared Design pipeline for an independently supplied model s
       sources: [source],
       environment: {
         AI_PROVIDER_BACKEND: source.id,
-        AI_PROVIDER_MODEL: 'external-model'
+        AI_PROVIDER_MODEL: 'external-model',
+        AI_EXECUTION_SOURCE_REVISION: 'fixture'
       }
     })
   ).toEqual(final)
@@ -229,7 +230,12 @@ it('drains active turn providers before disposing service continuation and rejec
       events.push('service-disposed')
     }
   })
-  const options = { environment: { AI_PROVIDER_MODEL: 'model' } }
+  const options = {
+    environment: {
+      AI_PROVIDER_MODEL: 'model',
+      AI_EXECUTION_SOURCE_REVISION: 'fixture'
+    }
+  }
   const request = source.request(input, options)
   const rejection = expect(request).rejects.toMatchObject({
     code: 'AI_MODEL_BACKEND_ABORTED'

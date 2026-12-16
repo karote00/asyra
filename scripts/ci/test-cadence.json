@@ -20,6 +20,9 @@
     ]
   },
   "workspaces": {
+    "manualSupport": [
+      "apps/asyra-design/server/__tests__/native-provider-fixture.ts"
+    ],
     "daily": ["apps/*", "sdk/*", "packages/preset"],
     "manual": {
       "MACOS_CONSUMER_SANDBOX": [
@@ -29,6 +32,7 @@
         "apps/asyra-design/server/__tests__/native-registration.manual.test.ts"
       ],
       "NATIVE_DELIVERY_CODEX": [
+        "apps/asyra-design/server/__tests__/native-production-handoff.integration.test.ts",
         "apps/asyra-design/server/__tests__/native-output-observation.integration.test.ts",
         "apps/asyra-design/server/__tests__/native-provider-handoff.integration.test.ts",
         "packages/ai-agent-runtime/src/__tests__/native-inventory-journey.test.mjs",

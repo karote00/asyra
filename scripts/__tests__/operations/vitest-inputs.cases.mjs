@@ -32,6 +32,10 @@ test('Vitest and supervised tests use the effective file environment and the wor
       continue
     }
 
+    assert.ok(
+      !row.inputs.some((f) => f.endsWith('/native-provider-fixture.ts')),
+      'Native client in source plan - ' + id
+    )
     const directive = inventory
       .read(row.roots[0])
       .match(/@(?:vitest|jest)-environment\s+([\w-]+)/)?.[1]

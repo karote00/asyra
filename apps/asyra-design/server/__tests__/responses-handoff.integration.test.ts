@@ -110,6 +110,7 @@ it('keeps Responses continuation and named results across the real browser/serve
     })
   }
 
+  vi.stubEnv('AI_EXECUTION_SOURCE_REVISION', 'fixture')
   vi.stubEnv('AI_PROVIDER_BACKEND', 'openai-responses')
   vi.stubEnv('AI_PROVIDER_MODEL', 'fixture-model')
   vi.stubEnv('OPENAI_API_KEY', 'fixture-secret')
@@ -1454,7 +1455,8 @@ it('reads the three recorded Dome operations with recipe authoring only when sel
       {
         environment: {
           OPENAI_API_KEY: 'fixture',
-          AI_PROVIDER_MODEL: 'fixture'
+          AI_PROVIDER_MODEL: 'fixture',
+          AI_EXECUTION_SOURCE_REVISION: 'fixture'
         },
 
         executeBatch: async () => {
@@ -1601,7 +1603,8 @@ it('matches the catalog digest when all entries are explicitly requested and pre
       {
         environment: {
           OPENAI_API_KEY: 'fixture',
-          AI_PROVIDER_MODEL: 'fixture'
+          AI_PROVIDER_MODEL: 'fixture',
+          AI_EXECUTION_SOURCE_REVISION: 'fixture'
         },
 
         resultContext: async (command) => results.exchange(command),
@@ -1821,7 +1824,8 @@ it('reads only the selected prior turn and activates hosted research for that tu
         {
           environment: {
             OPENAI_API_KEY: 'offline',
-            AI_PROVIDER_MODEL: 'fixture'
+            AI_PROVIDER_MODEL: 'fixture',
+            AI_EXECUTION_SOURCE_REVISION: 'fixture'
           },
 
           executeBatch: async () => {
@@ -2830,7 +2834,8 @@ it('delivers a trace receipt to Responses and pages retained local paths only on
       {
         environment: {
           OPENAI_API_KEY: 'fixture',
-          AI_PROVIDER_MODEL: 'fixture'
+          AI_PROVIDER_MODEL: 'fixture',
+          AI_EXECUTION_SOURCE_REVISION: 'fixture'
         },
 
         executeBatch: async () => {

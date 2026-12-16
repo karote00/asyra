@@ -305,6 +305,7 @@ test('ordinary source selection has one owner per task and never stores a second
   assert.deepEqual(Object.keys(workspaces).sort(), [
     'daily',
     'manual',
+    'manualSupport',
     'vitest'
   ])
   assert.deepEqual(Object.keys(repository).sort(), ['ownerOnly', 'release'])

@@ -6252,7 +6252,17 @@ it('advertises only admitted batch routes and actual explicit inspection wrapper
       }
 
       expect(entry.execution.kind).toBe('native-tool')
-      expect(entry.execution.argumentField).toBe('arguments')
+      expect(entry.execution).toEqual({
+        kind: 'native-tool',
+        namespace: 'design_operations',
+        tool: entry.name,
+        ...(actions.some((action) => action.name === entry.name)
+          ? { argumentField: 'arguments' }
+          : {})
+      })
+      expect(
+        owner.definitions.some((definition) => definition.name === entry.name)
+      ).toBe(true)
     }
   }
 

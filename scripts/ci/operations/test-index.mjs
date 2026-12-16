@@ -379,6 +379,21 @@ export function testIndex({
       return structuredClone({
         ...row,
         ...(svg ? { svg: true } : {}),
+        ...(row.roots.some((root) => sources.tools(root).includes('sharp'))
+          ? {
+              imageVersion: JSON.parse(read(row.owner + '/package.json'))
+                .dependencies.sharp
+            }
+          : {}),
+        ...(declarations[file]?.thread
+          ? { thread: declarations[file].thread }
+          : {}),
+        ...(declarations[file]?.fixture
+          ? { fixture: declarations[file].fixture }
+          : {}),
+        ...(declarations[file]?.scratch
+          ? { scratch: declarations[file].scratch }
+          : {}),
         cases: requireCases(file, links(file).vitestCases)
       })
     }

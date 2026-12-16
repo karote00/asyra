@@ -108,6 +108,11 @@ test('Design document, knowledge and materialized fixture readers have scoped fi
   )
   assert.ok(
     graph
+      .consumers('domain-knowledge/package.json')
+      .includes(server + 'local-knowledge.ts')
+  )
+  assert.ok(
+    graph
       .consumers('domain-knowledge/icons.md')
       .includes(server + 'local-knowledge.ts')
   )
@@ -304,4 +309,41 @@ test('compiling a source traces imported types but cannot grant its data reads o
 
   assert.equal(both.commands('test.mjs').length, 1)
   assert.ok(both.dependencies('test.mjs').includes('unrelated'))
+})
+
+test('the signature audit reads compiler sources and both configs without unrelated tests', () => {
+  const root = 'apps/asyra-design/server/__tests__/basic-api-contracts.test.ts'
+  const graph = actual([root])
+  const inputs = graph.dependencies(root)
+
+  for (const file of [
+    'packages/core/src/core.ts',
+    'apps/asyra-design/src/common-apis/element/apis.ts',
+    'apps/asyra-design/src/types.d.ts',
+    'apps/asyra-design/tsconfig.typecheck.json',
+    'apps/asyra-design/tsconfig.json'
+  ]) {
+    assert.ok(inputs.includes(file), file)
+  }
+
+  const declared = declarations[root].typeSources
+
+  assert.equal(declared.length, 15)
+  assert.ok(declared.includes('packages/core/src/core.ts'))
+  for (const owner of declared) {
+    assert.ok(inputs.includes(owner), owner)
+  }
+
+  const revised = accessContracts(files, (file) =>
+    file === root
+      ? read(file).replace(
+          'packages/core/src/core.ts',
+          'packages/core/src/index.ts'
+        )
+      : read(file)
+  )
+
+  assert.ok(revised[root].typeSources.includes('packages/core/src/index.ts'))
+  assert.ok(!revised[root].typeSources.includes('packages/core/src/core.ts'))
+  assert.ok(!inputs.some((file) => file.endsWith('local-image-tools.test.ts')))
 })

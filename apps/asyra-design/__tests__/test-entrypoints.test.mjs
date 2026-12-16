@@ -32,6 +32,7 @@ const serverCases = [
   'server/__tests__/final-input-delivery.test.ts'
 ]
 const nativeCases = [
+  'server/__tests__/native-production-handoff.integration.test.ts',
   'server/__tests__/native-conversation-handoff.integration.test.ts',
   'server/__tests__/native-provider-handoff.integration.test.ts',
   'server/__tests__/native-output-observation.integration.test.ts'

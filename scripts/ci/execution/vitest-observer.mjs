@@ -1,15 +1,20 @@
+import workers from 'node:worker_threads'
+import { vectorWorker } from './vtracer-worker.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import child from 'node:child_process'
 import path from 'node:path'
 import { syncBuiltinESMExports } from 'node:module'
+import { types } from 'node:util'
 
+const thread = JSON.parse(process.env.TEST_THREAD)
 const modules = JSON.parse(process.env.TEST_MODULES)
 
 assert.ok(
   process.permission &&
     process.permission.has('addon') === Boolean(modules.length) &&
-    !['fs.read', 'fs.write', 'worker', 'child'].some((name) =>
+    process.permission.has('worker') === Boolean(thread) &&
+    !['fs.read', 'fs.write', 'child'].some((name) =>
       process.permission.has(name)
     )
 )
@@ -83,13 +88,55 @@ for (const method of [
   }
 }
 
+if (thread) {
+  let started = 0
+
+  workers.Worker = new Proxy(workers.Worker, {
+    construct(target, args) {
+      try {
+        assert.ok(started < thread.count)
+        const worker = Reflect.construct(
+          target,
+          vectorWorker(args, thread, process.env.TOOL_ROOT)
+        )
+
+        started++
+        record({
+          type: 'thread',
+          threadId: worker.threadId,
+          tool: thread.tool,
+          program: thread.program
+        })
+
+        return worker
+      } catch (error) {
+        record({
+          type: 'denied',
+          method: 'Worker - ' + error.message.slice(0, 300)
+        })
+        throw error
+      }
+    }
+  })
+}
+
 syncBuiltinESMExports()
+const setSize = Object.getOwnPropertyDescriptor(Set.prototype, 'size').get
+
 process.on('validation:domain', (key, rows) => {
-  if (!Array.isArray(rows) || !rows.length) {
+  let size
+
+  if (Array.isArray(rows)) {
+    size = rows.length
+  } else if (types.isSet(rows)) {
+    size = setSize.call(rows)
+  }
+
+  if (!size) {
     throw new Error('Invalid case parameters')
   }
 
-  record({ type: 'domain', key, size: rows.length })
+  record({ type: 'domain', key, size })
 })
 process.on('validation:environment', (environment) =>
   record({ type: 'environment', environment })

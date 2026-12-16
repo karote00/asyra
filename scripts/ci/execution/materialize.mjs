@@ -63,6 +63,10 @@ export function isolatedTree({ op, source, parent }, execute) {
       admissible(dir)
       assert.ok(
         dir === 'tmp' ||
+          (op.owner && dir === op.owner + '/tmp') ||
+          dir === 'apps/asyra-whiteboard/.local/test-rooms' ||
+          dir ===
+            'apps/asyra-design/server/__tests__/.document-backend-reset-store' ||
           dir.endsWith('/.artifacts/consumer-tests') ||
           dir === 'apps/asyra-fieldscope/.artifacts/supervisor-tests' ||
           dir ===

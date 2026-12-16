@@ -74,7 +74,7 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
     const inputs = new Set(operation.inputs)
 
     for (const file of inputs) {
-      if (!/^[\w-]+\/[\w-]+\/package\.json$/.test(file)) {
+      if (!/^[\w-]+(?:\/[\w-]+)?\/package\.json$/.test(file)) {
         continue
       }
 
@@ -87,6 +87,12 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
       const manifest = JSON.parse(fs.readFileSync(path.join(area.cwd, file)))
 
       if (
+        (manifest.contentOnly === true &&
+          manifest.files?.some((pattern) =>
+            [...inputs].some((entry) =>
+              path.matchesGlob(entry, dir + '/' + pattern)
+            )
+          )) ||
         sourceExports(manifest).some((entry) => inputs.has(dir + '/' + entry))
       ) {
         assert.ok(!area.packages.has(manifest.name))

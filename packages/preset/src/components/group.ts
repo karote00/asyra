@@ -14,6 +14,7 @@ import {
   EntityTypes,
   PropertyTypes,
   createDefaultFills,
+  isFiniteNumber,
   type EVENT_OPTIONS,
   type GroupRawData,
   type MoveHierarchyRequest,
@@ -54,10 +55,7 @@ export const GROUP_COMPONENT_DEFINITION: ComponentDefinition = {
   ]
 }
 
-export const GROUP_RENDER_STRATEGY: EngineNeutralRenderStrategy = (
-  graphic,
-  data
-) => {
+const renderGroup: EngineNeutralRenderStrategy = (graphic, data) => {
   graphic.clear()
   graphic.transformGroup = true
   // Group geometry is non-painting; project its complete canonical pose.
@@ -66,6 +64,26 @@ export const GROUP_RENDER_STRATEGY: EngineNeutralRenderStrategy = (
   graphic.rotation = data.rotation ?? 0
   graphic.scale.set(data.scaleX ?? 1, data.scaleY ?? 1)
 }
+
+// Bounds describe the children, not a second scale on the container. Accept
+// them with pose changes so a rebase reaches the group and its children together.
+const updateGroupProperty: NonNullable<
+  EngineNeutralRenderStrategy['updateProperty']
+> = (graphic, key, _before, after) => {
+  if (key === 'scaleX' && isFiniteNumber(after)) {
+    graphic.scale.set(after, graphic.scale.y)
+  } else if (key === 'scaleY' && isFiniteNumber(after)) {
+    graphic.scale.set(graphic.scale.x, after)
+  }
+}
+
+export const GROUP_RENDER_STRATEGY: EngineNeutralRenderStrategy = Object.assign(
+  renderGroup,
+  {
+    directPropertyKeys: Object.freeze(['width', 'height', 'scaleX', 'scaleY']),
+    updateProperty: updateGroupProperty
+  }
+)
 
 export interface GroupHierarchyReadCore {
   getElementData: (elementId: string) => ElementRawData | undefined

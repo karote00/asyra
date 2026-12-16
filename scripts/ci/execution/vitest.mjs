@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { isolatedTree } from './materialize.mjs'
 import { toolGrants } from './grants.mjs'
+import { moduleGrants, verifyEffects } from './vitest-effects.mjs'
 import { verifyRegistration } from './vitest-membership.mjs'
 import { safePath } from '../planning/paths.mjs'
 
@@ -15,46 +16,12 @@ const harness = script('vitest-child')
 const guard = script('vitest-observer')
 const observer = script('tool-process')
 
-function configModules(op) {
-  if (
-    !op.tools.includes('vite') ||
-    !op.inputs.some((file) =>
-      /^vite\.config\.[cm]?[jt]s$/.test(path.posix.relative(op.owner, file))
-    )
-  ) {
-    return []
-  }
-
-  const platform =
-    process.platform +
-    '-' +
-    process.arch +
-    (process.platform === 'linux' ? '-gnu' : '')
-  const names = ['@rollup/rollup-' + platform + '/rollup.' + platform + '.node']
-
-  if (process.platform === 'darwin') {
-    names.push('fsevents/fsevents.node')
-  }
-
-  if (op.tools.includes('@tailwindcss/vite')) {
-    names.push(
-      'lightningcss-' + platform + '/lightningcss.' + platform + '.node',
-      '@tailwindcss/oxide-' +
-        platform +
-        '/tailwindcss-oxide.' +
-        platform +
-        '.node'
-    )
-  }
-
-  return names
-}
-
 export function verifyVitest(
   { operation: op, tools, services },
   { pid, observed }
 ) {
   assert.ok(['vitest', 'supervised'].includes(op.runner))
+  verifyEffects(op, observed, pid)
   if (op.runner === 'supervised') {
     const supervisor = observed.supervisor
 
@@ -79,22 +46,11 @@ export function verifyVitest(
       assert.equal(supervisor.progress, null)
     }
   } else {
-    assert.equal(pid, observed.pid)
+    if (!op.fixture) {
+      assert.equal(pid, observed.pid)
+    }
+
     assert.equal(observed.supervisor, undefined)
-  }
-
-  const allowed = configModules(op)
-
-  assert.ok(Array.isArray(observed.nativeModules))
-  if (allowed.length) {
-    assert.ok(
-      observed.nativeModules.includes(allowed[0]),
-      'Missing Rollup observation'
-    )
-  }
-
-  for (const file of observed.nativeModules) {
-    assert.ok(allowed.includes(file), 'Unexpected test module - ' + file)
   }
 
   assert.equal(observed.errors, 0)
@@ -188,21 +144,33 @@ export function runVitest({ item, source, parent, tool, archive }) {
     const flags = [
       ...common,
       '--allow-fs-write=' + journal,
+      ...area.writable.map((dir) => '--allow-fs-write=' + dir),
       '--allow-fs-read=' + guard,
+      '--allow-fs-read=' + script('vtracer-worker'),
       '--import=' + guard
     ]
-    const nativeModules = configModules(op)
 
-    if (nativeModules.length) {
-      flags.push('--allow-addons')
+    const nativeModules = moduleGrants(op, tool, flags)
+    const supervised = op.runner === 'supervised'
+
+    if (op.fixture) {
+      assert.ok(!supervised && area.writable.length === 1)
+      env.TEST_FIXTURE = op.fixture
+      const client = script('vitest-client')
+
+      flags.push(
+        '--allow-fs-read=' + client,
+        '--allow-fs-read=' + script('exchange'),
+        '--import=' + client
+      )
     }
 
-    const supervised = op.runner === 'supervised'
     const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
     const proc = spawnSync(
       supervised ? 'python3' : process.execPath,
       [
         ...(supervised ? ['-I', '-B', '-S', wrapper, process.execPath] : []),
+        ...(op.fixture ? [script('vitest-broker')] : []),
         ...common,
         '--allow-child-process',
         '--allow-addons',
@@ -220,6 +188,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
           TOOL_CACHE: cache,
           TMPDIR: cache,
           TEST_JOURNAL: journal,
+          TEST_THREAD: JSON.stringify(op.thread ?? null),
           TEST_MODULES: JSON.stringify(nativeModules),
           LANG: 'C',
           TZ: 'UTC',
@@ -227,7 +196,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
           NODE_ENV: 'test'
         },
         input: JSON.stringify({ op, flags, services: item.services }),
-        stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
+        stdio: Array(op.fixture ? 5 : 4).fill('pipe'),
         encoding: 'utf8',
         maxBuffer: 8 * 1024 * 1024
       }
@@ -254,12 +223,19 @@ export function runVitest({ item, source, parent, tool, archive }) {
     assert.equal(proc.signal, null)
     const observed = JSON.parse(proc.output[3])
 
+    if (op.fixture) {
+      observed.fixture = JSON.parse(proc.output[4])
+    }
+
     assert.deepEqual(
       events
-        .filter((r) => !['domain', 'native'].includes(r.type))
+        .filter((r) => !['domain', 'native', 'thread'].includes(r.type))
         .map((r) => r.type),
       ['worker', 'environment']
     )
+    observed.threads = events
+      .filter((e) => e.type === 'thread')
+      .map(({ tool, program, threadId }) => ({ tool, program, threadId }))
     observed.nativeModules = events
       .filter((e) => e.type === 'native')
       .map((e) => e.file)

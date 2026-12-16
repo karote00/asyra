@@ -58,6 +58,11 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     (r) => r.services.pop(),
     (r) => r.finished.pop(),
     (r) => {
+      r.threads = [
+        { threadId: 1, tool: '@visioncortex/vtracer', program: 'unexpected' }
+      ]
+    },
+    (r) => {
       r.environment = 'jsdom'
     },
     (r) => {
@@ -123,6 +128,12 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
       ),
     /Denied test effect/
   )
+  assert.equal(
+    simulate(
+      "import {it} from 'vitest'\nglobalThis.document={}\nit('changes globals',()=>{})"
+    ).observed.environment,
+    'node'
+  )
   const rows = simulate(
     "import {it} from 'vitest'\nconst rows=[1,2,3]\nit.each(rows)('accept %s',()=>{})"
   )
@@ -131,12 +142,65 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     rows.observed.domains.map((d) => d.size),
     [3]
   )
+
+  const generated = (domain) =>
+    "import {it} from 'vitest'\nfor(const demo of ['first','second']){const kinds=" +
+    domain +
+    '\nfor(const kind of kinds){it(demo + kind,()=>{})}}'
+
+  const nested = simulate(
+    generated("new Set(demo === 'first' ? [1,1,2] : [3])")
+  )
+
+  assert.deepEqual(
+    nested.observed.domains.map(({ size }) => size),
+    [2, 1]
+  )
+  assert.equal(nested.observed.finished.length, 3)
+  for (const invalid of [
+    'new Set()',
+    '{size: 2, *[Symbol.iterator](){yield 1; yield 2}}'
+  ]) {
+    assert.throws(() => simulate(generated(invalid)), /Invalid case parameters/)
+  }
+
   const parameterized = runVitest(
     request('packages/ai-agent-runtime/src/__tests__/recipe-admission.test.ts')
   )
 
   assert.ok(parameterized.observed.finished.length > 30)
   compileTypes(request('build:packages/utils'))
+  compileTypes(request('build:packages/ai-agent-runtime'))
+  const images = request(
+    'apps/asyra-design/server/__tests__/ai-domain-prompt.test.ts'
+  )
+  const loaded = runVitest(images)
+
+  assert.ok(
+    loaded.observed.nativeModules.some((file) => file.startsWith('@img/sharp-'))
+  )
+  const wrongVersion = structuredClone(loaded)
+
+  wrongVersion.observed.nativeModules[0] =
+    wrongVersion.observed.nativeModules[0].replace(
+      /-[0-9.]+\.node$/,
+      '-0.0.0.node'
+    )
+  assert.throws(() => verifyVitest(images.item, wrongVersion))
+  loaded.observed.nativeModules[0] += '.unverified'
+  assert.throws(() => verifyVitest(images.item, loaded))
+  const records = request(
+    'packages/ai-agent-runtime/src/profiler/__tests__/records.test.ts'
+  )
+
+  assert.deepEqual(records.item.operation.scratch, [
+    'packages/ai-agent-runtime/tmp'
+  ])
+  assert.ok(runVitest(records).observed.finished.length)
+  const forbidden = structuredClone(records.item)
+
+  forbidden.operation.scratch = ['packages/ai-agent-runtime/src']
+  assert.throws(() => runVitest({ ...records, item: forbidden }))
   const dom = runVitest(
     request(
       'packages/design-system/src/components/Input/__tests__/Input.test.tsx'

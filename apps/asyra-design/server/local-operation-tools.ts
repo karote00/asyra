@@ -5258,7 +5258,7 @@ export const createLocalOperationTools = (
             : {}),
           guidance: {
             capabilities:
-              'For host-operation use operations with the given operation and arguments. Follow execution for other routes. Read missing parameters by name with view=parameters, or use scopeRead for a workflow branch.',
+              'Follow execution. Hosts take operation and arguments. Use view=parameters or scopeRead.',
             ...(!inventory.length || partial
               ? {
                   references:

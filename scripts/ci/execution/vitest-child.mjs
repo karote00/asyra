@@ -89,7 +89,7 @@ const monitor = {
 
     return (
       code +
-      "\nprocess.emit('validation:environment',typeof document==='undefined'?'node':'jsdom')\n"
+      "\nprocess.emit('validation:environment',globalThis.__vitest_environment__)\n"
     )
   }
 }

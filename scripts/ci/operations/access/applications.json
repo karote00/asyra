@@ -8,9 +8,6 @@
   "apps/asyra-design/__tests__/app-environment.test.mjs": {
     "scratch": ["tmp"]
   },
-  "apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs": {
-    "presence": ["apps/asyra-design/scripts/__tests__/absent-native-client"]
-  },
   "apps/asyra-design/__tests__/collaboration-server.test.mjs": {
     "runtime": {
       "read": {
@@ -120,6 +117,9 @@
       }
     }
   },
+  "apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs": {
+    "presence": ["apps/asyra-design/scripts/__tests__/absent-native-client"]
+  },
   "apps/asyra-design/scripts/native-client-admission.mjs": {
     "runtime": {
       "presence": {
@@ -132,14 +132,31 @@
       "apps/asyra-design/samples/crdt-7076/converted-vector-data.svg"
     ]
   },
+  "apps/asyra-design/server/__tests__/basic-api-contracts.test.ts": {
+    "data": [
+      "apps/asyra-design/tsconfig.json",
+      "apps/asyra-design/tsconfig.typecheck.json"
+    ],
+    "typeSources": ["$designApiOwners", "apps/asyra-design/src/types.d.ts"]
+  },
+  "apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts": {
+    "scratch": ["tmp"]
+  },
   "apps/asyra-design/server/__tests__/document-backend-reset.test.ts": {
+    "scratch": [
+      "apps/asyra-design/server/__tests__/.document-backend-reset-store"
+    ],
     "runtime": {
       "read": {
         "file": "scratch"
       }
     }
   },
+  "apps/asyra-design/server/__tests__/evaluation-control.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"]
+  },
   "apps/asyra-design/server/__tests__/execution-flow-proof.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"],
     "runtime": {
       "read": {
         "resolve(directory, evidence.asset.path)": "scratch",
@@ -148,6 +165,7 @@
     }
   },
   "apps/asyra-design/server/__tests__/local-ai-provider.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"],
     "runtime": {
       "read": {
         "join(\n              'tmp/ai-executions',\n              `${retained.requestId}.followups`,\n              'evaluation-followup-1-failure-output.json'\n            )": "scratch"
@@ -155,14 +173,52 @@
     }
   },
   "apps/asyra-design/server/__tests__/local-design-workflow.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"],
     "runtime": {
       "read": {
         "resolve(directory, payload.path)": "scratch",
         "stored.path": "scratch"
       }
+    },
+    "fixture": "record-storage"
+  },
+  "apps/asyra-design/server/__tests__/local-image-layer-separation.test.ts": {
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 3,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
+    }
+  },
+  "apps/asyra-design/server/__tests__/local-image-tools.test.ts": {
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 2,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
+    }
+  },
+  "apps/asyra-design/server/__tests__/local-reference-tools.test.ts": {
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 1,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
+    }
+  },
+  "apps/asyra-design/server/__tests__/local-tool-library.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"]
+  },
+  "apps/asyra-design/server/__tests__/local-tool-store.test.ts": {
+    "fixture": "sqlite-interruption",
+    "scratch": ["apps/asyra-design/tmp"]
+  },
+  "apps/asyra-design/server/__tests__/local-vector-artifact.test.ts": {
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 1,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
     }
   },
   "apps/asyra-design/server/__tests__/native-provider-config.test.ts": {
+    "scratch": ["apps/asyra-design/tmp"],
     "runtime": {
       "read": {
         "path": "scratch"
@@ -179,6 +235,14 @@
         "join(directory, 'native-protocol.jsonl')": "scratch",
         "protocol": "scratch"
       }
+    }
+  },
+  "apps/asyra-design/server/__tests__/responses-handoff.integration.test.ts": {
+    "scratch": ["tmp"],
+    "thread": {
+      "tool": "@visioncortex/vtracer",
+      "count": 1,
+      "program": "6883ac678b16b25f70abfb02de4e1b184a47e0a9e009897d0d6380ed6523c1ba"
     }
   },
   "apps/asyra-design/server/action-batch.ts": {
@@ -215,7 +279,8 @@
         "apps/asyra-design/knowledge/design.architectural-illustration*.md"
       ],
       "require.resolve(`@asyra/domain-knowledge/${id}.md`)": [
-        "domain-knowledge/*.md"
+        "domain-knowledge/*.md",
+        "domain-knowledge/package.json"
       ]
     }
   },
@@ -226,17 +291,7 @@
       }
     }
   },
-  "apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs": {
-    "runtime": {
-      "read": {
-        "process.argv[2]": "scratch"
-      }
-    }
-  },
-  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-provider-proxy.test.mjs": {
-    "modules": [
-      "apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs"
-    ],
+  "apps/asyra-design/src/ai/__tests__/interrupted-design.integration.test.ts": {
     "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs": {
@@ -250,6 +305,9 @@
       }
     }
   },
+  "apps/asyra-design/test-data/ai-drawing/__tests__/recorded-submissions.test.mjs": {
+    "scratch": ["tmp"]
+  },
   "apps/asyra-design/test-data/ai-drawing/__tests__/report-session.test.mjs": {
     "runtime": {
       "read": {
@@ -257,9 +315,6 @@
         "join(directory, 'followup-original-turn.txt')": "scratch"
       }
     },
-    "scratch": ["tmp"]
-  },
-  "apps/asyra-design/test-data/ai-drawing/__tests__/recorded-submissions.test.mjs": {
     "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/ai-drawing/recorded-submissions.mjs": {
@@ -295,9 +350,6 @@
       }
     }
   },
-  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/fixture-link.mjs": {
-    "runtime": { "metadata": { "destination": "scratch" } }
-  },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/analysis.test.mjs": {
     "runtime": {
       "read": {
@@ -310,7 +362,11 @@
       }
     },
     "scratch": ["tmp"],
-    "fixtureLinks": [{ "parent": "outside.png" }]
+    "fixtureLinks": [
+      {
+        "parent": "outside.png"
+      }
+    ]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/assessment.test.mjs": {
     "runtime": {
@@ -322,7 +378,11 @@
       }
     },
     "scratch": ["tmp"],
-    "fixtureLinks": [{ "parent": "facts.json" }]
+    "fixtureLinks": [
+      {
+        "parent": "facts.json"
+      }
+    ]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/capture-reliability.test.mjs": {
     "scratch": ["tmp"],
@@ -343,6 +403,13 @@
       "apps/asyra-design/test-data/knowledge-evaluation/architecture-101.json"
     ]
   },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/fixture-link.mjs": {
+    "runtime": {
+      "metadata": {
+        "destination": "scratch"
+      }
+    }
+  },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-boundaries.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {
@@ -353,6 +420,12 @@
         "missing": "scratch"
       }
     }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/__tests__/native-provider-proxy.test.mjs": {
+    "modules": [
+      "apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs"
+    ],
+    "scratch": ["tmp"]
   },
   "apps/asyra-design/test-data/knowledge-evaluation/__tests__/public-activity.test.mjs": {
     "runtime": {
@@ -365,15 +438,6 @@
       }
     },
     "scratch": ["tmp"]
-  },
-  "apps/asyra-design/test-data/knowledge-evaluation/read-payload.mjs": {
-    "runtime": { "read": { "filename": "scratch" } }
-  },
-  "apps/asyra-design/test-data/knowledge-evaluation/native-boundaries.mjs": {
-    "runtime": {
-      "listing": { "run.recordingDirectory": "scratch" },
-      "read": { "path.join(run.recordingDirectory, name)": "scratch" }
-    }
   },
   "apps/asyra-design/test-data/knowledge-evaluation/analyze.mjs": {
     "runtime": {
@@ -438,10 +502,34 @@
       }
     }
   },
+  "apps/asyra-design/test-data/knowledge-evaluation/native-boundaries.mjs": {
+    "runtime": {
+      "listing": {
+        "run.recordingDirectory": "scratch"
+      },
+      "read": {
+        "path.join(run.recordingDirectory, name)": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs": {
+    "runtime": {
+      "read": {
+        "process.argv[2]": "scratch"
+      }
+    }
+  },
   "apps/asyra-design/test-data/knowledge-evaluation/quality.mjs": {
     "runtime": {
       "read": {
         "file": "scratch"
+      }
+    }
+  },
+  "apps/asyra-design/test-data/knowledge-evaluation/read-payload.mjs": {
+    "runtime": {
+      "read": {
+        "filename": "scratch"
       }
     }
   },
@@ -489,7 +577,9 @@
       ]
     },
     "runtime": {
-      "listing": { "directory": "inputs" }
+      "listing": {
+        "directory": "inputs"
+      }
     }
   },
   "apps/asyra-framework-site/__tests__/docs.test.mjs": {
@@ -634,16 +724,21 @@
   "apps/asyra-sim/app-environment.mjs": {
     "optional": ["apps/asyra-sim/.env"]
   },
-  "apps/asyra-sim/scripts/__tests__/fixture-link.mjs": {
-    "runtime": { "metadata": { "input": "scratch", "destination": "scratch" } }
-  },
   "apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs": {
     "scratch": ["apps/asyra-sim/.artifacts/consumer-tests"],
     "fixtureLinks": [
-      { "parent": "outside.json" },
-      { "parent": "object-outside.js" },
-      { "parent": "factory-outside.js" },
-      { "parent": "async-factory-outside.js" }
+      {
+        "parent": "outside.json"
+      },
+      {
+        "parent": "object-outside.js"
+      },
+      {
+        "parent": "factory-outside.js"
+      },
+      {
+        "parent": "async-factory-outside.js"
+      }
     ],
     "runtime": {
       "import": {
@@ -684,9 +779,24 @@
     },
     "data": ["apps/asyra-sim/scripts/notices/**/*"]
   },
+  "apps/asyra-sim/scripts/__tests__/fixture-link.mjs": {
+    "runtime": {
+      "metadata": {
+        "input": "scratch",
+        "destination": "scratch"
+      }
+    }
+  },
   "apps/asyra-sim/scripts/__tests__/local-server.test.mjs": {
     "scratch": ["apps/asyra-sim/.artifacts/server-tests"],
-    "fixtureLinks": [{ "parent": "private.txt" }, { "parent": "private" }]
+    "fixtureLinks": [
+      {
+        "parent": "private.txt"
+      },
+      {
+        "parent": "private"
+      }
+    ]
   },
   "apps/asyra-sim/scripts/__tests__/supervise-tests.test.mjs": {
     "runtime": {
@@ -818,5 +928,9 @@
         "temporary": "scratch"
       }
     }
+  },
+  "apps/asyra-whiteboard/src/server/__tests__/rooms.test.ts": {
+    "fixture": "room-storage",
+    "scratch": ["apps/asyra-whiteboard/.local/test-rooms"]
   }
 }

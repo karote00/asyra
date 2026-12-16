@@ -54,6 +54,7 @@ export function sourceBoundary({ policy, discovery }) {
   const browser = browserBoundary({ policy, discovery })
   const blocked = new Set([
     ...Object.values(policy.workspaces.manual).flat(),
+    ...(policy.workspaces.manualSupport ?? []),
     ...Object.entries(policy.supervised).flatMap(([owner, group]) =>
       (group.manual ?? []).map((file) => owner + '/' + file)
     ),

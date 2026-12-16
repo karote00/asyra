@@ -1,7 +1,7 @@
 import ts from 'typescript'
 
 // Inspect declaration sites without importing the test. Literal parameters
-// have a static size. The worker measures other arrays once at evaluation,
+// have a static size. The worker measures dynamic arrays and sets once,
 // before the runner has a chance to filter or skip any of their members.
 export function vitestCases(tree) {
   const cases = []

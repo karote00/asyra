@@ -87,6 +87,53 @@ export function accessContracts(
           safe(file)
       ),
 
+    designApiOwners: () => {
+      const entry = design + 'server/__tests__/basic-api-contracts.test.ts'
+      const syntax = ts.createSourceFile(
+        entry,
+        read(entry),
+        ts.ScriptTarget.Latest,
+        true
+      )
+      const paths = []
+
+      function inspect(node) {
+        if (
+          ts.isVariableDeclaration(node) &&
+          node.name.getText(syntax) === 'sources'
+        ) {
+          if (
+            !node.initializer ||
+            !ts.isObjectLiteralExpression(node.initializer) ||
+            paths.length
+          ) {
+            throw new Error('Expected one literal public API source map')
+          }
+
+          for (const property of node.initializer.properties) {
+            const pair = property.initializer
+
+            if (
+              !pair ||
+              !ts.isArrayLiteralExpression(pair) ||
+              pair.elements.length !== 2 ||
+              !pair.elements.every(ts.isStringLiteral)
+            ) {
+              throw new Error('Expected a source file and public API owner')
+            }
+
+            paths.push(pair.elements[0].text)
+          }
+        }
+
+        ts.forEachChild(node, inspect)
+      }
+
+      inspect(syntax)
+
+      return paths
+    },
+
     designSelectors: () => {
       const scripts = json(design + 'package.json').scripts
       const groups = scripts['test:ci']

@@ -122,9 +122,27 @@ it('delivers recorded action arguments without repeating the host schema', async
         entry.operation === 'hierarchy.groupElements'
     )
   ).toBe(true)
-  for (const entry of [...menu.apis, ...menu.tools]) {
+  const entries = [...menu.apis, ...menu.tools].sort((a, b) => a.rank - b.rank)
+
+  expect(entries.map((entry) => entry.rank)).toEqual(
+    entries.map((_, index) => index + 1)
+  )
+  for (const entry of entries) {
     expect(entry.usageGuide).toBeUndefined()
-    expect(entry.usage.tool).toBe('read_design_resources')
+    if (entry.rank === 1) {
+      expect(entry.usage.tool).toBe('read_design_resources')
+    } else {
+      expect(entry).not.toHaveProperty('usage')
+    }
+
     expect(entry).not.toHaveProperty('inputSchema')
+    const resolved = await read('read_design_resources', {
+      names: [entry.operation ?? entry.namespace + '.' + entry.name],
+      view: 'usage'
+    })
+    const [detail] = [...(resolved.apis ?? []), ...(resolved.tools ?? [])]
+
+    expect(detail.name).toBe(entry.name)
+    expect(detail.usageGuide).toBeDefined()
   }
 })

@@ -130,8 +130,14 @@ export function restrictBundler(test) {
           assert.ok(Number.isInteger(fd) && fd > 2 && fs.fstatSync(fd).isFIFO())
         }
 
+        const broker = Boolean(process.env.TEST_FIXTURE)
+
+        assert.ok(!supervised || !broker)
         const proc = fork(file, [], {
-          stdio: supervised ? ['pipe', 'pipe', 'pipe', 'ipc', fd] : 'pipe',
+          stdio:
+            supervised || broker
+              ? ['pipe', 'pipe', 'pipe', 'ipc', broker ? 4 : fd]
+              : 'pipe',
           env: supervised
             ? { ...options.env, TEST_RECEIPT_FD: '4' }
             : options.env,
