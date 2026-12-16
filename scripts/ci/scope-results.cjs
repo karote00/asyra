@@ -3,7 +3,10 @@ const {
   validFileSelection,
   validDirectSelection
 } = require('./direct-tests.cjs')
-const { validPullRequestPlan } = require('./pull-request-policy.cjs')
+const {
+  validPullRequestPlan,
+  workspaceTestTask
+} = require('./pull-request-policy.cjs')
 const { validArtifactPartition } = require('../production-artifact-targets.mjs')
 const {
   validSupervisedSelection,
@@ -286,8 +289,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
             Array.isArray(workspace.dependencies) &&
             workspace.dependencies.length === 0
           : typeof workspace.buildTask === 'string' &&
-            workspace.testTask ===
-              (workspace.group === 'sdk' ? 'test:e2e:consumer' : 'test:ci')) &&
+            workspace.testTask === workspaceTestTask(workspace.directory)) &&
         ['lint', 'eslint'].includes(workspace.lintTask) &&
         (workspace.e2eTask === null || workspace.e2eTask === 'test:e2e:ci') &&
         Array.isArray(workspace.dependencies)

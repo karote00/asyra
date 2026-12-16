@@ -39,7 +39,11 @@ const classify = (files, options = {}) =>
 const design = 'apps/asyra-design'
 const pen = design + '/src/features/pen-tool/feature.ts'
 const discovery = 'scripts/__tests__/browser-discovery.test.mjs'
-const sdk = [...manifests.values()].filter((w) => w.group === 'sdk')
+
+const isConsumer = (w) =>
+  testCadence.browserChecks.consumerWorkspaces.includes(w.directory)
+
+const sdk = [...manifests.values()].filter(isConsumer)
 const browserFiles = Object.entries(testCadence.browser).map(
   ([dir, b]) => dir + '/' + b.daily[0]
 )
@@ -69,7 +73,7 @@ function noBrowsers(result) {
   for (const w of result.workspaceMatrix) {
     assert.equal(w.e2eSelection.mode, 'not-selected', w.directory)
     assert.deepEqual(w.e2eSelection.inputs, [])
-    if (w.directory.startsWith('sdk/')) {
+    if (isConsumer(w)) {
       assert.equal(w.testSelection.mode, 'not-selected', w.directory)
     }
   }
@@ -101,10 +105,7 @@ test('pull requests never admit Design, app, SDK or production browser jobs even
 
   const plan = classify(mixed)
 
-  assert.equal(
-    plan.workspaceMatrix.filter((w) => w.directory.startsWith('sdk/')).length,
-    sdk.length
-  )
+  assert.equal(plan.workspaceMatrix.filter(isConsumer).length, sdk.length)
   assert.ok(
     plan.workspaceMatrix.find((w) => w.directory === design).testSelection
       .mode !== 'not-selected'
@@ -114,6 +115,35 @@ test('pull requests never admit Design, app, SDK or production browser jobs even
       'asyra-design'
     )
   )
+})
+
+test('the source SDK runs under hosted worker policy while installed consumers stay browser-only', () => {
+  const scope = classify([
+    'sdk/fieldscope/src/domain/crop-models.ts',
+    'sdk/design/package.json'
+  ])
+  const { relationshipMap, relationshipMapDigest } = scope
+  const identity = { repository: 'hosted' }
+  const evidence = {
+    version: 2,
+    identity,
+    relationshipMap,
+    relationshipMapDigest
+  }
+
+  for (const [directory, task] of [
+    ['sdk/fieldscope', 'test:ci'],
+    ['sdk/design', 'test:e2e:consumer']
+  ]) {
+    const entry = scope.workspaceMatrix.find((w) => w.directory === directory)
+
+    assert.equal(entry.testTask, task)
+    assert.equal(
+      entry.testSelection.mode === 'not-selected',
+      task === 'test:e2e:consumer'
+    )
+    resolveWorkspaceEvidence(entry, evidence, identity, relationshipMapDigest)
+  }
 })
 
 test('a browser-only SDK test task cannot run through the ordinary test step on a PR', () => {
@@ -299,7 +329,7 @@ test('owner preflight runs affected browser work and prerequisites without lint,
   assert.ok(!commands.some((c) => c.evidence.type === 'shared'))
   for (const entry of plan.workspaceMatrix) {
     assert.equal(entry.lintSelection.mode, 'not-selected')
-    if (!entry.directory.startsWith('sdk/')) {
+    if (!isConsumer(entry)) {
       assert.equal(entry.testSelection.mode, 'not-selected')
     }
   }
@@ -731,8 +761,7 @@ test('ordinary local validation never gains browser work from edited paths', () 
       plan.workspaceMatrix.every(
         (w) =>
           w.e2eSelection.mode === 'not-selected' &&
-          (!w.directory.startsWith('sdk/') ||
-            w.testSelection.mode === 'not-selected')
+          (!isConsumer(w) || w.testSelection.mode === 'not-selected')
       ),
       file
     )

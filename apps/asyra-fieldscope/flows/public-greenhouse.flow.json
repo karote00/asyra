@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "public-greenhouse",
-  "revision": 8,
+  "revision": 11,
   "definition": {
     "title": "FieldScope - public greenhouse",
     "purpose": "Keep greenhouse editing, planted crops and navigation independent of retired equipment.",
@@ -30,10 +30,10 @@
           "README.md"
         ],
         "implementationRefs": [
-          "src/domain",
-          "src/render-app/cultivation-projection.ts",
-          "src/render-app/site-geometry.ts",
-          "src/render-app/site-projection.ts"
+          "../../sdk/fieldscope/src/domain",
+          "../../sdk/fieldscope/src/render-app/cultivation-projection.ts",
+          "../../sdk/fieldscope/src/render-app/site-geometry.ts",
+          "../../sdk/fieldscope/src/render-app/site-projection.ts"
         ],
         "actions": []
       },
@@ -68,10 +68,10 @@
           "src/main.tsx",
           "src/ui",
           "src/runtime",
-          "src/engine",
-          "src/render-app/camera-navigation.ts",
-          "src/render-app/camera-flight.ts",
-          "src/render-app/spatial-layer.ts",
+          "../../sdk/fieldscope/src/engine",
+          "../../sdk/fieldscope/src/render-app/camera-navigation.ts",
+          "../../sdk/fieldscope/src/render-app/camera-flight.ts",
+          "../../sdk/fieldscope/src/render-app/spatial-layer.ts",
           "scripts/e2e-ci-groups.mjs"
         ],
         "actions": []
@@ -86,26 +86,26 @@
         "criterionId": "preservation",
         "kind": "automated",
         "status": "passed",
-        "binding": "f48005a9a758b25dbe2ecfe5bae6cda08dc0c560b91ae67063d382fa62869ab2",
+        "binding": "ff0d9bbb70acba8f8a7c252c8c460baca65969095c4378cf8cfc4409afcfd070",
         "actor": "vitest",
-        "executionId": "81e8f034-5902-4ae3-892f-2bd2f8079d03",
+        "executionId": "da4d26e3-43fc-4301-93c4-a96dbc5626d8",
         "caseId": "beb366fcd511b9c5d5aefdfc17849d14ba9fbb99b2f12baa2ad5f8d470add333",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T16:49:43.351Z"
+        "at": "2026-12-16T11:52:23.899Z"
       },
       {
         "nodeId": "workbench",
         "criterionId": "preservation",
         "kind": "automated",
         "status": "passed",
-        "binding": "610918cbc6b84b8ece38e19219f1013465689ca16989edf4f46c590d989b2784",
+        "binding": "53f7c553db4411edb0de881c128eacd88614a17b450f5c38fc184e2b443298e2",
         "actor": "playwright",
-        "executionId": "fead311e-9d5d-4e7e-a176-70c4a05ab5e3",
+        "executionId": "b68516b3-0d18-481b-b45c-367250d88be9",
         "caseId": "e2d1637f68dc6cde0711feba084962247d1c9113394a30ac8e27097203fae2d4",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-13T16:50:32.896Z"
+        "at": "2026-12-16T11:52:32.451Z"
       }
     ],
     "notes": [],

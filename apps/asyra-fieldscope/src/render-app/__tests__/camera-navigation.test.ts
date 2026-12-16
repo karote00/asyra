@@ -1,15 +1,19 @@
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { readSpatialDescriptor } from '../../engine/spatial-contract'
+import { readSpatialDescriptor } from '@asyra/fieldscope/spatial-contract'
 import { expect, it } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { cameraPreset, buildSiteMeshes, fitCamera } from '../site-projection'
+import {
+  cameraPreset,
+  buildSiteMeshes,
+  fitCamera
+} from '@asyra/fieldscope/site-projection'
 import {
   cameraDistance,
   measureScene,
   fitScene,
   panCamera,
   setCameraDistance
-} from '../camera-navigation'
+} from '@asyra/fieldscope/camera-navigation'
 
 it.each([
   [1090, 610],

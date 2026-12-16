@@ -14,7 +14,7 @@ test('frozen source formatting exemption preserves current-source lint and seman
   const eslint = new ESLint({ cwd })
   const frozen =
     'apps/asyra-fieldscope/src/domain/__tests__/fixtures/pre-p5b-source/crop-models.ts'
-  const current = 'apps/asyra-fieldscope/src/domain/crop-models.ts'
+  const current = 'sdk/fieldscope/src/domain/crop-models.ts'
   const otherFixture =
     'apps/asyra-fieldscope/src/domain/__tests__/fixtures/current-example.ts'
 

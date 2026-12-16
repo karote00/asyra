@@ -15,7 +15,7 @@ test('UI inputs do not select numerical profiles', () => {
   assert.equal(result.profiles.length, 0)
 })
 test('crop changes retain all botanical and site consumers', () => {
-  const result = select('apps/asyra-fieldscope/src/domain/crop-models.ts')
+  const result = select('sdk/fieldscope/src/domain/crop-models.ts')
 
   for (const name of ['crop-models', 'crop-partitions', 'site-geometry']) {
     assert.ok(

@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { ConfigurationError } from '../../domain/farm-configuration'
+import { ConfigurationError } from '@asyra/fieldscope/farm-configuration'
 import { en, zhTW, type Locale, type MessageKey } from './messages'
 
 export const LOCALE_STORAGE_KEY = 'greenhouse-workspace.locale'

@@ -36,7 +36,7 @@ remains completed.
 1. **Asyra FieldScope facts and Adoption status** - correct the stale Asyra FieldScope
    README and restore this plan to active status with the bounded follow-up
    sequence. Completed in this corrective PR; PR integration remains a separate
-   gate. The current crop owners are `apps/asyra-fieldscope/src/domain/crop-layout.ts`
+   gate. The current crop owners are `sdk/fieldscope/src/domain/crop-layout.ts`
    and `crop-models.ts`, with formal evidence in
    `apps/asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts` and
    `crop-models.test.ts`. The robot boundary remains in
@@ -203,7 +203,7 @@ The initial read-only assessment found:
   before changing its routes; do not reconstruct a presumed six-chapter design.
 - Support wording is enforced by generators and tests, not only README prose.
 - Asyra FieldScope's README said there were no plants. The current correction uses
-  `apps/asyra-fieldscope/src/domain/crop-layout.ts` and `crop-models.ts`, with formal
+  `sdk/fieldscope/src/domain/crop-layout.ts` and `crop-models.ts`, with formal
   evidence in `apps/asyra-fieldscope/src/domain/__tests__/crop-layout.test.ts` and
   `crop-models.test.ts`; this initial observation remains historical.
 

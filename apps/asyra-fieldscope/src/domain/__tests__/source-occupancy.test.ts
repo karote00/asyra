@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
-import { TriangleBuilder } from '../mesh'
-import { createCropModels } from '../crop-models'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
+import { createCropModels } from '@asyra/fieldscope/crop-models'
 import {
   readSourceRegions,
   readSourcePatches,
   type SourcePatch,
   type SourceRegion
-} from '../source-occupancy'
+} from '@asyra/fieldscope/source-occupancy'
 
 it('admits exact source patch subsets with detached regions and frozen ranges', () => {
   const region = {

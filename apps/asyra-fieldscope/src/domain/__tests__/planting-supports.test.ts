@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
-import { createLayout, SITE } from '../greenhouse'
-import { SUPPORT_LAYOUT, createSupportPositions } from '../planting-supports'
+import { createLayout, SITE } from '@asyra/fieldscope/greenhouse'
+import {
+  SUPPORT_LAYOUT,
+  createSupportPositions
+} from '@asyra/fieldscope/planting-supports'
 
 it('places 1992 tube centrelines 15cm into the soil on both sides of all twelve drains', () => {
   const supports = createSupportPositions()
@@ -51,7 +54,8 @@ it('places 1992 tube centrelines 15cm into the soil on both sides of all twelve 
 })
 
 it('uses the supplied above-ground height and burial depth without changing placement', async () => {
-  const { createSupportTubes } = await import('../planting-supports')
+  const { createSupportTubes } =
+    await import('@asyra/fieldscope/planting-supports')
   // Explicit test dimensions; the product dimensions are chosen separately.
   const tubes = createSupportTubes(1.8, 0.3)
 
@@ -67,7 +71,7 @@ it('uses the supplied above-ground height and burial depth without changing plac
 
 it('connects buried uprights to all transverse beams through tangent longitudinal rails', async () => {
   const { createSupportAssembly, springClipWire, supportJointTarget } =
-    await import('../planting-supports')
+    await import('@asyra/fieldscope/planting-supports')
   const { tubes, rails, clips } = createSupportAssembly()
 
   expect(tubes).toHaveLength(1992)
@@ -130,7 +134,7 @@ it('connects buried uprights to all transverse beams through tangent longitudina
 
 it('locks the second pipe at both ends while both arms bear on the opposite side of the first pipe', async () => {
   const { createSupportAssembly, springClipWire } =
-    await import('../planting-supports')
+    await import('@asyra/fieldscope/planting-supports')
   const clips = createSupportAssembly().clips
 
   for (const clip of [clips[0], clips[83], clips[1992]]) {

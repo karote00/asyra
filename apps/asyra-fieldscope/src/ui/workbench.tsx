@@ -5,14 +5,17 @@ import {
   ConfigurationRuntime,
   useFarmConfiguration
 } from './configuration-editor'
-import { configurationSite } from '../domain/farm-configuration'
+import { configurationSite } from '@asyra/fieldscope/farm-configuration'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import core from '@asyra/core'
 import { bootstrap, type FarmRuntime } from '../runtime/bootstrap'
 import { createWorkbenchInputKeyCombinations } from '../runtime/input-shortcuts'
-import { createLayout } from '../domain/greenhouse'
-import { createDrainProfile } from '../domain/drain-profile'
-import { type CameraMode, type LayerId } from '../render-app/site-projection'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
+import { createDrainProfile } from '@asyra/fieldscope/drain-profile'
+import {
+  type CameraMode,
+  type LayerId
+} from '@asyra/fieldscope/site-projection'
 
 const CAMERA_MODES: CameraMode[] = [
   'overview',

@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest'
-import * as crops from '../../domain/crop-models'
+import * as crops from '@asyra/fieldscope/crop-models'
 import {
   DEFAULT_CONFIGURATION,
   type FarmConfiguration
-} from '../../domain/farm-configuration'
-import { SiteGeometry } from '../site-geometry'
-import { buildSiteMeshes } from '../site-projection'
-import { TriangleBuilder } from '../../domain/mesh'
+} from '@asyra/fieldscope/farm-configuration'
+import { SiteGeometry } from '@asyra/fieldscope/site-geometry'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
 
 it('bounds admitted primitive retention and rebuilds evicted entries', () => {
   const owner = new SiteGeometry()

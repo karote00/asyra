@@ -16,7 +16,7 @@ const server = await createServer({
 
 try {
   const { createCropModels } = await server.ssrLoadModule(
-    '/src/domain/crop-models.ts'
+    '@asyra/fieldscope/crop-models'
   )
   const models = createCropModels({ netTop: 3, netBottom: 0.45 })
   const directory = new URL('../.artifacts/', import.meta.url)

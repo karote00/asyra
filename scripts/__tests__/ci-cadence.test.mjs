@@ -32,6 +32,27 @@ const classify = (files, cadence = 'change') =>
 const workspace = (result, directory) =>
   result.workspaceMatrix.find((w) => w.directory === directory)
 
+test('FieldScope SDK inputs retain their greenhouse browser consumers', () => {
+  for (const [source, expected] of [
+    ['src/domain/crop-models.ts', 'public-greenhouse.spec.ts'],
+    ['src/farm-document.ts', 'public-greenhouse.spec.ts'],
+    ['src/index.ts', 'public-greenhouse.spec.ts'],
+    ['src/engine/graphics.ts', 'panels.spec.ts'],
+    ['src/render-app/site-geometry.ts', 'panels.spec.ts'],
+    ['tsconfig.json', 'public-greenhouse.spec.ts']
+  ]) {
+    const result = classify(['sdk/fieldscope/' + source])
+
+    assert.deepEqual(result.unknownPaths, [], source)
+    const selection = workspace(result, 'apps/asyra-fieldscope').e2eSelection
+
+    assert.ok(
+      selection.inputs.some((f) => f.endsWith('/' + expected)),
+      source
+    )
+  }
+})
+
 const bim = 'apps/asyra-bim'
 const spatial = 'packages/preset/src/spatial/three-engine.ts'
 

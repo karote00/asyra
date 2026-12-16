@@ -20,6 +20,12 @@ The full model is used for close inspection. A geometrically bounded distant rep
 
 ## Appearance references
 
+The links below and the workbench journal link credit external sources.
+The public scene uses original procedural geometry. The links grant no
+permission to redistribute the publications, photographs or diagrams under
+the repository license. Keep external media out of the scene and SDK unless
+their terms and attribution are reviewed separately.
+
 Observed original photographs, consulted 2026-09-09:
 
 - <a href="https://www.suntech-seed.com.tw/product_detail.php?id=447" target="_blank" rel="noopener noreferrer">Suntech Seed - 1914 F1 cucumber</a>: slender glossy dark-green fruit, published mature length 20–24 cm, small dark-green leaves. The plant photo shows broad heart-shaped shallow-lobed leaves, palmate veins, climbing tendrils and yellow flowers.

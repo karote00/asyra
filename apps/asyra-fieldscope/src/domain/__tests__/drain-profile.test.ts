@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest'
-import { createDrainProfile } from '../drain-profile'
-import { buildSiteMeshes } from '../../render-app/site-projection'
-import { DEFAULT_CONFIGURATION, configurationSite } from '../farm-configuration'
-import { createLayout } from '../greenhouse'
+import { createDrainProfile } from '@asyra/fieldscope/drain-profile'
+import { buildSiteMeshes } from '@asyra/fieldscope/site-projection'
+import {
+  DEFAULT_CONFIGURATION,
+  configurationSite
+} from '@asyra/fieldscope/farm-configuration'
+import { createLayout } from '@asyra/fieldscope/greenhouse'
 import {
   BufferGeometry,
   Float32BufferAttribute,

@@ -135,7 +135,7 @@ test('local impact - mixed workflow and product inputs preserve only the real pr
 })
 
 test('change profiles require direct file edits and cannot widen through source impact', () => {
-  const inputs = [field + '/src/domain/crop-models.ts']
+  const inputs = ['sdk/fieldscope/src/domain/crop-models.ts']
   const ordinary = scope(inputs)
   const edited = scope([...inputs, profile, profileWorkflow])
 
@@ -957,7 +957,7 @@ test('workspace supervisor fixtures are selected once even on mixed changes', ()
   for (const [paths, expected] of [
     [[supervisor], true],
     [[supervisor, profile], true],
-    [[supervisor, field + '/src/domain/crop-models.ts'], false]
+    [[supervisor, 'sdk/fieldscope/src/domain/crop-models.ts'], false]
   ]) {
     const result = scope(paths)
     const shared = result.executionPlan.checks.repositoryScripts
@@ -1087,7 +1087,7 @@ test('CI shell entry changes never schedule product suites, even when mixed with
     assert.ok(!suite.supportInputs.some((file) => wrappers.includes(file)))
   }
 
-  for (const files of [[], [field + '/src/domain/crop-models.ts']]) {
+  for (const files of [[], ['sdk/fieldscope/src/domain/crop-models.ts']]) {
     const expected = scope(files)
     const mixed = scope([...files, ...wrappers])
 

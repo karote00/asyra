@@ -1,6 +1,9 @@
 import { validFileSelection, validDirectSelection } from './ci/direct-tests.cjs'
 import { runDirectTests } from './ci/direct-tests.mjs'
-import { requireHostedPlan } from './ci/pull-request-policy.cjs'
+import {
+  requireHostedPlan,
+  workspaceTestTask
+} from './ci/pull-request-policy.cjs'
 import { executionCadence } from './ci-cadence.mjs'
 import scriptSelection from './ci/ci-script-selection.cjs'
 import {
@@ -36,10 +39,7 @@ function validateWorkspaceEntry(workspace) {
   const hasInvalidTestSelection =
     !hasInvalidIdentity &&
     !hasInvalidLintSelection &&
-    (workspace.testTask !==
-      (workspace.directory.startsWith('sdk/')
-        ? 'test:e2e:consumer'
-        : 'test:ci') ||
+    (workspace.testTask !== workspaceTestTask(workspace.directory) ||
       !['full', 'related', 'files', 'not-selected'].includes(
         workspace.testSelection?.mode
       ) ||

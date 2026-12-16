@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { appendFruitSurface } from '../crop-fruit'
-import { appendSurfaceHairs } from '../crop-hairs'
-import { TriangleBuilder } from '../mesh'
+import { appendFruitSurface } from '@asyra/fieldscope/crop-fruit'
+import { appendSurfaceHairs } from '@asyra/fieldscope/crop-hairs'
+import { TriangleBuilder } from '@asyra/fieldscope/mesh'
 
 it('gives cucumber skin longitudinal irregular relief rather than smooth uniform ribs', () => {
   const mesh = new TriangleBuilder()

@@ -1,5 +1,7 @@
 # SDK Plans
 
+- [Shared greenhouse](plans/completed/fieldscope/plan.md) - completed 2026-12-16. The scene SDK remains unpublished.
+
 - [App delivery](plans/app-delivery/README.md) - shared CLI, SDK and React delivery merged in PR #414.
 
 - [Whiteboard SDK](plans/completed/whiteboard-sdk-plan.md) - completed 2026-12-01;

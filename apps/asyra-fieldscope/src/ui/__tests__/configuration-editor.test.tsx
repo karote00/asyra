@@ -7,7 +7,7 @@ import {
   DEFAULT_CONFIGURATION,
   validateConfiguration,
   type FarmConfiguration
-} from '../../domain/farm-configuration'
+} from '@asyra/fieldscope/farm-configuration'
 import type { FarmRuntime } from '../../runtime/bootstrap'
 
 it('uses ordered 24px row icons and commits strip edits without an Apply action', async () => {

@@ -19,6 +19,8 @@ The [greenhouse flow](flows/public-greenhouse.flow.json) covers the initial
 50m site, a 30m edit and the public entry points. Crop maturity, fruit identity
 and geometry remain independent of camera and layer visibility.
 
+The app imports greenhouse geometry, planting and cameras from the
+[scene SDK](../../sdk/fieldscope/README.md). The app owns the editor and history.
 
 ## Cloudflare Pages deployment
 

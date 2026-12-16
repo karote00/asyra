@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { createCropModels } from '../crop-models'
-import type { SourceMeshPart } from '../source-occupancy'
+import { createCropModels } from '@asyra/fieldscope/crop-models'
+import type { SourceMeshPart } from '@asyra/fieldscope/source-occupancy'
 import {
   digest,
   exactSourceStructure,

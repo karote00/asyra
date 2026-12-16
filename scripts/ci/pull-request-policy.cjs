@@ -6,6 +6,11 @@ const { browserChecks } = require('./test-cadence.json')
 const browserConsumers = new Set(browserChecks.consumerWorkspaces)
 const browserTests = new Set(browserChecks.repositoryTests)
 
+// SDK location does not determine whether a package requires a browser.
+function workspaceTestTask(directory) {
+  return browserConsumers.has(directory) ? 'test:e2e:consumer' : 'test:ci'
+}
+
 const empty = (values) => Array.isArray(values) && values.length === 0
 
 const absent = (selection) =>
@@ -61,6 +66,7 @@ function requireHostedPlan(plan) {
 }
 
 module.exports = {
+  workspaceTestTask,
   browserConsumers,
   browserTests,
   validPullRequestPlan,
