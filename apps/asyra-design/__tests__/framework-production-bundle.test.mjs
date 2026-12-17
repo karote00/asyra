@@ -33,7 +33,7 @@ for (const specifier of [
         ssr: entry,
         write: false,
         minify: false,
-        rollupOptions: {
+        rolldownOptions: {
           external: specifier.endsWith('/schema') ? ['lodash'] : []
         }
       }

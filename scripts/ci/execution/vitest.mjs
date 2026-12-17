@@ -1,3 +1,4 @@
+import { verifyBindings } from './tool-process.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,10 +17,7 @@ const harness = script('vitest-child')
 const guard = script('vitest-observer')
 const observer = script('tool-process')
 
-export function verifyVitest(
-  { operation: op, tools, services },
-  { pid, observed }
-) {
+export function verifyVitest({ operation: op, tools }, { pid, observed }) {
   assert.ok(['vitest', 'supervised'].includes(op.runner))
   verifyEffects(op, observed, pid)
   if (op.runner === 'supervised') {
@@ -54,22 +52,11 @@ export function verifyVitest(
   }
 
   assert.equal(observed.errors, 0)
+  assert.equal(observed.fsModuleCache, false)
   assert.equal(observed.workers.length, 1)
-  assert.ok(services?.length > 0)
-  assert.deepEqual(
-    observed.services.map(({ owner, tool, version }) => ({
-      owner,
-      tool,
-      version
-    })),
-    services
-  )
+  verifyBindings(observed.addons)
   assert.deepEqual(observed.workers, [observed.worker])
-  const pids = [
-    observed.pid,
-    observed.worker,
-    ...observed.services.map((r) => r.pid)
-  ]
+  const pids = [observed.pid, observed.worker, observed.watchdog]
 
   assert.ok(
     pids.every((n) => Number.isSafeInteger(n) && n > 0) &&
@@ -86,14 +73,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
   const { operation: op, key } = item
   const [file, config] = op.roots
 
-  assert.ok(
-    item.services?.length &&
-      item.services[0].owner === 'vitest' &&
-      item.services.length <= 2
-  )
-  if (item.services.length === 2) {
-    assert.ok(op.svg && item.services[1].owner === 'vite-plugin-svgr')
-  }
+  assert.ok(op.tools.includes('vite') && op.tools.includes('vitest'))
 
   assert.ok(
     ['vitest', 'supervised'].includes(op.runner) &&
@@ -186,6 +166,8 @@ export function runVitest({ item, source, parent, tool, archive }) {
           ...env,
           SOURCE_ROOT: cwd,
           TOOL_CACHE: cache,
+          HOME: cache,
+          XDG_DATA_HOME: cache,
           TMPDIR: cache,
           TEST_JOURNAL: journal,
           TEST_THREAD: JSON.stringify(op.thread ?? null),
@@ -195,7 +177,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
           CI: 'true',
           NODE_ENV: 'test'
         },
-        input: JSON.stringify({ op, flags, services: item.services }),
+        input: JSON.stringify({ op, flags }),
         stdio: Array(op.fixture ? 5 : 4).fill('pipe'),
         encoding: 'utf8',
         maxBuffer: 8 * 1024 * 1024

@@ -140,6 +140,9 @@
     "localInputs": [
       "apps/asyra-design/scripts/production-bundle.mjs",
       "apps/asyra-design/scripts/bundle-cache.mjs",
+      "apps/asyra-design/scripts/generate-crdt-7076-document.mjs",
+      "apps/asyra-design/scripts/generate-crdt-7076-document.ts",
+      "apps/asyra-design/scripts/native-client-admission.mjs",
       "apps/*/scripts/supervise-tests.py",
       "apps/*/tsconfig.profiles.json",
       "apps/*/tsconfig.manual.json",
@@ -607,7 +610,7 @@
       },
       {
         "reason": "explicit-experiments",
-        "pattern": "apps/asyra-design/(e2e/((endpoint-interaction-evidence|performance-resource-guard|prepare-server-response-preview|prepared-server-response-artifacts)\\.mjs|(group-render-policy-probe|large-navigation-document|navigation-work-probe)\\.ts)|scripts/generate-crdt-7076-document\\.ts|samples/crdt-7076/.+|test-data/(ai-drawing|knowledge-evaluation|conversation-verification)/.+)",
+        "pattern": "apps/asyra-design/(e2e/((endpoint-interaction-evidence|performance-resource-guard|prepare-server-response-preview|prepared-server-response-artifacts)\\.mjs|(group-render-policy-probe|large-navigation-document|navigation-work-probe)\\.ts)|samples/crdt-7076/.+|test-data/(ai-drawing|knowledge-evaluation|conversation-verification)/.+)",
         "proofs": {
           "apps/asyra-design": []
         }

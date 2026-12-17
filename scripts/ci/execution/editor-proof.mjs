@@ -15,7 +15,7 @@ export function verifyEditor(op, observed) {
     compilers.map((c) => c.phase),
     ['workspace', 'declarations', 'package']
   )
-  const pids = new Set([observed.pid, ...observed.services.map((c) => c.pid)])
+  const pids = new Set([observed.pid])
   const required = new Set([
     ...editor.exports,
     editor.filename,

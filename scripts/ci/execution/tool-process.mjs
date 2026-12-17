@@ -2,41 +2,47 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import child from 'node:child_process'
-import { createRequire, syncBuiltinESMExports } from 'node:module'
+import { syncBuiltinESMExports } from 'node:module'
 import { isDeepStrictEqual } from 'node:util'
+
+const platform =
+  process.platform +
+  '-' +
+  process.arch +
+  (process.platform === 'linux' ? '-gnu' : '')
+export const binding =
+  '@rolldown/binding-' + platform + '/rolldown-binding.' + platform + '.node'
+const lightning =
+  'lightningcss-' + platform + '/lightningcss.' + platform + '.node'
+export const cssBindings = [
+  lightning,
+  'vite/node_modules/' + lightning,
+  '@tailwindcss/node/node_modules/' + lightning,
+  '@tailwindcss/oxide-' + platform + '/tailwindcss-oxide.' + platform + '.node'
+]
+export const viteBindings = [
+  binding,
+  ...(process.platform === 'darwin' ? ['fsevents/fsevents.node'] : [])
+]
+const allowed = new Set([...viteBindings, ...cssBindings])
+
+export function verifyBindings(addons) {
+  assert.ok(
+    Array.isArray(addons) && addons.includes(binding),
+    'Missing Rolldown binding'
+  )
+  for (const file of addons) {
+    assert.ok(allowed.has(file), 'Unexpected bundler module - ' + file)
+  }
+}
 
 export function restrictBundler(test) {
   const root = process.env.TOOL_ROOT
-  const load = createRequire(
-    path.join(root, test ? 'vitest/package.json' : 'vite/package.json')
-  )
-
-  function serviceFor(owner) {
-    const driver = owner === 'vite' ? load : createRequire(load.resolve(owner))
-    const vite =
-      owner === 'vite'
-        ? load
-        : createRequire(driver.resolve('vite/package.json'))
-    const service = createRequire(vite.resolve('esbuild/package.json'))
-    const version = service('./package.json').version
-    const binary = service.resolve(
-      '@esbuild/' + process.platform + '-' + process.arch + '/bin/esbuild'
-    )
-
-    assert.ok(binary.startsWith(root + '/'))
-
-    return { owner, version, binary }
-  }
-
-  const permitted = (
-    test ? test.services.map((row) => row.owner) : ['vite']
-  ).map(serviceFor)
-  const services = []
   const addons = []
   const blocked = []
   const workers = []
+  let watchdog
   const fork = child.fork
-  const spawn = child.spawn
   const start = child.ChildProcess.prototype.spawn
   let launching = false
 
@@ -50,6 +56,7 @@ export function restrictBundler(test) {
     'execSync',
     'execFile',
     'execFileSync',
+    'spawn',
     'spawnSync',
     'fork'
   ]) {
@@ -57,7 +64,7 @@ export function restrictBundler(test) {
   }
 
   child.ChildProcess.prototype.spawn = function (options) {
-    if (!launching || options.file !== launching) {
+    if (!launching || options.file !== process.execPath) {
       return denied('ChildProcess')
     }
 
@@ -66,109 +73,116 @@ export function restrictBundler(test) {
     return start.call(this, options)
   }
 
-  child.spawn = (file, argv, options) => {
-    const { owner, version, binary } = permitted[services.length] ?? {}
-
-    if (
-      !binary ||
-      file !== binary ||
-      !isDeepStrictEqual(argv, ['--service=' + version, '--ping']) ||
-      !isDeepStrictEqual(options, {
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'inherit'],
-        cwd: process.cwd()
-      })
-    ) {
-      return denied('spawn')
-    }
-
-    launching = binary
-    try {
-      const proc = spawn(file, argv, options)
-
-      services.push({ pid: proc.pid, owner, tool: 'esbuild', version })
-
-      return proc
-    } finally {
-      launching = false
-    }
-  }
-
   if (test) {
-    const entry = path.resolve(
-      path.dirname(load.resolve('tinypool')),
-      'entry/process.js'
-    )
+    const base = path.join(root, 'vitest')
+    const entry = path.join(base, 'dist/workers/forks.js')
+    const cleanup = path.join(base, 'dist/workers/watchdog.js')
+    const prefix = [
+      '--experimental-import-meta-resolve',
+      '--require',
+      path.join(base, 'suppress-warnings.cjs')
+    ]
 
-    child.fork = (file, args, options) => {
-      if (
-        workers.length ||
-        file !== entry ||
-        args?.length ||
-        !options?.execArgv ||
-        options.execArgv.length % 2 ||
-        options.execArgv.some((arg, i) =>
-          i % 2
-            ? !['module', 'node', 'development', 'node-addons'].includes(arg)
-            : arg !== '--conditions'
-        ) ||
-        options.env.NODE_OPTIONS ||
-        options.execPath ||
-        options.shell
-      ) {
-        return denied(
-          'fork - ' + file + ' ' + JSON.stringify(options?.execArgv)
-        )
-      }
-
-      launching = process.execPath
+    function launch(file, options) {
+      launching = true
       try {
-        const fd = Number(process.env.TEST_RECEIPT_FD)
-        const supervised = process.env.TEST_SUPERVISED === '1'
-
-        if (supervised) {
-          assert.ok(Number.isInteger(fd) && fd > 2 && fs.fstatSync(fd).isFIFO())
-        }
-
-        const broker = Boolean(process.env.TEST_FIXTURE)
-
-        assert.ok(!supervised || !broker)
-        const proc = fork(file, [], {
-          stdio:
-            supervised || broker
-              ? ['pipe', 'pipe', 'pipe', 'ipc', broker ? 4 : fd]
-              : 'pipe',
-          env: supervised
-            ? { ...options.env, TEST_RECEIPT_FD: '4' }
-            : options.env,
-          execArgv: [...test.flags, ...options.execArgv]
-        })
-
-        workers.push(proc.pid)
-
-        return proc
+        return fork(file, [], options)
       } finally {
         launching = false
       }
+    }
+
+    child.fork = (file, args, options) => {
+      if (
+        !isDeepStrictEqual(args, []) ||
+        !Array.isArray(options?.execArgv) ||
+        options.env?.NODE_OPTIONS ||
+        options.execPath ||
+        options.shell
+      ) {
+        return denied('fork')
+      }
+
+      if (
+        file === cleanup &&
+        workers.length === 1 &&
+        !watchdog &&
+        options.execArgv.length === 0 &&
+        isDeepStrictEqual(options.stdio, ['ignore', 'ignore', 'ignore', 'ipc'])
+      ) {
+        const proc = launch(file, {
+          stdio: options.stdio,
+          env: {},
+          execArgv: ['--permission', '--allow-fs-read=' + base]
+        })
+
+        watchdog = proc.pid
+
+        return proc
+      }
+
+      const flags = options.execArgv
+      const conditions = flags.slice(prefix.length)
+
+      if (
+        workers.length ||
+        file !== entry ||
+        options.serialization !== 'advanced' ||
+        options.stdio !== 'pipe' ||
+        !isDeepStrictEqual(flags.slice(0, prefix.length), prefix) ||
+        conditions.length % 2 ||
+        conditions.some((arg, i) =>
+          i % 2
+            ? !['module', 'node', 'development', 'node-addons'].includes(arg)
+            : arg !== '--conditions'
+        )
+      ) {
+        return denied('fork - ' + file + ' ' + JSON.stringify(flags))
+      }
+
+      const fd = Number(process.env.TEST_RECEIPT_FD)
+      const supervised = process.env.TEST_SUPERVISED === '1'
+
+      if (supervised) {
+        assert.ok(Number.isInteger(fd) && fd > 2 && fs.fstatSync(fd).isFIFO())
+      }
+
+      const broker = Boolean(process.env.TEST_FIXTURE)
+
+      assert.ok(!supervised || !broker)
+      const proc = launch(file, {
+        serialization: 'advanced',
+        stdio:
+          supervised || broker
+            ? ['pipe', 'pipe', 'pipe', 'ipc', broker ? 4 : fd]
+            : 'pipe',
+        env: supervised
+          ? { ...options.env, TEST_RECEIPT_FD: '4' }
+          : options.env,
+        execArgv: [...test.flags, ...flags]
+      })
+
+      workers.push(proc.pid)
+
+      return proc
     }
   }
 
   const dlopen = process.dlopen
 
   process.dlopen = function (module, filename, ...args) {
-    const name = path.relative(root, fs.realpathSync(filename))
+    const absolute = fs.realpathSync(filename)
+    const name = path.relative(root, absolute)
 
-    if (
-      !/^(?:@rollup\/rollup-|lightningcss-|@tailwindcss\/oxide-|fsevents\/|@img\/sharp-)[\w./-]+\.node$/.test(
-        name
-      )
-    ) {
+    if (!allowed.has(name)) {
       return denied(name)
     }
 
+    const result = dlopen.call(this, module, absolute, ...args)
+
     addons.push(name)
 
-    return dlopen.call(this, module, filename, ...args)
+    return result
   }
 
   syncBuiltinESMExports()
@@ -180,6 +194,6 @@ export function restrictBundler(test) {
       'Unexpected tool launch - ' + blocked.join(',')
     )
 
-    return { services, addons, ...(test ? { workers } : {}) }
+    return { addons, ...(test ? { workers, watchdog } : {}) }
   }
 }

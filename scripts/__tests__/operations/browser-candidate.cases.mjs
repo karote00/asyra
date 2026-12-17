@@ -164,6 +164,23 @@ test('the moved Design asset and all split build configurations retain their con
   )
 })
 
+test('Design command launchers never select application browser runs', () => {
+  for (const name of [
+    'generate-crdt-7076-document.ts',
+    'generate-crdt-7076-document.mjs',
+    'native-client-admission.mjs'
+  ]) {
+    const plan = preview('apps/asyra-design/scripts/' + name)
+
+    assert.deepEqual(plan.unresolved, [], name)
+    assert.deepEqual(
+      browserCommands(plan, 'tmp', { repository: 'local' }),
+      [],
+      name
+    )
+  }
+})
+
 test('supervisors, bundle checks and test compiler projects are not browser changes', () => {
   const plan = preview(
     'apps/asyra-sim/scripts/supervise-tests.py',

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import svgr from 'vite-plugin-svgr'
 
@@ -9,5 +9,10 @@ export default defineConfig({
     react(),
     svgr({ svgrOptions: { runtimeConfig: false, icon: true } })
   ],
-  test: { testTimeout: 0, hookTimeout: 0 }
+  test: {
+    outputFile: { junit: 'coverage/junit.xml' },
+    exclude: [...configDefaults.exclude, 'dist/**'],
+    testTimeout: 0,
+    hookTimeout: 0
+  }
 })

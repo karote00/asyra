@@ -129,7 +129,7 @@ test('editor packages include the copied workspace host and require three distin
         r.compilers[1] = r.compilers[0]
       },
       (r) => r.compilers[0].files.push('unrelated/sibling.ts'),
-      (r) => r.services.push(r.services[0]),
+      (r) => r.addons.push('../unverified.node'),
       (r) => {
         r.copiedHost = '0'.repeat(64)
       }

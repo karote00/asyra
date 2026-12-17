@@ -270,7 +270,7 @@ test('the simulation proof channel requires an actual final receipt before accep
   const target = deferred[1]
   const { args, roots, change, id } = graph.operation('test:' + target)
   const source = inventory.select({ inputs: [...sample.inputs, target] })
-  const [{ material, services }] = registry.resources(sample)
+  const [{ material }] = registry.resources(sample)
 
   inventory.select(material)
   const tool = toolStore({
@@ -301,7 +301,6 @@ test('the simulation proof channel requires an actual final receipt before accep
     }
     const item = {
       operation,
-      services,
       key: digest(operation),
       tools: [tool.key]
     }
@@ -361,15 +360,14 @@ test('a typed SDK and its App consume the exact source exports without building 
     assert.notEqual(id, 'build:' + sdk)
     assert.ok(!operation.inputs.some((f) => f.startsWith(sdk + '/dist/')))
     inventory.select(operation)
-    const [{ material, services }] = registry.resources(operation)
+    const [{ material }] = registry.resources(operation)
 
     inventory.select(material)
     const tool = store.prepare(material)
     const item = {
       key: digest(operation),
       operation,
-      tools: [tool.key],
-      services
+      tools: [tool.key]
     }
     const request = { item, parent, source, tool, archive }
 

@@ -78,7 +78,7 @@ function executable(row, scripts, options, files) {
       ...profile,
       runner: 'supervised',
       inputs: [owner + '/' + parts[1]],
-      tools: ['vitest'],
+      tools: ['vite', 'vitest'],
       args: [parts[1], parts[2] ?? '--file', relative]
     }
   }

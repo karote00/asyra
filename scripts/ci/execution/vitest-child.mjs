@@ -4,10 +4,10 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { restrictBundler } from './tool-process.mjs'
 
-const { op, flags, services } = JSON.parse(
+const { op, flags } = JSON.parse(
   fs.readFileSync(process.env.TEST_REQUEST ?? 0, 'utf8')
 )
-const observe = restrictBundler({ flags, services })
+const observe = restrictBundler({ flags })
 
 process.env.VITEST = 'true'
 process.env.TEST = 'true'
@@ -89,7 +89,7 @@ const monitor = {
 
     return (
       code +
-      "\nprocess.emit('validation:environment',globalThis.__vitest_environment__)\n"
+      "\nprocess.emit('validation:environment',globalThis.__vitest_worker__.environment.name)\n"
     )
   }
 }
@@ -104,9 +104,8 @@ try {
       watch: false,
       run: true,
       cache: false,
+      fsModuleCache: false,
       pool: 'forks',
-      poolOptions: { forks: { minForks: 0, maxForks: 1, singleFork: false } },
-      minWorkers: 1,
       maxWorkers: 1,
       // Start lazily. The checkout contains exactly one test. A prewarmed
       // process would be discarded when Vitest isolates a new environment.
@@ -123,7 +122,7 @@ try {
       update: false
     },
     {
-      envFile: false,
+      envDir: false,
       publicDir: path.join(process.env.TOOL_CACHE, 'empty-public'),
       cacheDir: process.env.TOOL_CACHE,
       plugins: [monitor]
@@ -154,6 +153,7 @@ fs.writeFileSync(
   process.env.TEST_REPORT ?? 3,
   JSON.stringify({
     pid: process.pid,
+    fsModuleCache: runner.config.fsModuleCache,
     tools: [process.env.TOOL_KEY],
     ...observe(),
     files,

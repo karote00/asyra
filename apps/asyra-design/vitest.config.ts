@@ -5,7 +5,7 @@ export default defineConfig({
   envDir: false,
   publicDir: false,
   plugins: [react()],
-  esbuild: { target: 'esnext' },
+  oxc: { target: 'esnext' },
   test: {
     include: ['{src,server,scripts,test-data}/**/*.test.{ts,tsx}'],
     exclude: [

@@ -648,7 +648,7 @@
         },
         {
           "path": "packages/ai-agent-runtime/package.json",
-          "sha256": "915a8337129bfb37525e5e61e146c5c5e4d2e4ff268d6b329eac14fb52ca5b33"
+          "sha256": "351be59c0619b351ff8a97cd95eb4ca1f955b7a83f565f25ff3c48a0fa1a2098"
         }
       ]
     },
@@ -690,7 +690,7 @@
         },
         {
           "path": "packages/design-system/package.json",
-          "sha256": "6721351fa653e2615777cf8bdd2ee3cdf5abc9e53518ae6da83aaf8209a7a180"
+          "sha256": "cf59263705687a69fdce29a47cfe52e8a319021ec96ccba4c9166138e50adfd9"
         }
       ]
     },
@@ -816,7 +816,7 @@
         },
         {
           "path": "packages/render-engine/package.json",
-          "sha256": "8ddc87b0839bcbeae105988bd58f3c46509d12a093377de86f6f5413e0637c30"
+          "sha256": "d74bfc4479f55291655d410d2f8af77295ae3d0ebfe1ff3120407bade8a8256c"
         }
       ]
     },
@@ -900,7 +900,7 @@
         },
         {
           "path": "packages/utils/package.json",
-          "sha256": "2e08f7f6e5dccb7538af4cb20227c234ebe10aa799ef00c59d9947338ecfbba7"
+          "sha256": "228de21468213328b99ef89cf04faaa3d79529058076cdce5b985130a3d129a6"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "6b9dd89b1870a61354b248b34d0361e163644b55be73faff46d8e28fe40bbbbf"
+          "sha256": "296159ba19bc3d3ff31fa860a4206f1a2b5ef8f4579378e9ff16c8a950ec350f"
         }
       ]
     },

@@ -1,3 +1,4 @@
+import { viteBindings } from './tool-process.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -123,10 +124,7 @@ export function permissions(names = [], thread) {
   }
 
   if (names.includes('vitest')) {
-    addons.push('@rollup/rollup-')
-    if (process.platform === 'darwin') {
-      addons.push('fsevents/')
-    }
+    addons.push(...viteBindings)
   }
 
   let worker = null

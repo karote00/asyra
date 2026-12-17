@@ -30,7 +30,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     )
 
     inventory.select(operation)
-    const [{ material, services }] = registry.resources(operation)
+    const [{ material }] = registry.resources(operation)
 
     inventory.select(material)
     const tool = store.prepare(material)
@@ -40,22 +40,36 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
       tool,
       source,
       archive,
-      item: { key: digest(operation), operation, tools: [tool.key], services }
+      item: { key: digest(operation), operation, tools: [tool.key] }
     }
   }
 
   const file = 'packages/utils/src/helpers/__tests__/own-property.test.ts'
   const entry = request(file)
 
-  assert.equal(entry.item.services.length, 1)
+  assert.ok(entry.item.operation.tools.includes('vite'))
   const report = runVitest(entry)
 
   assert.equal(report.observed.finished.length, 1)
+  assert.equal(report.observed.fsModuleCache, false)
+  assert.ok(
+    report.observed.addons.some((name) => name.startsWith('@rolldown/binding-'))
+  )
+  assert.ok(Number.isSafeInteger(report.observed.watchdog))
   assert.deepEqual(report.observed.files, [file])
   for (const mutate of [
     (r) => r.files.push(file),
+    (r) => {
+      r.fsModuleCache = true
+    },
     (r) => r.workers.push(r.workers[0]),
-    (r) => r.services.pop(),
+    (r) => {
+      r.addons = []
+    },
+    (r) => {
+      r.watchdog = r.worker
+    },
+    (r) => r.addons.push('../unverified.node'),
     (r) => r.finished.pop(),
     (r) => {
       r.threads = [
@@ -84,7 +98,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
 
     assert.ok(
       result.observed.nativeModules.some((name) =>
-        name.startsWith('@rollup/rollup-')
+        name.startsWith('@rolldown/binding-')
       )
     )
     assert.deepEqual(result.observed.files, [config])
@@ -208,9 +222,8 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   )
 
   assert.equal(dom.observed.environment, 'jsdom')
-  assert.deepEqual(
-    dom.observed.services.map((r) => r.owner),
-    ['vitest', 'vite-plugin-svgr']
+  assert.ok(
+    dom.observed.addons.some((file) => file.startsWith('@rolldown/binding-'))
   )
   assert.ok(dom.observed.finished.length > 0)
   t.diagnostic(

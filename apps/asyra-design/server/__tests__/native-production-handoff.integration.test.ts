@@ -3,6 +3,7 @@ import { createPreparedDesignAction } from '../../src/ai/design-actions'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import * as files from 'node:fs/promises'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import {
@@ -30,7 +31,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 })
 
 const dom = await vi.hoisted(async () => {
-  const { builtinEnvironments } = await import('vitest/environments')
+  const { builtinEnvironments } = await import('vitest/runtime')
   const transport = {
     fetch,
     Request,
@@ -574,10 +575,10 @@ for (const { fault, title } of [
         }
       })
       factory.transact.reset()
-      const source = readFileSync(
-        new URL('../../../../domain-knowledge/colors.md', import.meta.url),
-        'utf8'
+      const knowledgeFile = createRequire(import.meta.url).resolve(
+        '@asyra/domain-knowledge/colors.md'
       )
+      const source = readFileSync(knowledgeFile, 'utf8')
       const body = source.split('\n---\n')[1]
 
       expect(body).toContain('color')
@@ -586,9 +587,7 @@ for (const { fault, title } of [
       reads.mockClear()
 
       const readCount = () =>
-        reads.mock.calls.filter(([path]) =>
-          String(path).endsWith('/domain-knowledge/colors.md')
-        ).length
+        reads.mock.calls.filter(([path]) => path === knowledgeFile).length
 
       const execute = (id: string, input: Record<string, unknown>) => ({
         type: 'function_call',

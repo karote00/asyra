@@ -271,38 +271,19 @@ export function resourceIndex({ files, read, platform, prefetch }) {
         })
       }
 
-      const services = []
-
       if (['vitest', 'supervised'].includes(row.runner)) {
-        const runner = locks.resolve(
-          'vitest',
-          project.dependencies.vitest
-        ).entry
-
-        const add = (owner, range) => {
-          const vite = locks.resolve('vite', range).entry
-          const version = locks.resolve('esbuild', vite.dependencies.esbuild)
-            .entry.version
-
-          if (!services.some((service) => service.version === version)) {
-            services.push({ owner, tool: 'esbuild', version })
-          }
+        if (!project.dependencies.vite || !project.dependencies.vitest) {
+          throw new Error('Missing Vitest peer provider - ' + row.id)
         }
 
-        add('vitest', runner.dependencies.vite)
-        if (row.svg) {
-          if (!project.dependencies['vite-plugin-svgr']) {
-            throw new Error('Missing SVG plugin - ' + row.id)
-          }
-
-          add('vite-plugin-svgr', project.dependencies.vite)
+        if (row.svg && !project.dependencies['vite-plugin-svgr']) {
+          throw new Error('Missing SVG plugin - ' + row.id)
         }
       }
 
       profiles.set(key, [
         {
           ...record,
-          ...(services.length ? { services } : {}),
           key: digest([record, links, packageKey]),
           material: materials.get(packageKey)
         }

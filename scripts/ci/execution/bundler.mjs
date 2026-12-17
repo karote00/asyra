@@ -1,3 +1,4 @@
+import { verifyBindings } from './tool-process.mjs'
 import { verifySite, buildSite } from './site.mjs'
 import { verifyEditor } from './editor-proof.mjs'
 import assert from 'node:assert/strict'
@@ -21,39 +22,15 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
     return verifySite({ operation: op, tools }, { pid, observed })
   }
 
-  const {
-    services,
-    addons,
-    configured,
-    outputs,
-    target,
-    writes,
-    modules,
-    output
-  } = observed
+  const { addons, configured, outputs, target, writes, modules, output } =
+    observed
 
   assert.ok(['node', 'vite'].includes(op.tool))
   assert.equal(op.runner, 'build')
   assert.equal(observed.pid, pid)
   assert.deepEqual(observed.tools, tools)
   assert.equal(tools.length, 1)
-  assert.equal(services.length, 1)
-  const [service] = services
-
-  assert.ok(
-    Number.isSafeInteger(service.pid) && service.pid > 0 && service.pid !== pid
-  )
-  assert.equal(service.tool, 'esbuild')
-  assert.match(service.version, /^\d+\.\d+\.\d+$/)
-  assert.ok(addons.some((n) => n.startsWith('@rollup/rollup-')))
-  for (const file of addons) {
-    assert.ok(
-      safePath(file) &&
-        /^(?:@rollup\/rollup-|lightningcss-|@tailwindcss\/oxide-|fsevents\/|@img\/sharp-)[\w./-]+\.node$/.test(
-          file
-        )
-    )
-  }
+  verifyBindings(addons)
 
   if (op.tool === 'node') {
     return verifyEditor(op, observed)
@@ -150,7 +127,7 @@ export function bundle({ item, source, parent, tool, archive }) {
     const root = path.join(cwd, op.cwd)
     const flags = [
       '--permission',
-      '--allow-child-process',
+      ...(op.tool === 'node' ? ['--allow-child-process'] : []),
       '--allow-addons',
       ...[cwd, worker, observer].map((file) => '--allow-fs-read=' + file)
     ]

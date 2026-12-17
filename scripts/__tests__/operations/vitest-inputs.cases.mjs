@@ -19,7 +19,36 @@ test('Vitest and supervised tests use the effective file environment and the wor
 
   assert.ok(!boundary.inputs.some((file) => file.startsWith(runtime + 'node/')))
   assert.deepEqual(boundary.needs, [])
-  assert.deepEqual(boundary.tools, ['vitest'])
+  assert.deepEqual(boundary.tools, ['vite', 'vitest'])
+
+  const discovery = get('scripts/__tests__/vitest-config.test.mjs')
+
+  for (const file of inventory.files.filter((f) =>
+    /^packages\/[^/]+\/package\.json$/.test(f)
+  )) {
+    const config = file.replace(/package\.json$/, 'vitest.config.ts')
+
+    assert.ok(discovery.inputs.includes(config), config)
+  }
+
+  for (const name of [
+    'native-client-admission',
+    'generate-crdt-7076-document'
+  ]) {
+    const file = 'apps/asyra-design/scripts/' + name + '.mjs'
+    const consumers = graph.consumers(file)
+
+    for (const kind of ['dependency', 'eslint', 'naming']) {
+      assert.ok(consumers.includes(kind + ':' + file))
+    }
+
+    for (const id of consumers.filter((value) => value.startsWith('test:'))) {
+      const op = graph.operation(id)
+
+      assert.equal(op.runner, 'node')
+      assert.equal(op.owner, 'apps/asyra-design')
+    }
+  }
 
   const dom = new Set([
     'packages/core',
@@ -55,6 +84,7 @@ test('Vitest and supervised tests use the effective file environment and the wor
       (dom.has(row.owner) || row.args.includes('jsdom') ? 'jsdom' : 'node')
 
     assert.equal(row.environment, expected, id)
+    assert.ok(row.tools.includes('vite'), id)
     assert.equal(row.tools.includes('jsdom'), expected === 'jsdom', id)
     if (expected === 'jsdom') {
       count++

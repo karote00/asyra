@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default {
   plugins: [tailwindcss(), react()],
-  esbuild: {
+  oxc: {
     target: 'esnext'
   },
   publicDir: 'public',

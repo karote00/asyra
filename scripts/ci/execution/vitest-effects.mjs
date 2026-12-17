@@ -1,3 +1,4 @@
+import { viteBindings, cssBindings } from './tool-process.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,29 +14,9 @@ function configModules(op) {
     return []
   }
 
-  const platform =
-    process.platform +
-    '-' +
-    process.arch +
-    (process.platform === 'linux' ? '-gnu' : '')
-  const names = ['@rollup/rollup-' + platform + '/rollup.' + platform + '.node']
-
-  if (process.platform === 'darwin') {
-    names.push('fsevents/fsevents.node')
-  }
-
-  if (op.tools.includes('@tailwindcss/vite')) {
-    names.push(
-      'lightningcss-' + platform + '/lightningcss.' + platform + '.node',
-      '@tailwindcss/oxide-' +
-        platform +
-        '/tailwindcss-oxide.' +
-        platform +
-        '.node'
-    )
-  }
-
-  return names
+  return op.tools.includes('@tailwindcss/vite')
+    ? [...viteBindings, ...cssBindings]
+    : [...viteBindings]
 }
 
 function imageModule(version) {
@@ -97,7 +78,7 @@ export function verifyEffects(op, observed, pid) {
   if (allowed.length) {
     assert.ok(
       observed.nativeModules.includes(allowed[0]),
-      'Missing Rollup observation'
+      'Missing Rolldown observation'
     )
   }
 

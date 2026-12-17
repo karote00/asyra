@@ -23,7 +23,7 @@ import { createDefaultAiModelSources } from '../ai-model-sources'
 import { operationContractIssue } from '@asyra/ai-agent-runtime/schema'
 
 const dom = await vi.hoisted(async () => {
-  const { builtinEnvironments } = await import('vitest/environments')
+  const { builtinEnvironments } = await import('vitest/runtime')
   const transport = {
     fetch,
     Request,

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { restrictBundler } from './tool-process.mjs'
 
-assert.ok(process.permission?.has('child') && process.permission.has('addon'))
+assert.ok(!process.permission?.has('child') && process.permission.has('addon'))
 assert.ok(
   !['worker', 'fs.read', 'fs.write'].some((key) => process.permission.has(key))
 )
@@ -78,7 +78,7 @@ const monitor = {
 try {
   await build({
     configFile: path.resolve(configName),
-    envFile: false,
+    envDir: false,
     logLevel: 'error',
     plugins: [monitor]
   })

@@ -86,7 +86,7 @@ export function testRuntime(row, links, providers, names) {
   }
 
   row.environment = environment
-  row.tools = ['vitest', ...(environment === 'jsdom' ? ['jsdom'] : [])]
+  row.tools = ['vite', 'vitest', ...(environment === 'jsdom' ? ['jsdom'] : [])]
   for (const [alias, target] of Object.entries(settings.aliases)) {
     if (!names.has(target) || !alias.startsWith('@asyra/')) {
       throw new Error('Unknown Vitest target - ' + alias)

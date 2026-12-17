@@ -65,3 +65,44 @@ test('runtime settings have no mode or environment branch to native tests', asyn
     ]
   )
 })
+
+test('Framework test discovery keeps sources and ignores compiled copies', async () => {
+  for (const configPath of [
+    'packages/ai-agent-runtime/vitest.config.ts',
+    'packages/collaboration/vitest.config.ts',
+    'packages/core/vitest.config.ts',
+    'packages/design-system/vitest.config.ts',
+    'packages/factory/vitest.config.ts',
+    'packages/feature-system/vitest.config.ts',
+    'packages/input-system/vitest.config.ts',
+    'packages/persistence/vitest.config.ts',
+    'packages/preset/vitest.config.ts',
+    'packages/props-manager/vitest.config.ts',
+    'packages/reactive-events/vitest.config.ts',
+    'packages/render-engine-pixi/vitest.config.ts',
+    'packages/render-engine/vitest.config.ts',
+    'packages/render/vitest.config.ts',
+    'packages/scene-tree/vitest.config.ts',
+    'packages/selection/vitest.config.ts',
+    'packages/system-context/vitest.config.ts',
+    'packages/ui-context/vitest.config.ts',
+    'packages/utils/vitest.config.ts'
+  ]) {
+    const { default: config } = await import(
+      new URL(`../../${configPath}`, import.meta.url).href
+    )
+
+    const excluded = (file) =>
+      config.test.exclude?.some((pattern) => matchesGlob(file, pattern)) ??
+      false
+
+    assert.equal(
+      config.test.outputFile?.junit,
+      'coverage/junit.xml',
+      configPath
+    )
+    assert.ok(excluded('dist/__tests__/unit.test.js'), configPath)
+    assert.ok(excluded('node_modules/lib/test.spec.js'), configPath)
+    assert.ok(!excluded('src/__tests__/unit.test.ts'), configPath)
+  }
+})

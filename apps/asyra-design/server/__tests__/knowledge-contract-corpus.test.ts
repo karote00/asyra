@@ -21,7 +21,7 @@ import { readCompleteInformation } from './tool-contract-assertions'
 
 // Keep server file URLs in Node while supplying the actual App's DOM dependency.
 const dom = await vi.hoisted(async () => {
-  const { builtinEnvironments } = await import('vitest/environments')
+  const { builtinEnvironments } = await import('vitest/runtime')
 
   return builtinEnvironments.jsdom.setup(globalThis, {})
 })

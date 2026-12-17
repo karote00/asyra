@@ -77,7 +77,7 @@ test('installation identity uses reachable resolutions, workspace fields, hooks,
   const design = {
     runner: 'vitest',
     owner: 'apps/asyra-design',
-    tools: ['vitest']
+    tools: ['vite', 'vitest']
   }
   const compiler = { runner: 'dependency', owner: '.', tools: ['typescript'] }
   const utility = {
@@ -144,7 +144,7 @@ test('installation identity uses reachable resolutions, workspace fields, hooks,
     key(standalone),
     key(standalone, registry({ 'yarn.lock': patchChange }))
   )
-  assert.ok(lockedPackages(lock, {}).resolve('resolve', 'npm:^1.22.1').patch)
+  assert.ok(lockedPackages(lock, {}).resolve('resolve', 'npm:~1.22.1').patch)
   const patch = files.find((file) => file.startsWith('.yarn/patches/'))
   const tool = { runner: 'node', owner: 'scripts', tools: ['context-rag'] }
   const patched = registry({ [patch]: read(patch) + '\n' })

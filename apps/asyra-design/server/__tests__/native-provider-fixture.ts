@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isRecord } from '@asyra/utils'
 
-const root = resolve(import.meta.dirname, '../../../..')
+const root = resolve(import.meta.dirname, '../..')
 
 export const nativeProviderExecutable = resolveNativeTestExecutable()
 
@@ -196,7 +196,7 @@ export const createNativeProviderFixture = async (
   const launcher = join(directory, 'native-provider')
   const proxy = join(
     root,
-    'apps/asyra-design/test-data/knowledge-evaluation/native-provider-proxy.mjs'
+    'test-data/knowledge-evaluation/native-provider-proxy.mjs'
   )
 
   const quote = (text: string) => "'" + text.replaceAll("'", "'\\''") + "'"
