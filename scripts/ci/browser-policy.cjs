@@ -128,13 +128,21 @@ function validObservation(entry, result) {
 
 // Workspace scripts are callable outside the workflow. Never hand Playwright
 // an empty filter or let a CLI option bypass the planned file list.
-function scheduledBrowserArgs(directory, inputs, local = false) {
+function scheduledBrowserArgs(directory, inputs, local = false, cadence) {
+  const fullScene =
+    !local && cadence !== undefined && browser[directory]?.fullSceneFiles
+  const admitted = fullScene
+    ? scheduled.has(cadence) &&
+      inputs.length === 1 &&
+      scheduledFiles(directory, cadence).includes(inputs[0])
+    : (local ? ['local'] : ['change', 'daily', 'weekly']).some((kind) =>
+        validSelection('related', inputs, kind, directory)
+      )
+
   if (
     !scheduledFiles(directory, 'weekly') ||
     !inputs.every((file) => file.startsWith(directory + '/')) ||
-    !(local ? ['local'] : ['change', 'daily', 'weekly']).some((cadence) =>
-      validSelection('related', inputs, cadence, directory)
-    )
+    !admitted
   ) {
     throw new Error(
       'Expected an exact scheduled browser selection for ' + directory
@@ -148,6 +156,9 @@ function scheduledBrowserArgs(directory, inputs, local = false) {
     '--config',
     'playwright.config.ts',
     '--reporter=line,json',
+    // Full software-rendered scenes use the same outer guard as the BIM
+    // scene workers. Development and local review keep their own guards.
+    ...(fullScene ? ['--global-timeout', String(30 * 60 * 1000)] : []),
     ...files
   ]
 }

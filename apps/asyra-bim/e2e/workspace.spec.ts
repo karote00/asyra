@@ -126,74 +126,76 @@ test('autosave restores a completed edit without a save button', async ({
 })
 
 for (const width of [390, 473, 768, 1024, 1440]) {
-  test(`responsive workspace ${width}px keeps controls reachable`, async ({
-    page
-  }, info) => {
-    await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
-    await expect(page.locator('#status')).toHaveText(
-      'Ready - dimensions in metres'
-    )
-    await page.click('#taipei')
-    await expect(page.locator('#saved')).toHaveText('Saved')
-    await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
-    const box = await page.locator('#viewport').boundingBox()
-
-    expect(box?.width).toBeGreaterThan(300)
-    expect(box?.height).toBeGreaterThan(500)
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth
+  test(
+    `responsive workspace ${width}px keeps controls reachable`,
+    { tag: '@full-model' },
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/')
+      await expect(page.locator('#status')).toHaveText(
+        'Ready - dimensions in metres'
       )
-    ).toBe(true)
-    await page.screenshot({
-      path: info.outputPath(`workspace-${width}-model.png`)
-    })
-    if (width < 1024) {
-      await page.click('#pane-scene')
-    }
+      await page.click('#taipei')
+      await expect(page.locator('#saved')).toHaveText('Saved')
+      await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
+      const box = await page.locator('#viewport').boundingBox()
 
-    await page.locator('#search').fill('podium')
-    await page.locator('.member:visible:not([data-group])').first().click()
-    if (width < 1024) {
-      await page.click('#pane-properties')
-    }
+      expect(box?.width).toBeGreaterThan(300)
+      expect(box?.height).toBeGreaterThan(500)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      await page.screenshot({
+        path: info.outputPath(`workspace-${width}-model.png`)
+      })
+      if (width < 1024) {
+        await page.click('#pane-scene')
+      }
 
-    await expect(page.locator('[name="role"]')).toBeVisible()
-    await page.locator('[name="role"]').fill('Reviewed podium')
-    await page.keyboard.press('Enter')
-    await expect(page.locator('#saved')).toHaveText('Saved')
-    await page.screenshot({
-      path: info.outputPath(`workspace-${width}-properties.png`)
-    })
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth
-      )
-    ).toBe(true)
-    if (width < 1024) {
-      await page.click('#pane-model')
-    }
+      await page.locator('#search').fill('podium')
+      await page.locator('.member:visible:not([data-group])').first().click()
+      if (width < 1024) {
+        await page.click('#pane-properties')
+      }
 
-    await page.click('#theme')
-    await page.click('#bridge')
-    await expect(page.locator('#saved')).toHaveText('Saved')
-    await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
-    await page.screenshot({
-      path: info.outputPath(`workspace-${width}-dark.png`)
-    })
-    await info.attach('viewport', {
-      body: JSON.stringify({
-        width,
-        height: 900,
-        url: page.url(),
-        dpr: 1,
-        scenes: ['taipei', 'bridge'],
-        overlays: 'framing controls; no footer'
-      }),
-      contentType: 'application/json'
-    })
-  })
+      await expect(page.locator('[name="role"]')).toBeVisible()
+      await page.locator('[name="role"]').fill('Reviewed podium')
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#saved')).toHaveText('Saved')
+      await page.screenshot({
+        path: info.outputPath(`workspace-${width}-properties.png`)
+      })
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        )
+      ).toBe(true)
+      if (width < 1024) {
+        await page.click('#pane-model')
+      }
+
+      await page.click('#theme')
+      await page.click('#bridge')
+      await expect(page.locator('#saved')).toHaveText('Saved')
+      await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
+      await page.screenshot({
+        path: info.outputPath(`workspace-${width}-dark.png`)
+      })
+      await info.attach('viewport', {
+        body: JSON.stringify({
+          width,
+          height: 900,
+          url: page.url(),
+          dpr: 1,
+          scenes: ['taipei', 'bridge'],
+          overlays: 'framing controls; no footer'
+        }),
+        contentType: 'application/json'
+      })
+    }
+  )
 }
 
 test('navigation shortcuts share commands and protect field editing', async ({

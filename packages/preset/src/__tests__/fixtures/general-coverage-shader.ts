@@ -142,7 +142,8 @@ void main() {
         // Reject a disjoint mask before partitioning the remaining polygon.
         // Boundary-only contact has zero area. This is a geometric proof, not
         // a sample/depth approximation or a minimum-feature threshold.
-        bool disjoint = false, covered = true;
+        bool disjoint = false;
+        int crossingPlanes = 0;
         for (int edge = 0; edge < 4; edge++) {
           vec3 plane = edge < 3 ? edgePlane(q[edge], q[(edge + 1) % 3]) : difference;
           float minimum = 1e30, maximum = -1e30;
@@ -151,12 +152,15 @@ void main() {
             minimum = min(minimum, value); maximum = max(maximum, value);
           }
           if (maximum <= 0.0) disjoint = true;
-          if (minimum < 0.0) covered = false;
+          if (minimum < 0.0) crossingPlanes |= 1 << edge;
         }
         if (disjoint) continue;
-        if (covered) { partitioned = true; break; }
+        if (crossingPlanes == 0) { partitioned = true; break; }
         // Every outside half-plane becomes a disjoint visible candidate for later occluders.
         for (int edge = 0; edge < 4 && count > 0; edge++) {
+          // Every later piece is a subset of the tested polygon. A plane
+          // containing it cannot cut a piece or contribute an outside area.
+          if ((crossingPlanes & (1 << edge)) == 0) continue;
           vec3 plane = edge < 3 ? edgePlane(q[edge], q[(edge + 1) % 3]) : difference;
           vec2 outside[16]; int outsideCount = count;
           for (int i = 0; i < count; i++) outside[i] = polygon[i];

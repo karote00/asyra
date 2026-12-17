@@ -1,4 +1,9 @@
 import * as THREE from 'three'
+import {
+  installTriangleDepth,
+  prepareTriangleDepth,
+  triangleCorners
+} from '../../spatial/triangle-depth.js'
 import type { SpatialDescriptor } from '../../spatial-contract.js'
 
 /** Diagnostic raster boundary, deliberately independent of App/Framework scheduling. */
@@ -13,6 +18,10 @@ export function probeRaster(input: {
   mode:
     | 'reverse-bounds-audit'
     | 'bounded'
+    | 'bounded-single'
+    | 'bounded-target'
+    | 'bounded-float-target'
+    | 'bounded-single-target'
     | 'reverse-bounded'
     | 'reverse-pixel-plane'
     | 'reverse-plane'
@@ -30,7 +39,7 @@ export function probeRaster(input: {
     | 'single-target'
 }) {
   const renderer = new THREE.WebGLRenderer({
-    antialias: input.mode !== 'single',
+    antialias: !input.mode.endsWith('single'),
     alpha: false,
     reversedDepthBuffer: [
       'reverse',
@@ -57,11 +66,11 @@ export function probeRaster(input: {
   renderer.setSize(input.width, input.height)
   const target = input.mode.endsWith('target')
     ? new THREE.WebGLRenderTarget(input.width, input.height, {
-        samples: input.mode === 'single-target' ? 0 : 4,
+        samples: input.mode.endsWith('single-target') ? 0 : 4,
         depthTexture: new THREE.DepthTexture(
           input.width,
           input.height,
-          input.mode === 'float-target'
+          input.mode.endsWith('float-target')
             ? THREE.FloatType
             : THREE.UnsignedIntType
         )
@@ -124,43 +133,24 @@ export function probeRaster(input: {
     }
 
     if (
-      input.mode === 'bounded' ||
+      input.mode.startsWith('bounded') ||
       input.mode === 'reverse-bounded' ||
       input.mode === 'reverse-bounds-audit'
     ) {
       const indexed = geometry
 
-      geometry = geometry.toNonIndexed()
+      geometry = prepareTriangleDepth(indexed)
       indexed.dispose()
-      const positions = geometry.getAttribute('position')
-
-      for (let corner = 0; corner < 3; corner++) {
-        const data = new Float32Array(positions.count * 3)
-
-        for (let triangle = 0; triangle < positions.count; triangle += 3) {
-          const source = triangle + corner
-
-          for (let vertex = 0; vertex < 3; vertex++) {
-            data.set(
-              [
-                positions.getX(source),
-                positions.getY(source),
-                positions.getZ(source)
-              ],
-              (triangle + vertex) * 3
-            )
-          }
-        }
-
-        geometry.setAttribute(
-          `sourceCorner${corner}`,
-          new THREE.BufferAttribute(data, 3)
-        )
+      if (input.mode !== 'reverse-bounds-audit') {
+        installTriangleDepth(material)
       }
+    }
 
+    // Mark out-of-range control samples independently of the protected material.
+    if (input.mode === 'reverse-bounds-audit') {
       material.onBeforeCompile = (shader) => {
         shader.vertexShader =
-          `attribute vec3 sourceCorner0, sourceCorner1, sourceCorner2;
+          `attribute vec3 ${triangleCorners.join(', ')};
           flat varying vec2 depthBounds;
           centroid varying vec2 boundedDepth;\n` +
           shader.vertexShader.replace(
@@ -170,9 +160,9 @@ export function probeRaster(input: {
           #ifdef USE_INSTANCING
           projection *= instanceMatrix;
           #endif
-          vec4 a = projection * vec4(sourceCorner0, 1.0);
-          vec4 b = projection * vec4(sourceCorner1, 1.0);
-          vec4 c = projection * vec4(sourceCorner2, 1.0);
+          vec4 a = projection * vec4(${triangleCorners[0]}, 1.0);
+          vec4 b = projection * vec4(${triangleCorners[1]}, 1.0);
+          vec4 c = projection * vec4(${triangleCorners[2]}, 1.0);
           vec3 depths = vec3(a.z/a.w, b.z/b.w, c.z/c.w);
           depthBounds = vec2(min(depths.x, min(depths.y, depths.z)), max(depths.x, max(depths.y, depths.z)));
           if (min(a.w, min(b.w,c.w)) <= 0.0) depthBounds = vec2(${renderer.capabilities.reversedDepthBuffer ? '0.0' : '-1.0'}, 1.0);
@@ -185,17 +175,15 @@ export function probeRaster(input: {
             '#include <logdepthbuf_fragment>',
             `#include <logdepthbuf_fragment>
           float rawDepth = boundedDepth.x / boundedDepth.y;
-          gl_FragDepth = ${input.mode === 'reverse-bounds-audit' ? 'rawDepth' : 'clamp(rawDepth, depthBounds.x, depthBounds.y)'} ${renderer.capabilities.reversedDepthBuffer ? '' : '* 0.5 + 0.5'};
+          gl_FragDepth = rawDepth;
           `
           )
-        if (input.mode === 'reverse-bounds-audit') {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <colorspace_fragment>',
-            `#include <colorspace_fragment>
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <colorspace_fragment>',
+          `#include <colorspace_fragment>
           if (rawDepth < depthBounds.x || rawDepth > depthBounds.y) gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0);
           `
-          )
-        }
+        )
       }
     }
 

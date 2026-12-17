@@ -15,6 +15,26 @@ const appRoot = path.resolve(
   '../..'
 )
 
+test('project reopen checks have independent browser processes', () => {
+  for (const name of [
+    'automatic-persistence',
+    'history-editing',
+    'workbench-flow'
+  ]) {
+    const file = 'e2e/__tests__/' + name + '.spec.ts'
+
+    assert.deepEqual(
+      CI_E2E_GROUPS.find((group) => group.files.includes(file))?.files,
+      [file]
+    )
+  }
+
+  assert.equal(
+    new Set(CI_E2E_GROUPS.map((group) => group.name)).size,
+    CI_E2E_GROUPS.length
+  )
+})
+
 test('bounded CI groups cover each configured Sim browser spec exactly once', () => {
   const selected = CI_E2E_GROUPS.flatMap((group) => group.files)
 

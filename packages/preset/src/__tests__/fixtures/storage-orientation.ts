@@ -76,6 +76,15 @@ fn exactOrientation(a:vec2f,b:vec2f,c:vec2f)->f32 {
   return orientAccumulate(products,minimum,maximum);
 }
 
+// Only use floating-point differences when the nonzero input exponents
+// are in [-40, 40]. Their smallest spacing is 2^-63, so products cannot
+// flush below 2^-126 and the largest product cannot overflow. Inspect bits
+// before equality tests, ordering or negation can discard a subnormal.
+fn safeOrientationInput(point:vec2f)->bool {
+  let magnitude=bitcast<vec2u>(point)&vec2u(0x7fffffffu);
+  let exponent=magnitude>>vec2u(23u);
+  return all(((magnitude==vec2u(0u)) | (exponent>=vec2u(87u))) & (exponent<=vec2u(167u)));
+}
 fn oriented(a:vec2f,b:vec2f,c:vec2f)->f32 {
   if(all(c==a) || all(c==b)) {return 0.0;}
   let u=b-a;let v=c-a;let determinant=u.x*v.y-u.y*v.x;
@@ -85,6 +94,7 @@ fn oriented(a:vec2f,b:vec2f,c:vec2f)->f32 {
   return exactOrientation(a,b,c);
 }
 fn orientationSign(a:vec2f,b:vec2f,c:vec2f)->f32 {
+  if(!safeOrientationInput(a) || !safeOrientationInput(b) || !safeOrientationInput(c)) {return exactOrientation(a,b,c);}
   if(all(c==a) || all(c==b)) {return 0.0;}
   let u=b-a;let v=c-a;let determinant=u.x*v.y-u.y*v.x;
   let bound=0.00000762939453125*(abs(u.x*v.y)+abs(u.y*v.x));
@@ -92,6 +102,7 @@ fn orientationSign(a:vec2f,b:vec2f,c:vec2f)->f32 {
   return exactOrientation(a,b,c);
 }
 fn orientation(a:vec2f,b:vec2f,c:vec2f)->f32 {
+  if(!safeOrientationInput(a) || !safeOrientationInput(b) || !safeOrientationInput(c)) {return exactOrientation(a,b,c);}
   if(a.x>b.x || (a.x==b.x && a.y>b.y)) {return -oriented(b,a,c);}
   return oriented(a,b,c);
 }

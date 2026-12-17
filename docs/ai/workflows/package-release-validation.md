@@ -80,6 +80,13 @@ that emits a distribution needs a declared producer and a clean command.
 The [planning and resource contract](local-affected-validation.md#pull-request-resources)
 explains how changes, artifacts, check results and scheduling interact.
 
+Office uses `fullSceneFiles` in the browser inventory. Each scheduled job
+builds the Office dependencies and runs one exact scene file with one
+Playwright worker. Daily selects two files and weekly selects all eight.
+Each job compares the result with discovery for that file. Software rendering
+uses the full-scene process guard within the workspace job. Local review
+keeps the Office default guard and hardware selection.
+
 ### BIM test selection
 
 The BIM entry in [test-cadence.json](../../../scripts/ci/test-cadence.json)
@@ -96,14 +103,18 @@ PRs have no browser exceptions.
 | --- | --- |
 | Ready PR | Keep affected builds, lint, inventory and source tests. All browser, production, landmark and GPU checks stay outside PR CI. |
 | Daily at 05:00 Taipei time | Run all BIM unit tests and the PR checks. Run `daily` for input, single and multi-selection drag completion, creation, resizing, selection, panels, history and lifecycle in 12 browser groups. Check instance edits, sparse uploads and reopening separately for Taipei 101 and Danjiang Bridge. The production artifact opens both models. |
-| Weekly, manual full and release | Include daily coverage and `weekly` in one browser inventory of up to 40 groups. It includes full-scene interaction, storage, precision, sampling, visual comparisons, work counts and large drag handoffs. Keep both independent model checks. |
+| Weekly, manual full and release | Include daily coverage and `weekly` in one browser inventory of up to 47 groups. It includes full-scene interaction, storage, precision, sampling, visual comparisons, work counts and large drag handoffs. Keep both independent model checks. |
 | Trusted hardware | Daily, weekly and release on main can run `hardware` on a dedicated `bim-gpu` runner with hardware WebGPU and Chrome when `BIM_GPU_CI` is true. The two files in `timingOnHardware` repeat the weekly creation and navigation checks with hardware-only timing assertions enabled. The multi-drag job also runs `drag-preview` against the production build. PR and manual full runs do not use trusted hardware. A skip supplies no FPS evidence. |
 | Manual evidence and experiments | `creation-recording` needs an explicit recording session with `MODEL_RECORD_CREATION=1`. The automated default creation proof runs in the large inventory. `spatial-sampling` and `temporal-sampling` evaluate experimental alternatives. The shipped renderer retains its scheduled sampling and depth checks. |
 
 The scheduled browser matrix runs up to four workers concurrently. Every
 discovered case must have exactly one passing result on the selected revision
 and run attempt. Each tagged full-model case gets an isolated process under
-the 30-minute job guard. Ordinary browser processes keep their five-minute
+the 30-minute job guard. Full scenes include dual-model responsive widths,
+both landmark orbit traces, the exposed slab and full-scene depth comparisons.
+The depth probes record raw provider controls, exercise the Preset triangle-depth
+material and require zero leaks on protected surfaces. The App pixel check
+reads the native frame before presentation. Ordinary browser processes keep their five-minute
 hang guard. Missing, skipped, duplicate, retried or failed cases block validation.
 A green PR does not certify scheduled visuals or the 60 FPS hardware target.
 

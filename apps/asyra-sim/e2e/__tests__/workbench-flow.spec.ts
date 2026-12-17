@@ -1,3 +1,4 @@
+import { reloadSavedProject } from '../reload-project'
 import { expect, test } from '@playwright/test'
 import { expectAnalysisBlocked, showSetup, viewResults } from '../workflow'
 
@@ -97,10 +98,7 @@ test('single admission, actionable inputs, keyboard tabs, editing completion and
     .getByLabel('Experiment', { exact: true })
     .inputValue()
 
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page
     .getByLabel('Experiment', { exact: true })
@@ -180,10 +178,7 @@ test('a failed durable append keeps evidence and retries through the original st
     'Saved to this project'
   )
   expect(await page.getByTestId('analysis-result').innerText()).toBe(result)
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await viewResults(page)
   expect(await page.getByTestId('analysis-result').innerText()).toBe(result)
