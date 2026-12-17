@@ -1,5 +1,6 @@
 import { registerInspectorProperties } from './inspector-properties'
 import {
+  TRANSLATION_PROPERTY,
   PREVIEW_PROPERTY,
   PAN_PROPERTY,
   DRAFT_PROPERTY,
@@ -72,6 +73,8 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
+    liveComputedUI: true,
+    pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,
       PresetDefaults.INPUT,
@@ -81,6 +84,12 @@ export function createSession(
       PresetDefaults.UI_CONTEXT
     ]
   })
+  const projection = new BoardProjection(core, nodes.geometry)
+
+  core.defineSystemProperty<{ x: number; y: number } | null>(
+    TRANSLATION_PROPERTY,
+    null
+  )
   core.defineSystemProperty(PAN_PROPERTY, false)
   core.defineUIProperty<ViewState['draft']>(DRAFT_PROPERTY, {
     defaultValue: null
@@ -108,7 +117,10 @@ export function createSession(
         }
       ]
     })
-    core.registerRenderStrategy(type, createBoardStrategy(options.assets))
+    core.registerRenderStrategy(
+      type,
+      createBoardStrategy(options.assets, core, projection)
+    )
   }
 
   registerInspectorProperties(core)
@@ -123,7 +135,8 @@ export function createSession(
         props: {}
       } as unknown as CoreRawData)
   })
-  const projection = new BoardProjection(core, nodes.geometry)
+
+  core.registerRenderLayer(projection.labelViewport.layer())
   const feature = registerBoardFeatures(
     createBoardCommands(
       core,

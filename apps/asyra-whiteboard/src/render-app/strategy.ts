@@ -1,3 +1,7 @@
+import { retainHead } from './connector-motion'
+import type { BoardProjection } from '../projections/board'
+import { renderBorder } from './curved-border'
+import { VECTOR_RENDER_STRATEGY } from '@asyra/preset'
 import { dottedPoints } from '../domain/outline'
 import {
   placedLabel,
@@ -5,9 +9,30 @@ import {
   type BoardRenderValues
 } from '../domain/content-bounds'
 import type { Assets } from '../assets/store'
-import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
+import type {
+  Core,
+  EngineNeutralRenderStrategy,
+  RenderGraphics
+} from '@asyra/core'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import { isFillVisible, type BoardValues, type Point } from '../domain/model'
+
+function appendPath(g: RenderGraphics, points: readonly Point[]) {
+  const first = points[0]
+
+  if (!first) {
+    return
+  }
+
+  g.moveTo(first.x, first.y)
+  for (let i = 1; i < points.length; i++) {
+    const point = points[i]
+
+    if (point) {
+      g.lineTo(point.x, point.y)
+    }
+  }
+}
 
 function strokePolyline(
   g: RenderGraphics,
@@ -50,14 +75,7 @@ function strokePolyline(
   }
 
   if (data.borderStyle === 'solid') {
-    const first = points[0]
-
-    if (!first) {
-      return
-    }
-
-    g.moveTo(first.x, first.y)
-    points.slice(1).forEach((p) => g.lineTo(p.x, p.y))
+    appendPath(g, points)
   } else {
     const dash = data.borderWidth * 4
     const gap = data.borderWidth * 2
@@ -114,39 +132,116 @@ function strokePolyline(
   })
 }
 
-export const createBoardStrategy =
-  (assets?: Assets): EngineNeutralRenderStrategy<BoardRenderValues> =>
-  (g, data) => {
-    g.clear()
-    g.transformGroup = data.kind === 'frame'
-    g.x = data.x
-    g.y = data.y
-    g.rotation = data.rotation
-    g.alpha = data.opacity
-    const labelLayout = placedLabel(data)
+type BoardView = Pick<BoardProjection, 'arrowPresentations'> & {
+  translation: Pick<BoardProjection['translation'], 'observe'>
+}
+type Strategy = EngineNeutralRenderStrategy<BoardRenderValues>
+type RenderData = Parameters<Strategy>[1]
+
+// Preserve the Preset position batch. Route changes only redraw connector
+// content, leaving the live transform owned by the scene tree.
+export const createBoardStrategy = (
+  assets?: Assets,
+  core?: Pick<Core, 'getCanvas'>,
+  projection?: BoardView
+): EngineNeutralRenderStrategy<BoardRenderValues> => {
+  let useMesh: boolean | undefined
+
+  const arrows = new WeakMap<RenderGraphics, RenderData>()
+
+  const draw = (g: RenderGraphics, data: RenderData, routeOnly = false) => {
+    if (!routeOnly) {
+      if (data.kind === 'arrow') {
+        arrows.set(g, data)
+      }
+
+      projection?.translation.observe(g)
+
+      if (g.batched !== true) {
+        g.batched = true
+      }
+
+      if (g.transformGroup !== (data.kind === 'frame')) {
+        g.transformGroup = data.kind === 'frame'
+      }
+
+      if (g.x !== data.x) {
+        g.x = data.x
+      }
+
+      if (g.y !== data.y) {
+        g.y = data.y
+      }
+
+      if (g.rotation !== data.rotation) {
+        g.rotation = data.rotation
+      }
+
+      if (g.alpha !== data.opacity) {
+        g.alpha = data.opacity
+      }
+    }
+
+    const presentation = projection
+      ? projection.arrowPresentations.get(data.id)
+      : data.arrowPresentation
+    const labelLayout =
+      data.kind === 'arrow' ? presentation?.label : placedLabel(data)
 
     setElementGeometryLocalBounds(
       g as Parameters<typeof setElementGeometryLocalBounds>[0],
       contentLocalBounds(data, labelLayout)
     )
-    g.hitArea = {
-      contains: (x: number, y: number) =>
-        x >= 0 && y >= 0 && x <= data.width && y <= data.height
+    if (!routeOnly) {
+      g.hitArea = {
+        contains: (x: number, y: number) =>
+          x >= 0 && y >= 0 && x <= data.width && y <= data.height
+      }
     }
+
+    const retained =
+      projection && data.kind === 'arrow' && retainHead(g, data, presentation)
+
+    g.clear()
     if (data.kind === 'draw' || data.kind === 'arrow') {
       const points = data.resolvedPoints ?? data.points
 
-      if (data.kind === 'arrow') {
-        for (const path of data.arrowPresentation?.paths ?? []) {
-          strokePolyline(g, path.points, data, path.offset)
-        }
-      } else {
+      if (data.kind === 'draw') {
         strokePolyline(g, points, data)
-      }
+      } else if (
+        presentation &&
+        data.borderStyle !== 'none' &&
+        data.border !== 'none' &&
+        data.borderWidth > 0
+      ) {
+        const { paths, head } = presentation
 
-      if (data.kind === 'arrow' && data.borderStyle !== 'none') {
-        for (const path of data.arrowPresentation?.head ?? []) {
-          strokePolyline(g, path.points, { ...data, borderStyle: 'solid' })
+        // Independent subpaths preserve label gaps. A single opaque solid
+        // stroke also avoids a second geometry pass just for the arrowhead.
+        if (data.borderStyle === 'solid' && data.opacity === 1 && head.length) {
+          for (const path of paths) {
+            appendPath(g, path.points)
+          }
+
+          if (!retained) {
+            for (const path of head) {
+              appendPath(g, path.points)
+            }
+          }
+
+          g.stroke({
+            color: data.border,
+            width: data.borderWidth,
+            join: 'round'
+          })
+        } else {
+          for (const path of paths) {
+            strokePolyline(g, path.points, data, path.offset)
+          }
+
+          for (const path of head) {
+            strokePolyline(g, path.points, { ...data, borderStyle: 'solid' })
+          }
         }
       }
     } else if (data.kind !== 'text' && data.shapeOutline?.length) {
@@ -162,19 +257,19 @@ export const createBoardStrategy =
         g.fill({ color: data.fill, alpha: data.fillOpacity })
       }
 
-      if (
-        data.borderStyle === 'solid' &&
-        data.border !== 'none' &&
-        data.borderWidth > 0
-      ) {
-        g.poly(data.shapeOutline, true)
-        g.stroke({ color: data.border, width: data.borderWidth, join: 'round' })
-      } else if (data.shapeOutline) {
+      // A Canvas2D surface has no accelerated material mesh pipe.
+      // Inspect the already initialized Core surface once per strategy.
+      useMesh ??= !core?.getCanvas()?.getContext('2d')
+      if (!renderBorder(g, data, useMesh)) {
         strokePolyline(g, data.shapeOutline, data)
       }
     }
 
-    if (labelLayout?.text && !data.editingText) {
+    if (
+      labelLayout?.text &&
+      !data.editingText &&
+      (!core || data.labelInViewport)
+    ) {
       const layout = labelLayout
 
       g.text(
@@ -192,3 +287,33 @@ export const createBoardStrategy =
       )
     }
   }
+
+  const updateProperty: NonNullable<Strategy['updateProperty']> = (
+    g,
+    key,
+    _before,
+    after
+  ) => {
+    if (key === 'resolvedPoints') {
+      const data = arrows.get(g)
+
+      if (data) {
+        draw(g, { ...data, resolvedPoints: after as Point[] }, true)
+      }
+    } else if (
+      (key === 'x' || key === 'y' || key === 'rotation') &&
+      typeof after === 'number' &&
+      Number.isFinite(after)
+    ) {
+      g[key] = after
+    }
+  }
+
+  return Object.assign((g: RenderGraphics, data: RenderData) => draw(g, data), {
+    directPropertyKeys: projection
+      ? ['x', 'y', 'rotation', 'resolvedPoints']
+      : ['x', 'y', 'rotation'],
+    updateProperty,
+    directPropertyBatch: VECTOR_RENDER_STRATEGY.directPropertyBatch
+  })
+}
