@@ -108,6 +108,11 @@ entries contain only group IDs. A draft defers execution. A ready PR with
 no missing operations has no workers. Its aggregate still verifies the
 candidate and any originals. A failed plan or worker blocks acceptance.
 
+The planner selects Corepack setup for worker groups that run the security
+audit, install missing tools or execute the real Yarn version probe. The
+probe needs the pinned Yarn executable even when no packages are installed.
+Restoring tools or simulating a package manager alone does not require it.
+
 ### Planning PR work once
 
 The checkout contains the controller and the Git index. The controller

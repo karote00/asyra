@@ -7,6 +7,7 @@ import { parserProject, prepareParser } from './parser.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
 import { planSources } from '../planning/sources.mjs'
+import { probesFor } from '../execution/node-probes.mjs'
 import {
   storePlan,
   readPlan,
@@ -184,6 +185,8 @@ export function yarnGroups(plan, refs) {
 
         return (
           operation.runner === 'audit' ||
+          (operation.runner === 'node' &&
+            probesFor(operation.args[1])?.includes('yarn-version')) ||
           tools.some((key) => refs[key]?.kind !== 'installation')
         )
       })
