@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import path from 'node:path'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
+import { probesFor } from '../../ci/execution/node-probes.mjs'
 import { resourceIndex } from '../../ci/planning/resources.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import { toolStore } from '../../ci/execution/installation.mjs'
@@ -109,7 +110,14 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
     const result = isolatedNode(op, source, parent, ready)
     const observed = verifyNode(op, result, ready)
 
-    assert.equal(observed.launches.length, 1)
+    // A dependency can spawn a child even when the test has no direct calls.
+    const probes = probesFor(op.args[1])
+
+    assert.deepEqual(
+      observed.launches.map(({ runner, probe }) => runner ?? probe),
+      ['node', ...(probes ? ['fixture-broker', ...probes] : [])],
+      op.id
+    )
     for (const [file, kind] of [
       ['/proc/self/environ', 'read'],
       ['/proc/self/exe', 'module'],
