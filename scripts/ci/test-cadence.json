@@ -455,6 +455,18 @@
         }
       },
       {
+        "reason": "whiteboard-performance",
+        "pattern": "apps/asyra-whiteboard/scripts/(drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
+        "proofs": {
+          "apps/asyra-whiteboard": [
+            "e2e/performance.spec.ts",
+            "e2e/connectors.spec.ts",
+            "e2e/multi-selection.spec.ts",
+            "e2e/viewport-labels.spec.ts"
+          ]
+        }
+      },
+      {
         "reason": "whiteboard-sync",
         "pattern": "apps/asyra-whiteboard/src/(collaboration|server)/.+|apps/asyra-whiteboard/server/rooms\\.ts",
         "proofs": {
@@ -1392,7 +1404,8 @@
         "e2e/routing-quality.spec.ts",
         "e2e/save-status.spec.ts",
         "e2e/shape-contours.spec.ts",
-        "e2e/shortcuts.spec.ts"
+        "e2e/shortcuts.spec.ts",
+        "e2e/viewport-labels.spec.ts"
       ],
       "weekly": [],
       "hardware": [],
