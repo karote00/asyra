@@ -10,16 +10,22 @@ an alias, an environment variable, a helper or a child process.
 
 ## Local E2E before a PR
 
-The task owner runs affected browser checks locally before every branch push,
-including the first push, and before opening or updating a PR, including a draft. Preview with `yarn validate:local --e2e` and run
-`yarn validate:local --e2e --run`. Fetch the target and use
-`yarn validate:local --verify-e2e <run-id>` on the clean candidate. This
-recomputes current obligations and also checks the target. Use
-`--target origin/<branch>` for another target. An explicit `--base` is for
-local exploration and must match the main merge base for handoff. Run
-`yarn validate:local --check-target` before merging. It compares paths,
-shared validation inputs, workspace consumers and repository contracts.
-Fetch again if either ref moves. GitHub requires an up-to-date branch even when the target changes are independent. See [source synchronization](git-commit-push-policy.md#source-synchronization).
+Run affected browser checks locally during the task. Preview with
+`yarn validate:local --e2e` and run `yarn validate:local --e2e --run`.
+Before each push, opening or updating a PR (including drafts), marking it
+ready and merging, fetch the target and verify the clean candidate with
+`yarn validate:local --verify-e2e <run-id>`. A new conversation must reopen
+the local evidence or produce a fresh run. Follow the
+[merge checks](git-commit-push-policy.md#before-merging) even with explicit
+authorization and successful PR CI.
+
+Before merging, also run `yarn validate:local --check-target`. It compares
+paths, shared validation inputs, workspace consumers and repository
+contracts. Fetch again if either ref moves. GitHub requires an up-to-date
+branch even when the target changes are independent. For another target,
+pass `--target origin/<branch>` to all three local commands. An explicit
+`--base` is for local exploration and must match the main merge base for
+handoff.
 
 ### Checking delivery
 
@@ -101,6 +107,11 @@ Workers and the collector reopen the same digest-bound artifact. Matrix
 entries contain only group IDs. A draft defers execution. A ready PR with
 no missing operations has no workers. Its aggregate still verifies the
 candidate and any originals. A failed plan or worker blocks acceptance.
+
+The planner selects Corepack setup for worker groups that run the security
+audit, install missing tools or execute the real Yarn version probe. The
+probe needs the pinned Yarn executable even when no packages are installed.
+Restoring tools or simulating a package manager alone does not require it.
 
 ### Planning PR work once
 

@@ -222,7 +222,8 @@ test('an inert plan touches no hosted history, parser, package manager or restor
 
   assert.ok(!workflow.jobs.plan.steps.some((s) => s.run?.includes('corepack')))
 })
-test('only an audit or missing installation requires Yarn on a source worker', async () => {
+
+test('workers prepare Yarn only for audits, missing installations and the real version probe', async () => {
   const { yarnGroups } = await import('../../ci/hosted/jobs.mjs')
   const groups = ['audit', 'node', 'restored', 'install'].map((id, i) => ({
     id: 'g' + i,
@@ -232,7 +233,13 @@ test('only an audit or missing installation requires Yarn on a source worker', a
     groups.map(({ operations: [id] }) => [
       id,
       {
-        operation: { runner: id === 'audit' ? 'audit' : 'node' },
+        operation:
+          id === 'node'
+            ? {
+                runner: 'node',
+                args: ['--test', 'scripts/__tests__/wait-for-http.test.mjs']
+              }
+            : { runner: id === 'audit' ? 'audit' : 'eslint' },
         tools: ['restored', 'install'].includes(id) ? [digest(id)] : []
       }
     ])
@@ -241,6 +248,35 @@ test('only an audit or missing installation requires Yarn on a source worker', a
 
   assert.deepEqual(yarnGroups({ groups, operations }, refs), ['g0', 'g3'])
   assert.deepEqual(yarnGroups({ groups, operations }, {}), ['g0', 'g2', 'g3'])
+
+  const version = 'scripts/__tests__/node-runtime-contract.test.mjs'
+
+  const node = (entry) => ({
+    operation: { runner: 'node', args: ['--test', entry] },
+    tools: []
+  })
+
+  const probes = {
+    runtime: node(version),
+    native: node(
+      'apps/asyra-design/scripts/__tests__/native-client-admission.test.mjs'
+    ),
+    generator: node('scripts/__tests__/create-app-cli.test.mjs')
+  }
+  const plan = {
+    operations: { ...operations, ...probes },
+    groups: [
+      { id: 'g0', operations: ['node', 'runtime'] },
+      { id: 'g1', operations: ['native', 'generator'] },
+      { id: 'g2', operations: ['restored'] }
+    ]
+  }
+
+  assert.deepEqual(yarnGroups(plan, refs), ['g0'])
+  assert.deepEqual(yarnGroups(plan, {}), ['g0', 'g2'])
+  plan.groups[0].operations = ['node']
+  assert.deepEqual(yarnGroups(plan, refs), [])
+
   const workflow = yaml.safeLoad(
     fs.readFileSync('.github/workflows/main.yml', 'utf8')
   )

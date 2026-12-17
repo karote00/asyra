@@ -4,6 +4,14 @@ This is the project-wide policy for AI-assisted local commits and remote Git
 operations. It applies to framework, app, documentation, plan, and workflow
 tasks.
 
+**Authorization never waives verification.** Even a direct instruction to
+push, create or update a PR, mark it ready or merge it requires all checks
+for that operation. This applies in a new conversation, to a handoff and to
+an existing PR, whether using Git, the CLI, an API or the GitHub website.
+Read the original evidence for the exact candidate. Recover or rerun missing
+checks before proceeding. Never infer success from a chat, a PR description,
+the availability of a merge button or a scheduled run.
+
 ## Project and GitHub Language
 
 Follow the project language rule in `AGENTS.md`: write commit messages and all
@@ -18,7 +26,8 @@ its technical accuracy.
 
 ## Branch Safety
 
-- Never modify or commit on `main`.
+- Never work, commit, push or rewrite history directly on `main`. Use the
+  protected PR path for a separately authorized merge.
 - Start work from a feature branch based on the intended current base.
 - Verify the current branch before staging or committing.
 - Preserve unrelated user changes in a dirty worktree.
@@ -73,29 +82,42 @@ Before every commit:
 Run `yarn hooks:install` in each checkout that uses Git worktree configuration.
 The installer changes only the current worktree. It refuses to replace other
 hooks. If a hook already exists, have its owner chain `scripts/git-hooks/pre-push`
-with the original arguments and standard input. A fresh clone, a checkout
-without this hook and a push with Git hook verification disabled have no
-local enforcement. Hosted checks independently validate the PR scope.
+with the original arguments and standard input. Verify that the hook is
+active in this worktree. A fresh clone without it has no local enforcement.
+Never skip it with `--no-verify`, change the hook path to evade it or use a
+remote branch update to bypass local checks. Hosted PR CI verifies source
+checks only.
 
-Fetch origin/main and the destination branch, then commit the validated edits.
-Run `yarn validate:routing` for infrastructure changes. Then run
-`yarn validate:delivery <run-id>` from a clean feature branch. This binds the
+Before every push, including the first push and a rebased branch, fetch
+`origin/main` and the destination branch if it exists. Confirm the expected
+remote tip or the absence of a new branch. Complete the scoped development
+checks, review the staged diff, commit, then verify the clean candidate.
+Apply the [audit policy](#dependency-audit-outcomes) and the
+[local E2E gate](#local-e2e-gate). When `routingChange` in
+`scripts/ci/delivery-policy.mjs` selects the change, run
+`yarn validate:routing` and require all sixteen dimensions to pass.
+
+Run `yarn validate:delivery <run-id>` before pushing. This binds the
 original browser results and any required routing evidence to the branch,
 commit, target and expected previous tip. The hook accepts one update from
 that branch or HEAD to the same branch on origin. It reopens the evidence
 and checks the original cases without launching tests. A newer attempt,
 even an incomplete one, supersedes the earlier receipt. The hook cannot
 fetch, push or grant permission. Keep the same browser environment.
+The receipt is specific to the proposed push. After the remote tip advances,
+use the local E2E verification and merge checks below for that exact head.
 This hook covers feature delivery to main. Release tags and administrative
 ref changes need their own authorized workflow.
 
 ## Local E2E gate
 
 The task owner must complete affected E2E locally before every branch push,
-including the first push without a PR, before opening a PR (including a
-draft) and before marking it ready. Test during implementation. PR checks,
-ordinary source tests and their child processes must never launch E2E or
-browser discovery. Explicit E2E commands own that work.
+including the first push without a PR, before opening or updating a PR
+(including a draft), before marking it ready and before merging. Test
+during implementation. PR checks, ordinary source tests and their child
+processes must never launch E2E or browser discovery. Explicit E2E commands
+own that work.
+
 Fetch the intended target and verify coverage on the clean candidate with
 `yarn validate:local --verify-e2e <run-id>` immediately before the operation.
 For the first run use `yarn validate:local --e2e --run`. After a rebase or edit,
@@ -104,9 +126,10 @@ verify again. If coverage changed, use
 and verify the new run. Use the same environment throughout. Record the
 candidate commit, run ID, reused producers, scenarios, commands and results.
 
-A failed, incomplete, stale or unavailable check blocks handoff. A
-`not-required` result requires an explanation and a review of task-specific
-coverage. Run any additional affected scenarios, including manual or hardware
+A pending, skipped, failed, cancelled, incomplete, stale or unavailable
+required check blocks handoff. Explain a genuine `not-required` result
+from the local selector and review task-specific coverage.
+Run any additional affected scenarios, including manual or hardware
 contracts in their required environment. Never substitute discovery for a
 behavior test or use PR CI to finish E2E. See
 [local affected validation](local-affected-validation.md#local-e2e-before-a-pr).
@@ -165,39 +188,54 @@ owner waiver for each indirect advisory or hide it from the retained report.
 
 ## Source Synchronization
 
-Fetch the intended target and source before pushing and again before merging.
-On the exact clean PR head, run `yarn validate:local --check-target` against
-the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
-to all three local operations. Check for conflicts and confirm both remote
-SHAs are still the ones reviewed immediately before the operation.
+Fetch the intended target and the PR source before opening, updating,
+marking ready or merging a PR. Match the clean checkout to the remote
+candidate. Follow the [local E2E gate](#local-e2e-gate) for each action.
+For another target branch, use `--target origin/<branch>` for local E2E
+execution, E2E verification and the target check.
 
-Keep strict protection on `main` and verify the effective rules and check
-producers before merging. The ready PR workflow publishes `validate` for
-source checks. During the transition, three earlier check names remain
-required by GitHub. They have no PR jobs. A successful source run alone
-cannot authorize a merge. Never report placeholder successes or start
-browser or production checks on a PR to satisfy those requirements.
-Follow the [protection transition](../framework/plans/ci-routing-infrastructure-plan.md#task-6-verify-hosted-behavior-and-close-the-migration)
-before changing enforcement. The switch requires administrator approval
-and an independent producer that verifies delivery evidence for the exact
-candidate. Local browser results stay on the author's machine.
+### Before merging
 
-Synchronize an outdated branch with GitHub's Update branch action, a merge
-of the exact target, or a rebase. When merging the target into the PR branch,
-keep the previous PR head as the first parent. Resolve conflicts and verify
-local coverage again. CI plans once for the current merge tree. For each
-required operation it checks the inputs and the original result from a trusted attempt
-on the same PR. Unaffected results can survive pushes, merges and rebases.
+1. Confirm separate merge authorization for this PR. Fetch both refs again
+   and record their SHAs. Verify the PR is open, ready and targets the
+   intended branch. Require a clean checkout at its exact head.
+2. Run `yarn validate:local --check-target` and
+   `yarn validate:local --verify-e2e <run-id>` in the original environment.
+   Check the scoped test, audit, applicable routing and manual or hardware
+   results. If the local evidence is unavailable in this worktree, obtain
+   fresh evidence before merging. Use verified reuse for unchanged inputs.
+3. Inspect effective target rules and check producers. Keep strict protection
+   on `main` and require an up-to-date branch. Confirm the latest required
+   checks, including GitHub Actions `validate`, actually succeeded on the
+   exact PR head. Check the run, attempt and source workflow. A skipped or
+   neutral result cannot establish success. GitHub cannot verify local
+   E2E receipts. Never bypass protection, weaken a rule, post a placeholder
+   or start E2E in PR CI to unblock a merge.
+4. Recheck both tips immediately before merging. If either moved, stop,
+   synchronize as needed and repeat verification for the current candidate.
+   Supply the expected head SHA when the merge interface supports it.
+5. Read back the merged PR and commit. Verify the integrated tree matches
+   the reviewed candidate. For `main`, follow Main integration through its
+   checkpoint and report any failure or pending work separately.
+
+### Synchronizing a changed target
+
+Synchronize an outdated branch locally with a rebase or a merge of the
+exact target into the PR branch. For a merge, keep the previous PR head
+as the first parent. Resolve conflicts and repeat the push checks. If a
+remote update already changed the head, fetch it and verify the new
+candidate before proceeding.
+
+CI plans once for the current merge tree. For each required operation it
+checks the inputs and the original result from a trusted attempt on the
+same PR. Unaffected results can survive pushes, merges and rebases.
 Missing proof requires fresh work. A later failed attempt invalidates the
 earlier success for the same key. The aggregate rejects inconsistent evidence.
 
-Recheck both SHAs before merging. An unresolved target or scope blocks
-handoff. Use the inspected remote commit as the exact lease for any
-authorized source-branch history update.
-
-After pushing, inspect CI for the exact head. Pending, skipped required, or
-failed checks are not completed validation. Passing checks do not grant merge,
-publication or deployment permission, or replace a requested review.
+An unresolved target or scope blocks handoff. Use the inspected remote
+commit as the exact lease for any authorized source-branch history update.
+Passing checks grant no permission to merge, publish or deploy and cannot
+replace a requested review.
 
 ## History Safety
 
@@ -215,5 +253,10 @@ At task handoff, report:
 
 - local commit hashes created during completed stages;
 - uncommitted files or unfinished stages, if any;
-- validation status for each committed stage;
+- validation status for each committed stage, including the exact target
+  and source commits, local run ID, any reused producers, required scenarios
+  and outcomes, and the current CI run when available.
 - confirmation that no push occurred unless one was explicitly requested.
+
+Keep logs and secrets local. Include enough information to reopen the
+evidence in a new chat.
