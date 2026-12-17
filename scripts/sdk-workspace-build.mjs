@@ -25,6 +25,7 @@ export function verifyEditorBindings(code) {
 export async function prepareWorkspace(output, code, runtime) {
   verifyEditorBindings(code)
   const workspace =
+    'const workspaceModuleUrl = import.meta.url\n' +
     'export function createWorkspace(workspaceAssets, editorBindings){\n' +
     code +
     '\nreturn ' +

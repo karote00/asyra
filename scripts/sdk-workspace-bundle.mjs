@@ -39,6 +39,8 @@ export async function bundleWorkspace({
       target: 'es2022',
       lib: { entry, formats: ['iife'], name: runtime },
       rolldownOptions: {
+        // Resolve workers first, then bind their URL base before IIFE lowering.
+        transform: { define: { 'import.meta.url': 'workspaceModuleUrl' } },
         output: { codeSplitting: false, entryFileNames: 'workspace.js' }
       }
     }
