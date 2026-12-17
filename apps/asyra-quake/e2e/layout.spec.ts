@@ -2,6 +2,28 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, button } from './desk'
 import { zh } from '../src/i18n/zh-TW'
 
+// The resize observer updates the drawing buffer after the layout changes.
+// Wait for that buffer before measuring the pixels presented by the browser.
+async function citySized(page: Page) {
+  await page.waitForFunction(() => {
+    const city = document.getElementById('city')
+    const canvas = city?.querySelector('canvas')
+
+    return (
+      city &&
+      canvas &&
+      city.clientWidth > 1 &&
+      city.clientHeight > 1 &&
+      canvas.width === city.clientWidth &&
+      canvas.height === city.clientHeight
+    )
+  })
+}
+
+// A software-rendered screenshot can take longer than the default matcher
+// deadline. The process guard still bounds a missing presentation.
+const presented = expect.configure({ timeout: 0 })
+
 async function surface(page: Page, id: string) {
   const encoded = (await page.locator('#' + id).screenshot()).toString('base64')
 
@@ -88,26 +110,29 @@ test('district and residential views share the same seven runtime lifetimes', as
   await expect(
     page.getByRole('region', { name: zh['Household plan'] })
   ).toBeVisible()
-  await expect
+  await citySized(page)
+  await presented
     .poll(async () => (await surface(page, 'city')).light)
     .toBeGreaterThan(0.04)
-  await expect
+  await presented
     .poll(async () => (await surface(page, 'floor')).selected)
     .toBeGreaterThan(0.06)
-  await expect
+  await presented
     .poll(async () => (await surface(page, 'city')).roof)
     .toBeGreaterThan(500)
   await page.screenshot({ path: info.outputPath('home.png') })
   await page.setViewportSize({ width: 1160, height: 810 })
-  await expect
+  await citySized(page)
+  await presented
     .poll(async () => (await surface(page, 'floor')).selected)
     .toBeGreaterThan(0.06)
   await button(page, zh['District twin']).click()
   await expect(page.locator('iframe:visible')).toHaveCount(6)
-  await expect
+  await citySized(page)
+  await presented
     .poll(async () => (await surface(page, 'city')).light)
     .toBeGreaterThan(0.04)
-  await expect
+  await presented
     .poll(async () => (await surface(page, 'floor')).selected)
     .toBeGreaterThan(0.06)
   expect(page.frames().every((f) => frames.includes(f))).toBe(true)

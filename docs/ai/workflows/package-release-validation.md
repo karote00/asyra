@@ -80,12 +80,15 @@ that emits a distribution needs a declared producer and a clean command.
 The [planning and resource contract](local-affected-validation.md#pull-request-resources)
 explains how changes, artifacts, check results and scheduling interact.
 
-Office uses `fullSceneFiles` in the browser inventory. Each scheduled job
-builds the Office dependencies and runs one exact scene file with one
-Playwright worker. Daily selects two files and weekly selects all eight.
-Each job compares the result with discovery for that file. Software rendering
-uses the full-scene process guard within the workspace job. Local review
-keeps the Office default guard and hardware selection.
+Office, Quake and Relief use `fullSceneFiles` in the browser inventory. Each
+scheduled job builds that workspace's dependencies and runs one exact
+scene file with one Playwright worker. Daily selects two Office, five Quake
+and five Relief files. Weekly selects eight Office, eight Quake and ten
+Relief files. Each job compares the result with discovery for that file.
+Local and scheduled validation keep screenshots beside the individual
+report so another worktree cannot clear them. Software rendering uses the
+full-scene process guard within the workspace job. Local review keeps each
+app's default guard and hardware selection.
 
 ### BIM test selection
 

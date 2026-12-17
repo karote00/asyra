@@ -1,10 +1,20 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // Exercise the same live scene at a supported laptop viewport.
 test.use({ viewport: { width: 1024, height: 768 } })
 
+async function openScene(page: Page) {
+  await page.goto('/')
+  const status = page.getByRole('status', { name: 'Scene status' })
+
+  await status
+    .filter({ hasText: /^(Demo scene ready|Scene unavailable)$/ })
+    .waitFor()
+  expect(await status.textContent()).toBe('Demo scene ready')
+}
+
 // Frame counts observe presentation progress, not a machine-dependent FPS budget.
-async function frames(page: import('@playwright/test').Page, count: number) {
+async function frames(page: Page, count: number) {
   await page.evaluate(
     (remaining) =>
       new Promise<void>((resolve) => {
@@ -23,12 +33,7 @@ async function frames(page: import('@playwright/test').Page, count: number) {
 }
 
 test('held camera input progresses without repeat', async ({ page }, info) => {
-  await page.goto('/')
-  // Wait for the scene readiness signal before interacting.
-  await page
-    .getByRole('status', { name: 'Scene status' })
-    .filter({ hasText: /^Demo scene ready$/ })
-    .waitFor()
+  await openScene(page)
   const canvas = page.locator('canvas')
   const bounds = await canvas.boundingBox()
 
@@ -68,11 +73,7 @@ test('held camera input progresses without repeat', async ({ page }, info) => {
 })
 
 test('release settles without continued movement', async ({ page }, info) => {
-  await page.goto('/')
-  await page
-    .getByRole('status', { name: 'Scene status' })
-    .filter({ hasText: /^Demo scene ready$/ })
-    .waitFor()
+  await openScene(page)
   const canvas = page.locator('canvas')
 
   await canvas.click()
@@ -107,11 +108,7 @@ test('release settles without continued movement', async ({ page }, info) => {
 test('text focus immediately cancels held camera movement', async ({
   page
 }, info) => {
-  await page.goto('/')
-  await page
-    .getByRole('status', { name: 'Scene status' })
-    .filter({ hasText: /^Demo scene ready$/ })
-    .waitFor()
+  await openScene(page)
   const canvas = page.locator('canvas')
 
   await canvas.click()
@@ -148,8 +145,7 @@ test('mouse orbit, wheel and touch share one scene and release on cancellation',
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
-  await expect(page.getByLabel('Scene status')).toHaveText('Demo scene ready')
+  await openScene(page)
   const canvas = page.locator('canvas')
   const view = page.getByLabel('Current view')
   const bounds = await canvas.boundingBox()

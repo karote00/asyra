@@ -84,7 +84,12 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
       (row) => row.directory === directory
     )
 
-    assert.equal(expected.length, directory === 'apps/asyra-office' ? 8 : 1)
+    const perFile = testCadence.browser[directory]?.fullSceneFiles
+
+    assert.equal(
+      expected.length,
+      perFile ? scheduledFiles(directory, 'weekly').length : 1
+    )
     assert.ok(
       files.every((file) => expected.some((row) => row.files.includes(file)))
     )
@@ -113,55 +118,81 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
   assert.throws(() => verifySchedule(weekly, identity, ''))
 })
 
-test('scheduled Office jobs give each scene file one worker and preserve every selected case', () => {
-  const owner = 'apps/asyra-office'
-
-  for (const cadence of ['daily', 'weekly']) {
-    const tasks = build(cadence).workspace.filter(
-      (row) => row.directory === owner
-    )
-    const expected = scheduledFiles(owner, cadence)
-
-    assert.equal(tasks.length, cadence === 'daily' ? 2 : 8)
-    assert.deepEqual(
-      tasks.flatMap((row) => row.files),
-      expected
-    )
-    for (const { files } of tasks) {
-      assert.equal(files.length, 1)
-      const args = scheduledBrowserArgs(owner, files, false, cadence)
-
-      assert.deepEqual(args.slice(-3), [
-        '--global-timeout',
-        '1800000',
-        files[0].slice(owner.length + 1)
-      ])
-      assert.throws(() => scheduledBrowserArgs(owner, files))
-      assert.ok(
-        !scheduledBrowserArgs(owner, files, true).includes('--global-timeout')
+for (const [owner, dailyCount, weeklyCount] of [
+  ['apps/asyra-office', 2, 8],
+  ['apps/asyra-quake', 5, 8],
+  ['apps/asyra-relief', 5, 10]
+]) {
+  test('scheduled jobs isolate every selected scene file in ' + owner, () => {
+    for (const cadence of ['daily', 'weekly']) {
+      const tasks = build(cadence).workspace.filter(
+        (row) => row.directory === owner
       )
+      const expected = scheduledFiles(owner, cadence)
+
+      assert.equal(tasks.length, cadence === 'daily' ? dailyCount : weeklyCount)
+      assert.deepEqual(
+        tasks.flatMap((row) => row.files),
+        expected
+      )
+      for (const { files } of tasks) {
+        assert.equal(files.length, 1)
+        const args = scheduledBrowserArgs(owner, files, false, cadence)
+
+        assert.deepEqual(args.slice(-3), [
+          '--global-timeout',
+          '1800000',
+          files[0].slice(owner.length + 1)
+        ])
+        assert.throws(() => scheduledBrowserArgs(owner, files))
+        assert.ok(
+          !scheduledBrowserArgs(owner, files, true).includes('--global-timeout')
+        )
+        for (const local of [true, false]) {
+          const report =
+            '/project/tmp/' +
+            (local ? 'local' : 'scheduled') +
+            '.playwright.json'
+          const isolated = scheduledBrowserArgs(
+            owner,
+            files,
+            local,
+            cadence,
+            report
+          )
+
+          assert.ok(isolated.includes('--output'))
+          assert.equal(
+            isolated[isolated.indexOf('--output') + 1],
+            report + '.artifacts'
+          )
+          assert.equal(isolated.at(-1), files[0].slice(owner.length + 1))
+          assert.equal(isolated.includes('--global-timeout'), !local)
+        }
+      }
+
+      for (const files of [
+        [],
+        expected,
+        [expected[0], expected[0]],
+        [owner + '/' + testCadence.browser[owner].hardware[0]],
+        ['--list']
+      ]) {
+        assert.throws(() => scheduledBrowserArgs(owner, files, false, cadence))
+      }
     }
 
-    for (const files of [
-      [],
-      expected,
-      [expected[0], expected[0]],
-      [owner + '/e2e/startup.spec.ts'],
-      ['--list']
-    ]) {
-      assert.throws(() => scheduledBrowserArgs(owner, files, false, cadence))
-    }
-  }
-
-  assert.throws(() =>
-    scheduledBrowserArgs(
-      owner,
-      [owner + '/e2e/foliage.spec.ts'],
-      false,
-      'daily'
+    assert.throws(() =>
+      scheduledBrowserArgs(
+        owner,
+        [owner + '/' + testCadence.browser[owner].weekly[0]],
+        false,
+        'daily'
+      )
     )
-  )
-})
+  })
+}
+
 test('a daily trigger needs a successful matching weekly run in the same Taipei period', () => {
   const expected = { ...identity, created: '2026-12-19T21:03:59Z' }
   const previous = {

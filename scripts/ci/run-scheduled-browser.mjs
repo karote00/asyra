@@ -19,7 +19,8 @@ if (
     path.relative(root, cwd),
     process.argv.slice(2),
     process.env.CI_SCOPE_REPOSITORY === 'local',
-    process.env.SCHEDULED_BROWSER_CADENCE
+    process.env.SCHEDULED_BROWSER_CADENCE,
+    process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
   )
   const cli = createRequire(path.join(cwd, 'package.json')).resolve(
     '@playwright/test/cli'
