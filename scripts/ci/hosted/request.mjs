@@ -89,6 +89,22 @@ function restoreInputs(prior, remote) {
   }
 }
 
+// Each isolated test file starts a separate process. Batched file checks
+// can cover thousands of paths without incurring that startup cost.
+export function largeTestGroups(plan) {
+  return plan.groups
+    .filter((group) => {
+      const tests = group.operations.filter((id) => {
+        const { runner } = plan.operations[id].operation
+
+        return runner === 'vitest' || runner === 'supervised'
+      })
+
+      return tests.length >= 500
+    })
+    .map((group) => group.id)
+}
+
 async function decide(identity, branch, remote) {
   let pool
   let index = null
@@ -116,6 +132,7 @@ async function decide(identity, branch, remote) {
   const refs = pool?.select(plan) ?? {}
 
   output('yarn', yarnGroups(plan, refs))
+  output('large_groups', largeTestGroups(plan))
   const data = { refs, index }
 
   fs.writeFileSync(path.join(root, 'resources.json'), JSON.stringify(data), {

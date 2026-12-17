@@ -21,6 +21,7 @@ jobs:
     outputs:
       token: ${{ steps.plan.outputs.token }}
       groups: ${{ steps.plan.outputs.groups }}
+      large_groups: ${{ steps.plan.outputs.large_groups }}
       runtime: ${{ steps.plan.outputs.runtime }}
       resources: ${{ steps.plan.outputs.resources }}
       yarn: ${{ steps.plan.outputs.yarn }}
@@ -75,7 +76,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.groups != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ contains(fromJSON(needs.plan.outputs.large_groups), matrix.id) && 180 || 60 }}
     strategy:
       fail-fast: false
       max-parallel: 4
