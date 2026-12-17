@@ -5,6 +5,7 @@ import { testCadence } from '../../ci-cadence.mjs'
 import { browserCandidate } from '../../ci/browser-candidate.mjs'
 import { browserCommands } from '../../ci/browser-commands.mjs'
 import { testFolder } from './worker-fixture.mjs'
+import contracts from '../../ci/browser-contracts.config.mjs'
 import { browserWork } from '../../ci/browser-work.mjs'
 
 const baseRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -18,6 +19,22 @@ const preview = (...changedPaths) =>
     changedPaths
   })
 
+test('local Vitest discovery requests one contract and a machine-readable stream without a shared report file', (t) => {
+  const file =
+    'apps/asyra-whiteboard/scripts/__tests__/playwright-config.test.ts'
+  const commands = browserCommands(preview(file), testFolder(t), {
+    repository: 'local'
+  })
+  const selected = commands.find((command) => command.id === 'e2e-discovery')
+
+  assert.deepEqual(selected.args, [
+    testCadence.browserCadence.discoveryEntry,
+    file
+  ])
+  assert.ok(contracts.test.include.includes(file))
+  assert.deepEqual(contracts.test.reporters, [['json', { stdout: true }]])
+  assert.equal(contracts.test.outputFile, undefined)
+})
 test('local product evidence follows actual browser owners independently from source checks', (t) => {
   const folder = testFolder(t)
   const discovery = 'scripts/__tests__/browser-discovery.test.mjs'

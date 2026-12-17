@@ -884,16 +884,23 @@ const measureVectorDelivery = <T>(
 describe.each(vectorDeliveryFixture.cases)(
   'recorded vector delivery - $name',
   (saved) => {
-    let compile: ReturnType<typeof vi.fn<typeof prepareDesignAsync>>
+    let compilations = 0
     let owner: ReturnType<typeof createLocalDesignTools>
     let source: PreparedDesign
     let receipt: { artifactId: string }
 
     beforeAll(async () => {
-      compile = vi.fn<typeof prepareDesignAsync>(
-        (signal, input, _identity, ...rest) =>
-          prepareDesignAsync(signal, input, saved.source.identity, ...rest)
-      )
+      const compile: typeof prepareDesignAsync = (
+        signal,
+        input,
+        _identity,
+        ...rest
+      ) => {
+        compilations++
+
+        return prepareDesignAsync(signal, input, saved.source.identity, ...rest)
+      }
+
       const session = createDesignPreparationSession(prepareDesign, compile)
 
       owner = createLocalDesignTools(actions, session)
@@ -905,7 +912,8 @@ describe.each(vectorDeliveryFixture.cases)(
         )
       )
       source = session.resolve(receipt.artifactId)
-    }, 5000)
+      expect(compilations).toBe(1)
+    })
     it('omits repeated vector IDs without changing canonical values or compile work', () => {
       expect(
         createHash('sha256')
@@ -931,7 +939,7 @@ describe.each(vectorDeliveryFixture.cases)(
       expect(admitPreparedDesignDelivery(JSON.parse(encoded).design)).toEqual(
         JSON.parse(JSON.stringify(source))
       )
-      expect(compile).toHaveBeenCalledTimes(1)
+      expect(compilations).toBe(1)
       // Compare the same current action envelope, not a historical selector's bytes.
       const baseline = { ...delivered, design: capturedVectorBaseline(source) }
 
@@ -957,7 +965,7 @@ describe.each(vectorDeliveryFixture.cases)(
                 admitPreparedDesignDelivery
               )
 
-        expect(compile).toHaveBeenCalledTimes(1)
+        expect(compilations).toBe(1)
         console.info(
           JSON.stringify({
             measurement: 'vector-delivery',

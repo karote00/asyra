@@ -58,7 +58,6 @@ if (vitest.length) {
         'run',
         '--config',
         discoveryRunners.vitest.input,
-        '--reporter=json',
         ...vitest
       ],
       {
