@@ -1,4 +1,3 @@
-import { sampleOverlayBezierPoints } from '@asyra/core'
 import { MAX_ZOOM } from '../config/navigation'
 import type { BoardValues, Point } from './model'
 
@@ -7,6 +6,10 @@ export type ShapeSegment =
   | { type: 'curve'; from: Point; control1: Point; control2: Point; to: Point }
 export type ShapePath = ShapeSegment[]
 
+// Bound the deviation of each chord from the analytic arc at every zoom.
+// Scaling a unit circle by (rx, ry) amplifies the error by at most max(rx, ry).
+const CHORD_ERROR = 0.35 / MAX_ZOOM
+
 /** Native curves and sampled hit/pattern geometry share one revision owner. */
 export function prepareShape(
   data: Pick<BoardValues, 'kind' | 'width' | 'height' | 'radius'>,
@@ -14,11 +17,16 @@ export function prepareShape(
 ) {
   const { width, height } = data
   const path: ShapeSegment[] = []
+  const shapeOutline: Point[] = []
   let previous: Point | undefined
 
   const line = (to: Point) => {
     if (previous && (previous.x !== to.x || previous.y !== to.y)) {
       path.push({ type: 'line', from: previous, to })
+    }
+
+    if (!previous || previous.x !== to.x || previous.y !== to.y) {
+      shapeOutline.push(to)
     }
 
     previous = to
@@ -32,15 +40,32 @@ export function prepareShape(
     start: number,
     end: number
   ) => {
+    const cardinal = (value: number) => (Math.abs(value) < 1e-12 ? 0 : value)
+
+    const pointAt = (angle: number) => ({
+      x: cx + rx * cardinal(Math.cos(angle)),
+      y: cy + ry * cardinal(Math.sin(angle))
+    })
+
+    const radius = Math.max(rx, ry)
+    const angleStep = 2 * Math.acos(1 - Math.min(1, CHORD_ERROR / radius))
+    const count = Math.ceil((end - start) / angleStep)
+
+    line(pointAt(start))
+    for (let i = 1; i <= count; i++) {
+      const angle = start + ((end - start) * i) / count
+
+      shapeOutline.push(pointAt(angle))
+    }
+
     // Two tangent-continuous cubics per quarter keep analytic circle error small.
     for (let i = 0; i < 2; i++) {
       const a = start + ((end - start) * i) / 2
       const b = start + ((end - start) * (i + 1)) / 2
       const k = (4 / 3) * Math.tan((b - a) / 4)
-      const from = { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) }
-      const to = { x: cx + rx * Math.cos(b), y: cy + ry * Math.sin(b) }
+      const from = pointAt(a)
+      const to = pointAt(b)
 
-      line(from)
       path.push({
         type: 'curve',
         from,
@@ -95,30 +120,6 @@ export function prepareShape(
 
   if (path[0]) {
     line(path[0].from)
-  }
-
-  const shapeOutline: Point[] = path[0] ? [path[0].from] : []
-
-  const scaled = (point: Point) => ({
-    x: point.x * MAX_ZOOM,
-    y: point.y * MAX_ZOOM
-  })
-
-  for (const segment of path) {
-    if (segment.type === 'line') {
-      shapeOutline.push(segment.to)
-    } else {
-      shapeOutline.push(
-        ...sampleOverlayBezierPoints(
-          scaled(segment.from),
-          scaled(segment.control1),
-          scaled(segment.control2),
-          scaled(segment.to)
-        )
-          .slice(1)
-          .map((p) => ({ x: p.x / MAX_ZOOM, y: p.y / MAX_ZOOM }))
-      )
-    }
   }
 
   return { shapePath: path, shapeOutline }

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createValues, type BoardNode, type Point } from '../model'
 import { worldBounds } from '../bounds'
 import { expandBounds } from '../bounds-index'
@@ -93,4 +93,29 @@ it('escapes overlapping clearance envelopes while avoiding both actual bodies', 
       expect(crossesObstacle(a, b, worldBounds(node))).toBe(false)
     }
   }
+})
+
+it('computes a second lead only for a constrained port', () => {
+  const source = shape('source', 100, 100)
+  const nodes = new Map([[source.id, source]])
+  const read = vi.spyOn(nodes, 'get')
+  const start = { targetId: source.id, u: 1, v: 0.5 }
+  const endpoints: [Point, Point] = [
+    { x: 300, y: 200 },
+    { x: 600, y: 200 }
+  ]
+
+  const connect = (x: number) =>
+    routeConnection(
+      { start, end: null, borderWidth: 2 },
+      nodes,
+      endpoints,
+      () => [{ id: 'blocker', bounds: { x, y: 170, width: 30, height: 60 } }]
+    )
+
+  expect(connect(420).blocked).toBe(false)
+  expect(read).toHaveBeenCalledTimes(1)
+  read.mockClear()
+  expect(connect(302).blocked).toBe(true)
+  expect(read).toHaveBeenCalledTimes(2)
 })
