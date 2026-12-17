@@ -229,7 +229,7 @@ export function partitionBimBrowser(matrix, cadence) {
     shards: Array.from(
       // Weekly reserves one worker for each full scene, including all
       // responsive widths, and spreads the ordinary cases over 23 workers.
-      { length: Math.min(cadence === 'daily' ? 12 : 47, files.length) },
+      { length: Math.min(cadence === 'daily' ? 12 : 52, files.length) },
       (_, i) => i + 1
     )
   }

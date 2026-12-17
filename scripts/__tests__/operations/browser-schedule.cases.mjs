@@ -509,18 +509,18 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
     ],
     'weekly'
   )
-  // Isolate the dual-model widths, both orbit traces and both occlusion checks.
-  const inventory = Array.from({ length: 298 }, (_, index) => ({
-    fullModel: index < 24
+  // Full scenes include two raster comparisons and five orbit windows.
+  const inventory = Array.from({ length: 301 }, (_, index) => ({
+    fullModel: index < 29
   }))
   const workers = plan.shards.map((shard) =>
     browserParts(inventory, plan.shards.length, shard)
   )
   const individual = workers.flat().filter((p) => !p.fullModel)
 
-  assert.equal(individual.length, 274)
-  assert.ok(individual.every((part) => part.total === 274))
-  assert.equal(workers.filter((worker) => worker[0].fullModel).length, 24)
+  assert.equal(individual.length, 272)
+  assert.ok(individual.every((part) => part.total === 272))
+  assert.equal(workers.filter((worker) => worker[0].fullModel).length, 29)
   assert.ok(workers.every((worker) => worker.length <= 12))
   assert.ok(
     workers.every(

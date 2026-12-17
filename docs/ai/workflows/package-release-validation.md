@@ -114,7 +114,13 @@ The scheduled browser matrix runs up to four workers concurrently. Every
 discovered case must have exactly one passing result on the selected revision
 and run attempt. Each tagged full-model case gets an isolated process under
 the 30-minute job guard. Full scenes include dual-model responsive widths,
-both landmark orbit traces, the exposed slab and full-scene depth comparisons.
+both batch raster comparisons, both landmark orbit traces, the exposed
+slab and full-scene depth comparisons.
+Software workers measure the bridge sweep in four consecutive six-frame
+windows. Each worker replays the preceding camera inputs before six
+warm-up frames and checks every measured view for movement, with no
+geometry uploads, rebuilds, element updates or revisions. Hardware timing
+keeps one continuous 24-frame sample after six warm-up frames.
 The depth probes record raw provider controls, exercise the Preset triangle-depth
 material and require zero leaks on protected surfaces. The App pixel check
 reads the native frame before presentation. Ordinary browser processes keep their five-minute
