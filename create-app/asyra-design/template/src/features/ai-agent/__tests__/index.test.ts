@@ -44,7 +44,7 @@ const cancelledResult: AiRuntimeResult = Object.freeze({
   status: 'cancelled'
 })
 
-describe.sequential('AI agent Feature lifecycle', () => {
+describe('AI agent Feature lifecycle', { concurrent: false }, () => {
   it('exposes only Runtime and explicit Feature terminal results', () => {
     expectTypeOf<AiAgentFeatureResult>().toEqualTypeOf<
       AiRuntimeResult | AiAgentFeatureTerminalResult

@@ -40,7 +40,7 @@
     "@asyra/sdk-components": "workspace:*",
     "@types/react": "^19.2.18",
     "typescript": "^5.7.2",
-    "vite": "^6.4.4"
+    "vite": "8.4.3"
   },
   "peerDependencies": {
     "react": "^19.0.0",

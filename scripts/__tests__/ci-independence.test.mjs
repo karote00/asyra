@@ -169,24 +169,32 @@ test('project commands, owner verification and contributor workflows have no dor
 })
 
 test('workspace-wide test and build shortcuts cannot start standalone development tools', () => {
-  assert.deepEqual(
-    readdirSync('apps/asyra-design/scripts').filter((file) =>
-      file.endsWith('.mjs')
-    ),
-    ['native-client-admission.mjs'],
-    'Assign any new command to its owning checks before adding it here'
-  )
-  const native = plan(
-    ['apps/asyra-design/scripts/native-client-admission.mjs'],
-    'change'
-  )
+  const commands = [
+    'generate-crdt-7076-document.mjs',
+    'native-client-admission.mjs'
+  ]
 
   assert.deepEqual(
-    native.workspaceMatrix.map((w) => w.name),
-    ['@asyra/asyra-design']
+    readdirSync('apps/asyra-design/scripts')
+      .filter((file) => file.endsWith('.mjs'))
+      .sort(),
+    commands,
+    'Assign any new command to its owning checks before adding it here'
   )
-  assert.notEqual(native.workspaceMatrix[0].testSelection.mode, 'not-selected')
-  assert.equal(native.workspaceMatrix[0].e2eSelection.mode, 'not-selected')
+  for (const command of commands) {
+    const selected = plan(['apps/asyra-design/scripts/' + command], 'change')
+
+    assert.deepEqual(
+      selected.workspaceMatrix.map((w) => w.name),
+      ['@asyra/asyra-design']
+    )
+    assert.notEqual(
+      selected.workspaceMatrix[0].testSelection.mode,
+      'not-selected'
+    )
+    assert.equal(selected.workspaceMatrix[0].e2eSelection.mode, 'not-selected')
+  }
+
   const pkg = JSON.parse(read('package.json'))
 
   assert.ok(!pkg.workspaces.includes('tools/*'))

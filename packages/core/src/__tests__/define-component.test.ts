@@ -82,7 +82,7 @@ describe('defineComponent', () => {
   })
 
   it('should register a component with all registries', () => {
-    const mockRenderStrategy: RenderStrategy = vi.fn()
+    const mockRenderStrategy = vi.fn<RenderStrategy>()
 
     defineComponent({
       type: 'star',
@@ -218,7 +218,7 @@ describe('unregisterComponent', () => {
   })
 
   it('should unregister component from all registries', () => {
-    const mockRenderStrategy: RenderStrategy = vi.fn()
+    const mockRenderStrategy = vi.fn<RenderStrategy>()
 
     defineComponent({
       type: 'star',
@@ -287,7 +287,7 @@ describe('unregisterComponent', () => {
   })
 
   it('should return detailed cascade result when requested', () => {
-    const mockRenderStrategy: RenderStrategy = vi.fn()
+    const mockRenderStrategy = vi.fn<RenderStrategy>()
 
     defineComponent({
       type: 'star',
@@ -365,7 +365,7 @@ describe('component property relations', () => {
   })
 
   it('removes one slot while preserving the component, other slots, and property runtime', () => {
-    const renderStrategy: RenderStrategy = vi.fn()
+    const renderStrategy = vi.fn<RenderStrategy>()
 
     defineComponent({
       type: 'relation-shape',

@@ -37,10 +37,10 @@
   },
   "devDependencies": {
     "typescript": "5.8.3",
-    "vite": "6.4.4",
-    "vitest": "3.2.6"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   },
   "resolutions": {
-    "vite": "6.4.4"
+    "vite": "8.4.3"
   }
 }

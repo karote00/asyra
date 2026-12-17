@@ -45,15 +45,15 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@types/ws": "^8.18.1",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-react": "6.3.1",
     "eslint": "^10.0.1",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^27.4.0",
     "playwright": "^1.62.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.7.2",
-    "vite": "^6.4.4",
-    "vitest": "^3.2.6"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   },
   "scripts": {
     "ai:report:build": "vite build --config vite.execution-report.config.ts",
@@ -67,7 +67,7 @@
     "collaboration:server:start": "node dist/collaboration-server/collaboration-server.js",
     "document:backend": "npm run build:document-backend && node --env-file-if-exists=.env dist/document-backend/document-backend.js",
     "document:backend:start": "node --env-file-if-exists=.env dist/document-backend/document-backend.js",
-    "generate:crdt-7076-document": "../../node_modules/.bin/vite-node --mode production --script scripts/generate-crdt-7076-document.ts",
+    "generate:crdt-7076-document": "node scripts/generate-crdt-7076-document.mjs",
     "preview": "vite preview",
     "test": "npm run test:local",
     "test:framework-runtime-boundary": "node --test __tests__/framework-runtime-boundary.test.mjs",

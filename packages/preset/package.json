@@ -83,9 +83,10 @@
     "@asyra/selection": "workspace:*",
     "@asyra/system-context": "workspace:*",
     "@types/three": "0.185.4",
-    "@vitest/coverage-v8": "^3.2.6",
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.7.2",
-    "vitest": "^3.2.6"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@asyra/core": "workspace:*",

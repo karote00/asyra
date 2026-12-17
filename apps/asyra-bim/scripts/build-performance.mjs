@@ -26,7 +26,7 @@ await build({
     sourcemap: true,
     // The Playwright fixture must subscribe to the same diagnostic channel
     // as the App. A standalone bundle would create a second channel.
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         index: path.join(app, 'index.html'),
         counters: path.join(app, 'e2e/fixtures/render-counters.ts')

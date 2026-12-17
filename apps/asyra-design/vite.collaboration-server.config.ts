@@ -6,7 +6,7 @@ export default defineConfig({
     target: 'node18',
     outDir: 'dist/collaboration-server',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       external: ['ws'],
       output: {
         entryFileNames: 'collaboration-server.js'

@@ -41,7 +41,7 @@ const candidateActionBatch = () => ({
 })
 
 const visibilityAction = (
-  execute = vi.fn(async () => ({
+  execute: AiActionDefinition['execute'] = vi.fn(async () => ({
     apiKey: 'executor-secret',
     changed: true
   }))

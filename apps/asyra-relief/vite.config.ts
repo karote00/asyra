@@ -11,6 +11,6 @@ export default defineConfig({
   preview: server,
   build: {
     target: 'es2022',
-    rollupOptions: { input: ['index.html', 'monitor.html'] }
+    rolldownOptions: { input: ['index.html', 'monitor.html'] }
   }
 })

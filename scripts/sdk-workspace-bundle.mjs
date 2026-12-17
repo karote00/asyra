@@ -19,12 +19,12 @@ export async function bundleWorkspace({
 }) {
   const [result] = await build({
     root,
-    envFile: false,
+    envDir: false,
     configFile: false,
     publicDir: false,
     plugins: [tailwindcss()],
     css: { postcss: { plugins: [workspaceStyles] } },
-    esbuild: { jsx: 'automatic' },
+    oxc: { jsx: { runtime: 'automatic' } },
     define: editorDefines,
     experimental: {
       renderBuiltUrl(name, { hostType }) {
@@ -38,8 +38,10 @@ export async function bundleWorkspace({
       reportCompressedSize: false,
       target: 'es2022',
       lib: { entry, formats: ['iife'], name: runtime },
-      rollupOptions: {
-        output: { inlineDynamicImports: true, entryFileNames: 'workspace.js' }
+      rolldownOptions: {
+        // Resolve workers first, then bind their URL base before IIFE lowering.
+        transform: { define: { 'import.meta.url': 'workspaceModuleUrl' } },
+        output: { codeSplitting: false, entryFileNames: 'workspace.js' }
       }
     }
   })
@@ -52,17 +54,22 @@ export async function bundleWorkspace({
   }
 
   await validate(entryChunk, result.output)
-  await prepareWorkspace(outDir, result, runtime)
+  const workspace = await prepareWorkspace(outDir, entryChunk.code, runtime)
   const urls = []
 
   for (const asset of result.output) {
     const filename = path.join(outDir, 'workspace', asset.fileName)
 
+    let content = workspace
+
+    if (asset.type === 'asset') {
+      content = asset.source
+    } else if (!asset.isEntry) {
+      content = asset.code
+    }
+
     await mkdir(path.dirname(filename), { recursive: true })
-    await writeFile(
-      filename,
-      asset.type === 'chunk' ? asset.code : asset.source
-    )
+    await writeFile(filename, content)
     urls.push(
       JSON.stringify(asset.fileName) +
         ': new URL(' +

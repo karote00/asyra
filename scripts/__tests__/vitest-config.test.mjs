@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
 import test from 'node:test'
 import { URL } from 'node:url'
 
@@ -43,4 +45,31 @@ test('Pixi source discovery excludes browser probes even when a shell enables th
   )
 
   assert.match(browser, /include:\s*browserFiles/)
+})
+
+test('Framework test discovery keeps sources and ignores compiled copies', async () => {
+  const packages = new URL('../../packages/', import.meta.url)
+
+  for (const entry of readdirSync(packages, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+
+    const { default: config } = await import(
+      new URL(entry.name + '/vitest.config.ts', packages).href
+    )
+
+    const excluded = (file) =>
+      config.test.exclude?.some((pattern) => matchesGlob(file, pattern)) ??
+      false
+
+    assert.equal(
+      config.test.outputFile?.junit,
+      'coverage/junit.xml',
+      entry.name
+    )
+    assert.ok(excluded('dist/__tests__/unit.test.js'), entry.name)
+    assert.ok(excluded('node_modules/lib/test.spec.js'), entry.name)
+    assert.ok(!excluded('src/__tests__/unit.test.ts'), entry.name)
+  }
 })

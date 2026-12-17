@@ -6,7 +6,7 @@ export default defineConfig({
     target: 'node18',
     outDir: 'dist/document-backend',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'document-backend.js'
       }
