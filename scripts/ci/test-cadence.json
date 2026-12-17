@@ -1258,6 +1258,7 @@
     },
     "apps/asyra-office": {
       "runner": "workspace",
+      "fullSceneFiles": true,
       "change": "scheduled",
       "localSmoke": "e2e/camera.spec.ts",
       "daily": ["e2e/camera.spec.ts", "e2e/scene.spec.ts"],

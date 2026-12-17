@@ -66,12 +66,20 @@ test('selection and hover paint each edge once in the live spatial provider', as
   await page
     .locator('#viewport')
     .screenshot({ path: info.outputPath('selection-hover.png') })
-  await page.evaluate(() => window.modelStudio.actions.hover(null))
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
-    )
-    .toBe(0)
+  const cleared = await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    return new Promise<ReturnType<typeof r.getSelectionFeedback>>((resolve) => {
+      const release = r.core.subscribeToFrameComplete(() => {
+        release()
+        resolve(r.getSelectionFeedback())
+      })
+
+      r.actions.hover(null)
+    })
+  })
+
+  expect(cleared).toMatchObject({ selected: 1, hovered: 0, edges: 12 })
   await page
     .locator('#viewport')
     .screenshot({ path: info.outputPath('selection-only.png') })

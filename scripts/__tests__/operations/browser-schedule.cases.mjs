@@ -15,6 +15,10 @@ import {
   weeklyCoverage
 } from '../../ci/e2e/schedule.mjs'
 import { scheduledDesign, selectedDesign } from '../../ci/design-admission.mjs'
+import {
+  scheduledBrowserArgs,
+  scheduledFiles
+} from '../../ci/browser-policy.cjs'
 const bim = 'apps/asyra-bim'
 
 const workflow = (name) =>
@@ -74,14 +78,16 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
     )
   )
   assert.ok(weekly.bimHardware.includes('landmark-admission'))
-  assert.equal(daily.workspace.length, 12)
+  assert.equal(new Set(daily.workspace.map((row) => row.directory)).size, 12)
   for (const { directory, files, kind } of daily.workspace) {
     const expected = weekly.workspace.filter(
       (row) => row.directory === directory
     )
 
-    assert.equal(expected.length, 1)
-    assert.ok(files.every((file) => expected[0].files.includes(file)))
+    assert.equal(expected.length, directory === 'apps/asyra-office' ? 8 : 1)
+    assert.ok(
+      files.every((file) => expected.some((row) => row.files.includes(file)))
+    )
     assert.equal(kind === 'consumer', files.length === 0)
   }
 
@@ -105,6 +111,56 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
     verifySchedule({ ...weekly, workspace: [] }, identity, stamp)
   )
   assert.throws(() => verifySchedule(weekly, identity, ''))
+})
+
+test('scheduled Office jobs give each scene file one worker and preserve every selected case', () => {
+  const owner = 'apps/asyra-office'
+
+  for (const cadence of ['daily', 'weekly']) {
+    const tasks = build(cadence).workspace.filter(
+      (row) => row.directory === owner
+    )
+    const expected = scheduledFiles(owner, cadence)
+
+    assert.equal(tasks.length, cadence === 'daily' ? 2 : 8)
+    assert.deepEqual(
+      tasks.flatMap((row) => row.files),
+      expected
+    )
+    for (const { files } of tasks) {
+      assert.equal(files.length, 1)
+      const args = scheduledBrowserArgs(owner, files, false, cadence)
+
+      assert.deepEqual(args.slice(-3), [
+        '--global-timeout',
+        '1800000',
+        files[0].slice(owner.length + 1)
+      ])
+      assert.throws(() => scheduledBrowserArgs(owner, files))
+      assert.ok(
+        !scheduledBrowserArgs(owner, files, true).includes('--global-timeout')
+      )
+    }
+
+    for (const files of [
+      [],
+      expected,
+      [expected[0], expected[0]],
+      [owner + '/e2e/startup.spec.ts'],
+      ['--list']
+    ]) {
+      assert.throws(() => scheduledBrowserArgs(owner, files, false, cadence))
+    }
+  }
+
+  assert.throws(() =>
+    scheduledBrowserArgs(
+      owner,
+      [owner + '/e2e/foliage.spec.ts'],
+      false,
+      'daily'
+    )
+  )
 })
 test('a daily trigger needs a successful matching weekly run in the same Taipei period', () => {
   const expected = { ...identity, created: '2026-12-19T21:03:59Z' }
@@ -422,16 +478,18 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
     ],
     'weekly'
   )
+  // Isolate the dual-model widths, both orbit traces and both occlusion checks.
   const inventory = Array.from({ length: 298 }, (_, index) => ({
-    fullModel: index < 15
+    fullModel: index < 24
   }))
   const workers = plan.shards.map((shard) =>
     browserParts(inventory, plan.shards.length, shard)
   )
   const individual = workers.flat().filter((p) => !p.fullModel)
 
-  assert.equal(individual.length, 283)
-  assert.ok(individual.every((part) => part.total === 283))
+  assert.equal(individual.length, 274)
+  assert.ok(individual.every((part) => part.total === 274))
+  assert.equal(workers.filter((worker) => worker[0].fullModel).length, 24)
   assert.ok(workers.every((worker) => worker.length <= 12))
   assert.ok(
     workers.every(

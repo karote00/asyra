@@ -50,13 +50,24 @@ export function groupMeshes(sources: readonly TriangleMesh[]) {
   return [...groups.values()].map((group) => group.descriptor)
 }
 
-export async function probeInstances(input: {
+interface Scene {
   sources: TriangleMesh[]
-  automatic?: boolean
-  views: ProbeCamera[]
   width: number
   height: number
-}) {
+}
+
+export function probeBatchOutput(input: Scene & { view: ProbeCamera }) {
+  return compareInstances({ ...input, views: [input.view] }, 'raster')
+}
+
+export function probeInstances(input: Scene & { views: ProbeCamera[] }) {
+  return compareInstances(input, 'hardware')
+}
+
+async function compareInstances(
+  input: Scene & { views: ProbeCamera[] },
+  purpose: 'raster' | 'hardware'
+) {
   const started = performance.now()
   const grouped = groupMeshes(input.sources)
   const groupingMs = performance.now() - started
@@ -66,7 +77,7 @@ export async function probeInstances(input: {
   for (const mode of ['individual', 'instances'] as const) {
     const engine = new ThreeEngine(
       {},
-      { batchMeshes: Boolean(input.automatic && mode === 'instances') }
+      { batchMeshes: purpose === 'raster' && mode === 'instances' }
     )
     const initialized = engine.initialize({
       host: document.createElement('div'),
@@ -127,7 +138,6 @@ export async function probeInstances(input: {
       return Reflect.apply(subData, this, args)
     }
 
-    const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2')
     const pending: WebGLQuery[] = []
     const gpu: number[] = []
 
@@ -150,7 +160,7 @@ export async function probeInstances(input: {
       })
       let sequence = 0
 
-      for (const source of mode === 'instances' && !input.automatic
+      for (const source of mode === 'instances' && purpose === 'hardware'
         ? grouped
         : input.sources) {
         const object = engine.execute({
@@ -170,6 +180,8 @@ export async function probeInstances(input: {
           child: object
         })
       }
+
+      const beforeRaster = draws
 
       engine.execute({ type: 'flush' })
       const pixels = new Uint8Array(canvas.width * canvas.height * 4)
@@ -208,6 +220,13 @@ export async function probeInstances(input: {
         data: pixels,
         png: imageCanvas.toDataURL('image/png')
       })
+      if (purpose === 'raster') {
+        records.push({ mode, frames: 1, drawsPerFrame: draws - beforeRaster })
+        continue
+      }
+
+      const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2')
+
       for (let i = 0; i < 8; i++) {
         await new Promise<void>((resolve) =>
           engine.requestFrame(() => {
