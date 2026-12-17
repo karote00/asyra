@@ -2,19 +2,28 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 export const CI_E2E_GROUPS = [
+  // A reload reopens durable storage and reinitializes the viewport. Give
+  // these journeys independent process guards, keeping a single worker.
+  ...['automatic-persistence', 'history-editing', 'workbench-flow'].map(
+    (name) => ({ name, files: ['e2e/__tests__/' + name + '.spec.ts'] })
+  ),
   {
     name: 'project-state',
     files: [
       'e2e/__tests__/projects.spec.ts',
-      'e2e/__tests__/automatic-persistence.spec.ts',
       'e2e/__tests__/pilot-recovery.spec.ts'
+    ]
+  },
+  {
+    name: 'project-comparison',
+    files: [
+      'e2e/__tests__/visual-references.spec.ts',
+      'e2e/__tests__/candidate-comparison.spec.ts'
     ]
   },
   {
     name: 'project-evidence',
     files: [
-      'e2e/__tests__/visual-references.spec.ts',
-      'e2e/__tests__/candidate-comparison.spec.ts',
       'e2e/__tests__/retained-runs.spec.ts',
       'e2e/__tests__/field-observations.spec.ts'
     ]
@@ -22,7 +31,6 @@ export const CI_E2E_GROUPS = [
   {
     name: 'history-and-fields',
     files: [
-      'e2e/__tests__/history-editing.spec.ts',
       'e2e/__tests__/history-shortcuts.spec.ts',
       'e2e/__tests__/object-fields.spec.ts'
     ]
@@ -72,7 +80,12 @@ export const CI_E2E_GROUPS = [
       'e2e/__tests__/live-playback.spec.ts',
       'e2e/__tests__/manual-seek.spec.ts',
       'e2e/__tests__/mixed-pair-feedback.spec.ts',
-      'e2e/__tests__/timeline-target-pose.spec.ts',
+      'e2e/__tests__/timeline-target-pose.spec.ts'
+    ]
+  },
+  {
+    name: 'playback-continuity',
+    files: [
       'e2e/__tests__/playback-continuity.spec.ts',
       'e2e/__tests__/playback-latency.spec.ts',
       'e2e/__tests__/playback-notice.spec.ts'
@@ -107,7 +120,6 @@ export const CI_E2E_GROUPS = [
     name: 'workbench-import',
     files: [
       'e2e/__tests__/trajectory-import.spec.ts',
-      'e2e/__tests__/workbench-flow.spec.ts',
       'e2e/__tests__/etching-workbench.spec.ts'
     ]
   },

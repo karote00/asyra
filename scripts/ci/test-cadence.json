@@ -320,6 +320,17 @@
         }
       },
       {
+        "reason": "sim-project-reload",
+        "pattern": "apps/asyra-sim/e2e/reload-project\\.ts",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/automatic-persistence.spec.ts",
+            "e2e/__tests__/history-editing.spec.ts",
+            "e2e/__tests__/workbench-flow.spec.ts"
+          ]
+        }
+      },
+      {
         "reason": "document-sync",
         "pattern": "packages/(collaboration|persistence)/src/.+",
         "proofs": {

@@ -1,3 +1,4 @@
+import { reloadSavedProject } from '../reload-project'
 import { viewResults } from '../workflow'
 import { expect, test } from '@playwright/test'
 
@@ -39,7 +40,7 @@ test('automatically persists committed edits and Undo across reload with one pro
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
-  await page.reload()
+  await reloadSavedProject(page)
   await expect(
     page.getByRole('treeitem', {
       name: '◇ Automatically retained fixture',
@@ -63,7 +64,7 @@ test('automatically persists committed edits and Undo across reload with one pro
   await page
     .getByRole('button', { name: 'Close projects', exact: true })
     .click()
-  await page.reload()
+  await reloadSavedProject(page)
   await expect(page.getByTestId('persistence-status')).toHaveText(
     'Saved locally - Automatic project'
   )
@@ -92,10 +93,7 @@ test('automatically retains completed evidence and reloads it without Retain or 
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await viewResults(page)
   await expect(page.getByTestId('analysis-result')).toBeVisible()
