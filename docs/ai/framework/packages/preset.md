@@ -247,6 +247,10 @@ recovery policy.
   snapshot. Scene Tree structural batches arrive through `SCENE_TREE_CHANGED`
   once after their canonical handoff, before a dependent mutation; computed
   events use the existing local route. Shared-channel echoes do not render again.
+  For default Core, applied property details already reach Scene Tree before
+  shared delivery. Preset skips that field echo, preserving independent local
+  values. Structural property changes still resolve by ID. Injected Core
+  runtimes retain their own channel-driven projection.
   Both local structural consumers filter the Scene Tree instance-local
   `projectionOwner` symbol. UI receives that same ordered evidence at the outer
   transaction end by default; explicit immediate previews flush the same scoped

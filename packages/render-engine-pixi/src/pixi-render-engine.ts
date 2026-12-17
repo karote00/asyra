@@ -1,3 +1,4 @@
+import { StrokeContexts } from './stroke-context.js'
 import { createTextLayoutStyle, measureTextLayout } from './text-layout.js'
 import { MaterialMesh } from './mesh-material-batch.js'
 import { MeshMaterialResources } from './mesh-material-resources.js'
@@ -109,6 +110,8 @@ const toUint32Array = (value: ArrayLike<number> | undefined) =>
   value ? Uint32Array.from(value) : new Uint32Array(0)
 
 export class PixiRenderEngine implements RenderEngine {
+  private readonly strokes = new StrokeContexts()
+
   private readonly meshMaterials = new MeshMaterialResources()
 
   private readonly meshMaterialKeys = new WeakMap<Mesh, string>()
@@ -370,9 +373,15 @@ export class PixiRenderEngine implements RenderEngine {
           throw new Error('Pixi draw commands require a graphics object')
         }
 
-        command.operations.forEach((operation) =>
-          this.applyDrawOperation(object, operation)
-        )
+        if (this.strokes.reuse(object, command.operations)) {
+          this.clearTextChildren(object)
+        } else {
+          this.strokes.writable(object)
+          command.operations.forEach((operation) =>
+            this.applyDrawOperation(object, operation)
+          )
+          this.strokes.remember(object, command.operations)
+        }
 
         return { commandType: command.type, status: 'applied' }
       }
@@ -410,6 +419,7 @@ export class PixiRenderEngine implements RenderEngine {
 
         return { commandType: command.type, status: 'applied' }
       case 'flush':
+        this.strokes.reset()
         this.updateTextResolution()
         app.render()
 
@@ -797,6 +807,7 @@ export class PixiRenderEngine implements RenderEngine {
         const batchMode = properties.batched ? 'auto' : 'no-batch'
 
         if (object.context.batchMode !== batchMode) {
+          this.strokes.writable(object)
           object.context.batchMode = batchMode
           object.context.dirty = true
         }
@@ -1186,6 +1197,7 @@ export class PixiRenderEngine implements RenderEngine {
 
   private destroyPixiObject(object: PixiObject): void {
     if (object instanceof Graphics) {
+      this.strokes.dispose(object)
       this.clearTextChildren(object)
     }
 

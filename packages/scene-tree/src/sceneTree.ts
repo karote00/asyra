@@ -69,7 +69,7 @@ import propsManager, {
 import * as lodashModule from 'lodash'
 import componentRegistry from './component-registry.js'
 import { createElement, createWorkspace, isGroupEntity } from './entity-data.js'
-import type Element from './components/element.js'
+import Element, { applyComputedFields } from './components/element.js'
 import type Workspace from './components/workspace.js'
 import Group from './components/group.js'
 import type {
@@ -5955,6 +5955,7 @@ class SceneTree {
         '[SceneTree] Local computed values require unique active element batches'
       )
 
+    let admittedKeys: string[] = []
     const prepared = updates.map((update, index) => {
       if (!isRecord(update)) {
         throw invalidRow()
@@ -5990,14 +5991,18 @@ class SceneTree {
       const keys = Object.keys(values)
 
       // Check every key before evaluating getters on an inadmissible row.
-      for (const key of keys) {
-        if (LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
+      // Only equal names in the same admitted column inherit its proof.
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]
+
+        if (key !== admittedKeys[i] && LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
           throw new Error(
             `[SceneTree] Local computed values cannot update canonical key "${key}"`
           )
         }
       }
 
+      admittedKeys = keys
       const changes: UpdateElementBatchChange['changes'][number][] = []
 
       for (const key of keys) {
@@ -6009,7 +6014,7 @@ class SceneTree {
 
         const before = computedValues[key as keyof ComputedAttrs] as DataTypes
 
-        if (!isEqual(before, after)) {
+        if (!arePropertyValuesEqual(before, after)) {
           changes.push({ owner: 'computed', key, before, after })
         }
       }
@@ -6038,12 +6043,7 @@ class SceneTree {
         continue
       }
 
-      for (const { key, after } of changes) {
-        element.updateComputedData(
-          key as keyof ComputedAttrs,
-          after as ComputedAttrs[keyof ComputedAttrs]
-        )
-      }
+      applyComputedFields(element, changes)
 
       events.push({
         type: EventTypes.UPDATE_COMPUTED_DATA,

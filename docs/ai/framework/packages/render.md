@@ -87,6 +87,13 @@ hard-code a Vector type branch. The engine-neutral object composes position,
 dimension ratio, rotation, scale, and skew into the same affine transform used
 by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
 
+For independent computed rows with the same strategy and direct key, Render
+checks the entire publication against retained field identities before one
+submission. Each graphic still receives its own ordered `updateProperty`
+call. A repeated ID, mismatched prior value, unsupported graphic or active
+pipeline evidence subscriber keeps ordinary ordered dispatch. Multi-field
+handlers retain their existing explicit opt-in.
+
 ## Runtime Contracts
 
 1. State-driven rendering

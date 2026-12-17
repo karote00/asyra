@@ -5,8 +5,11 @@ import {
   IComputed,
   IProps,
   Setter,
-  type DataTypes
+  type DataTypes,
+  type UpdateElementBatchChange
 } from '@asyra/utils'
+
+export type PreparedField = UpdateElementBatchChange['changes'][number]
 
 class Computed<T extends ComputedAttrs>
   extends Setter<T>
@@ -83,11 +86,23 @@ class Computed<T extends ComputedAttrs>
   }
 
   set<K extends keyof T>(key: K, data: T[K]) {
+    this.applyValue(key, data)
+  }
+
+  applyValue<K extends keyof T>(key: K, data: T[K], field?: PreparedField) {
     this.ensureKey(key as string)
     const before = this.data[key]
 
     this.data[key] = data
-    if (!arePropertyValuesEqual(before, data)) {
+    // An earlier listener may have replaced this value since admission.
+    // Reuse the decision only while the exact transition still holds.
+    const admitted =
+      field &&
+      field.key === key &&
+      Object.is(field.before, before) &&
+      Object.is(field.after, data)
+
+    if (admitted || !arePropertyValuesEqual(before, data)) {
       this.emitChange({
         id: this.data.id,
         key: key as string,

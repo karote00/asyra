@@ -42,7 +42,8 @@
       ],
       "HIERARCHY_PROBE_BROWSER": [
         "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
-        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
+        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts",
+        "packages/render-engine-pixi/src/__tests__/stroke-context-browser.test.ts"
       ],
       "LOCAL_ARTWORK_TESTS": [
         "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs",

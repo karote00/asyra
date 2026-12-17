@@ -79,6 +79,12 @@ Explicit stroke joins are forwarded from engine-neutral draw operations to Pixi.
 An omitted join stays omitted, preserving Pixi defaults rather than assigning
 `undefined` over a concrete default.
 
+Consecutive complete, resource-free strokes made of move and line commands
+can share a cloned Pixi context within one engine and flush. Matching includes
+local coordinates, subpath boundaries, paint, width, join and batch mode.
+Edits detach the affected graphic. The last user releases the clone. Context
+fan-out is bounded to limit the cost of removing native event listeners.
+
 Snapshot extraction encloses fractional local bounds in an integer frame before
 Pixi rasterization, normalizing machine-precision noise at integer boundaries.
 The resolution budget and returned bounds use that same frame. This prevents

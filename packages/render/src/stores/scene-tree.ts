@@ -1,3 +1,4 @@
+import { resolveFieldRowUpdate } from './field-row-update.js'
 import { applyComputedFieldChanges } from './computed-field-changes.js'
 import type {
   AddRemoveElementEntry,
@@ -153,6 +154,31 @@ const rememberComparedPair = (
   return 'new'
 }
 
+// A differing enumerable scalar proves inequality even for cyclic records.
+// Defer accessors and ambiguous key sets to the full graph comparison.
+const differsByNumber = (left: unknown, right: unknown) => {
+  if (!isRecord(left) || !isRecord(right) || left === right) {
+    return false
+  }
+
+  for (const key of Object.keys(left)) {
+    const a = Object.getOwnPropertyDescriptor(left, key)
+    const b = Object.getOwnPropertyDescriptor(right, key)
+
+    if (
+      a?.enumerable &&
+      b?.enumerable &&
+      typeof a.value === 'number' &&
+      typeof b.value === 'number' &&
+      !Object.is(a.value, b.value)
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
+
 const isDataEqual = (
   left: unknown,
   right: unknown,
@@ -175,9 +201,10 @@ const isDataEqual = (
     // cyclic graph comparison. Preserve non-enumerable array field semantics.
     for (let index = 0; index < left.length; index++) {
       if (
-        typeof left[index] === 'number' &&
-        typeof right[index] === 'number' &&
-        !Object.is(left[index], right[index]) &&
+        ((typeof left[index] === 'number' &&
+          typeof right[index] === 'number' &&
+          !Object.is(left[index], right[index])) ||
+          differsByNumber(left[index], right[index])) &&
         (Object.prototype.propertyIsEnumerable.call(left, index) ||
           Object.prototype.propertyIsEnumerable.call(right, index))
       ) {
@@ -845,12 +872,17 @@ class RenderSceneTree {
     )
   }
 
-  private isDirectRenderProperty(elementId: string, key: string): boolean {
+  private isDirectRenderProperty(
+    elementId: string,
+    key: string,
+    entry?: ComputedDataMirrorEntry
+  ): boolean {
     if (key === 'visible' || DIRECT_RENDER_PROPERTY_KEYS.has(key)) {
       return true
     }
 
-    const type = this.computedDataMirror.get(elementId)?.renderDataSnapshot.type
+    const type = (entry ?? this.computedDataMirror.get(elementId))
+      ?.renderDataSnapshot.type
 
     return (
       typeof type === 'string' &&
@@ -1857,13 +1889,13 @@ class RenderSceneTree {
       return false
     }
 
-    const registry = this.renderer.strategies
-    const group = registry?.get?.(type)?.directPropertyBatch
+    const update = resolveFieldRowUpdate(
+      this.renderer.strategies,
+      type,
+      first.changes
+    )
 
-    if (
-      !group?.updateMany ||
-      registry.resolveDirectBatch(type, first.changes) !== group.update
-    ) {
+    if (!update) {
       return false
     }
 
@@ -1904,10 +1936,12 @@ class RenderSceneTree {
           key === 'type' ||
           !hasOwn(computed, key) ||
           !hasOwn(rendered, key) ||
-          typeof before !== 'number' ||
-          !Number.isFinite(after) ||
           !Object.is(computed[key], before) ||
-          Object.is(before, after)
+          (width === 1
+            ? isDataEqual(before, after)
+            : typeof before !== 'number' ||
+              !Number.isFinite(after) ||
+              Object.is(before, after))
         ) {
           return false
         }
@@ -1916,7 +1950,7 @@ class RenderSceneTree {
       entries.push(entry)
     }
 
-    if (!this.renderer.updateElementFieldRows(rows, group.updateMany)) {
+    if (!this.renderer.updateElementFieldRows(rows, update)) {
       return false
     }
 
@@ -2030,7 +2064,7 @@ class RenderSceneTree {
     }
 
     const hasComputedFullUpdate = effectiveChanges.some(
-      ({ key }) => !this.isDirectRenderProperty(elementId, key)
+      ({ key }) => !this.isDirectRenderProperty(elementId, key, entry)
     )
 
     this.recordDirtyChange(
@@ -2041,21 +2075,16 @@ class RenderSceneTree {
         : this.pendingFrameFlush
     )
 
-    effectiveChanges.forEach(({ key, before, after }) => {
-      if (
-        !hasComputedFullUpdate &&
-        this.isDirectRenderProperty(elementId, key)
-      ) {
+    if (hasComputedFullUpdate) {
+      this.pendingElementUpdates.add(elementId)
+    } else {
+      for (const { key, before, after } of effectiveChanges) {
         measureBrowserDragPhase(
           'render-scene-tree:update-direct-property',
           () => this.renderer.updateElement(elementId, key, before, after)
         )
         this.pendingFrameFlush = true
       }
-    })
-
-    if (hasComputedFullUpdate) {
-      this.pendingElementUpdates.add(elementId)
     }
 
     this.scheduleFlush()

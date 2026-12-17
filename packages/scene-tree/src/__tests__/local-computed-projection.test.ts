@@ -410,6 +410,65 @@ describe('SceneTree local computed projection', () => {
     ).toThrow(/unique/)
   })
 
+  it('checks repeated field names once per column but validates every changed key', () => {
+    const targets = [createElement('a'), createElement('b'), createElement('c')]
+    const rows = targets.map((target, index) => ({
+      elementId: target.get('id'),
+      values: { x: index + 1, y: index + 2 }
+    }))
+    const lookup = vi.spyOn(Set.prototype, 'has')
+    let probes = 0
+
+    try {
+      sceneTree.updateLocalComputedData(rows)
+      probes = lookup.mock.calls.filter(
+        ([key]) => key === 'x' || key === 'y'
+      ).length
+    } finally {
+      lookup.mockRestore()
+    }
+
+    expect(probes).toBe(2)
+    expect(() =>
+      sceneTree.updateLocalComputedData([
+        rows[0],
+        { elementId: rows[1].elementId, values: { x: 3, name: 'invalid' } }
+      ])
+    ).toThrow(/canonical key/)
+    expect(targets[1].computed.get('x')).toBe(2)
+  })
+
+  it('only compares each structured preview once and preserves listener evidence', () => {
+    const target = createElement('computed-structure')
+    const writes = vi.fn()
+    const read = vi.fn(() => 1)
+
+    const row = (value: object) => ({
+      elementId: target.get('id'),
+      values: { samples: [value] }
+    })
+
+    sceneTree.updateLocalComputedData([row({ magnitude: 0 })])
+    const off = target.computed.on(writes)
+    const next = {
+      get magnitude() {
+        return read()
+      }
+    }
+
+    try {
+      sceneTree.updateLocalComputedData([row(next)])
+      expect(read).toHaveBeenCalledOnce()
+      expect(writes).toHaveBeenCalledOnce()
+      expect(writes.mock.calls[0][0].before).toEqual([{ magnitude: 0 }])
+      expect(writes.mock.calls[0][0].after[0]).toBe(next)
+      sceneTree.updateLocalComputedData([row({ magnitude: 1 })])
+      expect(writes).toHaveBeenCalledOnce()
+    } finally {
+      off()
+    }
+  })
+
   it('uses the admitted target and values throughout each local computed row', () => {
     const target = createElement('computed-input')
     const id = vi.fn(() => target.get('id'))

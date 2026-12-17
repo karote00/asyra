@@ -1,4 +1,4 @@
-import {
+import defaultCore, {
   defineDataChannelObserver,
   EventTypes,
   renderSceneTreeStore as defaultRenderSceneTree,
@@ -12,6 +12,7 @@ import {
 import {
   EntityTypes,
   type EVENT_OPTIONS,
+  PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
   SharedDataChannelNames,
   type AddRemoveElementChange,
@@ -2347,6 +2348,9 @@ export const registerDefaultDataChannelObservers = (
     cleanupReporter.report()
   }
 
+  // Only the default runtime wires Scene Tree to applied property batches.
+  // Injected runtimes still rely on this channel for their projection.
+  const projectsAppliedFields = core === defaultCore
   const canonicalPropertyDataChannelObserver = defineDataChannelObserver({
     name: 'preset.sceneTree.props',
     channel: SharedDataChannelNames.PROPS,
@@ -2369,6 +2373,14 @@ export const registerDefaultDataChannelObservers = (
       }
 
       changes.forEach((change) => {
+        if (
+          projectsAppliedFields &&
+          change.action === PROPS_ACTIONS.UPDATE_PROPERTY &&
+          change.eventName === EventTypes.UPDATE_PROPERTY
+        ) {
+          return
+        }
+
         if ('id' in change) {
           appendPropertyId(change.id)
 

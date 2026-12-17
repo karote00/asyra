@@ -8,6 +8,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const fixture = () => {
   const position = [0, 0, 0]
+  const samples = [{ magnitude: 1 }, { magnitude: 2 }]
   const element = {
     get: (key: string) => (key === 'id' ? 'member' : 'vector'),
 
@@ -17,7 +18,7 @@ const fixture = () => {
       name: 'Member',
       x: 100
     })),
-    getAllComputedData: vi.fn(() => ({ x: 0, y: 0, position }))
+    getAllComputedData: vi.fn(() => ({ x: 0, y: 0, position, samples }))
   }
   const renderer = {
     strategies: { supportsDirectProperty: () => true },
@@ -44,7 +45,7 @@ const fixture = () => {
     }
   ).computedDataMirror
 
-  return { store, mirror, renderer, scene, element, position }
+  return { store, mirror, renderer, scene, element, position, samples }
 }
 
 it('assigns a supplied field into retained storage without rereads or complete record replacement', () => {
@@ -91,10 +92,10 @@ it('delivers both ordered 2D changes when the second returns to the original val
   expect(mirror.get('member').computedDataSnapshot.x).toBe(0)
 })
 
-it.each(['number', 'tuple'])(
+it.each(['number', 'tuple', 'record array'] as const)(
   'allocates no cyclic comparison state for a changed %s field',
   (kind) => {
-    const { store, position } = fixture()
+    const { store, position, samples } = fixture()
     const original = globalThis.WeakMap
     let allocations = 0
 
@@ -106,15 +107,18 @@ it.each(['number', 'tuple'])(
       }
     })
     try {
+      const fields = {
+        number: { key: 'x', before: 0, after: 5 },
+        tuple: { key: 'position', before: position, after: [5, 0, 0] },
+        'record array': {
+          key: 'samples',
+          before: samples,
+          after: [{ magnitude: 3 }, { magnitude: 2 }]
+        }
+      }
+
       store.updateElementBatch('member', [
-        kind === 'number'
-          ? { owner: 'computed', key: 'x', before: 0, after: 5 }
-          : {
-              owner: 'computed',
-              key: 'position',
-              before: position,
-              after: [5, 0, 0]
-            }
+        { owner: 'computed', ...fields[kind] }
       ])
     } finally {
       globalThis.WeakMap = original
@@ -433,4 +437,85 @@ it('dispatches one ordered group across independent elements and retains mismatc
   expect(mirror.get('member').computedDataSnapshot.x).toBe(2)
   expect(mirror.get('other').renderDataSnapshot.y).toBe(3)
   expect(mirror.get('other').rawDataSnapshot.x).toBe(100)
+})
+
+it('resolves a direct field once against the admitted mirror entry', () => {
+  const { store, renderer, position, mirror } = fixture()
+  const supports = vi.spyOn(renderer.strategies, 'supportsDirectProperty')
+  const get = vi.spyOn(mirror, 'get')
+
+  store.updateElementBatch('member', [
+    { owner: 'computed', key: 'position', before: position, after: [3, 0, 0] }
+  ])
+  expect(renderer.updateElement).toHaveBeenCalledExactlyOnceWith(
+    'member',
+    'position',
+    position,
+    [3, 0, 0]
+  )
+  expect(supports).toHaveBeenCalledOnce()
+  expect(get).toHaveBeenCalledOnce()
+})
+
+it('admits independent direct single fields together without bypassing per-graphic callbacks', () => {
+  const { store, mirror, renderer, scene, element, samples } = fixture()
+  const registry = new RenderStrategyRegistry()
+  const updateProperty = vi.fn()
+  const graphics = [{}, {}]
+  const submit = vi.fn((rows, update) => update(graphics, rows))
+
+  Object.assign(renderer, {
+    strategies: registry,
+    updateElementFieldRows: submit
+  })
+  registry.register(
+    'vector',
+    Object.assign(vi.fn(), {
+      directPropertyKeys: ['samples'],
+      updateProperty
+    })
+  )
+  scene.getElementById.mockReturnValue({
+    ...element,
+    save: vi.fn(() => ({ ...element.save(), id: 'other' })),
+
+    get: (key: string) => (key === 'id' ? 'other' : 'vector')
+  } as typeof element)
+  store.addElementById('other')
+  const rows = ['member', 'other'].map((id, i) => ({
+    id,
+    changes: [
+      {
+        owner: 'computed' as const,
+        key: 'samples',
+        before: samples,
+        after: [{ magnitude: i }, { magnitude: 9 }]
+      }
+    ]
+  }))
+
+  expect(store.tryUpdateFieldRows([rows[0], rows[0]])).toBe(false)
+  const tail = rows[1].changes[0]
+
+  tail.before = [{ magnitude: 999 }]
+  expect(store.tryUpdateFieldRows(rows)).toBe(false)
+  expect(submit).not.toHaveBeenCalled()
+  tail.before = samples
+  submit.mockReturnValueOnce(false)
+  expect(store.tryUpdateFieldRows(rows)).toBe(false)
+  expect(mirror.get('member').computedDataSnapshot.samples).toBe(samples)
+  expect(updateProperty).not.toHaveBeenCalled()
+  expect(store.tryUpdateFieldRows(rows)).toBe(true)
+  expect(submit).toHaveBeenCalledTimes(2)
+  expect(updateProperty.mock.calls).toEqual(
+    rows.map((row, i) => [
+      graphics[i],
+      'samples',
+      samples,
+      row.changes[0].after
+    ])
+  )
+  expect(mirror.get('other').renderDataSnapshot.samples).toBe(tail.after)
+  expect(store.tryUpdateFieldRows(rows)).toBe(false)
+  expect(renderer.updateElement).not.toHaveBeenCalled()
 })

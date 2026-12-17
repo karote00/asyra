@@ -89,6 +89,9 @@ composition; it does not assert a complete animation module is implemented.
   private/unit fields. Scene resolves current owner relations, compares against
   the current computed field and publishes computed detail without constructing
   element snapshots. Unrelated computed-only animation fields stay untouched.
+  Each prepared field carries its equality decision into the computed write.
+  A listener that replaces the prior value invalidates that decision, so the
+  setter compares against the actual live value before notifying subscribers.
   Custom derived properties and child-to-root projections retain their own
   value projection semantics; Scene does not interpret their private schemas.
 - Props Manager exposes

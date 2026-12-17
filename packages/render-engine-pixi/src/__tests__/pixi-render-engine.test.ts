@@ -284,6 +284,7 @@ vi.mock('pixi.js', async () => {
 
   class MockGraphics extends MockContainer {
     readonly context = {
+      destroy: vi.fn(),
       batchMode: 'auto' as 'auto' | 'batch' | 'no-batch'
     }
 
