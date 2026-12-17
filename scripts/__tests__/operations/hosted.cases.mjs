@@ -223,6 +223,48 @@ test('an inert plan touches no hosted history, parser, package manager or restor
   assert.ok(!workflow.jobs.plan.steps.some((s) => s.run?.includes('corepack')))
 })
 
+test('PR workers reserve 180 minutes for at least 500 isolated test files', async () => {
+  const { jobs } = yaml.safeLoad(
+    fs.readFileSync('.github/workflows/main.yml', 'utf8')
+  )
+
+  assert.equal(
+    jobs.worker['timeout-minutes'],
+    '${{ contains(fromJSON(needs.plan.outputs.large_groups), matrix.id) && 180 || 60 }}'
+  )
+  assert.equal(
+    jobs.plan.outputs.large_groups,
+    '${{ steps.plan.outputs.large_groups }}'
+  )
+  assert.equal(jobs.plan['timeout-minutes'], 15)
+  assert.equal(jobs.validate['timeout-minutes'], 15)
+  const { largeTestGroups } = await import('../../ci/hosted/request.mjs')
+  const operations = {}
+  let next = 0
+
+  const files = (runner, count) =>
+    Array.from({ length: count }, () => {
+      const id = runner + next++
+
+      operations[id] = { operation: { runner } }
+
+      return id
+    })
+
+  const groups = [
+    { id: 'g0', operations: files('vitest', 499) },
+    { id: 'g1', operations: files('eslint', 1000) },
+    {
+      id: 'g2',
+      operations: [...files('vitest', 300), ...files('supervised', 200)]
+    },
+    { id: 'g3', operations: files('supervised', 501) }
+  ]
+
+  assert.deepEqual(largeTestGroups({ groups, operations }), ['g2', 'g3'])
+  assert.deepEqual(largeTestGroups({ groups: [], operations }), [])
+})
+
 test('workers prepare Yarn only for audits, missing installations and the real version probe', async () => {
   const { yarnGroups } = await import('../../ci/hosted/jobs.mjs')
   const groups = ['audit', 'node', 'restored', 'install'].map((id, i) => ({
