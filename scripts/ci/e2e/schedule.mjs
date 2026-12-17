@@ -148,13 +148,19 @@ function browserWorkspaces(cadence) {
       }
     }
 
-    work.push({
-      directory,
-      name,
-      task,
-      files,
-      kind: consumer ? 'consumer' : 'playwright'
-    })
+    const batches = policy.browser[directory]?.fullSceneFiles
+      ? files.map((file) => [file])
+      : [files]
+
+    for (const batch of batches) {
+      work.push({
+        directory,
+        name,
+        task,
+        files: batch,
+        kind: consumer ? 'consumer' : 'playwright'
+      })
+    }
   }
 
   return work

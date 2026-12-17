@@ -85,7 +85,7 @@ test('compares depth sampling of an occluded thin solid at the native raster bou
       ]
     }
 
-    return [
+    const controls = [
       'fragment-depth',
       'centroid-depth',
       'ordinary',
@@ -96,13 +96,27 @@ test('compares depth sampling of an occluded thin solid at the native raster bou
       'float-target',
       'single-target'
     ].map((mode) => probeRaster({ ...data, mode }))
+    const corrected = [
+      'bounded',
+      'reverse-bounded',
+      'bounded-single',
+      'bounded-target',
+      'bounded-float-target',
+      'bounded-single-target'
+    ].map((mode) => probeRaster({ ...data, mode }))
+
+    return { controls, corrected }
   }, path)
 
   await writeFile(
     info.outputPath('raster.json'),
     JSON.stringify(result, null, 2)
   )
-  for (const sample of result) {
+  expect(result.controls).toHaveLength(9)
+  expect(result.corrected).toHaveLength(6)
+  for (const sample of [...result.controls, ...result.corrected]) {
+    expect(sample.inspected).toBeGreaterThan(1000)
+    expect(sample.leakRays).toHaveLength(Math.min(sample.leaked, 8))
     expect(
       sample.leakRays.every(
         (ray: { hits: { source: number }[] }) => ray.hits[0]?.source === 0
@@ -111,14 +125,20 @@ test('compares depth sampling of an occluded thin solid at the native raster bou
     ).toBe(true)
   }
 
-  for (const sample of result.slice(1)) {
-    expect(sample.pixel).toEqual([0, 0, 255, 255])
+  // The raw provider controls reproduce independent driver defects. Require
+  // the Preset to protect the same surface for every target and sample count.
+  for (const sample of result.corrected) {
+    expect(sample.reverse).toBe(sample.mode === 'reverse-bounded')
+    expect(sample.samples, sample.mode).toBe(
+      sample.mode.includes('single') ? 0 : 4
+    )
+    expect(sample.depthFormat === 'default').toBe(
+      !sample.mode.endsWith('target')
+    )
+    expect(sample.pixel, sample.mode).toEqual([0, 0, 255, 255])
+    expect(sample.leaked, sample.mode).toBe(0)
+    expect(sample.frontPixels, sample.mode).toBe(sample.inspected)
   }
-
-  expect(
-    result.every((sample: { leaked: number }) => sample.leaked === 0),
-    'Changing target or depth format cannot hide interior leakage'
-  ).toBe(true)
 })
 
 test('measures subpixel coverage and work of the existing supersampling reference', async ({
@@ -146,23 +166,22 @@ test('measures subpixel coverage and work of the existing supersampling referenc
   )
 })
 
-test('compares complete-scene occlusion under depth modes without changing source geometry', async ({
-  page
-}, info) => {
-  await page.goto('/')
-  await expect(page.locator('#status')).toContainText('Ready')
-  await page.click('#taipei')
-  await page.waitForFunction(() =>
-    [...window.modelStudio.model.rows.values()].some(
-      (row) => row.member.name === 'Podium - horizontal course 0'
+test(
+  'compares complete-scene occlusion under depth modes without changing source geometry',
+  { tag: '@full-model' },
+  async ({ page }, info) => {
+    await page.goto('/')
+    await expect(page.locator('#status')).toContainText('Ready')
+    await page.click('#taipei')
+    await page.waitForFunction(() =>
+      [...window.modelStudio.model.rows.values()].some(
+        (row) => row.member.name === 'Podium - horizontal course 0'
+      )
     )
-  )
-  const path =
-    '/@fs/' +
-    resolve('../../packages/preset/src/__tests__/fixtures/raster-probe.ts')
-  const candidate = process.env.MODEL_DEPTH_CANDIDATE === '1'
-  const result = await page.evaluate(
-    async ({ path, candidate }) => {
+    const path =
+      '/@fs/' +
+      resolve('../../packages/preset/src/__tests__/fixtures/raster-probe.ts')
+    const result = await page.evaluate(async (path) => {
       const r = window.modelStudio,
         base = [...r.model.rows.values()].find(
           (row) => row.member.name === 'Podium - horizontal course 0'
@@ -179,9 +198,7 @@ test('compares complete-scene occlusion under depth modes without changing sourc
 
       for (let i = 0; i < 16; i++) {
         r.actions.orbit(0.03, 0.025)
-        if (candidate || [1, 14, 15].includes(i)) {
-          cameraStates.push(r.getCamera())
-        }
+        cameraStates.push(r.getCamera())
       }
 
       const canvas =
@@ -199,118 +216,153 @@ test('compares complete-scene occlusion under depth modes without changing sourc
           .map((row) => row.descriptor)
       ]
       const records: {
+        view: number
         mode: string
         reverse: boolean
         inspected: number
         frontPixels: number
         leaked: number
-        leakRays: { pixel: number[] }[]
+        leakRays: { pixel: number[]; hits: { source: number }[] }[]
         inspectedPixels: { pixel: number[]; rgba: number[] }[]
       }[] = []
 
-      for (const camera of cameraStates) {
-        for (const mode of candidate
-          ? ['bounded', 'reverse-centroid', 'reverse-bounds-audit']
-          : [
-              'reverse-centroid',
-              'log-centroid',
-              'fragment-depth',
-              'centroid-depth',
-              'reverse',
-              'logarithmic'
-            ]) {
-          records.push(
-            probeRaster({
-              meshes,
-              camera,
-              width: canvas.width,
-              height: canvas.height,
-              pixel: [0, 0],
-              mode,
-              inspectPixels:
-                mode === 'reverse-bounds-audit'
-                  ? records[records.length - 1].leakRays.map((ray) => ray.pixel)
-                  : [],
-              exposedFace: [
-                [-58.5, 0, -47.5],
-                [58.5, 0, -47.5],
-                [58.5, 0, 47.5],
-                [-58.5, 0, 47.5]
-              ]
-            })
+      for (const [view, camera] of cameraStates.entries()) {
+        const modes = ['reverse-centroid', 'reverse-bounds-audit']
+
+        if ([1, 14, 15].includes(view)) {
+          modes.push(
+            'log-centroid',
+            'fragment-depth',
+            'centroid-depth',
+            'reverse',
+            'logarithmic'
           )
+        }
+
+        // Execute both protected paths last so they can read back the
+        // exact locations exposed by every preceding control in this view.
+        modes.push('bounded', 'reverse-bounded')
+        const failedPixels: number[][] = []
+
+        for (const mode of modes) {
+          const sample = probeRaster({
+            meshes,
+            camera,
+            width: canvas.width,
+            height: canvas.height,
+            pixel: [0, 0],
+            mode,
+            // The audit follows its reverse-centroid control immediately.
+            inspectPixels:
+              mode === 'reverse-bounds-audit' || mode.endsWith('bounded')
+                ? failedPixels
+                : [],
+            exposedFace: [
+              [-58.5, 0, -47.5],
+              [58.5, 0, -47.5],
+              [58.5, 0, 47.5],
+              [-58.5, 0, 47.5]
+            ]
+          })
+
+          records.push({ view, ...sample })
+          if (!mode.endsWith('bounded') && mode !== 'reverse-bounds-audit') {
+            failedPixels.push(
+              ...sample.leakRays.map((ray: { pixel: number[] }) => ray.pixel)
+            )
+          }
         }
       }
 
       return records
-    },
-    { path, candidate }
-  )
+    }, path)
 
-  await writeFile(
-    info.outputPath('full-raster.json'),
-    JSON.stringify(result, null, 2)
-  )
-  for (const sample of result) {
-    if (sample.mode.startsWith('reverse')) {
-      expect(sample.reverse).toBe(true)
+    await writeFile(
+      info.outputPath('full-raster.json'),
+      JSON.stringify(result, null, 2)
+    )
+    for (const sample of result) {
+      if (sample.mode.startsWith('reverse')) {
+        expect(sample.reverse).toBe(true)
+      }
+
+      expect(sample.inspected).toBeGreaterThan(1000)
+      if (sample.mode !== 'reverse-bounds-audit') {
+        expect(sample.frontPixels / sample.inspected).toBeGreaterThan(0.99)
+      }
     }
 
-    expect(sample.inspected).toBeGreaterThan(1000)
-    if (sample.mode !== 'reverse-bounds-audit') {
-      expect(sample.frontPixels / sample.inspected).toBeGreaterThan(0.99)
-    }
-  }
+    expect(result).toHaveLength(16 * 4 + 3 * 5)
+    for (let index = 0; index < 16; index++) {
+      const view = result.filter((sample) => sample.view === index)
+      const raw = view.filter(
+        (sample) =>
+          !sample.mode.endsWith('bounded') &&
+          sample.mode !== 'reverse-bounds-audit'
+      )
 
-  if (candidate) {
-    const controls = result.filter(
-      (sample) => sample.mode === 'reverse-centroid'
-    )
-    const audits = result.filter(
-      (sample) => sample.mode === 'reverse-bounds-audit'
-    )
-
-    for (let view = 0; view < controls.length; view++) {
-      for (const ray of controls[view].leakRays) {
-        const audit = audits[view].inspectedPixels.find(
-          (value) =>
-            value.pixel[0] === ray.pixel[0] && value.pixel[1] === ray.pixel[1]
-        )
-
-        // MSAA resolves flagged yellow samples with the valid blue foreground.
-        // Equal red/green proves every leaking red contribution was out of range.
-        expect(
-          audit,
-          'The original failing pixel must be inspected'
-        ).toBeDefined()
-        if (!audit) {
-          throw new Error('Missing original failing pixel')
+      for (const sample of raw) {
+        expect(sample.leakRays).toHaveLength(Math.min(sample.leaked, 8))
+        for (const ray of sample.leakRays) {
+          expect(ray.hits[0]?.source).toBe(0)
         }
+      }
 
-        expect(audit.rgba[0]).toBeGreaterThan(4)
-        expect(audit.rgba[1]).toBe(audit.rgba[0])
-        expect(
-          Math.abs(audit.rgba[0] + audit.rgba[2] - 255)
-        ).toBeLessThanOrEqual(1)
-        expect(audit.rgba[3]).toBe(255)
+      const pixels = raw.flatMap((sample) =>
+        sample.leakRays.map((ray) => ray.pixel)
+      )
+      const corrected = view.filter((sample) => sample.mode.endsWith('bounded'))
+
+      expect(corrected.map((s) => s.mode)).toEqual([
+        'bounded',
+        'reverse-bounded'
+      ])
+      for (const sample of corrected) {
+        expect(sample.leaked, sample.mode).toBe(0)
+        expect(sample.frontPixels).toBe(sample.inspected)
+        expect(sample.inspectedPixels.map((p) => p.pixel)).toEqual(pixels)
+        for (const point of sample.inspectedPixels) {
+          expect(point.rgba).toEqual([0, 0, 255, 255])
+        }
+      }
+    }
+
+    {
+      const controls = result.filter(
+        (sample) => sample.mode === 'reverse-centroid'
+      )
+      const audits = result.filter(
+        (sample) => sample.mode === 'reverse-bounds-audit'
+      )
+
+      for (let view = 0; view < controls.length; view++) {
+        for (const ray of controls[view].leakRays) {
+          const audit = audits[view].inspectedPixels.find(
+            (value) =>
+              value.pixel[0] === ray.pixel[0] && value.pixel[1] === ray.pixel[1]
+          )
+
+          // MSAA resolves flagged yellow samples with the valid blue foreground.
+          // Equal red/green proves every leaking red contribution was out of range.
+          expect(
+            audit,
+            'The original failing pixel must be inspected'
+          ).toBeDefined()
+          if (!audit) {
+            throw new Error('Missing original failing pixel')
+          }
+
+          expect(audit.rgba[0]).toBeGreaterThan(4)
+          expect(audit.rgba[1]).toBe(audit.rgba[0])
+          expect(
+            Math.abs(audit.rgba[0] + audit.rgba[2] - 255)
+          ).toBeLessThanOrEqual(1)
+          expect(audit.rgba[3]).toBe(255)
+        }
       }
     }
   }
-
-  const admitted = candidate
-    ? result.filter((sample: { mode: string }) => sample.mode === 'bounded')
-    : result
-
-  expect(
-    admitted.every((sample: { leaked: number }) => sample.leaked === 0),
-    JSON.stringify(
-      admitted.map((sample: { mode: string; leaked: number }) => ({
-        mode: sample.mode,
-        leaked: sample.leaked
-      }))
-    )
-  ).toBe(true)
-})
+)
 
 test('records native storage and compute limits for the analytic visibility experiment', async ({
   page

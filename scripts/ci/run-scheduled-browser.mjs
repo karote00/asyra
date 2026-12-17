@@ -18,7 +18,8 @@ if (
   const args = scheduledBrowserArgs(
     path.relative(root, cwd),
     process.argv.slice(2),
-    process.env.CI_SCOPE_REPOSITORY === 'local'
+    process.env.CI_SCOPE_REPOSITORY === 'local',
+    process.env.SCHEDULED_BROWSER_CADENCE
   )
   const cli = createRequire(path.join(cwd, 'package.json')).resolve(
     '@playwright/test/cli'

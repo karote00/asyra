@@ -34,6 +34,9 @@ test('general triangle coverage preserves nonconvex holes, curved meshes and mul
   expect(result.remainingResources).toEqual({ geometries: 0, textures: 0 })
   for (const frame of result.frames) {
     expect.soft(frame.referenceComplete).toBe(true)
+    expect.soft(frame.inspectedPixels).toBe(result.width * result.height)
+    expect.soft(frame.ownershipFailures).toBe(0)
+    expect.soft(frame.failureReasons).toEqual({})
     expect.soft(frame.overflowPixels).toBe(0)
     expect
       .soft(frame.absoluteError / frame.referenceContrast)

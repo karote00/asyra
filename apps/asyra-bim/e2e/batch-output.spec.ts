@@ -26,21 +26,15 @@ for (const demo of ['taipei', 'bridge']) {
         throw new Error('Missing viewport')
       }
 
-      const views = []
+      // Use the same first orbit view as the performance probe.
+      r.actions.orbit(0.004, 0.001)
+      const { probeBatchOutput } = await import(/* @vite-ignore */ path)
 
-      for (let i = 0; i < 120; i++) {
-        r.actions.orbit(0.004, 0.001)
-        views.push({ ...r.getCamera() })
-      }
-
-      const { probeInstances } = await import(/* @vite-ignore */ path)
-
-      return probeInstances({
+      return probeBatchOutput({
         sources: [...r.model.rows.values()].map((row) => row.descriptor),
-        views,
+        view: { ...r.getCamera() },
         width: canvas.width,
-        height: canvas.height,
-        automatic: true
+        height: canvas.height
       })
     }, path)
 
@@ -55,6 +49,14 @@ for (const demo of ['taipei', 'bridge']) {
       info.outputPath('raster.json'),
       JSON.stringify({ ...result, captures: undefined }, null, 2)
     )
+    // Raster equivalence has no dependency on hardware timer queries.
+    expect(result.records).toHaveLength(2)
+    for (const record of result.records) {
+      expect(record.frames).toBe(1)
+      expect(record.drawsPerFrame).toBeGreaterThan(0)
+      expect(record).not.toHaveProperty('gpuP95')
+    }
+
     expect(result.meanDifference).toBeLessThanOrEqual(0.1)
     expect(result.foregroundPixels.every((count: number) => count > 1000)).toBe(
       true

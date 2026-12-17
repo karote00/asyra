@@ -227,9 +227,9 @@ export function partitionBimBrowser(matrix, cadence) {
   return {
     files,
     shards: Array.from(
-      // Daily has no full-model cases. Larger runs reserve separate slots
-      // for the model cases before spreading the ordinary work.
-      { length: Math.min(cadence === 'daily' ? 12 : 40, files.length) },
+      // Weekly reserves one worker for each full scene, including all
+      // responsive widths, and spreads the ordinary cases over 23 workers.
+      { length: Math.min(cadence === 'daily' ? 12 : 47, files.length) },
       (_, i) => i + 1
     )
   }

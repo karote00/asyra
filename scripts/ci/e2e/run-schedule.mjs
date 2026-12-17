@@ -148,6 +148,7 @@ async function workspace() {
 
   buildOnce(builds, root)
   env.WORKSPACE_CHECK_RESULTS_DIRECTORY = path.resolve('tmp/schedule/results')
+  env.SCHEDULED_BROWSER_CADENCE = work.cadence
   const selection = {
     mode: entry.kind === 'consumer' ? 'full' : 'related',
     inputs: entry.files
