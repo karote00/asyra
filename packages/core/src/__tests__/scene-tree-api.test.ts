@@ -419,6 +419,38 @@ describe('createSceneTreeAPIs hierarchy facade', () => {
     expect(snapshot?.fills).not.toBe(source.fills)
   })
 
+  it('detaches scalar selections without invoking graph serialization and deep copies nested fields', () => {
+    const requests = createRequests()
+    const apis = createSceneTreeAPIs(requests)
+    const source = {
+      magnitude: 8,
+      label: 'test',
+      enabled: false,
+      unit: null,
+      optional: undefined
+    }
+
+    vi.mocked(requests.getElementComputedData).mockReturnValue(source)
+    const clone = vi.spyOn(globalThis, 'structuredClone')
+
+    try {
+      const copy = apis.getElementComputedData('element-1', Object.keys(source))
+
+      expect(copy).toStrictEqual(source)
+      expect(copy).not.toBe(source)
+      expect(clone).not.toHaveBeenCalled()
+      const nested = { value: { amount: 1 } }
+
+      vi.mocked(requests.getElementComputedData).mockReturnValue(nested)
+      const next = apis.getElementComputedData('element-1', ['value'])
+
+      expect(next?.value).not.toBe(nested.value)
+      expect(clone).toHaveBeenCalledOnce()
+    } finally {
+      clone.mockRestore()
+    }
+  })
+
   it('selects detached fields without traversing omitted nested geometry', () => {
     const geometryRead = vi.fn(() => {
       throw new Error('Omitted geometry was traversed')

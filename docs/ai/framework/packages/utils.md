@@ -28,8 +28,9 @@ Provide shared types, ids, registry primitives, and low-level helpers.
   metadata
 - framework-safe helper functions/constants
 - `arePropertyValuesEqual` compares property values using the existing deep
-  equality semantics. Numeric arrays use direct SameValueZero comparisons;
-  other values retain the generic comparator. It does not retain, copy, freeze
+  equality semantics. Numeric arrays use direct SameValueZero comparisons.
+  A differing own enumerable numeric field in plain array records can prove
+  inequality early. Ambiguous cases retain the generic comparator. It does not retain, copy, freeze
   or coalesce values. Render's stricter own-property data comparator remains a
   separate contract.
 - the domain-neutral own-property primitive used when canonical state and

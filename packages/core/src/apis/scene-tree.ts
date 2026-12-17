@@ -27,6 +27,37 @@ import type {
   LocalComputedDataUpdate
 } from '@asyra/scene-tree'
 
+// Selected plain values have no reachable mutable state. Accessors, nested
+// objects and non-cloneable members must retain structured clone semantics.
+function isScalarSnapshot(data: Record<string, unknown>): boolean {
+  if (
+    Object.getPrototypeOf(data) !== Object.prototype ||
+    Object.getOwnPropertySymbols(data).length
+  ) {
+    return false
+  }
+
+  for (const key of Object.keys(data)) {
+    const descriptor = Object.getOwnPropertyDescriptor(data, key)
+
+    if (!descriptor || !('value' in descriptor)) {
+      return false
+    }
+
+    const value: unknown = descriptor.value
+
+    if (
+      (typeof value === 'object' && value !== null) ||
+      typeof value === 'symbol' ||
+      typeof value === 'function'
+    ) {
+      return false
+    }
+  }
+
+  return true
+}
+
 export interface SceneTreeRequests {
   sceneTreeSaveData: () => SceneTreeRawData
   getCurrentWorkspaceId: () => string
@@ -225,6 +256,10 @@ export const createSceneTreeAPIs = (
       }
 
       if (typeof globalThis.structuredClone === 'function') {
+        if (fields && isScalarSnapshot(data)) {
+          return { ...data }
+        }
+
         return globalThis.structuredClone(data)
       }
 

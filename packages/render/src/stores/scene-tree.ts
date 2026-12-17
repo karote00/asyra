@@ -265,11 +265,39 @@ class ComputedDataMirror {
 
   private entries = new Map<string, ComputedDataMirrorEntry>()
 
+  // Only retain the resolved order. Changes, field ownership and strategy
+  // availability remain live admission checks on every submission.
+  private ordered?: { ids: string[]; entries: ComputedDataMirrorEntry[] }
+
+  orderedEntries(rows: readonly { id: string }[]) {
+    const previous = this.ordered
+
+    if (!previous || rows.length !== previous.ids.length) {
+      return
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      if (previous.ids[i] !== rows[i].id) {
+        return
+      }
+    }
+
+    return previous.entries
+  }
+
+  rememberOrder(
+    rows: readonly { id: string }[],
+    entries: ComputedDataMirrorEntry[]
+  ) {
+    this.ordered = { ids: rows.map((row) => row.id), entries }
+  }
+
   private childIdsBySnapshot = new WeakMap<unknown[], Set<string>>()
 
   clear() {
     const clearedEntryCount = this.entries.size
 
+    this.ordered = undefined
     this.entries.clear()
 
     return clearedEntryCount
@@ -309,6 +337,7 @@ class ComputedDataMirror {
   }
 
   delete(elementId: string) {
+    this.ordered = undefined
     this.entries.delete(elementId)
     emitDiagnosticCounter('computed-mirror-invalidate')
   }
@@ -343,6 +372,7 @@ class ComputedDataMirror {
       renderDataSnapshot
     }
 
+    this.ordered = undefined
     this.entries.set(elementId, entry)
     emitDiagnosticCounter('computed-mirror-seed')
     emitDiagnosticCounter(`computed-mirror-seed-${reason}`)
@@ -461,6 +491,7 @@ class ComputedDataMirror {
       renderDataSnapshot
     }
 
+    this.ordered = undefined
     this.entries.set(elementId, nextEntry)
 
     return true
@@ -1882,7 +1913,13 @@ class RenderSceneTree {
     batch: { hits: number }
   ): boolean {
     const first = rows[0]
-    const head = this.computedDataMirror.get(first.id, batch)
+    const ordered = this.computedDataMirror.orderedEntries(rows)
+    const head = ordered?.[0] ?? this.computedDataMirror.get(first.id, batch)
+
+    if (ordered) {
+      batch.hits++
+    }
+
     const type = head?.renderDataSnapshot.type
 
     if (!head || typeof type !== 'string' || type === EntityTypes.WORKSPACE) {
@@ -1899,12 +1936,19 @@ class RenderSceneTree {
       return false
     }
 
-    const entries: ComputedDataMirrorEntry[] = []
+    const entries: ComputedDataMirrorEntry[] = ordered ?? []
     const width = first.changes.length
 
     for (let i = 0; i < rows.length; i++) {
       const { id, changes } = rows[i]
-      const entry = i === 0 ? head : this.computedDataMirror.get(id, batch)
+      const entry =
+        i === 0
+          ? head
+          : (ordered?.[i] ?? this.computedDataMirror.get(id, batch))
+
+      if (ordered && i !== 0) {
+        batch.hits++
+      }
 
       if (!entry || changes.length !== width || entry.lastAdmission === batch) {
         return false
@@ -1947,7 +1991,13 @@ class RenderSceneTree {
         }
       }
 
-      entries.push(entry)
+      if (!ordered) {
+        entries.push(entry)
+      }
+    }
+
+    if (!ordered) {
+      this.computedDataMirror.rememberOrder(rows, entries)
     }
 
     if (!this.renderer.updateElementFieldRows(rows, update)) {

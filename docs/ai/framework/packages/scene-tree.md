@@ -22,9 +22,11 @@ separate even when unchanged values share references.
 Explicit inspection/export reads use the existing Element/Computed owner.
 The optional field selection on `getAllComputedData(fields?)` and `Computed.save(fields?)` selects
 own enumerable values before materialization, without enumerating omitted keys.
-The default remains a full shallow snapshot. Core validates selections and owns
-the detached deep copy for App consumers; these observations remain local
-projections, not canonical persistence or collaboration records. Do not call
+Selected fields populate one record directly. The default remains a full
+shallow snapshot. Core validates selections and detaches App reads. A plain
+selection of scalar data fields needs only a new record. Nested values and
+accessors retain structured cloning. These observations remain local
+projections outside persistence and collaboration records. Do not call
 these reads to reconstruct values already supplied by computed detail changes.
 
 ## Owns
@@ -107,7 +109,10 @@ composition; it does not assert a complete animation module is implemented.
   and
   `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[]): void`
   are the only explicit local computed mutation APIs. Both are batch-only; a
-  one-element operation uses a batch of one.
+  one-element operation uses a batch of one. Value updates retain the last
+  unique ID order until reset or replacement. Matching prefixes reuse the
+  uniqueness check. Every row still resolves the current active element and
+  compares live field values before any writes.
 - `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[]): void`
   is the read-current-canonical projection API. It resolves the complete
   ordered Props ancestor closure, maps those properties through Scene's

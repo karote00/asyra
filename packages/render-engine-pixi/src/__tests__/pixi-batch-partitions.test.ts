@@ -223,3 +223,162 @@ describe('semantic container reparent work', () => {
     expect(measure(true)).toEqual({ membership: 4, descendantTransforms: 0 })
   })
 })
+
+describe('partition translation', () => {
+  const row = (x: number, y: number) => ({
+    changes: [
+      { key: 'y', after: y },
+      { key: 'x', after: x }
+    ]
+  })
+
+  it('moves complete blocks without rewriting descendants and restores logical coordinates before edits', () => {
+    const partitions = new PixiBatchPartitions()
+    const scene = new Container({ x: 5, scale: 2 })
+    const children = Array.from(
+      { length: 257 },
+      (_, i) => new Container({ x: i })
+    )
+
+    for (const child of children) {
+      partitions.append(scene, child)
+    }
+
+    const order = [...children].reverse()
+    const writes = vi.fn()
+
+    for (const child of children) {
+      const set = child.position.set.bind(child.position)
+
+      child.position.set = (...args) => {
+        writes()
+
+        return set(...args)
+      }
+    }
+
+    for (const distance of [30, -10, 3.5]) {
+      partitions.setPositions(
+        order,
+        order.map((_, i) => row(256 - i + distance, 4))
+      )
+      expect(writes).not.toHaveBeenCalled()
+      for (const [i, child] of children.entries()) {
+        expect(child.getGlobalPosition()).toMatchObject({
+          x: 5 + 2 * (i + distance),
+          y: 8
+        })
+      }
+    }
+
+    partitions.setPositions([children[0]], [row(50, 10)])
+    expect(children[0].getGlobalPosition()).toMatchObject({ x: 105, y: 20 })
+    expect(children[1].getGlobalPosition()).toMatchObject({ x: 14, y: 8 })
+    const extra = new Container({ x: 7 })
+
+    partitions.append(scene, extra)
+    expect(extra.getGlobalPosition()).toMatchObject({ x: 19, y: 0 })
+    partitions.setIndex(scene, children[1], 180)
+    expect(children[1].getGlobalPosition()).toMatchObject({ x: 14, y: 8 })
+    for (let i = 128; i < 257; i++) {
+      expect(children[i].getGlobalPosition()).toMatchObject({
+        x: 12 + 2 * i,
+        y: 8
+      })
+    }
+
+    partitions.dispose(scene)
+    expect(children[200].x).toBe(203.5)
+    scene.destroy()
+  })
+
+  it('does not infer complete membership from counts or round unequal deltas', () => {
+    const partitions = new PixiBatchPartitions()
+    const scene = new Container()
+    const children = Array.from({ length: 256 }, () => new Container())
+
+    for (const child of children) {
+      partitions.append(scene, child)
+    }
+
+    const members = [...children]
+
+    members[7] = children[1]
+    partitions.setPositions(
+      members,
+      members.map((_, i) => row(i === 230 ? 2.0000001 : 2, 5))
+    )
+    expect(children[7].getGlobalPosition()).toMatchObject({ x: 0, y: 0 })
+    expect(children[230].getGlobalPosition()).toMatchObject({
+      x: 2.0000001,
+      y: 5
+    })
+    expect(children[231].getGlobalPosition()).toMatchObject({ x: 2, y: 5 })
+    partitions.setPositions(
+      children,
+      children.map((child) => row(child.x + 1, child.y + 1))
+    )
+    partitions.remove(scene, children[9])
+    expect(children[9].getGlobalPosition()).toMatchObject({ x: 3, y: 6 })
+    partitions.dispose(scene)
+    scene.destroy()
+  })
+})
+
+it('reuses membership across position rows while reevaluating deltas and structural changes', () => {
+  const partitions = new PixiBatchPartitions()
+  const parent = new Container()
+  const objects = Array.from({ length: 256 }, () => new Container())
+
+  for (const child of objects) {
+    partitions.append(parent, child)
+  }
+
+  const move = (x: number, y: number) => ({
+    changes: [
+      { key: 'x', after: x },
+      { key: 'y', after: y }
+    ]
+  })
+
+  const block = parent.children[0]
+  const enumerate = vi.spyOn(block.children, Symbol.iterator)
+
+  try {
+    partitions.setPositions(
+      objects,
+      objects.map(() => move(40, 6))
+    )
+    enumerate.mockClear()
+    partitions.setPositions(
+      [...objects],
+      objects.map(() => move(50, 7))
+    )
+    expect(enumerate).not.toHaveBeenCalled()
+    expect(block.x).toBe(50)
+    partitions.setPositions(
+      objects,
+      objects.map((_, i) => move(i === 17 ? 25 : 1, 4))
+    )
+    expect(objects[17].getGlobalPosition()).toMatchObject({ x: 25, y: 4 })
+    expect(objects[18].getGlobalPosition()).toMatchObject({ x: 1, y: 4 })
+    partitions.setIndex(parent, objects[17], 230)
+    partitions.setPositions(
+      objects,
+      objects.map(() => move(0, 0))
+    )
+    for (const child of objects) {
+      expect(child.getGlobalPosition()).toMatchObject({ x: 0, y: 0 })
+    }
+
+    partitions.setPositions(
+      [...objects].reverse(),
+      objects.map((_, i) => move(i, 0))
+    )
+    expect(objects[17].getGlobalPosition()).toMatchObject({ x: 238, y: 0 })
+  } finally {
+    enumerate.mockRestore()
+    partitions.dispose(parent)
+    parent.destroy()
+  }
+})

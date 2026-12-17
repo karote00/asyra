@@ -437,6 +437,33 @@ it('dispatches one ordered group across independent elements and retains mismatc
   expect(mirror.get('member').computedDataSnapshot.x).toBe(2)
   expect(mirror.get('other').renderDataSnapshot.y).toBe(3)
   expect(mirror.get('other').rawDataSnapshot.x).toBe(100)
+  const repeated = rows.map(({ id, changes }) => ({
+    id,
+    changes: changes.map((change) => ({
+      ...change,
+      before: change.after,
+      after: change.after + 1
+    }))
+  }))
+  const read = vi.spyOn(mirror, 'get')
+
+  expect(store.tryUpdateFieldRows(repeated)).toBe(true)
+  expect(read).not.toHaveBeenCalled()
+  expect(store.tryUpdateFieldRows(repeated)).toBe(false)
+  expect(store.tryUpdateFieldRows([repeated[0], repeated[0]])).toBe(false)
+  store.addElementById('other')
+  const next = repeated.map(({ id, changes }) => ({
+    id,
+    changes: changes.map((change) => ({
+      ...change,
+      before: change.after,
+      after: change.after + 1
+    }))
+  }))
+
+  expect(store.tryUpdateFieldRows(next)).toBe(false)
+  expect(mirror.get('other').computedDataSnapshot.x).toBe(0)
+  expect(mirror.get('member').computedDataSnapshot.x).toBe(3)
 })
 
 it('resolves a direct field once against the admitted mirror entry', () => {

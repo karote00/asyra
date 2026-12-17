@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import * as lodashModule from 'lodash'
 import { arePropertyValuesEqual } from '../value-equality.js'
 
@@ -73,6 +73,48 @@ it('preserves generic equality for compound, sparse and cyclic values', () => {
   for (const left of values) {
     for (const right of values) {
       expect(arePropertyValuesEqual(left, right)).toBe(isEqual(left, right))
+    }
+  }
+})
+
+it('rejects differing numeric record fields before enumerating the remaining graph', () => {
+  const keys = vi.fn(Reflect.ownKeys)
+  const other = new Proxy({ magnitude: 3, extra: [1, 2] }, { ownKeys: keys })
+
+  expect(
+    arePropertyValuesEqual([{ magnitude: 2, extra: [1, 2] }], [other])
+  ).toBe(false)
+  expect(keys).not.toHaveBeenCalled()
+})
+
+it('keeps generic equality for wrapped, signed zero, hidden and special numeric values', () => {
+  const wrapped = (number: number) => ({
+    number,
+    __wrapped__: true,
+
+    value: () => 2
+  })
+
+  const samples = [
+    { n: NaN },
+    { n: -0 },
+    { n: 0 },
+    { n: Infinity },
+    { n: 5 },
+    Object.defineProperty({}, 'n', { value: 3 }),
+    Object.defineProperty({}, 'n', { value: 4 }),
+    wrapped(1),
+    wrapped(2),
+    {
+      get n() {
+        return 5
+      }
+    }
+  ]
+
+  for (const a of samples) {
+    for (const b of samples) {
+      expect(arePropertyValuesEqual([a], [b])).toBe(isEqual([a], [b]))
     }
   }
 })

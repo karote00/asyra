@@ -410,6 +410,50 @@ describe('SceneTree local computed projection', () => {
     ).toThrow(/unique/)
   })
 
+  it('reuses only ordered uniqueness while rechecking active elements and a mismatched suffix', () => {
+    const targets = [
+      createElement('first'),
+      createElement('second'),
+      createElement('third')
+    ]
+    const rows = targets.map((target) => ({
+      elementId: target.get('id'),
+      values: { x: 1 }
+    }))
+
+    sceneTree.updateLocalComputedData(rows)
+    const add = vi.spyOn(Set.prototype, 'add')
+    let inserts = 0
+
+    try {
+      sceneTree.updateLocalComputedData(
+        rows.map((row) => ({ ...row, values: { x: 2 } }))
+      )
+      inserts = add.mock.calls.filter(([id]) =>
+        rows.some((row) => row.elementId === id)
+      ).length
+    } finally {
+      add.mockRestore()
+    }
+
+    expect(inserts).toBe(0)
+    expect(() =>
+      sceneTree.updateLocalComputedData([rows[0], rows[1], rows[0]])
+    ).toThrow(/unique/)
+    expect(targets[0].computed.get('x')).toBe(2)
+    const elements = sceneTree.getAllElements()
+
+    elements.delete(rows[2].elementId)
+    try {
+      expect(() => sceneTree.updateLocalComputedData(rows)).toThrow(
+        /active element/
+      )
+      expect(targets[0].computed.get('x')).toBe(2)
+    } finally {
+      elements.set(rows[2].elementId, targets[2])
+    }
+  })
+
   it('checks repeated field names once per column but validates every changed key', () => {
     const targets = [createElement('a'), createElement('b'), createElement('c')]
     const rows = targets.map((target, index) => ({

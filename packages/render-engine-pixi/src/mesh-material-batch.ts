@@ -225,9 +225,17 @@ export class MeshMaterialBatchPipe extends BatcherPipe {
       return
     }
 
+    const previous = batch.batcher.shader
+
     batch.batcher.selectShader(batch)
-    // Texture overflow may switch ordinary/material programs inside one batcher.
-    // Let the public adaptor bind the matching program for every instruction.
+    // Pixi starts every new group. Inside a run, texture overflow alone does
+    // not invalidate geometry or uniforms. A program change still does.
+    if (previous === batch.batcher.shader || batch.action === 'startBatch') {
+      super.execute(batch)
+
+      return
+    }
+
     const action = batch.action
 
     batch.action = 'startBatch'

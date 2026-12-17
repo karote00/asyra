@@ -709,6 +709,8 @@ class SceneTree {
 
   _elements: Map<string, ElementInstanceTypes> = new Map()
 
+  private uniqueProjectionIds: readonly string[] = []
+
   _deletedMap: Map<string, ElementInstanceTypes> = new Map()
 
   workspace: string = ''
@@ -5948,7 +5950,8 @@ class SceneTree {
   }
 
   updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void {
-    const seenElementIds = new Set<string>()
+    const previous = this.uniqueProjectionIds
+    let seen: Set<string> | undefined
 
     const invalidRow = () =>
       new Error(
@@ -5963,12 +5966,17 @@ class SceneTree {
 
       const elementId = update.elementId
 
-      if (
-        typeof elementId !== 'string' ||
-        !elementId ||
-        seenElementIds.add(elementId).size !== index + 1
-      ) {
+      if (typeof elementId !== 'string' || !elementId) {
         throw invalidRow()
+      }
+
+      // A matching prefix is already unique. Rebuild membership only at
+      // the first difference. Active elements and fields are always reread.
+      if (seen || previous[index] !== elementId) {
+        seen ??= new Set(previous.slice(0, index))
+        if (seen.add(elementId).size !== index + 1) {
+          throw invalidRow()
+        }
       }
 
       const values = update.values
@@ -6025,6 +6033,12 @@ class SceneTree {
         changes
       }
     })
+
+    if (seen) {
+      this.uniqueProjectionIds = Array.from(seen)
+    } else if (previous.length !== updates.length) {
+      this.uniqueProjectionIds = previous.slice(0, updates.length)
+    }
 
     this.applyLocalComputedChanges(prepared)
   }
@@ -6640,6 +6654,7 @@ class SceneTree {
   }
 
   dispose() {
+    this.uniqueProjectionIds = []
     this._elements.clear()
     this.elementPropertyRelationsByComponentId.clear()
     this.elementPropertyRelationRevision += 1

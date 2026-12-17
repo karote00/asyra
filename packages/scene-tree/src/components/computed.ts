@@ -1,6 +1,7 @@
 import propsManager, { type PropsManager } from '@asyra/props-manager'
 import {
   arePropertyValuesEqual,
+  setOwnEnumerableValue,
   ComputedAttrs,
   IComputed,
   IProps,
@@ -121,13 +122,25 @@ class Computed<T extends ComputedAttrs>
       return { ...this.data }
     }
 
-    return Object.fromEntries(
-      [...new Set(fields)]
-        .filter((field) =>
-          Object.prototype.propertyIsEnumerable.call(this.data, field)
-        )
-        .map((field) => [field, (this.data as Record<string, unknown>)[field]])
-    )
+    const result: Record<string, unknown> = {}
+    const source = this.data as Record<string, unknown>
+
+    for (const key of fields) {
+      if (
+        Object.prototype.hasOwnProperty.call(result, key) ||
+        !Object.prototype.propertyIsEnumerable.call(source, key)
+      ) {
+        continue
+      }
+
+      if (key in result) {
+        setOwnEnumerableValue(result, key, source[key])
+      } else {
+        result[key] = source[key]
+      }
+    }
+
+    return result
   }
 }
 

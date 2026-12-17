@@ -89,7 +89,10 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
 
 For independent computed rows with the same strategy and direct key, Render
 checks the entire publication against retained field identities before one
-submission. Each graphic still receives its own ordered `updateProperty`
+submission. The mirror retains one ordered list of resolved entries. It
+discards the list on clear, deletion, seeding or snapshot replacement.
+Matching IDs reuse only the lookups. Each field, prior value and strategy
+still requires validation. Each graphic still receives its own ordered `updateProperty`
 call. A repeated ID, mismatched prior value, unsupported graphic or active
 pipeline evidence subscriber keeps ordinary ordered dispatch. Multi-field
 handlers retain their existing explicit opt-in.

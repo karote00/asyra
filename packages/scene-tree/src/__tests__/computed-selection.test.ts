@@ -82,3 +82,20 @@ describe('computed snapshot owner selection', () => {
     expect(new Workspace(sceneTree).getAllComputedData(['x'])).toEqual({})
   })
 })
+
+it('materializes a selected record directly without an intermediate entries list', () => {
+  const element = new SnapshotElement()
+
+  element.computed.data = { x: 7, y: 3 } as typeof element.computed.data
+  const entries = vi.spyOn(Object, 'fromEntries')
+
+  try {
+    const result = element.getAllComputedData(['y', 'x', 'y'])
+
+    expect(entries).not.toHaveBeenCalled()
+    expect(Object.keys(result)).toEqual(['y', 'x'])
+    expect(result).toEqual({ y: 3, x: 7 })
+  } finally {
+    entries.mockRestore()
+  }
+})
