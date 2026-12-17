@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { isolatedTree } from './materialize.mjs'
-import { toolGrants } from './grants.mjs'
+import { runtimeReadFlags, toolGrants } from './grants.mjs'
 import { safePath } from '../planning/paths.mjs'
 import { isDigest } from '../planning/identity.mjs'
 
@@ -160,6 +160,7 @@ export function bundle({ item, source, parent, tool, archive }) {
     }
 
     toolGrants(op, tool, area, flags)
+    flags.push(...runtimeReadFlags(op.tools))
     const dist = path.join(root, 'dist')
 
     for (const dir of [dist, path.join(cwd, 'node_modules/.vite-temp')]) {

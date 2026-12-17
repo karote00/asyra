@@ -98,6 +98,8 @@ export function nodeGrants(op, resource, area, options) {
 
   const { addons, worker } = permissions(names, op.thread)
 
+  options.push(...runtimeReadFlags(names))
+
   if (addons.length) {
     options.push('--allow-addons')
     env.TOOL_ADDONS = JSON.stringify(addons)
@@ -116,7 +118,25 @@ export function nodeGrants(op, resource, area, options) {
   }
 }
 
-export function permissions(names = [], thread) {
+// The Linux loaders choose a libc binding and Vite probes for a WSL host.
+// Never grant a parent directory, a process tree or a command to run ldd.
+export function permissions(names = [], thread, platform = process.platform) {
+  const runtimeFiles = {}
+
+  if (platform === 'linux') {
+    if (names.includes('vite') || names.includes('vitest')) {
+      runtimeFiles['/usr/bin/ldd'] = 'read'
+      runtimeFiles['/proc/version'] = 'read'
+      runtimeFiles['/proc/sys/fs/binfmt_misc/WSLInterop'] = 'probe'
+      runtimeFiles['/run/WSL'] = 'probe'
+    }
+
+    if (names.includes('sharp') || names.includes('@tailwindcss/vite')) {
+      runtimeFiles['/proc/self/exe'] = 'read'
+      runtimeFiles['/usr/bin/ldd'] = 'read'
+    }
+  }
+
   const addons = []
 
   if (names.includes('sharp')) {
@@ -138,5 +158,21 @@ export function permissions(names = [], thread) {
     worker = thread.tool
   }
 
-  return { addons, worker }
+  return { addons, worker, runtimeFiles }
+}
+
+export function runtimeReadFlags(names, platform = process.platform) {
+  const { runtimeFiles } = permissions(names, undefined, platform)
+
+  return Object.keys(runtimeFiles).map((file) => {
+    // Node expands an existing directory grant recursively.
+    const entry = fs.statSync(file, { throwIfNoEntry: false })
+
+    assert.ok(
+      !entry || entry.isFile(),
+      'Unexpected runtime directory - ' + file
+    )
+
+    return '--allow-fs-read=' + file
+  })
 }

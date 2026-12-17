@@ -1,3 +1,4 @@
+import { permissions, runtimeReadFlags } from '../../ci/execution/grants.mjs'
 import { vectorWorker } from '../../ci/execution/vtracer-worker.mjs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +11,39 @@ import { resourceIndex } from '../../ci/planning/resources.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import { toolStore } from '../../ci/execution/installation.mjs'
 import { workingSource, testFolder } from './worker-fixture.mjs'
+
+test('Linux tool probes are exact, read-only and restricted to their runtime', () => {
+  const files = (tools, platform = 'linux') =>
+    permissions(tools, undefined, platform).runtimeFiles
+
+  const vite = {
+    '/usr/bin/ldd': 'read',
+    '/proc/version': 'read',
+    '/proc/sys/fs/binfmt_misc/WSLInterop': 'probe',
+    '/run/WSL': 'probe'
+  }
+  const sharp = { '/proc/self/exe': 'read', '/usr/bin/ldd': 'read' }
+
+  assert.deepEqual(files(['sharp']), sharp)
+  assert.deepEqual(files(['vite']), vite)
+  assert.deepEqual(files(['@tailwindcss/vite']), sharp)
+  assert.deepEqual(
+    runtimeReadFlags(['vite', 'sharp'], 'linux'),
+    Object.keys({ ...vite, ...sharp }).map((file) => '--allow-fs-read=' + file)
+  )
+  assert.deepEqual(runtimeReadFlags(['vite', 'sharp'], 'darwin'), [])
+  assert.deepEqual(files(['vitest']), vite)
+  assert.deepEqual(files(['sharp', 'vite']), { ...vite, ...sharp })
+  assert.deepEqual(files(['vitest', 'sharp'], 'darwin'), {})
+  for (const tools of [
+    [],
+    ['typescript'],
+    ['eslint'],
+    ['@visioncortex/vtracer']
+  ]) {
+    assert.deepEqual(files(tools), {})
+  }
+})
 
 test('source-only drawing and submission checks do not load browser adapters, runtime or graphics tools', () => {
   const graph = sourceOperations(workingSource())
@@ -76,6 +110,18 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
     const observed = verifyNode(op, result, ready)
 
     assert.equal(observed.launches.length, 1)
+    for (const [file, kind] of [
+      ['/proc/self/environ', 'read'],
+      ['/proc/self/exe', 'module'],
+      ['/usr/bin/ldd', 'write'],
+      ['/proc/sys/fs/binfmt_misc/WSLInterop', 'read']
+    ]) {
+      const forged = structuredClone(result)
+
+      forged.events.splice(1, 0, { type: 'access', file, kind })
+      assert.throws(() => verifyNode(op, forged, ready))
+    }
+
     if (op.id.endsWith('eslint-readability.test.mjs')) {
       assert.equal(observed.threads.length, 1)
       assert.equal(observed.threads[0].tool, 'eslint-plugin-prettier')

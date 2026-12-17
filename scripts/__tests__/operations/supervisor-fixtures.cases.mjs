@@ -33,7 +33,16 @@ test('supervisors run only their synthetic child protocols, reject unexpected la
         ' ' +
         result.stderr.slice(0, 800)
     )
+    for (const command of result.broker.commands) {
+      assert.equal(command.executable, '/usr/bin/python3', command.probe)
+    }
+
     const report = verifyNode(op, result)
+    const lookup = structuredClone(result)
+
+    lookup.broker.commands[0].executable = 'python3'
+    lookup.events.find((event) => event.type === 'probe').executable = 'python3'
+    assert.throws(() => verifyNode(op, lookup))
 
     assert.equal(report.launches.filter((e) => e.probe).length, expected)
     t.diagnostic([file, expected, report.cases.length].join(' '))
@@ -57,7 +66,14 @@ test('supervisors run only their synthetic child protocols, reject unexpected la
     )
 
     assert.ok(bad.broker.denied.length)
-    assert.throws(() => verifyNode(op, bad))
+    assert.throws(
+      () => verifyNode(op, bad),
+      (error) => {
+        assert.ok(error.message.includes(bad.broker.denied[0]))
+
+        return true
+      }
+    )
   }
 })
 

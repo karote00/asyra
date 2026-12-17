@@ -86,7 +86,10 @@ function track(kind, file) {
 
   if (!seen.has(token)) {
     seen.add(token)
-    emit('access', { kind, file: name })
+    emit('access', {
+      kind,
+      file: name.startsWith('../') ? resolve(name) : name
+    })
   }
 }
 

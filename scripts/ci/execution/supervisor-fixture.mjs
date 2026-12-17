@@ -186,6 +186,9 @@ function prepare(probe, { file, args, method, options }) {
     }
   }
 
+  // The isolated environment has no PATH. A bare argv[0] can leave
+  // sys.executable empty when a profile starts its own supervisor on Linux.
+  const executable = '/usr/bin/python3'
   const command = [
     '-I',
     '-S',
@@ -203,6 +206,7 @@ function prepare(probe, { file, args, method, options }) {
   }
 
   return {
+    executable,
     command,
     setup,
 
@@ -220,14 +224,14 @@ function prepare(probe, { file, args, method, options }) {
       )
       assert.equal(status, Number(expected), probe + ' ' + stderr.slice(-280))
 
-      return { pid, status, probe, children }
+      return { pid, status, probe, children, executable }
     }
   }
 }
 
 export function runSupervisor(probe, request) {
-  const { command, setup, accept } = prepare(probe, request)
-  const result = spawnSync('python3', command, setup)
+  const { executable, command, setup, accept } = prepare(probe, request)
+  const result = spawnSync(executable, command, setup)
 
   if (result.error) {
     throw result.error
@@ -278,12 +282,12 @@ export function interruptSupervisor(proc, probes, commands, denied) {
 
       assert.equal(probe, 'supervisor:profiles:interrupt:1:1')
       assert.ok(!child && !denied.length)
-      const { command, setup, accept } = prepare(probe, {
+      const { executable, command, setup, accept } = prepare(probe, {
         ...message,
         method: 'spawn'
       })
 
-      child = spawn('python3', command, setup)
+      child = spawn(executable, command, setup)
       let journal = '',
         errors = ''
 

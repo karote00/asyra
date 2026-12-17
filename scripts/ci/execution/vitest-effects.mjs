@@ -2,6 +2,7 @@ import { viteBindings, cssBindings } from './tool-process.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import { runtimeReadFlags } from './grants.mjs'
 import { verifyFixture } from './vitest-fixture.mjs'
 
 function configModules(op) {
@@ -35,8 +36,14 @@ export function moduleGrants(op, tool, flags) {
   }
 
   const nativeModules = configModules(op)
+  const loaders = nativeModules.length ? ['vite'] : []
+
+  if (nativeModules.length && op.tools.includes('@tailwindcss/vite')) {
+    loaders.push('@tailwindcss/vite')
+  }
 
   if (op.tools.includes('sharp')) {
+    loaders.push('sharp')
     const manifest = path.join(tool.path, 'sharp/package.json')
     const { version } = JSON.parse(fs.readFileSync(manifest, 'utf8'))
 
@@ -45,7 +52,7 @@ export function moduleGrants(op, tool, flags) {
   }
 
   if (nativeModules.length) {
-    flags.push('--allow-addons')
+    flags.push('--allow-addons', ...runtimeReadFlags(loaders))
   }
 
   return nativeModules

@@ -215,6 +215,16 @@ export function verifyNode(op, result, tools) {
     assert.ok(supportedNode(op), 'Unknown process contract - ' + op.id)
   }
 
+  if (result.broker?.denied?.length) {
+    const next = probesFor(op.args[1])?.[result.broker.commands.length]
+
+    throw new Error(
+      [op.id, 'rejected fixture', next, result.broker.denied[0]]
+        .filter(Boolean)
+        .join(' - ')
+    )
+  }
+
   assert.equal(code, 0, result.stderr?.slice(-800))
   assert.equal(signal, null)
   assert.deepEqual(events[0], {
@@ -260,6 +270,15 @@ export function verifyNode(op, result, tools) {
         (file === 'node_modules' || file.startsWith('node_modules/'))
       ) {
         assert.ok(safePath(file) && !dedicatedSource(file))
+        continue
+      }
+
+      if (tools && Object.hasOwn(grants.runtimeFiles, file)) {
+        assert.equal(
+          kind,
+          grants.runtimeFiles[file],
+          'Unexpected runtime access - ' + file
+        )
         continue
       }
 
@@ -397,7 +416,9 @@ export function verifyNode(op, result, tools) {
         probe,
         pid: event.pid,
         ...(descendant ? { descendant: event.descendant } : {}),
-        ...(supervisor ? { children: event.children } : {}),
+        ...(supervisor
+          ? { children: event.children, executable: '/usr/bin/python3' }
+          : {}),
         ...(probe === 'git' ? { action: event.action } : {}),
         status:
           supervisor || probe === 'git'

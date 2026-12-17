@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { isolatedTree } from './materialize.mjs'
-import { toolGrants } from './grants.mjs'
+import { runtimeReadFlags, toolGrants } from './grants.mjs'
 import { moduleGrants, verifyEffects } from './vitest-effects.mjs'
 import { verifyRegistration } from './vitest-membership.mjs'
 import { safePath } from '../planning/paths.mjs'
@@ -152,6 +152,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
         ...(supervised ? ['-I', '-B', '-S', wrapper, process.execPath] : []),
         ...(op.fixture ? [script('vitest-broker')] : []),
         ...common,
+        ...runtimeReadFlags(['vitest']),
         '--allow-child-process',
         '--allow-addons',
         '--allow-fs-read=' + harness,
