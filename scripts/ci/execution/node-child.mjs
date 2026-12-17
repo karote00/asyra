@@ -323,6 +323,10 @@ for await (const { type, data } of events) {
   }
 }
 
+if (!succeeded) {
+  process.exitCode = 1
+}
+
 emit('end', { pid: process.pid })
 if (probe?.[0].startsWith('deadline-')) {
   process.send({ action: 'settle', success: succeeded })

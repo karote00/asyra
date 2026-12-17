@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileLinks } from '../../ci/operations/syntax.mjs'
 import { nodeRequirements } from '../../ci/operations/node-cases.mjs'
+import { blobId } from '../../ci/planning/trees.mjs'
+import { digest } from '../../ci/planning/identity.mjs'
+import { executeGroup } from '../../ci/execution/group.mjs'
+import { identity } from './plan-examples.mjs'
+import { testFolder } from './worker-fixture.mjs'
 import { runNode, verifyNode } from '../../ci/execution/node.mjs'
 import { sim, workflow } from './expectations.mjs'
 
@@ -41,6 +46,68 @@ test('a child-free Node worker sees one exact Sim case and reads all three files
       )
     )
     assert.throws(() => verifyNode(op, attempt))
+  }
+})
+test('a Node worker cannot publish a failed, skipped, empty or substituted test as passed', (t) => {
+  const parent = testFolder(t)
+  const file = 'scripts/__tests__/fixtures/summary.mjs'
+  const id = 'test:' + file
+  const header = "import test from 'node:test'\n"
+  const valid = "test('expected', () => {})"
+  const cases = nodeRequirements(
+    file,
+    fileLinks(file, header + valid).registrations
+  )
+  const op = {
+    id,
+    runner: 'node',
+    args: ['--test', file],
+    inputs: [file],
+    calls: [],
+    needs: [],
+    tools: [],
+    cases
+  }
+
+  function run(body) {
+    const bytes = Buffer.from(header + body)
+    const entries = { [file]: { mode: '100644', oid: blobId(bytes) } }
+    const item = {
+      operation: op,
+      status: 'execute',
+      key: digest(entries),
+      tools: []
+    }
+
+    return executeGroup(
+      {
+        identity: identity(),
+        execute: [id],
+        groups: [{ id: 'g0', operations: [id] }],
+        operations: { [id]: item },
+        resources: [
+          { kind: 'checkout', key: digest(entries), paths: [file], entries }
+        ]
+      },
+      'g0',
+      {
+        parent,
+
+        source: () => bytes
+      }
+    )
+  }
+
+  assert.equal(run(valid).reports[0].status, 'passed')
+  for (const body of [
+    "test('expected', () => { throw Error('assertion failed') })",
+    '',
+    "test('other', () => {})",
+    "test.skip('expected', () => {})",
+    "test.todo('expected')",
+    valid + "\ntest('extra', () => {})"
+  ]) {
+    assert.throws(() => run(body), body)
   }
 })
 test('a wrapped process never starts and a caught file denial cannot become a green result', () => {

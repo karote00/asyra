@@ -9,7 +9,7 @@ import { digest, isDigest, validateCandidate } from '../planning/identity.mjs'
 import { snapshotReader } from './materialize.mjs'
 import { toolStore } from './installation.mjs'
 import { fileBatch } from './file-batch.mjs'
-import { isolatedNode } from './node.mjs'
+import { isolatedNode, verifyNode } from './node.mjs'
 import { acceptReports } from './accept.mjs'
 import { blobId } from '../planning/trees.mjs'
 
@@ -180,7 +180,7 @@ export function executeGroup(
     } else if (runner === 'node') {
       const observed = isolatedNode(operation, source, parent, tool, archive)
 
-      assert.equal(observed.code, 0, observed.stderr.slice(-800))
+      verifyNode(operation, observed, tool)
       reports.push({
         id: operation.id,
         key,
