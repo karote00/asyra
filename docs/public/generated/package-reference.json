@@ -138,7 +138,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252",
+        "contract": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa",
         "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
         "manifest": "2f95d87a74c9d600cb7d5ed649a9baa03b0f4ba8e17960a0509b408d13914341"
       },
@@ -286,7 +286,7 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf",
+        "contract": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0",
         "guide": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
