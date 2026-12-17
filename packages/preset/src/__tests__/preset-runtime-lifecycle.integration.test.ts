@@ -3,7 +3,12 @@ import core, { runTransaction } from '@asyra/core'
 import { Render, renderSceneTreeStore } from '@asyra/render'
 import { applyPreset } from '../preset.js'
 import { PresetProfiles, PresetDefaults } from '../constants.js'
-import { PresetSystemPropertyKeys } from '../system-property-keys.js'
+import { PresetCatalog } from '../catalog.js'
+import { InputSystemEvents } from '../events/input-events.js'
+import {
+  InputSystemPropertyKeys,
+  PresetSystemPropertyKeys
+} from '../system-property-keys.js'
 import { bindPresetProfileProvider } from '../composition/profile-provider.js'
 
 const spatial = vi.hoisted(() => ({
@@ -86,6 +91,32 @@ afterEach(async () => {
 })
 
 describe('Preset complete Core handoff', () => {
+  it('installs the advertised custom input events and properties without a renderer', () => {
+    const descriptor = PresetCatalog.defaults.find(
+      (entry) => entry.id === PresetDefaults.INPUT
+    )
+    const events = vi.spyOn(core, 'registerEvent')
+    const properties = vi.spyOn(core, 'defineSystemProperty')
+
+    const result = applyPreset(core, {
+      profile: PresetProfiles.CUSTOM,
+      defaults: [PresetDefaults.INPUT]
+    })
+
+    expect(descriptor?.provides).toEqual(['input-events', 'input-properties'])
+    expect(result.appliedDefaults).toEqual([PresetDefaults.INPUT])
+    expect(core.hasRenderEngineProvider()).toBe(false)
+    expect(core.isCompositionOpen()).toBe(true)
+    expect(
+      events.mock.calls.map(([value]) =>
+        typeof value === 'string' ? value : value.eventName
+      )
+    ).toEqual(Object.values(InputSystemEvents))
+    expect(properties.mock.calls.map(([key]) => key).sort()).toEqual(
+      Object.values(InputSystemPropertyKeys).sort()
+    )
+  })
+
   it('reapplies all defaults to a fresh Core without retaining prior load subscriptions or managed state', async () => {
     const first = core,
       host = document.createElement('div')

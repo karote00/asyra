@@ -97,12 +97,24 @@
       "sources": [
         "docs/ai/framework/ARCHITECTURE.md",
         "docs/ai/framework/packages/core.md",
+        "docs/ai/framework/packages/preset.md",
+        "docs/ai/framework/packages/input-system.md",
+        "docs/ai/framework/packages/feature-system.md",
+        "docs/ai/framework/packages/reactive-events.md",
+        "packages/ai-agent-runtime/src/capability-search.ts",
+        "packages/preset/src/batch-actions.ts",
         "docs/ai/framework/rules/app-optimization-and-maintainability.md",
         "docs/ai/framework/rules/computation-ownership-and-reuse.md",
         "docs/ai/framework/packages/ui-context.md",
         "docs/ai/apps/asyra-design/specs/socket-authoritative-document-session.md"
       ],
-      "packages": ["@asyra/core"]
+      "packages": [
+        "@asyra/core",
+        "@asyra/preset",
+        "@asyra/input-system",
+        "@asyra/ai-agent-runtime",
+        "@asyra/persistence"
+      ]
     },
     {
       "id": "learn/information-models",

@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.31 - Unreleased
+
+- Ship a versioned API lookup and task examples for interaction, history, events, shortcuts, storage and actions.
+- Require a public owner and lifecycle check before implementing a substitute. Cover Preset contribution and profile discovery.
+
 ## 0.1.30 - Unreleased
 
 - Include the ordered Preset batch runner and AI Runtime injection contract in the offline guides.

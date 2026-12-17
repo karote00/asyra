@@ -97,6 +97,33 @@ describe('Preset request resolution', () => {
     expect(Object.isFrozen(PresetCatalog.defaults[0])).toBe(true)
   })
 
+  it('shares default contributions and eligibility with request resolution', () => {
+    for (const entry of PresetCatalog.defaults) {
+      expect(entry.provides.length).toBeGreaterThan(0)
+      expect(Object.isFrozen(entry.provides)).toBe(true)
+      expect(Object.isFrozen(entry.profiles)).toBe(true)
+      for (const { id: profile, available } of PresetCatalog.profiles) {
+        const resolve = () =>
+          resolvePresetRequest(createCoreState().core, {
+            profile,
+            defaults: [entry.id]
+          })
+
+        if (entry.profiles.includes(profile)) {
+          expect(available).toBe(true)
+          expect(resolve().appliedDefaults).toContain(entry.id)
+        } else {
+          expectApplyError(
+            resolve,
+            available
+              ? PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS
+              : PRESET_APPLY_ERROR_CODES.UNAVAILABLE_PROFILE
+          )
+        }
+      }
+    }
+  })
+
   it('keeps unavailable profile metadata free of runtime imports', () => {
     const catalogSource = fs.readFileSync(
       path.resolve(process.cwd(), 'src/catalog.ts'),

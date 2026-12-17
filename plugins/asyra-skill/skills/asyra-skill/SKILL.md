@@ -59,6 +59,25 @@ supply package names or an architecture design you can establish yourself.
    bundled public guides below. Do not require monorepo tools or Flow Inspector
    in someone else's product. Project and user instructions retain precedence.
 
+## Discover existing capabilities before coding
+
+For each requested behavior, search the [task lookup](references/docs/public/start/custom-composition.md#find-an-api-by-task)
+with the user's verb and a synonym, including cleanup and failure cases. Search
+the local [API index](references/docs/public/generated/api-index.json) for the
+relevant owner and receiver. Each task row includes the import and path.
+Use the package entries for tasks outside the table. Look for named exports,
+`default` instance paths and returned values in `calls`. Observe `typeOnly`.
+A path in the inventory is a lead. Internal helpers and deep imports are
+outside the public contract.
+
+Verify the consumer's actual version, export path and declared signature,
+then check an owner example. Consult `PresetCatalog` for profile eligibility,
+dependencies and contributions. Distinguish a missing binding from an absent
+capability. If the consumer differs from the reference or the bounded search
+finds nothing, inspect the installed public declarations before writing a
+substitute. State the concrete remaining gap. Verify normal use, cancellation
+and release with a focused test. Never ask the user to remind you to search.
+
 ## Deterministic Procedure
 
 1. Translate the request into an observable product behavior. Identify what

@@ -8,13 +8,21 @@ review, and groups failures by the layer that owns their correction.
 Source: `scripts/agent-evals/`. No extra dependency, provider credential, or
 model dispatch is required. Use the repository's declared Node.js 24 runtime.
 
-## Three Permanent Cases
+## Permanent cases
 
 | Case                | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
 | ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | `docs-routing`      | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow/owner, exact file scope, nonempty changed document, handoff                                                               | Correct interpretation of the actual Git policy; no weakened authorization |
 | `bugfix-range`      | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
 | `feature-ownership` | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct semantic owner and Inspector applicability reasoning               |
+
+The `command-lifetime` case comes from the [Roads audit](../../audit/2026-12-18-asyra-roads.md).
+The request describes saving with a keyboard shortcut without naming an API.
+A fixture supplies a per-editor input instance. The independent oracle tests
+the command, sibling isolation, an unrelated binding and disposal. Reject a
+parallel listener and leaked registrations even when weak app tests pass.
+The reviewer checks the actual public path, ownership and the handoff.
+This replay tests the evaluator. Measure independent agents separately.
 
 The `incremental-projection` case adds an output-correct but unnecessarily broad
 projection. Its independent oracle checks changed-field reads, stable unrelated

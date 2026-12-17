@@ -449,12 +449,24 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "043d43eb2394e519f524c2a526751c3b10b7918d8709ff896ea1edf9edfd8d64",
+      "contentSha256": "1f3e2f26542725c3ce2d91b0ccf52db069b555245bdd4a7ee4fc6867f1f4a1d0",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
           "depth": 1,
           "title": "Compose only the infrastructure you need"
+        },
+        {
+          "depth": 2,
+          "title": "Find an API by task"
+        },
+        {
+          "depth": 3,
+          "title": "Use the receiving instance"
+        },
+        {
+          "depth": 3,
+          "title": "Check what a Preset installs"
         },
         {
           "depth": 2,
@@ -584,12 +596,16 @@
       "id": "start/custom-composition",
       "markdownPath": "docs/public/start/custom-composition.md",
       "packages": [
-        "@asyra/core"
+        "@asyra/core",
+        "@asyra/preset",
+        "@asyra/input-system",
+        "@asyra/ai-agent-runtime",
+        "@asyra/persistence"
       ],
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 7175
+      "wordCount": 7757
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -1010,7 +1026,7 @@
       "wordCount": 491
     },
     {
-      "contentSha256": "fbc97096b3345124fb854d364872003ff32d3252e94c611e342f64063a324b73",
+      "contentSha256": "534159086d0cbc88dcfb71667dc2596db02fa4c577f449bcd9385a3e6ae48b62",
       "description": "Map start, update, end, and cancellation to exactly one intended undo commit.",
       "headings": [
         {
@@ -1075,7 +1091,7 @@
       "path": "build/feature-session.md",
       "section": "Extend",
       "title": "Build a transaction-safe Feature session",
-      "wordCount": 842
+      "wordCount": 863
     },
     {
       "contentSha256": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",

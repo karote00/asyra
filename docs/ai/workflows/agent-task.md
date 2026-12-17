@@ -69,11 +69,11 @@ Its trigger includes natural-language requests to evaluate recurring failures;
 explicit invocation is `$agent-improvement-eval`.
 
 Use the [agent eval tool](../tools/agent-evals/README.md) when changing these
-procedures or measuring repeated failures. Its three permanent fixture cases
-exercise documentation authority, regression-first bug repair, and display/model
-ownership. The tool captures real source and test evidence. A named independent
-reviewer owns semantic acceptance; the tool does not silently treat an agent's
-self-report as success. Ordinary tasks do not need to run this suite unless
+procedures or measuring repeated failures. Its permanent fixture cases
+exercise documentation authority, regression-first repair, display ownership,
+incremental updates and public capability discovery. The tool captures real
+source and test evidence. A named independent reviewer owns semantic
+acceptance. An agent's self-report alone cannot establish success. Ordinary tasks do not need to run this suite unless
 they change this workflow or the evaluation machinery.
 
 For an authorized improvement experiment, freeze the failure evidence,

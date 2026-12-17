@@ -118,13 +118,13 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "74989c92aaaf24a07f0e40d5f8c5b4bed620091707694042514c5461a6c0440b"
+          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
         }
       ]
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "043d43eb2394e519f524c2a526751c3b10b7918d8709ff896ea1edf9edfd8d64",
+      "pageSha256": "1f3e2f26542725c3ce2d91b0ccf52db069b555245bdd4a7ee4fc6867f1f4a1d0",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -133,6 +133,30 @@
         {
           "path": "docs/ai/framework/packages/core.md",
           "sha256": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57"
+        },
+        {
+          "path": "docs/ai/framework/packages/preset.md",
+          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
+        },
+        {
+          "path": "docs/ai/framework/packages/input-system.md",
+          "sha256": "f9805bceeb4ff5bab104c92bf91fbfc97ba327aaf95f53c991d9a0a69a22fb88"
+        },
+        {
+          "path": "docs/ai/framework/packages/feature-system.md",
+          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+        },
+        {
+          "path": "docs/ai/framework/packages/reactive-events.md",
+          "sha256": "26036e4460abd7d95f71efbdc16b90c82b3bfdaa023a6e0b85ffe6349d528cc7"
+        },
+        {
+          "path": "packages/ai-agent-runtime/src/capability-search.ts",
+          "sha256": "f923fb5f0987e6663f0ec1e20a2c5e0a2897ef0f805dec9da93ecaec10ba4d1f"
+        },
+        {
+          "path": "packages/preset/src/batch-actions.ts",
+          "sha256": "a35dd575db323b32d8dfbc126891a52257c72adacbbf7861fc019d9dd3cd1895"
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
@@ -286,7 +310,7 @@
     },
     {
       "id": "build/feature-session",
-      "pageSha256": "fbc97096b3345124fb854d364872003ff32d3252e94c611e342f64063a324b73",
+      "pageSha256": "534159086d0cbc88dcfb71667dc2596db02fa4c577f449bcd9385a3e6ae48b62",
       "sources": [
         {
           "path": "docs/ai/framework/packages/feature-system.md",
@@ -630,7 +654,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "74989c92aaaf24a07f0e40d5f8c5b4bed620091707694042514c5461a6c0440b"
+          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
@@ -756,7 +780,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "74989c92aaaf24a07f0e40d5f8c5b4bed620091707694042514c5461a6c0440b"
+          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
         },
         {
           "path": "packages/preset/package.json",
