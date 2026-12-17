@@ -621,6 +621,7 @@
   "scripts/agent-evals/__tests__/engine.test.mjs": {
     "caseSets": [
       [
+        "command-lifetime",
         "incremental-projection",
         "docs-routing",
         "bugfix-range",

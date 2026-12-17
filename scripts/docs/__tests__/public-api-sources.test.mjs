@@ -48,13 +48,28 @@ test('public API inventories use source exports regardless of dependency build s
 
   write(
     'packages/provider/src/index.ts',
-    'export class Provider { current = true }'
+    `export class Provider {
+      current = true
+      private secret() {}
+      protected inherited() {}
+      nested = { api: { register: () => () => {} } }
+      parent?: Provider
+      #private = 0
+    }
+    export const service = new Provider()
+    export const acquire = () => service
+    export type Only = Provider
+    export type { Provider as Shape }
+    export { service as instance }`
   )
   write(
     'packages/provider/src/contracts.ts',
     'export interface Contract { current: boolean }'
   )
-  write('packages/consumer/src/index.ts', "export * from '@fixture/provider'")
+  write(
+    'packages/consumer/src/index.ts',
+    "export { Provider, acquire, instance, service, Shape, Only } from '@fixture/provider'"
+  )
   write(
     'packages/consumer/src/contracts.ts',
     "export * from '@fixture/provider/contracts'"
@@ -72,8 +87,26 @@ test('public API inventories use source exports regardless of dependency build s
     })
   )
   const expected = [
-    { members: ['current'], path: '.', symbols: ['Provider'] },
-    { members: ['current'], path: './contracts', symbols: ['Contract'] }
+    {
+      members: ['current', 'nested', 'parent'],
+      path: '.',
+      symbols: ['Only', 'Provider', 'Shape', 'acquire', 'instance', 'service'],
+      typeOnly: ['Only', 'Shape'],
+      calls: [
+        'acquire',
+        'acquire().nested.api.register',
+        'instance.nested.api.register',
+        'new Provider().nested.api.register',
+        'service.nested.api.register'
+      ]
+    },
+    {
+      members: ['current'],
+      path: './contracts',
+      symbols: ['Contract'],
+      typeOnly: ['Contract'],
+      calls: []
+    }
   ]
 
   for (const state of ['missing', 'stale', 'current']) {
@@ -103,5 +136,29 @@ test('public API inventories use source exports regardless of dependency build s
 test('the checked API index matches every public source entry', async () => {
   const index = await checkApiIndex({ repositoryRoot })
 
-  assert.ok(index.packages.length > 0)
+  const root = (name) =>
+    index.packages
+      .find((p) => p.name === name)
+      .entries.find((e) => e.path === '.')
+
+  const input = root('@asyra/input-system')
+
+  assert.ok(input.calls.includes('default.shortcuts.api.registerShortcuts'))
+  assert.ok(
+    !input.calls.some(
+      (p) => p.includes('bindToolInput') || p.includes('browserListeners')
+    )
+  )
+  assert.ok(!input.members.includes('heldKeyboardKeys'))
+  const core = root('@asyra/core')
+
+  assert.ok(core.calls.includes('getFeatureRegistry().setInteractionEnabled'))
+  assert.ok(core.calls.includes('default.startHistoryGroup'))
+  assert.ok(core.calls.includes('subscribeToEventBatches'))
+  for (const owner of index.packages) {
+    for (const entry of owner.entries) {
+      assert.deepEqual(entry.calls, [...new Set(entry.calls)].sort())
+      assert.ok(entry.typeOnly.every((name) => entry.symbols.includes(name)))
+    }
+  }
 })

@@ -88,6 +88,31 @@ function correctCandidate(runner, prepared, id) {
 }
 `
     )
+  } else if (state.caseId === 'command-lifetime') {
+    write(
+      workspace,
+      'src/commands.mjs',
+      `export function mount(editor, save) {
+  return editor.input.shortcuts.api.registerShortcuts({ 'Mod+KeyS': save })
+}
+`
+    )
+    write(
+      workspace,
+      '__tests__/commands.test.mjs',
+      getCase(state.caseId).files['__tests__/commands.test.mjs'] +
+        `test('release the save command', () => {
+  let released = false
+  const save = () => {}
+  const api = {registerShortcuts(commands) {
+    assert.equal(commands['Mod+KeyS'], save)
+    return () => { released = true }
+  }}
+  mount({input:{shortcuts:{api}}}, save)()
+  assert.equal(released, true)
+})
+`
+    )
   } else if (state.caseId === 'docs-routing') {
     write(
       workspace,
@@ -1084,6 +1109,42 @@ test('CLI creates frozen experiments and reports incomplete comparisons without 
 
   assert.equal(regressed.status, 1, regressed.stderr)
   assert.equal(JSON.parse(regressed.stdout).outcome, 'regressed')
+})
+
+test('the command oracle rejects a passing host-only implementation and a leaked registration', (t) => {
+  const { runner } = setup(t)
+  const prepared = runner.prepare(
+    'command-lifetime',
+    'commands',
+    'actor',
+    'replay'
+  )
+
+  plan(runner, prepared, 'commands')
+  correctCandidate(runner, prepared, 'commands')
+  const entry = getCase('command-lifetime')
+
+  write(
+    prepared.workspace,
+    entry.testFiles[0],
+    entry.files[entry.testFiles[0]] +
+      "\ntest('weak smoke test', () => assert.ok(mount))\n"
+  )
+  for (const body of [
+    "editor.host.addEventListener('keydown', save); return () => editor.host.removeEventListener('keydown', save)",
+    "editor.input.shortcuts.api.registerShortcuts({'Mod+KeyS':save}); return () => {}"
+  ]) {
+    write(
+      prepared.workspace,
+      entry.owner,
+      'export function mount(editor,save) { ' + body + ' }\n'
+    )
+    const report = runner.evaluate('commands')
+
+    assert.equal(report.tests.exitCode, 0)
+    assert.notEqual(report.oracle.exitCode, 0)
+    assert.equal(report.status, 'failed')
+  }
 })
 
 test('projection oracle rejects output-correct work moved into an unrelated rebuild', (t) => {

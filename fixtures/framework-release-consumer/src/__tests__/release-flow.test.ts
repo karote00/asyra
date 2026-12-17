@@ -25,7 +25,7 @@ const createNullRenderer = () => ({
   getInstance: () => null
 })
 
-describe.sequential('packed framework public release flow', () => {
+describe('packed framework public release flow', { concurrent: false }, () => {
   it('keeps optional Collaboration and AI inert when only Core and Preset are composed', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -51,6 +51,39 @@ describe.sequential('packed framework public release flow', () => {
       globalThis.WebSocket = OriginalWebSocket
       vi.restoreAllMocks()
     }
+  })
+
+  it('finds public input and cleanup paths without a repository checkout', async () => {
+    const { default: input } = await import('@asyra/input-system')
+    const { PresetCatalog, PresetDefaults, PresetProfiles } =
+      await import('@asyra/preset')
+    const {
+      default: core,
+      getFeatureRegistry,
+      subscribeToEventBatches
+    } = await import('@asyra/core')
+    const descriptor = PresetCatalog.defaults.find(
+      (entry) => entry.id === PresetDefaults.INPUT
+    )
+
+    expect(descriptor?.profiles).toContain(PresetProfiles.CUSTOM)
+    expect(descriptor?.provides).toContain('input-events')
+    const save = vi.fn()
+    const release = input.shortcuts.api.registerShortcuts({ 'Mod+KeyS': save })
+
+    try {
+      expect(input.shortcuts.api.hasShortcut('Mod+KeyS')).toBe(true)
+      expect(getFeatureRegistry().setInteractionEnabled).toBeTypeOf('function')
+      expect(core.startHistoryGroup).toBeTypeOf('function')
+      const subscription = subscribeToEventBatches(vi.fn())
+
+      subscription.unsubscribe()
+      expect(subscription.closed).toBe(true)
+    } finally {
+      release()
+    }
+
+    expect(input.shortcuts.api.hasShortcut('Mod+KeyS')).toBe(false)
   })
 
   it('initializes Core with Preset 2D and exercises migration, Group, and undo/redo through public APIs', async () => {

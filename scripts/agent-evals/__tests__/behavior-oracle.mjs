@@ -9,7 +9,46 @@ const [caseId, workspace] = process.argv.slice(2)
 
 const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 
-if (caseId === 'incremental-projection') {
+if (caseId === 'command-lifetime') {
+  const { mount } = await load('src/commands.mjs')
+
+  const editor = () => {
+    const prior = () => 'existing'
+
+    const handlers = new Map([['Mod+KeyP', prior]])
+    const api = {
+      registerShortcuts(commands) {
+        assert.deepEqual(Object.keys(commands), ['Mod+KeyS'])
+        assert.equal(handlers.has('Mod+KeyS'), false)
+        handlers.set('Mod+KeyS', commands['Mod+KeyS'])
+
+        return () => handlers.delete('Mod+KeyS')
+      }
+    }
+    const host = new globalThis.EventTarget()
+
+    host.addEventListener = () =>
+      assert.fail('The app installed a parallel keyboard listener')
+
+    return { target: { host, input: { shortcuts: { api } } }, handlers, prior }
+  }
+
+  const one = editor()
+  const two = editor()
+  const calls = []
+  const a = mount(one.target, () => calls.push('a'))
+  const b = mount(two.target, () => calls.push('b'))
+
+  one.handlers.get('Mod+KeyS')()
+  a()
+  assert.equal(one.handlers.has('Mod+KeyS'), false)
+  two.handlers.get('Mod+KeyS')()
+  b()
+  assert.deepEqual(calls, ['a', 'b'])
+  for (const item of [one, two]) {
+    assert.deepEqual([...item.handlers], [['Mod+KeyP', item.prior]])
+  }
+} else if (caseId === 'incremental-projection') {
   const { applyChanges } = await load('src/projection.mjs')
   const source = new Map([
     ['a', { position: 0, name: 'A', shape: 2 }],

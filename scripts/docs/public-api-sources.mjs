@@ -41,6 +41,171 @@ const sourcePathForTypesTarget = ({ directory, repositoryRoot, target }) => {
   )
 }
 
+// Keep this cache local to a single source program. Re-exports and repeated
+// receiver types share the public member scan, never a previous build's types.
+function describeExports(checker, root) {
+  const packageRoot = path.join(root, 'packages') + path.sep
+  const members = new Map()
+  const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected
+
+  function visible(symbol) {
+    return (
+      !symbol.name.startsWith('__') &&
+      !symbol.name.startsWith('#') &&
+      !symbol.declarations?.some(
+        (node) => ts.getCombinedModifierFlags(node) & hidden
+      )
+    )
+  }
+
+  function properties(type) {
+    if (!members.has(type)) {
+      members.set(type, checker.getPropertiesOfType(type).filter(visible))
+    }
+
+    return members.get(type)
+  }
+
+  // An intermediate import or re-export can erase a runtime value even when
+  // the final export and the original class are both written as values.
+  function typeOnlyAlias(symbol) {
+    const seen = new Set()
+
+    while (symbol?.flags & ts.SymbolFlags.Alias && !seen.has(symbol)) {
+      if (symbol.declarations?.some(ts.isTypeOnlyImportOrExportDeclaration)) {
+        return true
+      }
+
+      seen.add(symbol)
+      symbol = checker.getImmediateAliasedSymbol(symbol)
+    }
+
+    return false
+  }
+
+  function inspect(symbol, calls, names, typeOnly) {
+    const alias = symbol.flags & ts.SymbolFlags.Alias
+    const target = alias ? checker.getAliasedSymbol(symbol) : symbol
+    const declaration = target.valueDeclaration ?? target.declarations?.[0]
+    const only = !(target.flags & ts.SymbolFlags.Value) || typeOnlyAlias(symbol)
+
+    if (only) {
+      typeOnly.add(symbol.name)
+    }
+
+    if (!declaration) {
+      return
+    }
+
+    const instance =
+      target.flags &
+      (ts.SymbolFlags.Class |
+        ts.SymbolFlags.Interface |
+        ts.SymbolFlags.TypeAlias)
+    const declared = instance && checker.getDeclaredTypeOfSymbol(target)
+    const value =
+      !only && checker.getTypeOfSymbolAtLocation(target, declaration)
+    const surface = declared || value
+
+    if (
+      surface &&
+      surface.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)
+    ) {
+      for (const member of properties(surface)) {
+        names.add(member.name)
+      }
+    }
+
+    if (!value) {
+      return
+    }
+
+    // Paths describe receivers. Parentheses indicate a returned value, never
+    // a guarantee that the call accepts zero arguments. Follow an exported
+    // factory once, then at most three property edges on owned types.
+    const parents = new Set()
+
+    function visit(type, route, depth) {
+      if (
+        parents.has(type) ||
+        !(
+          type.flags &
+          (ts.TypeFlags.Object | ts.TypeFlags.Intersection | ts.TypeFlags.Union)
+        )
+      ) {
+        return
+      }
+
+      const signatures = type.getCallSignatures()
+
+      if (signatures.length) {
+        calls.add(route)
+      }
+
+      if (!depth) {
+        return
+      }
+
+      parents.add(type)
+      for (const member of properties(type)) {
+        const node = member.valueDeclaration ?? member.declarations?.[0]
+
+        if (
+          !node?.getSourceFile().fileName.startsWith(packageRoot) ||
+          !/^[$A-Z_a-z][$\w]*$/.test(member.name)
+        ) {
+          continue
+        }
+
+        visit(
+          checker.getTypeOfSymbolAtLocation(member, node),
+          route + '.' + member.name,
+          depth - 1
+        )
+      }
+
+      parents.delete(type)
+    }
+
+    visit(value, symbol.name, 3)
+    if (
+      declared &&
+      value.getConstructSignatures().length &&
+      !declaration.modifiers?.some(
+        (m) => m.kind === ts.SyntaxKind.AbstractKeyword
+      ) &&
+      !declaration.members?.some(
+        (m) =>
+          ts.isConstructorDeclaration(m) &&
+          ts.getCombinedModifierFlags(m) & hidden
+      )
+    ) {
+      visit(declared, 'new ' + symbol.name + '()', 3)
+    }
+
+    for (const signature of value.getCallSignatures()) {
+      visit(signature.getReturnType(), symbol.name + '()', 3)
+    }
+  }
+
+  return (symbols) => {
+    const names = new Set()
+    const calls = new Set()
+    const typeOnly = new Set()
+
+    for (const symbol of symbols) {
+      inspect(symbol, calls, names, typeOnly)
+    }
+
+    return {
+      calls: [...calls].sort(),
+      members: [...names].sort(),
+      symbols: symbols.map((s) => s.name).sort(),
+      typeOnly: [...typeOnly].sort()
+    }
+  }
+}
+
 export const publicApiEntries = ({ packageReference, repositoryRoot }) => {
   const records = packageReference.packages.flatMap((packageRecord) => {
     const manifest = JSON.parse(
@@ -93,46 +258,7 @@ export const publicApiEntries = ({ packageReference, repositoryRoot }) => {
   })
   const checker = program.getTypeChecker()
 
-  const membersForExport = (exportSymbol) => {
-    const target =
-      exportSymbol.flags & ts.SymbolFlags.Alias
-        ? checker.getAliasedSymbol(exportSymbol)
-        : exportSymbol
-    const declaration = target.valueDeclaration ?? target.declarations?.[0]
-
-    if (!declaration) {
-      return []
-    }
-
-    const types = []
-
-    if (
-      target.flags &
-      (ts.SymbolFlags.Class |
-        ts.SymbolFlags.Interface |
-        ts.SymbolFlags.TypeAlias)
-    ) {
-      types.push(checker.getDeclaredTypeOfSymbol(target))
-    }
-
-    if (
-      target.flags &
-      (ts.SymbolFlags.Variable | ts.SymbolFlags.Property | ts.SymbolFlags.Alias)
-    ) {
-      types.push(checker.getTypeOfSymbolAtLocation(target, declaration))
-    }
-
-    return [
-      ...new Set(
-        types.flatMap((type) =>
-          checker
-            .getPropertiesOfType(type)
-            .map(({ name }) => name)
-            .filter((name) => !name.startsWith('__'))
-        )
-      )
-    ].sort()
-  }
+  const describe = describeExports(checker, repositoryRoot)
 
   return new Map(
     packageReference.packages.map((packageRecord) => [
@@ -141,7 +267,7 @@ export const publicApiEntries = ({ packageReference, repositoryRoot }) => {
         .filter(({ name }) => name === packageRecord.name)
         .map(({ entryPath, sourcePath }) => {
           if (!sourcePath) {
-            return { members: [], path: entryPath, symbols: [] }
+            return { ...describe([]), path: entryPath }
           }
 
           const sourceFile = program.getSourceFile(sourcePath)
@@ -156,13 +282,7 @@ export const publicApiEntries = ({ packageReference, repositoryRoot }) => {
 
           const exportedSymbols = checker.getExportsOfModule(moduleSymbol)
 
-          return {
-            members: [
-              ...new Set(exportedSymbols.flatMap(membersForExport))
-            ].sort(),
-            path: entryPath,
-            symbols: exportedSymbols.map(({ name }) => name).sort()
-          }
+          return { ...describe(exportedSymbols), path: entryPath }
         })
     ])
   )
