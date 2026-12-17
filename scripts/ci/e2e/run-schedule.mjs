@@ -111,7 +111,7 @@ function plan() {
   }
 }
 
-function selection() {
+function readSchedule() {
   const work = JSON.parse(fs.readFileSync(file, 'utf8'))
 
   verifySchedule(work, identity, env.SCHEDULE_DIGEST)
@@ -120,7 +120,7 @@ function selection() {
 }
 
 async function workspace() {
-  const work = selection()
+  const work = readSchedule()
   const n = Number(env.WORK_INDEX)
 
   assert.ok(Number.isSafeInteger(n) && String(n) === env.WORK_INDEX)
@@ -168,7 +168,7 @@ async function workspace() {
 }
 
 function verify() {
-  const work = selection()
+  const work = readSchedule()
   const results = JSON.parse(env.SCHEDULE_RESULTS)
   const required = [
     'scope',

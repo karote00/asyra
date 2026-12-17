@@ -736,6 +736,11 @@
     "discovery": {
       "scripts/__tests__/browser-source-contracts.test.mjs": {
         "patterns": [
+          ".github/workflows/scheduled.yml",
+          "scripts/__tests__/browser-workflow.cases.mjs",
+          "scripts/__tests__/browser-commands.cases.mjs",
+          "scripts/ci/e2e/run-schedule.mjs",
+          "scripts/ci/e2e/schedule.mjs",
           "scripts/ci/run-browser-workspace.mjs",
           "apps/asyra-fieldscope/playwright.config.ts",
           "apps/asyra-framework-site/playwright.config.ts",

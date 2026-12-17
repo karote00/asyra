@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test'
 
-test.use({ video: { mode: 'on', size: { width: 1440, height: 960 } } })
+// Geometry and screenshot checks must run without the optional video encoder.
+if (process.env.MODEL_RECORD_CREATION === '1') {
+  test.use({ video: { mode: 'on', size: { width: 1440, height: 960 } } })
+}
 
 for (const tool of ['box', 'cylinder']) {
   test(`${tool} drag creates a volumetric primitive rather than a camera-facing sheet`, async ({

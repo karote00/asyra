@@ -19,6 +19,32 @@ const preview = (...changedPaths) =>
     changedPaths
   })
 
+test('explicit local validation selects the schedule contract once without product suites', (t) => {
+  const folder = testFolder(t)
+  const paths = [
+    'scripts/ci/e2e/run-schedule.mjs',
+    'scripts/ci/e2e/schedule.mjs',
+    'scripts/__tests__/browser-workflow.cases.mjs',
+    '.github/workflows/scheduled.yml'
+  ]
+
+  for (const changed of [...paths.map((file) => [file]), paths]) {
+    const commands = browserCommands(preview(...changed), folder, {
+      repository: 'local'
+    })
+
+    assert.deepEqual(
+      commands.map((c) => c.id),
+      ['e2e-discovery'],
+      changed.join(', ')
+    )
+    assert.deepEqual(commands[0].args, [
+      testCadence.browserCadence.discoveryEntry,
+      'scripts/__tests__/browser-source-contracts.test.mjs'
+    ])
+  }
+})
+
 test('local Vitest discovery requests one contract and a machine-readable stream without a shared report file', (t) => {
   const file =
     'apps/asyra-whiteboard/scripts/__tests__/playwright-config.test.ts'
