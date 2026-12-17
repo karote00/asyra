@@ -118,7 +118,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
+          "sha256": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a"
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
+          "sha256": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a"
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
@@ -256,7 +256,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
+          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -304,7 +304,7 @@
         },
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "0aafc58a65c60d82537efb6d47b8bc1f0d1e6eb44ec707e24aee1f2b68215d77"
+          "sha256": "cee14db96db65a2a1cf4b860caeaa0098d898900c50b56f1842f88e9524f99a2"
         }
       ]
     },
@@ -328,7 +328,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
+          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -342,7 +342,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "0aafc58a65c60d82537efb6d47b8bc1f0d1e6eb44ec707e24aee1f2b68215d77"
+          "sha256": "cee14db96db65a2a1cf4b860caeaa0098d898900c50b56f1842f88e9524f99a2"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -654,7 +654,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
+          "sha256": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a"
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
@@ -780,7 +780,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25"
+          "sha256": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a"
         },
         {
           "path": "packages/preset/package.json",
@@ -822,7 +822,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
+          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
         },
         {
           "path": "packages/render/package.json",
@@ -850,7 +850,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine-pixi.md",
-          "sha256": "c36a066cdb43a5d1ebe58f09f75b133b3a9a704ae40a1f129333c09c54ce454d"
+          "sha256": "9bf0fe915b2c49cc594e490774bda980389bce71141f49a8c59d6a5889754d0e"
         },
         {
           "path": "packages/render-engine-pixi/package.json",
@@ -864,7 +864,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "0aafc58a65c60d82537efb6d47b8bc1f0d1e6eb44ec707e24aee1f2b68215d77"
+          "sha256": "cee14db96db65a2a1cf4b860caeaa0098d898900c50b56f1842f88e9524f99a2"
         },
         {
           "path": "packages/scene-tree/package.json",
@@ -920,7 +920,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/utils.md",
-          "sha256": "2e6c7ea21b1d20005d1460631309260649f89d57b1352b932cb1f6f4f03fce2d"
+          "sha256": "a666d11226b598dabb685334b8d46d22f78d8518e6e76dd0e7ceafeb3a5e2260"
         },
         {
           "path": "packages/utils/package.json",

@@ -215,7 +215,7 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "33c09a5e0f40aebcc897440aa7959ae61ab1a3d7214918999dad2e68c0640c25",
+        "contract": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a",
         "guide": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
         "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
       },
@@ -286,7 +286,7 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0",
+        "contract": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb",
         "guide": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
@@ -327,7 +327,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "c36a066cdb43a5d1ebe58f09f75b133b3a9a704ae40a1f129333c09c54ce454d",
+        "contract": "9bf0fe915b2c49cc594e490774bda980389bce71141f49a8c59d6a5889754d0e",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "24678471bb43dcb8f83467a70c7831d12261a6eeb8c0d17c82c183e534ce965e"
       },
@@ -350,7 +350,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "0aafc58a65c60d82537efb6d47b8bc1f0d1e6eb44ec707e24aee1f2b68215d77",
+        "contract": "cee14db96db65a2a1cf4b860caeaa0098d898900c50b56f1842f88e9524f99a2",
         "guide": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
         "manifest": "27a92536daca468d9f5fcbf4d7e7b715df121aa905ab6bb096c711e17bb2de77"
       },
@@ -435,7 +435,7 @@
         "./geometry-bounds"
       ],
       "sourceDigests": {
-        "contract": "2e6c7ea21b1d20005d1460631309260649f89d57b1352b932cb1f6f4f03fce2d",
+        "contract": "a666d11226b598dabb685334b8d46d22f78d8518e6e76dd0e7ceafeb3a5e2260",
         "guide": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
         "manifest": "228de21468213328b99ef89cf04faaa3d79529058076cdce5b985130a3d129a6"
       },
