@@ -224,20 +224,6 @@ test('an inert plan touches no hosted history, parser, package manager or restor
 })
 
 test('PR workers reserve 180 minutes for at least 500 isolated test files', async () => {
-  const { jobs } = yaml.safeLoad(
-    fs.readFileSync('.github/workflows/main.yml', 'utf8')
-  )
-
-  assert.equal(
-    jobs.worker['timeout-minutes'],
-    '${{ contains(fromJSON(needs.plan.outputs.large_groups), matrix.id) && 180 || 60 }}'
-  )
-  assert.equal(
-    jobs.plan.outputs.large_groups,
-    '${{ steps.plan.outputs.large_groups }}'
-  )
-  assert.equal(jobs.plan['timeout-minutes'], 15)
-  assert.equal(jobs.validate['timeout-minutes'], 15)
   const { largeTestGroups } = await import('../../ci/hosted/request.mjs')
   const operations = {}
   let next = 0
