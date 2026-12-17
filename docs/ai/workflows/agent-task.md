@@ -74,10 +74,10 @@ Its trigger includes natural-language requests to evaluate recurring failures;
 explicit invocation is `$agent-improvement-eval`.
 
 Use the [agent eval tool](../tools/agent-evals/README.md) when changing these
-procedures or measuring repeated failures. See the current catalog in `yarn agent:eval list`.
-The tool captures real source and test evidence. A named independent
-reviewer owns semantic acceptance; the tool does not silently treat an agent's
-self-report as success. Ordinary tasks do not need to run this suite unless
+procedures or measuring repeated failures. Use `yarn agent:eval list` to see
+the current cases, including incremental updates and public capability discovery.
+The tool captures real source and test evidence. A named independent reviewer
+owns semantic acceptance. Ordinary tasks do not need to run this suite unless
 they change this workflow or the evaluation machinery.
 
 For an authorized improvement experiment, freeze the failure evidence,

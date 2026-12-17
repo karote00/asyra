@@ -8,6 +8,14 @@ for an explicit comparison. Even `--full` covers source checks only.
 Normal commands cannot run E2E or browser discovery through a changed file,
 an alias, an environment variable, a helper or a child process.
 
+## Visual review command examples
+
+PR guidance tests check the workspace, script and relative spec syntax.
+When the visual review skill or an App spec changes, local E2E planning
+also checks the referenced path against the current workspace file list.
+This check reuses the local inventory after deletions. It does not discover
+tests, select a suite or launch a browser.
+
 ## Local E2E before a PR
 
 Run affected browser checks locally during the task. Preview with
@@ -29,7 +37,7 @@ handoff.
 
 ### Checking delivery
 
-Install the worktree hook and run `yarn validate:delivery <run-id>` as
+Verify the clone's shared pre-push hook and run `yarn validate:delivery <run-id>` as
 described in [delivery verification](git-commit-push-policy.md#delivery-verification).
 It rejects a dirty tree, a mismatched push, a moving candidate or target,
 missing proof and unclassified PR work. Changes to a canonical public

@@ -55,8 +55,7 @@ export function zoomFit(
       ...node,
       resolvedPoints:
         prepared?.resolvedPoints as BoardRenderValues['resolvedPoints'],
-      arrowPresentation:
-        prepared?.arrowPresentation as BoardRenderValues['arrowPresentation'],
+      arrowPresentation: session.projection.arrowPresentations.get(node.id),
       labelLayout: prepared?.labelLayout as BoardRenderValues['labelLayout']
     }
 

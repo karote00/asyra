@@ -12,6 +12,8 @@ const RECORD = `${SKILL}/bundle.json`
 const MANIFEST = '.codex-plugin/plugin.json'
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'
 const INVENTORY = 'docs/public/generated/package-reference.json'
+const API_INDEX = 'docs/public/generated/api-index.json'
+const TASK_GUIDE = 'docs/public/start/custom-composition.md'
 const SDK_MANIFESTS = [
   'sdk/sdk-components/package.json',
   'sdk/design/package.json',
@@ -216,6 +218,87 @@ export function renderReference(sourcePath, source, documents) {
   return `<!-- Generated from ${sourcePath}; edit the source and regenerate. External links may describe a newer revision. -->\n\n${body}`
 }
 
+// Keep the user vocabulary and lifecycle notes in one maintained table.
+function offlineIndex(bytes, guide, inventory) {
+  const { schemaVersion, packages } = JSON.parse(bytes)
+  const owners = new Map(packages.map((p) => [p.name, p]))
+  const entries = new Map()
+
+  if (
+    schemaVersion !== 1 ||
+    owners.size !== inventory.packages.length ||
+    owners.size !== packages.length
+  ) {
+    fail('Stale bundle: invalid public API inventory')
+  }
+
+  for (const { name, version, publicEntries } of inventory.packages) {
+    const owner = owners.get(name)
+
+    if (
+      owner?.version !== version ||
+      json(owner.entries.map((e) => e.path)) !== json(publicEntries)
+    ) {
+      fail('Stale bundle: check API paths and version for ' + name)
+    }
+
+    for (const { path, symbols, typeOnly, calls } of owner.entries) {
+      const source = name + path.slice(1)
+
+      entries.set(source, { source, version, symbols, typeOnly, calls })
+    }
+  }
+
+  const tasks = []
+  const section =
+    guide.split('## Find an API by task\n')[1]?.split('\n### ')[0] ?? ''
+
+  for (const row of section
+    .split('\n')
+    .filter((line) => line.startsWith('| '))
+    .slice(2)) {
+    const [task, source, receiver, lifecycle] = row
+      .slice(1, -1)
+      .split('|')
+      .map((field) => field.trim().replaceAll('`', ''))
+    const entry = entries.get(source)
+
+    if (
+      !task ||
+      !receiver ||
+      !lifecycle ||
+      !entry ||
+      !(
+        entry.calls.includes(receiver) ||
+        (entry.symbols.includes(receiver) && !entry.typeOnly.includes(receiver))
+      )
+    ) {
+      fail('Unknown public task path: ' + row)
+    }
+
+    tasks.push({ task, source, receiver, lifecycle })
+  }
+
+  if (!tasks.length) {
+    fail('Missing public task lookup')
+  }
+
+  return json({
+    schemaVersion,
+    tasks,
+    packages: packages.map(({ name, version, entries }) => ({
+      name,
+      version,
+      entries: entries.map(({ path, symbols, typeOnly, calls }) => ({
+        path,
+        symbols,
+        typeOnly,
+        calls
+      }))
+    }))
+  })
+}
+
 export function bundleInputPaths(root) {
   const config = JSON.parse(read(contained(root, PLUGIN), 'bundle.config.json'))
 
@@ -256,7 +339,8 @@ export function createBundle(root) {
   for (const source of documents) {
     if (
       typeof source !== 'string' ||
-      (!SDK_GUIDES.has(source) &&
+      (source !== API_INDEX &&
+        !SDK_GUIDES.has(source) &&
         !/^(docs\/public\/.*\.md|apps\/starter-app\/docs\/(?:ONBOARDING|ARCHITECTURE)\.md)$/.test(
           source
         ))
@@ -265,6 +349,10 @@ export function createBundle(root) {
     }
 
     contained(root, source)
+  }
+
+  if (!documents.includes(API_INDEX) || !documents.includes(TASK_GUIDE)) {
+    fail('Missing required discovery inputs')
   }
 
   const outputs = new Map()
@@ -278,19 +366,23 @@ export function createBundle(root) {
     files[relative] = hash(outputs.get(relative) ?? read(directory, relative))
   }
 
+  const inventory = JSON.parse(read(root, INVENTORY))
+  const sources = new Map(documents.map((file) => [file, read(root, file)]))
+
   for (const source of [...documents].sort()) {
-    const bytes = read(root, source)
+    const bytes = sources.get(source)
 
     inputs[source] = hash(bytes)
     const relative = `${SKILL}/references/${source}`
-    const rendered = renderReference(source, bytes, documents)
+    const rendered =
+      source === API_INDEX
+        ? offlineIndex(bytes, sources.get(TASK_GUIDE), inventory)
+        : renderReference(source, bytes, documents)
 
     outputs.set(relative, rendered)
     files[relative] = hash(rendered)
   }
 
-  const inventoryBytes = read(root, INVENTORY)
-  const inventory = JSON.parse(inventoryBytes)
   const referenceVersions = {}
 
   const sdkPackages = SDK_MANIFESTS.map((file) => JSON.parse(read(root, file)))

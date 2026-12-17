@@ -1,3 +1,4 @@
+import { reloadSavedProject } from '../reload-project'
 import { expectAnalysisBlocked } from '../workflow'
 import { expect, test } from '@playwright/test'
 import { readHistoryDepth } from '../history-depth'
@@ -74,10 +75,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   expect(await readHistoryDepth(page)).toBe(0)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.locator('.trajectory-import > summary').click()
@@ -136,10 +134,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.locator('.trajectory-import > summary').click()
   await page.locator('summary').filter({ hasText: 'Analysis scope' }).click()
@@ -189,10 +184,7 @@ test('undeclared units are undoable authored data and survive reopening without 
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(unit).toHaveValue('')
   await expect(source).toHaveValue(text)
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.locator('.trajectory-import > summary').click()
   await expect(unit).toHaveValue('')
@@ -256,10 +248,7 @@ test('finite interval edits persist independently while timing errors are immedi
   await expect(source).toHaveValue(original)
   await expectAnalysisBlocked(page)
 
-  await page.reload()
-  await expect(page.getByTestId('persistence-status')).toContainText(
-    'Saved locally'
-  )
+  await reloadSavedProject(page)
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await expect(start).toHaveValue('9.00')
   await expect(end).toHaveValue('10.00')

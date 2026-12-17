@@ -24,6 +24,10 @@ test('only ready PR events admit a single source plan and cancel obsolete work',
     id: '${{ fromJSON(needs.plan.outputs.groups) }}'
   })
   assert.equal(jobs.worker.strategy['fail-fast'], false)
+  assert.equal(
+    jobs.plan.outputs.large_groups,
+    '${{ steps.plan.outputs.large_groups }}'
+  )
   assert.deepEqual(jobs.validate.needs, ['plan', 'worker'])
   assert.equal(
     jobs.validate.if,
@@ -41,7 +45,15 @@ test('read-only jobs transfer one immutable plan through pinned actions and publ
   })
   for (const [id, job] of Object.entries(jobs)) {
     assert.equal(job.permissions, undefined)
-    assert.ok(job['timeout-minutes'] > 0)
+    if (id === 'worker') {
+      assert.equal(
+        job['timeout-minutes'],
+        '${{ contains(fromJSON(needs.plan.outputs.large_groups), matrix.id) && 180 || 60 }}'
+      )
+    } else {
+      assert.equal(job['timeout-minutes'], 15)
+    }
+
     const actions = job.steps.filter((step) => step.uses)
 
     for (const step of actions) {

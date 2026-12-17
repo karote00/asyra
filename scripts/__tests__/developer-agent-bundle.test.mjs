@@ -229,6 +229,76 @@ test('standalone Skill links the multi-selection measurement procedure to its of
   )
 })
 
+test('ordinary tasks lead to public owners in a checkout and standalone Skill', () => {
+  const root = fixture()
+
+  exportSkill(root, 'consumer/offline')
+  const local = path.join(root, 'consumer/offline')
+  const guide = 'docs/public/start/custom-composition.md'
+  const inventory = 'docs/public/generated/api-index.json'
+  const routes = read(local, 'SKILL.md')
+
+  assert.ok(routes.includes('](references/' + inventory + ')'))
+  for (const location of [root, path.join(local, 'references')]) {
+    const index = JSON.parse(read(location, inventory))
+    const source = read(location, guide)
+    const tasks = source
+      .split('\n')
+      .filter((line) => line.startsWith('| ') && line.includes('`@asyra/'))
+
+    for (const [query, pkg, receiver] of [
+      ['undo a drag', 'core', 'default.startHistoryGroup'],
+      ['future hits', 'core', 'subscribeToEventBatches'],
+      ['disable a tool', 'core', 'getFeatureRegistry().setInteractionEnabled'],
+      [
+        'keyboard shortcut',
+        'input-system',
+        'default.shortcuts.api.registerShortcuts'
+      ],
+      ['search tools', 'ai-agent-runtime', 'readCapabilityMetadata'],
+      ['invoke an owner', 'ai-agent-runtime/schema', 'invokeAiToolOwner'],
+      ['run a batch', 'preset/batch-actions', 'batchActions'],
+      ['browser storage', 'persistence', 'new LocalStoragePersistence().load']
+    ]) {
+      const row = tasks.find((line) => line.toLowerCase().includes(query))
+
+      assert.ok(
+        row?.includes('`@asyra/' + pkg + '`') &&
+          row.includes('`' + receiver + '`'),
+        query
+      )
+      const [owner, subpath] = pkg.split('/')
+      const entry = index.packages
+        .find((record) => record.name === '@asyra/' + owner)
+        .entries.find((e) => e.path === (subpath ? './' + subpath : '.'))
+
+      assert.ok(entry.calls.includes(receiver), receiver)
+      if (location !== root) {
+        const match = index.tasks.find((item) =>
+          item.task.toLowerCase().includes(query)
+        )
+
+        assert.equal(match?.receiver, receiver)
+        assert.equal(match.source, '@asyra/' + pkg)
+        assert.ok(match.lifecycle)
+      }
+    }
+
+    assert.ok(!JSON.stringify(index).includes('bindToolInput'))
+  }
+
+  const index = JSON.parse(read(root, inventory))
+  const input = index.packages.find(
+    (record) => record.name === '@asyra/input-system'
+  )
+
+  input.entries[0].calls = input.entries[0].calls.filter(
+    (call) => call !== 'default.shortcuts.api.registerShortcuts'
+  )
+  saveJson(root, inventory, index)
+  assert.throws(() => writeBundle(root), /registerShortcuts/)
+})
+
 test('the guide allowlist rejects unrelated private App documents', () => {
   const root = fixture()
   const file = `${PLUGIN}/bundle.config.json`

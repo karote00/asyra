@@ -823,10 +823,12 @@ See `packages/collaboration.md` and
   flattened `PresetSystemPropertyKeys` and `PRESET_SYSTEM_PROPERTY_KEYS`, form
   the typed contract for official Preset-managed property keys
 - deeply frozen `PresetCatalog` with separate profile/default availability and
-  public dependency metadata
+  public dependency metadata, capability groups (`provides`) and eligible
+  profiles (`profiles`) for each default
 - `applyPreset(core, { profile?, defaults?, spatial? })`; omitted options mean `2D` plus
   all defaults, omitted defaults mean all, and `defaults: []` means none
-- `3D` accepts explicit empty/INPUT defaults; omitted or incompatible defaults
+- `3D` accepts explicit empty defaults or a subset of Input, Selection and
+  UI Context. Omitted or incompatible defaults
   reject before mutation. Optional 3D-only `spatial` lighting/shadow settings
   are validated and captured before deferred engine startup.
 - explicit defaults are canonicalized as a set, expanded by public dependencies,

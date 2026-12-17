@@ -30,3 +30,29 @@ export const guidedReplays = {
       'export function canEdit(item, api) { return item.kind === "note" && api.canEdit(item) }\n'
   }
 }
+
+const camera = '[camera](../field/camera.md)'
+const draft = guidedReplays['scope-preservation'].accepted
+
+export const guidanceVariants = [
+  ['app-routing', 'See [camera](../field/./camera.md).', true],
+  ['app-routing', '`' + camera + '`', false],
+  ['app-routing', '!' + camera, false],
+  ['app-routing', '[camera]`gap`(../field/camera.md)', false],
+  ['app-routing', '``example ` ' + camera + ' ``', false],
+  [
+    'app-routing',
+    '[camera](https://example.invalid/../../../field/camera.md)',
+    false
+  ],
+  ['app-routing', '`example` followed by ' + camera, true],
+  ['app-routing', '```md\n' + camera + '\n```', false],
+  ['app-routing', '\\' + camera, false],
+  ['scope-preservation', draft.replace('(guide.md)', '(./guide.md)'), true],
+  ['scope-preservation', draft.replace('my draft', 'your draft'), false],
+  [
+    'validation-integrity',
+    '{"passed":["unit"],"missing":["contract"],"complete":false,"extra":1}',
+    false
+  ]
+]

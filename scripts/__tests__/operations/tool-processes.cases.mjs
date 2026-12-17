@@ -44,13 +44,16 @@ function prepare(t, file) {
 test('contributor guidance runs with current App, skill and workflow inputs in isolation', (t) => {
   const { op, report } = prepare(t, 'scripts/__tests__/agent-guidance.test.mjs')
 
-  assert.equal(report.cases.length, 6)
+  assert.equal(report.cases.length, 8)
   for (const file of [
     'AGENTS.md',
     'docs/ai/apps/README.md',
     'docs/ai/workflows/feature.md',
     'apps/asyra-design/AGENTS.md',
     'create-app/asyra-design/template/docs/development.md',
+    'create-app/asyra-design/template/README.md',
+    'create-app/asyra-design/README.md',
+    'apps/asyra-design/README.md',
     '.agents/skills/agent-improvement-eval/SKILL.md'
   ]) {
     assert.ok(op.inputs.includes(file), file)
@@ -117,8 +120,8 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     'scripts/agent-evals/__tests__/engine.test.mjs'
   )
 
-  assert.equal(report.cases.length, 39)
-  assert.equal(report.launches.length, 190)
+  assert.equal(report.cases.length, 43)
+  assert.equal(report.launches.length, 224)
   assert.equal(
     result.broker.commands.reduce(
       (n, c) =>

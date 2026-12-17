@@ -16,6 +16,15 @@ The [consumer plugin](../tools/developer-agent/README.md) has a separate release
 | Admitting and validating property values              | [Property schemas](../../../.agents/skills/props-schema-validation-guard/SKILL.md)      |
 | Building or redesigning interfaces                    | [Frontend design](../../../.agents/skills/frontend-design/SKILL.md)                     |
 
+## Migrating from personal copies
+
+If an earlier installer populated `~/.codex/skills/`, compare each matching
+`SKILL.md` with the checkout links above before using it. Keep personal edits
+separate and point task prompts at the versioned path. For example, a personal
+visual review procedure may still assume Design-specific ports or scenarios.
+Follow this checkout's App selection and verification instructions instead.
+For former standalone procedures, use the owner links below. No personal files or consumer plugin updates are required.
+
 ## Other responsibilities
 
 Use the owning contract directly for [Features](../framework/packages/feature-system.md#authoring-a-feature),

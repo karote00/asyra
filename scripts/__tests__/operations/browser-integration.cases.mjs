@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync, statSync } from 'node:fs'
 import yaml from 'js-yaml'
+import { visualReviewExamples } from '../../visual-review-examples.mjs'
 import { runVerification } from '../../production-artifact-verification.mjs'
 
 const workflow = (name) =>
@@ -12,14 +13,9 @@ test('visual review skill examples point to real specs without starting a browse
     '.agents/skills/app-visual-review-sync/SKILL.md',
     'utf8'
   )
-  const examples = [
-    ...guide.matchAll(
-      /yarn workspace @asyra\/([\w-]+) test:e2e (e2e\/[\w/-]+\.spec\.ts)/g
-    )
-  ]
 
-  assert.ok(examples.length)
-  for (const [, app, spec] of examples) {
+  for (const { workspace, spec } of visualReviewExamples(guide)) {
+    const app = workspace.slice('@asyra/'.length)
     const manifest = JSON.parse(
       readFileSync(`apps/${app}/package.json`, 'utf8')
     )

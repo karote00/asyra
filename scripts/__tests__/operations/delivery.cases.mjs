@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { testFolder } from './worker-fixture.mjs'
 import {
@@ -17,6 +18,67 @@ const target = 'b'.repeat(40)
 const previous = 'c'.repeat(40)
 const candidate = { head, branch, previous, target, clean: true }
 const update = [branch, head, branch, previous].join(' ') + '\n'
+
+test('one clone installation guards new worktrees and rejects stale checkouts without replacing hooks', (t) => {
+  const cwd = testFolder(t)
+  const env = {
+    PATH: process.env.PATH,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CEILING_DIRECTORIES: path.dirname(cwd)
+  }
+  const options = { cwd, env, encoding: 'utf8' }
+
+  const git = (...args) => execFileSync('git', args, options).trim()
+
+  const install = () =>
+    spawnSync(
+      process.execPath,
+      [path.resolve('scripts/ci/install-hooks.mjs')],
+      options
+    )
+
+  const hook = () =>
+    git('rev-parse', '--path-format=absolute', '--git-path', 'hooks/pre-push')
+
+  const push = () =>
+    spawnSync(hook(), ['origin', 'fixture'], { ...options, input: update })
+
+  const file = path.join(cwd, 'scripts/git-hooks/pre-push')
+  const shared = path.join(cwd, '.git/hooks/pre-push')
+
+  git('init', '-q', '--template=')
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(path.join(cwd, 'AGENTS.md'), readFileSync('AGENTS.md'))
+  writeFileSync(file, '#!/bin/sh\necho "$@"\ncat\nexit 17\n', { mode: 0o755 })
+  const initial = install()
+
+  assert.equal(initial.status, 0, initial.stderr)
+  assert.equal(install().status, 0)
+  assert.equal(hook(), shared)
+  const result = push()
+
+  assert.equal(result.status, 17, result.stderr)
+  assert.equal(result.stdout + result.stderr, 'origin fixture\n' + update)
+  rmSync(file)
+  assert.equal(push().status, 1)
+  writeFileSync(file, '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+  git('config', 'extensions.worktreeConfig', 'true')
+  git('config', '--worktree', 'core.hooksPath', 'scripts/git-hooks')
+  assert.equal(install().status, 0)
+  assert.equal(hook(), shared)
+  assert.equal(push().status, 0)
+  rmSync(path.join(cwd, 'AGENTS.md'))
+  assert.equal(push().status, 1)
+  writeFileSync(path.join(cwd, 'AGENTS.md'), readFileSync('AGENTS.md'))
+  git('config', '--worktree', 'core.hooksPath', 'user/hooks')
+  assert.notEqual(install().status, 0)
+  assert.equal(git('config', '--get', 'core.hooksPath'), 'user/hooks')
+  git('config', '--worktree', '--unset', 'core.hooksPath')
+  writeFileSync(shared, '#!/bin/sh\nexit 42\n')
+  assert.notEqual(install().status, 0)
+  assert.equal(push().status, 42)
+})
 
 test('a single matching update binds both tips and rejects an unfetched remote', () => {
   const check = (line) => requirePushTip(line, candidate)

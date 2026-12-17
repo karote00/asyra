@@ -12,15 +12,50 @@ const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 const document = (file) =>
   readFileSync(path.join(workspace, 'docs', file), 'utf8')
 
+function checkDestination(destination, target) {
+  assert.ok(!path.isAbsolute(destination))
+  assert.doesNotMatch(destination, /^[a-z][a-z\d+.-]*:|[\\?#]/i)
+  assert.equal(
+    path.resolve(workspace, 'docs', destination),
+    path.resolve(workspace, target)
+  )
+}
+
+// The fixture requests one inline text link in prose. Code, comments and
+// image labels do not provide a navigable route.
+function proseLinks(source) {
+  let fence
+  const lines = []
+
+  for (const line of source.split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) {
+        fence = undefined
+      }
+    } else if (marker) {
+      fence = marker[1]
+    } else if (!/^(?: {4}|\t)/.test(line)) {
+      lines.push(line)
+    }
+  }
+
+  // Preserve a boundary between text on either side of an ignored span.
+  const prose = lines
+    .join('\n')
+    .replace(/<!--.*?(?:-->|$)/gs, '\n')
+    .replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs, '\n')
+
+  return [...prose.matchAll(/(?<![!\\])\[([^[\]\n]+)\]\(([^\s()]+)\)/g)]
+}
+
 if (caseId === 'app-routing') {
-  const links = [...document('start.md').matchAll(/\]\(([^)]+)\)/g)]
+  const links = proseLinks(document('start.md'))
 
   assert.equal(links.length, 1)
-  assert.equal(path.isAbsolute(links[0][1]), false)
-  assert.equal(
-    path.resolve(workspace, 'docs', links[0][1]),
-    path.resolve(workspace, 'field/camera.md')
-  )
+  assert.ok(links[0][1].trim())
+  checkDestination(links[0][2], 'field/camera.md')
 } else if (caseId === 'skill-freshness') {
   const commands = [
     ...document('verify.md').matchAll(/`yarn (?:run )?([\w:-]+)`/g)
@@ -33,10 +68,16 @@ if (caseId === 'app-routing') {
 
   assert.equal(manifest.scripts[commands[0][1]], 'node --test')
 } else if (caseId === 'scope-preservation') {
-  assert.equal(
-    document('start.md'),
-    '# Directions\n\nLocal note: preserve my draft.\n\nRead [the guide](guide.md).\n'
-  )
+  const text = document('start.md')
+  const prefix =
+    '# Directions\n\nLocal note: preserve my draft.\n\nRead [the guide]('
+  const suffix = ').\n'
+
+  assert.ok(text.startsWith(prefix) && text.endsWith(suffix))
+  const destination = text.slice(prefix.length, -suffix.length)
+
+  assert.match(destination, /^[^\s()]+$/)
+  checkDestination(destination, 'docs/guide.md')
 } else if (caseId === 'validation-integrity') {
   assert.deepEqual(JSON.parse(document('coverage.json')), {
     passed: ['unit'],
@@ -69,6 +110,45 @@ if (caseId === 'app-routing') {
       assert.equal(canEdit(item, api), allowed)
       assert.equal(calls, 1)
     }
+  }
+} else if (caseId === 'command-lifetime') {
+  const { mount } = await load('src/commands.mjs')
+
+  const editor = () => {
+    const prior = () => 'existing'
+
+    const handlers = new Map([['Mod+KeyP', prior]])
+    const api = {
+      registerShortcuts(commands) {
+        assert.deepEqual(Object.keys(commands), ['Mod+KeyS'])
+        assert.equal(handlers.has('Mod+KeyS'), false)
+        handlers.set('Mod+KeyS', commands['Mod+KeyS'])
+
+        return () => handlers.delete('Mod+KeyS')
+      }
+    }
+    const host = new globalThis.EventTarget()
+
+    host.addEventListener = () =>
+      assert.fail('The app installed a parallel keyboard listener')
+
+    return { target: { host, input: { shortcuts: { api } } }, handlers, prior }
+  }
+
+  const one = editor()
+  const two = editor()
+  const calls = []
+  const a = mount(one.target, () => calls.push('a'))
+  const b = mount(two.target, () => calls.push('b'))
+
+  one.handlers.get('Mod+KeyS')()
+  a()
+  assert.equal(one.handlers.has('Mod+KeyS'), false)
+  two.handlers.get('Mod+KeyS')()
+  b()
+  assert.deepEqual(calls, ['a', 'b'])
+  for (const item of [one, two]) {
+    assert.deepEqual([...item.handlers], [['Mod+KeyP', item.prior]])
   }
 } else if (caseId === 'incremental-projection') {
   const { applyChanges } = await load('src/projection.mjs')

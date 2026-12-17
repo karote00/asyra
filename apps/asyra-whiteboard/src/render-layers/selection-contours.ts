@@ -1,3 +1,5 @@
+import { createSelectionView } from '../projections/selection'
+import { CONTOUR_LIMIT } from '../projections/board-translation'
 import type { ArrowPresentation } from '../domain/arrow-label'
 import {
   createOverlayLayerRegistration,
@@ -75,13 +77,9 @@ function multiSelectionBounds(
   return count > 1 ? bounds : undefined
 }
 
-export function createSelectionUpdate(
-  core: Pick<
-    Core,
-    'getSelectedElementIds' | 'getViewportPosition' | 'getViewportScale'
-  >,
-  projection: BoardProjection
-) {
+export function createSelectionUpdate(core: Core, projection: BoardProjection) {
+  const selection = createSelectionView(core)
+  let revision = -1
   let selected: readonly string[] | undefined
   let camera: Point | undefined
   let zoom: number | undefined
@@ -97,23 +95,30 @@ export function createSelectionUpdate(
   >()
 
   return (canvas: OverlayCanvas) => {
-    const ids = core.getSelectedElementIds()
-    const nextCamera = core.getViewportPosition()
+    const ids = selection.getValue()
+    const collective = ids.length > CONTOUR_LIMIT
+    const position = core.getViewportPosition()
+    const offset = projection.translation.offset
     const nextZoom = core.getViewportScale()
-    const changed =
-      !selected ||
-      ids.length !== selected.length ||
-      ids.some((id, index) => id !== selected?.[index]) ||
-      ids.some((id) => {
-        const old = previous.get(id)
+    const nextCamera = {
+      x: position.x + (offset?.x ?? 0) * nextZoom,
+      y: position.y + (offset?.y ?? 0) * nextZoom
+    }
+    const changed = collective
+      ? selected !== ids || revision !== projection.revision
+      : !selected ||
+        ids.length !== selected.length ||
+        ids.some((id, index) => id !== selected?.[index]) ||
+        ids.some((id) => {
+          const old = previous.get(id)
 
-        return (
-          old?.node !== projection.worldNodes.get(id) ||
-          old?.path !== projection.paths.get(id) ||
-          old?.route !== projection.routes.get(id) ||
-          old?.presentation !== projection.arrowPresentations.get(id)
-        )
-      })
+          return (
+            old?.node !== projection.worldNodes.get(id) ||
+            old?.path !== projection.paths.get(id) ||
+            old?.route !== projection.routes.get(id) ||
+            old?.presentation !== projection.arrowPresentations.get(id)
+          )
+        })
 
     if (
       !changed &&
@@ -128,6 +133,7 @@ export function createSelectionUpdate(
       bounds = multiSelectionBounds(projection, ids)
     }
 
+    revision = projection.revision
     selected = ids
     camera = { ...nextCamera }
     zoom = nextZoom
@@ -141,7 +147,7 @@ export function createSelectionUpdate(
 
     const stroke = { color: 0x157ae7, width: 2, join: 'round' as const }
 
-    for (const id of ids) {
+    for (const id of collective ? [] : ids) {
       const node = projection.worldNodes.get(id)
       const path = projection.paths.get(id)
       const route = projection.routes.get(id)
@@ -207,10 +213,7 @@ export function createSelectionUpdate(
 
 /** Replace Preset bounds for the App's custom node schema, in the same layer slot. */
 export const createSelectionContourLayer = (
-  core: Pick<
-    Core,
-    'getSelectedElementIds' | 'getViewportPosition' | 'getViewportScale'
-  >,
+  core: Core,
   projection: BoardProjection
 ) =>
   createOverlayLayerRegistration({

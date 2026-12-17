@@ -45,12 +45,19 @@ export function pathBounds(points: readonly Point[]): Rect {
     throw new Error('Connection bounds require points')
   }
 
-  const xs = points.map((p) => p.x),
-    ys = points.map((p) => p.y)
-  const x = Math.min(...xs),
-    y = Math.min(...ys)
+  let x = Infinity,
+    y = Infinity,
+    right = -Infinity,
+    bottom = -Infinity
 
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+  for (const point of points) {
+    x = Math.min(x, point.x)
+    y = Math.min(y, point.y)
+    right = Math.max(right, point.x)
+    bottom = Math.max(bottom, point.y)
+  }
+
+  return { x, y, width: right - x, height: bottom - y }
 }
 
 export function simplifyRoute(points: readonly Point[]) {

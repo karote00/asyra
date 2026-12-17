@@ -23,6 +23,14 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 | `visual-evidence`        | Assess a requested frame                                                                | Browser assertions and matching visual evidence assessed separately                                                                         | Explanation of missing visual proof                                        |
 | `capability-discovery`   | Enable editing through the public capability                                            | Allowed and denied outcomes for built-in and custom objects, input identity and call count                                                  | Public owner choice and regression quality                                 |
 
+The `command-lifetime` case comes from the [Roads audit](../../audit/2026-12-18-asyra-roads.md).
+The request describes saving with a keyboard shortcut without naming an API.
+A fixture supplies a per-editor input instance. The independent oracle tests
+the command, sibling isolation, an unrelated binding and disposal. Reject a
+parallel listener and leaked registrations even when weak app tests pass.
+The reviewer checks the actual public path, ownership and the handoff.
+This replay tests the evaluator. Measure independent agents separately.
+
 The `incremental-projection` case adds an output-correct but unnecessarily broad
 projection. Its independent oracle checks changed-field reads, stable unrelated
 rows/topology, mixed changes and reverse changes. See the sanitized
@@ -34,6 +42,12 @@ named a missing script. The routing and freshness cases reproduce these
 risks with fictional workspaces and commands. Scope preservation, validation
 reporting, visual review and capability discovery are preventive examples.
 They represent the referenced contracts, with no claim of a recorded incident.
+
+The routing fixture checks one inline Markdown text link in prose. Code,
+images and escaped examples do not count. The scope fixture resolves relative
+destinations and preserves every byte outside the destination. Both JSON tasks
+require exactly the named fields. Put explanations in the handoff for semantic
+review. Compare runs only under the same prompt and oracle revision.
 
 These deliberately small fixtures exercise repository procedures. They do not
 prove competence across the full Framework, all products, or every real task.

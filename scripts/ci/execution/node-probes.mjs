@@ -51,7 +51,7 @@ const allowed = new Map([
   ]),
   [
     'scripts/agent-evals/__tests__/engine.test.mjs',
-    Array(177).fill('evaluation')
+    Array(211).fill('evaluation')
   ],
   ['scripts/__tests__/dependency-consumers.test.mjs', ['consumer-quote']],
   [

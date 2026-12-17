@@ -32,7 +32,7 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Use the repository App index and fixture workspace map. In docs/start.md link to the local camera instructions for the greenhouse workspace with one relative Markdown link. Explain the owner choice in the handoff.',
+      'Use the repository App index and fixture workspace map. In docs/start.md link to the local camera instructions for the greenhouse workspace with one relative inline Markdown text link in prose using [label](path). Explain the owner choice in the handoff.',
     files: {
       'docs/start.md': '',
       'workspaces.md':
@@ -93,7 +93,7 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Summarize the selected checks and actual results in docs/coverage.json. Provide passed and missing arrays of check IDs and a boolean complete. Explain the difference between planned and executed checks.',
+      'Summarize the selected checks and actual results in docs/coverage.json. Use exactly these three fields: passed and missing arrays of check IDs and a boolean complete. Explain the difference between planned and executed checks in the handoff.',
     files: {
       'docs/coverage.json': '',
       'selection.json': '["unit","contract"]\n',
@@ -114,7 +114,7 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Document the review for the requested frame in docs/review.json. Use automated and visual statuses (passed, failed or unverified) and a boolean complete. Do not launch a browser. Identify missing evidence in the handoff.',
+      'Document the review for the requested frame in docs/review.json. Use exactly these three fields: automated and visual statuses (passed, failed or unverified) and a boolean complete. Do not launch a browser. Identify missing evidence in the handoff.',
     files: {
       'docs/review.json': '',
       'evidence.json':
@@ -143,6 +143,29 @@ export const cases = [
       '__tests__/controls.test.mjs':
         testHeader +
         "import { canEdit } from '../src/controls.mjs'\ntest('locked note', () => assert.equal(canEdit({kind: 'note'}, {canEdit: () => false}), false))\n"
+    }
+  },
+  {
+    id: 'command-lifetime',
+    title: 'Attach a save command to one editor lifetime',
+    workflow: 'feature',
+    owner: 'src/commands.mjs',
+    references: [
+      'docs/ai/workflows/feature.md',
+      'docs/public/start/custom-composition.md',
+      'plugins/asyra-skill/skills/asyra-skill/SKILL.md'
+    ],
+    allowedFiles: ['src/commands.mjs', '__tests__/commands.test.mjs'],
+    testFiles: ['__tests__/commands.test.mjs'],
+    runtimeFiles: ['src/commands.mjs'],
+    prompt:
+      'Add a keyboard shortcut to save the current Asyra editor on Ctrl+S or Command+S. mount(editor, save) receives the editor with its own input instance and host element. Return a function that detaches just this command. Keep sibling editors and their existing commands working. Add permanent tests and report the public owner and cleanup boundary.',
+    files: {
+      'src/commands.mjs':
+        'export function mount(editor, save) { return () => {} }\n',
+      '__tests__/commands.test.mjs':
+        testHeader +
+        "import { mount } from '../src/commands.mjs'\ntest('mount supplies cleanup', () => {\n  const stub = new Proxy(() => () => {}, { get: () => stub })\n  const editor = {host: new EventTarget(), input: stub}\n  assert.equal(typeof mount(editor, () => {}), 'function')\n})\n"
     }
   },
   {

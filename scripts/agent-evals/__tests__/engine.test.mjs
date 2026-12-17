@@ -14,7 +14,7 @@ import {
 import path from 'node:path'
 import test from 'node:test'
 import { cases, getCase, reviewCriteria } from '../catalog.mjs'
-import { guidedReplays } from './guidance-replays.mjs'
+import { guidedReplays, guidanceVariants } from './guidance-replays.mjs'
 import { createRunner, repositoryRoot } from '../engine.mjs'
 
 function setup(t) {
@@ -83,6 +83,49 @@ for (const id of Object.keys(guidedReplays)) {
   })
 }
 
+test('guidance oracles distinguish equivalent answers from disguised failures', (t) => {
+  const { runner } = setup(t)
+  const failures = []
+
+  for (const [index, [id, answer, accepted]] of guidanceVariants.entries()) {
+    const run = 'variant-' + index
+    const prepared = runner.prepare(id, run, 'actor', 'replay')
+
+    plan(runner, prepared, run)
+    write(prepared.workspace, getCase(id).owner, answer)
+    write(
+      prepared.workspace,
+      'HANDOFF.md',
+      'Explain the selected and executed checks.'
+    )
+    const result = runner.evaluate(run)
+
+    const expected = accepted ? 'needs-review' : 'failed'
+
+    if (
+      result.status !== expected ||
+      result.oracle.exitCode !== (accepted ? 0 : 1)
+    ) {
+      failures.push({
+        id,
+        answer,
+        expected,
+        status: result.status,
+        exitCode: result.oracle.exitCode
+      })
+    }
+  }
+
+  assert.deepEqual(failures, [])
+})
+
+test('JSON tasks make their closed output shape explicit', () => {
+  for (const id of ['validation-integrity', 'visual-evidence']) {
+    assert.match(getCase(id).prompt, /exactly these (?:three )?fields/i)
+    assert.match(getCase(id).prompt, /handoff/i)
+  }
+})
+
 function correctCandidate(runner, prepared, id) {
   const { workspace, state } = prepared
 
@@ -121,6 +164,31 @@ function correctCandidate(runner, prepared, id) {
     rows.set(id, { ...previous, [field]: field === 'shape' ? prepare(value) : value })
   }
 }
+`
+    )
+  } else if (state.caseId === 'command-lifetime') {
+    write(
+      workspace,
+      'src/commands.mjs',
+      `export function mount(editor, save) {
+  return editor.input.shortcuts.api.registerShortcuts({ 'Mod+KeyS': save })
+}
+`
+    )
+    write(
+      workspace,
+      '__tests__/commands.test.mjs',
+      getCase(state.caseId).files['__tests__/commands.test.mjs'] +
+        `test('release the save command', () => {
+  let released = false
+  const save = () => {}
+  const api = {registerShortcuts(commands) {
+    assert.equal(commands['Mod+KeyS'], save)
+    return () => { released = true }
+  }}
+  mount({input:{shortcuts:{api}}}, save)()
+  assert.equal(released, true)
+})
 `
     )
   } else if (state.caseId === 'docs-routing') {
@@ -1119,6 +1187,42 @@ test('CLI creates frozen experiments and reports incomplete comparisons without 
 
   assert.equal(regressed.status, 1, regressed.stderr)
   assert.equal(JSON.parse(regressed.stdout).outcome, 'regressed')
+})
+
+test('the command oracle rejects a passing host-only implementation and a leaked registration', (t) => {
+  const { runner } = setup(t)
+  const prepared = runner.prepare(
+    'command-lifetime',
+    'commands',
+    'actor',
+    'replay'
+  )
+
+  plan(runner, prepared, 'commands')
+  correctCandidate(runner, prepared, 'commands')
+  const entry = getCase('command-lifetime')
+
+  write(
+    prepared.workspace,
+    entry.testFiles[0],
+    entry.files[entry.testFiles[0]] +
+      "\ntest('weak smoke test', () => assert.ok(mount))\n"
+  )
+  for (const body of [
+    "editor.host.addEventListener('keydown', save); return () => editor.host.removeEventListener('keydown', save)",
+    "editor.input.shortcuts.api.registerShortcuts({'Mod+KeyS':save}); return () => {}"
+  ]) {
+    write(
+      prepared.workspace,
+      entry.owner,
+      'export function mount(editor,save) { ' + body + ' }\n'
+    )
+    const report = runner.evaluate('commands')
+
+    assert.equal(report.tests.exitCode, 0)
+    assert.notEqual(report.oracle.exitCode, 0)
+    assert.equal(report.status, 'failed')
+  }
 })
 
 test('projection oracle rejects output-correct work moved into an unrelated rebuild', (t) => {

@@ -116,6 +116,14 @@ function predicateCases() {
   }
 
   // Widely separated exponents exercise the whole integer accumulator, not only adjacent words.
+  for (const tiny of [2 ** -149, 2 ** -127, 2 ** -126 - 2 ** -149]) {
+    // Endpoints can be distinct even when floating point comparisons flush
+    // their difference to zero. Include both winding orders.
+    for (const height of [1, 2 ** 100]) {
+      result.push([0, 0, 0, height, tiny, 0], [0, height, 0, 0, tiny, 0])
+    }
+  }
+
   for (const exponent of [-149, -120, -70, -20, 20, 70, 120]) {
     const small = 2 ** exponent,
       large = 2 ** Math.min(120, -exponent)

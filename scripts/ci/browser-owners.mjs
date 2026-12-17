@@ -12,6 +12,7 @@ import { packageChange, isTestData } from './browser-routing.mjs'
 import { gitSnapshot, parseTree } from './planning/trees.mjs'
 import { digest } from './planning/identity.mjs'
 import { testCadence } from '../ci-cadence.mjs'
+import { visualReviewExamples } from '../visual-review-examples.mjs'
 
 function runtime(file) {
   return (
@@ -52,6 +53,28 @@ function owners(files, read) {
   )
 }
 
+function verifyVisualReview(changedPaths, files, head, read) {
+  const guide = '.agents/skills/app-visual-review-sync/SKILL.md'
+
+  if (
+    !changedPaths.some(
+      (file) => file === guide || /^apps\/[^/]+\/e2e\/.*\.spec\.ts$/.test(file)
+    )
+  ) {
+    return
+  }
+
+  for (const { workspace, spec } of visualReviewExamples(read(guide))) {
+    const owner = head.get(workspace)
+
+    if (!owner || !files.has(owner.directory + '/' + spec)) {
+      throw new Error(
+        'Missing visual review spec - ' + workspace + ' - ' + spec
+      )
+    }
+  }
+}
+
 export function browserOwners(root, { baseRevision, changedPaths }) {
   const git = (args, input) =>
     execFileSync('git', ['--no-replace-objects', ...args], {
@@ -77,6 +100,8 @@ export function browserOwners(root, { baseRevision, changedPaths }) {
   const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 
   const head = owners(files, read)
+
+  verifyVisualReview(changedPaths, files, head, read)
   const tree = gitSnapshot(
     parseTree(git(['ls-tree', '-rz', '--full-tree', baseRevision])),
     { git }

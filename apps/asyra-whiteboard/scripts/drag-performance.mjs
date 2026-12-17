@@ -1,0 +1,371 @@
+/* global window, document, performance, MouseEvent, requestAnimationFrame, MessageChannel, WebGL2RenderingContext */
+// node scripts/drag-performance.mjs all 40000 1000 120 1 32
+// node scripts/drag-performance.mjs connections 40000 300 120 1 16 1000
+// Arguments: mode, elements, links, samples, DPR, inverse zoom, moving sources + peers.
+// Run from the app directory. The benchmark entry mounts the production App
+// with a deterministic document. No probe ships in the normal App build.
+import { profileRelease } from './release-profile.mjs'
+import assert from 'node:assert/strict'
+import process from 'node:process'
+import console from 'node:console'
+import { build } from 'vite'
+import { chromium } from '@playwright/test'
+
+const allScale = (mode) => (mode === 'all' ? 32 : 16)
+
+const mode = process.argv[2] ?? 'all'
+const [
+  count = 40000,
+  links = 1000,
+  samples = 120,
+  dpr = 1,
+  scale = allScale(mode),
+  moving = links
+] = process.argv.slice(3).map(Number)
+const all = mode === 'all'
+
+assert(
+  ['all', 'connections'].includes(mode) &&
+    links > 0 &&
+    moving >= links &&
+    count >= links * 2 + moving &&
+    samples > 0 &&
+    scale > 0
+)
+const traceRelease = process.env.PROFILE_RELEASE === '1'
+const { output } = await build({
+  configFile: 'vite.build.config.ts',
+  logLevel: 'error',
+  build: {
+    write: false,
+    ...(traceRelease ? { minify: false } : {}),
+    rolldownOptions: { input: 'scripts/drag-workspace.mjs' }
+  }
+})
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 1000 },
+  deviceScaleFactor: dpr
+})
+const errors = []
+
+page.on('pageerror', (e) => {
+  errors.push(e.message)
+  console.error(e.message.slice(0, 150))
+})
+page.on('console', (m) => {
+  if (m.type() === 'error') {
+    errors.push(m.text().slice(0, 125))
+    console.log(errors.at(-1))
+  }
+})
+try {
+  await page.route('http://localhost/**', (route) => {
+    const path = route.request().url().slice('http://localhost/'.length)
+
+    if (!path) {
+      return route.fulfill({
+        contentType: 'text/html',
+        body:
+          '<!doctype html><link rel="icon" href="data:,"><style>body{margin:0;height:100vh}</style>' +
+          output
+            .filter((a) => a.fileName.endsWith('.css'))
+            .map((a) => '<link rel="stylesheet" href="/' + a.fileName + '">')
+            .join('') +
+          '<script type="module" src="/' +
+          output.find((a) => a.isEntry).fileName +
+          '"></script>'
+      })
+    }
+
+    const file = output.find((a) => a.fileName === path)
+
+    return file
+      ? route.fulfill({
+          body: file.code ?? file.source,
+          contentType: file.code ? 'text/javascript' : 'text/css'
+        })
+      : route.abort()
+  })
+  await page.addInitScript(() => {
+    window.draws = 0
+    const gl = WebGL2RenderingContext.prototype
+    const draw = gl.drawElements
+
+    gl.drawElements = function (...args) {
+      window.draws++
+
+      return draw.apply(this, args)
+    }
+
+    const port = new MessageChannel()
+
+    window.next = () =>
+      new Promise((resolve) => {
+        port.port1.onmessage = (e) => resolve(e.data)
+        requestAnimationFrame((t) => port.port2.postMessage(t))
+      })
+  })
+  await page.goto('http://localhost/')
+  console.log({
+    mode,
+    count,
+    links,
+    samples,
+    dpr,
+    scale,
+    moving: all ? count : moving,
+    chrome: browser.version()
+  })
+  await page.evaluate(([n, l]) => window.openBoard(n, l), [count, links])
+  await page.getByRole('application').focus()
+  await page.evaluate(async (scale) => {
+    window.board.controller.zoom(1 / scale, { x: 224, y: 224 })
+    await window.next()
+    await window.next()
+  }, scale)
+  console.log('loaded')
+  if (all) {
+    await page.keyboard.press('ControlOrMeta+a')
+  } else {
+    await page.evaluate(
+      ([n, linked]) =>
+        window.board.controller.select(
+          Array.from(
+            { length: n },
+            (_, i) => 'node-' + (i < linked ? i * 3 : 2 * linked + i)
+          )
+        ),
+      [moving, links]
+    )
+  }
+
+  const selected = await page.evaluate(async () => {
+    await window.next()
+    await window.next()
+
+    return window.board.controller.get('selected').length
+  })
+
+  console.log({ selected })
+  assert.equal(selected, all ? count : moving)
+  if (traceRelease) {
+    await profileRelease(page)
+  }
+
+  const metrics = await page.evaluate(
+    async ({ samples, all, links, count, scale, moving, profile }) => {
+      const { session, controller } = window.board
+      const { core, projection } = session
+      const target = document.querySelector('[data-board-pointer="canvas"]')
+
+      function mouse(type, dx, dy) {
+        target.dispatchEvent(
+          new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            buttons: type === 'mouseup' ? 0 : 1,
+            clientX: 224 + (128 + dx) / scale,
+            clientY: 224 + dy / scale
+          })
+        )
+      }
+
+      const history = core.getUndoHistoryDepth()
+      const phases = profile ? window.profileDrag(session) : undefined
+
+      phases?.start('press')
+      const before = performance.now()
+
+      mouse('mousedown', 0, 0)
+      const pressDispatchMs = performance.now() - before
+
+      await window.next()
+      const setupMs = performance.now() - before
+
+      phases?.start('drag')
+      const times = [],
+        frames = [],
+        positions = [],
+        routed = []
+      const builds = projection.geometryBuilds
+      const warmup = Math.min(samples, 10)
+      const intervals = [],
+        graphs = projection.routingWork.graphBuilds
+      let t = await window.next()
+      const origin = { x: 0, y: 0 }
+
+      const pos = (id) => core.elementLocalToWorkspace('node-' + id, origin)
+
+      let lastX, lastY
+
+      for (let i = 0; i < samples + warmup; i++) {
+        const dx = scale === 1 ? 10 + 2 * (i % 10) : scale * (1 + (i % 3)),
+          dy = scale === 1 ? 5 + 2 * (i % 12) : scale * (1 + (i % 4))
+        const draws = window.draws
+        const beforeBuilds = projection.geometryBuilds
+
+        mouse('mousemove', dx, dy)
+
+        const next = await window.next()
+
+        intervals.push(next - t)
+        if (i >= warmup) {
+          times.push(next - t)
+          frames.push(window.draws - draws)
+          const src = pos(0),
+            dst = pos(1)
+
+          positions.push(
+            src.x === 320 + dx &&
+              src.y === 200 + dy &&
+              dst.x === 560 + (all ? dx : 0)
+          )
+          const arrow = pos(2)
+          const path = core.getElementComputedData('node-2', [
+            'resolvedPoints'
+          ]).resolvedPoints
+
+          routed.push(
+            (all
+              ? projection.geometryBuilds === beforeBuilds
+              : projection.geometryBuilds - beforeBuilds >= links) &&
+              arrow.x + path[0].x === 400 + dx &&
+              arrow.y + path[0].y === 230 + dy &&
+              arrow.y + path.at(-1).y === 230 + (all ? dy : 0)
+          )
+        }
+
+        lastX = dx
+        lastY = dy
+        t = next
+      }
+
+      const elapsed = times.reduce((a, b) => a + b)
+      const result = {
+        pressDispatchMs,
+        fps: +((samples * 1000) / elapsed).toFixed(2),
+        p95: +times
+          .sort((a, b) => a - b)
+          [Math.ceil(samples * 0.95) - 1].toFixed(2),
+        idle: frames.filter((x) => !x).length,
+        stale: positions.filter((x) => !x).length,
+        staleRoutes: routed.filter((x) => !x).length,
+        builds: projection.geometryBuilds - builds,
+        setupMs
+      }
+
+      result.warmupMaxMs = Math.max(...intervals.slice(0, warmup))
+      result.slowFrames = times.filter((dt) => dt > 25).length
+      result.graphs = projection.routingWork.graphBuilds - graphs
+      result.badLinks = 0
+      for (let i = 0; i < links; i++) {
+        const arrow = pos(i * 3 + 2),
+          origin = pos(i * 3),
+          dest = pos(i * 3 + 1)
+        const path = core.getElementComputedData('node-' + (i * 3 + 2), [
+          'resolvedPoints'
+        ]).resolvedPoints
+
+        if (
+          arrow.x + path[0].x !== origin.x + 80 ||
+          arrow.y + path[0].y !== origin.y + 30 ||
+          arrow.x + path.at(-1).x !== dest.x ||
+          arrow.y + path.at(-1).y !== dest.y + 30
+        ) {
+          result.badLinks++
+        }
+      }
+
+      // Read the live render transforms outside the timed loop, before
+      // pointer release can replace the preview with committed positions.
+      const live = Array.from({ length: count }, (_, i) => pos(i))
+
+      result.badPreview = 0
+      const xMove = 5 * Math.round(lastX / 5),
+        yMove = 5 * Math.round(lastY / 5)
+
+      if (window.startReleaseProfile) {
+        await window.startReleaseProfile()
+      }
+
+      phases?.start('release')
+      const start = performance.now()
+
+      mouse('mouseup', lastX, lastY)
+      result.releaseDispatchMs = performance.now() - start
+      await window.next()
+      result.releaseFirstFrameMs = performance.now() - start
+      await window.next()
+      result.releaseMs = performance.now() - start
+      result.phases = phases?.finish()
+      if (window.endReleaseProfile) {
+        result.cpu = await window.endReleaseProfile()
+      }
+
+      result.history = core.getUndoHistoryDepth() - history
+      result.zoom = core.getViewportScale()
+      let incorrect = 0
+      const saved = await core.save()
+
+      for (let i = 0; i < count; i++) {
+        const data = saved.props['prop-' + i]
+        const source = i < links * 3
+        const x = source
+          ? 320 + (Math.floor(i / 3) % 40) * 460 + [0, 240, 80][i % 3]
+          : 320 + (i % 200) * 120
+        const y = source
+          ? 200 + Math.floor(i / 120) * 160 + (i % 3 === 2 ? 30 : 0)
+          : 200 + Math.ceil(links / 40) * 160 + Math.floor(i / 200) * 100
+        const moves = all || (source ? i % 3 === 0 : i < links * 2 + moving)
+
+        if (
+          live[i].x !== x + (moves ? lastX : 0) ||
+          live[i].y !== y + (moves ? lastY : 0)
+        ) {
+          result.badPreview++
+        }
+
+        if (
+          data.x !== x + (moves ? xMove : 0) ||
+          data.y !== y + (moves ? yMove : 0)
+        ) {
+          incorrect++
+        }
+      }
+
+      return {
+        ...result,
+        incorrect,
+        selected: controller.get('selected').length
+      }
+    },
+    {
+      samples,
+      all,
+      links,
+      count,
+      scale,
+      moving,
+      profile: process.env.PROFILE_DRAG === '1'
+    }
+  )
+
+  console.log(JSON.stringify(metrics))
+  assert.deepEqual(errors, [])
+  assert.equal(metrics.history, 1)
+  assert.equal(metrics.zoom, 1 / scale)
+  assert.equal(metrics.selected, selected)
+  assert.equal(
+    metrics.badPreview +
+      metrics.badLinks +
+      metrics.incorrect +
+      metrics.stale +
+      metrics.staleRoutes +
+      metrics.idle,
+    0
+  )
+} finally {
+  await browser.close()
+}

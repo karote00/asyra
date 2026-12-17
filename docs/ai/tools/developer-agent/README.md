@@ -33,10 +33,13 @@ into a universal requirement to copy Design's tools, backend or workload.
 - `.claude-plugin/marketplace.json` exposes the same plugin tree to Claude Code.
 - `bundle.config.json` lists the exact public guides to distribute.
 - `scripts/developer-agent-bundle.mjs` produces references and `bundle.json`.
-- `bundle.json` records bundled guide source hashes, file hashes and sorted
-  reference package versions. The complete package catalog is not hashed: its
-  descriptions, export listings, formatting and ordering are not Skill inputs.
-  These are reproducibility records, not signatures or compatibility promises.
+- `bundle.json` records source and output hashes and sorted reference versions.
+  The public API index is a deliberate input. Its offline projection carries
+  exports and call paths, with search terms and lifecycle boundaries from
+  the task table in the custom composition guide. The packager verifies every
+  task receiver and compares versions and entry points to the package inventory.
+  Cosmetic edits to the separate package inventory have no effect. File hashes
+  help reproduce a build and confer no trust or compatibility guarantee.
 
 The plugin contains its required guides, so consumer projects do not need the
 Asyra checkout. Unbundled source links are optional online provenance and can

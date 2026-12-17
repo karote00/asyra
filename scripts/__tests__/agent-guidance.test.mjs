@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import yaml from 'js-yaml'
+import { visualReviewExamples } from '../visual-review-examples.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
 
@@ -64,25 +65,72 @@ test('general workflows discover the target App without a fixed product or index
   }
 })
 
+test('delivery guidance retains the shared hook and target rules when resuming', () => {
+  const rules = read('AGENTS.md').replace(/\s+/g, ' ')
+
+  assert.match(rules, /fetched `origin\/main`/)
+  assert.match(rules, /resum\w+.{0,120}target.{0,100}Git policy/i)
+  assert.match(rules, /shared pre-push hook/)
+  assert.match(rules, /other (?:conversations|checkouts)/)
+})
+
+const generated = 'create-app/asyra-design/template'
+
+function verificationCommands(text) {
+  const section = text
+    .split(/^## Verif(?:y|ication)\s*$/m)[1]
+    ?.split(/^## /m)[0]
+
+  assert.ok(section, 'Missing verification instructions')
+
+  return [...section.matchAll(/\byarn (?:run )?([\w:-]+)/g)].map(
+    ([, name]) => name
+  )
+}
+
 test('Design standalone instructions use scripts provided by the generated project', () => {
-  const root = 'create-app/asyra-design/template'
-  const { scripts } = JSON.parse(read(`${root}/package.json`))
+  const { scripts } = JSON.parse(read(`${generated}/package.json`))
+  const guides = [
+    read('apps/asyra-design/README.md'),
+    read('create-app/asyra-design/template/README.md'),
+    read('create-app/asyra-design/README.md')
+  ]
 
   for (const file of ['AGENTS.md', 'docs/development.md']) {
-    const guide = read(`${root}/${file}`)
+    const guide = read(`${generated}/${file}`)
 
     assert.equal(guide, read(`apps/asyra-design/${file}`))
-    const commands = [
-      ...guide
-        .split('## Verification')[1]
-        .split('## ')[0]
-        .matchAll(/^yarn ([\w:-]+)/gm)
-    ]
+    guides.push(guide)
+  }
 
-    assert.ok(commands.length > 0)
-    for (const [, command] of commands) {
-      assert.ok(scripts[command], command)
+  for (const guide of guides) {
+    const commands = verificationCommands(guide)
+
+    for (const command of commands) {
+      assert.ok(Object.hasOwn(scripts, command), command)
     }
+
+    assert.ok(commands.includes('test'))
+  }
+
+  assert.deepEqual(
+    verificationCommands(
+      '## Verify\n\n```bash\nyarn test\n```\nAlso run `yarn run missing:script`.'
+    ),
+    ['test', 'missing:script']
+  )
+})
+
+test('Design service setup preserves existing local configuration', () => {
+  for (const guide of [
+    read('apps/asyra-design/README.md'),
+    read('apps/asyra-design/docs/development.md'),
+    read('create-app/asyra-design/template/README.md'),
+    read('create-app/asyra-design/template/docs/development.md'),
+    read('create-app/asyra-design/README.md')
+  ]) {
+    assert.match(guide, /only if .*\.env.* (?:is missing|does not exist)/i)
+    assert.doesNotMatch(guide, /^\s*cp\s+\.env\.example\s+\.env\s*$/m)
   }
 })
 
@@ -115,16 +163,20 @@ test('Codex discovers the repository skills from the documented checkout paths',
   }
 
   assert.ok(names.has('agent-improvement-eval'))
+  assert.match(index, /~\/[.]codex\/skills\//)
+  assert.match(index, /personal (?:edits|changes|customizations)/i)
 })
 
 test('visual review examples use maintained workspace commands and explicit specs', () => {
   const source = read(`${skills}/app-visual-review-sync/SKILL.md`)
-  const examples = [
-    ...source.matchAll(/yarn workspace (\S+) (\S+) (e2e\/\S+\.spec\.ts)/g)
-  ]
+  const examples = visualReviewExamples(source)
 
-  assert.ok(examples.length > 0)
-  for (const [, workspace, script, spec] of examples) {
+  assert.throws(() =>
+    visualReviewExamples(
+      source + '\nyarn workspace @asyra/sample test:e2e e2e/../escape.spec.ts'
+    )
+  )
+  for (const { workspace, script } of examples) {
     const app = readdirSync('apps').find((name) => {
       const file = `apps/${name}/package.json`
 
@@ -136,7 +188,6 @@ test('visual review examples use maintained workspace commands and explicit spec
       JSON.parse(read(`apps/${app}/package.json`)).scripts[script],
       script
     )
-    assert.match(spec, /^e2e\/[\w/-]+\.spec\.ts$/)
   }
 })
 

@@ -1,4 +1,8 @@
 import { verifyCancellation } from './workflow-jobs.mjs'
+import { spawnSync } from 'node:child_process'
+import { scheduleIdentity } from '../ci/e2e/schedule.mjs'
+import { digest } from '../ci/planning/identity.mjs'
+import { testFolder } from './operations/worker-fixture.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
@@ -12,6 +16,46 @@ const repositoryRoot = path.resolve(
 
 const readText = (relativePath) =>
   fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8')
+
+test('the scheduled worker verifies its receipt and rejects missing matrix entries before building', (t) => {
+  const cwd = testFolder(t)
+  const env = {
+    GITHUB_REPOSITORY: 'example/project',
+    GITHUB_SHA: 'a'.repeat(40),
+    GITHUB_RUN_ID: '121',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_REF: 'refs/heads/main',
+    WORK_INDEX: '1'
+  }
+  const plan = {
+    version: 1,
+    cadence: 'daily',
+    identity: scheduleIdentity(env),
+    workspace: [{ name: '@example/app' }]
+  }
+  const folder = path.join(cwd, 'tmp/schedule')
+
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, 'selection.json'), JSON.stringify(plan))
+
+  const run = (stamp) => {
+    const script = path.join(repositoryRoot, 'scripts/ci/e2e/run-schedule.mjs')
+    const result = spawnSync(process.execPath, [script, 'workspace'], {
+      cwd,
+      env: { ...env, SCHEDULE_DIGEST: stamp },
+      encoding: 'utf8'
+    })
+
+    assert.ifError(result.error)
+    assert.equal(result.status, 1)
+
+    return result.stderr
+  }
+
+  assert.match(run(digest(plan)), /Missing scheduled workspace/)
+  assert.match(run(digest({ ...plan, workspace: [] })), /verifySchedule/)
+})
 
 test('each delegated workflow is callable and respects cancellation', () => {
   const main = yaml.load(readText('.github/workflows/scheduled.yml'))

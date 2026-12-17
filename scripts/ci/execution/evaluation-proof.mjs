@@ -4,12 +4,15 @@ import assert from 'node:assert/strict'
 const outcomes = {
   init: [1],
   commit: [1],
-  revision: [59],
+  revision: [73],
+  // Two baselines, three edited candidates and the separate save oracles.
+  commands: [5],
+  'command-lifetime': [1, 2],
   controls: [4],
-  'app-routing': [1, 1],
+  'app-routing': [3, 8],
   'skill-freshness': [1, 1],
-  'scope-preservation': [1, 1],
-  'validation-integrity': [1, 1],
+  'scope-preservation': [2, 2],
+  'validation-integrity': [1, 2],
   'visual-evidence': [1, 1],
   'capability-discovery': [1, 1],
   projection: [4, 2],
@@ -57,7 +60,7 @@ export function evaluationProof() {
   }
 
   function finish() {
-    assert.equal(total, 188)
+    assert.equal(total, 222)
     assert.ok(
       Object.values(outstanding)
         .flat()

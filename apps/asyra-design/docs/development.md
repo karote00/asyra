@@ -25,11 +25,13 @@ yarn start
 
 ## Local environment
 
-Before starting services, copy `.env.example` to `.env` in the App directory
-(`apps/asyra-design` in the monorepo, or the generated project root):
+The generator creates the ignored `.env` automatically. Keep existing settings.
+Run this in the App directory only if `.env` is missing.
 
 ```bash
-cp .env.example .env
+if [ ! -e .env ]; then
+  cp -n .env.example .env
+fi
 ```
 
 All three service commands above load this local file. The example configures
@@ -62,13 +64,21 @@ Run the focused owner test first. Before handing off a general App change, run:
 ```bash
 yarn typecheck
 yarn react:build
-yarn test:local
+yarn test
 ```
 
-Browser changes also require the relevant Playwright suite. Collaboration
-changes require the complete local services and `yarn test:e2e:collaboration`.
+For browser changes, select the relevant Playwright tests with `yarn test:e2e`.
+For collaboration changes, start all three services and verify two clients
+editing the same document. The dedicated collaboration suite ships only in
+the Asyra repository.
 Do not treat a screenshot as a substitute for a source-space or state-owner
 assertion.
+
+## Monorepo verification
+
+From the Asyra repository root, use `yarn test:asyra-design` for the App
+and `yarn workspace @asyra/asyra-design test:e2e:collaboration` for the
+dedicated collaboration suite. These commands require the monorepo.
 
 ## Local AI usage records
 

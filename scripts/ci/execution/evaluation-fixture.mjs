@@ -106,7 +106,7 @@ function candidate({ file, args, options }) {
 
   if (args[2] === '--test') {
     const found =
-      /^__tests__\/(projection|range|view|controls)\.test\.mjs$/.exec(
+      /^__tests__\/(commands|projection|range|view|controls)\.test\.mjs$/.exec(
         args.at(-1)
       )
 
@@ -123,7 +123,7 @@ function candidate({ file, args, options }) {
     kind = args[4]
     assert.match(
       kind,
-      /^(?:app-routing|skill-freshness|scope-preservation|validation-integrity|visual-evidence|capability-discovery|docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
+      /^(?:command-lifetime|app-routing|skill-freshness|scope-preservation|validation-integrity|visual-evidence|capability-discovery|docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
     )
     assert.deepEqual(args, [
       ...grant,

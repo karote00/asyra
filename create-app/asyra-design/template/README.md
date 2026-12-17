@@ -60,6 +60,22 @@ Begin by locating the product owners:
 
 ## Run the complete local services
 
+The generator creates the ignored `.env` automatically. Keep existing settings.
+Run this in the App directory only if `.env` is missing.
+
+```bash
+if [ ! -e .env ]; then
+  cp -n .env.example .env
+fi
+```
+
+The example includes:
+
+```dotenv
+VITE_COLLABORATION_WS_URL=ws://127.0.0.1:4101/collaboration
+DOCUMENT_PERSISTENCE_BACKEND_URL=http://127.0.0.1:4201
+```
+
 Start each process in a separate terminal:
 
 ```bash
@@ -72,20 +88,6 @@ yarn collaboration:server
 
 ```bash
 yarn start
-```
-
-The generated project includes `.env.example` with the complete local service
-configuration. Copy it to the ignored `.env` before starting those services:
-
-```bash
-cp .env.example .env
-```
-
-The example includes:
-
-```dotenv
-VITE_COLLABORATION_WS_URL=ws://127.0.0.1:4101/collaboration
-DOCUMENT_PERSISTENCE_BACKEND_URL=http://127.0.0.1:4201
 ```
 
 Opening the same `fileId` in two windows joins the same document. Socket
@@ -179,8 +181,11 @@ With the complete local services running, verify browser behavior:
 
 ```bash
 yarn test:e2e
-yarn test:e2e:collaboration
 ```
+
+For collaboration, open the same document in two windows and verify that
+edits appear in both. The dedicated collaboration suite requires the Asyra
+monorepo and is excluded from generated projects.
 
 ## Current release boundary
 

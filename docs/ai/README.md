@@ -26,6 +26,10 @@ App-level source-of-truth contracts:
 - App plans and app-scoped decision history.
 - **Entry point**: `apps/README.md`
 
+### [Audits](audit/README.md)
+
+Cross-project findings on API discovery, architecture, documentation and agent guidance.
+
 ### **[decisions/](./decisions/)**
 
 Global decision-history standard:

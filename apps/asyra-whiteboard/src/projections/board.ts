@@ -1,3 +1,5 @@
+import { BoardTranslation, translateRoutes } from './board-translation'
+import { LabelViewport } from './label-viewport'
 import {
   prepareArrowPresentation,
   type ArrowPresentation
@@ -88,13 +90,22 @@ export class BoardProjection {
 
   reads = 0
 
+  readonly translation: BoardTranslation
+
+  revision = 0
+
+  readonly labelViewport: LabelViewport
+
   constructor(
     private core: Core,
     readonly definition: (
       type: string
     ) => import('../domain/extensions').NodeDefinition | undefined = () =>
       undefined
-  ) {}
+  ) {
+    this.translation = new BoardTranslation(core)
+    this.labelViewport = new LabelViewport(core, () => this.translation.offset)
+  }
 
   getTextLayout(id: string) {
     return this.nodes.get(id)?.kind === 'arrow'
@@ -131,6 +142,12 @@ export class BoardProjection {
       }
     ])
     this.prepareArrowText(id)
+
+    this.labelViewport.track(
+      id,
+      this.worldNodes.get(id),
+      this.getTextLayout(id)
+    )
   }
 
   private prepareText(node: BoardNode) {
@@ -149,7 +166,7 @@ export class BoardProjection {
     return layout
   }
 
-  private prepareArrowText(id: string) {
+  private prepareArrowText(id: string, points?: Point[]) {
     const node = this.worldNodes.get(id),
       route = this.routes.get(id)
 
@@ -158,7 +175,7 @@ export class BoardProjection {
     }
 
     const presentation = prepareArrowPresentation(
-      route.points.map((p) => inversePoint(node, p)),
+      points ?? route.points.map((p) => inversePoint(node, p)),
       this.textLayouts.get(id),
       node.labelPosition,
       node.borderWidth,
@@ -167,9 +184,8 @@ export class BoardProjection {
 
     this.arrowPresentations.set(id, presentation)
     this.arrowPresentationBuilds++
-    this.core.updateLocalComputedData([
-      { elementId: id, values: { arrowPresentation: presentation } }
-    ])
+
+    return presentation
   }
 
   getIds = () => this.ids
@@ -211,12 +227,7 @@ export class BoardProjection {
         resolveAnchor(source, start, this.worldNodes, end, this.definition),
         resolveAnchor(target, end, this.worldNodes, start, this.definition)
       ],
-      (bounds) =>
-        this.obstacles.query(bounds).flatMap((id) => {
-          const obstacle = this.obstacles.get(id)
-
-          return obstacle ? [{ id, bounds: obstacle }] : []
-        }),
+      (bounds) => this.obstacles.queryEntries(bounds),
       [],
       this.routingWork
     )
@@ -277,18 +288,97 @@ export class BoardProjection {
     })
   }
 
-  refresh(ids: readonly string[], fields = new Map<string, Set<string>>()) {
+  private translateWorkspace(dx: number, dy: number) {
+    for (const [id, node] of this.nodes) {
+      this.worldNodes.set(id, node)
+    }
+
+    this.worldBuilds += this.nodes.size
+    this.obstacles.translate(dx, dy)
+    this.routeBounds.translate(dx, dy)
+    this.labelViewport.translate(dx, dy)
+    translateRoutes(this.routes, this.geometry, dx, dy)
+    this.listeners.forEach((subscribers, id) => {
+      if (this.nodes.has(id)) {
+        subscribers.forEach((fn) => fn())
+      }
+    })
+  }
+
+  refresh(
+    ids: readonly string[],
+    fields = new Map<string, Set<string>>(),
+    preview?: ReadonlyMap<string, Partial<BoardNode>>
+  ) {
     let membership = false
     const arrows = new Set<string>()
     const labels = new Set<string>()
+
+    if (ids.length) {
+      this.translation.invalidate()
+      this.revision++
+    }
+
     const poses = new Set<string>()
     const obstacleChanges = new Set<string>()
     const orderedParents = new Set<string>()
 
+    // Only a complete, flat, position-only publication can prove that
+    // the relative geometry of every obstacle and endpoint is unchanged.
+    let rigid = !preview && ids.length === this.nodes.size && ids.length > 0
+    let dx = 0,
+      dy = 0
+    const workspaceId = rigid ? this.core.getCurrentWorkspaceId() : undefined
+
     for (const id of new Set(ids)) {
+      const previous = this.nodes.get(id)
+      const keys = fields.get(id)
+      // Topology edits omit field keys. A pure translation can use the
+      // preview rows or read only the two effective scalars on publication.
+      let position = preview?.get(id)
+
+      if (
+        !preview &&
+        previous &&
+        keys?.size &&
+        keys.size <= 2 &&
+        Number(keys.has('x')) + Number(keys.has('y')) === keys.size
+      ) {
+        position = this.core.getElementComputedData(id, [
+          'x',
+          'y'
+        ]) as Partial<BoardNode>
+      }
+
+      if (
+        previous &&
+        position?.x !== undefined &&
+        position.y !== undefined &&
+        (!preview || keys?.size === 2)
+      ) {
+        if (previous.x !== position.x || previous.y !== position.y) {
+          if (rigid) {
+            if (!poses.size) {
+              dx = position.x - previous.x
+              dy = position.y - previous.y
+            }
+
+            rigid =
+              previous.parentId === workspaceId &&
+              position.x - previous.x === dx &&
+              position.y - previous.y === dy
+          }
+
+          this.nodes.set(id, { ...previous, x: position.x, y: position.y })
+          poses.add(id)
+        }
+
+        continue
+      }
+
+      rigid = false
       this.reads++
       const data = this.core.getElementData(id)
-      const previous = this.nodes.get(id)
       const before = Boolean(previous)
 
       if (!fields.has(id) || previous?.parentId !== data?.parentId) {
@@ -494,6 +584,12 @@ export class BoardProjection {
       membership ||= before !== this.nodes.has(id)
     }
 
+    if (rigid && poses.size === this.nodes.size) {
+      this.translateWorkspace(dx, dy)
+
+      return
+    }
+
     const addDescendants = (id: string) => {
       this.children.get(id)?.forEach((child) => {
         if (!poses.has(child)) {
@@ -560,7 +656,9 @@ export class BoardProjection {
       }
     }
 
-    for (const id of new Set([...poses, ...obstacleChanges])) {
+    for (const id of obstacleChanges.size
+      ? new Set([...poses, ...obstacleChanges])
+      : poses) {
       const before = this.obstacles.get(id)
       const node = this.worldNodes.get(id)
       const after =
@@ -569,70 +667,18 @@ export class BoardProjection {
           : undefined
 
       if (before) {
-        this.routeBounds.query(before).forEach((arrow) => arrows.add(arrow))
+        this.routeBounds.collectIds(before, arrows)
       }
 
       if (after) {
         this.obstacles.set(id, after)
-        this.routeBounds.query(after).forEach((arrow) => arrows.add(arrow))
+        this.routeBounds.collectIds(after, arrows)
       } else {
         this.obstacles.delete(id)
       }
     }
 
-    for (const id of arrows) {
-      const node = this.worldNodes.get(id)
-
-      if (!node || node.kind !== 'arrow') {
-        continue
-      }
-
-      const resolved = arrowEndpoints(node, this.worldNodes, this.definition)
-
-      this.geometry.set(id, resolved)
-      const route = routeConnection(
-        node,
-        this.worldNodes,
-        resolved,
-        (bounds) =>
-          this.obstacles.query(bounds).flatMap((id) => {
-            const obstacle = this.obstacles.get(id)
-
-            return obstacle ? [{ id, bounds: obstacle }] : []
-          }),
-        node.waypoints.map((point) => transformRouteWaypoint(node, point)),
-        this.routingWork
-      )
-
-      this.routes.set(id, route)
-      if (node.start || node.end) {
-        this.routeBounds.set(id, route.influence)
-      } else {
-        this.routeBounds.delete(id)
-      }
-
-      const local = this.nodes.get(id)
-
-      if (local) {
-        this.nodes.set(id, { ...local })
-      }
-
-      const points = route.points.map((point) => inversePoint(node, point))
-
-      this.geometryBuilds++
-      this.core.updateLocalComputedData([
-        {
-          elementId: id,
-          values: {
-            resolvedPoints: points
-          }
-        }
-      ])
-    }
-
-    for (const id of new Set([...arrows, ...labels])) {
-      this.prepareArrowText(id)
-    }
+    this.refreshArrows(arrows, labels)
 
     for (const parent of orderedParents) {
       const data = this.core.getElementData(parent)
@@ -649,12 +695,77 @@ export class BoardProjection {
     }
 
     for (const id of new Set([...ids, ...poses, ...arrows])) {
+      const world = this.worldNodes.get(id)
+
+      this.labelViewport.track(id, world, this.getTextLayout(id))
       this.listeners.get(id)?.forEach((fn) => fn())
     }
 
     if (membership) {
       this.ids = [...this.nodes.keys()]
       this.members.forEach((fn) => fn())
+    }
+  }
+
+  private refreshArrows(arrows: Set<string>, labels: Set<string>) {
+    const arrowUpdates: {
+      elementId: string
+      values: { resolvedPoints: Point[] }
+    }[] = []
+
+    for (const id of arrows) {
+      const node = this.worldNodes.get(id)
+
+      if (!node || node.kind !== 'arrow') {
+        continue
+      }
+
+      const resolved = arrowEndpoints(node, this.worldNodes, this.definition)
+
+      this.geometry.set(id, resolved)
+      const route = routeConnection(
+        node,
+        this.worldNodes,
+        resolved,
+        (bounds) => this.obstacles.queryEntries(bounds),
+        node.waypoints.map((point) => transformRouteWaypoint(node, point)),
+        this.routingWork
+      )
+
+      this.routes.set(id, route)
+      if (node.start || node.end) {
+        this.routeBounds.set(id, route.influence)
+      } else {
+        this.routeBounds.delete(id)
+      }
+
+      // Subscribers read routes alongside the node. Publish a new snapshot
+      // only when there is an actual reader of this derived revision.
+      if (this.listeners.has(id)) {
+        const local = this.nodes.get(id)
+
+        if (local) {
+          this.nodes.set(id, { ...local })
+        }
+      }
+
+      const points = route.points.map((point) => inversePoint(node, point))
+
+      this.geometryBuilds++
+      this.prepareArrowText(id, points)
+      // Core owns the local geometry. The presentation is a derived view
+      // shared by the strategy, selection overlay, fit and hit testing.
+      arrowUpdates.push({ elementId: id, values: { resolvedPoints: points } })
+    }
+
+    for (const id of labels) {
+      if (!arrows.has(id)) {
+        this.prepareArrowText(id)
+      }
+    }
+
+    if (arrowUpdates.length) {
+      this.core.updateLocalComputedData(arrowUpdates)
     }
   }
 
@@ -729,6 +840,8 @@ export class BoardProjection {
   }
 
   dispose() {
+    this.translation.dispose()
+    this.labelViewport.dispose()
     this.listeners.clear()
     this.members.clear()
     this.nodes.clear()

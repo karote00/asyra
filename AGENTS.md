@@ -25,6 +25,10 @@ cached skills, examples and historical records.
 - Work only on a feature branch, with one writer per worktree. Inspect branch,
   worktree and status before editing. Create linked worktrees under the main
   repository's `.worktrees/` after checking collisions. Never work on main.
+  Base new main-bound work on the fetched `origin/main`. On entry and when
+  resuming, compare this checkout's rules with the target's `AGENTS.md` and
+  Git policy. Verify the shared pre-push hook with `yarn hooks:install` here.
+  Sync missing rules or verifiers on this branch only. Preserve other checkouts.
 - Single agent by default. Do not spawn, suggest, dispatch or schedule agents
   unless the user explicitly requests multi-agent work for this task.
 - Obtain explicit approval before adding third-party packages, dependencies,
@@ -120,11 +124,11 @@ CommonJS and JS for distributed code and CLI entry points. Follow runtime needs.
   verified reuse, manual and hardware checks. Record the commit, run ID, reused
   producers, scenarios, commands and outcomes. Explain any `not-required` result.
 - **Before pushing**, complete scoped checks and the security audit. Install
-  the worktree hook with `yarn hooks:install` and never bypass it. For routing
-  changes pass all sixteen requirements with `yarn validate:routing`. Run
+  or verify the shared pre-push hook with `yarn hooks:install`. Never bypass it.
+  For routing changes pass all sixteen requirements with `yarn validate:routing`. Run
   `yarn validate:delivery <run-id>` on the clean candidate against the fetched
   target and expected remote branch tip.
-- **Before merging through any interface**, match the clean checkout to the
+- **Before merging through any interface**, fetch both refs. Match the clean checkout to the
   PR head, run `yarn validate:local --check-target` and reverify E2E. Confirm
   every required check passed on that head from its expected producer. Recheck
   both tips immediately before merging. Reassess and verify if either changed.
