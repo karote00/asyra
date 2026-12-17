@@ -1,4 +1,3 @@
-import { projectPreviewProperties } from '../projections/preview-properties'
 import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
 import { canBindArrowTarget } from '../domain/connections'
 import { containsNode, worldBounds } from '../domain/bounds'
@@ -349,26 +348,41 @@ export function createBoardCommands(
 
     preview(updates) {
       admit()
-      const planned = updates.flatMap(({ id, values }) =>
-        planTransform(core, projection, id, values)
+      // A pure position batch cannot resize a group or change a binding.
+      // Keep Core's plural projection and validate every row before dispatch.
+      const positionsOnly = updates.every(
+        ({ values }) =>
+          values.x !== undefined &&
+          values.y !== undefined &&
+          Object.keys(values).length === 2
       )
+      const keys = new Set(['x', 'y'])
+      const fields = new Map<string, Set<string>>()
+      const preview = new Map<string, Partial<BoardValues>>()
+      const planned = positionsOnly
+        ? updates
+        : updates.flatMap(({ id, values }) =>
+            planTransform(core, projection, id, values)
+          )
+      const batch = planned.map(({ id, values }) => {
+        if (positionsOnly) {
+          if (!projection.get(id)) {
+            throw new Error('Unknown board object')
+          }
 
-      planned.forEach(({ id, values }) =>
-        admitBindings({ ...projection.get(id), ...values }, id)
-      )
+          validatePatch(values)
+        } else {
+          admitBindings({ ...projection.get(id), ...values }, id)
+        }
 
-      core.updateLocalComputedData(
-        planned.map(({ id, values }) => ({ elementId: id, values }))
-      )
-      const fields = new Map(
-        planned.map(({ id, values }) => [id, new Set(Object.keys(values))])
-      )
+        fields.set(id, positionsOnly ? keys : new Set(Object.keys(values)))
+        preview.set(id, values)
 
-      projection.refresh(
-        planned.map(({ id }) => id),
-        fields
-      )
-      projectPreviewProperties(core, projection, fields)
+        return { elementId: id, values }
+      })
+
+      core.updateLocalComputedData(batch)
+      projection.refresh([...preview.keys()], fields, preview)
     },
 
     restorePreview(ids) {
@@ -385,7 +399,6 @@ export function createBoardCommands(
       )
 
       projection.refresh(ids, fields)
-      projectPreviewProperties(core, projection, fields)
     },
 
     copy(ids) {
@@ -705,7 +718,24 @@ export function createBoardCommands(
     move(updates) {
       admit()
       updates.forEach(({ x, y }) => validatePatch({ x, y }))
-      existing(updates.map(({ id }) => id))
+      const workspaceId = core.getCurrentWorkspaceId()
+
+      if (
+        !projection.frameIds.size &&
+        updates.every(({ id }) => projection.get(id)?.parentId === workspaceId)
+      ) {
+        const batch = updates.map(({ id, x, y }) => ({
+          elementId: id,
+          values: { x, y }
+        }))
+
+        runTransaction(() => core.updateElementProperties(batch), {
+          failureKind: 'handler-error'
+        })
+
+        return
+      }
+
       const planned = updates.map(({ id, x, y }) => {
         const node = projection.get(id)
 
@@ -720,11 +750,15 @@ export function createBoardCommands(
               rotation: node.rotation + parent.rotation
             }
           : { x, y, rotation: node.rotation }
-        const frame =
-          node.kind === 'frame' || parent?.kind === 'group'
-            ? parent
-            : frameFor({ ...node, ...pose }, id)
-        const parentId = frame?.id ?? core.getCurrentWorkspaceId()
+        let frame
+
+        if (node.kind === 'frame' || parent?.kind === 'group') {
+          frame = parent
+        } else if (projection.frameIds.size) {
+          frame = frameFor({ ...node, ...pose }, id)
+        }
+
+        const parentId = frame?.id ?? workspaceId
         const values = frame
           ? {
               ...inversePoint(frame, pose),

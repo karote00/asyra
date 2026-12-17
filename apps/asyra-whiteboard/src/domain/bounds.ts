@@ -4,6 +4,12 @@ import { transformPoint, inversePoint } from './geometry'
 export function worldBounds(
   node: Pick<BoardValues, 'x' | 'y' | 'width' | 'height' | 'rotation'>
 ) {
+  if (node.rotation === 0) {
+    const { x, y, width, height } = node
+
+    return { x, y, width, height }
+  }
+
   const points = [
     { x: 0, y: 0 },
     { x: node.width, y: 0 },

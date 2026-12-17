@@ -44,29 +44,73 @@ function cells(box: Rect): string[] | null {
 
 /** Projection-owned spatial membership, updated from admitted world-pose deltas. */
 export class BoundsIndex {
-  private entries = new Map<string, { bounds: Rect; cells: string[] | null }>()
+  private entries = new Map<
+    string,
+    { bounds: Rect; cells: string[] | null; visited: number }
+  >()
 
   private buckets = new Map<string, Set<string>>()
 
   private large = new Set<string>()
 
+  private queryId = 0
+
+  private offsetX = 0
+
+  private offsetY = 0
+
+  // Buckets stay in index space when the entire workspace moves.
+  translate(dx: number, dy: number) {
+    this.offsetX += dx
+    this.offsetY += dy
+  }
+
+  private shifted(bounds: Rect, sign: number) {
+    return this.offsetX || this.offsetY
+      ? {
+          ...bounds,
+          x: bounds.x + sign * this.offsetX,
+          y: bounds.y + sign * this.offsetY
+        }
+      : bounds
+  }
+
   checks = 0
 
   clear() {
+    this.offsetX = this.offsetY = 0
     this.entries.clear()
     this.buckets.clear()
     this.large.clear()
   }
 
   get(id: string) {
-    return this.entries.get(id)?.bounds
+    const box = this.entries.get(id)?.bounds
+
+    return box && this.shifted(box, 1)
   }
 
   set(id: string, bounds: Rect) {
-    this.delete(id)
+    bounds = this.shifted(bounds, -1)
+    const existing = this.entries.get(id)
     const keys = cells(bounds)
 
-    this.entries.set(id, { bounds, cells: keys })
+    if (
+      existing &&
+      keys &&
+      existing.cells?.length === keys.length &&
+      keys.every((key, index) => existing.cells?.[index] === key)
+    ) {
+      existing.bounds = bounds
+
+      return
+    }
+
+    if (existing) {
+      this.delete(id)
+    }
+
+    this.entries.set(id, { bounds, cells: keys, visited: 0 })
     if (!keys) {
       this.large.add(id)
     } else {
@@ -99,20 +143,62 @@ export class BoundsIndex {
     this.entries.delete(id)
   }
 
-  query(bounds: Rect): string[] {
-    const keys = cells(bounds)
-    const candidates = keys ? new Set(this.large) : new Set(this.entries.keys())
-
-    for (const key of keys ?? []) {
-      this.buckets.get(key)?.forEach((id) => candidates.add(id))
+  // A query stamp de-duplicates candidates across cells without allocating
+  // a Set per moving obstacle. Visitors only append to the caller's result.
+  private visit(bounds: Rect, collect: (id: string, box: Rect) => void) {
+    if (!this.entries.size) {
+      return
     }
 
-    return [...candidates].filter((id) => {
+    bounds = this.shifted(bounds, -1)
+    const keys = cells(bounds)
+    const stamp = ++this.queryId
+
+    const check = (id: string) => {
       const entry = this.entries.get(id)
 
-      this.checks++
+      if (!entry || entry.visited === stamp) {
+        return
+      }
 
-      return entry && intersects(bounds, entry.bounds)
-    })
+      entry.visited = stamp
+      this.checks++
+      if (intersects(bounds, entry.bounds)) {
+        collect(id, entry.bounds)
+      }
+    }
+
+    if (!keys) {
+      this.entries.forEach((_, id) => check(id))
+
+      return
+    }
+
+    this.large.forEach(check)
+    for (const key of keys) {
+      this.buckets.get(key)?.forEach(check)
+    }
+  }
+
+  collectIds(bounds: Rect, ids: Set<string>) {
+    this.visit(bounds, (id) => ids.add(id))
+  }
+
+  queryEntries(bounds: Rect) {
+    const rows: { id: string; bounds: Rect }[] = []
+
+    this.visit(bounds, (id, box) =>
+      rows.push({ id, bounds: this.shifted(box, 1) })
+    )
+
+    return rows
+  }
+
+  query(bounds: Rect) {
+    const ids: string[] = []
+
+    this.visit(bounds, (id) => ids.push(id))
+
+    return ids
   }
 }
