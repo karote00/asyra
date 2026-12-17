@@ -228,7 +228,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "6784fca520f0cf45503446168635f6ecaaed5babd4bcb30b1356f592bf88834c"
+          "sha256": "bee77d315d1caa68fd57ad74d047cfd4fab193ad81744f11ac058232d4f30576"
         },
         {
           "path": "docs/ai/framework/packages/reactive-events.md",
@@ -318,7 +318,7 @@
         },
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "6784fca520f0cf45503446168635f6ecaaed5babd4bcb30b1356f592bf88834c"
+          "sha256": "bee77d315d1caa68fd57ad74d047cfd4fab193ad81744f11ac058232d4f30576"
         }
       ]
     },
@@ -724,7 +724,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "6784fca520f0cf45503446168635f6ecaaed5babd4bcb30b1356f592bf88834c"
+          "sha256": "bee77d315d1caa68fd57ad74d047cfd4fab193ad81744f11ac058232d4f30576"
         },
         {
           "path": "packages/factory/package.json",

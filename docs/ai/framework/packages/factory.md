@@ -57,6 +57,16 @@ infrastructure.
 - Shared option projection is reused within one `updateBatch` admission and its
   inverse evidence. Mutable per-entry delivery options remain independent; a
   later batch re-reads caller options rather than retaining an identity cache.
+- A batch of reversible built-in property fields with one shared policy and
+  one ordered target per field resolves the inverter policy once. Each
+  transaction-end occurrence stays in the ordinary journal. Only an explicit
+  immediate replacement stage can coalesce History. Publication uses retained
+  forward fields. Reading delivery evidence, rolling back or replaying History
+  materializes the corresponding inverse from those same values. Custom
+  inverters and explicit shared record mappings retain full admission checks.
+- Atomic settlement reuses the ordered record references from delivery for
+  publication. Progressive sequences additionally index records by slice.
+  A failed channel append compensates only completed deliveries.
 - each journal entry is recorded before attempting an immediate shared
   projection, so a failed append cannot remove the canonical mutation from
   rollback coverage

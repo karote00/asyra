@@ -546,3 +546,47 @@ it('admits independent direct single fields together without bypassing per-graph
   expect(store.tryUpdateFieldRows(rows)).toBe(false)
   expect(renderer.updateElement).not.toHaveBeenCalled()
 })
+
+it('seeds writable own fields once without inheriting property data or dropping symbols', () => {
+  const { store, scene, element, mirror } = fixture()
+  const marker = Symbol('marker')
+  const read = vi.fn(() => 17)
+  const metadata = { nested: true }
+  const computed = Object.create({ inherited: true })
+
+  Object.defineProperties(computed, {
+    x: { enumerable: true, get: read },
+    ['__proto__']: { enumerable: true, value: metadata },
+    hidden: { value: true },
+    [marker]: { enumerable: true, value: metadata }
+  })
+  scene.getElementById.mockReturnValue({
+    ...element,
+
+    getAllComputedData: () => computed
+  })
+  store.addElementById('member')
+  const entry = mirror.get('member')
+
+  expect(read).toHaveBeenCalledTimes(1)
+  for (const snapshot of [
+    entry.computedDataSnapshot,
+    entry.renderDataSnapshot
+  ]) {
+    expect(Object.getPrototypeOf(snapshot)).toBe(Object.prototype)
+    expect(Object.getOwnPropertyDescriptor(snapshot, '__proto__')?.value).toBe(
+      metadata
+    )
+    expect(Reflect.get(snapshot, marker)).toBe(metadata)
+    expect(snapshot).not.toHaveProperty('hidden')
+    expect(snapshot).not.toHaveProperty('inherited')
+    expect(Object.getOwnPropertyDescriptor(snapshot, 'x')).toMatchObject({
+      value: 17,
+      writable: true,
+      enumerable: true
+    })
+  }
+
+  expect(entry.rawDataSnapshot.x).toBe(100)
+  expect(entry.computedDataSnapshot).not.toBe(entry.renderDataSnapshot)
+})
