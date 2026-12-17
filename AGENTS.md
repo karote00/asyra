@@ -35,32 +35,43 @@ These rules apply to every task without requiring additional document reads:
   validated step/stage boundaries. Never push unless the user explicitly
   requests the remote operation. Follow
   `docs/ai/workflows/git-commit-push-policy.md`.
+- **Authorization never waives verification.** In every conversation, even
+  for a direct request to push or merge an existing PR, read the Git policy
+  above and verify the required evidence for the exact candidate. Recover
+  the actual records across handoffs. A previous chat, PR summary or green
+  CI alone cannot prove local validation. Stop the operation until missing,
+  stale, skipped, failed or incomplete required checks are resolved.
 - **Open pull requests ready for review by default.** The project owner
   explicitly requests direct non-draft creation for every authorized PR.
   Set `draft: false` when the tool offers that option. Create a draft only
   when the user explicitly requests one. Verify the resulting PR state and
   report CI for the current head separately. Skipped CI is not a pass.
-- **Local E2E before every branch push** applies to the entire repository.
-  The task owner must run and pass affected E2E locally during the task,
-  before the first push, each subsequent push, opening any PR (including a
-  draft), or marking it ready. Use `yarn validate:local --e2e --run` and
-  verify the clean candidate with `yarn validate:local --verify-e2e <run-id>`.
-  Verify additional affected manual or hardware scenarios in their required
-  environment. Missing, failed, skipped, stale or incomplete required evidence
-  blocks handoff. Explain a genuine `not-required` result. Record the commit,
-  run ID, scenarios and results. Follow the local E2E gate in
-  `docs/ai/workflows/git-commit-push-policy.md`.
-- Install the worktree delivery hook with `yarn hooks:install`. On a clean
-  candidate use `yarn validate:delivery <run-id>` before handoff. This checks
-  the fetched main target, original local evidence and the actual PR scope.
-  Routing owners must also pass all sixteen routing dimensions in `scripts/ci/acceptance/gates.mjs`, including cross-push reuse and invalidation. A successful
-  plan preview or an unrelated passing check cannot replace these results.
+- **Local E2E before every branch push** applies repository-wide. Run
+  affected E2E during the task with `yarn validate:local --e2e --run`.
+  Before every push, opening or updating a PR (including drafts), marking
+  it ready, and merging, fetch the target and verify the clean candidate
+  with `yarn validate:local --verify-e2e <run-id>`. Reuse only verified
+  results. Explain a genuine `not-required` selection. Complete additional
+  affected manual or hardware checks in their required environment. Record
+  the commit, run ID, reused producers, scenarios, commands and outcomes.
+- **Before pushing**, complete the scoped checks and security audit, install
+  the worktree hook with `yarn hooks:install` and never bypass it. For
+  routing changes, first pass all sixteen requirements with
+  `yarn validate:routing`. Run `yarn validate:delivery <run-id>` on the clean
+  commit against the fetched target and expected remote branch tip.
+- **Before merging through any interface**, fetch both branches, match the
+  clean local commit to the PR head, run `yarn validate:local --check-target`
+  and reverify local E2E. Confirm the current required checks passed for that
+  head from the expected producers. Recheck both tips immediately before
+  merge. If either moves, reassess and verify again. Confirm the merged tree
+  and, for `main`, the integration checkpoint afterward.
 - Only explicit E2E commands and dedicated scheduled browser jobs may start
   browser checks or discovery. PR commands and ordinary checks must remain
   source-only in every environment, including their aliases, helpers and
-  child processes. Changed files, settings, hooks and environment variables
-  must never promote a source check to E2E. Use affected paths only to select
-  cases within an explicitly requested E2E run.
+  child processes. Never run SDK or production browser tests from PR jobs.
+  Changed files, settings, hooks and environment variables must never
+  promote a source check to E2E. Use affected paths only to select cases
+  within an explicitly requested E2E run.
 - Dependency security audits retain indirect-only advisories without blocking
   delivery. Direct-dependency findings and scanner failures remain blocking.
   Use the shared policy and command in `docs/ai/framework/SECURITY.md`; do not
@@ -171,12 +182,8 @@ These rules apply to every task without requiring additional document reads:
   unrelated work. Report exactly what ran and what remains unverified; preserve
   fail-fast, CPU, time, process-ownership and cleanup guards. Test authorization
   does not authorize dependencies, upgrades, publishing, tagging, merging or
-  deployment.
-- Before opening a PR (including a draft), updating its branch or requesting
-  ready-for-review CI, the task owner must complete affected E2E locally on
-  the candidate commit. Follow the local E2E gate in
-  `docs/ai/workflows/git-commit-push-policy.md`. PR workflows must never
-  execute browser suites, SDK browser consumers or production browser checks.
+  deployment. Required delivery checks still apply within their defined
+  scope. Never use the limit on unrelated testing to skip them.
 - Freeze a bounded task contract before editing. Reading may expand to resolve
   risk, but rules and discoveries must not independently expand mutation scope.
   Task prompts may reference an existing plan's explicit task contract instead
@@ -441,7 +448,9 @@ yarn workspace @package/name build  # Package-specific build
 - **🚨 NO UNREQUESTED COMPATIBILITY RULE**: Apply the current contract and remove superseded behavior. Do not introduce compatibility handling for an old version unless the owning path is explicitly for compatibility/migration or the task specifically requests a workaround. Follow `docs/ai/framework/rules/no-unrequested-compatibility.md`.
 - **🚨 BUGFIX TEST-FIRST RULE**: Before any bug-fix implementation, verify whether existing formal tests detect the reported failure. If they do not, add or strengthen formal tests/oracles first and prove they fail on the current behavior before changing production code (see `docs/ai/framework/rules/bugfix-test-first.md`). Manual screenshots, one-time diagnostics, and visual inspection are not enough.
 - **🚨 MONOREPO IMPORT RULE**: **ALWAYS** use `@asyra/package-name` for cross-package imports, NEVER use relative paths like `../../../other-package` (see `docs/ai/framework/CODING_STANDARDS.md`)
-- **🚨 MAIN BRANCH PROTECTION**: NEVER work on main branch - use feature branches only (see `docs/ai/project/rules/main-branch-protection.md`)
+- **Main branch protection** - Work on feature branches only. Never push
+  directly to `main`. Explicit merge authorization still requires every
+  check in `docs/ai/workflows/git-commit-push-policy.md`.
 - **Product verification** - Identify the owner and formal tests before implementation. Run focused checks and verify changed handoffs.
 - **🚨 TASK ITERATION REPLAN RULE**: If the current plan has multiple failed implementation iterations, or exceeds a user-provided time limit when one exists, stop local patching and perform a task iteration inside the frozen task contract: re-audit the relevant contracts, owner boundary, tests, and implementation state, then write and self-review a bounded revised plan before starting the next implementation iteration (see `docs/ai/framework/rules/task-iteration-replan.md`). This applies whether or not an explicit goal or plan tool is being used.
 - **🚨 NO PATCH FIXES RULE**: NEVER hide a product bug with patch geometry, patch state, patch routing, fallback product output, fixture-specific exceptions, or app-specific visual output. Identify and fix the first incorrect canonical owner step instead (see `docs/ai/framework/rules/no-patch-fixes.md`). This applies to framework code, preset defaults, all apps, visual review, export, hit testing.

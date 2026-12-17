@@ -69,7 +69,7 @@ that emits a distribution needs a declared producer and a clean command.
 
 | Entry | Work and evidence |
 | --- | --- |
-| Task owner | Run the affected source and consumer checks. Complete and verify the explicit local browser selection before pushing or creating a PR. |
+| Task owner | Run the affected source and consumer checks. Verify local E2E before each push, PR creation or update, ready transition and merge. Follow the [merge checks](git-commit-push-policy.md#before-merging). |
 | Ready PR | Compute one source plan and execute only missing operations. The `validate` job verifies the plan, actual results and original reports. |
 | Main push | Check the integrated tree against the PR result. Recover pending first-parent changes, combine affected production consumers and advance the checkpoint after success. |
 | Daily | Run daily source owners, selected browser suites, normal profiles and production checks. Reuse a verified weekly run on the same tree and Taipei date. |

@@ -22,6 +22,10 @@ local. Follow [local validation](../docs/ai/workflows/local-affected-validation.
 ## Integration review
 
 Summarize the affected owners, acceptance cases and preserved behavior.
-Before merging, fetch both branches and run `yarn validate:local --check-target`
-on the exact PR head. Synchronize with the latest target, resolve any overlap
-and verify the updated candidate. Wait for all required checks on that head.
+Record the scoped test and audit results and any required routing checks.
+Even with explicit merge approval, follow the
+[merge checks](../docs/ai/workflows/git-commit-push-policy.md#before-merging).
+Fetch both branches, match the clean commit to the PR head and run
+`yarn validate:local --check-target` and
+`yarn validate:local --verify-e2e <run-id>` again. Confirm required CI passed
+on that head and recheck both tips. GitHub cannot attest to local E2E.
