@@ -62,7 +62,7 @@
         },
         {
           "path": "create-app/asyra-design/template/README.md",
-          "sha256": "b64b764309bc9169c31abcb4704413fdff63377514c3803216efd19c32b14e9e"
+          "sha256": "42a8b9f89a78b7fe387a4fda758eaeb7a11a341a1330510458425086ad9e77de"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
+          "sha256": "fbca17506ba35c6583d7f840e741ec8900826dec01c1f908d4af69a079385ffc"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
@@ -100,7 +100,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
+          "sha256": "fbca17506ba35c6583d7f840e741ec8900826dec01c1f908d4af69a079385ffc"
         },
         {
           "path": "docs/ai/apps/asyra-design/golden-paths/README.md",
@@ -144,7 +144,7 @@
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
-          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+          "sha256": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa"
         },
         {
           "path": "docs/ai/framework/packages/reactive-events.md",
@@ -196,11 +196,11 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
+          "sha256": "fbca17506ba35c6583d7f840e741ec8900826dec01c1f908d4af69a079385ffc"
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
-          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+          "sha256": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa"
         }
       ]
     },
@@ -256,7 +256,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
+          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -314,7 +314,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/feature-system.md",
-          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+          "sha256": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa"
         },
         {
           "path": "docs/ai/framework/packages/factory.md",
@@ -328,7 +328,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
+          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -406,7 +406,7 @@
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
-          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+          "sha256": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa"
         }
       ]
     },
@@ -468,7 +468,7 @@
         },
         {
           "path": "create-app/asyra-design/template/README.md",
-          "sha256": "b64b764309bc9169c31abcb4704413fdff63377514c3803216efd19c32b14e9e"
+          "sha256": "42a8b9f89a78b7fe387a4fda758eaeb7a11a341a1330510458425086ad9e77de"
         }
       ]
     },
@@ -738,7 +738,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/feature-system.md",
-          "sha256": "bc3cb1bea5d4177b5ede1553870fc32b3e4c799abe3e1b31bd1650a204b4d252"
+          "sha256": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa"
         },
         {
           "path": "packages/feature-system/package.json",
@@ -822,7 +822,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
+          "sha256": "fac1d5d55f01b23c8ed1696581f77af605000f1c54e27954a9d50fc73bd720a0"
         },
         {
           "path": "packages/render/package.json",
@@ -950,7 +950,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "521366b36852dbc92747c6ae764320b6152b9875651923c38b880ea08a23327c"
+          "sha256": "999c8191a6f92b20a1364efd80f0b135a21151c16c3e42954a36a012c393debc"
         }
       ]
     },

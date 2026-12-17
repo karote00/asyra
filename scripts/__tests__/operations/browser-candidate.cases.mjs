@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { browserOwners } from '../../ci/browser-owners.mjs'
 import { execFileSync } from 'node:child_process'
 import { testCadence } from '../../ci-cadence.mjs'
 import { browserCandidate } from '../../ci/browser-candidate.mjs'
@@ -18,6 +21,50 @@ const preview = (...changedPaths) =>
     headRevision: baseRevision,
     changedPaths
   })
+
+test('local validation checks changed skill examples against the current spec inventory once', (t) => {
+  const guide = '.agents/skills/app-visual-review-sync/SKILL.md'
+  const spec = 'apps/asyra-design/e2e/area-selection.spec.ts'
+  const renamed = 'apps/asyra-design/e2e/renamed.spec.ts'
+  const root = process.cwd()
+  const read = fs.readFileSync
+  const exists = fs.existsSync
+  let reads = 0
+  let removed = false
+  let stale = false
+
+  t.mock.method(fs, 'readFileSync', (file, ...args) => {
+    const contents = read(file, ...args)
+
+    if (file !== path.join(root, guide)) {
+      return contents
+    }
+
+    reads++
+
+    return stale
+      ? contents.replace('area-selection.spec.ts', 'missing.spec.ts')
+      : contents
+  })
+  t.mock.method(fs, 'existsSync', (file) =>
+    removed && file === path.join(root, spec) ? false : exists(file)
+  )
+
+  const inspect = (...changedPaths) =>
+    browserOwners(root, { baseRevision, changedPaths })
+
+  inspect('docs/ai/README.md')
+  assert.equal(reads, 0)
+  inspect(guide, spec)
+  assert.equal(reads, 1)
+  stale = true
+  assert.throws(() => preview(guide), /missing\.spec\.ts/)
+  stale = false
+  removed = true
+  assert.throws(() => inspect(spec), /area-selection\.spec\.ts/)
+  assert.throws(() => inspect(spec, renamed), /area-selection\.spec\.ts/)
+  assert.equal(reads, 4)
+})
 
 test('explicit local validation selects the schedule contract once without product suites', (t) => {
   const folder = testFolder(t)

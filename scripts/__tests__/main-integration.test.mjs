@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
 
-const main = yaml.safeLoad(
+const main = yaml.load(
   readFileSync('.github/workflows/main-integration.yml', 'utf8')
 )
 

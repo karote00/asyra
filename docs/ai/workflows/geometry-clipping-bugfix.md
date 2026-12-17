@@ -13,7 +13,7 @@ Fix geometry/clipping regressions with rule-boundary TDD, explicit helper gating
 
 ## Routing
 
-- Treat this as app-specific work for `asyra-design` unless the issue is proven framework-generic.
+- Start at the affected [App](../apps/README.md). Trace geometry to the first incorrect owner, including shared Framework packages.
 - Combine with `/bugfix` for the normal bugfix path.
 - Combine with `/docs-reality-check` when implementation and geometry contracts drift.
 
@@ -29,10 +29,13 @@ Fix geometry/clipping regressions with rule-boundary TDD, explicit helper gating
 - `docs/ai/framework/README.md`
 - `docs/ai/framework/FRAMEWORK_ESSENTIALS.md`
 - `docs/ai/framework/CODING_STANDARDS.md`
+- `.agents/skills/app-visual-review-sync/SKILL.md`
+
+For Design only:
+
 - `docs/ai/apps/asyra-design/WORKFLOW.md`
 - `docs/ai/apps/asyra-design/rules/testing-contracts.md`
 - `docs/ai/apps/asyra-design/rules/geometry-clipping-regression-contract.md`
-- `docs/ai/skills/app-visual-review-sync/SKILL.md`
 
 ## Execution
 

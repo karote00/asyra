@@ -2,26 +2,13 @@
 
 This is the default execution workflow for AI work on Asyra framework code.
 
-## Phase 0: Load Context (Required)
+## Phase 0 - Select context
 
-Read in order:
-
-1. `docs/ai/framework/FRAMEWORK_ESSENTIALS.md`
-2. `docs/ai/framework/CODING_STANDARDS.md`
-3. `docs/ai/framework/ARCHITECTURE.md`
-4. `docs/ai/framework/API_SURFACES.md`
-5. relevant principles in `docs/ai/framework/design-principles/`
-6. `docs/ai/framework/REQUEST_ROUTING.md`
-7. `docs/ai/framework/RUNTIME_MATRICES.md`
-8. relevant package docs in `docs/ai/framework/packages/`
-9. relevant rules in `docs/ai/framework/rules/`
-
-Optional retrieval accelerator:
-
-- `npx context-rag ai "<request summary>" --top-k 8`
-- Context-rag scope should exclude `docs/ai/project/*`.
-- Use retrieved results as navigation hints, then confirm against source-of-truth docs.
-- Follow global retrieval/search policy: `docs/ai/workflows/README.md` -> "Shared Retrieval and Search Policy (Global)".
+Read [essentials](FRAMEWORK_ESSENTIALS.md) and [coding standards](CODING_STANDARDS.md).
+Use [request routing](REQUEST_ROUTING.md) to find the relevant package, rule and
+public surface. Inspect [architecture](ARCHITECTURE.md), runtime matrices and
+design principles for affected boundaries. Follow the [search guidance](../workflows/README.md#find-the-owner)
+to verify the live implementation and tests.
 
 ## Phase 1: Scope and Ownership
 

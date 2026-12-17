@@ -128,10 +128,6 @@ export function gitFixture(counts) {
       permitted.push(...safetyForms)
     }
 
-    if (relative.startsWith('tmp/consumer-git-')) {
-      permitted.push(/^rev-parse --abbrev-ref HEAD$/)
-    }
-
     if (relative.startsWith('tmp/task-context-')) {
       permitted.push(...taskForms)
     }
@@ -148,7 +144,7 @@ export function gitFixture(counts) {
     if (!safety && !linked) {
       assert.match(
         relative,
-        /^tmp\/(?:consumer-git|changeset-version|framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
+        /^tmp\/(?:changeset-version|framework-publisher-fixture|release-guidance|task-context|source-freeze|closeout-history)-[\w-]+$/
       )
     }
 

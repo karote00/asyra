@@ -217,3 +217,11 @@ product cases.
 
 - Runtime mutation invalid data must not be committed.
 - Load-time invalid data must fallback safely.
+
+## Audit an action
+
+Trace the writes of one intended action through its Feature and API. Mark the
+transaction start, end and cancellation. Check writes before or after that
+interval, accidental nested splits and session updates that create extra history.
+Verify one intended commit, full Undo and Redo, unaffected state and cancellation
+without a new entry. Fix the first misplaced write or transaction boundary.

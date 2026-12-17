@@ -4,8 +4,9 @@ import { digest } from './identity.mjs'
 import { dedicatedSource } from '../operations/boundary.mjs'
 
 const indirect = new Map([
-  ['gray-matter', 'context-rag'],
-  ['js-yaml', 'gray-matter'],
+  ['js-yaml', '@changesets/parse'],
+  ['@changesets/parse', '@changesets/read'],
+  ['@changesets/read', '@changesets/cli'],
   ['@microsoft/api-extractor', 'vite-plugin-dts'],
   ['@tailwindcss/node', '@tailwindcss/vite']
 ])

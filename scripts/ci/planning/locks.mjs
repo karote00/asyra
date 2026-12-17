@@ -9,7 +9,7 @@ export const protocol = (range) =>
 const permitted = /^(?:npm:|workspace:|patch:)/
 
 export function lockedPackages(text, resolutions) {
-  const data = yaml.safeLoad(text)
+  const data = yaml.load(text)
   const index = new Map()
   const hashes = new Map()
   const builtins = new Map()
@@ -189,7 +189,7 @@ export function lockedPackages(text, resolutions) {
       result[names.sort().join(', ')] = entry
     }
 
-    return yaml.safeDump(result, { noRefs: true, lineWidth: -1 })
+    return yaml.dump(result, { noRefs: true, lineWidth: -1 })
   }
 
   function verify(expected) {

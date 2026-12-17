@@ -1,0 +1,224 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import test from 'node:test'
+import yaml from 'js-yaml'
+import { visualReviewExamples } from '../visual-review-examples.mjs'
+
+const read = (file) => readFileSync(file, 'utf8')
+
+const workflows = 'docs/ai/workflows'
+const skills = '.agents/skills'
+
+test('each workspace App has a local route from the shared App index', () => {
+  const file = 'docs/ai/apps/README.md'
+  const routes = read(file)
+  const targets = [...routes.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)].map(
+    ([, link]) => resolve(dirname(file), link)
+  )
+
+  for (const name of readdirSync('apps')) {
+    if (!existsSync(`apps/${name}/package.json`)) {
+      continue
+    }
+
+    const roots = [`docs/ai/apps/${name}`, `apps/${name}`]
+
+    assert.ok(
+      targets.some((target) =>
+        roots.some(
+          (root) => target.startsWith(resolve(root) + '/') && existsSync(target)
+        )
+      ),
+      name
+    )
+    const guide = `apps/${name}/AGENTS.md`
+
+    if (existsSync(guide)) {
+      assert.ok(targets.includes(resolve(guide)), guide)
+    }
+  }
+})
+
+test('general workflows discover the target App without a fixed product or index service', () => {
+  for (const name of [
+    'README',
+    'feature',
+    'refactor',
+    'app-feature',
+    'bugfix',
+    'docs',
+    'docs-reality-check',
+    'golden-path-enforcement'
+  ]) {
+    const source = read(`${workflows}/${name}.md`)
+
+    assert.doesNotMatch(source, /apps\/asyra-design|context-rag/, name)
+    assert.match(source, /apps\/README\.md/, name)
+  }
+
+  for (const file of [
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/apps/asyra-design/WORKFLOW.md'
+  ]) {
+    assert.doesNotMatch(read(file), /context-rag/)
+  }
+})
+
+test('delivery guidance retains the shared hook and target rules when resuming', () => {
+  const rules = read('AGENTS.md').replace(/\s+/g, ' ')
+
+  assert.match(rules, /fetched `origin\/main`/)
+  assert.match(rules, /resum\w+.{0,120}target.{0,100}Git policy/i)
+  assert.match(rules, /shared pre-push hook/)
+  assert.match(rules, /other (?:conversations|checkouts)/)
+})
+
+const generated = 'create-app/asyra-design/template'
+
+function verificationCommands(text) {
+  const section = text
+    .split(/^## Verif(?:y|ication)\s*$/m)[1]
+    ?.split(/^## /m)[0]
+
+  assert.ok(section, 'Missing verification instructions')
+
+  return [...section.matchAll(/\byarn (?:run )?([\w:-]+)/g)].map(
+    ([, name]) => name
+  )
+}
+
+test('Design standalone instructions use scripts provided by the generated project', () => {
+  const { scripts } = JSON.parse(read(`${generated}/package.json`))
+  const guides = [
+    read('apps/asyra-design/README.md'),
+    read('create-app/asyra-design/template/README.md'),
+    read('create-app/asyra-design/README.md')
+  ]
+
+  for (const file of ['AGENTS.md', 'docs/development.md']) {
+    const guide = read(`${generated}/${file}`)
+
+    assert.equal(guide, read(`apps/asyra-design/${file}`))
+    guides.push(guide)
+  }
+
+  for (const guide of guides) {
+    const commands = verificationCommands(guide)
+
+    for (const command of commands) {
+      assert.ok(Object.hasOwn(scripts, command), command)
+    }
+
+    assert.ok(commands.includes('test'))
+  }
+
+  assert.deepEqual(
+    verificationCommands(
+      '## Verify\n\n```bash\nyarn test\n```\nAlso run `yarn run missing:script`.'
+    ),
+    ['test', 'missing:script']
+  )
+})
+
+test('Design service setup preserves existing local configuration', () => {
+  for (const guide of [
+    read('apps/asyra-design/README.md'),
+    read('apps/asyra-design/docs/development.md'),
+    read('create-app/asyra-design/template/README.md'),
+    read('create-app/asyra-design/template/docs/development.md'),
+    read('create-app/asyra-design/README.md')
+  ]) {
+    assert.match(guide, /only if .*\.env.* (?:is missing|does not exist)/i)
+    assert.doesNotMatch(guide, /^\s*cp\s+\.env\.example\s+\.env\s*$/m)
+  }
+})
+
+test('Codex discovers the repository skills from the documented checkout paths', () => {
+  const index = read('docs/ai/skills/README.md')
+  const names = new Set()
+
+  for (const directory of readdirSync(skills)) {
+    const file = `${skills}/${directory}/SKILL.md`
+    const source = read(file)
+    const { name, description } = yaml.load(source.split('---')[1])
+
+    assert.equal(name, directory)
+    assert.ok(description.trim())
+    assert.ok(!names.has(name))
+    names.add(name)
+    assert.ok(index.includes(`/${name}/SKILL.md`), file)
+
+    for (const [, target] of source.matchAll(
+      /`((?:docs|scripts)\/[\w./-]+\.(?:md|mjs|sh))`/g
+    )) {
+      assert.ok(existsSync(target), `${file} -> ${target}`)
+    }
+  }
+
+  for (const [, name] of index.matchAll(
+    /\.agents\/skills\/([\w-]+)\/SKILL\.md/g
+  )) {
+    assert.ok(names.has(name), name)
+  }
+
+  assert.ok(names.has('agent-improvement-eval'))
+  assert.match(index, /~\/[.]codex\/skills\//)
+  assert.match(index, /personal (?:edits|changes|customizations)/i)
+})
+
+test('visual review examples use maintained workspace commands and explicit specs', () => {
+  const source = read(`${skills}/app-visual-review-sync/SKILL.md`)
+  const examples = visualReviewExamples(source)
+
+  assert.throws(() =>
+    visualReviewExamples(
+      source + '\nyarn workspace @asyra/sample test:e2e e2e/../escape.spec.ts'
+    )
+  )
+  for (const { workspace, script } of examples) {
+    const app = readdirSync('apps').find((name) => {
+      const file = `apps/${name}/package.json`
+
+      return existsSync(file) && JSON.parse(read(file)).name === workspace
+    })
+
+    assert.ok(app, workspace)
+    assert.ok(
+      JSON.parse(read(`apps/${app}/package.json`)).scripts[script],
+      script
+    )
+  }
+})
+
+test('active guidance links to current local instructions and leaves room for App rules', () => {
+  const sources = [
+    'AGENTS.md',
+    'docs/ai/skills/README.md',
+    'docs/ai/tools/agent-evals/README.md',
+    ...readdirSync(workflows)
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => `${workflows}/${name}`)
+  ]
+
+  for (const file of sources) {
+    const source = read(file)
+
+    for (const [, link] of source.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/g)) {
+      if (!link.includes(':')) {
+        assert.ok(
+          existsSync(resolve(dirname(file), link)),
+          `${file} -> ${link}`
+        )
+      }
+    }
+
+    for (const [, target] of source.matchAll(
+      /`(\.agents\/skills\/[\w-]+\/SKILL.md)`/g
+    )) {
+      assert.ok(existsSync(target), target)
+    }
+  }
+
+  assert.ok(Buffer.byteLength(read('AGENTS.md')) <= 10 * 1024)
+})

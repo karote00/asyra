@@ -14,12 +14,12 @@ otherwise.
 
 ## Four Layers and Their Owners
 
-| Layer        | Repository owner                                                                                                                  | Observable result                                                                                            |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Skills       | Existing `docs/ai/skills/`, workflow commands, and the task routing guide                                                         | The agent selects a procedure and the minimum applicable source contracts from the requested outcome         |
+| Layer        | Repository owner                                                                                                         | Observable result                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Skills       | Checkout `.agents/skills/`, workflow commands, and the task routing guide                                                | The agent selects a procedure and the minimum applicable source contracts from the requested outcome         |
 | Architecture | Framework/App ownership contracts, bounded task scope, type/lint boundaries, existing safety hooks and product contracts | Changes stay at the canonical owner and inside authorized scope; enforcement claims identify the actual gate |
-| Verification | Formal tests, naming/lint/build gates and visual-review contracts                                          | The completion claim cites applicable executed evidence and preserves unresolved limits                      |
-| Evals        | [Agent eval tool](../tools/agent-evals/README.md), permanent cases, retained attempts and exact-source reviews                    | Repeated task failures can be reproduced, classified, corrected at the owning layer, and compared            |
+| Verification | Formal tests, naming/lint/build gates and visual-review contracts                                                        | The completion claim cites applicable executed evidence and preserves unresolved limits                      |
+| Evals        | [Agent eval tool](../tools/agent-evals/README.md), permanent cases, retained attempts and exact-source reviews           | Repeated task failures can be reproduced, classified, corrected at the owning layer, and compared            |
 
 Rules describe obligations; architecture and executable checks enforce the
 subset they own. A rule document or a passing adapter test does not prove a
@@ -28,8 +28,7 @@ agent dispatch, runtime dependency, or product authority.
 
 ## First Working Evaluation Loop
 
-The pilot contains three isolated fixture tasks: documentation authority,
-regression-first boundary repair, and display/model ownership. The
+Use `yarn agent:eval list` for the current fixtures. The
 [tool guide](../tools/agent-evals/README.md) contains the exact commands.
 
 1. Prepare a named task with a source revision, suite fingerprint, baseline

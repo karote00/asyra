@@ -64,10 +64,10 @@ docs/ai/apps/*/plans/*/artifacts/local/
 docs/ai/apps/*/plans/*/artifacts/debug/
 docs/ai/apps/*/plans/*/artifacts/canonical-stroke-matrix/
 
-# Context-RAG cache and data
+# Retained local search caches
 .context-rag/
 
-# Rust build artifacts (context-rag)
+# Rust build artifacts
 target/
 Cargo.lock
 

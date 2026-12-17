@@ -21,13 +21,14 @@ Add new behavior/capability.
 
 ## Reference Docs
 
-Load by scope:
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
 
-- framework source-of-truth: `docs/ai/framework/*`
-- app source-of-truth: `docs/ai/apps/asyra-design/*`
-- execution process:
-  - `docs/ai/framework/WORKFLOW.md`
-  - `docs/ai/apps/asyra-design/WORKFLOW.md`
+For registered Features use the [Feature System](../framework/packages/feature-system.md#authoring-a-feature)
+and [transaction boundaries](../framework/rules/data-flow-and-transactions.md).
+For identifier changes follow [registry ownership](../framework/rules/naming-and-persisted-identities.md).
+For layers follow [render registration](../framework/packages/render.md#layer-registration).
 
 ## Execution
 

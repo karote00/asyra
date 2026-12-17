@@ -8,12 +8,9 @@ Claude Code and Grok Build. Plugins provide host-specific installation. Its publ
 Its instruction owner is the plugin's `skills/asyra-skill/SKILL.md`.
 Canonical SDK, Framework and App documentation stays authoritative. For SDK routing, update the [consumer overview](../../../../sdk/README.md) and the relevant package guide before regenerating the offline bundle.
 
-The [persistent scope exception](../../workflows/task-context.md#asyra-developer-agent-scope-exception)
-excludes this adoption tooling from Flow Inspector admission, readiness and
-execution. Future conversations do not need renewed permission for that
-exception. Framework/App runtime work, including `@asyra/ai-agent-runtime`,
-retains the ordinary rules. This exception does not grant remote publication,
-dependency upgrades or writes outside the project.
+For repository changes follow the [current task workflow](../../workflows/task-context.md#plan-review-before-implementation).
+The consumer plugin has an independent release cycle. Contributor skill changes
+do not require a plugin release or updates to installed copies.
 
 ## App guidance authority
 

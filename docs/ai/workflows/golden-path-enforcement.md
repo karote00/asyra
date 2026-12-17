@@ -12,10 +12,11 @@ Audit and enforce conformance with framework/app golden paths.
 
 ## Reference Docs
 
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
+
 - `docs/ai/framework/golden-paths/*`
-- `docs/ai/apps/asyra-design/golden-paths/*`
-- `docs/ai/framework/WORKFLOW.md`
-- `docs/ai/apps/asyra-design/WORKFLOW.md`
 
 ## Execution
 

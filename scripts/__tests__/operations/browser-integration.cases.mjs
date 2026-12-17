@@ -1,11 +1,29 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import yaml from 'js-yaml'
+import { visualReviewExamples } from '../../visual-review-examples.mjs'
 import { runVerification } from '../../production-artifact-verification.mjs'
 
 const workflow = (name) =>
-  yaml.safeLoad(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
+  yaml.load(readFileSync('.github/workflows/' + name + '.yml', 'utf8'))
+
+test('visual review skill examples point to real specs without starting a browser', () => {
+  const guide = readFileSync(
+    '.agents/skills/app-visual-review-sync/SKILL.md',
+    'utf8'
+  )
+
+  for (const { workspace, spec } of visualReviewExamples(guide)) {
+    const app = workspace.slice('@asyra/'.length)
+    const manifest = JSON.parse(
+      readFileSync(`apps/${app}/package.json`, 'utf8')
+    )
+
+    assert.equal(manifest.name, `@asyra/${app}`)
+    assert.ok(statSync(`apps/${app}/${spec}`).isFile(), spec)
+  }
+})
 
 test('main cannot enter change CI, scheduled CI or any PR forwarder', () => {
   const ci = workflow('main')

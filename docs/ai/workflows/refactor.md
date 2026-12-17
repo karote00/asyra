@@ -20,13 +20,9 @@ Improve structure/maintainability/performance while preserving intended behavior
 
 ## Reference Docs
 
-Load by scope:
-
-- framework source-of-truth: `docs/ai/framework/*`
-- app source-of-truth: `docs/ai/apps/asyra-design/*`
-- execution process:
-  - `docs/ai/framework/WORKFLOW.md`
-  - `docs/ai/apps/asyra-design/WORKFLOW.md`
+Use the [App index](../apps/README.md) for the target workspace and its local
+contracts. For shared behavior, SDK or tooling follow the
+[owner routes](README.md#find-the-owner) and verify affected consumers.
 
 ## Execution
 

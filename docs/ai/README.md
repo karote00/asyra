@@ -40,12 +40,13 @@ Global decision-history standard:
 
 ### **[skills/](./skills/)**
 
-Reusable AI capabilities and domain skills.
+[Repository skill index](skills/README.md) for the versioned Codex procedures
+in `.agents/skills/` and the contracts that own other development checks.
 
 ### **[workflows/](./workflows/)**
 
-Executable development workflows (`/feature`, `/refactor`, `/bugfix`, `/docs`).
-Includes the shared global retrieval/search policy used by all workflows.
+Development procedures (`/feature`, `/refactor`, `/bugfix`, `/docs`).
+Use [owner routes](workflows/README.md#find-the-owner) to search the current checkout.
 
 ### **[project/](./project/)**
 
@@ -58,5 +59,5 @@ Use as historical context only. Current contracts live under `framework/`,
 
 1. Framework work: start with `framework/README.md`
 2. SDK work: start with [the SDK guide](sdk/README.md)
-3. App work: start with `apps/<app>/README.md`
+3. App work: resolve the workspace through the [App index](apps/README.md)
 4. Cross-cutting governance/history: use `decisions/README.md`

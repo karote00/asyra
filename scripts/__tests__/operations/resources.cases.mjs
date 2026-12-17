@@ -145,12 +145,6 @@ test('installation identity uses reachable resolutions, workspace fields, hooks,
     key(standalone, registry({ 'yarn.lock': patchChange }))
   )
   assert.ok(lockedPackages(lock, {}).resolve('resolve', 'npm:~1.22.1').patch)
-  const patch = files.find((file) => file.startsWith('.yarn/patches/'))
-  const tool = { runner: 'node', owner: 'scripts', tools: ['context-rag'] }
-  const patched = registry({ [patch]: read(patch) + '\n' })
-
-  assert.notEqual(key(tool), key(tool, patched))
-  assert.equal(key(utility), key(utility, patched))
   assert.throws(
     () =>
       key(design, registry(change({ scripts: { postinstall: 'npm test' } }))),
@@ -237,4 +231,43 @@ test('the lock resolver requests workspace manifests together without unrelated 
 
   assert.ok(manifests.length > 1)
   assert.deepEqual(batches, [manifests])
+})
+
+test('local patch bytes only invalidate the installation consuming that patch', () => {
+  const patch = '.yarn/patches/example.patch'
+  const range = 'patch:example@npm%3A1.0.0#~/' + patch
+  const dependencies = { example: range, separate: 'npm:2.0.0' }
+  const owner = 'root@workspace:.'
+  const patched = 'example@' + range
+  const lock = {
+    __metadata: { version: 8 },
+    [owner]: { resolution: owner, dependencies },
+    [patched]: { resolution: patched },
+    'example@npm:1.0.0': { resolution: 'example@npm:1.0.0' },
+    'separate@npm:2.0.0': { resolution: 'separate@npm:2.0.0' }
+  }
+  const source = {
+    'package.json': JSON.stringify({
+      name: 'root',
+      workspaces: [],
+      packageManager: 'yarn@4.3.1',
+      dependencies
+    }),
+    'yarn.lock': JSON.stringify(lock)
+  }
+
+  function key(name, bytes) {
+    const registry = resourceIndex({
+      files: [...Object.keys(source), patch],
+
+      read: (file) => (file === patch ? bytes : source[file]),
+
+      platform: 'linux-node24-x64'
+    })
+
+    return registry.resources({ runner: 'node', tools: [name] })[0].key
+  }
+
+  assert.notEqual(key('example', 'before'), key('example', 'after'))
+  assert.equal(key('separate', 'before'), key('separate', 'after'))
 })

@@ -68,7 +68,6 @@ or unsupported capability claims.
     packaging and scoped validation pass. CLI installation and desktop Skill
     loading were confirmed for 0.1.0; 0.1.1 update and fresh product-task
     acceptance remain pending.
-    The permanent Flow Inspector adoption-work exception is in project rules.
     Hosted service is deferred.
 
 ## Active Pre-Release Blockers

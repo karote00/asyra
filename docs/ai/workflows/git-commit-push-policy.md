@@ -24,6 +24,10 @@ verify behavior; explanatory prose remains English.
 Before submitting or updating GitHub content, review its language as well as
 its technical accuracy.
 
+Use Git for branches, commits and remote synchronization. Use the GitHub
+connector or `gh` for hosted PRs, reviews, checks and issues. Access to either
+tool does not grant authority to change a remote.
+
 ## Branch Safety
 
 - Never work, commit, push or rewrite history directly on `main`. Use the

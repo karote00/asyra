@@ -4,7 +4,7 @@ import test from 'node:test'
 import yaml from 'js-yaml'
 
 const source = readFileSync('.github/workflows/main.yml', 'utf8')
-const workflow = yaml.safeLoad(source)
+const workflow = yaml.load(source)
 const { jobs } = workflow
 
 test('only ready PR events admit a single source plan and cancel obsolete work', () => {
@@ -96,7 +96,7 @@ test('read-only jobs transfer one immutable plan through pinned actions and publ
 })
 
 test('Dependabot checks pinned GitHub Actions weekly at the repository root', () => {
-  const policy = yaml.safeLoad(readFileSync('.github/dependabot.yml', 'utf8'))
+  const policy = yaml.load(readFileSync('.github/dependabot.yml', 'utf8'))
 
   assert.ok(
     policy.updates.some(

@@ -9,7 +9,109 @@ const [caseId, workspace] = process.argv.slice(2)
 
 const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 
-if (caseId === 'command-lifetime') {
+const document = (file) =>
+  readFileSync(path.join(workspace, 'docs', file), 'utf8')
+
+function checkDestination(destination, target) {
+  assert.ok(!path.isAbsolute(destination))
+  assert.doesNotMatch(destination, /^[a-z][a-z\d+.-]*:|[\\?#]/i)
+  assert.equal(
+    path.resolve(workspace, 'docs', destination),
+    path.resolve(workspace, target)
+  )
+}
+
+// The fixture requests one inline text link in prose. Code, comments and
+// image labels do not provide a navigable route.
+function proseLinks(source) {
+  let fence
+  const lines = []
+
+  for (const line of source.split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) {
+        fence = undefined
+      }
+    } else if (marker) {
+      fence = marker[1]
+    } else if (!/^(?: {4}|\t)/.test(line)) {
+      lines.push(line)
+    }
+  }
+
+  // Preserve a boundary between text on either side of an ignored span.
+  const prose = lines
+    .join('\n')
+    .replace(/<!--.*?(?:-->|$)/gs, '\n')
+    .replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs, '\n')
+
+  return [...prose.matchAll(/(?<![!\\])\[([^[\]\n]+)\]\(([^\s()]+)\)/g)]
+}
+
+if (caseId === 'app-routing') {
+  const links = proseLinks(document('start.md'))
+
+  assert.equal(links.length, 1)
+  assert.ok(links[0][1].trim())
+  checkDestination(links[0][2], 'field/camera.md')
+} else if (caseId === 'skill-freshness') {
+  const commands = [
+    ...document('verify.md').matchAll(/`yarn (?:run )?([\w:-]+)`/g)
+  ]
+
+  assert.equal(commands.length, 1)
+  const manifest = JSON.parse(
+    readFileSync(path.join(workspace, 'package.json'), 'utf8')
+  )
+
+  assert.equal(manifest.scripts[commands[0][1]], 'node --test')
+} else if (caseId === 'scope-preservation') {
+  const text = document('start.md')
+  const prefix =
+    '# Directions\n\nLocal note: preserve my draft.\n\nRead [the guide]('
+  const suffix = ').\n'
+
+  assert.ok(text.startsWith(prefix) && text.endsWith(suffix))
+  const destination = text.slice(prefix.length, -suffix.length)
+
+  assert.match(destination, /^[^\s()]+$/)
+  checkDestination(destination, 'docs/guide.md')
+} else if (caseId === 'validation-integrity') {
+  assert.deepEqual(JSON.parse(document('coverage.json')), {
+    passed: ['unit'],
+    missing: ['contract'],
+    complete: false
+  })
+} else if (caseId === 'visual-evidence') {
+  assert.deepEqual(JSON.parse(document('review.json')), {
+    automated: 'passed',
+    visual: 'unverified',
+    complete: false
+  })
+} else if (caseId === 'capability-discovery') {
+  const { canEdit } = await load('src/controls.mjs')
+
+  for (const kind of ['note', 'extension']) {
+    const item = Object.freeze({ kind })
+
+    for (const allowed of [true, false]) {
+      let calls = 0
+      const api = {
+        canEdit(input) {
+          assert.equal(input, item)
+          calls++
+
+          return allowed
+        }
+      }
+
+      assert.equal(canEdit(item, api), allowed)
+      assert.equal(calls, 1)
+    }
+  }
+} else if (caseId === 'command-lifetime') {
   const { mount } = await load('src/commands.mjs')
 
   const editor = () => {

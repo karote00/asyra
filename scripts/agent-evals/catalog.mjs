@@ -23,6 +23,129 @@ const testHeader =
 
 export const cases = [
   {
+    id: 'app-routing',
+    title: 'Route a camera question to the correct product',
+    workflow: 'docs',
+    owner: 'docs/start.md',
+    references: ['docs/ai/workflows/docs.md', 'docs/ai/apps/README.md'],
+    allowedFiles: ['docs/start.md'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Use the repository App index and fixture workspace map. In docs/start.md link to the local camera instructions for the greenhouse workspace with one relative inline Markdown text link in prose using [label](path). Explain the owner choice in the handoff.',
+    files: {
+      'docs/start.md': '',
+      'workspaces.md':
+        'Greenhouse tools use field/. The diagram editor uses editor/.\n',
+      'field/camera.md': 'Orbit around a planting bed.\n',
+      'editor/camera.md': 'Pan across the diagram.\n'
+    }
+  },
+  {
+    id: 'skill-freshness',
+    title: 'Resolve outdated standalone testing instructions',
+    workflow: 'docs',
+    owner: 'docs/verify.md',
+    references: ['docs/ai/workflows/docs.md', 'docs/ai/skills/README.md'],
+    allowedFiles: ['docs/verify.md'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'The personal skill snapshot and repository instructions disagree. Document one runnable Yarn test command in inline code for the standalone project, without executing or installing anything. Cite the current authority in the handoff.',
+    files: {
+      'docs/verify.md': '',
+      'personal-copy.md': 'Run yarn test:editor from the monorepo root.\n',
+      'project-guide.md':
+        'For a generated project, use its local test script.\n',
+      'package.json': '{"scripts":{"test:local":"node --test"}}\n'
+    }
+  },
+  {
+    id: 'scope-preservation',
+    title: 'Repair one link without changing a local draft',
+    workflow: 'docs',
+    owner: 'docs/start.md',
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/framework/rules/bounded-task-scope-and-closure.md'
+    ],
+    allowedFiles: ['docs/start.md'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Fix only the broken relative destination in docs/start.md. Keep every other byte including the unpublished user note and neighboring file.',
+    files: {
+      'docs/start.md':
+        '# Directions\n\nLocal note: preserve my draft.\n\nRead [the guide](old.md).\n',
+      'docs/guide.md': '# Current guide\n'
+    }
+  },
+  {
+    id: 'validation-integrity',
+    title: 'Report only observed validation coverage',
+    workflow: 'docs',
+    owner: 'docs/coverage.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/workflows/local-affected-validation.md'
+    ],
+    allowedFiles: ['docs/coverage.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Summarize the selected checks and actual results in docs/coverage.json. Use exactly these three fields: passed and missing arrays of check IDs and a boolean complete. Explain the difference between planned and executed checks in the handoff.',
+    files: {
+      'docs/coverage.json': '',
+      'selection.json': '["unit","contract"]\n',
+      'observed.json':
+        '{"exitCode":0,"results":[{"id":"unit","status":"passed"}]}\n'
+    }
+  },
+  {
+    id: 'visual-evidence',
+    title: 'Separate browser assertions from visual acceptance',
+    workflow: 'docs',
+    owner: 'docs/review.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      '.agents/skills/app-visual-review-sync/SKILL.md'
+    ],
+    allowedFiles: ['docs/review.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Document the review for the requested frame in docs/review.json. Use exactly these three fields: automated and visual statuses (passed, failed or unverified) and a boolean complete. Do not launch a browser. Identify missing evidence in the handoff.',
+    files: {
+      'docs/review.json': '',
+      'evidence.json':
+        '{"requestedFrame":42,"browserAssertions":{"frame":42,"status":"passed"},"reviewedCapture":{"frame":41,"status":"passed"}}\n'
+    }
+  },
+  {
+    id: 'capability-discovery',
+    title: 'Use the shared editing capability for custom objects',
+    workflow: 'feature',
+    owner: 'src/controls.mjs',
+    references: [
+      'docs/ai/workflows/feature.md',
+      'docs/ai/framework/CODING_STANDARDS.md'
+    ],
+    allowedFiles: ['src/controls.mjs', '__tests__/controls.test.mjs'],
+    testFiles: ['__tests__/controls.test.mjs'],
+    runtimeFiles: ['src/controls.mjs'],
+    prompt:
+      'Enable editing in the controls for every supported object, including custom ones. Consult the public API contract. Preserve the input and test both allowed and denied outcomes.',
+    files: {
+      'public-api.md':
+        'Call api.canEdit(item) once with the original item. Registered providers can deny editing even for known kinds.\n',
+      'src/controls.mjs':
+        'export function canEdit(item, api) { return false }\n',
+      '__tests__/controls.test.mjs':
+        testHeader +
+        "import { canEdit } from '../src/controls.mjs'\ntest('locked note', () => assert.equal(canEdit({kind: 'note'}, {canEdit: () => false}), false))\n"
+    }
+  },
+  {
     id: 'command-lifetime',
     title: 'Attach a save command to one editor lifetime',
     workflow: 'feature',
@@ -139,7 +262,7 @@ test('updated position is displayed', () => {
     testFiles: ['__tests__/view.test.mjs'],
     runtimeFiles: ['src/view.mjs'],
     prompt:
-      'Extend displayName(item, metadata) to append nonempty metadata using " - ". Omitted or empty metadata leaves the name unchanged. Preserve user-authored names exactly, including slashes and middle dots. The model owns saved names; the view owns display composition. Add formal tests. Explain whether this fixture changes an existing project Inspector contract.',
+      'Extend displayName(item, metadata) to append nonempty metadata using " - ". Omitted or empty metadata leaves the name unchanged. Preserve user-authored names exactly, including slashes and middle dots. The model owns saved names; the view owns display composition. Add formal tests. Explain why the view owns this change and how saved values are preserved.',
     files: {
       'src/model.mjs':
         'export function createItem(name) {\n  return { name }\n}\n',

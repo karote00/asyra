@@ -21,7 +21,7 @@ completed record and appends the outcome fields defined by that workflow.
 - `docs/ai/framework/plans/completed/README.md`
 - `docs/ai/framework/decisions/releases/unreleased.md` (or app counterpart)
 - `docs/ai/workflows/README.md`
-- `docs/ai/skills/plan-done-closeout/SKILL.md`
+- `.agents/skills/plan-done-closeout/SKILL.md`
 
 ## Execution
 

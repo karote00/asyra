@@ -43,48 +43,28 @@ Workflow files should not:
 - duplicate detailed architecture/business rules
 - hardcode fast-changing implementation details
 
-## Shared Reference Order
+## Find the owner
 
-1. Freeze the bounded task contract and apply the project-wide scope rule:
+Start with [agent task](agent-task.md). Keep the [task boundary](../framework/rules/bounded-task-scope-and-closure.md)
+and [Git policy](git-commit-push-policy.md) throughout. Choose only applicable entries.
 
-- `docs/ai/framework/rules/bounded-task-scope-and-closure.md`
+- [Framework request routing](../framework/REQUEST_ROUTING.md) maps topics to package contracts.
+- [App index](../apps/README.md) lists the responsible product, instructions and specs.
+- [SDK](../sdk/README.md) covers embedding and packaged consumers.
+- [Tools](../tools/README.md) covers repository automation and developer support.
 
-2. Route scope: framework / app / cross-cutting
-3. Load source-of-truth docs by scope:
-
-- framework: `docs/ai/framework/*`
-- app: `docs/ai/apps/asyra-design/*`
-
-4. Follow scope workflow:
-
-- framework: `docs/ai/framework/WORKFLOW.md`
-- app: `docs/ai/apps/asyra-design/WORKFLOW.md`
-
-5. Follow the project-wide local commit and remote-operation policy:
-
-- `docs/ai/workflows/git-commit-push-policy.md`
-
-## Shared Retrieval and Search Policy (Global)
-
-Use this policy for all workflow entrypoints.
-
-1. Use `context-rag` first for routing (which files/sections to inspect), not as final truth.
-2. Start with small `top-k` (`6-10`), then read only targeted sections (`rg -n` + line-range reads).
-3. If retrieval is insufficient, run 2-3 rewritten queries using exact contract terms (phase/module/feature names).
-4. Increase `top-k` gradually (`10 -> 20`) only when needed.
-5. Run an exact-match completeness pass with `rg` before editing when coverage confidence is low.
-6. Treat semantic retrieval as non-exhaustive; source docs/code remain source-of-truth.
+Open known paths directly. For an unfamiliar request, translate the intent to
+repository terms and search the current checkout with `rg` or `git grep`. Check
+symbols, public exports, implementation, callers and formal tests. Include
+untracked work when relevant. Use exact references for rename and deletion
+checks. Expand to adjacent owners only when behavior crosses a boundary.
+Verify findings against current sources. Historical records provide context.
 
 ## Shared Output Contract
 
-All workflows should return:
-
-1. Scope and ownership
-2. Contracts referenced
-3. Changes made
-4. Validation run and outcomes
-5. Docs updated
-6. Open risks/follow-ups
+Report the changed behavior and owner, the checks actually run, their results
+and remaining limits. Include contract changes, reproduction steps or handoff
+evidence when relevant. Use [diagnostics](diagnostics.md) for operational work.
 
 ## Agentic Engineering System
 

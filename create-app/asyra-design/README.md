@@ -60,6 +60,15 @@ persistence or multi-Actor collaboration.
 
 ## Run the complete local services
 
+The generator creates the ignored `.env` automatically. Keep existing settings.
+Run this in the App directory only if `.env` is missing.
+
+```bash
+if [ ! -e .env ]; then
+  cp -n .env.example .env
+fi
+```
+
 Start these in separate terminals:
 
 ```bash
@@ -115,8 +124,11 @@ With the complete services running:
 
 ```bash
 yarn test:e2e
-yarn test:e2e:collaboration
 ```
+
+For collaboration, open the same document in two windows and verify that
+edits appear in both. The dedicated collaboration suite requires the Asyra
+monorepo and is excluded from generated projects.
 
 Use the equivalent npm or pnpm script command when that manager was selected.
 

@@ -144,7 +144,7 @@ test('projected locks contain every reachable descriptor and no unrelated packag
 
   for (const tools of [
     ['typescript'],
-    ['context-rag'],
+    ['js-yaml'],
     ['eslint', 'typescript-eslint'],
     ['next']
   ]) {
