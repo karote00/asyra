@@ -45,8 +45,6 @@ test('CI stages the immutable worker plan before running the portable supervisor
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
   )
 
-  assert.equal(manifest.scripts['test:local'], manifest.scripts['test:ci'])
-
   function checkEntry(script) {
     const [command, runner, ...files] = script.split(/\s+/)
 
@@ -57,34 +55,52 @@ test('CI stages the immutable worker plan before running the portable supervisor
     ])
   }
 
-  const supervisor = manifest.scripts['test:supervisor']
+  function checkCommands(scripts) {
+    for (const name of ['test:local', 'test:ci', 'test:supervisor']) {
+      for (const prefix of ['pre', 'post']) {
+        assert.ok(!Object.hasOwn(scripts, prefix + name), prefix + name)
+      }
+    }
 
-  checkEntry(supervisor)
+    for (const name of ['test:local', 'test:ci']) {
+      assert.equal(scripts[name], 'python3 scripts/supervise-tests.py --', name)
+    }
+
+    checkEntry(scripts['test:supervisor'])
+  }
+
+  const { scripts } = manifest
+  const supervisor = scripts['test:supervisor']
+
+  checkCommands(scripts)
   for (const nested of [
     supervisor + ' && npm run test:ci',
     supervisor + ' scripts/__tests__/another.test.mjs',
+    supervisor + ' scripts/__tests__/supervise-tests.test.mjs',
     supervisor.replace('node --test', 'node --test --import ./setup.mjs')
   ]) {
-    assert.throws(() => checkEntry(nested), nested)
-  }
-
-  for (const hook of [
-    'pretest:supervisor',
-    'posttest:supervisor',
-    'pretest:ci',
-    'posttest:ci'
-  ]) {
-    assert.equal(manifest.scripts[hook], undefined, hook)
-  }
-
-  assert.equal(
-    manifest.scripts['test:ci'],
-    'python3 scripts/supervise-tests.py --'
-  )
-  assert.throws(() =>
-    checkEntry(
-      manifest.scripts['test:supervisor'] +
-        ' scripts/__tests__/supervise-tests.test.mjs'
+    assert.throws(
+      () => checkCommands({ ...scripts, 'test:supervisor': nested }),
+      nested
     )
-  )
+  }
+
+  for (const name of ['test:local', 'test:ci', 'test:supervisor']) {
+    for (const prefix of ['pre', 'post']) {
+      const hook = prefix + name
+
+      assert.throws(
+        () => checkCommands({ ...scripts, [hook]: 'npm run test:ci' }),
+        { message: hook }
+      )
+    }
+  }
+
+  for (const name of ['test:local', 'test:ci']) {
+    const expanded = scripts[name] + ' && npm run test:supervisor'
+
+    assert.throws(() => checkCommands({ ...scripts, [name]: expanded }), {
+      name: 'AssertionError'
+    })
+  }
 })
