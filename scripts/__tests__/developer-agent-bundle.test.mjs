@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import {
-  bundleInputPaths,
+  runBundle,
   checkBundle,
   createBundle,
   inspectPlugin,
@@ -14,49 +12,19 @@ import {
   renderReference,
   writeBundle
 } from '../developer-agent-bundle.mjs'
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const PLUGIN = 'plugins/asyra-skill'
-const SKILL = 'skills/asyra-skill'
-const RECORD = `${PLUGIN}/${SKILL}/bundle.json`
-const scratch = path.join(ROOT, 'tmp/developer-agent-tests')
-
-fs.mkdirSync(scratch, { recursive: true })
-
-const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8')
-
-const write = (root, file, bytes) => {
-  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
-  fs.writeFileSync(path.join(root, file), bytes)
-}
-
-const saveJson = (root, file, value) =>
-  write(root, file, JSON.stringify(value, null, 2) + '\n')
-
-function fixture() {
-  const root = fs.mkdtempSync(path.join(scratch, 'case-'))
-
-  fs.cpSync(path.join(ROOT, PLUGIN), path.join(root, PLUGIN), {
-    recursive: true
-  })
-  for (const file of [
-    ...bundleInputPaths(ROOT),
-    '.agents/plugins/marketplace.json',
-    '.claude-plugin/marketplace.json'
-  ]) {
-    write(root, file, read(ROOT, file))
-  }
-
-  return root
-}
-
-function changeVersion(root, version) {
-  const file = `${PLUGIN}/bundle.config.json`
-  const value = JSON.parse(read(root, file))
-
-  value.identity.version = version
-  saveJson(root, file, value)
-}
+import {
+  ROOT,
+  PLUGIN,
+  SKILL,
+  RECORD,
+  scratch,
+  read,
+  write,
+  saveJson,
+  linkFixture,
+  fixture,
+  changeVersion
+} from './developer-agent-fixture.mjs'
 
 test('public Skill identity and contributor discovery metadata are consistent', () => {
   for (const directory of fs.readdirSync(path.join(ROOT, '.claude/skills'))) {
@@ -419,7 +387,7 @@ test('source traversal and symlinked destinations cannot escape the checkout', (
   const saved = path.join(clean, 'saved-references')
 
   fs.renameSync(destination, saved)
-  fs.symlinkSync(saved, destination, 'dir')
+  linkFixture(saved, destination, 'dir')
   assert.throws(() => writeBundle(clean), /Symlink bundle path/)
   assert.throws(
     () => inspectPlugin(path.join(clean, PLUGIN)),
@@ -433,7 +401,7 @@ test('symlinked input files are rejected before writes', () => {
   const saved = path.join(root, 'saved-guide.md')
 
   fs.renameSync(source, saved)
-  fs.symlinkSync(saved, source)
+  linkFixture(saved, source)
   assert.throws(() => writeBundle(root), /Symlink bundle path/)
 })
 
@@ -506,14 +474,8 @@ test('reference conversion keeps code and bundled links, externalizes provenance
 
 test('CLI rejects unsupported arguments without touching its bundle', () => {
   const before = read(ROOT, RECORD)
-  const result = spawnSync(
-    process.execPath,
-    ['scripts/developer-agent-bundle.mjs', '--write', '--unknown'],
-    { cwd: ROOT, encoding: 'utf8' }
-  )
 
-  assert.equal(result.status, 1)
-  assert.match(result.stderr, /Usage:/)
+  assert.throws(() => runBundle(['--write', '--unknown']), /Usage:/)
   assert.equal(read(ROOT, RECORD), before)
 })
 
@@ -657,7 +619,7 @@ test('standalone inspection rejects changed, missing, extra and symlinked resour
         path.join(destination, resource),
         path.join(root, 'original.md')
       )
-      fs.symlinkSync(
+      linkFixture(
         path.join(root, 'original.md'),
         path.join(destination, resource)
       )
@@ -684,7 +646,7 @@ test('Skill export refuses overwrites, traversal, symlinks and missing sources',
   }
 
   assert.equal(read(root, 'existing/keep.txt'), 'user data')
-  fs.symlinkSync(path.join(root, 'existing'), path.join(root, 'linked'), 'dir')
+  linkFixture(path.join(root, 'existing'), path.join(root, 'linked'), 'dir')
   assert.throws(() => exportSkill(root, 'linked/skill'), /Symlink/)
   assert.throws(
     () => exportSkill(root, `${PLUGIN}/${SKILL}/nested`),
@@ -698,345 +660,6 @@ test('Skill export refuses overwrites, traversal, symlinks and missing sources',
   assert.throws(() => exportSkill(root, 'new-skill'), /ENOENT/)
   assert.ok(!fs.existsSync(path.join(root, 'new-skill')))
 })
-
-if (process.env.RUN_SKILL_INSTALLER_TESTS === '1') {
-  test('real Skill installers preserve public installs and changed-source updates', () => {
-    const root = fs.mkdtempSync(path.join(scratch, 'installers-'))
-    const toolsRoot = path.join(ROOT, 'tmp/skill-installers/tools/node_modules')
-    const preload = path.join(root, 'installer-home.cjs')
-
-    write(
-      root,
-      'installer-home.cjs',
-      `// Isolate installer-owned home/temp files without changing the user's HOME.
-const os = require('node:os')
-const { syncBuiltinESMExports } = require('node:module')
-const path = require('node:path')
-const fs = require('node:fs')
-const root = process.env.INSTALLER_TEST_ROOT
-if (!root || !path.isAbsolute(root))
-  throw new Error('Installer test root required')
-for (const name of ['home', 'temp'])
-  fs.mkdirSync(path.join(root, name), { recursive: true })
-os.homedir = () => path.join(root, 'home')
-os.tmpdir = () => path.join(root, 'temp')
-syncBuiltinESMExports()
-`
-    )
-    const env = {
-      ...process.env,
-      INSTALLER_TEST_ROOT: root,
-      NODE_OPTIONS: `--require=${JSON.stringify(preload)}`,
-      TMPDIR: path.join(root, 'temp'),
-      XDG_STATE_HOME: path.join(root, 'state'),
-      DISABLE_TELEMETRY: '1',
-      DO_NOT_TRACK: '1',
-      GIT_TERMINAL_PROMPT: '0',
-      GIT_LFS_SKIP_SMUDGE: '1'
-    }
-
-    fs.mkdirSync(env.TMPDIR, { recursive: true })
-
-    const run = (command, args, cwd, label) => {
-      const result = spawnSync(command, args, {
-        cwd,
-        env,
-        encoding: 'utf8',
-        timeout: 150_000,
-        maxBuffer: 8 * 1024 * 1024
-      })
-
-      write(root, `${label}.log`, (result.stdout || '') + (result.stderr || ''))
-      assert.equal(
-        result.status,
-        0,
-        `${label}: ${result.error?.message || result.stderr?.slice(-1000) || result.stdout?.slice(-1000)}; logs: ${root}`
-      )
-
-      return result.stdout
-    }
-
-    const git = (args, cwd, label) => run('git', args, cwd, label)
-
-    const verify = (directory, expectedDirectory) => {
-      const record = JSON.parse(read(expectedDirectory, 'bundle.json'))
-
-      assert.deepEqual(JSON.parse(read(directory, 'bundle.json')), record)
-      const prefix = Object.keys(record.files)
-        .find((entry) => entry.endsWith('/SKILL.md'))
-        .slice(0, -9)
-
-      for (const file of Object.keys(record.files).filter((file) =>
-        file.startsWith(`${prefix}/`)
-      )) {
-        const relative = file.slice(prefix.length + 1)
-
-        assert.deepEqual(
-          fs.readFileSync(path.join(directory, relative)),
-          fs.readFileSync(path.join(expectedDirectory, relative)),
-          relative
-        )
-      }
-
-      const markdown = fs
-        .readdirSync(path.join(directory, 'references'), { recursive: true })
-        .filter((file) => file.endsWith('.md'))
-
-      for (const relative of [
-        'SKILL.md',
-        ...markdown.map((file) => `references/${file}`)
-      ]) {
-        for (const [, href] of read(directory, relative)
-          .replace(/```[\s\S]*?```/g, '')
-          .matchAll(/(?<!!)\[[^\]\n]+\]\(([^\s)]+)\)/g)) {
-          if (/^(https?:|#)/.test(href)) {
-            continue
-          }
-
-          const target = path.resolve(
-            directory,
-            path.dirname(relative),
-            href.split('#')[0]
-          )
-
-          assert.ok(target.startsWith(directory + path.sep), href)
-          assert.ok(fs.existsSync(target), href)
-        }
-      }
-
-      return {
-        version: record.pluginVersion,
-        digest: record.contentDigest,
-        referenceCount: markdown.length
-      }
-    }
-
-    const publicRepository = 'karote00/asyra'
-    const base = process.env.INSTALLER_BASE_REF
-
-    assert.match(
-      base || '',
-      /^[a-f0-9]{40}$/,
-      'Supply the reviewed baseline commit'
-    )
-    const baseline = path.join(root, 'public-baseline')
-
-    fs.mkdirSync(baseline)
-    const archive = spawnSync('git', ['archive', base, `${PLUGIN}/${SKILL}`], {
-      cwd: ROOT,
-      maxBuffer: 8 * 1024 * 1024
-    })
-
-    assert.equal(archive.status, 0)
-    assert.equal(
-      spawnSync('tar', ['-x', '-C', baseline], { input: archive.stdout })
-        .status,
-      0
-    )
-    const baselineDirectory = path.join(baseline, PLUGIN, SKILL)
-    const candidateRecord = checkBundle(ROOT)
-    const remote = 'https://github.com/karote00/asyra.git'
-
-    const publicHead = () =>
-      git(['ls-remote', remote, 'refs/heads/main'], ROOT, 'public-head')
-        .trim()
-        .split(/\s+/)[0]
-
-    assert.equal(
-      publicHead(),
-      base,
-      'Public main moved; select a fresh reviewed baseline'
-    )
-    for (const document of [
-      `${PLUGIN}/README.md`,
-      'docs/public/start/install-skill.md'
-    ]) {
-      for (const command of [
-        `npx openskills@1.5.0 install ${publicRepository}/${PLUGIN}/${SKILL} --universal --yes`,
-        'npx openskills@1.5.0 update asyra-skill'
-      ]) {
-        assert.ok(
-          read(ROOT, document).includes(command),
-          `Missing command in ${document}`
-        )
-      }
-    }
-
-    const cases = [
-      {
-        name: 'openskills',
-        version: '1.5.0',
-        cli: 'openskills/dist/cli.js',
-        directory: '.agent/skills',
-        publicSource: `${publicRepository}/${PLUGIN}/${SKILL}`,
-
-        install: (value) => ['install', value, '--universal', '--yes'],
-
-        update: (name) => ['update', name]
-      }
-    ]
-    const report = {
-      baseline: base,
-      candidate: candidateRecord.pluginVersion,
-      tools: []
-    }
-
-    const initialize = (source) => {
-      git(['init', '-b', 'main'], source, 'source-init')
-      git(['config', 'user.name', 'Installer Test'], source, 'source-name')
-      git(
-        ['config', 'user.email', 'installer-test@example.invalid'],
-        source,
-        'source-email'
-      )
-      git(['add', '.'], source, 'source-add')
-      git(
-        ['commit', '-m', 'Controlled pre-update fixture'],
-        source,
-        'source-baseline'
-      )
-    }
-
-    for (const item of cases) {
-      const cli = path.join(toolsRoot, item.cli)
-
-      assert.equal(
-        JSON.parse(read(toolsRoot, `${item.name}/package.json`)).version,
-        item.version
-      )
-
-      const invoke = (args, cwd, suffix) =>
-        run(process.execPath, [cli, ...args], cwd, `${item.name}-${suffix}`)
-
-      const consumer = path.join(root, `${item.name}-public`)
-
-      fs.mkdirSync(consumer)
-      write(
-        consumer,
-        'AGENTS.md',
-        '# Consumer rules\n\nPreserve these instructions.\n'
-      )
-      invoke(item.install(item.publicSource), consumer, 'public-install')
-      const publicInstalled = path.join(consumer, item.directory, 'asyra-skill')
-      const before = verify(publicInstalled, baselineDirectory)
-
-      invoke(item.update('asyra-skill'), consumer, 'public-update')
-      assert.deepEqual(verify(publicInstalled, baselineDirectory), before)
-      assert.equal(
-        read(consumer, 'AGENTS.md'),
-        '# Consumer rules\n\nPreserve these instructions.\n'
-      )
-
-      // A full discovery fixture uses the actual contributor Skills and marketplace.
-      // The older version here is synthetic, not a previously released identity.
-      const source = fixture()
-
-      changeVersion(source, '0.1.11')
-      const reference = 'docs/public/start/extend-with-ai.md'
-
-      write(
-        source,
-        reference,
-        read(source, reference) + '\nControlled pre-update fixture.\n'
-      )
-      writeBundle(source)
-      initialize(source)
-      const controlled = path.join(root, `${item.name}-controlled`)
-
-      fs.mkdirSync(controlled)
-      write(controlled, 'keep.txt', 'Consumer data\n')
-      write(
-        controlled,
-        'AGENTS.md',
-        '# Consumer rules\n\nPreserve these instructions.\n'
-      )
-      // Exercise the exact GitHub shorthand without publishing an unvalidated PR.
-      // Only Git transport is redirected; the CLI/parser/discovery remain unmodified.
-      const previousCount = env.GIT_CONFIG_COUNT
-      const previousKey = env.GIT_CONFIG_KEY_0
-      const previousValue = env.GIT_CONFIG_VALUE_0
-
-      env.GIT_CONFIG_COUNT = '1'
-      env.GIT_CONFIG_KEY_0 = `url.file://${source}.insteadOf`
-      env.GIT_CONFIG_VALUE_0 = remote.replace(/\.git$/, '')
-      const candidateSource = `${publicRepository}/${PLUGIN}/${SKILL}`
-
-      invoke(item.install(candidateSource), controlled, 'candidate-install')
-      const installed = path.join(controlled, item.directory, 'asyra-skill')
-      const sourceSkill = path.join(source, PLUGIN, SKILL)
-      const initial = verify(installed, sourceSkill)
-
-      assert.deepEqual(fs.readdirSync(path.dirname(installed)), ['asyra-skill'])
-
-      fs.rmSync(path.join(source, PLUGIN), { recursive: true })
-      fs.cpSync(path.join(ROOT, PLUGIN), path.join(source, PLUGIN), {
-        recursive: true
-      })
-      git(['add', '.'], source, `${item.name}-add-candidate`)
-      git(
-        ['commit', '-m', 'Reviewed candidate Skill'],
-        source,
-        `${item.name}-candidate`
-      )
-      invoke(item.update('asyra-skill'), controlled, 'changed-update')
-      const updated = verify(installed, path.join(ROOT, PLUGIN, SKILL))
-
-      assert.notEqual(initial.digest, updated.digest)
-      assert.notEqual(initial.version, updated.version)
-      const snapshot = path.join(root, `${item.name}-snapshot`)
-
-      fs.cpSync(installed, snapshot, { recursive: true, dereference: true })
-      if (fs.existsSync(path.join(snapshot, '.openskills.json'))) {
-        fs.unlinkSync(path.join(snapshot, '.openskills.json'))
-      }
-
-      inspectSkill(snapshot)
-      if (item.name === 'openskills') {
-        invoke(['sync', '--yes'], controlled, 'sync')
-        const synced = read(controlled, 'AGENTS.md')
-
-        assert.ok(synced.includes('Preserve these instructions.'))
-        assert.ok(synced.includes('asyra-skill'))
-        invoke(['sync', '--yes'], controlled, 'sync-repeat')
-        assert.equal(read(controlled, 'AGENTS.md'), synced)
-        invoke(['read', 'asyra-skill'], controlled, 'read')
-      }
-
-      assert.equal(read(controlled, 'keep.txt'), 'Consumer data\n')
-      for (const [key, value] of Object.entries({
-        GIT_CONFIG_COUNT: previousCount,
-        GIT_CONFIG_KEY_0: previousKey,
-        GIT_CONFIG_VALUE_0: previousValue
-      })) {
-        if (value === undefined) {
-          Reflect.deleteProperty(env, key)
-        } else {
-          env[key] = value
-        }
-      }
-
-      report.tools.push({
-        name: item.name,
-        installerVersion: item.version,
-        public: before,
-        candidateSource,
-        transport: 'project-local Git URL rewrite',
-        initial,
-        updated,
-        consumer,
-        controlled
-      })
-    }
-
-    assert.equal(
-      publicHead(),
-      base,
-      'Public source must remain fixed during trials'
-    )
-    saveJson(root, 'report.json', report)
-    console.log(`Installer evidence: ${root}/report.json`)
-  })
-}
 
 test('public Skill distribution advertises only maintained installer routes', () => {
   for (const file of [

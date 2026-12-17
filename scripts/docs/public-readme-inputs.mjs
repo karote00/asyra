@@ -1,8 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { readApprovedDocumentationInputs } from './public-documentation-inputs.mjs'
-import { readPublicContentContract } from './public-content-contract.mjs'
+import { publicContentSources } from './public-content-contract.mjs'
 
 const EXPECTED_SPECIAL_SURFACES = Object.freeze([
   Object.freeze({ id: 'root', owner: 'repository', path: 'README.md' }),
@@ -40,10 +39,9 @@ const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'))
 
 export const readApprovedReadmeInputs = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
-  const documentation = await readApprovedDocumentationInputs({
+  const { inputs: documentation, content } = await publicContentSources({
     repositoryRoot: root
   })
-  const content = await readPublicContentContract({ repositoryRoot: root })
   const packageGuides = new Map(
     content.pages
       .filter((page) => page.id.startsWith('reference/packages/'))

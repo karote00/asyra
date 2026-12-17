@@ -1,4 +1,5 @@
 {
+  "buildConfig": "vite.build.config.ts",
   "src": "apps/asyra-whiteboard",
   "dest": "create-app/asyra-whiteboard/template",
   "license": "create-app/asyra-whiteboard/LICENSE",
@@ -8,7 +9,7 @@
   ],
   "scriptOverrides": {
     "start": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test --reporter=line,json"
   },

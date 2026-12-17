@@ -37,7 +37,10 @@ yarn release:knowledge --publish
 yarn release:knowledge --verify
 ```
 
-The plan runs the knowledge content tests, packs the workspace and installs the
+Run `yarn test:release-knowledge` to exercise the release lifecycle against an
+isolated local registry. Source validation checks the content contract directly.
+
+The plan verifies the same contract, packs the workspace and installs the
 tarball in a clean consumer. It compares every public Markdown file and the
 manifest with the sources. The publish command uses that exact SHA-512 artifact
 and asks npm for interactive authorization when needed. Verification installs

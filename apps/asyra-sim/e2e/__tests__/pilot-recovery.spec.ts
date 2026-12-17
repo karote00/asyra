@@ -45,7 +45,7 @@ test('the shipped missing-method project preserves history and blocks rerun with
 }, info) => {
   test.setTimeout(0)
   const fixture = readFileSync(
-    new URL('../fixtures/missing-method-project.json', import.meta.url)
+    new URL('../../samples/missing-method-project.json', import.meta.url)
   )
   const external: string[] = []
   const origin = new URL(info.project.use.baseURL ?? '').origin

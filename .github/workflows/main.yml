@@ -1,719 +1,214 @@
 name: CI
 
 on:
-  workflow_call:
-    inputs:
-      cadence:
-        type: string
-        required: true
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  workflow_dispatch:
-    inputs:
-      cadence:
-        description: Validation scope for the selected revision
-        type: choice
-        options: [full, daily, weekly, release]
-        default: full
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
-# Keep Office binary paths in the Git index for scope classification.
-env:
-  CI_CADENCE: ${{ github.event_name == 'pull_request' && 'change' || inputs.cadence }}
-  SOURCE_CHECKOUT: |
-    /*
-    !/assets/**/*.png
-    !/assets/**/*.jpg
-    !/assets/**/*.blend
-
-# Keep one PR revision active; job status gates must also permit cancellation.
 concurrency:
-  group: ci-${{ inputs.cadence || github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: source-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  scope:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+  plan:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
+    timeout-minutes: 15
     outputs:
-      sync_proof: ${{ steps.sync.outputs.proof }}
-      source_checkout: ${{ steps.scope.outputs.source_checkout }}
-      tool_workspaces: ${{ steps.scope.outputs.tool_workspaces }}
-      shared_install: ${{ steps.scope.outputs.shared_install }}
-      fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
-      fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
-      production_apps: ${{ steps.scope.outputs.production_apps }}
-      workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
-      execution_plan: ${{ steps.scope.outputs.execution_plan }}
-      bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
-      bim_hardware: ${{ steps.scope.outputs.bim_hardware }}
-      bim_browser_shards: ${{ steps.scope.outputs.bim_browser_shards }}
-      bim_landmarks: ${{ steps.scope.outputs.bim_landmarks }}
-      e2e_suites: ${{ steps.scope.outputs.e2e_suites }}
-      relationship_map_digest: ${{ steps.scope.outputs.relationship_map_digest }}
-      framework_declaration_tasks: ${{ steps.scope.outputs.framework_declaration_tasks }}
-      create_app_packages: ${{ steps.scope.outputs.create_app_packages }}
-      design_e2e_required: ${{ steps.scope.outputs.design_e2e_required }}
+      token: ${{ steps.plan.outputs.token }}
+      groups: ${{ steps.plan.outputs.groups }}
+      runtime: ${{ steps.plan.outputs.runtime }}
+      resources: ${{ steps.plan.outputs.resources }}
+      yarn: ${{ steps.plan.outputs.yarn }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 3
           persist-credentials: false
-          # Retain the previous manifests and lockfile even after credentials are removed.
-          filter: blob:limit=1m
+          fetch-depth: 2
           sparse-checkout-cone-mode: false
-          sparse-checkout: ${{ env.SOURCE_CHECKOUT }}
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+          sparse-checkout: |
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
-      - name: Check whether source parsing is needed
-        id: parser
-        env:
-          CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          install=$(node scripts/ci-scope.mjs --parser-install)
-          echo "install=$install" >> "$GITHUB_OUTPUT"
-      - name: Install root parser tools
-        if: steps.parser.outputs.install == 'tools'
-        env:
-          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
-          YARN_ENABLE_SCRIPTS: 'false'
-        run: corepack enable && yarn workspaces focus
-      - name: Install declared parser dependencies
-        if: steps.parser.outputs.install == 'project'
-        run: corepack enable && yarn install --immutable --mode=skip-build
-      - name: Classify changed workspaces and consumers
-        id: scope
-        env:
-          CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node scripts/ci-scope.mjs
-      - name: Check synchronized target against previous PR evidence
-        id: sync
-        if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+          node-version: 24.22.3
+          package-manager-cache: false
+      - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/target-sync.mjs prepare
-      - name: Upload CI scope evidence
-        if: steps.scope.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        run: node scripts/ci/hosted/request.mjs plan
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ci-scope-evidence
-          path: ci-scope-evidence.json
-          if-no-files-found: error
-
-  shared-validation:
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
-    needs: scope
-    runs-on: ubuntu-latest
-    env:
-      CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
-      CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
-      CI_SCOPE_REPOSITORY: ${{ github.repository }}
-      CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-      CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-      CI_SCOPE_INTEGRATION: ${{ github.sha }}
-      CI_SCOPE_RUN: ${{ github.run_id }}
-      CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
-    outputs:
-      security_audit_result: ${{ steps.security_audit.outcome }}
-      dependency_validation_result: ${{ steps.dependency_validation.outcome }}
-      turbo_validation_result: ${{ steps.turbo_validation.outcome }}
-      create_app_result: ${{ steps.create_app.outcome }}
-      framework_declaration_result: ${{ steps.framework_declarations.outcome }}
-
-    steps:
-      - name: Record original test job deadline
-        env:
-          TEST_JOB_MINUTES: ${{ vars.TEST_JOB_MINUTES || '30' }}
-          TEST_IDLE_MS: ${{ vars.TEST_IDLE_MS || '120000' }}
-          TEST_CLEANUP_MS: ${{ vars.TEST_CLEANUP_MS || '60000' }}
-        run: |
-          echo "TEST_JOB_DEADLINE_MS=$(( $(date +%s) * 1000 + TEST_JOB_MINUTES * 60000 ))" >> "$GITHUB_ENV"
-          echo "TEST_IDLE_MS=$TEST_IDLE_MS" >> "$GITHUB_ENV"
-          echo "TEST_CLEANUP_MS=$TEST_CLEANUP_MS" >> "$GITHUB_ENV"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: ${{ needs.scope.outputs.source_checkout == 'true' && env.SOURCE_CHECKOUT || '' }}
-
-      - name: Initialize test execution envelope
-        run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
-
-      - name: Enable the pinned package manager before cache lookup
-        if: needs.scope.outputs.shared_install == 'project'
-        run: corepack enable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: ${{ needs.scope.outputs.shared_install == 'project' && 'yarn' || '' }}
-          package-manager-cache: false
-
-      - name: Select the repository package manager
-        if: needs.scope.outputs.shared_install != 'none'
-        run: corepack enable
-
-      - name: Install tools for selected contracts
-        if: needs.scope.outputs.shared_install == 'tools'
-        env:
-          YARN_ENABLE_IMMUTABLE_INSTALLS: 'true'
-          YARN_ENABLE_SCRIPTS: 'false'
-          TOOL_WORKSPACES: ${{ needs.scope.outputs.tool_workspaces }}
-        run: |
-          read -ra owners <<< "$TOOL_WORKSPACES"
-          test "${#owners[@]}" -gt 0
-          yarn workspaces focus "${owners[@]}"
-
-      - name: Install project dependencies
-        if: needs.scope.outputs.shared_install == 'project'
-        run: yarn install --immutable
-
-      - name: Download CI scope evidence for shared checks
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ci-scope-evidence
-          path: tmp/ci-scope
-
-      - name: Audit high-severity dependencies
-        id: security_audit
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.securityAudit.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check security-audit
-
-      - name: Validate workspace dependencies
-        id: dependency_validation
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.dependencyValidation.mode != 'not-selected' }}
-        run: node scripts/validation-checks.mjs --check dependencies
-
-      - name: Validate turbo.json
-        id: turbo_validation
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.turboValidation.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check build-graph
-
-      - name: Build Framework declarations
-        id: framework_declarations
-        if: ${{ fromJSON(needs.scope.outputs.execution_plan).checks.frameworkDeclarations.mode == 'full' }}
-        run: node scripts/validation-checks.mjs --check declarations
-
-      - name: Execute selected lint, naming and repository checks
-        id: selected_checks
-        env:
-          CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
-          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
-          CI_SCOPE_REPOSITORY: ${{ github.repository }}
-          CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          CI_SCOPE_INTEGRATION: ${{ github.sha }}
-          CI_SCOPE_RUN: ${{ github.run_id }}
-          CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
-          CI_CHECK_RESULTS_FILE: ci-selected-check-results.json
-        run: node scripts/validation-checks.mjs --check shared
-
-      - name: Upload selected CI check results
-        if: always() && hashFiles('ci-selected-check-results.json') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ci-selected-check-results
-          path: ci-selected-check-results.json
-          if-no-files-found: error
-
-      - name: Validate affected create-app package archives
-        id: create_app
-        if: ${{ needs.scope.outputs.create_app_packages != '' }}
-        env:
-          CREATE_APP_PACKAGES: ${{ needs.scope.outputs.create_app_packages }}
-        run: |
-          for package_directory in $CREATE_APP_PACKAGES; do
-            npm pack --dry-run --json "./$package_directory" > /dev/null
-          done
-
-  workspace-validation:
-    name: ${{ matrix.workspace.directory }}
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && needs.scope.outputs.sync_proof == '' }}
-    runs-on: ubuntu-latest
-    # Full Simulation needs ~6 min setup and ~27 min serial browser tests plus runner variance.
-    timeout-minutes: ${{ fromJSON(vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && inputs.cadence != '' && '40') || '30') }}
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        workspace: ${{ fromJson(needs.scope.outputs.workspace_matrix) }}
-    steps:
-      - name: Record original test job deadline
-        env:
-          TEST_JOB_MINUTES: ${{ vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && inputs.cadence != '' && '40') || '30' }}
-          TEST_IDLE_MS: ${{ vars.TEST_IDLE_MS || '120000' }}
-          TEST_CLEANUP_MS: ${{ vars.TEST_CLEANUP_MS || '60000' }}
-        run: |
-          echo "TEST_JOB_DEADLINE_MS=$(( $(date +%s) * 1000 + TEST_JOB_MINUTES * 60000 ))" >> "$GITHUB_ENV"
-          echo "TEST_IDLE_MS=$TEST_IDLE_MS" >> "$GITHUB_ENV"
-          echo "TEST_CLEANUP_MS=$TEST_CLEANUP_MS" >> "$GITHUB_ENV"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Initialize test execution envelope
-        run: python3 apps/asyra-sim/scripts/supervise-tests.py --init-ci
-      - name: Setup Yarn
-        run: corepack enable && yarn set version 4.3.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: yarn
-      - run: yarn install --immutable
-      - name: Download CI scope evidence for workspace checks
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ci-scope-evidence
-          path: tmp/ci-scope
-      - name: Build then test the selected workspace
-        id: workspace-checks
-        env:
-          VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
-          WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
-          CI_WORKSPACE_MATRIX_ITEM: ${{ toJSON(matrix.workspace) }}
-          CI_SCOPE_EVIDENCE_FILE: tmp/ci-scope/ci-scope-evidence.json
-          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
-          CI_SCOPE_REPOSITORY: ${{ github.repository }}
-          CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          CI_SCOPE_INTEGRATION: ${{ github.sha }}
-          CI_SCOPE_RUN: ${{ github.run_id }}
-          CI_SCOPE_ATTEMPT: ${{ github.run_attempt }}
-        run: node scripts/validation-checks.mjs --check "$VALIDATION_WORKSPACE"
-      - name: Report test supervision
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          for path in sorted(Path('tmp/test-supervision').glob('*/*.json')):
-              result = json.loads(path.read_text())
-              result.pop('consoleTail', None)
-              print(json.dumps({'receipt': str(path), **result}))
-          PY
-      - name: Upload this workspace result
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: workspace-result-${{ matrix.workspace.artifactId }}
-          path: .ci-workspace-results/${{ matrix.workspace.artifactId }}.json
-          if-no-files-found: ignore
-
-      - name: Upload failed workspace E2E diagnostics
-        if: always() && steps.workspace-checks.outcome == 'failure' && matrix.workspace.e2eSelection.mode != 'not-selected'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: workspace-e2e-diagnostics-${{ matrix.workspace.artifactId }}
+          name: source-plan-${{ github.run_attempt }}
+          compression-level: 0
           path: |
-            .ci-workspace-results/${{ matrix.workspace.artifactId }}*.playwright.json
-            ${{ matrix.workspace.directory }}/test-results/
-          if-no-files-found: warn
+            tmp/source/plan.gz
+            tmp/source/attempt.gz
+            tmp/source/resources.json
+            tmp/source/parser.json
+            tmp/source/parser.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.plan.outputs.index != 'none'
+        with:
+          name: source-index-${{ github.run_attempt }}
+          compression-level: 0
+          path: tmp/source/syntax.gz
+          if-no-files-found: error
 
-  fieldscope-profile-heavy:
-    if: ${{ needs.scope.result == 'success' && toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).heavy) != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    needs: [scope]
-    uses: ./.github/workflows/fieldscope-profile.yml
-    with:
-      group: heavy
-      files: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).heavy) }}
-
-  fieldscope-profile-source:
-    if: ${{ needs.scope.result == 'success' && toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).source) != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    needs: [scope]
-    uses: ./.github/workflows/fieldscope-profile.yml
-    with:
-      group: source
-      files: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).source) }}
-
-  fieldscope-profile-remaining:
-    if: ${{ needs.scope.result == 'success' && toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).remaining) != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    needs: [scope]
-    uses: ./.github/workflows/fieldscope-profile.yml
-    with:
-      group: remaining
-      files: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).remaining) }}
-
-  production-artifacts:
-    needs: scope
-    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.production_apps != '[]' }}
-    uses: ./.github/workflows/production-artifacts.yml
-    with:
-      apps: ${{ needs.scope.outputs.production_apps }}
-      bim_artifact: ${{ needs.scope.outputs.bim_artifact }}
-
-  # Only ready PRs publish required check names. A skipped draft or manual run
-  # on the same SHA must never satisfy a branch rule.
-  production-artifact-tests:
-    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'production-artifact-tests' || 'non-pr-production-artifact-tests' }}
-    needs: [scope, production-artifacts]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+  worker:
+    needs: plan
+    if: needs.plan.outputs.groups != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 1
-    env:
-      SCOPE_RESULT: ${{ needs.scope.result }}
-      PRODUCTION_APPS: ${{ needs.scope.outputs.production_apps }}
-      PRODUCER_RESULT: ${{ needs.production-artifacts.result }}
-    steps:
-      - name: Require selected production artifact result
-        run: |
-          test "$SCOPE_RESULT" = success
-          if [ "$PRODUCTION_APPS" = '[]' ]; then test "$PRODUCER_RESULT" = skipped; else test "$PRODUCER_RESULT" = success; fi
-
-  design-e2e:
-    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.e2e_suites != '[]' }}
-    needs: scope
-    uses: ./.github/workflows/e2e.yml
-    with:
-      selected_suites: ${{ needs.scope.outputs.e2e_suites }}
-      relationship_map_digest: ${{ needs.scope.outputs.relationship_map_digest }}
-
-  e2e-tests:
-    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'e2e-tests' || 'non-pr-e2e-tests' }}
-    needs: [scope, design-e2e]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
-    env:
-      E2E_PRODUCER_RESULT: ${{ needs.design-e2e.outputs.design-result }}
-      E2E_SUITE_SELECTED: ${{ contains(fromJSON(needs.scope.outputs.e2e_suites), 'functional') }}
-      DESIGN_E2E_WORKFLOW_RESULT: ${{ needs.design-e2e.result }}
-    steps:
-      - name: Require selected Design E2E producer
-        run: |
-          if [ "$E2E_SUITE_SELECTED" = true ]; then
-            case "$DESIGN_E2E_WORKFLOW_RESULT" in
-              success|failure) test "$E2E_PRODUCER_RESULT" = success ;;
-              *) exit 1 ;;
-            esac
-          elif [ "$DESIGN_E2E_WORKFLOW_RESULT" = skipped ]; then
-            test -z "$E2E_PRODUCER_RESULT" || test "$E2E_PRODUCER_RESULT" = skipped
-          else
-            test "$E2E_PRODUCER_RESULT" = skipped
-          fi
-
-  collaboration-e2e-tests:
-    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'collaboration-e2e-tests' || 'non-pr-collaboration-e2e-tests' }}
-    needs: [scope, design-e2e]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
-    env:
-      E2E_PRODUCER_RESULT: ${{ needs.design-e2e.outputs.collaboration-result }}
-      E2E_SUITE_SELECTED: ${{ contains(fromJSON(needs.scope.outputs.e2e_suites), 'collaboration') }}
-      DESIGN_E2E_WORKFLOW_RESULT: ${{ needs.design-e2e.result }}
-    steps:
-      - name: Require selected collaboration E2E producer
-        run: |
-          if [ "$E2E_SUITE_SELECTED" = true ]; then
-            case "$DESIGN_E2E_WORKFLOW_RESULT" in
-              success|failure) test "$E2E_PRODUCER_RESULT" = success ;;
-              *) exit 1 ;;
-            esac
-          elif [ "$DESIGN_E2E_WORKFLOW_RESULT" = skipped ]; then
-            test -z "$E2E_PRODUCER_RESULT" || test "$E2E_PRODUCER_RESULT" = skipped
-          else
-            test "$E2E_PRODUCER_RESULT" = skipped
-          fi
-
-  bim-browser:
-    needs: scope
-    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.bim_browser_shards != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        shard: ${{ fromJSON(needs.scope.outputs.bim_browser_shards) }}
+        id: ${{ fromJSON(needs.plan.outputs.groups) }}
+    env:
+      PLAN_TOKEN: ${{ needs.plan.outputs.token }}
+      PARSER_DIGEST: ${{ needs.plan.outputs.runtime }}
+      RESOURCE_DIGEST: ${{ needs.plan.outputs.resources }}
+      GROUP_ID: ${{ matrix.id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
+          package-manager-cache: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: ci-scope-evidence
-      - run: corepack enable && yarn install --immutable
-      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
-      - name: Verify selected BIM browser cases
+          name: source-plan-${{ github.run_attempt }}
+          path: tmp/source
+      - if: contains(fromJSON(needs.plan.outputs.yarn), matrix.id)
+        run: corepack enable && corepack install
+      - id: execute
         env:
-          BIM_SHARD: ${{ matrix.shard }}
-          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
-          APP_URL: http://127.0.0.1:5186
-        run: |
-          xvfb-run -a -s '-screen 0 1920x1200x24' bash -ec '
-            BIM_DISPLAY=$(node apps/asyra-bim/scripts/playwright-display.ts)
-            export BIM_DISPLAY
-            echo "Verified BIM WebGPU display - $BIM_DISPLAY"
-            exec node apps/asyra-bim/scripts/browser-shards.mjs run ci-scope-evidence.json tmp/bim-browser
-          '
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/hosted/request.mjs worker
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.assets == 'true'
         with:
-          name: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: tmp/bim-browser/
+          name: source-assets-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/assets/
+          compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: failure()
+        if: steps.execute.outputs.products == 'true'
         with:
-          name: bim-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: apps/asyra-bim/test-results/
-          if-no-files-found: warn
-
-  bim-landmarks:
-    needs: scope
-    if: ${{ github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.bim_landmarks != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        model: ${{ fromJSON(needs.scope.outputs.bim_landmarks) }}
-    env:
-      BIM_MODEL: ${{ matrix.model }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: 24
-      - run: corepack enable && yarn install --immutable
-      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
-      - name: Verify model edits and cold start
-        run: yarn workspace @asyra/asyra-bim test:e2e:ci --landmark "$BIM_MODEL"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with:
-          name: bim-landmark-${{ matrix.model }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: apps/asyra-bim/test-results/
+          name: source-products-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/products/
+          compression-level: 0
           if-no-files-found: error
-
-  bim-performance:
-    needs: scope
-    if: >-
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) &&
-      vars.BIM_GPU_CI == 'true' &&
-      contains(fromJSON('["daily","weekly","release"]'), inputs.cadence)
-    runs-on: [self-hosted, bim-gpu]
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        proof: ${{ fromJSON(needs.scope.outputs.bim_hardware) }}
-    timeout-minutes: 30
-    env:
-      MODEL_HARDWARE_RENDER: '1'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: 24
-      - run: corepack enable && yarn install --immutable
-      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
-      - name: Measure one hardware contract on the trusted adapter
-        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts
-      - name: Measure the production build on the same GPU
-        if: matrix.proof == 'multi-drag-performance'
-        env:
-          MODEL_DRAG_PREVIEW: '1'
-          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/production-drag.json
-        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/drag-preview.spec.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
+        if: steps.execute.outputs.objects == 'true'
         with:
-          name: bim-hardware-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.proof }}
-          path: apps/asyra-bim/test-results/
+          name: source-objects-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/objects/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.bulk == 'true'
+        with:
+          name: source-bulk-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/bulk/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: source-group-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/groups/
           if-no-files-found: error
 
   validate:
-    needs:
-      [
-        scope,
-        shared-validation,
-        workspace-validation,
-        fieldscope-profile-heavy,
-        fieldscope-profile-source,
-        fieldscope-profile-remaining,
-        production-artifacts,
-        production-artifact-tests,
-        bim-browser,
-        bim-landmarks,
-        bim-performance,
-        design-e2e,
-        e2e-tests,
-        collaboration-e2e-tests
-      ]
-    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'validate' || 'non-pr-validate' }}
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    name: validate
+    needs: [plan, worker]
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
+    timeout-minutes: 15
+    env:
+      PLAN_TOKEN: ${{ needs.plan.outputs.token }}
+      PARSER_DIGEST: ${{ needs.plan.outputs.runtime }}
+      RESOURCE_DIGEST: ${{ needs.plan.outputs.resources }}
+      WORKERS: ${{ needs.worker.result }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Reject incomplete upstream jobs before downloading evidence
+        if: needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            scripts
-            apps/asyra-bim/scripts
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
-      - name: Download workspace matrix results
-        if: always() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && needs.scope.outputs.sync_proof == ''
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          node-version: 24.22.3
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: workspace-result-*
-          path: .ci-workspace-results
+          name: source-plan-${{ github.run_attempt }}
+          path: tmp/source
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.worker.result == 'success'
+        with:
+          pattern: source-group-${{ github.run_attempt }}-*
           merge-multiple: true
-      - name: Download CI scope evidence
-        if: always() && needs.scope.result == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          path: tmp/source/groups
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/hosted/request.mjs verify
+      - name: Publish source evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ci-scope-evidence
-          path: .
-      - name: Download BIM browser reports
-        if: always() && needs.bim-browser.result == 'success'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          pattern: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-*
-          path: tmp/bim-browser
-          merge-multiple: true
-      - name: Verify every selected BIM browser case
-        if: always() && needs.scope.result == 'success'
-        env:
-          BIM_SHARDS: ${{ needs.scope.outputs.bim_browser_shards }}
-          BIM_RESULT: ${{ needs.bim-browser.result }}
-          CI_RELATIONSHIP_MAP_DIGEST: ${{ needs.scope.outputs.relationship_map_digest }}
-        run: |
-          if [ "$BIM_SHARDS" = '[]' ]; then
-            test "$BIM_RESULT" = skipped
-          else
-            test -n "$BIM_SHARDS" && test "$BIM_RESULT" = success || exit 1
-            node apps/asyra-bim/scripts/browser-shards.mjs verify ci-scope-evidence.json tmp/bim-browser
-          fi
-      - name: Download selected CI check results
-        if: always() && needs.shared-validation.result != 'skipped'
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ci-selected-check-results
-          path: .
-      - name: Require complete Asyra FieldScope heavy profiles
-        env:
-          PROFILE_FILES: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).heavy) }}
-          PROFILE_RESULT: ${{ needs.fieldscope-profile-heavy.result }}
-        run: |
-          if [ "$PROFILE_FILES" = '[]' ]; then test "$PROFILE_RESULT" = skipped; else test -n "$PROFILE_FILES" && test "$PROFILE_RESULT" = success; fi
-      - name: Require complete Asyra FieldScope source profiles
-        env:
-          PROFILE_FILES: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).source) }}
-          PROFILE_RESULT: ${{ needs.fieldscope-profile-source.result }}
-        run: |
-          if [ "$PROFILE_FILES" = '[]' ]; then test "$PROFILE_RESULT" = skipped; else test -n "$PROFILE_FILES" && test "$PROFILE_RESULT" = success; fi
-      - name: Require complete Asyra FieldScope remaining profiles
-        env:
-          PROFILE_FILES: ${{ toJSON(fromJSON(needs.scope.outputs.fieldscope_profile_groups).remaining) }}
-          PROFILE_RESULT: ${{ needs.fieldscope-profile-remaining.result }}
-        run: |
-          if [ "$PROFILE_FILES" = '[]' ]; then test "$PROFILE_RESULT" = skipped; else test -n "$PROFILE_FILES" && test "$PROFILE_RESULT" = success; fi
-      - name: Require current synchronization evidence and skipped producers
-        if: needs.scope.outputs.sync_proof != ''
-        env:
-          CI_SYNC_PROOF: ${{ needs.scope.outputs.sync_proof }}
-          CI_SYNC_JOBS: >-
-            ${{ needs.scope.result }}
-            ${{ needs.shared-validation.result }}
-            ${{ needs.workspace-validation.result }}
-            ${{ needs.e2e-tests.result }}
-            ${{ needs.collaboration-e2e-tests.result }}
-            ${{ needs.production-artifact-tests.result }}
-            ${{ needs.fieldscope-profile-heavy.result }}
-            ${{ needs.fieldscope-profile-source.result }}
-            ${{ needs.fieldscope-profile-remaining.result }}
-            ${{ needs.production-artifacts.result }}
-            ${{ needs.bim-browser.result }}
-            ${{ needs.bim-landmarks.result }}
-            ${{ needs.bim-performance.result }}
-            ${{ needs.design-e2e.result }}
-        run: node scripts/ci/target-sync.mjs verify
-      - name: Verify the selected CI jobs and browser results
-        if: needs.scope.outputs.sync_proof == ''
-        env:
-          CI_RESULT_REPOSITORY: ${{ github.repository }}
-          CI_RESULT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_RESULT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          CI_RESULT_INTEGRATION: ${{ github.sha }}
-          CI_RESULT_RUN: ${{ github.run_id }}
-          CI_RESULT_ATTEMPT: ${{ github.run_attempt }}
-          CI_SELECTED_CHECK_RESULTS_FILE: ci-selected-check-results.json
-          CI_WORKSPACE_VALIDATION_RESULT: ${{ needs.workspace-validation.result }}
-          CI_WORKSPACE_RESULTS_DIR: .ci-workspace-results
-          CI_PULL_REQUEST: ${{ github.event.pull_request.number }}
-          CI_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          CI_PRODUCTION_ARTIFACT_RESULT: ${{ needs.production-artifacts.result }}
-          CI_FRAMEWORK_DECLARATION_RESULT: ${{ needs.shared-validation.outputs.framework_declaration_result }}
-          CI_CREATE_APP_READINESS_RESULT: ${{ needs.shared-validation.outputs.create_app_result }}
-          CI_DESIGN_FORWARDER_RESULT: ${{ needs.e2e-tests.result }}
-          CI_COLLABORATION_FORWARDER_RESULT: ${{ needs.collaboration-e2e-tests.result }}
-          CI_SECURITY_AUDIT_RESULT: ${{ needs.shared-validation.outputs.security_audit_result }}
-          CI_DEPENDENCY_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.dependency_validation_result }}
-          CI_TURBO_VALIDATION_RESULT: ${{ needs.shared-validation.outputs.turbo_validation_result }}
-          CI_VALIDATE_RESULT: ${{ needs.shared-validation.result }}
-          CI_E2E_RESULT: ${{ needs.design-e2e.result }}
-          CI_DESIGN_SELECTED: ${{ needs.scope.outputs.design_e2e_required }}
-          CI_E2E_FUNCTIONAL_RESULT: ${{ needs.design-e2e.outputs.design-result }}
-          CI_E2E_RENDER_CONTRACTS_RESULT: ${{ needs.design-e2e.outputs.render-contracts-result }}
-          CI_E2E_COLLABORATION_RESULT: ${{ needs.design-e2e.outputs.collaboration-result }}
-          CI_SCOPE_EVIDENCE_FILE: ci-scope-evidence.json
-          CI_DESIGN_EVIDENCE: ${{ needs.design-e2e.outputs.design-evidence }}
-          CI_COLLABORATION_EVIDENCE: ${{ needs.design-e2e.outputs.collaboration-evidence }}
-        run: node scripts/ci/workflow-results.cjs aggregate
-      - name: Require all selected model results
-        env:
-          LANDMARKS: ${{ needs.scope.outputs.bim_landmarks }}
-          LANDMARK_RESULT: ${{ needs.bim-landmarks.result }}
-        run: |
-          if [ "$LANDMARKS" = '[]' ]; then
-            test "$LANDMARK_RESULT" = skipped
-          else
-            test "$LANDMARK_RESULT" = success
-          fi
-      - name: Report optional hardware validation separately
-        env:
-          GPU_RESULT: ${{ needs.bim-performance.result }}
-          GPU_REQUIRED: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && vars.BIM_GPU_CI == 'true' && contains(fromJSON('["daily","weekly","release"]'), inputs.cadence) }}
-        run: |
-          echo "BIM hardware performance - $GPU_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$GPU_REQUIRED" = true ]; then
-            test "$GPU_RESULT" = success
-          else
-            test "$GPU_RESULT" = skipped
-          fi
-      - name: Require production verification forwarder
-        if: needs.production-artifact-tests.result != 'success'
-        run: exit 1
-      - name: Upload complete workflow result
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: workflow-result-${{ github.run_id }}-${{ github.run_attempt }}
-          path: tmp/ci-results/workflow-result.json
+          name: source-evidence-${{ github.run_attempt }}
+          path: tmp/source/evidence.gz
+          compression-level: 0
           if-no-files-found: error

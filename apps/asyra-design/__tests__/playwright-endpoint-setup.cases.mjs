@@ -216,8 +216,11 @@ test('endpoint bootstrap orders actor setup and preserves guard cleanup and buil
     specSource,
     /endpointAttributionCase\s*===\s*['"]27471-maximum['"][\s\S]{0,80}requestedItems\s*=\s*27_471/
   )
-  assert.match(
-    manifest.scripts['test:local'],
-    /performance-resource-guard\.test\.mjs/
-  )
+  for (const task of ['test:local', 'test:ci', 'test:contracts']) {
+    assert.doesNotMatch(
+      manifest.scripts[task],
+      /performance-resource-guard\.test\.mjs/,
+      task + ' must leave the performance guard to browser discovery'
+    )
+  }
 })

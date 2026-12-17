@@ -257,7 +257,10 @@ export const validatePublicContentManifest = ({
   return freeze(manifest)
 }
 
-export const readPublicContentContract = async ({ repositoryRoot }) => {
+export const readPublicContentContract = async (options) =>
+  (await publicContentSources(options)).content
+
+export const publicContentSources = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
   const schemaPath = path.join(root, PUBLIC_CONTENT_SCHEMA_PATH)
 
@@ -278,9 +281,11 @@ export const readPublicContentContract = async ({ repositoryRoot }) => {
   )
   const inputs = await readApprovedDocumentationInputs({ repositoryRoot: root })
 
-  return validatePublicContentManifest({
+  const content = validatePublicContentManifest({
     inputs,
     manifest,
     repositoryRoot: root
   })
+
+  return { inputs, content }
 }

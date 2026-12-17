@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict'
+import {
+  digest,
+  isDigest,
+  validateCandidate,
+  scope
+} from '../planning/identity.mjs'
+
+function exact(values, expected) {
+  assert.equal(new Set(values).size, values.length)
+  assert.deepEqual([...values].sort(), [...expected].sort())
+}
+
+export function makeReceipt(plan, record, groups, materials) {
+  assert.deepEqual(record.identity, plan.identity)
+  assert.equal(record.conclusion, 'success')
+  exact(
+    groups.map((g) => g.id),
+    plan.groups.map((g) => g.id)
+  )
+  const stamp = digest(plan)
+  const reports = groups.flatMap((group) => {
+    assert.equal(group.status, 'success')
+    assert.equal(group.plan, stamp)
+    assert.deepEqual(group.identity, plan.identity)
+    exact(
+      group.reports.map((r) => r.id),
+      plan.groups.find((g) => g.id === group.id).operations
+    )
+
+    return group.reports
+  })
+  const expected = [...plan.required, ...plan.prepare]
+
+  exact(
+    record.outcomes.map((r) => r.id),
+    expected
+  )
+  exact(
+    reports.map((r) => r.id),
+    plan.execute
+  )
+  exact(
+    record.outcomes.filter((o) => !o.original).map((o) => o.id),
+    plan.reused
+  )
+  for (const row of record.outcomes) {
+    assert.equal(row.key, plan.operations[row.id].key)
+  }
+
+  return {
+    version: 1,
+    record,
+    reports,
+    materials,
+    stamp,
+    selection: digest(record.outcomes.map(({ id, key }) => [id, key]))
+  }
+}
+
+function runMatches(run, identity, target) {
+  validateCandidate(identity)
+  assert.equal(identity.event, 'pr')
+  assert.ok(!identity.fork && !target.fork)
+  assert.deepEqual(scope(identity), scope(target))
+  assert.equal(run.repository.full_name, target.repo)
+  assert.equal(run.head_repository.full_name, target.repo)
+  assert.equal(run.event, 'pull_request')
+  assert.equal(run.path, '.github/workflows/main.yml')
+  assert.equal(run.id, identity.run)
+  assert.equal(run.run_attempt, identity.attempt)
+  assert.equal(run.status, 'completed')
+  assert.equal(run.head_sha, identity.head)
+  assert.match(identity.integration, /^[a-f0-9]{40}$/)
+  if (run.pull_requests?.length) {
+    assert.deepEqual(
+      run.pull_requests.map((p) => p.number),
+      [target.request]
+    )
+  }
+}
+
+export function verifyReceipt(run, doc, target) {
+  const { record, reports, materials, selection, stamp } = doc
+
+  assert.equal(doc.version, 1)
+  assert.ok(isDigest(stamp) && Array.isArray(materials))
+  runMatches(run, record.identity, target)
+  assert.equal(run.conclusion, 'success')
+  assert.equal(record.conclusion, 'success')
+  assert.equal(
+    selection,
+    digest(record.outcomes.map(({ id, key }) => [id, key]))
+  )
+  const fresh = record.outcomes.filter((o) => o.original)
+  const byKey = new Map(reports.map((r) => [r.key, r]))
+
+  exact(
+    reports.map((r) => r.key),
+    fresh.map((o) => o.key)
+  )
+  const ids = record.outcomes.map((o) => o.id)
+  const keys = record.outcomes.map((o) => o.key)
+
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(new Set(keys).size, keys.length)
+  for (const o of record.outcomes) {
+    assert.ok(isDigest(o.key) && isDigest(o.digest))
+    assert.equal(o.status, 'passed')
+    if (o.original === true) {
+      assert.equal(o.proof, undefined)
+      const r = byKey.get(o.key)
+
+      assert.equal(r.id, o.id)
+      assert.equal(r.status, 'passed')
+      assert.equal(digest(r), o.digest)
+    } else {
+      assert.ok(o.original === false && o.proof.digest === o.digest)
+    }
+  }
+
+  return record
+}
+
+function producerKey({ run, attempt, head, tree }, id, key) {
+  return digest([run, attempt, head, tree, id, key])
+}
+
+function relevant(target, r) {
+  if (
+    r.id === target.run ||
+    (r.pull_requests?.length &&
+      !r.pull_requests.some((p) => p.number === target.request))
+  ) {
+    return false
+  }
+
+  return true
+}
+
+// Read from newest to oldest. An unknown attempt is a history barrier.
+// A known failed selection revokes just the operations which could have run.
+export function collectPrior(target, runs, read) {
+  const reports = new Map()
+  const records = []
+  const accepted = new Set()
+  const documents = []
+  const seen = new Set()
+  const ordered = target.fork
+    ? []
+    : runs
+        .filter((r) => relevant(target, r))
+        .sort((a, b) => b.id - a.id || b.run_attempt - a.run_attempt)
+
+  for (const run of ordered) {
+    if (run.id > target.run || seen.has(run.id)) {
+      break
+    }
+
+    seen.add(run.id)
+    try {
+      const doc = read(run)
+      let record
+
+      if (run.conclusion === 'success') {
+        record = verifyReceipt(run, doc, target)
+        documents.push({ run, doc })
+        for (const report of doc.reports) {
+          reports.set(
+            producerKey(record.identity, report.id, report.key),
+            report
+          )
+        }
+      } else {
+        runMatches(run, doc.identity, target)
+        assert.ok(['failure', 'cancelled'].includes(run.conclusion))
+        assert.ok(doc.keys.length)
+        record = {
+          identity: doc.identity,
+          conclusion: run.conclusion,
+          outcomes: doc.keys.map(([id, key]) => ({ id, key, status: 'failed' }))
+        }
+      }
+
+      const start = Date.parse(run.run_started_at)
+
+      if (Number.isFinite(start)) {
+        record = { ...record, order: start }
+      }
+
+      accepted.add(record)
+      records.push(record)
+      if (run.run_attempt > 1) {
+        break
+      }
+    } catch {
+      break
+    }
+  }
+
+  const originals = {
+    load(proof, id, key) {
+      const report = reports.get(producerKey(proof, id, key))
+
+      assert.ok(
+        report && digest(report) === proof.digest,
+        'Missing original worker evidence'
+      )
+
+      return report
+    },
+
+    authenticate(proof, report, id, key) {
+      return (
+        reports.get(producerKey(proof, id, key)) === report &&
+        digest(report) === proof.digest
+      )
+    }
+  }
+
+  return {
+    originals,
+    documents,
+    history: {
+      complete: true,
+      records,
+
+      authenticate: (r) => accepted.has(r)
+    }
+  }
+}

@@ -1,0 +1,1240 @@
+{
+  "scripts/__tests__/dependency-consumers.test.mjs": { "scratch": ["tmp"] },
+  "scripts/__tests__/create-design-cli.test.mjs": {
+    "tools": ["inquirer"],
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/create-whiteboard-cli.test.mjs": {
+    "tools": ["inquirer"],
+    "scratch": ["tmp"]
+  },
+  "scripts/agent-safety-hook.mjs": {
+    "runtime": {
+      "metadata": {
+        "directory": "scratch",
+        "realTarget": "scratch",
+        "event.cwd": "scratch",
+        "event.tool_input?.workdir ?? event.tool_input?.cwd ?? event.cwd": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/agent-safety-hook.test.mjs": { "scratch": ["tmp"] },
+  ".github/__tests__/app-cloudflare.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "output": "scratch",
+        "path.join(root, 'output')": "scratch",
+        "path.join(root, 'summary')": "scratch",
+        "path.join(root, 'tmp/cloudflare-cli/package.json')": "scratch"
+      }
+    },
+    "reads": {
+      "file": [
+        ".github/workflows/app-cloudflare.yml",
+        ".github/workflows/design-cloudflare.yml",
+        ".github/workflows/fieldscope-cloudflare.yml",
+        ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/bim-cloudflare.yml"
+      ]
+    }
+  },
+  ".github/__tests__/site-cloudflare.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "path.join(root, 'output')": "scratch",
+        "path.join(root, 'summary')": "scratch",
+        "path.join(root, 'tmp/cloudflare-cli/package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/cloudflare-project.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/app-cloudflare.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "path.join(output, '.env')": "scratch",
+        "path.join(output, '404.html')": "scratch",
+        "path.join(output, '_headers')": "scratch",
+        "path.join(output, 'assets/worker.js')": "scratch",
+        "path.join(output, 'deployment-version.json')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/deps-validate.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/eslint-template-boundary.test.mjs": {
+    "presence": [".eslintignore", ".eslintcache"]
+  },
+  "scripts/__tests__/eslint-readability.test.mjs": {
+    "thread": {
+      "tool": "eslint-plugin-prettier",
+      "count": 1,
+      "program": "64f1eaa207fdc25125a5e9b4d865b06a5fd5bc10e1f382b510fa430c609dec2c"
+    },
+    "data": [".prettierignore", ".editorconfig"],
+    "presence": [".eslintignore", ".eslintcache"]
+  },
+  "scripts/__tests__/app-delivery.test.mjs": {
+    "compiler": true,
+    "scratch": ["tmp"],
+    "runtime": {
+      "import": {
+        "pathToFileURL(file)": "scratch"
+      },
+      "read": {
+        "file": "scratch",
+        "identical": "scratch",
+        "next": "scratch",
+        "source": "scratch"
+      }
+    },
+    "reads": {
+      "join('apps', product, 'package.json')": [
+        "apps/asyra-design/package.json",
+        "apps/asyra-whiteboard/package.json"
+      ],
+      "join('apps', product, name)": [
+        "apps/asyra-design/.env.example",
+        "apps/asyra-design/src/workspace.tsx",
+        "apps/asyra-design/vite.build.config.ts",
+        "apps/asyra-design/vite.config.ts",
+        "apps/asyra-whiteboard/.env.example",
+        "apps/asyra-whiteboard/src/workspace.tsx",
+        "apps/asyra-whiteboard/vite.build.config.ts",
+        "apps/asyra-whiteboard/vite.config.ts"
+      ],
+      "join(root, 'package.json')": [
+        "create-app/asyra-design/template/package.json",
+        "create-app/asyra-whiteboard/template/package.json"
+      ],
+      "join(root, name)": [
+        "create-app/asyra-design/template/.env.example",
+        "create-app/asyra-design/template/src/workspace.tsx",
+        "create-app/asyra-design/template/vite.build.config.ts",
+        "create-app/asyra-design/template/vite.config.ts",
+        "create-app/asyra-whiteboard/template/.env.example",
+        "create-app/asyra-whiteboard/template/src/workspace.tsx",
+        "create-app/asyra-whiteboard/template/vite.build.config.ts",
+        "create-app/asyra-whiteboard/template/vite.config.ts"
+      ]
+    },
+    "probes": {
+      "presence": {
+        "join(root, name)": [
+          "create-app/asyra-design/template/test-data/knowledge-evaluation/README.md",
+          "create-app/asyra-design/template/sdk-build.mjs",
+          "create-app/asyra-design/template/sdk.config.mjs",
+          "create-app/asyra-design/template/sdk-types.mjs",
+          "create-app/asyra-design/template/packages",
+          "create-app/asyra-design/template/.env",
+          "create-app/asyra-design/template/.local",
+          "create-app/asyra-whiteboard/template/test-data/knowledge-evaluation/README.md",
+          "create-app/asyra-whiteboard/template/sdk-build.mjs",
+          "create-app/asyra-whiteboard/template/sdk.config.mjs",
+          "create-app/asyra-whiteboard/template/sdk-types.mjs",
+          "create-app/asyra-whiteboard/template/packages",
+          "create-app/asyra-whiteboard/template/.env",
+          "create-app/asyra-whiteboard/template/.local"
+        ]
+      }
+    }
+  },
+  "scripts/__tests__/changeset-all-patch.test.mjs": {
+    "runtime": {
+      "presence": {
+        "path.join(directory(name), 'CHANGELOG.md')": "scratch",
+        "path.join(root, '.changeset/version.md')": "scratch"
+      },
+      "read": {
+        "path.join(directory(name), 'package.json')": "scratch"
+      }
+    },
+    "probes": {
+      "presence": {
+        "plan.outputPath": [".changeset/auto-minor.md"]
+      }
+    },
+    "modules": ["scripts/changeset-all-patch.js"],
+    "tools": ["@changesets/cli"],
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/create-app-archive.test.mjs": {
+    "data": [
+      "create-app/starter-app/bin/**/*",
+      "create-app/starter-app/package.json",
+      "create-app/starter-app/template/**/*",
+      "create-app/starter-app/template/.env.example",
+      "create-app/starter-app/template/.prettierrc"
+    ],
+    "runtime": {
+      "read": {
+        "path.join(generatedProject, '.gitignore')": "scratch"
+      },
+      "presence": {
+        "path.join(generatedProject, 'gitignore')": "scratch"
+      }
+    },
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/create-app-fixture.mjs": {
+    "runtime": { "read": { "logPath": "scratch" } }
+  },
+  "scripts/__tests__/create-app-cli.test.mjs": {
+    "runtime": {
+      "read": {
+        "foreignSentinel": "scratch",
+        "guidePath": "scratch",
+        "path.join(projectDirectory, '.yarnrc.yml')": "scratch",
+        "path.join(projectDirectory, 'AGENTS.md')": "scratch",
+        "path.join(projectDirectory, 'README.md')": "scratch",
+        "path.join(projectDirectory, 'package.json')": "scratch",
+        "path.join(projectDirectory, guide)": "scratch",
+        "path.join(target, 'sentinel.txt')": "scratch",
+        "target": "scratch"
+      },
+      "listing": {
+        "absoluteNameDirectory": "scratch",
+        "emptyNameDirectory": "scratch",
+        "testDirectory": "scratch"
+      },
+      "metadata": {
+        "target": "scratch",
+        "link": "scratch"
+      },
+      "presence": {
+        "guidePath": "scratch",
+        "path.join(\n            projectDirectory,\n            {\n              yarn: 'yarn.lock',\n              npm: 'package-lock.json'\n            }[packageManager]\n          )": "scratch",
+        "path.join(installDirectory, 'starter')": "scratch",
+        "path.join(projectDirectory, 'README.md')": "scratch",
+        "path.join(projectDirectory, 'src/main.tsx')": "scratch",
+        "path.join(target, 'package.json')": "scratch",
+        "path.join(testDirectory, 'starter')": "scratch",
+        "path.join(unsupportedDirectory, 'starter')": "scratch"
+      }
+    },
+    "data": [
+      "create-app/starter-app/bin/index.js",
+      "create-app/starter-app/package.json",
+      "create-app/starter-app/template/**/*",
+      "create-app/starter-app/template/.env.example",
+      "create-app/starter-app/template/.prettierrc"
+    ],
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, requiredPath)": [
+          "apps/starter-app",
+          "create-app/starter-app",
+          "release-configs/starter-app.json"
+        ]
+      }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "sibling": "foreign-owner"
+      }
+    ]
+  },
+  "scripts/__tests__/developer-agent-bundle.test.mjs": {
+    "runtime": {
+      "presence": {
+        "path.join(ROOT, file)": "scratch",
+        "path.join(destination, '.codex-plugin')": "scratch",
+        "path.join(root, 'dist/skill/private.txt')": "scratch",
+        "path.join(root, 'new-skill')": "scratch",
+        "path.join(root, PLUGIN, SKILL, 'references', removed)": "scratch",
+        "target": "scratch"
+      },
+      "read": {
+        "expected": "scratch",
+        "resolved": "scratch",
+        "skillFile": "scratch"
+      },
+      "metadata": {
+        "path.join(root, PLUGIN)": "scratch"
+      }
+    },
+    "data": ["$contributionGuides", "README.md", "packages/core/package.json"],
+    "probes": {
+      "metadata": {
+        "path.join(ROOT, PLUGIN)": ["$agentRoot"]
+      },
+      "listing": {
+        "path.join(ROOT, '.claude/skills')": [".claude/skills"],
+        "path.join(ROOT, PLUGIN, 'skills')": ["$agentSkills"]
+      }
+    },
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "parent": "saved-references",
+        "levels": 4
+      },
+      {
+        "parent": "saved-guide.md",
+        "levels": 3
+      },
+      {
+        "parent": "original.md",
+        "levels": 6
+      },
+      "existing"
+    ]
+  },
+  "scripts/__tests__/developer-agent-fixture.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, file)": "scratch"
+      },
+      "metadata": {
+        "input": "scratch",
+        "destination": "scratch"
+      },
+      "listing": {
+        "plugin": "scratch"
+      }
+    },
+    "probes": {
+      "metadata": {
+        "path.join(ROOT, PLUGIN)": ["$agentRoot"]
+      }
+    },
+    "data": ["$agentBundle"]
+  },
+  "scripts/__tests__/developer-agent-practices.test.mjs": {
+    "runtime": {
+      "import": {
+        "`data:text/javascript;base64,${Buffer.from(code[1]).toString('base64')}`": "memory",
+        "`data:text/javascript;base64,${Buffer.from(deltaCode[1]).toString('base64')}`": "memory"
+      }
+    }
+  },
+  "scripts/__tests__/domain-knowledge.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["domain-knowledge/**/*"]
+  },
+  "scripts/__tests__/fixtures/release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/framework-release-artifacts.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/framework-release-publisher.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "artifact.tarballPath": "scratch",
+        "path.join(root, 'tmp', recordPath)": "scratch",
+        "path.join(root, 'tmp', resultFile)": "scratch",
+        "path.join(root, 'tmp/framework-release-guidance.json')": "scratch"
+      },
+      "listing": {
+        "path.join(root, 'tmp')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/node-runtime-contract.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, relativePath)": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "fixtures/framework-release-consumer/package.json",
+        "scripts/release-package-artifacts.js",
+        "scripts/release-readiness.js",
+        "scripts/release-template-readiness.js",
+        "scripts/release-template.js",
+        "create-app/asyra-design/template/package.json",
+        "apps/asyra-design/README.md",
+        "create-app/asyra-design/template/README.md",
+        ".github/workflows/main.yml",
+        ".github/workflows/cloudflare-app-delivery.yml",
+        ".github/workflows/site-cloudflare.yml",
+        "README.md",
+        "CHANGELOG.md",
+        "RELEASE_NOTES.md",
+        "packages/*/README.md",
+        "docs/ai/framework/RELEASE_SUPPORT.md",
+        "docs/ai/workflows/package-release-validation.md"
+      ]
+    }
+  },
+  "scripts/__tests__/pixi-proof-identity.test.mjs": {
+    "installed": ["node_modules/pixi.js/package.json"]
+  },
+  "scripts/__tests__/release-automation.test.mjs": {
+    "data": [
+      "scripts/release-validate.js",
+      "scripts/release-create-app.js",
+      "scripts/release-full.js",
+      "scripts/release-framework.js"
+    ]
+  },
+  "scripts/__tests__/release-template-policy.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, config.dest, 'package.json')": [
+        "create-app/asyra-design/template/package.json"
+      ]
+    },
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, 'apps/asyra-design', requiredPath)": [
+          "apps/asyra-design/test-data/ai-drawing/detailed-tabby.ts",
+          "apps/asyra-design/test-data/ai-drawing/maximum-tabby-polygon.svg"
+        ],
+        "path.join(repositoryRoot, 'apps/asyra-design', retiredPath)": [
+          "apps/asyra-design/TEMPLATE.md",
+          "apps/asyra-design/public/logo512.png",
+          "apps/asyra-design/public/manifest.json",
+          "apps/asyra-design/src/logo.svg",
+          "apps/asyra-design/src/react-app-env.d.ts",
+          "apps/asyra-design/src/reportWebVitals.ts"
+        ]
+      }
+    }
+  },
+  "scripts/__tests__/release-package-metadata.test.mjs": {
+    "reads": {
+      "manifestPath": ["packages/*/package.json"]
+    },
+    "probes": {
+      "presence": {
+        "manifestPath": ["packages/*/package.json"]
+      }
+    },
+    "data": ["packages/*/package.json"]
+  },
+  "scripts/__tests__/release-generator.test.mjs": {
+    "data": ["scripts/release-template.js"],
+    "tools": ["glob"],
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "frameworkManifestPath": "scratch",
+        "manifestPath": "scratch"
+      },
+      "listing": {
+        "path.join(fixtureRoot, 'tmp')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-editor-managers.test.mjs": {
+    "data": [
+      "create-app/asyra-design/package.json",
+      "create-app/asyra-design/template/package.json",
+      "create-app/asyra-design/template/.env.example"
+    ],
+    "tools": ["inquirer"],
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "path.join(directory, 'project-' + name, 'package.json')": "scratch"
+      },
+      "presence": {
+        "path.join(testRoot, 'escaped')": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-validation-workspace.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "presence": {
+        "path.join(validationRoot, '.env')": "scratch",
+        "path.join(validationRoot, '.env.example')": "scratch",
+        "path.join(validationRoot, '.git')": "scratch",
+        "path.join(validationRoot, 'package.json')": "scratch",
+        "path.join(validationRoot, 'src', 'index.js')": "scratch",
+        "path.join(validationRoot, excludedPath)": "scratch",
+        "validationRoot": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-guidance-squash.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/docs/__tests__/release-update-guidance.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/release-sdk.test.mjs": {
+    "scratch": ["tmp"]
+  },
+  "scripts/__tests__/release-guidance.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "archived.options.output": "scratch",
+        "coreFile": "scratch",
+        "corePath": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/release-records.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "file": "scratch"
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, file)": [
+        "packages/*/package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json",
+        "package.json",
+        ".changeset/config.json"
+      ],
+      "path.join(repositoryRoot, relativePath)": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json"
+      ]
+    }
+  },
+  "scripts/__tests__/security-audit.test.mjs": {
+    "scratch": ["tmp"],
+    "runtime": {
+      "read": {
+        "path.join(evidence, 'direct.ndjson')": "scratch",
+        "path.join(evidence, 'recursive.ndjson')": "scratch",
+        "path.join(evidence, 'summary.json')": "scratch",
+        "path.join(evidence, `${scope}.ndjson`)": "scratch"
+      },
+      "listing": {
+        "evidenceRoot": "scratch"
+      },
+      "presence": {
+        "evidenceRoot": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/workspace-automation.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(\n          repositoryRoot,\n          'packages/ai-agent-runtime/src',\n          `${entry}.ts`\n        )": [
+          "packages/ai-agent-runtime/src/index.ts",
+          "packages/ai-agent-runtime/src/node/index.ts",
+          "packages/ai-agent-runtime/src/schema/index.ts"
+        ]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, file)": ["$retainedAppEvidence"],
+      "path.join(repositoryRoot, relativePath)": [
+        "$rootAndWorkspaces",
+        "scripts/__tests__/fixtures/retained-app-update-evidence.json",
+        "create-app/asyra-design/template/package.json",
+        "packages/collaboration/tsconfig.json",
+        "packages/factory/tsconfig.json",
+        "packages/ai-agent-runtime/tsconfig.json",
+        "turbo.json",
+        "yarn.lock",
+        ".github/dependabot.yml",
+        "apps/asyra-design/docs/development.md",
+        "docs/ai/apps/asyra-design/modules/collaboration-reference.md",
+        ".github/workflows/site-cloudflare.yml",
+        ".github/workflows/main.yml",
+        "apps/asyra-design/vite.build.config.ts",
+        "packages/design-system/vite.config.ts",
+        "apps/asyra-design/src/index.css",
+        "create-app/asyra-design/template/vite.build.config.ts",
+        "create-app/asyra-design/template/src/index.css"
+      ]
+    }
+  },
+  "scripts/__tests__/workspace-build-direct-ci.test.mjs": {
+    "imports": {
+      "pathToFileURL(\n      path.join(\n        repositoryRoot,\n        'packages/props-manager/dist/components/base.js'\n      )\n    )": [
+        "packages/props-manager/dist/components/base.js"
+      ],
+      "pathToFileURL(path.join(repositoryRoot, 'packages/utils/dist/index.js'))": [
+        "packages/utils/dist/index.js"
+      ]
+    },
+    "artifacts": {
+      "packages/props-manager/dist/components/base.js": "build:packages/props-manager",
+      "packages/utils/dist/index.js": "build:packages/utils",
+      "apps/starter-app/dist/frontend/index.html": "build:apps/starter-app"
+    },
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, 'apps/starter-app/dist/frontend/index.html')": [
+          "apps/starter-app/dist/frontend/index.html"
+        ]
+      }
+    }
+  },
+  "scripts/__tests__/workspace-graph.test.mjs": {
+    "probes": {
+      "listing": {
+        "baseDirectory": ["$workspaceGroups"],
+        "path.join(repositoryRoot, group)": ["apps", "create-app", "sdk"],
+        "path.join(repositoryRoot, dir, 'src')": ["$sdkSources"]
+      },
+      "presence": {
+        "manifestPath": ["$workspaceManifests"],
+        "path.join(repositoryRoot, dir, 'bin/index.js')": ["$generatorBins"],
+        "path.join(repositoryRoot, dir, 'package.json')": [
+          "$workspaceManifests"
+        ],
+        "path.join(repositoryRoot, dir, target)": ["$sdkSourceExports"]
+      }
+    },
+    "reads": {
+      "manifestPath": ["$workspaceManifests"],
+      "path.join(repositoryRoot, relativePath)": [
+        "$rootAndWorkspaces",
+        "turbo.json",
+        "$sdkReleaseConfigs"
+      ]
+    }
+  },
+  "scripts/__tests__/workspace-map.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, entry)": ["$profileEntries"],
+      "path.join(repositoryRoot, file)": [
+        "package.json",
+        "docs/workspace-map.html"
+      ],
+      "path.join(repositoryRoot, relativePath)": [
+        "$workspaceManifests",
+        "$generatorMetadata",
+        "scripts/workspace-map/preset-entries.json",
+        "turbo.json"
+      ]
+    }
+  },
+  "scripts/agent-evals/__tests__/engine.test.mjs": {
+    "caseSets": [
+      [
+        "incremental-projection",
+        "docs-routing",
+        "bugfix-range",
+        "feature-ownership"
+      ]
+    ],
+    "runtime": {
+      "presence": {
+        "candidate": "scratch"
+      },
+      "read": {
+        "marker": "scratch",
+        "path.join(prepared.run, 'suite.json')": "scratch",
+        "result.artifact": "scratch"
+      },
+      "metadata": {
+        "link": "scratch",
+        "target": "scratch"
+      }
+    },
+    "data": [
+      "AGENTS.md",
+      "docs/ai/workflows/agent-task.md",
+      "scripts/agent-evals/cli.mjs",
+      "scripts/agent-evals/__tests__/behavior-oracle.mjs",
+      "$evaluationReferences"
+    ],
+    "scratch": ["tmp"],
+    "fixtureLinks": [
+      {
+        "parent": "run.json"
+      }
+    ]
+  },
+  "scripts/agent-evals/engine.mjs": {
+    "runtime": {
+      "listing": {
+        "directory": "scratch",
+        "path.join(run, 'evaluations')": "scratch"
+      },
+      "metadata": {
+        "current": "scratch",
+        "file": "scratch"
+      },
+      "presence": {
+        "current": "scratch",
+        "reviewPath": "scratch"
+      },
+      "read": {
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/agent-evals/experiments.mjs": {
+    "runtime": {
+      "listing": {
+        "file(id, 'trials')": "scratch"
+      },
+      "presence": {
+        "candidate": "scratch",
+        "candidatePath": "scratch",
+        "checkpoint": "scratch",
+        "file(id, 'holdout.json')": "scratch"
+      }
+    }
+  },
+  "scripts/cloudflare-pages.mjs": {
+    "reads": {
+      "new URL(`../${app.root}/public/_headers`, import.meta.url)": [
+        "apps/asyra-sim/public/_headers"
+      ]
+    },
+    "runtime": {
+      "read": {
+        "path.join(root, app.root, 'public/_headers')": "scratch"
+      },
+      "listing": {
+        "directory": "scratch"
+      },
+      "metadata": {
+        "file": "scratch",
+        "path.join(source, 'index.html')": "scratch"
+      }
+    }
+  },
+  "scripts/artifact-integrity.mjs": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/changeset-all-patch.js": {
+    "probes": {
+      "presence": {
+        "changesetDirectory": [".changeset"]
+      },
+      "listing": {
+        "changesetDirectory": [".changeset"]
+      }
+    }
+  },
+  "scripts/cloudflare-release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(app.directory, 'deployment-version.json')": "scratch"
+      },
+      "presence": {
+        "app.evidenceFile": "scratch",
+        "file": "scratch",
+        "resultFile": "scratch"
+      }
+    }
+  },
+  "scripts/create-app-release-artifacts.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(paths.directory, 'package.json')": "scratch",
+        "path.join(root, 'release-configs', `${product}.json`)": "scratch"
+      }
+    }
+  },
+  "scripts/deps-validate.js": {
+    "runtime": {
+      "read": {
+        "file": "scratch",
+        "filePath": "scratch"
+      },
+      "metadata": {
+        "absolute": "scratch",
+        "rootDir": "scratch"
+      },
+      "presence": {
+        "path.join(dir, 'package.json')": "scratch",
+        "rootManifestPath": "scratch"
+      }
+    },
+    "data": ["$rootAndWorkspaces"]
+  },
+  "scripts/developer-agent-bundle.mjs": {
+    "runtime": {
+      "metadata": {
+        "contained(root, child)": "scratch",
+        "current": "scratch"
+      },
+      "presence": {
+        "current": "scratch",
+        "destination": "scratch",
+        "directory": "scratch",
+        "previousPath": "scratch"
+      },
+      "read": {
+        "contained(root, relative)": "scratch"
+      },
+      "listing": {
+        "directory": "inputs"
+      }
+    },
+    "data": ["$agentBundle"]
+  },
+  "scripts/docs/__tests__/public-content-contract.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, PUBLIC_CONTENT_SCHEMA_PATH)": [
+        "docs/public/schema/content-manifest.schema.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-documentation-inputs.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, packageRecord.contractPath)": [
+          "$packageContracts"
+        ]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, packageRecord.manifestPath)": [
+        "packages/*/package.json"
+      ]
+    }
+  },
+  "scripts/docs/public-api-index.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, 'docs/public/generated/api-index.json')": [
+        "docs/public/generated/api-index.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-documentation-validation.test.mjs": {
+    "presence": ["docs/public/missing-page.md"]
+  },
+  "scripts/docs/__tests__/public-readme-validation.test.mjs": {
+    "presence": ["missing-readme-target.md"]
+  },
+  "scripts/docs/__tests__/public-documentation.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(\n          repositoryRoot,\n          'fixtures/app-update-text-subsequent/delivery/revision-2',\n          name\n        )": [
+          "fixtures/app-update-text-subsequent/delivery/revision-2/TASK-PROMPT.md",
+          "fixtures/app-update-text-subsequent/delivery/revision-2/text-spacing-r2-independent.tar.gz",
+          "fixtures/app-update-text-subsequent/delivery/revision-2/text-spacing-r2-independent.tar.gz.sha256"
+        ],
+        "path.join(repositoryRoot, 'docs/public', repositoryLinks[index][2])": [
+          "sdk/design/README.md"
+        ],
+        "path.join(repositoryRoot, page.markdownPath)": ["$publicPages"],
+        "path.join(repositoryRoot, source.path)": ["$canonicalSources"]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, 'docs/public', page.path)": ["$publicPages"],
+      "path.join(repositoryRoot, WEBSITE_LLM_DISCOVERY_PATH)": [
+        "apps/asyra-framework-site/public/llms.txt"
+      ],
+      "path.join(repositoryRoot, guide.markdownPath)": ["$publicPages"]
+    }
+  },
+  "scripts/docs/__tests__/public-package-reference.test.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, packageRecord.guidePath)": ["$packageGuides"]
+      }
+    },
+    "reads": {
+      "path.join(repositoryRoot, packageRecord.manifestPath)": [
+        "packages/*/package.json"
+      ]
+    }
+  },
+  "scripts/docs/__tests__/public-source-map.test.mjs": {
+    "reads": {
+      "path.join(repositoryRoot, file)": ["$publicPages", "$canonicalSources"]
+    }
+  },
+  "scripts/docs/public-content-contract.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, source)": ["$canonicalSources"],
+        "schemaPath": ["docs/public/schema/content-manifest.schema.json"]
+      }
+    },
+    "reads": {
+      "path.join(root, PUBLIC_CONTENT_MANIFEST_PATH)": [
+        "docs/public/content-manifest.json"
+      ],
+      "schemaPath": ["docs/public/schema/content-manifest.schema.json"]
+    }
+  },
+  "scripts/docs/public-documentation-inputs.mjs": {
+    "reads": {
+      "path.join(root, 'package.json')": ["package.json"]
+    }
+  },
+  "scripts/docs/public-documentation-validation.mjs": {
+    "runtime": {
+      "listing": {
+        "directory": "inputs"
+      }
+    },
+    "probes": {
+      "presence": {
+        "targetPath": ["$documentationTargets"]
+      }
+    },
+    "reads": {
+      "filePath": ["$publicMarkdown"],
+      "path.join(repositoryRoot, sourcePath)": ["$canonicalSources"],
+      "path.join(root, 'docs/public/learn/runtime-boundaries-roadmap.md')": [
+        "docs/public/learn/runtime-boundaries-roadmap.md"
+      ],
+      "path.join(root, 'sdk', directory, 'package.json')": [
+        "sdk/design/package.json",
+        "sdk/whiteboard/package.json"
+      ],
+      "targetPath": ["$documentationHeadings"]
+    }
+  },
+  "scripts/docs/public-package-readmes.mjs": {
+    "reads": {
+      "path.join(root, readme.path)": ["packages/*/README.md"]
+    }
+  },
+  "scripts/docs/public-package-reference.mjs": {
+    "probes": {
+      "presence": {
+        "referencePath": ["docs/public/generated/package-reference.json"]
+      }
+    },
+    "reads": {
+      "filePath": [
+        "packages/*/package.json",
+        "$packageContracts",
+        "$packageGuides"
+      ],
+      "path.join(root, guidePath)": ["$packageGuides"],
+      "referencePath": ["docs/public/generated/package-reference.json"]
+    }
+  },
+  "scripts/docs/public-readme-inputs.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, surface.path)": ["$readmes"]
+      }
+    },
+    "reads": {
+      "filePath": ["release-configs/asyra-design.json"]
+    }
+  },
+  "scripts/docs/public-readme-validation.mjs": {
+    "probes": {
+      "presence": {
+        "targetPath": ["$readmeTargets"]
+      }
+    },
+    "reads": {
+      "filePath": ["$readmes"],
+      "path.join(root, inputs.generatedReadme.output)": [
+        "create-app/asyra-design/template/README.md"
+      ],
+      "path.join(root, inputs.generatedReadme.source)": [
+        "apps/asyra-design/README.md"
+      ],
+      "targetPath": ["$readmeHeadings"]
+    }
+  },
+  "scripts/docs/release-update-guidance.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.resolve(repositoryRoot, file)": "scratch",
+        "resolved": "scratch"
+      },
+      "read": {
+        "resolved": "scratch"
+      }
+    }
+  },
+  "scripts/docs/support-policy-validation.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, 'packages', name, 'README.md')": [
+          "packages/*/README.md"
+        ]
+      },
+      "listing": {
+        "path.join(root, 'packages')": ["packages"]
+      }
+    },
+    "reads": {
+      "path.join(root, 'SECURITY.md')": ["SECURITY.md"],
+      "path.join(root, sourcePath)": [
+        "SUPPORT.md",
+        "README.md",
+        "docs/public/reference/support-release.md",
+        "packages/*/README.md"
+      ]
+    }
+  },
+  "scripts/framework-package-inventory.mjs": {
+    "reads": {
+      "manifestPath": ["packages/*/package.json"]
+    },
+    "probes": {
+      "listing": { "packagesRoot": ["packages"] },
+      "presence": {
+        "manifestPath": ["packages/*/package.json"]
+      }
+    }
+  },
+  "scripts/framework-release-artifacts.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      }
+    }
+  },
+  "scripts/framework-release-source.mjs": {
+    "reads": {
+      "path.join(releasesRoot, name)": [
+        "docs/ai/framework/decisions/releases/unreleased.md",
+        "docs/ai/framework/decisions/releases/v*.md"
+      ],
+      "path.join(repositoryRoot, prerequisite.planPath)": [
+        "docs/ai/framework/plans/completed/props-manager-app-level-migration-plan.md",
+        "docs/ai/framework/plans/completed/network-collaboration-transport-plan.md",
+        "docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md",
+        "docs/ai/framework/plans/completed/ai-agent-runtime-plan.md"
+      ]
+    },
+    "probes": {
+      "presence": {
+        "path.join(repositoryRoot, prerequisite.planPath)": [
+          "docs/ai/framework/plans/completed/props-manager-app-level-migration-plan.md",
+          "docs/ai/framework/plans/completed/network-collaboration-transport-plan.md",
+          "docs/ai/framework/plans/completed/group-component-and-hierarchy-behaviors-plan.md",
+          "docs/ai/framework/plans/completed/ai-agent-runtime-plan.md"
+        ]
+      },
+      "listing": {
+        "releasesRoot": ["docs/ai/framework/decisions/releases"]
+      }
+    }
+  },
+  "scripts/knowledge-contract.mjs": {
+    "probes": {
+      "listing": {
+        "directory": ["domain-knowledge"]
+      }
+    },
+    "reads": {
+      "path.join(directory, 'package.json')": ["domain-knowledge/package.json"],
+      "path.join(directory, `${id}.md`)": ["domain-knowledge/*.md"],
+      "path.join(repository, 'package.json')": ["package.json"]
+    }
+  },
+  "scripts/pixi-proof-identity.mjs": {
+    "installed": ["node_modules/pixi.js/package.json"]
+  },
+  "scripts/publish-create-app.js": {
+    "runtime": {
+      "read": {
+        "path.join(paths.directory, 'package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/publish-framework-release.js": {
+    "runtime": {
+      "read": {
+        "filePath": "scratch"
+      },
+      "presence": {
+        "artifact.tarballPath": "scratch"
+      }
+    }
+  },
+  "scripts/release-guidance.mjs": {
+    "runtime": {
+      "read": {
+        "entry": "scratch",
+        "file": "scratch"
+      },
+      "listing": {
+        "entry": "scratch"
+      },
+      "metadata": {
+        "entry": "scratch"
+      },
+      "presence": {
+        "file": "scratch"
+      }
+    }
+  },
+  "scripts/release-package-artifacts.js": {
+    "runtime": {
+      "presence": {
+        "record.tarballPath": "scratch"
+      },
+      "listing": {
+        "resolvedArtifactDirectory": "scratch"
+      }
+    },
+    "reads": {
+      "path.join(resolvedRoot, 'LICENSE')": ["LICENSE"]
+    }
+  },
+  "scripts/release-records.js": {
+    "reads": {
+      "filePath": [
+        "packages/*/package.json",
+        "package.json",
+        "apps/asyra-design/package.json",
+        "create-app/asyra-design/package.json",
+        ".changeset/config.json"
+      ]
+    },
+    "probes": {
+      "listing": {
+        "path.join(repositoryRoot, '.changeset')": [".changeset"]
+      }
+    }
+  },
+  "scripts/release-validation-workspace.js": {
+    "runtime": {
+      "listing": {
+        "resolvedSourceRoot": "scratch"
+      },
+      "metadata": {
+        "sourcePath": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-api-diff.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(root, 'package.json')": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-package.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.join(source, file)": "scratch"
+      }
+    },
+    "reads": {
+      "file": [
+        "release-configs/sdk/design.json",
+        "sdk/design/package.json",
+        "sdk/sdk-components/package.json",
+        "release-configs/sdk/simulation.json",
+        "sdk/simulation/package.json"
+      ]
+    }
+  },
+  "scripts/sdk-release-artifacts.mjs": {
+    "runtime": {
+      "presence": {
+        "directory": "scratch",
+        "source": "scratch"
+      },
+      "read": {
+        "source": "scratch"
+      }
+    }
+  },
+  "scripts/sdk-workspace-types.mjs": {
+    "runtime": {
+      "read": {
+        "path.join(outDir, filename)": "scratch"
+      }
+    }
+  },
+  "scripts/__tests__/task-context.test.mjs": { "scratch": ["tmp"] },
+  "scripts/task-context.mjs": {
+    "runtime": {
+      "metadata": {
+        "path.join(root, context.plan.path)": "scratch",
+        "root": "scratch"
+      },
+      "read": {
+        "path.resolve(root, contextFile)": "scratch",
+        "planFile": "scratch",
+        "path.resolve(root, selectionFile)": "scratch"
+      }
+    }
+  },
+  "scripts/workspace-catalog.mjs": {
+    "probes": {
+      "presence": {
+        "path.join(root, dir, 'package.json')": ["$workspaceManifests"]
+      },
+      "listing": {
+        "path.join(root, group)": ["$workspaceGroups"]
+      }
+    },
+    "reads": {
+      "path.join(root, file)": ["$rootAndWorkspaces"]
+    }
+  },
+  "scripts/workspace-index.mjs": {
+    "probes": {
+      "metadata": {
+        "path.join(root, dir, entries[0])": ["$generatorBins"]
+      }
+    },
+    "reads": {
+      "path.join(root, file)": [
+        "package.json",
+        "turbo.json",
+        "scripts/workspace-map/index.html",
+        "scripts/workspace-map/map.css",
+        "scripts/workspace-map/profiles.json",
+        "$generatorMetadata"
+      ]
+    }
+  },
+  "scripts/workspace-versions.js": {
+    "probes": {
+      "listing": {
+        "workspaceDirectory": ["apps", "packages"]
+      },
+      "presence": {
+        "manifestPath": ["$workspaceVersions"],
+        "workspaceDirectory": ["packages", "apps"]
+      }
+    },
+    "reads": {
+      "manifestPath": ["$workspaceVersions"]
+    }
+  },
+  "scripts/docs/__tests__/public-api-sources.test.mjs": {
+    "compiler": true,
+    "scratch": ["tmp"]
+  },
+  "scripts/docs/public-api-sources.mjs": {
+    "probes": {
+      "presence": {
+        "sourcePath": ["$declarationTs"],
+        "tsxPath": ["$declarationTsx"]
+      }
+    },
+    "reads": {
+      "path.join(root, relativePath)": ["packages/*/package.json"]
+    },
+    "typeSources": ["$publicApi"]
+  },
+  "scripts/docs/public-pages.mjs": {
+    "reads": {
+      "path.join(root, relativePath)": ["$publicPages"],
+      "path.join(repositoryRoot, file)": [
+        "apps/asyra-framework-site/public/llms.txt",
+        "docs/public/generated/content-index.json",
+        "docs/public/llms.txt",
+        "docs/public/updates/history.md"
+      ]
+    }
+  }
+}

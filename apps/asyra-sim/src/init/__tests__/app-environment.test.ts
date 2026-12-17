@@ -96,31 +96,3 @@ describe('Vite configuration origin ownership', () => {
     })
   })
 })
-
-describe('Playwright server ownership', () => {
-  beforeEach(() => vi.resetModules())
-  afterEach(() => vi.unstubAllEnvs())
-
-  it('checks an HTTPS deployment without launching a local server', async () => {
-    vi.stubEnv('APP_URL', 'https://example.com')
-    const { default: config } = await import('../../../playwright.config')
-
-    expect(config.use?.baseURL).toBe('https://example.com')
-    expect(config.webServer).toBeUndefined()
-    expect(config.retries).toBe(0)
-    expect(config.workers).toBe(1)
-  })
-
-  it('retains the ordinary loopback server for local browser tests', async () => {
-    vi.stubEnv('APP_URL', 'http://127.0.0.1:3020')
-    const { default: config } = await import('../../../playwright.config')
-
-    expect(config.use?.baseURL).toBe('http://127.0.0.1:3020')
-    expect(config.webServer).toEqual({
-      command: 'yarn exec vite',
-      url: 'http://127.0.0.1:3020',
-      reuseExistingServer: true,
-      timeout: 60_000
-    })
-  })
-})

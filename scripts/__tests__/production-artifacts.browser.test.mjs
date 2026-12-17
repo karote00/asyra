@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { DEPLOYMENT_APPS } from '../app-cloudflare.mjs'
+import { DEPLOYMENT_APPS } from '../cloudflare-targets.mjs'
 import { serveArtifact } from '../production-artifact-server.mjs'
 import {
   collectArtifactResourceSnapshot,

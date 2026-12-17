@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import test from 'node:test'
@@ -41,7 +47,7 @@ test('missing project environment uses safe development defaults without a brows
 
   loadEnvironment(
     environment,
-    new URL('./fixtures/missing-project/.env', import.meta.url)
+    new URL('../../../tmp/missing-project/.env', import.meta.url)
   )
 
   assert.equal(environment.APP_URL, undefined)
@@ -85,9 +91,10 @@ test('invalid app URL and collaboration port fail before startup', () => {
 })
 
 test('document backend startup commands load the local environment file', (t) => {
-  const directory = mkdtempSync(
-    fileURLToPath(new URL('./startup-environment-', import.meta.url))
-  )
+  const root = new URL('../../../tmp/backend-startup/', import.meta.url)
+
+  mkdirSync(root, { recursive: true })
+  const directory = mkdtempSync(fileURLToPath(new URL('./run-', root)))
 
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   writeFileSync(`${directory}/.env`, 'DOCUMENT_BACKEND_PORT=43219\n')
@@ -95,24 +102,30 @@ test('document backend startup commands load the local environment file', (t) =>
     readFileSync(new URL('../package.json', import.meta.url), 'utf8')
   )
 
+  const options = new Set()
+
   for (const name of ['document:backend', 'document:backend:start']) {
     const command = manifest.scripts[name].split(' && ').at(-1).split(' ')
 
     assert.equal(command.shift(), 'node')
-    command.pop()
-    const environment = { ...process.env }
-
-    delete environment.DOCUMENT_BACKEND_PORT
-    const output = execFileSync(
-      process.execPath,
-      [...command, '-p', 'process.env.DOCUMENT_BACKEND_PORT'],
-      {
-        cwd: directory,
-        env: environment,
-        encoding: 'utf8'
-      }
-    )
-
-    assert.equal(output.trim(), '43219')
+    assert.equal(command.pop(), 'dist/document-backend/document-backend.js')
+    assert.deepEqual(command, ['--env-file-if-exists=.env'])
+    options.add(command[0])
   }
+
+  assert.equal(options.size, 1)
+  const environment = { ...process.env }
+
+  delete environment.DOCUMENT_BACKEND_PORT
+  const output = execFileSync(
+    process.execPath,
+    [...options, '-p', 'process.env.DOCUMENT_BACKEND_PORT'],
+    {
+      cwd: directory,
+      env: environment,
+      encoding: 'utf8'
+    }
+  )
+
+  assert.equal(output.trim(), '43219')
 })

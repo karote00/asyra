@@ -2,10 +2,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
-import {
-  runWorkspace,
-  resolveWorkspaceResultDirectory
-} from '../run-workspace-checks.mjs'
+import { browserScope, verifyBrowserWork } from './browser-work.mjs'
+import { prepareLocalBuilds } from './local-workspace-builds.mjs'
 import { discoverBrowserCases } from './discover-browser-cases.mjs'
 import { verifyBrowserCases } from './browser-evidence.mjs'
 
@@ -13,7 +11,7 @@ if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('Browser jobs cannot run on pull requests')
 }
 
-async function executeBrowser(workspace, task, selection, e2eContext) {
+export async function executeBrowser(workspace, task, selection, e2eContext) {
   const repositoryRoot = process.cwd()
   const { name } = workspace
 
@@ -27,10 +25,7 @@ async function executeBrowser(workspace, task, selection, e2eContext) {
   }
 
   if (task === 'test:e2e:ci') {
-    const resultDirectory = resolveWorkspaceResultDirectory(
-      repositoryRoot,
-      process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
-    )
+    const resultDirectory = process.env.WORKSPACE_CHECK_RESULTS_DIRECTORY
 
     fs.mkdirSync(resultDirectory, { recursive: true })
     const reportPath = path.join(
@@ -120,4 +115,25 @@ function playwrightObservations(report) {
   return { testCount, passedCount, failedCount }
 }
 
-await runWorkspace(executeBrowser)
+if (import.meta.main) {
+  const { scope, entry, owners, directory, builds, stamp, file, work } =
+    browserScope(process.env)
+
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+  prepareLocalBuilds(scope, entry, owners, process.cwd(), directory)
+  const report = { version: 1, name: entry.name, scope: stamp, work, builds }
+
+  if (work.kind === 'playwright') {
+    report.observation = await executeBrowser(
+      entry,
+      entry.e2eTask,
+      entry.e2eSelection,
+      entry
+    )
+  } else if (work.kind === 'consumer') {
+    await executeBrowser(entry, entry.testTask, entry.testSelection, entry)
+  }
+
+  verifyBrowserWork(entry, report, stamp, builds)
+  fs.writeFileSync(file, JSON.stringify(report), { flag: 'wx', mode: 0o600 })
+}

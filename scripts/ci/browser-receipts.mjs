@@ -94,6 +94,11 @@ export function assertCurrentAttempts(directory, plan, commands) {
 export function sealBrowserRun(directory, result) {
   const bytes = fs.readFileSync(path.join(directory, 'plan.json'))
   const { commands } = JSON.parse(bytes)
+  const combined =
+    result.checks.filter(
+      (check, i) =>
+        !check.reusedFrom && commands[i].evidence.type === 'workspace'
+    ).length > 0
   const outputs = result.checks.map((check, i) => {
     if (check.reusedFrom) {
       return check.originDigest
@@ -114,6 +119,9 @@ export function sealBrowserRun(directory, result) {
       path.basename(directory),
       hash(bytes),
       fileHash(directory, path.join(directory, 'scope-evidence.json')),
+      ...(combined
+        ? [fileHash(directory, path.join(directory, 'local-builds.json'))]
+        : []),
       outputs,
       result.checks,
       result.sourceVerified,

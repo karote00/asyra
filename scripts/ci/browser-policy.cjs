@@ -1,7 +1,6 @@
 // An approved cadence selects files. No cadence authorizes an empty filter.
 /* eslint-disable @typescript-eslint/no-require-imports -- Shared with the CommonJS result collector. */
-const { browser } = require('./test-cadence.json')
-const { isolatedBrowserProofs } = require('../ci-relationships.json')
+const { browser, isolatedBrowserProofs } = require('./test-cadence.json')
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const scheduled = new Set(['daily', 'weekly', 'release', 'full'])

@@ -5,16 +5,32 @@ import test from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
 
 import {
-  checkPublicDocumentation,
-  createPublicDocumentationBundle,
-  publicApiEntries,
+  checkPages,
+  publicationPages,
   WEBSITE_LLM_DISCOVERY_PATH
-} from '../public-documentation.mjs'
+} from '../public-pages.mjs'
+import { readApiIndex } from '../public-api-index.mjs'
 
+import { readApprovedDocumentationInputs } from '../public-documentation-inputs.mjs'
+import { validatePublicContentManifest } from '../public-content-contract.mjs'
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..'
 )
+
+let checked
+
+const current = () =>
+  (checked ??= checkPages({ repositoryRoot }).then((pages) => ({
+    ...pages,
+    apiIndex: readApiIndex(repositoryRoot),
+    sourceMap: JSON.parse(
+      fs.readFileSync(
+        path.join(repositoryRoot, 'docs/public/generated/source-map.json'),
+        'utf8'
+      )
+    )
+  })))
 
 const declaredPages = JSON.parse(
   fs.readFileSync(
@@ -23,93 +39,8 @@ const declaredPages = JSON.parse(
   )
 ).pages
 
-test('public API inventories use source exports regardless of dependency build state', (context) => {
-  const temporaryRoot = path.join(repositoryRoot, 'tmp')
-
-  fs.mkdirSync(temporaryRoot, { recursive: true })
-  const fixtureRoot = fs.mkdtempSync(path.join(temporaryRoot, 'public-api-'))
-
-  context.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }))
-
-  const write = (relativePath, source) => {
-    const destination = path.join(fixtureRoot, relativePath)
-
-    fs.mkdirSync(path.dirname(destination), { recursive: true })
-    fs.writeFileSync(destination, source)
-  }
-
-  const packages = ['consumer', 'provider'].map((directory) => ({
-    directory,
-    name: `@fixture/${directory}`,
-    manifestPath: `packages/${directory}/package.json`,
-    publicEntries: ['.', './contracts']
-  }))
-
-  for (const record of packages) {
-    write(
-      record.manifestPath,
-      JSON.stringify({
-        name: record.name,
-        type: 'module',
-        exports: {
-          '.': { types: './dist/index.d.ts' },
-          './contracts': { types: './dist/contracts.d.ts' }
-        }
-      })
-    )
-  }
-
-  write(
-    'packages/provider/src/index.ts',
-    'export class Provider { current = true }'
-  )
-  write(
-    'packages/provider/src/contracts.ts',
-    'export interface Contract { current: boolean }'
-  )
-  write('packages/consumer/src/index.ts', "export * from '@fixture/provider'")
-  write(
-    'packages/consumer/src/contracts.ts',
-    "export * from '@fixture/provider/contracts'"
-  )
-  fs.mkdirSync(path.join(fixtureRoot, 'node_modules/@fixture'), {
-    recursive: true
-  })
-  fs.symlinkSync(
-    '../../packages/provider',
-    path.join(fixtureRoot, 'node_modules/@fixture/provider')
-  )
-  const expected = [
-    { members: ['current'], path: '.', symbols: ['Provider'] },
-    { members: ['current'], path: './contracts', symbols: ['Contract'] }
-  ]
-
-  for (const state of ['missing', 'stale', 'current']) {
-    if (state !== 'missing') {
-      const member = state === 'stale' ? 'outdated' : 'current'
-
-      write(
-        'packages/provider/dist/index.d.ts',
-        `export declare class Provider { ${member}: boolean }`
-      )
-      write(
-        'packages/provider/dist/contracts.d.ts',
-        `export interface Contract { ${member}: boolean }`
-      )
-    }
-
-    const entries = publicApiEntries({
-      packageReference: { packages },
-      repositoryRoot: fixtureRoot
-    })
-
-    assert.deepEqual(entries.get('@fixture/consumer'), expected, state)
-    assert.deepEqual(entries.get('@fixture/provider'), expected, state)
-  }
-})
-
 test('public indexes derive the exact page, source, and API inventories', async () => {
-  const bundle = await createPublicDocumentationBundle({ repositoryRoot })
+  const bundle = await current()
 
   assert.equal(bundle.contentIndex.schemaVersion, 1)
   assert.equal(bundle.contentIndex.pages.length, declaredPages.length)
@@ -209,7 +140,7 @@ test('public indexes derive the exact page, source, and API inventories', async 
 })
 
 test('llms discovery gives the published Starter command and current/future boundary', async () => {
-  const { llms } = await createPublicDocumentationBundle({ repositoryRoot })
+  const { llms } = await current()
 
   assert.match(llms, /^# Asyra Framework/m)
   assert.ok(llms.includes(`${declaredPages.length} public Markdown pages`))
@@ -227,7 +158,7 @@ test('llms discovery gives the published Starter command and current/future boun
 })
 
 test('checked public documentation artifacts are deterministic and current', async () => {
-  const bundle = await checkPublicDocumentation({ repositoryRoot })
+  const bundle = await current()
 
   assert.equal(bundle.contentIndex.pages.length, declaredPages.length)
   assert.equal(bundle.apiIndex.packages.length, 19)
@@ -241,9 +172,7 @@ test('checked public documentation artifacts are deterministic and current', asy
 })
 
 test('website llms links resolve to documentation routes while repository links resolve to files', async () => {
-  const { contentIndex, llms } = await createPublicDocumentationBundle({
-    repositoryRoot
-  })
+  const { contentIndex, llms } = await current()
   const websiteLlms = fs.readFileSync(
     path.join(repositoryRoot, WEBSITE_LLM_DISCOVERY_PATH),
     'utf8'
@@ -289,10 +218,7 @@ test('website llms links resolve to documentation routes while repository links 
 })
 
 test('update guides are discoverable and Text instructions resolve public package APIs', async () => {
-  const { apiIndex, contentIndex, llms } =
-    await createPublicDocumentationBundle({
-      repositoryRoot
-    })
+  const { apiIndex, contentIndex, llms } = await current()
   const guideId = 'updates/text-official-fields-example-1-r3'
   const guide = contentIndex.pages.find(({ id }) => id === guideId)
 
@@ -384,8 +310,7 @@ test('update guides are discoverable and Text instructions resolve public packag
 })
 
 test('revision 2 summaries retain the passed independent result and its limits', async () => {
-  const { contentIndex, llms, websiteLlms } =
-    await createPublicDocumentationBundle({ repositoryRoot })
+  const { contentIndex, llms, websiteLlms } = await current()
   const guideId = 'updates/text-official-fields-example-1-r2'
   const guide = contentIndex.pages.find(({ id }) => id === guideId)
 
@@ -406,8 +331,7 @@ test('revision 2 summaries retain the passed independent result and its limits',
 })
 
 test('subsequent update discovery reports the modeled artifact and independent acceptance separately', async () => {
-  const { contentIndex, llms, websiteLlms } =
-    await createPublicDocumentationBundle({ repositoryRoot })
+  const { contentIndex, llms, websiteLlms } = await current()
   const guideId = 'updates/text-spacing-example-2-r1'
   const guide = contentIndex.pages.find(({ id }) => id === guideId)
 
@@ -453,8 +377,7 @@ test('subsequent update discovery reports the modeled artifact and independent a
 })
 
 test('revision 2 subsequent guide distinguishes the independent run and context rerun with a retained delivery', async () => {
-  const { contentIndex, llms, websiteLlms } =
-    await createPublicDocumentationBundle({ repositoryRoot })
+  const { contentIndex, llms, websiteLlms } = await current()
   const guideId = 'updates/text-spacing-example-2-r2'
   const guide = contentIndex.pages.find(({ id }) => id === guideId)
 
@@ -1006,8 +929,7 @@ test('public history availability follows empty, candidate and verified records'
 })
 
 test('release history is discoverable from repository and website entries without a fixed page count', async () => {
-  const { contentIndex, releaseHistory, llms, websiteLlms } =
-    await createPublicDocumentationBundle({ repositoryRoot })
+  const { contentIndex, releaseHistory, llms, websiteLlms } = await current()
 
   assert.ok(contentIndex.pages.some((page) => page.id === 'updates/history'))
   assert.ok(llms.includes('](updates/history.md)'))
@@ -1023,52 +945,46 @@ test('release history is discoverable from repository and website entries withou
   )
 })
 
-test('registered release pages retain existing verified history through real generation without CI artifacts', async (t) => {
+test('registered release pages retain existing verified history through real generation without CI artifacts', async () => {
   const f = releaseHistoryFixture()
 
   await f.bundle()
-  const temporaryRoot = path.join(repositoryRoot, 'tmp')
-
-  fs.mkdirSync(temporaryRoot, { recursive: true })
-  const root = fs.mkdtempSync(
-    path.join(temporaryRoot, 'release-history-bundle-')
+  const inputs = await readApprovedDocumentationInputs({ repositoryRoot })
+  const manifest = JSON.parse(
+    fs.readFileSync(
+      path.join(repositoryRoot, 'docs/public/content-manifest.json'),
+      'utf8'
+    )
+  )
+  const markdown = new Map(
+    manifest.pages.map((page) => [
+      page.path,
+      fs.readFileSync(
+        path.join(repositoryRoot, 'docs/public', page.path),
+        'utf8'
+      )
+    ])
   )
 
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-  fs.mkdirSync(path.join(root, 'docs'), { recursive: true })
-  fs.cpSync(
-    path.join(repositoryRoot, 'docs/public'),
-    path.join(root, 'docs/public'),
-    { recursive: true }
-  )
-  for (const entry of [
-    'packages',
-    'tools',
-    'apps',
-    'create-app',
-    'sdk',
-    'plugins',
-    'package.json',
-    'LICENSE',
-    'SECURITY.md',
-    'SUPPORT.md'
-  ]) {
-    fs.symlinkSync(path.join(repositoryRoot, entry), path.join(root, entry))
+  function generate() {
+    const content = validatePublicContentManifest({
+      inputs,
+      manifest: structuredClone(manifest),
+      repositoryRoot
+    })
+
+    return publicationPages({
+      content,
+      release: inputs.release,
+
+      readMarkdown: (file) => markdown.get(file)
+    })
   }
 
-  fs.symlinkSync(
-    path.join(repositoryRoot, 'docs/ai'),
-    path.join(root, 'docs/ai')
-  )
-  const manifestPath = path.join(root, 'docs/public/content-manifest.json')
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   const template = manifest.pages.find((page) => page.id === 'updates/index')
 
   const registerPage = (page, source) => {
-    const file = path.join(root, 'docs/public', page.path)
-
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(file, source)
+    markdown.set(page.path, source)
     manifest.pages.push({
       ...template,
       ...page,
@@ -1100,8 +1016,7 @@ test('registered release pages retain existing verified history through real gen
       JSON.stringify(existing) +
       '\n```\n\n## Canonical sources\n'
   )
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest))
-  const before = await createPublicDocumentationBundle({ repositoryRoot: root })
+  const before = generate()
 
   assert.ok(
     before.contentIndex.releaseHistory.some(
@@ -1112,8 +1027,7 @@ test('registered release pages retain existing verified history through real gen
     registerPage(page, f.sources.get(page.path))
   }
 
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest))
-  const bundle = await createPublicDocumentationBundle({ repositoryRoot: root })
+  const bundle = generate()
 
   assert.deepEqual(
     bundle.contentIndex.releaseHistory.map((record) => record.id),
@@ -1139,5 +1053,5 @@ test('registered release pages retain existing verified history through real gen
     assert.ok(bundle.websiteLlms.includes(`](/docs/${page.id})`))
   }
 
-  assert.equal(fs.existsSync(path.join(root, 'tmp')), false)
+  assert.ok(!Object.hasOwn(bundle, 'apiIndex'))
 })

@@ -11,7 +11,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import console from 'node:console'
-import { createHash } from 'node:crypto'
+import {
+  scheduleIdentity,
+  verifySchedule
+} from '../../../scripts/ci/e2e/schedule.mjs'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath, URL } from 'node:url'
@@ -89,19 +92,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [action, file, output] = process.argv.slice(2)
   const directory = path.resolve(output)
   const evidence = JSON.parse(fs.readFileSync(file, 'utf8'))
-  const identity = evidence.identity
-  const digest = createHash('sha256')
-    .update(JSON.stringify(evidence.relationshipMap))
-    .digest('hex')
-
-  assert.equal(digest, evidence.relationshipMapDigest)
-  assert.equal(digest, process.env.CI_RELATIONSHIP_MAP_DIGEST)
-  assert.equal(identity.integration, process.env.GITHUB_SHA)
-  assert.equal(identity.repository, process.env.GITHUB_REPOSITORY)
-  assert.equal(identity.run, process.env.GITHUB_RUN_ID)
-  assert.equal(identity.attempt, process.env.GITHUB_RUN_ATTEMPT)
+  const identity = scheduleIdentity(process.env)
+  const digest = verifySchedule(evidence, identity, process.env.SCHEDULE_DIGEST)
   const key = JSON.stringify({ identity, digest })
-  const plan = evidence.relationshipMap.executionPlan.checks.e2e.bimBrowser
+  const plan = evidence.bimBrowser
 
   if (action === 'run') {
     run(plan, key, Number(process.env.BIM_SHARD), directory)

@@ -1,3 +1,4 @@
+import { validateKnowledge } from './knowledge-contract.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -146,11 +147,7 @@ export async function releaseKnowledge(root, argv) {
   }
 
   if (values.plan) {
-    execFileSync(
-      process.execPath,
-      ['--test', 'scripts/__tests__/domain-knowledge.test.mjs'],
-      { cwd: root, stdio: 'inherit' }
-    )
+    validateKnowledge(root)
     const [packed] = JSON.parse(
       npm([
         'pack',

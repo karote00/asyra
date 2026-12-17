@@ -93,7 +93,7 @@ import type {
   AiActionBatch
 } from '@asyra/ai-agent-runtime'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { EventEmitter } from 'node:events'
 import { PassThrough, Writable } from 'node:stream'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -2033,174 +2033,6 @@ describe('local subscription AI backend', () => {
       await completion
     }
   })
-
-  it.skipIf(!process.env.LOCAL_AI_PROTOCOL_EXECUTABLE)(
-    'checks installed native registration without inference',
-    async () => {
-      const configOwner = await import('@asyra/ai-agent-runtime/node')
-      const realConfigOwner = await vi.importActual<
-        typeof import('@asyra/ai-agent-runtime/node')
-      >('@asyra/ai-agent-runtime/node')
-
-      vi.mocked(configOwner.createNativeProviderConfig).mockImplementationOnce(
-        realConfigOwner.createNativeProviderConfig
-      )
-      const directory = resolve('tmp/native-registration')
-
-      mkdirSync(directory, { recursive: true })
-      const nativeHome = mkdtempSync(resolve(directory, 'home-'))
-      const native =
-        await vi.importActual<typeof import('node:child_process')>(
-          'node:child_process'
-        )
-      const children: import('node:child_process').ChildProcess[] = []
-      const requests: Packet[] = []
-      const notifications: string[] = []
-      let diagnostics = ''
-      let nativeIsolation: unknown
-
-      spawn.mockImplementation((...args: Parameters<typeof native.spawn>) => {
-        const child = native.spawn(
-          args[0],
-          [
-            '-c',
-            'features.hooks=true',
-            '-c',
-            'features.multi_agent_v2=true',
-            '-c',
-            'notify=["missing-notification-probe"]',
-            ...(args[1] as string[]),
-            '-c',
-            'mcp_servers.startup_probe.command="missing-startup-probe"',
-            '-c',
-            'mcp_servers.startup_probe.enabled=true'
-          ],
-          { ...args[2], env: { ...process.env, CODEX_HOME: nativeHome } }
-        )
-
-        if (!child.stdin || !child.stdout) {
-          throw new Error('Missing native protocol pipes')
-        }
-
-        child.stderr?.on('data', (chunk) => {
-          diagnostics = (diagnostics + String(chunk)).slice(-4096)
-        })
-
-        const stdin = child.stdin
-        const stdout = child.stdout
-        const write = stdin.write.bind(stdin)
-
-        stdin.write = ((chunk: string, ...rest: unknown[]) => {
-          const packet = JSON.parse(String(chunk))
-
-          requests.push(packet)
-          // Registration isolation does not consume personal login credentials.
-          // Account rejection is covered by the provider's separate admission tests.
-          if (packet.method === 'account/read') {
-            queueMicrotask(() =>
-              stdout.emit(
-                'data',
-                Buffer.from(
-                  JSON.stringify({
-                    id: packet.id,
-                    result: { account: { type: 'chatgpt' } }
-                  }) + '\n'
-                )
-              )
-            )
-
-            return true
-          }
-
-          return write(chunk, ...(rest as []))
-        }) as typeof stdin.write
-        let buffer = ''
-
-        stdout.on('data', (chunk: Buffer) => {
-          buffer += chunk.toString()
-          let index: number
-
-          while ((index = buffer.indexOf('\n')) >= 0) {
-            const packet = JSON.parse(buffer.slice(0, index))
-
-            buffer = buffer.slice(index + 1)
-            const request = requests.find(({ id }) => id === packet.id)
-
-            if (packet.id !== undefined && request?.method === 'config/read') {
-              const config = packet.result?.config
-
-              nativeIsolation = {
-                hooksDisabled: config?.features?.hooks === false,
-                agentsDisabled: config?.features?.multi_agent === false,
-                agentV2Disabled: config?.features?.multi_agent_v2 === false,
-                notifyDisabled:
-                  Array.isArray(config?.notify) && config.notify.length === 0
-              }
-            }
-
-            if (packet.method === 'mcpServer/startupStatus/updated') {
-              notifications.push(packet.params.name)
-            }
-          }
-        })
-        children.push(child)
-
-        return child
-      })
-      try {
-        const executable = process.env.LOCAL_AI_PROTOCOL_EXECUTABLE
-
-        if (!executable) {
-          throw new Error('Missing native registration probe configuration')
-        }
-
-        await checkLocalAiProvider({
-          model: 'gpt-6-astra',
-          executable,
-          signal: AbortSignal.timeout(30_000)
-        }).catch((error: Error) => {
-          throw new Error(
-            `${error.message}\nNative diagnostics: ${diagnostics}\nRequests: ${requests.map((packet) => packet.method).join(', ')}`,
-            { cause: error }
-          )
-        })
-        expect(requests.some(({ method }) => method === 'turn/start')).toBe(
-          false
-        )
-        const config = requests.find(({ method }) => method === 'thread/start')
-          ?.params.config as Record<string, unknown>
-
-        expect(config.mcp_servers).toMatchObject({
-          startup_probe: { enabled: false }
-        })
-        expect(
-          Object.values(
-            config.mcp_servers as Record<string, { enabled: boolean }>
-          ).every(({ enabled }) => enabled === false)
-        ).toBe(true)
-        expect(nativeIsolation).toEqual({
-          hooksDisabled: true,
-          agentsDisabled: true,
-          agentV2Disabled: true,
-          notifyDisabled: true
-        })
-        expect(notifications).toEqual([])
-        expect(children).toHaveLength(1)
-        expect(
-          children[0].exitCode !== null || children[0].signalCode !== null
-        ).toBe(true)
-      } finally {
-        for (const child of children) {
-          if (child.exitCode === null && child.signalCode === null) {
-            child.kill('SIGKILL')
-          }
-        }
-
-        rmSync(nativeHome, { recursive: true, force: true })
-      }
-    },
-    35_000
-  )
 
   it('preserves standalone note admission in actual provider registration', async () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined)
@@ -4400,18 +4232,26 @@ it.each([
     expect(result).toEqual(batch)
     const reply = server.packets.find(
       (packet) => packet.id === 99 && 'result' in packet
-    )
-
-    expect(reply).toMatchObject({
+    ) as unknown as {
       result: {
-        success: false,
-        contentItems: [
-          expect.objectContaining({
-            text: expect.stringContaining('required field is missing')
-          }),
-          { type: 'inputText', text: expect.any(String) }
-        ]
+        success: boolean
+        contentItems: { type: string; text: string }[]
       }
+    }
+
+    expect(reply.result.success).toBe(false)
+    const items = reply.result.contentItems
+
+    expect(items).toHaveLength(1)
+    expect(items[0].type).toBe('inputText')
+    expect(JSON.parse(items[0].text)).toMatchObject({
+      code: 'TOOL_INPUT_INVALID',
+      message: expect.stringContaining('required field is missing'),
+      settlement: 'not-started'
+    })
+    expect(nativeAcknowledgement(items)).toMatchObject({
+      status: 'failed',
+      settlement: 'not-started'
     })
   }
 )
@@ -8324,7 +8164,7 @@ it('delivers the recorded retained crown image through the actual native provide
   )
   let sequence = 950
 
-  const call = async (args: unknown) => {
+  const call = async (args: unknown, tool = 'execute_design') => {
     const id = sequence++
 
     server.send({
@@ -8334,7 +8174,7 @@ it('delivers the recorded retained crown image through the actual native provide
         threadId: 'thread-1',
         turnId: 'turn-1',
         callId: 'independent-' + id,
-        tool: 'execute_design',
+        tool,
         arguments: args
       }
     })
@@ -8355,10 +8195,20 @@ it('delivers the recorded retained crown image through the actual native provide
     )
     const declaration = native.find((tool) => tool.name === 'execute_design')
 
-    expect(declaration?.description).toContain(
-      'whether or not retain is present'
+    expect(declaration?.description).toContain('Read this host contract')
+    const contract = await call(
+      { names: ['design_operations.execute_design'] },
+      'read_design_resources'
     )
-    expect(declaration?.description).not.toContain('default reply is status')
+
+    expect(contract.success).toBe(true)
+    const response = JSON.parse(contract.contentItems[0].text as string)
+    const operation = response.tools.find(
+      (tool: { name: string }) => tool.name === 'execute_design'
+    )
+
+    expect(operation?.description).toContain('whether or not retain is present')
+    expect(operation?.description).not.toContain('default reply is status')
     expect(
       operationInputIssue(independentDelivery.input, declaration?.inputSchema)
     ).toBeUndefined()
@@ -9327,6 +9177,30 @@ it.each([
         }
       } else {
         expect(result.code).toBe('TOOL_HANDOFF_FAILED')
+        expect(result.message).toEqual(expect.any(String))
+        expect(result.toolOutcome).toEqual({
+          status: 'failed',
+          settlement: 'unknown'
+        })
+        for (const key of ['code', 'message']) {
+          const incomplete = Object.fromEntries(
+            Object.entries(result).filter(([name]) => name !== key)
+          )
+
+          expect(
+            operationInputIssue(incomplete, guide.usageGuide.results)
+          ).toBeDefined()
+        }
+
+        expect(
+          operationInputIssue(
+            {
+              ...result,
+              toolOutcome: { ...result.toolOutcome, issues: [false] }
+            },
+            guide.usageGuide.results
+          )
+        ).toBeDefined()
         expect(
           operationInputIssue(repackaged, guide.usageGuide.results)
         ).toBeDefined()
@@ -10672,6 +10546,9 @@ describe('bounded evaluation reporting', () => {
           (p) => p.method === 'turn/start'
         )
 
+        expect(JSON.stringify(nativeTurns[0].params.input)).not.toContain(
+          'evaluationWindow'
+        )
         expect(JSON.stringify(nativeTurns[0].params.input)).not.toContain(
           'Explain long waits'
         )

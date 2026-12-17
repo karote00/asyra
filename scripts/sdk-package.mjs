@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { resolveWorkspaceDependencyRange } from './workspace-versions.js'
+import { resolveWorkspaceDependencyRange } from './package-order.mjs'
 
 export const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 

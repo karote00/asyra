@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { readFrameworkReleaseSource } from '../framework-release-packages.js'
+import { frameworkPackageInventory } from '../framework-package-inventory.mjs'
 
 const SUPPORT_CONTRACT = 'docs/ai/framework/RELEASE_SUPPORT.md'
 
@@ -92,14 +92,12 @@ export const isApprovedDocumentationSource = (sourcePath) => {
 
 export const readApprovedDocumentationInputs = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
-  const releaseSource = readFrameworkReleaseSource({ repositoryRoot: root })
+  const manifests = frameworkPackageInventory({ repositoryRoot: root })
   const rootManifest = JSON.parse(
     fs.readFileSync(path.join(root, 'package.json'), 'utf8')
   )
   const releaseFamilies = new Set(
-    releaseSource.packages.map(({ version }) =>
-      version.split('.').slice(0, 2).join('.')
-    )
+    manifests.map(({ version }) => version.split('.').slice(0, 2).join('.'))
   )
 
   if (releaseFamilies.size !== 1) {
@@ -112,7 +110,7 @@ export const readApprovedDocumentationInputs = async ({ repositoryRoot }) => {
 
   const [releaseFamily] = releaseFamilies
 
-  const packages = releaseSource.packages.map((releasePackage) => {
+  const packages = manifests.map((releasePackage) => {
     return {
       contractPath: `docs/ai/framework/packages/${releasePackage.directory}.md`,
       directory: releasePackage.directory,
@@ -147,4 +145,10 @@ export const readApprovedDocumentationInputs = async ({ repositoryRoot }) => {
     },
     schemaVersion: 1
   })
+}
+
+export const packageGuide = (directory) => {
+  const guideId = 'reference/packages/' + directory
+
+  return { guideId, guidePath: 'docs/public/' + guideId + '.md' }
 }

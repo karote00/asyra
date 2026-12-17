@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import subprocess
@@ -235,6 +236,13 @@ def positive(value):
 
 
 def phase_commands(base, extra, heavy):
+    if any(".manual." in arg or arg.startswith(("--config", "-c")) for arg in extra):
+        if (heavy or len(extra) != 3 or
+                extra[1:] != ["--config", "vitest.manual.config.ts"] or
+                not re.fullmatch(r"src/analysis/methods/__tests__/[a-z0-9-]+[.]manual[.]test[.]ts", extra[0])):
+            raise ValueError("Manual selection requires one exact experiment and its config")
+        expected = int(Path(extra[0]).name == "capacity-owner-profile.manual.test.ts")
+        return [("manual", base + extra, expected)]
     files = [arg for arg in extra if ".test." in arg or ".spec." in arg]
     selected = [entry for entry in HEAVY_CASES
                 if not files or any(Path(arg).name == Path(entry[1]).name for arg in files)]
@@ -261,9 +269,6 @@ def phase_commands(base, extra, heavy):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--oracle-command")
-    parser.add_argument("--hard-stop-ms", type=positive)
-    parser.add_argument("--idle-ms", type=positive)
     parser.add_argument("--heavy", action="store_true")
     parser.add_argument("--init-ci", action="store_true")
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
@@ -279,12 +284,6 @@ def main():
         (artifacts / "ci-budget.json").write_text(json.dumps(config) + "\n")
         return 0
     owner_root, vitest, artifacts = resolve_runtime()
-    if args.oracle_command:
-        result = supervise(json.loads(args.oracle_command),
-                           time.monotonic() + args.hard_stop_ms / 1000,
-                           args.idle_ms, 1)
-        print(json.dumps(result))
-        return 0 if result["outcome"] == "passed" else 1
     hard_ms = positive(os.environ.get("TEST_JOB_MS", DEFAULT_JOB_MS))
     idle_ms = positive(os.environ.get("TEST_IDLE_MS", DEFAULT_IDLE_MS))
     cleanup_ms = positive(os.environ.get("TEST_CLEANUP_MS", CLEANUP_MS))

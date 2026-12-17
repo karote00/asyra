@@ -1,8 +1,7 @@
+import { URL } from 'node:url'
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import test from 'node:test'
-import { URL } from 'node:url'
 
 for (const configPath of [
   'apps/asyra-office/vitest.config.ts',
@@ -22,41 +21,75 @@ for (const configPath of [
   })
 }
 
-test('Pixi source discovery excludes browser probes even when a shell enables them', async () => {
-  const { default: source } =
-    await import('../../packages/render-engine-pixi/vitest.config.ts')
-  const { manualWorkspaceTests } = await import('../ci-cadence.mjs')
-  const files = [...manualWorkspaceTests]
-    .filter(([, gate]) => gate === 'HIERARCHY_PROBE_BROWSER')
-    .map(([file]) => file.slice('packages/render-engine-pixi/'.length))
+function assertSource(config, excluded, allowed) {
+  assert.equal(typeof config, 'object')
+  assert.equal(config.envDir, false)
 
-  assert.ok(files.length)
-  for (const file of files) {
-    assert.ok(source.test.exclude?.includes(file), file)
+  const excludes = (file) =>
+    config.test.exclude.some((pattern) => matchesGlob(file, pattern))
+
+  for (const file of excluded) {
+    assert.ok(excludes(file), file)
   }
 
-  const { readFileSync } = await import('node:fs')
-  const browser = readFileSync(
-    new URL(
-      '../../packages/render-engine-pixi/vitest.browser.config.ts',
-      import.meta.url
-    ),
-    'utf8'
-  )
+  for (const file of allowed) {
+    assert.ok(!excludes(file), file)
+  }
+}
 
-  assert.match(browser, /include:\s*browserFiles/)
+test('Pixi source discovery excludes every browser probe regardless of environment', async () => {
+  const { default: source } =
+    await import('../../packages/render-engine-pixi/vitest.config.ts')
+
+  assertSource(
+    source,
+    ['retained-hierarchy', 'shared-program', 'future'].map(
+      (name) => 'src/__tests__/' + name + '-browser.test.ts'
+    ),
+    ['src/__tests__/ordinary.test.ts']
+  )
+})
+
+test('runtime settings have no mode or environment branch to native tests', async () => {
+  const { default: source } =
+    await import('../../packages/ai-agent-runtime/vitest.config.ts')
+
+  assertSource(
+    source,
+    ['inventory-journey', 'provider', 'session-feasibility', 'future'].map(
+      (name) => 'src/__tests__/native-' + name + '.test.mjs'
+    ),
+    [
+      'src/__tests__/native-conversation.test.ts',
+      'src/__tests__/ordinary.test.mjs'
+    ]
+  )
 })
 
 test('Framework test discovery keeps sources and ignores compiled copies', async () => {
-  const packages = new URL('../../packages/', import.meta.url)
-
-  for (const entry of readdirSync(packages, { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue
-    }
-
+  for (const configPath of [
+    'packages/ai-agent-runtime/vitest.config.ts',
+    'packages/collaboration/vitest.config.ts',
+    'packages/core/vitest.config.ts',
+    'packages/design-system/vitest.config.ts',
+    'packages/factory/vitest.config.ts',
+    'packages/feature-system/vitest.config.ts',
+    'packages/input-system/vitest.config.ts',
+    'packages/persistence/vitest.config.ts',
+    'packages/preset/vitest.config.ts',
+    'packages/props-manager/vitest.config.ts',
+    'packages/reactive-events/vitest.config.ts',
+    'packages/render-engine-pixi/vitest.config.ts',
+    'packages/render-engine/vitest.config.ts',
+    'packages/render/vitest.config.ts',
+    'packages/scene-tree/vitest.config.ts',
+    'packages/selection/vitest.config.ts',
+    'packages/system-context/vitest.config.ts',
+    'packages/ui-context/vitest.config.ts',
+    'packages/utils/vitest.config.ts'
+  ]) {
     const { default: config } = await import(
-      new URL(entry.name + '/vitest.config.ts', packages).href
+      new URL(`../../${configPath}`, import.meta.url).href
     )
 
     const excluded = (file) =>
@@ -66,10 +99,10 @@ test('Framework test discovery keeps sources and ignores compiled copies', async
     assert.equal(
       config.test.outputFile?.junit,
       'coverage/junit.xml',
-      entry.name
+      configPath
     )
-    assert.ok(excluded('dist/__tests__/unit.test.js'), entry.name)
-    assert.ok(excluded('node_modules/lib/test.spec.js'), entry.name)
-    assert.ok(!excluded('src/__tests__/unit.test.ts'), entry.name)
+    assert.ok(excluded('dist/__tests__/unit.test.js'), configPath)
+    assert.ok(excluded('node_modules/lib/test.spec.js'), configPath)
+    assert.ok(!excluded('src/__tests__/unit.test.ts'), configPath)
   }
 })

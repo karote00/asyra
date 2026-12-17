@@ -44,3 +44,24 @@ jobs:
     with:
       apps: ${{ needs.scope.outputs.post_merge_apps }}
       bim_artifact: smoke
+
+  checkpoint:
+    needs: [scope, post-merge-integration]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Verify every required consumer before advancing main
+        env:
+          ADMISSION: ${{ needs.scope.result }}
+          CONSUMERS: ${{ needs.scope.outputs.post_merge_apps }}
+          RESULT: ${{ needs.post-merge-integration.result }}
+        run: |
+          test "$ADMISSION" = success
+          test -n "$CONSUMERS"
+          if [ "$CONSUMERS" = '[]' ]; then
+            test "$RESULT" = skipped
+          else
+            test "$RESULT" = success
+          fi

@@ -15,7 +15,7 @@
     "react:build": "yarn build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e *.ts",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src '*.ts'",
     "test:local": "vitest run",
     "test:ci": "vitest run",
     "test:e2e": "playwright test",

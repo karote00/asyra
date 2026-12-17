@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from '../framework-release-packages.js'
 import { validateFrameworkReleaseRecords } from '../release-records.js'
 
 const repositoryRoot = path.resolve(
@@ -25,21 +25,22 @@ const inventoryFixture = (t) => {
   const fixture = fs.mkdtempSync(path.join(parent, 'release-records-'))
 
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }))
-  const files = execFileSync('git', ['ls-files', '-z'], {
-    cwd: repositoryRoot,
-    encoding: 'utf8'
-  })
-    .split('\0')
-    .filter(
-      (file) =>
-        file === 'package.json' ||
-        /^(?:packages|apps|create-app)\/[^/]+\/package\.json$/u.test(file) ||
-        file.startsWith('.changeset/')
+  const files = [
+    'package.json',
+    'apps/asyra-design/package.json',
+    'create-app/asyra-design/package.json',
+    '.changeset/config.json',
+    ...FRAMEWORK_RELEASE_PACKAGE_NAMES.map(
+      (name) => 'packages/' + name.slice('@asyra/'.length) + '/package.json'
     )
+  ]
 
   for (const file of files) {
     fs.mkdirSync(path.dirname(path.join(fixture, file)), { recursive: true })
-    fs.copyFileSync(path.join(repositoryRoot, file), path.join(fixture, file))
+    fs.writeFileSync(
+      path.join(fixture, file),
+      fs.readFileSync(path.join(repositoryRoot, file))
+    )
   }
 
   return fixture

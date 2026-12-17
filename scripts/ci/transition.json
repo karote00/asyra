@@ -1,0 +1,21 @@
+{
+  "base": "a56cc19938bfd1f07d609efb25b4a9b26603325a",
+  "run": 50009167214,
+  "attempt": 1,
+  "jobs": "bc216d80e9e0151824f5195329f3f7f75ff51abb14b5265c15d5b3ac7c554ae7",
+  "inventory": "5d73c676f1c6b88162870378cf8dd4ce058c4fac3d9d1769c823572bc15c17dd",
+  "removed": "5e716797ac5313f1e3015092101e898edf5cba9154c228fc44fc844abe386edb",
+  "successors": [
+    "scripts/ci/acceptance/gates.mjs",
+    "scripts/ci/planning/sources.mjs",
+    "scripts/ci/hosted/request.mjs",
+    "scripts/ci/main-integration.mjs",
+    "scripts/ci/delivery.mjs",
+    "scripts/ci/execution/accept.mjs",
+    "scripts/__tests__/operations/history.cases.mjs",
+    "scripts/__tests__/operations/browser-schedule.cases.mjs",
+    "scripts/__tests__/operations/bim.cases.mjs",
+    "scripts/__tests__/operations/cutover.cases.mjs",
+    "scripts/__tests__/operations/local-runner.cases.mjs"
+  ]
+}

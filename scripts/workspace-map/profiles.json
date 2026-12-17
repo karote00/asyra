@@ -1,0 +1,15 @@
+{
+  "2D": {
+    "design": "Vector editing",
+    "whiteboard": "Shared drawing",
+    "starter-app": "Item editor"
+  },
+  "3D": { "bim": "Model studio", "office": "Office preview" },
+  "Custom": {
+    "fieldscope": "Greenhouse",
+    "sim": "Wafer simulation",
+    "quake": "Earthquake drill",
+    "relief": "Rescue exercise"
+  },
+  "Web": { "framework-site": "Documentation" }
+}

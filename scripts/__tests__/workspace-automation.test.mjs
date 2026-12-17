@@ -1,55 +1,14 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { isRetainedEvidence } from '../ci/authored-files.mjs'
+import { EventEmitter } from 'node:events'
+import { isRetainedEvidence as retainedBytes } from '../ci/naming/text.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import yaml from 'js-yaml'
-import { ESLint } from 'eslint'
-import { getFileInfo } from 'prettier'
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
-test('frozen source formatting exemption preserves current-source lint and semantic checks', async () => {
-  const cwd = fileURLToPath(new URL('../../', import.meta.url))
-  const eslint = new ESLint({ cwd })
-  const frozen =
-    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/pre-p5b-source/crop-models.ts'
-  const current = 'sdk/fieldscope/src/domain/crop-models.ts'
-  const otherFixture =
-    'apps/asyra-fieldscope/src/domain/__tests__/fixtures/current-example.ts'
-
-  for (const filePath of [frozen, current, otherFixture]) {
-    assert.equal(await eslint.isPathIgnored(filePath), false)
-    const [result] = await eslint.lintText(
-      'export function example(value: boolean) { if (value) return 1; return 0 }',
-      { filePath }
-    )
-
-    assert.equal(
-      result.messages.some((message) => message.ruleId === 'curly'),
-      filePath !== frozen
-    )
-    const [semantic] = await eslint.lintText('export const value: any = 1\n', {
-      filePath
-    })
-
-    assert.ok(
-      semantic.messages.some(
-        (message) => message.ruleId === '@typescript-eslint/no-explicit-any'
-      )
-    )
-    const info = await getFileInfo(path.join(cwd, filePath), {
-      ignorePath: path.join(cwd, '.prettierignore')
-    })
-
-    assert.equal(info.ignored, filePath === frozen)
-  }
-})
-
-import {
-  createWorkspaceVersionPlan,
-  resolveWorkspaceDependencyRange
-} from '../workspace-versions.js'
+import { createWorkspaceVersionPlan } from '../workspace-versions.js'
+import { resolveWorkspaceDependencyRange } from '../package-order.mjs'
 import {
   countUtilsBuildExecutions,
   runOwnedBuildCommand
@@ -69,20 +28,7 @@ const readText = (relativePath) =>
 test('the local naming command runs the same formal gate retained in CI', () => {
   const scripts = readJSON('package.json').scripts
 
-  assert.equal(
-    scripts['lint:naming'],
-    'node --test scripts/__tests__/brand-neutral-code.test.mjs scripts/__tests__/display-name-separators.test.mjs'
-  )
-  assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'scripts/__tests__/brand-neutral-code.test.mjs'
-    )
-  )
-  assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'scripts/__tests__/display-name-separators.test.mjs'
-    )
-  )
+  assert.equal(scripts['lint:naming'], 'node scripts/ci/naming/local.mjs')
 })
 
 test('the committed lockfile retains canonical descriptor order after workspace renames', () => {
@@ -96,104 +42,6 @@ test('the committed lockfile retains canonical descriptor order after workspace 
       `Lockfile descriptors are out of order: ${descriptors[index - 1]} before ${descriptors[index]}. Regenerate with Yarn using a fresh install state before immutable validation.`
     )
   }
-})
-
-test('each shared Canvas consumer case belongs to exactly one SDK check', async () => {
-  const { default: ts } = await import('typescript')
-  const fixture = 'fixtures/canvas/__tests__/consumer.test.mjs'
-  const cases = ts.createSourceFile(
-    fixture,
-    readText(fixture),
-    ts.ScriptTarget.Latest
-  )
-  const filters = fs
-    .globSync('sdk/*/package.json', { cwd: repositoryRoot })
-    .flatMap((path) => {
-      const command = readJSON(path).scripts?.['test:e2e:consumer'] ?? ''
-
-      if (!command.includes(fixture)) {
-        return []
-      }
-
-      const match = command.match(/--test-name-pattern="([^"]+)"/)
-
-      assert.ok(match, path)
-
-      return [new RegExp(match[1])]
-    })
-
-  assert.ok(filters.length)
-  const titles = []
-
-  const visit = (node) => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === 'test'
-    ) {
-      assert.ok(
-        ts.isStringLiteralLike(node.arguments[0]),
-        'Each SDK case needs a statically verifiable title'
-      )
-      titles.push(node.arguments[0].text)
-    }
-
-    ts.forEachChild(node, visit)
-  }
-
-  visit(cases)
-  assert.ok(titles.length)
-  assert.deepEqual(
-    titles.filter(
-      (title) => filters.filter((filter) => filter.test(title)).length !== 1
-    ),
-    []
-  )
-  for (const filter of filters) {
-    assert.ok(titles.some((title) => filter.test(title)))
-  }
-})
-
-test('filtered SDK commands reject a successful Node invocation with zero matched cases', () => {
-  const checked = []
-
-  for (const file of fs.globSync('sdk/*/package.json', {
-    cwd: repositoryRoot
-  })) {
-    const command = readJSON(file).scripts?.['test:e2e:consumer'] ?? ''
-
-    if (!command.includes('--test-name-pattern=')) {
-      continue
-    }
-
-    const options = command
-      .split(' ')
-      .filter((s) => s.startsWith('--test-reporter'))
-    const env = { ...process.env }
-
-    delete env.NODE_TEST_CONTEXT
-    const result = spawnSync(
-      process.execPath,
-      [
-        '--test',
-        ...options,
-        '--test-name-pattern=^no such SDK proof$',
-        '../../scripts/__tests__/main-integration.test.mjs'
-      ],
-      {
-        cwd: path.dirname(path.join(repositoryRoot, file)),
-        env,
-        encoding: 'utf8',
-        timeout: 30000
-      }
-    )
-
-    assert.equal(result.status, 1, file)
-    assert.match(result.stderr, /No executed tests/)
-    checked.push(file)
-  }
-
-  assert.ok(checked.length)
 })
 
 test('workspace test gates never use a directory listing as evidence of a Vitest run', () => {
@@ -236,74 +84,12 @@ test('repository and workspace test commands must propagate runner failures', ()
   assert.deepEqual(unsafe, [])
 })
 
-test('Asyra FieldScope E2E CI command supplies its portable local app URL', () => {
-  const manifest = readJSON('apps/asyra-fieldscope/package.json')
-  const example = readText('apps/asyra-fieldscope/.env.example')
-
-  assert.match(
-    manifest.scripts['test:e2e:ci'],
-    /^APP_URL=http:\/\/127\.0\.0\.1:5178 node scripts\/run-e2e-ci\.mjs$/u
-  )
-  assert.match(example, /^APP_URL=http:\/\/127\.0\.0\.1:5178$/m)
-})
-
-test('root E2E commands name the app and separate local from CI runners', () => {
-  const root = readJSON('package.json')
-
-  for (const app of [
-    'asyra-design',
-    'asyra-framework-site',
-    'asyra-sim',
-    'asyra-fieldscope',
-    'starter-app'
-  ]) {
-    const manifest = readJSON(`apps/${app}/package.json`)
-
-    assert.equal(
-      root.scripts[`test:e2e:${app}`],
-      `yarn workspace @asyra/${app} test:e2e`,
-      `${app} local E2E command`
-    )
-    if (manifest.scripts['test:e2e:ci']) {
-      assert.equal(
-        root.scripts[`test:e2e:${app}:ci`],
-        `yarn workspace @asyra/${app} test:e2e:ci`,
-        `${app} CI E2E command`
-      )
-    }
-  }
-})
-
-test('root lint ignores App consumer artifacts without excluding maintained source or tests', async () => {
-  const { ESLint } = await import('eslint')
-  const eslint = new ESLint({ cwd: repositoryRoot })
-
-  for (const relativePath of [
-    'apps/asyra-sim/.artifacts/consumers/example/app/src/main.tsx',
-    'apps/asyra-sim/distribution/example/sdk/app/src/main.tsx'
-  ]) {
-    assert.equal(
-      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
-      true,
-      relativePath
-    )
-  }
-
-  for (const relativePath of [
-    'apps/asyra-sim/src/main.tsx',
-    'apps/asyra-sim/src/storage/__tests__/project-format.test.ts'
-  ]) {
-    assert.equal(
-      await eslint.isPathIgnored(path.join(repositoryRoot, relativePath)),
-      false,
-      relativePath
-    )
-  }
-})
-
 const retainedEvidence = readJSON(
   'scripts/__tests__/fixtures/retained-app-update-evidence.json'
 )
+
+const isRetainedEvidence = (file, bytes) =>
+  retainedBytes(file, bytes, retainedEvidence)
 
 test('historical path exceptions require exact retained evidence bytes', () => {
   for (const [file, digest] of Object.entries(retainedEvidence)) {
@@ -390,12 +176,13 @@ test('root commands validate the committed Turbo graph without rewriting it', ()
     rootManifest.scripts['gen:turbo:check'],
     'node scripts/gen-turbo.js --check'
   )
-  assert.match(rootManifest.scripts['test:workspaces:local'], /test:scripts/)
-  assert.match(rootManifest.scripts['test:workspaces:ci'], /test:scripts/)
-  assert.match(
-    rootManifest.scripts['test:workspaces:local'],
-    /turbo run test:local --concurrency=2/
-  )
+  for (const mode of ['local', 'ci']) {
+    assert.equal(
+      rootManifest.scripts['test:workspaces:' + mode],
+      'turbo run test:' + mode + ' --concurrency=2'
+    )
+  }
+
   for (const scriptName of [
     'examples:run',
     'examples:inventory',
@@ -406,11 +193,6 @@ test('root commands validate the committed Turbo graph without rewriting it', ()
   ]) {
     assert.equal(rootManifest.scripts[scriptName], undefined)
   }
-
-  assert.doesNotMatch(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.join(' '),
-    /example-inventory|example-package-inputs|examples-readiness/
-  )
 })
 
 test('Asyra Design keeps frontend startup, live transport, and local persistence separate', () => {
@@ -444,11 +226,7 @@ test('Asyra Design keeps frontend startup, live transport, and local persistence
 test('Framework site deployments are independent of PR CI and Git pushes', () => {
   const deployment = readText('.github/workflows/site-cloudflare.yml')
   const ci = readText('.github/workflows/main.yml')
-  const sitePlaywright = readText(
-    'apps/asyra-framework-site/playwright.config.ts'
-  )
 
-  assert.match(sitePlaywright, /new URL\(process\.env\.SITE_URL/)
   assert.match(deployment, /workflow_dispatch:/)
   assert.doesNotMatch(
     deployment,
@@ -459,7 +237,7 @@ test('Framework site deployments are independent of PR CI and Git pushes', () =>
 
 test('Vite builds rely on dedicated lint gates and static output configuration', () => {
   const designManifest = readJSON('apps/asyra-design/package.json')
-  const designViteConfig = readText('apps/asyra-design/vite.config.ts')
+  const designViteConfig = readText('apps/asyra-design/vite.build.config.ts')
   const designSystemManifest = readJSON('packages/design-system/package.json')
   const designSystemViteConfig = readText(
     'packages/design-system/vite.config.ts'
@@ -475,7 +253,7 @@ test('Vite builds rely on dedicated lint gates and static output configuration',
 
 test('Tailwind 4 uses the dedicated Vite plugin in canonical and generated apps', () => {
   const appManifest = readJSON('apps/asyra-design/package.json')
-  const appViteConfig = readText('apps/asyra-design/vite.config.ts')
+  const appViteConfig = readText('apps/asyra-design/vite.build.config.ts')
   const appStyles = readText('apps/asyra-design/src/index.css')
   const designSystemManifest = readJSON('packages/design-system/package.json')
   const designSystemViteConfig = readText(
@@ -485,7 +263,7 @@ test('Tailwind 4 uses the dedicated Vite plugin in canonical and generated apps'
     'create-app/asyra-design/template/package.json'
   )
   const generatedViteConfig = readText(
-    'create-app/asyra-design/template/vite.config.ts'
+    'create-app/asyra-design/template/vite.build.config.ts'
   )
   const generatedStyles = readText(
     'create-app/asyra-design/template/src/index.css'
@@ -674,7 +452,6 @@ test('root app commands are scoped by app and purpose', () => {
     assert.ok(rootScripts[`test:${app}`], `missing test:${app}`)
     assert.ok(rootScripts[`test:${app}:ci`], `missing test:${app}:ci`)
     assert.ok(rootScripts[`lint:${app}`], `missing lint:${app}`)
-    assert.ok(rootScripts[`test:e2e:${app}`], `missing test:e2e:${app}`)
     assert.equal(
       rootScripts[`start:${app}`],
       `yarn workspace ${workspace} ${startTask}`
@@ -689,40 +466,18 @@ test('root app commands are scoped by app and purpose', () => {
     )
     if (app === 'asyra-design') {
       assert.equal(rootScripts[`lint:${app}`], 'yarn eslint apps/asyra-design')
-      assert.equal(
-        rootScripts[`test:e2e:${app}`],
-        'yarn workspace @asyra/asyra-design test:e2e'
-      )
     } else {
       assert.equal(
         rootScripts[`lint:${app}`],
         `yarn workspace ${workspace} lint`
       )
-      assert.equal(
-        rootScripts[`test:e2e:${app}`],
-        `yarn workspace ${workspace} test:e2e`
-      )
     }
   }
 
-  const simRunner = readText('apps/asyra-sim/scripts/run-e2e.mjs')
-
-  assert.match(simRunner, /process\.argv\.length === 2/)
-  assert.match(simRunner, /run-e2e-ci\.mjs/)
-  assert.match(
-    simRunner,
-    /require\.resolve\('@playwright\/test\/cli'\),\s*'test',\s*\.\.\.process\.argv\.slice\(2\)/
-  )
-  assert.ok(
-    readJSON('scripts/ci-relationships.json').registeredScriptTests.includes(
-      'apps/asyra-sim/scripts/__tests__/e2e-ci-groups.test.mjs'
-    )
-  )
   for (const script of [
     'test',
     'test:local',
     'test:ci',
-    'test:e2e',
     'lint:ci',
     'dev:all'
   ]) {
@@ -733,7 +488,7 @@ test('root app commands are scoped by app and purpose', () => {
     )
   }
 
-  assert.equal(rootScripts.lint, 'eslint .')
+  assert.equal(rootScripts.lint, 'eslint --config eslint.config.js .')
   assert.equal(rootScripts['lint:workspaces:ci'], undefined)
 })
 
@@ -803,35 +558,35 @@ test('build execution counter includes nested local and CI task starts', () => {
   assert.equal(countUtilsBuildExecutions(outer), 1)
 })
 
-test('a timed-out build command terminates its descendant process', async () => {
-  let failure
+test('a timed-out build kills the whole owned process group and retains diagnostics', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    pid: 42,
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter()
+  })
+  const calls = []
+  const running = runOwnedBuildCommand('fixture', [], {
+    githubActions: false,
+    timeoutMs: 1,
 
-  try {
-    await runOwnedBuildCommand(
-      'sh',
-      ['-c', 'sleep 30 & echo "descendant=$!"; wait'],
-      { githubActions: false, timeoutMs: 100 }
-    )
-  } catch (error) {
-    failure = error
-  }
+    start(command, args, opts) {
+      assert.equal(command, 'fixture')
+      assert.deepEqual(args, [])
+      assert.equal(opts.detached, true)
 
-  assert.match(failure?.message ?? '', /timed out/u)
-  const descendantPid = Number(failure.output.match(/descendant=(\d+)/u)?.[1])
+      return child
+    },
 
-  assert.ok(Number.isInteger(descendantPid) && descendantPid > 0)
-  let status = ''
-
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    status = spawnSync('ps', ['-o', 'stat=', '-p', String(descendantPid)], {
-      encoding: 'utf8'
-    }).stdout.trim()
-    if (status === '' || status.startsWith('Z')) {
-      break
+    terminate(pid, signal) {
+      calls.push([pid, signal])
+      child.emit('close', null)
     }
+  })
 
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-
-  assert.ok(status === '' || status.startsWith('Z'), status)
+  child.stdout.emit('data', 'working')
+  await assert.rejects(running, {
+    message: 'fixture timed out',
+    output: 'working'
+  })
+  assert.deepEqual(calls, [[-42, 'SIGKILL']])
 })

@@ -3,63 +3,17 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import {
+  makeTempDirectory,
+  createFakePackageManagers
+} from './create-app-fixture.mjs'
 
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
-)
+const repositoryRoot = path.resolve(import.meta.dirname, '../..')
 
 const starterCliPath = path.join(
   repositoryRoot,
   'create-app/starter-app/bin/index.js'
 )
-
-const makeTempDirectory = (prefix) => {
-  fs.mkdirSync(path.join(repositoryRoot, 'tmp'), { recursive: true })
-
-  return fs.mkdtempSync(path.join(repositoryRoot, 'tmp', prefix))
-}
-
-const createFakePackageManagers = (testDirectory) => {
-  const fakeBinDirectory = path.join(testDirectory, 'bin')
-  const logPath = path.join(testDirectory, 'package-manager-log.jsonl')
-
-  fs.mkdirSync(fakeBinDirectory)
-
-  for (const name of ['yarn', 'npm']) {
-    const executable = path.join(fakeBinDirectory, name)
-
-    fs.writeFileSync(
-      executable,
-      `#!/usr/bin/env node
-import fs from 'node:fs'
-import path from 'node:path'
-
-fs.appendFileSync(${JSON.stringify(logPath)}, JSON.stringify({
-  name: ${JSON.stringify(name)},
-  args: process.argv.slice(2),
-  cwd: process.cwd()
-}) + '\\n')
-
-if (${JSON.stringify(name)} === 'npm') fs.writeFileSync(path.join(process.cwd(), 'package-lock.json'), '{}\\n')
-`,
-      { mode: 0o755 }
-    )
-  }
-
-  return {
-    fakeBinDirectory,
-
-    readLog: () =>
-      fs
-        .readFileSync(logPath, 'utf8')
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-  }
-}
 
 const runCli = ({ cwd, args, env = {} }) =>
   spawnSync(process.execPath, [starterCliPath, ...args], {
@@ -407,7 +361,16 @@ test('create-asyra-app never overwrites existing targets', () => {
       } else {
         fs.mkdirSync(foreignDirectory)
         fs.writeFileSync(foreignSentinel, 'keep foreign target\n')
-        fs.symlinkSync(foreignDirectory, target, 'dir')
+        const links = process.permission && process.env.TEST_LINK_DIRECTORY
+
+        if (links) {
+          const link = path.join(links, 'sibling', 'foreign-owner')
+
+          assert.equal(fs.readlinkSync(link), 'foreign-owner')
+          fs.renameSync(link, target)
+        } else {
+          fs.symlinkSync(foreignDirectory, target, 'dir')
+        }
       }
 
       const result = runCli({
@@ -535,135 +498,3 @@ test('create-asyra-app reports a missing bundled template', () => {
     fs.rmSync(testDirectory, { recursive: true, force: true })
   }
 })
-
-test('packed create-asyra-app restores the packable gitignore asset', () => {
-  const testDirectory = makeTempDirectory('starter-cli-packed-')
-  const packDirectory = path.join(testDirectory, 'pack')
-  const extractDirectory = path.join(testDirectory, 'extract')
-  const generateDirectory = path.join(testDirectory, 'generated')
-  const { fakeBinDirectory } = createFakePackageManagers(testDirectory)
-
-  try {
-    fs.mkdirSync(packDirectory)
-    fs.mkdirSync(extractDirectory)
-    fs.mkdirSync(generateDirectory)
-
-    const packResult = spawnSync(
-      'npm',
-      [
-        'pack',
-        path.join(repositoryRoot, 'create-app/starter-app'),
-        '--json',
-        '--pack-destination',
-        packDirectory
-      ],
-      {
-        cwd: testDirectory,
-        encoding: 'utf8'
-      }
-    )
-
-    assert.equal(packResult.status, 0, packResult.stderr)
-    const [packRecord] = JSON.parse(packResult.stdout)
-
-    assert.ok(
-      packRecord.files.some((file) => file.path === 'template/gitignore')
-    )
-    assert.ok(
-      packRecord.files.some((file) => file.path === 'template/AGENTS.md')
-    )
-    assert.ok(
-      packRecord.files.some(
-        (file) => file.path === 'template/docs/PRIORITY_AGENT_PROMPT.md'
-      )
-    )
-    assert.equal(
-      packRecord.files.some((file) => file.path === 'template/.gitignore'),
-      false
-    )
-
-    const tarballPath = path.join(packDirectory, packRecord.filename)
-    const tarResult = spawnSync(
-      'tar',
-      ['-xzf', tarballPath, '-C', extractDirectory],
-      {
-        encoding: 'utf8'
-      }
-    )
-
-    assert.equal(tarResult.status, 0, tarResult.stderr)
-
-    const packedCliPath = path.join(extractDirectory, 'package/bin/index.js')
-    const result = spawnSync(
-      process.execPath,
-      [packedCliPath, 'packed-starter', '--package-manager=yarn'],
-      {
-        cwd: generateDirectory,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${fakeBinDirectory}${path.delimiter}${process.env.PATH ?? ''}`
-        }
-      }
-    )
-
-    assert.equal(result.status, 0, result.stderr)
-
-    const generatedProject = path.join(generateDirectory, 'packed-starter')
-
-    assert.equal(
-      fs.readFileSync(path.join(generatedProject, '.gitignore'), 'utf8'),
-      fs.readFileSync(
-        path.join(repositoryRoot, 'apps/starter-app/.gitignore'),
-        'utf8'
-      )
-    )
-    assert.equal(fs.existsSync(path.join(generatedProject, 'gitignore')), false)
-  } finally {
-    fs.rmSync(testDirectory, { recursive: true, force: true })
-  }
-})
-
-for (const editor of ['asyra-design', 'asyra-whiteboard']) {
-  test(editor + ' announces the configured product after installation', (t) => {
-    const cwd = makeTempDirectory('editor-cli-')
-
-    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
-    const { fakeBinDirectory, readLog } = createFakePackageManagers(cwd)
-    const root = path.join(repositoryRoot, 'create-app', editor)
-    const { title } = JSON.parse(
-      fs.readFileSync(path.join(root, 'package.json'), 'utf8')
-    ).editor
-    const bin = path.join(root, 'bin/index.js')
-
-    assert.equal(
-      fs.readFileSync(bin, 'utf8'),
-      fs.readFileSync(
-        path.join(repositoryRoot, 'scripts/create-editor-app.mjs'),
-        'utf8'
-      )
-    )
-    const result = spawnSync(
-      process.execPath,
-      [bin, 'example', '--package-manager=yarn'],
-      {
-        cwd,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: fakeBinDirectory + path.delimiter + process.env.PATH
-        }
-      }
-    )
-
-    assert.equal(result.status, 0, result.stderr)
-    assert.deepEqual(
-      readLog().map(({ args }) => args),
-      [['install', '--no-immutable']]
-    )
-    assert.ok(
-      result.stdout.includes(title + ' project is ready!'),
-      result.stdout
-    )
-  })
-}

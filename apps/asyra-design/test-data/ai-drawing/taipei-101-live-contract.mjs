@@ -1,6 +1,4 @@
-/* global requestAnimationFrame */
 import { AI_BATCH_RECEIPT_HEADER } from '../../src/ai/action-batch-endpoint.ts'
-import { setTimeout } from 'node:timers'
 import { URL } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -79,43 +77,6 @@ export const assertTaipei101Submission = (request, prompt, headers = {}) => {
 /** A connected transport alone does not prove bootstrap application. */
 export const recordedDocumentReady = (state, expectedCount) =>
   state.connected && !!state.workspaceId && state.elementCount === expectedCount
-
-export const waitForRecordedDocument = async (page, expectedCount) => {
-  const until = Date.now() + 60000
-
-  while (Date.now() < until) {
-    const state = await page.evaluate(async () => {
-      const { core, getActiveCollaborationHandle } =
-        await import('/src/testing/runtime-access.ts')
-
-      return {
-        connected: getActiveCollaborationHandle()?.getStatus() === 'connected',
-        workspaceId: core.getCurrentWorkspaceId(),
-        elementCount: core.deps.sceneTree.getAllElements().size
-      }
-    })
-
-    if (recordedDocumentReady(state, expectedCount)) {
-      await page.evaluate(async () => {
-        const { getActiveCollaborationHandle } =
-          await import('/src/testing/runtime-access.ts')
-
-        await getActiveCollaborationHandle()?.whenIdle()
-        await new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve))
-        )
-      })
-
-      return state
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-
-  throw new Error(
-    'The recorded document did not finish loading within 60 seconds.'
-  )
-}
 
 /** Missing bounds remain an error unless the captured document is proven empty. */
 export const shouldCaptureDrawingDetails = (counts) =>

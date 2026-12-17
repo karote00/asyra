@@ -138,13 +138,22 @@ const create = async (draft: unknown) => {
   return canonical
 }
 
+const needed = new Set([
+  'x',
+  'y',
+  'width',
+  'height',
+  'rotation',
+  'scaleX',
+  'scaleY'
+])
+
 const observeReads = () => {
   // Group directly extends the shared Element save owner. Spy without replacing
   // its implementation; both leaf saves and super.save calls remain real.
   const owner = Object.getPrototypeOf(Group.prototype) as Group
   const element = vi.spyOn(owner, 'save')
   const original = owner.getAllComputedData
-  const needed = new Set(['x', 'y', 'width', 'height', 'rotation'])
   let fullProjectionEnumerations = 0
   let omittedComputedReads = 0
   let producedComputedKeys = 0
@@ -171,7 +180,16 @@ const observeReads = () => {
       try {
         const snapshot = original.apply(this, args)
 
-        producedComputedKeys += Object.keys(snapshot).length
+        const keys = Object.keys(snapshot)
+
+        if (
+          keys.length !== needed.size ||
+          keys.some((key) => !needed.has(key))
+        ) {
+          throw Error('Unexpected geometry projection: ' + keys.join(', '))
+        }
+
+        producedComputedKeys += keys.length
 
         return snapshot
       } finally {
@@ -327,15 +345,15 @@ it.each(saved.cases)(
         core.getElementChildren(canonical.rootId, 0, canonical.entries.length)
           .elementIds
       ).toEqual(savedRoot.children)
-      console.info(
+      process.stdout.write(
         JSON.stringify({
           measurement: 'mechanical-structural-reads',
           nodes: canonical.entries.length,
           ...counts
-        })
+        }) + '\n'
       )
-      expect(counts.producedComputedKeys).toBeLessThanOrEqual(
-        canonical.entries.length * 5
+      expect(counts.producedComputedKeys).toBe(
+        canonical.entries.length * needed.size
       )
       expect(counts).toMatchObject({
         fullProjectionEnumerations: 0,

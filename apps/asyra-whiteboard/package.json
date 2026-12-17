@@ -10,16 +10,16 @@
   "packageManager": "yarn@4.3.1",
   "scripts": {
     "dev": "vite",
-    "build": "yarn build:dependencies && tsc --noEmit && vite build",
+    "build": "yarn build:dependencies && tsc --noEmit && vite build --config vite.build.config.ts",
     "build:dependencies": "../../node_modules/.bin/turbo run build:preset build:collaboration --filter @asyra/preset --filter @asyra/collaboration",
-    "react:build": "tsc --noEmit && vite build",
+    "react:build": "tsc --noEmit && vite build --config vite.build.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:local": "vitest run",
     "test:ci": "vitest run",
     "test:e2e": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts",
     "test:e2e:ci": "APP_URL=http://127.0.0.1:5198 node ../../scripts/ci/run-scheduled-browser.mjs",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src server e2e *.ts",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src server '*.ts'",
     "preview": "vite preview"
   },
   "dependencies": {

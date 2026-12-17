@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, URL } from 'node:url'
-import { DEPLOYMENT_APPS, deploymentIdentity } from './app-cloudflare.mjs'
+import { DEPLOYMENT_APPS, deploymentIdentity } from './cloudflare-targets.mjs'
 import {
   prepareGuidance,
   admitGuidance,
@@ -14,6 +14,53 @@ import {
   recordGuidanceResult,
   runReleaseCommand
 } from './release-guidance.mjs'
+
+export async function ensureProject(
+  id,
+  {
+    accountId = process.env.CLOUDFLARE_ACCOUNT_ID,
+    token = process.env.CLOUDFLARE_API_TOKEN,
+    request = fetch,
+    root = path.resolve(import.meta.dirname, '..'),
+    guidanceRequest = fetch
+  } = {}
+) {
+  const app = DEPLOYMENT_APPS.find((entry) => entry.id === id)
+
+  assert.ok(app, 'Unknown deployment App')
+  assert.match(accountId ?? '', /^[a-f0-9]{32}$/, 'Invalid account ID')
+  assert.ok(token, 'Missing Pages token')
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  }
+  const options = { headers, redirect: 'error' }
+  let response = await request(`${endpoint}/${app.project}`, options)
+
+  if (response.status === 404) {
+    await cloudflareGuidance('check', id, {
+      root,
+      request: guidanceRequest,
+      accountId,
+      token
+    })
+    response = await request(endpoint, {
+      ...options,
+      method: 'POST',
+      body: JSON.stringify({ name: app.project, production_branch: 'main' })
+    })
+  }
+
+  assert.ok(response.ok, `Pages project request failed (${response.status})`)
+  const data = await response.json()
+
+  assert.equal(data.success, true, 'Pages project request was unsuccessful')
+  assert.equal(data.result.name, app.project)
+  assert.equal(data.result.production_branch, 'main')
+  assert.equal(data.result.subdomain, `${app.project}.pages.dev`)
+  assert.ok(!data.result.source, 'Expected a Direct Upload project')
+}
 
 function delivery(root, id) {
   const app =

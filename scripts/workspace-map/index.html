@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asyra - Workspace architecture</title>
+<style>/* styles */</style>
+</head>
+<body>
+<nav aria-label="Diagram controls">
+ <div class="switch"><button data-mode="products" aria-pressed="true">Products</button><button data-mode="dependencies" aria-pressed="false">Dependencies</button><button data-mode="build" aria-pressed="false">Turbo builds</button></div>
+ <button id="depth" aria-pressed="false" title="Follow indirect consumers and dependencies">All paths</button>
+ <button id="details">Details</button>
+ <input type="search" list="owners" id="search" placeholder="Find a workspace…" aria-label="Find a workspace"><datalist id="owners"></datalist>
+ <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="fit" title="Fit to screen">Fit</button><button id="in" aria-label="Zoom in">+</button></div>
+ <button id="save">Save SVG ↓</button>
+</nav>
+<main aria-label="Workspace architecture" tabindex="0"></main>
+<dialog id="commands"><form method="dialog"><button aria-label="Close">×</button></form><h2></h2><section></section></dialog>
+<script id="graph" type="application/json"><!-- graph --></script>
+<script type="module">/* client */</script>
+</body>
+</html>

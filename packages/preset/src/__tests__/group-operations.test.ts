@@ -130,6 +130,31 @@ describe('official Preset Group operation planning', () => {
     group.destroy()
   })
 
+  it('applies a bounds change and scale in one live group pose without repeating child transforms', () => {
+    const group = new RenderGraphics()
+    const child = group.addChild(new RenderGraphics())
+
+    child.rect(0, 0, 20, 40)
+    const pose = { x: 3, y: 4, width: 20, height: 40, rotation: 0 }
+
+    GROUP_RENDER_STRATEGY(group, pose as never)
+    const next = { width: 100, height: 120, scaleX: 2, scaleY: 3 }
+
+    for (const [key, value] of Object.entries(next)) {
+      expect(GROUP_RENDER_STRATEGY.directPropertyKeys).toContain(key)
+      GROUP_RENDER_STRATEGY.updateProperty?.(group, key, 1, value)
+    }
+
+    expect(child.toGlobal({ x: 5, y: 6 })).toMatchObject({ x: 13, y: 22 })
+    expect(child.scale.x).toBe(1)
+    expect(child.scale.y).toBe(1)
+    const beforeReload = group.localTransform
+
+    GROUP_RENDER_STRATEGY(group, { ...pose, ...next } as never)
+    expect(group.localTransform).toEqual(beforeReload)
+    group.destroy()
+  })
+
   it('isolates a semantic Group transform without changing its geometry', () => {
     const graphic = new RenderGraphics()
 

@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { URL } from 'node:url'
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
@@ -130,4 +132,25 @@ test('Whiteboard discovers browser performance cases without a case deadline', (
   for (const project of config.projects) {
     assert.equal(project.timeout, 0)
   }
+})
+
+test('Whiteboard ships the same Playwright configuration and performance cases', () => {
+  const app = 'apps/asyra-whiteboard'
+  const template = 'create-app/asyra-whiteboard/template'
+
+  for (const file of ['playwright.config.ts', 'e2e/performance.spec.ts']) {
+    assert.deepEqual(
+      readFileSync(join(template, file)),
+      readFileSync(join(app, file))
+    )
+  }
+})
+
+test('Design ships the explicit document database configuration', () => {
+  const file = 'e2e/vite-document-database.config.ts'
+
+  assert.deepEqual(
+    readFileSync(join('create-app/asyra-design/template', file)),
+    readFileSync(join('apps/asyra-design', file))
+  )
 })

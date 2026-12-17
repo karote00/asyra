@@ -4,6 +4,15 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
+## CI Routing Infrastructure Replacement
+
+- [CI Routing Infrastructure Replacement](plans/ci-routing-infrastructure-plan.md)
+  - Proposed for PR #447. Replace independent selectors with one plan of
+    required operations, verify actual execution and retire redundant jobs,
+    aliases and evidence formats. The feasibility review identified a required
+    check migration on main. Local implementation can start. Hosted isolation,
+    independent delivery evidence and the rule transition remain unverified.
+
 ## AI Agent Runtime Ownership Transfer
 
 - [AI Agent Runtime Ownership Transfer](plans/ai-agent-runtime-ownership-transfer-plan.md)

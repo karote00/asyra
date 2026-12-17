@@ -17,6 +17,59 @@ import { setTimeout as delay } from 'node:timers/promises'
 const supervisor = fileURLToPath(
   new URL('../supervise-tests.py', import.meta.url)
 )
+
+test('production supervision rejects all direct process and test-only deadline options before resolving Vitest', () => {
+  for (const [flag, value] of [
+    ['--oracle-command', '[]'],
+    ['--hard-stop-ms', '1000'],
+    ['--idle-ms', '1000']
+  ]) {
+    const result = spawnSync('python3', [supervisor, flag, value], {
+      encoding: 'utf8'
+    })
+
+    assert.equal(result.status, 2, result.stderr)
+    assert.match(result.stderr, /unrecognized arguments/)
+  }
+})
+
+test('manual selection requires one exact experiment and preserves its receipt contract', () => {
+  const code = String.raw`
+import json, runpy, sys
+run = runpy.run_path(sys.argv[1])['phase_commands']
+prefix = 'src/analysis/methods/__tests__/'
+profile = prefix + 'capacity-owner-profile.manual.test.ts'
+experiment = prefix + 'lazy-hierarchy.manual.test.ts'
+config = ['--config','vitest.manual.config.ts']
+def select(args):
+    return run(['vitest','run'], args, False)
+for args in [config, [profile], ['lazy-hierarchy.manual.test.ts',*config],
+             [profile, experiment, *config], [experiment,*config,'-t','first'],
+             [experiment, '--config=vitest.manual.config.ts'], [profile,*config,'--passWithNoTests']]:
+    try:
+        select(args)
+    except ValueError:
+        continue
+    raise AssertionError(args)
+print(json.dumps([select([file,*config]) for file in (profile,experiment)]))
+`
+  const result = spawnSync('python3', ['-c', code, supervisor], {
+    encoding: 'utf8'
+  })
+
+  assert.equal(result.status, 0, result.stderr)
+  const groups = JSON.parse(result.stdout)
+
+  assert.deepEqual(
+    groups.map((group) => group.length),
+    [1, 1]
+  )
+  assert.deepEqual(
+    groups.map((group) => group[0][2]),
+    [1, 0]
+  )
+})
+
 const child = String.raw`
 const fs = require('node:fs'), cp = require('node:child_process');
 const mode = process.argv[1];
@@ -45,16 +98,24 @@ if (mode === 'heartbeat' || mode === 'progress') {
 }
 `
 
+const exercise = String.raw`
+import json, runpy, sys, time
+supervise = runpy.run_path(sys.argv[1])['supervise']
+result = supervise(json.loads(sys.argv[2]), time.monotonic() + int(sys.argv[3]) / 1000,
+                   int(sys.argv[4]), 1)
+print(json.dumps(result))
+sys.exit(0 if result["outcome"] == "passed" else 1)
+`
+
 function run(mode, hard = 3000, idle = 1000) {
   const result = spawnSync(
     'python3',
     [
+      '-c',
+      exercise,
       supervisor,
-      '--oracle-command',
       JSON.stringify([process.execPath, '-e', child, mode]),
-      '--hard-stop-ms',
       String(hard),
-      '--idle-ms',
       String(idle)
     ],
     { encoding: 'utf8', timeout: 10000 }
@@ -396,7 +457,9 @@ test('fresh CI records the original job deadline before install while execution 
   copyFileSync(supervisor, script)
   const deadline = Date.now() + 600_000
   const environment = {
-    ...process.env,
+    CI: 'true',
+    TZ: 'UTC',
+    LANG: 'C',
     TEST_JOB_DEADLINE_MS: String(deadline),
     TEST_CLEANUP_MS: '60000',
     TEST_IDLE_MS: '120000'

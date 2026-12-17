@@ -1,3 +1,4 @@
+import { linkFixture } from './fixture-link.mjs'
 import assert from 'node:assert/strict'
 import {
   mkdirSync,
@@ -5,7 +6,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  symlinkSync,
   writeFileSync
 } from 'node:fs'
 import path from 'node:path'
@@ -104,7 +104,7 @@ test('candidate checksums cover every file and reject modification, omission, ad
   rmSync(path.join(root, 'extra.txt'))
   rmSync(path.join(root, 'server.mjs'))
   assert.throws(() => verifyDistribution(root), /missing, added or changed/)
-  symlinkSync(path.join(root, 'site/index.html'), path.join(root, 'server.mjs'))
+  linkFixture(path.join(root, 'site/index.html'), path.join(root, 'server.mjs'))
   assert.throws(() => verifyDistribution(root), /symlink/)
 })
 
@@ -138,7 +138,7 @@ test('documentation stays local when shipped, labels source-only references, ope
   )
   assert.throws(() => rewrite('[broken](../missing.md)'), /ENOENT/)
   assert.throws(() => rewrite('[escape](../../outside.md)'), /escapes source/)
-  symlinkSync(
+  linkFixture(
     path.join(root, 'docs/guide.md'),
     path.join(root, 'docs/linked.md')
   )
@@ -219,13 +219,13 @@ test('the producer stages a complete versioned candidate without serving SDK dat
 
   write(
     `${docs}/release/LOCAL_CANDIDATE.md`,
-    '# Start\n[Guide](../../../../../apps/asyra-sim/README.md)\n[Recovery](../../../../../apps/asyra-sim/e2e/fixtures/missing-method-project.json)'
+    '# Start\n[Guide](../../../../../apps/asyra-sim/README.md)\n[Recovery](../../../../../apps/asyra-sim/samples/missing-method-project.json)'
   )
   const recoveryFixture = '{"synthetic":"unavailable method"}'
 
-  write('app/e2e/fixtures/missing-method-project.json', recoveryFixture)
+  write('app/samples/missing-method-project.json', recoveryFixture)
   write(
-    'source/apps/asyra-sim/e2e/fixtures/missing-method-project.json',
+    'source/apps/asyra-sim/samples/missing-method-project.json',
     recoveryFixture
   )
   write('source/apps/asyra-sim/README.md', '# User guide')
@@ -252,6 +252,7 @@ test('the producer stages a complete versioned candidate without serving SDK dat
     '.env',
     'index.html',
     'tsconfig.json',
+    'vite.build.config.ts',
     'vite.config.ts',
     'vitest.config.ts',
     'public/_headers',
@@ -319,7 +320,7 @@ test('the producer stages a complete versioned candidate without serving SDK dat
   assert.ok(distributionFiles(candidate).includes('sdk/framework/example.tgz'))
   assert.equal(
     readFileSync(
-      path.join(candidate, 'sdk/app/e2e/fixtures/missing-method-project.json'),
+      path.join(candidate, 'sdk/app/samples/missing-method-project.json'),
       'utf8'
     ),
     recoveryFixture

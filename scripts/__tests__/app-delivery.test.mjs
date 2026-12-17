@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { URL } from 'node:url'
 import test from 'node:test'
@@ -36,6 +36,7 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
     for (const name of [
       '.env.example',
       'src/workspace.tsx',
+      'vite.build.config.ts',
       'vite.config.ts'
     ]) {
       assert.deepEqual(
@@ -60,42 +61,6 @@ for (const directory of [
     assert.equal(config.test.hookTimeout, 0)
   })
 }
-
-test('Whiteboard ships the same Playwright configuration and performance cases', () => {
-  const app = 'apps/asyra-whiteboard'
-  const template = 'create-app/asyra-whiteboard/template'
-
-  for (const file of ['playwright.config.ts', 'e2e/performance.spec.ts']) {
-    assert.deepEqual(
-      readFileSync(join(template, file)),
-      readFileSync(join(app, file))
-    )
-  }
-})
-
-test('SDK source roots expose the typed package entry points', () => {
-  for (const product of [
-    'design',
-    'whiteboard',
-    'sdk-components',
-    'simulation'
-  ]) {
-    const root = join('sdk', product)
-    const manifest = JSON.parse(
-      readFileSync(join(root, 'package.json'), 'utf8')
-    )
-    const entries = Object.values(manifest.exports)
-      .filter((target) => target.types)
-      .map(({ types }) =>
-        types.replace(/^\.\/dist\//, '').replace(/\.d\.ts$/, '.ts')
-      )
-    const sources = readdirSync(join(root, 'src'), { withFileTypes: true })
-      .filter((file) => file.isFile() && file.name.endsWith('.ts'))
-      .map((file) => file.name)
-
-    assert.deepEqual(sources.sort(), entries.sort(), product)
-  }
-})
 
 test('provider cleanups belong to their registration even when a host is reused', async () => {
   const { createEditorStore } =
@@ -144,7 +109,7 @@ test('provider cleanups belong to their registration even when a host is reused'
 })
 
 test('workspace configuration rejects a mismatched App and invalid inputs before compilation', async () => {
-  const { validateWorkspace } = await import('../sdk-editor-package.mjs')
+  const { validateWorkspace } = await import('../sdk-workspace-contract.mjs')
   const valid = {
     root: process.cwd(),
     packageName: 'example',

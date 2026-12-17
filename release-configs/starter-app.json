@@ -1,4 +1,5 @@
 {
+  "buildConfig": "vite.config.ts",
   "src": "apps/starter-app",
   "dest": "create-app/starter-app/template",
   "license": "create-app/starter-app/LICENSE",

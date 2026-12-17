@@ -1,32 +1,21 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { waitForHttp } from '../wait-for-http.mjs'
 
-const repositoryRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../..'
-)
-const readinessScript = path.join(repositoryRoot, 'scripts/wait-for-http.mjs')
-
-function runWaiter(url, method, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      process.execPath,
-      [readinessScript, url, method, String(timeoutMs)],
-      { cwd: repositoryRoot, stdio: ['ignore', 'pipe', 'pipe'] }
-    )
-    let stdout = ''
-    let stderr = ''
-
-    child.stdout.setEncoding('utf8').on('data', (chunk) => (stdout += chunk))
-    child.stderr.setEncoding('utf8').on('data', (chunk) => (stderr += chunk))
-    child.once('error', reject)
-    child.once('close', (code) => resolve({ code, stdout, stderr }))
+async function runWaiter(...args) {
+  let stderr = ''
+  const code = await waitForHttp(args, (message) => {
+    stderr += message
   })
+
+  return { code, stderr }
 }
+
+test('HTTP readiness rejects unrecognized methods and protocols before probing', async () => {
+  assert.equal((await runWaiter('https://example.test', 'POST', 1)).code, 2)
+  assert.equal((await runWaiter('file:///fixture', 'HEAD', 1)).code, 1)
+})
 
 async function listen(server) {
   await new Promise((resolve, reject) => {

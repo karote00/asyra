@@ -4,7 +4,7 @@ import { request } from 'node:http'
 import process from 'node:process'
 import console from 'node:console'
 import path from 'node:path'
-import { URL, pathToFileURL } from 'node:url'
+import { URL } from 'node:url'
 
 export const requestReportSession = (session, operation, question) =>
   new Promise((resolve, reject) => {
@@ -79,11 +79,8 @@ export const requestReportSession = (session, operation, question) =>
     )
   })
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-) {
-  const [directory, operation, questionFile] = process.argv.slice(2)
+export async function runReportSession(args, print = console.log) {
+  const [directory, operation, questionFile] = args
 
   if (
     !directory ||
@@ -118,7 +115,7 @@ if (
       result.messages.map((message) => message.text).join('\n\n'),
       { flag: 'wx' }
     )
-    console.log(
+    print(
       JSON.stringify({
         nativeThreadId: result.nativeThreadId,
         nativeTurnId: result.nativeTurnId,
@@ -127,6 +124,10 @@ if (
       })
     )
   } else {
-    console.log(JSON.stringify(result))
+    print(JSON.stringify(result))
   }
+}
+
+if (import.meta.main) {
+  await runReportSession(process.argv.slice(2))
 }

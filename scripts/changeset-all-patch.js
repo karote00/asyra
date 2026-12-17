@@ -4,10 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  FRAMEWORK_RELEASE_PACKAGE_NAMES,
-  readFrameworkReleaseSource
-} from './framework-release-packages.js'
+import { frameworkPackageInventory } from './framework-package-inventory.mjs'
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from './framework-release-packages.js'
 
 const RELEASE_TYPES = Object.freeze(['patch', 'minor', 'major'])
 
@@ -68,14 +66,8 @@ const readPendingChangesets = (repositoryRoot) => {
 }
 
 const validateFrameworkManifests = (repositoryRoot) => {
-  const uniqueNames = new Set(FRAMEWORK_RELEASE_PACKAGE_NAMES)
-
-  if (uniqueNames.size !== FRAMEWORK_RELEASE_PACKAGE_NAMES.length) {
-    throw new Error('Framework release allowlist contains duplicate names')
-  }
-
-  const source = readFrameworkReleaseSource({ repositoryRoot })
-  const sourceNames = source.packages.map((record) => record.name)
+  const source = frameworkPackageInventory({ repositoryRoot })
+  const sourceNames = source.map((record) => record.name)
 
   if (
     sourceNames.length !== FRAMEWORK_RELEASE_PACKAGE_NAMES.length ||

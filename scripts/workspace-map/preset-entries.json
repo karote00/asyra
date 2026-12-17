@@ -1,0 +1,11 @@
+[
+  "apps/asyra-bim/src/init/runtime.ts",
+  "apps/asyra-design/src/init/init-design.ts",
+  "apps/asyra-fieldscope/src/runtime/bootstrap.ts",
+  "apps/asyra-office/src/spatial/host.ts",
+  "apps/asyra-quake/src/runtime/surface.ts",
+  "apps/asyra-relief/src/runtime/surface.ts",
+  "apps/asyra-sim/src/init/custom-renderer.ts",
+  "apps/asyra-whiteboard/src/init/session.ts",
+  "apps/starter-app/src/init/init-app.ts"
+]

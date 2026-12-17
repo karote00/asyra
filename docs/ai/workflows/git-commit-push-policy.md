@@ -68,6 +68,27 @@ Before every commit:
 6. create one cohesive commit;
 7. report the commit hash and remaining worktree state.
 
+## Delivery verification
+
+Run `yarn hooks:install` in each checkout that uses Git worktree configuration.
+The installer changes only the current worktree. It refuses to replace other
+hooks. If a hook already exists, have its owner chain `scripts/git-hooks/pre-push`
+with the original arguments and standard input. A fresh clone, a checkout
+without this hook and a push with Git hook verification disabled have no
+local enforcement. Hosted checks independently validate the PR scope.
+
+Fetch origin/main and the destination branch, then commit the validated edits.
+Run `yarn validate:routing` for infrastructure changes. Then run
+`yarn validate:delivery <run-id>` from a clean feature branch. This binds the
+original browser results and any required routing evidence to the branch,
+commit, target and expected previous tip. The hook accepts one update from
+that branch or HEAD to the same branch on origin. It reopens the evidence
+and checks the original cases without launching tests. A newer attempt,
+even an incomplete one, supersedes the earlier receipt. The hook cannot
+fetch, push or grant permission. Keep the same browser environment.
+This hook covers feature delivery to main. Release tags and administrative
+ref changes need their own authorized workflow.
+
 ## Local E2E gate
 
 The task owner must complete affected E2E locally before every branch push,
@@ -150,19 +171,28 @@ the refreshed `origin/main`. For another branch, pass `--target origin/<branch>`
 to all three local operations. Check for conflicts and confirm both remote
 SHAs are still the ones reviewed immediately before the operation.
 
-The main ruleset requires an up-to-date branch and all four required checks.
-For independent target changes, synchronize with GitHub's Update branch action
-or merge the exact target into the PR branch. Keep the previous PR head as
-the first parent. CI can reuse a successful check set for a clean two-parent
-sync when source or internal documentation paths, consumers and tests are
-independent. It verifies the run, attempt, environment, selection and merge
-tree. Unresolved evidence falls back to affected checks. The required
-aggregate rejects inconsistent evidence. Only ready PR runs publish the
-required check names. Local browser evidence stays on the author's machine.
-A rebase also works but may require fresh CI. For overlapping changes, resolve
-the overlap, verify local coverage on the updated branch and wait for normal
-affected CI. Recheck both SHAs before merging. An unresolved target or scope
-blocks handoff. Use the inspected remote commit as the exact lease for any
+Keep strict protection on `main` and verify the effective rules and check
+producers before merging. The ready PR workflow publishes `validate` for
+source checks. During the transition, three earlier check names remain
+required by GitHub. They have no PR jobs. A successful source run alone
+cannot authorize a merge. Never report placeholder successes or start
+browser or production checks on a PR to satisfy those requirements.
+Follow the [protection transition](../framework/plans/ci-routing-infrastructure-plan.md#task-6-verify-hosted-behavior-and-close-the-migration)
+before changing enforcement. The switch requires administrator approval
+and an independent producer that verifies delivery evidence for the exact
+candidate. Local browser results stay on the author's machine.
+
+Synchronize an outdated branch with GitHub's Update branch action, a merge
+of the exact target, or a rebase. When merging the target into the PR branch,
+keep the previous PR head as the first parent. Resolve conflicts and verify
+local coverage again. CI plans once for the current merge tree. For each
+required operation it checks the inputs and the original result from a trusted attempt
+on the same PR. Unaffected results can survive pushes, merges and rebases.
+Missing proof requires fresh work. A later failed attempt invalidates the
+earlier success for the same key. The aggregate rejects inconsistent evidence.
+
+Recheck both SHAs before merging. An unresolved target or scope blocks
+handoff. Use the inspected remote commit as the exact lease for any
 authorized source-branch history update.
 
 After pushing, inspect CI for the exact head. Pending, skipped required, or

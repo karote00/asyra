@@ -55,7 +55,10 @@ function reference(directory, ref) {
     root === repository || inside(repository, root),
     'evidence root escapes repository'
   )
-  const filename = fs.realpathSync(path.resolve(root, ref.path))
+  const candidate = path.resolve(root, ref.path)
+
+  requireValue(inside(root, candidate), 'evidence escapes declared root')
+  const filename = fs.realpathSync(candidate)
 
   requireValue(inside(root, filename), 'evidence escapes declared root')
   requireValue(

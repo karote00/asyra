@@ -22,7 +22,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import fse from 'fs-extra'
 import { sync as globSync } from 'glob'
 
 // ----------------------
@@ -95,14 +94,14 @@ if (config.editor) {
       throw new Error('Generated CLI is stale for ' + APP_NAME)
     }
   } else {
-    fse.ensureDirSync(path.dirname(bin))
+    fs.mkdirSync(path.dirname(bin), { recursive: true })
     fs.writeFileSync(bin, cli, { mode: 0o755 })
   }
 }
 
 if (CHECK) {
   process.on('exit', () => {
-    fse.removeSync(CHECK_DIRECTORY)
+    fs.rmSync(CHECK_DIRECTORY, { recursive: true, force: true })
   })
 }
 
@@ -119,10 +118,10 @@ if (fs.existsSync(DEST_DIR)) {
     console.log(`Cleaning old template at ${DEST_DIR}...`)
   }
 
-  fse.removeSync(DEST_DIR)
+  fs.rmSync(DEST_DIR, { recursive: true, force: true })
 }
 
-fse.mkdirpSync(DEST_DIR)
+fs.mkdirSync(DEST_DIR, { recursive: true })
 
 // ----------------------
 // Copy source files
@@ -131,7 +130,9 @@ if (VERBOSE) {
   console.log('Copying files...')
 }
 
-fse.copySync(SRC_DIR, DEST_DIR, {
+fs.cpSync(SRC_DIR, DEST_DIR, {
+  recursive: true,
+
   filter: (src) => {
     const relPath = path.relative(SRC_DIR, src)
 
@@ -183,7 +184,7 @@ for (const pattern of CLEAN_FILES) {
   })
 
   for (const dir of dirs) {
-    fse.removeSync(dir)
+    fs.rmSync(dir, { recursive: true, force: true })
     if (VERBOSE) {
       console.log(`Deleted dir: ${dir}`)
     }
@@ -194,7 +195,7 @@ if (!fs.existsSync(SOURCE_EXAMPLE_ENVIRONMENT)) {
   throw new Error('Canonical app source must include .env.example')
 }
 
-fse.copySync(SOURCE_EXAMPLE_ENVIRONMENT, path.join(DEST_DIR, '.env.example'))
+fs.copyFileSync(SOURCE_EXAMPLE_ENVIRONMENT, path.join(DEST_DIR, '.env.example'))
 if (VERBOSE) {
   console.log('Copied canonical environment example')
 }
@@ -217,7 +218,7 @@ if (TEMPLATE_LICENSE) {
     throw new Error('Template license must be an existing file')
   }
 
-  fse.copySync(TEMPLATE_LICENSE, path.join(DEST_DIR, 'LICENSE'))
+  fs.copyFileSync(TEMPLATE_LICENSE, path.join(DEST_DIR, 'LICENSE'))
   if (VERBOSE) {
     console.log('Created standalone template license')
   }
@@ -230,7 +231,7 @@ const indexHtmlSrc = path.join(SRC_DIR, 'index.html')
 const indexHtmlDest = path.join(DEST_DIR, 'index.html')
 
 if (fs.existsSync(indexHtmlSrc)) {
-  fse.copySync(indexHtmlSrc, indexHtmlDest)
+  fs.copyFileSync(indexHtmlSrc, indexHtmlDest)
   if (VERBOSE) {
     console.log('Copied index.html to template')
   }
@@ -477,7 +478,7 @@ const srcPrettier = path.resolve(prettierConfig)
 const destPrettier = path.join(DEST_DIR, prettierConfig)
 
 if (fs.existsSync(srcPrettier)) {
-  fse.copySync(srcPrettier, destPrettier)
+  fs.copyFileSync(srcPrettier, destPrettier)
   if (VERBOSE) {
     console.log(`Copied ${prettierConfig} to template`)
   }
@@ -490,13 +491,13 @@ const gitignoreSrc = path.join(SRC_DIR, '.gitignore')
 const gitignoreDest = path.join(DEST_DIR, '.gitignore')
 
 if (fs.existsSync(gitignoreSrc)) {
-  fse.copySync(gitignoreSrc, gitignoreDest)
+  fs.copyFileSync(gitignoreSrc, gitignoreDest)
   if (VERBOSE) {
     console.log('Copied .gitignore to template')
   }
 
   if (PACKABLE_GITIGNORE) {
-    fse.copySync(gitignoreSrc, path.join(DEST_DIR, 'gitignore'))
+    fs.copyFileSync(gitignoreSrc, path.join(DEST_DIR, 'gitignore'))
     if (VERBOSE) {
       console.log('Copied packable gitignore to template')
     }

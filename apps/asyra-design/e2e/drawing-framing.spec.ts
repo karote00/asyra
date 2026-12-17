@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
-import type { createDrawingFraming } from '../test-data/ai-drawing/drawing-framing.mjs'
+import type { createDrawingFraming } from '../test-data/ai-drawing/drawing-framing-controller.mjs'
 
 type Framing = ReturnType<typeof createDrawingFraming>
 

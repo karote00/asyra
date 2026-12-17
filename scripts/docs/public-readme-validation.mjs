@@ -4,8 +4,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
-import { validatePublicImportMentions } from './public-documentation-validation.mjs'
-import { checkPublicDocumentation } from './public-documentation.mjs'
+import {
+  readApiIndex,
+  validatePublicImportMentions
+} from './public-api-index.mjs'
 import { readApprovedReadmeInputs } from './public-readme-inputs.mjs'
 import {
   validateCommunityPolicy,
@@ -334,7 +336,7 @@ export const validatePublicReadmes = async ({ repositoryRoot }) => {
 
   validateSupportPolicyCorpus({ repositoryRoot: root })
   const inputs = await readApprovedReadmeInputs({ repositoryRoot: root })
-  const documentation = await checkPublicDocumentation({ repositoryRoot: root })
+  const apiIndex = readApiIndex(root)
   let linkCount = 0
 
   for (const surface of inputs.surfaces) {
@@ -360,12 +362,12 @@ export const validatePublicReadmes = async ({ repositoryRoot }) => {
         : source
 
     validatePublicImportMentions({
-      apiIndex: documentation.apiIndex,
+      apiIndex: apiIndex,
       pageId: surface.path,
       source: publicMentionSource
     })
     validateReadmeNamedImports({
-      apiIndex: documentation.apiIndex,
+      apiIndex: apiIndex,
       source,
       sourcePath: surface.path
     })

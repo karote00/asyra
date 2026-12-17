@@ -1,0 +1,56 @@
+import { registerHooks, stripTypeScriptTypes } from 'node:module'
+import { URL } from 'node:url'
+// Scope TypeScript resolution to the two server fixture source directories.
+// Remove the hook as soon as their static dependencies have loaded.
+const roots = ['../src/collaboration/', '../server/'].map(
+  (dir) => new URL(dir, import.meta.url).href
+)
+
+const local = (url) =>
+  roots.some((root) => url?.startsWith(root)) && url.endsWith('.ts')
+
+export async function collaborationModules() {
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (
+        local(context.parentURL) &&
+        specifier.startsWith('.') &&
+        !/\.[\w]+$/.test(specifier)
+      ) {
+        const target = new URL(specifier + '.ts', context.parentURL)
+
+        if (local(target.href)) {
+          return next(specifier + '.ts', context)
+        }
+      }
+
+      return next(specifier, context)
+    },
+
+    load(url, context, next) {
+      if (!local(url)) {
+        return next(url, context)
+      }
+
+      const result = next(url, { ...context, format: 'module' })
+
+      return {
+        ...result,
+        format: 'module',
+        source: stripTypeScriptTypes(String(result.source), {
+          mode: 'transform',
+          sourceUrl: url
+        })
+      }
+    }
+  })
+
+  try {
+    const protocol = await import('../src/collaboration/protocol.ts')
+    const backend = await import('../server/document-backend.ts')
+
+    return { protocol, backend }
+  } finally {
+    hooks.deregister()
+  }
+}

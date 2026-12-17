@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.flow-proof.json",
+  "include": [
+    "src/types.d.ts",
+    "server/__tests__/native-conversation-handoff.integration.test.ts",
+    "server/__tests__/native-output-observation.integration.test.ts",
+    "server/__tests__/native-production-handoff.integration.test.ts",
+    "server/__tests__/native-provider-handoff.integration.test.ts",
+    "server/__tests__/native-registration.manual.test.ts",
+    "server/__tests__/recorded-bootstrap.manual.test.ts"
+  ]
+}

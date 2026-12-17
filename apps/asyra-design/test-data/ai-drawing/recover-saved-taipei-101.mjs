@@ -14,7 +14,7 @@ import { chromium } from 'playwright'
 import { loadEnvironment, resolveEnvironment } from '../../app-environment.mjs'
 import { launchCaptureBrowser } from '../knowledge-evaluation/capture-browser.mjs'
 import { captureSessionOnPage } from '../knowledge-evaluation/capture-lifecycle.mjs'
-import { waitForRecordedDocument } from './taipei-101-live-contract.mjs'
+import { waitForRecordedDocument } from './recorded-document-browser.mjs'
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const root = path.resolve(app, '../..')

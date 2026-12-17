@@ -306,7 +306,6 @@ counts, shared contract-read counts, CLI exit states, symlinks, write denial,
 and timeout cleanup. Experiment coverage includes frozen definitions and
 variants, pending and missing samples, sample-budget enforcement, holdout
 release, regression detection, stale evidence, immutable comparisons, CLI exit
-states and shared-read/snapshot work counts. It is
-included in `test:scripts` and therefore the existing CI test job. These are
-tests of the evaluation machinery; observed model quality requires actual agent
-runs and an independent review.
+states and shared-read/snapshot work counts. Run `yarn test:agent-evals` to verify the evaluation machinery. The source
+plan selects the affected test directly. Observed model quality requires
+actual agent runs and an independent review.

@@ -1,3 +1,4 @@
+import { serializeJson } from '../public-artifacts.mjs'
 import assert from 'node:assert/strict'
 import { publicSourceDigest } from '../public-source-digest.mjs'
 import fs from 'node:fs'
@@ -13,12 +14,14 @@ const repositoryRoot = path.resolve(
 
 test('public source map retains the current public inputs without API type analysis', async () => {
   const { pages } = await readPublicContentContract({ repositoryRoot })
-  const sourceMap = JSON.parse(
-    fs.readFileSync(
-      path.join(repositoryRoot, 'docs/public/generated/source-map.json'),
-      'utf8'
-    )
+  const raw = fs.readFileSync(
+    path.join(repositoryRoot, 'docs/public/generated/source-map.json'),
+    'utf8'
   )
+  const sourceMap = JSON.parse(raw)
+
+  assert.equal(raw, serializeJson(sourceMap))
+  assert.equal(sourceMap.schemaVersion, 1)
 
   const hashFile = (file) =>
     publicSourceDigest(file, fs.readFileSync(path.join(repositoryRoot, file)))

@@ -692,16 +692,45 @@ it.each([
         core.getElementComputedData(fields.parent, ['rotation'])?.rotation
       ).toBeCloseTo(rotation, 8)
 
-      expect(
-        core.getElementComputedData(fields.parent, ['x', 'y'])
-      ).toMatchObject(recorded.parentOrigin)
+      // A group rebases both children onto its new bounds in local axes.
+      const left = Math.min(0, expected.x)
+      const top = Math.min(0, expected.y)
+      const parent = core.getElementComputedData(fields.parent, [
+        'x',
+        'y',
+        'width',
+        'height'
+      ])
+
+      expect(parent?.x).toBeCloseTo(
+        recorded.parentOrigin.x +
+          Math.cos(rotation) * left -
+          Math.sin(rotation) * top,
+        8
+      )
+      expect(parent?.y).toBeCloseTo(
+        recorded.parentOrigin.y +
+          Math.sin(rotation) * left +
+          Math.cos(rotation) * top,
+        8
+      )
+      expect(parent?.width).toBeCloseTo(Math.max(20, expected.x + 10) - left, 8)
+      expect(parent?.height).toBeCloseTo(Math.max(40, expected.y + 10) - top, 8)
+      const siblings = core.getElementChildren(fields.parent, 0, 2)
+
+      expect(siblings.total).toBe(2)
+      const [base] = siblings.elementIds.filter((id) => id !== fields.child)
+      const anchor = core.elementLocalToWorkspace(base, { x: 0, y: 0 })
+
+      expect(anchor?.x).toBeCloseTo(origin.x, 7)
+      expect(anchor?.y).toBeCloseTo(origin.y, 7)
       expect(core.getElementMetadata(fields.child)?.parentId).toBe(
         fields.parent
       )
       const child = core.getElementComputedData(fields.child, ['x', 'y'])
 
-      expect(child?.x).toBeCloseTo(expected.x, 8)
-      expect(child?.y).toBeCloseTo(expected.y, 8)
+      expect(child?.x).toBeCloseTo(expected.x - left, 8)
+      expect(child?.y).toBeCloseTo(expected.y - top, 8)
       expect(captures).toEqual([fields.parent])
       expect(calls).toEqual([
         'apply_prepared_design',

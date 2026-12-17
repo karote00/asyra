@@ -131,6 +131,40 @@ test('dependency scans visit just selected owners and still resolve peer types a
       '@asyra/editor'
     )
   )
+  const selected = ['sdk/editor/build-inputs/init.ts']
+  const delta = await validateDependencies({ ...options, files: selected })
+
+  const mixed = await validateDependencies({
+    ...options,
+    directories: ['sdk/editor', 'packages/types'],
+    files: selected,
+    fullDirectories: ['packages/types']
+  })
+
+  assert.equal(mixed.missingDependencies.has('@asyra/editor'), false)
+  assert.ok(mixed.missingDependencies.has('@asyra/types'))
+  assert.deepEqual(mixed.scanned, selected)
+  assert.deepEqual(delta.scanned, selected)
+  assert.equal(delta.missingDependencies.size, 0)
+  const invalid = 'sdk/editor/src/index.ts'
+
+  assert.ok(
+    (
+      await validateDependencies({ ...options, files: [invalid] })
+    ).missingDependencies.has('@asyra/editor')
+  )
+  for (const files of [
+    [],
+    ['sdk/editor/unknown.ts'],
+    ['packages/types/index.ts'],
+    [invalid, invalid]
+  ]) {
+    await assert.rejects(
+      validateDependencies({ ...options, files }),
+      /dependency file/
+    )
+  }
+
   const full = await validateDependencies({ rootDir })
 
   assert.ok(full.missingDependencies.has('@asyra/types'))
@@ -143,10 +177,20 @@ test('dependency scans visit just selected owners and still resolve peer types a
 })
 
 test('repository tests cannot indirectly start a full real dependency scan', async () => {
-  await assert.rejects(
-    validateDependencies({ rootDir: repositoryRoot }),
-    /standalone/
-  )
+  for (const options of [
+    {},
+    { directories: ['packages/utils'] },
+    { files: ['packages/utils/package.json'] }
+  ]) {
+    await assert.rejects(
+      validateDependencies({ rootDir: repositoryRoot, ...options }),
+      /standalone/
+    )
+  }
+
+  const library = await import('../deps-validate.js')
+
+  assert.ok(!Object.hasOwn(library, 'main'))
 })
 
 test('allows test imports declared in devDependencies', () => {
@@ -157,28 +201,6 @@ test('allows test imports declared in devDependencies', () => {
       source: "import { EventTypes } from '@asyra/reactive-events'",
       dependencies: [],
       devDependencies: ['@asyra/reactive-events'],
-      workspaceNames
-    }),
-    []
-  )
-})
-
-test('validates the real E2E browser helper against its development dependencies', () => {
-  const directory = path.join(repositoryRoot, 'apps/asyra-design')
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(directory, 'package.json'), 'utf8')
-  )
-  const relativeFile = 'e2e/hierarchy-handoff-probe.ts'
-
-  assert.ok(manifest.devDependencies['@asyra/reactive-events'])
-  assert.equal(manifest.dependencies['@asyra/reactive-events'], undefined)
-  assert.deepEqual(
-    validateSourceImports({
-      workspaceName: manifest.name,
-      relativeFile,
-      source: fs.readFileSync(path.join(directory, relativeFile), 'utf8'),
-      dependencies: Object.keys(manifest.dependencies),
-      devDependencies: Object.keys(manifest.devDependencies),
       workspaceNames
     }),
     []

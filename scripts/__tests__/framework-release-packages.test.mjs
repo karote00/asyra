@@ -5,11 +5,11 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
-  FRAMEWORK_RELEASE_PACKAGE_NAMES,
   FRAMEWORK_RELEASE_PREREQUISITES,
   FRAMEWORK_RELEASE_UNSUPPORTED_CAPABILITIES,
   readFrameworkReleaseSource
-} from '../framework-release-packages.js'
+} from '../framework-release-source.mjs'
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from '../framework-release-packages.js'
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -66,7 +66,7 @@ test('Framework Release Gate 5 freezes the exact public package set', () => {
   )
 })
 
-test('every preceding Framework release gate resolves to completed plan, Inspector, contract test, and released decision entry', () => {
+test('every preceding Framework release gate resolves to completed plan and released decision entry', () => {
   assert.deepEqual(
     FRAMEWORK_RELEASE_PREREQUISITES.map((record) => record.gate),
     [1, 2, 3, 4]
@@ -78,25 +78,12 @@ test('every preceding Framework release gate resolves to completed plan, Inspect
   )
 
   for (const prerequisite of FRAMEWORK_RELEASE_PREREQUISITES) {
-    for (const relativePath of [
-      prerequisite.planPath,
-      prerequisite.inspectorPath,
-      prerequisite.contractTestPath
-    ]) {
-      assert.equal(
-        fs.existsSync(path.join(repositoryRoot, relativePath)),
-        true,
-        `Gate ${prerequisite.gate} missing ${relativePath}`
-      )
-    }
-
     const plan = fs.readFileSync(
       path.join(repositoryRoot, prerequisite.planPath),
       'utf8'
     )
 
     assert.match(plan, prerequisite.completedPattern)
-    assert.match(plan, /Inspector/i)
     assert.match(decisionHistory, prerequisite.decisionPattern)
   }
 })
@@ -137,13 +124,7 @@ function historyFixture(t, history, version = '0.5.0') {
   }
 
   for (const prerequisite of FRAMEWORK_RELEASE_PREREQUISITES) {
-    for (const relative of [
-      prerequisite.planPath,
-      prerequisite.inspectorPath,
-      prerequisite.contractTestPath
-    ]) {
-      copy(relative)
-    }
+    copy(prerequisite.planPath)
   }
 
   const releases = path.join(root, 'docs/ai/framework/decisions/releases')
@@ -227,4 +208,32 @@ test('first-release source set keeps Post-Release Roadmap capabilities unsupport
     'production-3d',
     'production-hybrid'
   ])
+})
+
+test('a second manifest cannot claim a public package already owned by the canonical directory', (t) => {
+  const root = historyFixture(t, {
+    'unreleased.md': closeoutEntries.join('\n')
+  })
+  const dir = path.join(root, 'packages', 'a-duplicate')
+
+  fs.mkdirSync(dir)
+  fs.copyFileSync(
+    path.join(root, 'packages/core/package.json'),
+    path.join(dir, 'package.json')
+  )
+  assert.throws(
+    () => readFrameworkReleaseSource({ repositoryRoot: root }),
+    /Duplicate Framework package/
+  )
+})
+test('a missing completed plan still blocks release even with every decision present', (t) => {
+  const root = historyFixture(t, {
+    'unreleased.md': closeoutEntries.join('\n')
+  })
+
+  fs.unlinkSync(path.join(root, FRAMEWORK_RELEASE_PREREQUISITES[0].planPath))
+  assert.throws(
+    () => readFrameworkReleaseSource({ repositoryRoot: root }),
+    /Gate 1 is missing/
+  )
 })

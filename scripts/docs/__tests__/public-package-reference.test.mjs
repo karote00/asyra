@@ -4,18 +4,20 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import {
-  checkPublicPackageReference,
-  createPublicPackageReference
-} from '../public-package-reference.mjs'
+import { checkPublicPackageReference } from '../public-package-reference.mjs'
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..'
 )
 
+let current
+
+const checked = () =>
+  (current ??= checkPublicPackageReference({ repositoryRoot }))
+
 test('package reference derives all release facts and guide relationships', async () => {
-  const reference = await createPublicPackageReference({ repositoryRoot })
+  const reference = await checked()
 
   assert.equal(reference.schemaVersion, 1)
   assert.equal(reference.packages.length, 19)
@@ -43,7 +45,7 @@ test('package reference derives all release facts and guide relationships', asyn
 })
 
 test('checked package reference is deterministic and current', async () => {
-  const reference = await checkPublicPackageReference({ repositoryRoot })
+  const reference = await checked()
 
   assert.equal(reference.packages.length, 19)
 })

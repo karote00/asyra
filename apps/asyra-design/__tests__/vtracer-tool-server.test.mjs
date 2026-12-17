@@ -73,9 +73,7 @@ test('the server rejects unsupported content, profile, empty input, and pre-abor
 })
 
 test('the server accepts an explicitly typed WebP reference', async () => {
-  const bytes = await readFile(
-    path.join(appRoot, 'e2e/fixtures/reference-logo.png')
-  )
+  const bytes = await readFile(path.join(appRoot, 'samples/reference-logo.png'))
 
   assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP')
   const svg = await convertVTracerBuffer({

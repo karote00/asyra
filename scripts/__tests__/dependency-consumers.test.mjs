@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -8,14 +10,50 @@ const require = createRequire(import.meta.url)
 test(
   'context-rag retains its read-only Git service with the security resolution',
   { timeout: Infinity },
-  async () => {
+  async (t) => {
+    const original = process.cwd()
+    const parent = path.join(original, 'tmp')
+
+    mkdirSync(parent, { recursive: true })
+    const directory = mkdtempSync(path.join(parent, 'consumer-git-'))
+
+    t.after(() => {
+      process.chdir(original)
+      rmSync(directory, { recursive: true, force: true })
+    })
+    process.chdir(directory)
+    writeFileSync('package.json', '{"private":true}\n')
+    const env = {
+      PATH: process.env.PATH,
+      LANG: 'C',
+      GIT_CONFIG_GLOBAL: '/dev/null',
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'core.hooksPath',
+      GIT_CONFIG_VALUE_0: '/dev/null',
+      GIT_CEILING_DIRECTORIES: parent
+    }
+
+    for (const args of [
+      ['init', '-q'],
+      ['config', 'user.name', 'Fixture'],
+      ['config', 'user.email', 'fixture@example.test'],
+      ['add', '.'],
+      ['commit', '-qm', 'Consumer test']
+    ]) {
+      execFileSync('git', args, { env })
+    }
+
     const ragRequire = createRequire(
       require.resolve('context-rag/package.json')
     )
     const { GitService } = ragRequire('./src/services/git.js')
     const service = new GitService({})
+
+    service.git.env({ PATH: env.PATH, LANG: env.LANG, HOME: directory })
     const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
-      encoding: 'utf8'
+      encoding: 'utf8',
+      env
     }).trim()
 
     assert.equal(await service.getCurrentBranch(), branch)

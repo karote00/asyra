@@ -68,15 +68,20 @@ yarn workspace @asyra/asyra-bim build:asyra-bim
 yarn workspace @asyra/asyra-bim lint
 yarn workspace @asyra/asyra-bim test:local
 node apps/asyra-bim/scripts/verify-geometry.mjs
-node apps/asyra-bim/scripts/verify-app.mjs
+yarn workspace @asyra/asyra-bim verify:app
+yarn workspace @asyra/asyra-bim verify:framework
 ```
 
-Start the live App at `APP_URL` before browser verification. The App verifier runs
-permanent unit, Render/Pixi/spatial and browser cases, fingerprints current source
-and visual baselines, and publishes current automated Flow results. Manual image
-review is a separate criterion; test success alone cannot accept it. Reports and
-performance attachments are under the main repository's `tmp/bim-implementation/`;
-browser captures are in this App's ignored `test-results/`. Reviewed regression
+`verify:app` runs App unit tests. Use `verify:catalog` or `verify:creation` for
+focused source checks. `verify:framework` runs the framework integration cases.
+Each command runs only its own group.
+
+Start the live App at `APP_URL` before running `test:e2e:catalog`,
+`test:e2e:creation-performance` or `test:e2e:all-modeling` explicitly. The
+last command includes hardware cases and requires the native graphics setup.
+It excludes manual experiments and recordings. Inspect visual evidence separately.
+Verifier reports are under the main repository's `tmp/bim-implementation/`.
+Direct Playwright runs use this App's ignored `test-results/`. Reviewed regression
 baselines are permanent files in `e2e/snapshots/`. Native integration checks use Chrome with `MODEL_HARDWARE_RENDER=1`, viewport
 1440 x 960, DPR 1, and actual render resolution 2. The legacy software-WebGL
 evidence below predates backend admission and is not native performance proof. Do not

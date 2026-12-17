@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { execFile, spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpBackendServer } from 'node:http'
 import { createServer } from 'node:net'
 import process from 'node:process'
 import test, { after, before } from 'node:test'
 import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath, URL } from 'node:url'
-import { promisify, TextDecoder, TextEncoder } from 'node:util'
-import { createServer as createViteServer } from 'vite'
+import { TextDecoder, TextEncoder } from 'node:util'
+import { existsSync } from 'node:fs'
+import { collaborationModules } from './collaboration-modules.mjs'
 import { WebSocket } from 'ws'
 
 const appDir = fileURLToPath(new URL('../', import.meta.url))
 const compiledServerPath = 'dist/collaboration-server/collaboration-server.js'
-const execFileAsync = promisify(execFile)
-let protocolTestRuntime
+let createDocumentBackendServer
 let encodeProtocolPublicationFrames
 let inspectProtocolPublicationFrame
 let defaultPersistenceBackend
@@ -101,41 +101,23 @@ before(async () => {
   assert.ok(backendAddress && typeof backendAddress === 'object')
   defaultPersistenceBackendURL = `http://127.0.0.1:${backendAddress.port}`
 
-  if (process.env.COLLABORATION_SERVER_FOCUSED_TEST_BUILD === '1') {
-    await execFileAsync(
-      'yarn',
-      ['tsc', '-p', 'tsconfig.collaboration-server.json', '--noEmit'],
-      { cwd: appDir }
-    )
-    await execFileAsync(
-      'yarn',
-      ['vite', 'build', '--config', 'vite.collaboration-server.config.ts'],
-      { cwd: appDir }
-    )
-  } else {
-    await execFileAsync('npm', ['run', 'build:collaboration-server'], {
-      cwd: appDir
-    })
-  }
-
-  protocolTestRuntime = await createViteServer({
-    appType: 'custom',
-    configFile: false,
-    root: appDir,
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true },
-    ssr: { noExternal: true }
-  })
-  const protocol = await protocolTestRuntime.ssrLoadModule(
-    '/src/collaboration/protocol.ts'
+  assert.ok(
+    existsSync(
+      new URL(
+        '../dist/collaboration-server/collaboration-server.js',
+        import.meta.url
+      )
+    ),
+    'Run yarn build:collaboration-server first'
   )
+  const { protocol, backend } = await collaborationModules()
 
+  createDocumentBackendServer = backend.createDocumentBackendServer
   encodeProtocolPublicationFrames = protocol.encodePublicationMessageFrames
   inspectProtocolPublicationFrame = protocol.inspectPublicationFrameHeader
 })
 
 after(async () => {
-  await protocolTestRuntime?.close()
   await new Promise((resolve) =>
     defaultPersistenceBackend?.close(() => resolve())
   )
@@ -249,126 +231,6 @@ const waitForServer = (child) =>
     })
   })
 
-const createServerProbeImport = ({
-  holdPeerWriteCallbacks = false,
-  injectPeerWriteCallbackError = false,
-  holdPeerCloseCleanup = false
-} = {}) => {
-  const source = `
-    import { createRequire } from 'node:module'
-
-    const require = createRequire(process.cwd() + '/collaboration-server-probe.cjs')
-    const { WebSocket } = require('ws')
-    const originalSend = WebSocket.prototype.send
-    const originalEmit = WebSocket.prototype.emit
-    const heldCallbacks = []
-    const peerSockets = new Map()
-    const socketActors = new WeakMap()
-    const heldCloseActors = new Set()
-    const heldCloseEvents = new Map()
-    let releasePermits = 0
-    let stdinBuffer = ''
-
-    const flushHeldCallbacks = () => {
-      while (releasePermits > 0 && heldCallbacks.length > 0) {
-        releasePermits -= 1
-        const release = heldCallbacks.shift()
-        release()
-        console.log('AI_COLLABORATION_SERVER_TEST_CALLBACK_RELEASED')
-      }
-    }
-
-    if (${holdPeerWriteCallbacks || holdPeerCloseCleanup}) {
-      process.stdin.setEncoding('utf8')
-      process.stdin.on('data', (chunk) => {
-        stdinBuffer += chunk
-        const commands = stdinBuffer.split(/\\r?\\n/)
-        stdinBuffer = commands.pop() ?? ''
-        for (const command of commands) {
-          if (command === 'release') releasePermits += 1
-          if (command.startsWith('hold-close:')) {
-            const actorId = command.slice('hold-close:'.length)
-            const socket = peerSockets.get(actorId)
-            if (!socket) {
-              console.log('AI_COLLABORATION_SERVER_TEST_PEER_NOT_FOUND ' + actorId)
-              continue
-            }
-            heldCloseActors.add(actorId)
-            socket.close(1000, 'test close cleanup hold')
-            console.log(
-              'AI_COLLABORATION_SERVER_TEST_PEER_NOT_OPEN ' +
-                actorId +
-                ' ' +
-                socket.readyState
-            )
-          }
-          if (command.startsWith('release-close:')) {
-            const actorId = command.slice('release-close:'.length)
-            const held = heldCloseEvents.get(actorId)
-            if (!held) continue
-            heldCloseEvents.delete(actorId)
-            heldCloseActors.delete(actorId)
-            Reflect.apply(originalEmit, held.socket, ['close', ...held.args])
-            console.log(
-              'AI_COLLABORATION_SERVER_TEST_CLOSE_RELEASED ' + actorId
-            )
-          }
-        }
-        flushHeldCallbacks()
-      })
-    }
-
-    if (${holdPeerCloseCleanup}) {
-      WebSocket.prototype.emit = function (eventName, ...args) {
-        if (eventName === 'message') {
-          const [data, isBinary] = args
-          if (!isBinary) {
-            try {
-              const message = JSON.parse(Buffer.from(data).toString('utf8'))
-              const actorId = message?.identity?.actorId
-              if (message?.type === 'hello' && typeof actorId === 'string') {
-                peerSockets.set(actorId, this)
-                socketActors.set(this, actorId)
-              }
-            } catch {}
-          }
-        }
-        const actorId = socketActors.get(this)
-        if (
-          eventName === 'close' &&
-          actorId &&
-          heldCloseActors.has(actorId)
-        ) {
-          heldCloseEvents.set(actorId, { socket: this, args })
-          console.log('AI_COLLABORATION_SERVER_TEST_CLOSE_HELD ' + actorId)
-          return false
-        }
-        return Reflect.apply(originalEmit, this, [eventName, ...args])
-      }
-    }
-
-    WebSocket.prototype.send = function (data, options, callback) {
-      if (typeof callback !== 'function' || typeof data === 'string') {
-        return Reflect.apply(originalSend, this, arguments)
-      }
-      return originalSend.call(this, data, options, (error) => {
-        if (${injectPeerWriteCallbackError}) {
-          callback(error ?? new Error('injected peer write callback failure'))
-          return
-        }
-        if (!${holdPeerWriteCallbacks}) {
-          callback(error)
-          return
-        }
-        heldCallbacks.push(() => callback(error))
-        flushHeldCallbacks()
-      })
-    }
-  `
-
-  return `data:text/javascript,${encodeURIComponent(source)}`
-}
-
 const startServer = ({
   port,
   origin,
@@ -382,7 +244,6 @@ const startServer = ({
   persistenceRetryIntervalMs
 }) => {
   const environment = {
-    ...process.env,
     COLLABORATION_WS_PORT: String(port),
     DOCUMENT_PERSISTENCE_BACKEND_URL:
       persistenceBackendURL ?? defaultPersistenceBackendURL
@@ -392,8 +253,6 @@ const startServer = ({
     environment.DOCUMENT_PERSISTENCE_MAX_PUBLICATIONS = String(
       persistenceMaxPublicationCount
     )
-  } else {
-    delete environment.DOCUMENT_PERSISTENCE_MAX_PUBLICATIONS
   }
 
   environment.DOCUMENT_PERSISTENCE_MAX_SERIALIZED_BYTES = String(
@@ -403,37 +262,33 @@ const startServer = ({
     environment.DOCUMENT_PERSISTENCE_RETRY_INTERVAL_MS = String(
       persistenceRetryIntervalMs
     )
-  } else {
-    delete environment.DOCUMENT_PERSISTENCE_RETRY_INTERVAL_MS
   }
 
   if (profile) {
     environment.COLLABORATION_PROFILE = '1'
-  } else {
-    delete environment.COLLABORATION_PROFILE
   }
 
   if (origin) {
     environment.APP_URL = origin
-  } else {
-    delete environment.APP_URL
   }
 
   const useProbe =
     holdPeerWriteCallbacks ||
     injectPeerWriteCallbackError ||
     holdPeerCloseCleanup
-  const nodeArguments = useProbe
-    ? [
-        '--import',
-        createServerProbeImport({
-          holdPeerWriteCallbacks,
-          injectPeerWriteCallbackError,
-          holdPeerCloseCleanup
-        }),
-        compiledServerPath
-      ]
-    : [compiledServerPath]
+  const nodeArguments = [compiledServerPath]
+
+  if (useProbe) {
+    const modes = [
+      holdPeerWriteCallbacks && 'hold-write',
+      injectPeerWriteCallbackError && 'write-error',
+      holdPeerCloseCleanup && 'hold-close'
+    ].filter(Boolean)
+
+    assert.equal(modes.length, 1)
+    environment.COLLABORATION_TEST_PROBE = modes[0]
+    nodeArguments.unshift('--import', './__tests__/collaboration-probe.mjs')
+  }
 
   return spawn(process.execPath, nodeArguments, {
     cwd: appDir,
@@ -1441,10 +1296,11 @@ test(
   'cancelling a joining reader preserves concurrent writes, retry identity and persisted reload',
   { timeout: Infinity },
   async () => {
-    const { createDocumentBackendServer } =
-      await protocolTestRuntime.ssrLoadModule('/server/document-backend.ts')
+    await mkdir(new URL('../../../tmp/', import.meta.url), { recursive: true })
     const directory = await mkdtemp(
-      fileURLToPath(new URL('./.cancellation-isolation-', import.meta.url))
+      fileURLToPath(
+        new URL('../../../tmp/cancellation-isolation-', import.meta.url)
+      )
     )
     const fileId = 'cancellation-write-isolation'
 

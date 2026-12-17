@@ -27,10 +27,10 @@ import {
   taipei101EvidenceFailure,
   assertTaipei101Submission,
   assertLiveCollaborationEndpoint,
-  waitForRecordedDocument,
   readTaipei101Deadline,
   shouldCaptureDrawingDetails
 } from './taipei-101-live-contract.mjs'
+import { waitForRecordedDocument } from './recorded-document-browser.mjs'
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const root = path.resolve(app, '../..')

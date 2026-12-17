@@ -22,9 +22,7 @@ for (const [directory, group] of Object.entries(testCadence.supervised)) {
 }
 
 const bimSchedule = testCadence.browser[bim]
-export const cadencePolicy = JSON.parse(
-  fs.readFileSync(new URL('./ci-relationships.json', import.meta.url), 'utf8')
-).browserCadence
+export const cadencePolicy = testCadence.browserCadence
 
 export function validationCadence(options) {
   const cadence = options.cadence ?? 'change'

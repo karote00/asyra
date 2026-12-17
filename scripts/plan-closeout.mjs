@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { assertPlanSection, validateContext } from './task-context.mjs'
+import { assertPlanSection, validateContext } from './task-contract.mjs'
 
 function requireValue(condition, message) {
   if (!condition) {

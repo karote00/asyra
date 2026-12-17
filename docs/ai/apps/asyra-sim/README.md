@@ -39,6 +39,19 @@ single robot workcell**, not a complete factory simulator.
   distribution, and resource choices. A working viewport does not establish
   R0 readiness.
 
+## Consumer isolation checks
+
+Run `node --test apps/asyra-sim/scripts/__tests__/consumer-isolation.test.mjs`
+from the repository root for the portable profile and host contract. PRs
+exercise both cases without launching an independent consumer.
+
+Changes to consumer isolation also require the native check on macOS before
+delivery. Run
+`node --test apps/asyra-sim/scripts/__tests__/consumer-sandbox.manual.test.mjs`.
+It launches the real sandbox and verifies access to local packages, denial
+of ancestor packages and denial of symlink escapes. An unsupported host
+cannot provide that evidence.
+
 ## Reading Guide
 
 Before resuming implementation, read the requested
@@ -112,6 +125,13 @@ limits; passing local tests is not an independent numerical review or a
 real-world accuracy claim.
 
 ## Working Rules
+
+Run a capacity investigation through the matching `test:manual:<name>`
+workspace script, for example `yarn workspace @asyra/asyra-sim test:manual:adjacent-witness-profile`.
+Each command selects one diagnostic file under the supervisor. The
+`planar-region` and `convex-support-reuse` diagnostics also need their
+reviewed `SIM_PLANAR_CENSUS_FILE` and `SIM_SUPPORT_REUSE_CONTROL_FILE`
+respectively. Ordinary runs exclude these diagnostics regardless of environment.
 
 Inherit the
 [bounded-scope](../../framework/rules/bounded-task-scope-and-closure.md),

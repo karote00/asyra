@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { env } from 'node:process'
 import test from 'node:test'
@@ -91,3 +92,24 @@ localArtworkTest(
     assert.ok(readStat(stdout, 'right_outer_foot_pixels') >= 950)
   }
 )
+
+localArtworkTest('local artwork sources are Git-ignored', async () => {
+  const ignore = await readFile(
+    path.join(siteRoot, '..', '..', '.gitignore'),
+    'utf8'
+  )
+
+  assert.match(ignore, /^apps\/asyra-framework-site\/artwork\/$/m)
+  assert.match(
+    ignore,
+    /^apps\/asyra-framework-site\/public\/illustrations\/\*$/m
+  )
+  assert.match(
+    ignore,
+    /^!apps\/asyra-framework-site\/public\/illustrations\/\*-photoroom-\*\.webp$/m
+  )
+  assert.match(
+    ignore,
+    /^!apps\/asyra-framework-site\/public\/illustrations\/poc-storyboard-stage-\*\.png$/m
+  )
+})

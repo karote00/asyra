@@ -344,7 +344,11 @@ print(json.dumps({'full': full, 'selected': selected, 'title': title,
 
   assert.equal(
     scripts['test:profiles'],
-    'node --test scripts/__tests__/supervise-tests.test.mjs scripts/__tests__/run-profile-groups.test.mjs && python3 scripts/run-profile-groups.py'
+    'python3 scripts/run-profile-groups.py'
+  )
+  assert.equal(
+    scripts['test:profile-runner'],
+    'node --test scripts/__tests__/run-profile-groups.test.mjs'
   )
 })
 

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 
-function readFindings(result) {
+export function readFindings(result) {
   if (result.error || result.signal || ![0, 1].includes(result.status)) {
     throw new Error('The dependency audit process did not complete normally')
   }
@@ -53,9 +53,13 @@ function readFindings(result) {
   return findings
 }
 
-function run() {
-  const parent = path.join(process.cwd(), 'tmp/security-audit')
-
+export function runAudit({
+  cwd,
+  scan: invoke,
+  stdout: write,
+  stderr: warn,
+  parent = path.join(cwd, 'tmp/security-audit')
+}) {
   fs.mkdirSync(parent, { recursive: true })
   const directory = fs.mkdtempSync(path.join(parent, 'run-'))
   const summary = { status: 'failed-scan', scans: [] }
@@ -69,9 +73,11 @@ function run() {
         args.push('--recursive')
       }
 
-      args.push('--severity', 'high', '--json')
-      const result = spawnSync('yarn', args, {
-        cwd: process.cwd(),
+      // Deprecation lookups request each package separately and do not
+      // contribute to the high and critical advisory reports.
+      args.push('--severity', 'high', '--json', '--no-deprecations')
+      const result = invoke('yarn', args, {
+        cwd,
         encoding: 'utf8',
         timeout: 120000,
         maxBuffer: 16 * 1024 * 1024
@@ -91,8 +97,8 @@ function run() {
       }
 
       summary.scans.push(scan)
-      process.stdout.write(`${scope} dependency audit:\n${stdout}`)
-      process.stderr.write(stderr)
+      write(`${scope} dependency audit:\n${stdout}`)
+      warn(stderr)
       scan.findings = readFindings({ ...result, stdout }).length
     }
 
@@ -109,24 +115,34 @@ function run() {
     }
   } catch (error) {
     summary.error = error.message
-    process.stderr.write(`Security audit failed: ${error.message}\n`)
+    warn(`Security audit failed: ${error.message}\n`)
   }
 
   fs.writeFileSync(
     path.join(directory, 'summary.json'),
     JSON.stringify(summary, null, 2) + '\n'
   )
-  process.stdout.write(
-    `Security audit: ${summary.status}. Evidence: ${directory}\n`
-  )
-  process.exitCode = exitCode
+  write(`Security audit: ${summary.status}. Evidence: ${directory}\n`)
+
+  return { exitCode, directory, summary }
 }
 
-try {
-  run()
-} catch (error) {
-  process.stderr.write(
-    `Security audit evidence could not be retained: ${error.message}\n`
-  )
-  process.exitCode = 2
+if (import.meta.main) {
+  try {
+    const { exitCode } = runAudit({
+      cwd: process.cwd(),
+      scan: spawnSync,
+
+      stdout: (message) => process.stdout.write(message),
+
+      stderr: (message) => process.stderr.write(message)
+    })
+
+    process.exitCode = exitCode
+  } catch (error) {
+    process.stderr.write(
+      `Security audit evidence could not be retained: ${error.message}\n`
+    )
+    process.exitCode = 2
+  }
 }

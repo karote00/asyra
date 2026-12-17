@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
+import { packageGuide } from './public-documentation-inputs.mjs'
 import { publicSourceDigest } from './public-source-digest.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { readPublicContentContract } from './public-content-contract.mjs'
-import { readApprovedDocumentationInputs } from './public-documentation-inputs.mjs'
+import { publicContentSources } from './public-content-contract.mjs'
 
 export const PUBLIC_PACKAGE_REFERENCE_PATH =
   'docs/public/generated/package-reference.json'
@@ -27,21 +27,28 @@ const REQUIRED_GUIDE_HEADINGS = [
 const sha256File = (filePath) =>
   publicSourceDigest(path.basename(filePath), fs.readFileSync(filePath))
 
-export const createPublicPackageReference = async ({ repositoryRoot }) => {
+export const createPublicPackageReference = async (options) =>
+  (await packageSources(options)).reference
+
+export async function packageSources({ repositoryRoot }) {
   const root = path.resolve(repositoryRoot)
-  const inputs = await readApprovedDocumentationInputs({ repositoryRoot: root })
-  const content = await readPublicContentContract({ repositoryRoot: root })
+  const { inputs, content } = await publicContentSources({
+    repositoryRoot: root
+  })
   const pagesById = new Map(content.pages.map((page) => [page.id, page]))
 
   const packages = inputs.packages.map((packageRecord) => {
-    const guideId = `reference/packages/${packageRecord.directory}`
+    const { guideId, guidePath } = packageGuide(packageRecord.directory)
     const page = pagesById.get(guideId)
 
     if (!page) {
       throw new Error(`${packageRecord.name} has no public package guide`)
     }
 
-    const guidePath = `docs/public/${page.path}`
+    if (guidePath !== 'docs/public/' + page.path) {
+      throw new Error('Unexpected guide path for ' + guideId)
+    }
+
     const guideSource = fs.readFileSync(path.join(root, guidePath), 'utf8')
 
     for (const heading of REQUIRED_GUIDE_HEADINGS) {
@@ -69,7 +76,7 @@ export const createPublicPackageReference = async ({ repositoryRoot }) => {
     }
   })
 
-  return {
+  const reference = {
     packages,
     release: {
       family: inputs.release.family,
@@ -80,14 +87,20 @@ export const createPublicPackageReference = async ({ repositoryRoot }) => {
     },
     schemaVersion: 1
   }
+
+  return { content, reference }
 }
 
 export const serializePublicPackageReference = (reference) =>
   `${JSON.stringify(reference, null, 2)}\n`
 
-export const writePublicPackageReference = async ({ repositoryRoot }) => {
-  const reference = await createPublicPackageReference({ repositoryRoot })
+export const writePublicPackageReference = async (options) =>
+  writeReference(
+    options.repositoryRoot,
+    await createPublicPackageReference(options)
+  )
 
+export function writeReference(repositoryRoot, reference) {
   fs.mkdirSync(
     path.dirname(path.join(repositoryRoot, PUBLIC_PACKAGE_REFERENCE_PATH)),
     { recursive: true }
@@ -100,10 +113,14 @@ export const writePublicPackageReference = async ({ repositoryRoot }) => {
   return reference
 }
 
-export const checkPublicPackageReference = async ({ repositoryRoot }) => {
-  const expected = serializePublicPackageReference(
-    await createPublicPackageReference({ repositoryRoot })
+export const checkPublicPackageReference = async (options) =>
+  checkReference(
+    options.repositoryRoot,
+    await createPublicPackageReference(options)
   )
+
+export function checkReference(repositoryRoot, reference) {
+  const expected = serializePublicPackageReference(reference)
   const referencePath = path.join(repositoryRoot, PUBLIC_PACKAGE_REFERENCE_PATH)
 
   if (!fs.existsSync(referencePath)) {

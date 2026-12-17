@@ -20,11 +20,7 @@ test('Knowledge publishes only the planned content and verifies a clean registry
   const registry = await openReleaseRegistry()
 
   t.after(registry.close)
-  for (const file of [
-    'package.json',
-    'domain-knowledge',
-    'scripts/__tests__/domain-knowledge.test.mjs'
-  ]) {
+  for (const file of ['package.json', 'domain-knowledge']) {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
     fs.cpSync(path.join(root, file), path.join(repo, file), { recursive: true })
   }

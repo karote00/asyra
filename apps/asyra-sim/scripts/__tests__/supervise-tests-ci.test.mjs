@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs'
 import { URL } from 'node:url'
 import test from 'node:test'
 
-test('CI builds checkout-local dependencies before invoking the repo and portable supervisor oracles', () => {
+test('CI stages the immutable worker plan before running the portable supervisor oracles', () => {
   const workflow = readFileSync(
     new URL('../../../../.github/workflows/main.yml', import.meta.url),
     'utf8'
   )
   const markers = [
-    'Record original test job deadline',
-    'Initialize test execution envelope',
-    'run: node scripts/validation-checks.mjs --check "$VALIDATION_WORKSPACE"'
+    'name: source-plan-${{ github.run_attempt }}',
+    'run: corepack enable && corepack install',
+    'run: node scripts/ci/hosted/request.mjs worker'
   ]
 
   function checkOrdering(source) {
@@ -28,7 +28,7 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
   }
 
   const workspaceJob = workflow.match(
-    /\n {2}workspace-validation:\n([\s\S]*?)(?=\n {2}[a-zA-Z][\w-]*:\n|$)/
+    /\n {2}worker:\n([\s\S]*?)(?=\n {2}[a-zA-Z][\w-]*:\n|$)/
   )?.[1]
 
   assert.ok(workspaceJob)
@@ -45,24 +45,62 @@ test('CI builds checkout-local dependencies before invoking the repo and portabl
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
   )
 
-  assert.equal(manifest.scripts['test:local'], manifest.scripts['test:ci'])
-
   function checkEntry(script) {
-    for (const entry of [
-      'scripts/__tests__/supervise-tests.test.mjs',
-      'scripts/__tests__/supervise-tests-ci.test.mjs',
-      'python3 scripts/supervise-tests.py'
-    ]) {
-      assert.equal(script.split(entry).length - 1, 1, entry)
-    }
+    const [command, runner, ...files] = script.split(/\s+/)
 
-    assert.doesNotMatch(script, /install|ln -s/)
+    assert.deepEqual([command, runner], ['node', '--test'])
+    assert.deepEqual(files.sort(), [
+      'scripts/__tests__/supervise-tests-ci.test.mjs',
+      'scripts/__tests__/supervise-tests.test.mjs'
+    ])
   }
 
-  checkEntry(manifest.scripts['test:ci'])
-  assert.throws(() =>
-    checkEntry(
-      manifest.scripts['test:ci'] + ' && python3 scripts/supervise-tests.py --'
+  function checkCommands(scripts) {
+    for (const name of ['test:local', 'test:ci', 'test:supervisor']) {
+      for (const prefix of ['pre', 'post']) {
+        assert.ok(!Object.hasOwn(scripts, prefix + name), prefix + name)
+      }
+    }
+
+    for (const name of ['test:local', 'test:ci']) {
+      assert.equal(scripts[name], 'python3 scripts/supervise-tests.py --', name)
+    }
+
+    checkEntry(scripts['test:supervisor'])
+  }
+
+  const { scripts } = manifest
+  const supervisor = scripts['test:supervisor']
+
+  checkCommands(scripts)
+  for (const nested of [
+    supervisor + ' && npm run test:ci',
+    supervisor + ' scripts/__tests__/another.test.mjs',
+    supervisor + ' scripts/__tests__/supervise-tests.test.mjs',
+    supervisor.replace('node --test', 'node --test --import ./setup.mjs')
+  ]) {
+    assert.throws(
+      () => checkCommands({ ...scripts, 'test:supervisor': nested }),
+      nested
     )
-  )
+  }
+
+  for (const name of ['test:local', 'test:ci', 'test:supervisor']) {
+    for (const prefix of ['pre', 'post']) {
+      const hook = prefix + name
+
+      assert.throws(
+        () => checkCommands({ ...scripts, [hook]: 'npm run test:ci' }),
+        { message: hook }
+      )
+    }
+  }
+
+  for (const name of ['test:local', 'test:ci']) {
+    const expanded = scripts[name] + ' && npm run test:supervisor'
+
+    assert.throws(() => checkCommands({ ...scripts, [name]: expanded }), {
+      name: 'AssertionError'
+    })
+  }
 })

@@ -1,3 +1,4 @@
+import { resolveWorkspaceDependencyRange } from './package-order.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -25,25 +26,6 @@ const getManifestPaths = (rootDirectory) =>
       .map((entry) => path.join(workspaceDirectory, entry.name, 'package.json'))
       .filter((manifestPath) => fs.existsSync(manifestPath))
   }).sort()
-
-export const resolveWorkspaceDependencyRange = ({
-  environment,
-  dependencyVersion
-}) => {
-  if (environment === 'dev') {
-    return 'workspace:*'
-  }
-
-  if (environment === 'prod') {
-    return `^${dependencyVersion}`
-  }
-
-  if (environment === 'release') {
-    return dependencyVersion
-  }
-
-  throw new Error(`Unsupported workspace version environment: ${environment}`)
-}
 
 export const createWorkspaceVersionPlan = ({ rootDirectory, environment }) => {
   const manifestPaths = getManifestPaths(rootDirectory)

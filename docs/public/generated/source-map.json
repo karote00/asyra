@@ -18,7 +18,7 @@
         },
         {
           "path": "apps/asyra-design/server/local-operation-tools.ts",
-          "sha256": "81bfc4295db3ae307c3a43b2cef14c786abbe3476811545e3ad58cc8eeb87749"
+          "sha256": "7c2ef27e4a1bcff69c225e316a8acdf1aa8e20537fa86104d6825ad28927b844"
         }
       ]
     },
@@ -232,7 +232,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "4242a651a758c3f17b1eb91cdd3a77f43aed0f1e56765724a208bf8f8318fdfa"
+          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -304,7 +304,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "4242a651a758c3f17b1eb91cdd3a77f43aed0f1e56765724a208bf8f8318fdfa"
+          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -648,7 +648,7 @@
         },
         {
           "path": "packages/ai-agent-runtime/package.json",
-          "sha256": "915a8337129bfb37525e5e61e146c5c5e4d2e4ff268d6b329eac14fb52ca5b33"
+          "sha256": "351be59c0619b351ff8a97cd95eb4ca1f955b7a83f565f25ff3c48a0fa1a2098"
         }
       ]
     },
@@ -690,7 +690,7 @@
         },
         {
           "path": "packages/design-system/package.json",
-          "sha256": "6721351fa653e2615777cf8bdd2ee3cdf5abc9e53518ae6da83aaf8209a7a180"
+          "sha256": "cf59263705687a69fdce29a47cfe52e8a319021ec96ccba4c9166138e50adfd9"
         }
       ]
     },
@@ -798,7 +798,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "4242a651a758c3f17b1eb91cdd3a77f43aed0f1e56765724a208bf8f8318fdfa"
+          "sha256": "093a46efc9597fe9ec0b1d2b077bd4a66994df50572d57c1787b36ebd3d230bf"
         },
         {
           "path": "packages/render/package.json",
@@ -816,7 +816,7 @@
         },
         {
           "path": "packages/render-engine/package.json",
-          "sha256": "8ddc87b0839bcbeae105988bd58f3c46509d12a093377de86f6f5413e0637c30"
+          "sha256": "d74bfc4479f55291655d410d2f8af77295ae3d0ebfe1ff3120407bade8a8256c"
         }
       ]
     },
@@ -900,7 +900,7 @@
         },
         {
           "path": "packages/utils/package.json",
-          "sha256": "2e08f7f6e5dccb7538af4cb20227c234ebe10aa799ef00c59d9947338ecfbba7"
+          "sha256": "228de21468213328b99ef89cf04faaa3d79529058076cdce5b985130a3d129a6"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "6b9dd89b1870a61354b248b34d0361e163644b55be73faff46d8e28fe40bbbbf"
+          "sha256": "296159ba19bc3d3ff31fa860a4206f1a2b5ef8f4579378e9ff16c8a950ec350f"
         }
       ]
     },
@@ -944,7 +944,7 @@
         },
         {
           "path": "docs/ai/apps/asyra-design/modules/init-and-startup.md",
-          "sha256": "e4f68f9841dbddaedd1b1c298aee3a6357a82fffa9ed68acdb2774e8530bae2a"
+          "sha256": "be5ff3c44c7ff30e37f850e890f49da89886978eb14ba0785d1b40c88e656895"
         }
       ]
     },
@@ -976,7 +976,7 @@
       "sources": [
         {
           "path": "apps/asyra-design/server/local-operation-tools.ts",
-          "sha256": "81bfc4295db3ae307c3a43b2cef14c786abbe3476811545e3ad58cc8eeb87749"
+          "sha256": "7c2ef27e4a1bcff69c225e316a8acdf1aa8e20537fa86104d6825ad28927b844"
         },
         {
           "path": "apps/asyra-design/server/local-design-workflow.ts",

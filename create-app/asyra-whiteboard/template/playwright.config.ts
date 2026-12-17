@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 import { appEnvironment } from './app-environment'
-const ownsServer = Boolean(process.env.CI)
+const ownsServer =
+  Boolean(process.env.CI) || process.env.CI_SCOPE_REPOSITORY === 'local'
 const { url } = appEnvironment(
   'development',
   ownsServer ? (process.env.APP_URL ?? 'http://127.0.0.1:5198') : undefined

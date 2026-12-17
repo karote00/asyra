@@ -176,7 +176,7 @@ describe('request-owned vector artifacts', () => {
   })
   it('preserves small foreground features in the supplied reference before descriptor preparation', async () => {
     const bytes = await readFile(
-      new URL('../../e2e/fixtures/reference-logo.png', import.meta.url)
+      new URL('../../samples/reference-logo.png', import.meta.url)
     )
     const artifact = parseLocalVectorArtifact(
       await convertVTracerBuffer({

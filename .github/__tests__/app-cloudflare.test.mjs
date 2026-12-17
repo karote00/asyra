@@ -11,7 +11,10 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
-import { DEPLOYMENT_APPS } from '../../scripts/app-cloudflare.mjs'
+import {
+  DEPLOYMENT_APPS,
+  writeMatrix
+} from '../../scripts/cloudflare-targets.mjs'
 import { URL } from 'node:url'
 
 const temporaryRoot = path.resolve(import.meta.dirname, '../../tmp')
@@ -302,7 +305,7 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
   )
 })
 
-test('manual Pages entry points pin exactly one target or explicitly select all hosted Apps', () => {
+test('manual Pages entry points pin exactly one target or explicitly select all hosted Apps', async () => {
   for (const [name, target] of [
     ['app', 'all'],
     ['design', 'asyra-design'],
@@ -337,15 +340,7 @@ test('manual Pages entry points pin exactly one target or explicitly select all 
     const output = path.join(directory, 'output')
 
     try {
-      execFileSync(
-        process.execPath,
-        [
-          path.resolve(import.meta.dirname, '../../scripts/app-cloudflare.mjs'),
-          'matrix',
-          caller.with.target
-        ],
-        { env: { ...process.env, GITHUB_OUTPUT: output } }
-      )
+      await writeMatrix(caller.with.target, output)
       const matrix = readFileSync(output, 'utf8').trim()
 
       assert.ok(matrix.startsWith('matrix='))

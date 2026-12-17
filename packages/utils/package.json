@@ -43,10 +43,12 @@
     "clean": "rm -rf dist",
     "test": "vitest",
     "test:local": "yarn test:types && vitest run",
-    "test:ci": "yarn test:types && vitest run --coverage --reporter=default --reporter=junit",
-    "test:types": "tsc -p tsconfig.test-types.json"
+    "test:ci": "yarn test:types && yarn test:unit",
+    "test:types": "tsc -p tsconfig.test-types.json",
+    "test:unit": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
+    "@types/lodash": "^4",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.7.2",
     "vite": "8.4.3",

@@ -82,11 +82,11 @@ then verifies a changed-source update to the local candidate. The public
 head must still match the reviewed SHA at both ends of the run.
 
 ```sh
-RUN_SKILL_INSTALLER_TESTS=1 INSTALLER_BASE_REF="$(git rev-parse origin/main)" node --test scripts/__tests__/developer-agent-bundle.test.mjs
+INSTALLER_BASE_REF="$(git rev-parse origin/main)" node --test scripts/__tests__/developer-agent-installers.test.mjs
 ```
 
 The test prints `tmp/developer-agent-tests/installers-*/report.json`; sibling
-logs retain each command's output. Standard tests skip this opt-in network gate.
+logs retain each command's output. Run the installer test explicitly. The bundle tests have no network installer entry.
 
 The permanent test embeds its home/temp isolation fixture and preloads it into
 the real Node CLIs and their children. `os.homedir()` and `os.tmpdir()` resolve

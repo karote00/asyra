@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
-import {
-  mkdir,
-  mkdtemp,
-  rm,
-  writeFile,
-  symlink,
-  readFile
-} from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
+import { linkFixture } from './fixture-link.mjs'
 import { spawn } from 'node:child_process'
 import { Buffer } from 'node:buffer'
 import process from 'node:process'
@@ -34,11 +28,6 @@ async function fixture(t) {
   )
   await writeFile(path.join(directory, 'private.txt'), 'not public')
   await writeFile(path.join(root, '.env'), 'not public either')
-  await symlink(
-    path.join(directory, 'private.txt'),
-    path.join(root, 'linked.txt')
-  )
-  await symlink(directory, path.join(root, 'linked-directory'))
   const server = await startLocalServer({ root, port: 0 })
 
   t.after(async () => {
@@ -103,7 +92,20 @@ test('serves only the explicit loopback tree, with module MIME, HEAD, no-store a
 })
 
 test('rejects traversal, symlinks, dotfiles, malformed URLs and directory enumeration', async (t) => {
-  const { server } = await fixture(t)
+  const { server, root, directory } = await fixture(t)
+  const outside = path.join(directory, 'private')
+
+  await mkdir(outside)
+  await writeFile(path.join(outside, 'private.txt'), 'not public')
+  linkFixture(
+    path.join(directory, 'private.txt'),
+    path.join(root, 'linked.txt')
+  )
+  linkFixture(outside, path.join(root, 'linked-directory'))
+  await assert.rejects(
+    startLocalServer({ root: path.join(root, 'linked-directory'), port: 0 }),
+    /symbolic link/
+  )
 
   for (const target of [
     '/../private.txt',
@@ -171,7 +173,7 @@ test('fails on an occupied port, closes idempotently and allows explicit restart
   assert.equal((await get(replacement.origin, '/')).status, 200)
 })
 
-test('uses a stable default origin and refuses unsupported launch arguments or roots', async (t) => {
+test('uses a stable default origin and refuses unsupported launch arguments or roots', async () => {
   assert.equal(parsePort([]), 3020)
   assert.equal(parsePort(['--port=3021']), 3021)
   for (const args of [
@@ -184,13 +186,7 @@ test('uses a stable default origin and refuses unsupported launch arguments or r
     assert.throws(() => parsePort(args), /Use node/)
   }
 
-  const { root } = await fixture(t)
-
   await assert.rejects(startLocalServer({ root: '.', port: 0 }), /absolute/)
-  await assert.rejects(
-    startLocalServer({ root: path.join(root, 'linked-directory'), port: 0 }),
-    /symbolic link/
-  )
 })
 
 test(

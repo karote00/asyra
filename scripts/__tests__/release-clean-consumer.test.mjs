@@ -13,7 +13,7 @@ import {
   verifyCleanConsumer,
   verifyRegistryConsumer
 } from '../release-readiness.js'
-import { readFrameworkReleaseSource } from '../framework-release-packages.js'
+import { readFrameworkReleaseSource } from '../framework-release-source.mjs'
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

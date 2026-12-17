@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
-import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 export const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -11,7 +10,12 @@ export const repositoryRoot = path.resolve(
 export const runOwnedBuildCommand = (
   command,
   args,
-  { githubActions, timeoutMs }
+  {
+    githubActions,
+    timeoutMs,
+    start = (...params) => spawn(...params),
+    terminate = process.kill
+  }
 ) =>
   new Promise((resolve, reject) => {
     const env = { ...process.env, CI: 'true', FORCE_COLOR: '0' }
@@ -22,7 +26,7 @@ export const runOwnedBuildCommand = (
       delete env.GITHUB_ACTIONS
     }
 
-    const child = spawn(command, args, {
+    const child = start(command, args, {
       cwd: repositoryRoot,
       env,
       detached: true,
@@ -38,7 +42,7 @@ export const runOwnedBuildCommand = (
       }
 
       try {
-        process.kill(-child.pid, 'SIGKILL')
+        terminate(-child.pid, 'SIGKILL')
       } catch (error) {
         if (error.code !== 'ESRCH') {
           throw error
@@ -88,35 +92,3 @@ export const countUtilsBuildExecutions = (output) =>
         line
       )
     ).length
-
-export async function assertStarterBuildArtifacts() {
-  assertStarterArtifact(
-    fs.existsSync(
-      path.join(repositoryRoot, 'apps/starter-app/dist/frontend/index.html')
-    ),
-    'Starter frontend output'
-  )
-  const utils = await import(
-    pathToFileURL(path.join(repositoryRoot, 'packages/utils/dist/index.js'))
-  )
-  const props = await import(
-    pathToFileURL(
-      path.join(
-        repositoryRoot,
-        'packages/props-manager/dist/components/base.js'
-      )
-    )
-  )
-
-  assertStarterArtifact(
-    typeof utils.Setter === 'function',
-    '@asyra/utils Setter'
-  )
-  assertStarterArtifact(typeof props.default === 'function', 'BaseProperty')
-}
-
-function assertStarterArtifact(passed, artifact) {
-  if (!passed) {
-    throw new Error(`Missing built Starter artifact: ${artifact}`)
-  }
-}

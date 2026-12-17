@@ -15,7 +15,10 @@ import {
 import { basicApiContracts } from '../basic-api-catalog'
 import { createBasicApiActions } from '../basic-api-actions'
 import { createAiTransactionRunner } from '../transaction'
-import { vectorApis } from '../../common-apis/element/vector-apis'
+import {
+  vectorApis,
+  vectorGeometry
+} from '../../common-apis/element/vector-apis'
 import { invokeLocalTool } from '../../../server/local-tool-invocation'
 import { operationInputIssue } from '@asyra/ai-agent-runtime/schema'
 
@@ -605,13 +608,26 @@ it('delivers non-Core owner evidence through real Core, native validation and hi
     core.getElementComputedData(vectorId)
   )
 
-  expect(() =>
-    vectorApis.splitVectorSegmentAtWorkspacePos(vectorId, curved.id, {
-      x: (curvedStart.x + curvedEnd.x) / 2,
-      y: (curvedStart.y + curvedEnd.y) / 2
-    })
-  ).toThrow(/unrelated point records/)
-  expect(core.getElementComputedData(vectorId)).toEqual(beforeRejectedSplit)
+  const curvePosition = {
+    x: (curvedStart.x + curvedEnd.x) / 2,
+    y: (curvedStart.y + curvedEnd.y) / 2
+  }
+  const split = vectorGeometry.splitSegment
+  // A valid subdivision changes the segment's handles. Inject a change to a
+  // separate anchor so both execution paths exercise the actual scope guard.
+  const invalidSplit = vi.fn((...args: Parameters<typeof split>) => {
+    const result = required(split(...args))
+    const points = result.topology.points
+    const other = required(points['anchor-d'])
+
+    return {
+      ...result,
+      topology: {
+        ...result.topology,
+        points: { ...points, 'anchor-d': { ...other, x: other.x + 1 } }
+      }
+    }
+  })
   const retained: AiBatchReceipt[] = []
   const add = actions.find((entry) => entry.name === 'api_fill_addFills')
 
@@ -638,10 +654,7 @@ it('delivers non-Core owner evidence through real Core, native validation and hi
                 arguments: {
                   elementId: vectorId,
                   segmentId: curved.id,
-                  workspacePos: {
-                    x: (curvedStart.x + curvedEnd.x) / 2,
-                    y: (curvedStart.y + curvedEnd.y) / 2
-                  }
+                  workspacePos: curvePosition
                 },
                 summary: 'Preserve the existing unrelated-record guard'
               }
@@ -692,7 +705,16 @@ it('delivers non-Core owner evidence through real Core, native validation and hi
     transactionRunner: runner
   })
 
+  vectorGeometry.splitSegment = invalidSplit
   try {
+    expect(() =>
+      vectorApis.splitVectorSegmentAtWorkspacePos(
+        vectorId,
+        curved.id,
+        curvePosition
+      )
+    ).toThrow(/unrelated point records: .*anchor-d/)
+    expect(core.getElementComputedData(vectorId)).toEqual(beforeRejectedSplit)
     expect(
       (
         await runtime.run({
@@ -720,10 +742,26 @@ it('delivers non-Core owner evidence through real Core, native validation and hi
     expect(core.getElementComputedData('a')?.fills).toHaveLength(
       required(beforePrefix) + 1
     )
+    expect(invalidSplit).toHaveBeenCalledTimes(2)
   } finally {
+    vectorGeometry.splitSegment = split
     await runtime.dispose()
   }
 
+  expect(
+    (
+      await vectorCall('splitVectorSegmentAtWorkspacePos', {
+        segmentId: curved.id,
+        workspacePos: curvePosition
+      })
+    ).receipt
+  ).toMatchObject({ status: 'complete', changed: true })
+  const afterCurve = (await vectorCall('getVectorTopology')).receipt.value
+
+  expect(afterCurve.points['anchor-d']).toEqual(topology.points['anchor-d'])
+  expect(Object.keys(afterCurve.segments)).toHaveLength(
+    Object.keys(topology.segments).length + 1
+  )
   expect(
     (
       await vectorCall('splitVectorSegmentAtWorkspacePos', {

@@ -174,7 +174,9 @@ result = owner.run_profile_groups(
 print(json.dumps(result))
 `
   const environment = {
-    ...process.env,
+    CI: 'true',
+    TZ: 'UTC',
+    LANG: 'C',
     PROFILE_GROUP_MODE: mode,
     PROFILE_GROUP_RECORD: record
   }
@@ -413,7 +415,9 @@ except KeyboardInterrupt:
       root,
       supervisor,
       JSON.stringify({
-        ...process.env,
+        CI: 'true',
+        TZ: 'UTC',
+        LANG: 'C',
         PROFILE_GROUP_MODE: 'wait',
         PROFILE_GROUP_RECORD: record,
         PROFILE_GROUP_STARTED: started,
@@ -505,7 +509,9 @@ except owner.ProfileGroupInterrupted as error:
       root,
       supervisor,
       JSON.stringify({
-        ...process.env,
+        CI: 'true',
+        TZ: 'UTC',
+        LANG: 'C',
         PROFILE_GROUP_MODE: 'wait',
         PROFILE_GROUP_RECORD: record,
         PROFILE_GROUP_STARTED: started,

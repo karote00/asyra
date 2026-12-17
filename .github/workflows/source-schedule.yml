@@ -1,0 +1,179 @@
+name: Scheduled source checks
+
+on:
+  workflow_call:
+    inputs:
+      cadence:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CI_CADENCE: ${{ inputs.cadence }}
+
+jobs:
+  plan:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      token: ${{ steps.plan.outputs.token }}
+      groups: ${{ steps.plan.outputs.groups }}
+      runtime: ${{ steps.plan.outputs.runtime }}
+      created: ${{ steps.created.outputs.created }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - id: created
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          echo "created=$created" >> "$GITHUB_OUTPUT"
+      - id: plan
+        env:
+          RUN_CREATED: ${{ steps.created.outputs.created }}
+        run: |
+          corepack enable
+          corepack install
+          node scripts/ci/hosted/periodic.mjs plan
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: source-plan-${{ github.run_attempt }}
+          path: |
+            tmp/source/plan.gz
+            tmp/source/parser.json
+            tmp/source/parser.zip
+          if-no-files-found: error
+
+  worker:
+    needs: plan
+    if: needs.plan.outputs.groups != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.groups) }}
+    env:
+      RUN_CREATED: ${{ needs.plan.outputs.created }}
+      PLAN_TOKEN: ${{ needs.plan.outputs.token }}
+      PARSER_DIGEST: ${{ needs.plan.outputs.runtime }}
+      GROUP_ID: ${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-plan-${{ github.run_attempt }}
+          path: tmp/source
+      - run: corepack enable && corepack install
+      - run: node scripts/ci/hosted/periodic.mjs worker
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: source-group-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/groups/
+          if-no-files-found: error
+
+  verify:
+    needs: [plan, worker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      RUN_CREATED: ${{ needs.plan.outputs.created }}
+      PLAN_TOKEN: ${{ needs.plan.outputs.token }}
+      PARSER_DIGEST: ${{ needs.plan.outputs.runtime }}
+      WORKERS: ${{ needs.worker.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /yarn.lock
+            /.yarnrc.yml
+            /scripts/workspace-catalog.mjs
+            /scripts/security-audit.mjs
+            /scripts/ci/dependency-source.mjs
+            /scripts/ci/lint-files.mjs
+            /scripts/ci/source-test-links.mjs
+            /scripts/ci/hosted/
+            /scripts/ci/planning/
+            /scripts/ci/operations/
+            /scripts/ci/execution/
+            /scripts/ci/naming/
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-plan-${{ github.run_attempt }}
+          path: tmp/source
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: source-group-${{ github.run_attempt }}-*
+          merge-multiple: true
+          path: tmp/source/groups
+      - run: node scripts/ci/hosted/periodic.mjs verify
+
+  command-fixtures:
+    needs: plan
+    if: inputs.cadence != 'daily'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - run: corepack enable && yarn install --immutable --mode=skip-build
+      - run: node scripts/ci/hosted/command-fixtures.mjs

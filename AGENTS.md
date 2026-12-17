@@ -50,6 +50,11 @@ These rules apply to every task without requiring additional document reads:
   blocks handoff. Explain a genuine `not-required` result. Record the commit,
   run ID, scenarios and results. Follow the local E2E gate in
   `docs/ai/workflows/git-commit-push-policy.md`.
+- Install the worktree delivery hook with `yarn hooks:install`. On a clean
+  candidate use `yarn validate:delivery <run-id>` before handoff. This checks
+  the fetched main target, original local evidence and the actual PR scope.
+  Routing owners must also pass all sixteen routing dimensions in `scripts/ci/acceptance/gates.mjs`, including cross-push reuse and invalidation. A successful
+  plan preview or an unrelated passing check cannot replace these results.
 - Only explicit E2E commands and dedicated scheduled browser jobs may start
   browser checks or discovery. PR commands and ordinary checks must remain
   source-only in every environment, including their aliases, helpers and
@@ -403,8 +408,8 @@ For available AI agent skills and domain expertise, see **[docs/ai/skills/](docs
 ```bash
 yarn workspace @asyra/<app> test:local  # One app, local format
 yarn workspace @asyra/<app> test:ci     # One app, CI format
-yarn test:workspaces:local              # Scripts and all workspace tests
-yarn test:workspaces:ci                 # Scripts and all workspace CI tests
+yarn test:workspaces:local              # Workspace source tests
+yarn test:workspaces:ci                 # Workspace source checks in CI mode
 ```
 
 ### Linting & Formatting

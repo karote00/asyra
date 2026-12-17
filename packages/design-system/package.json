@@ -37,7 +37,7 @@
     "clean": "rm -rf dist",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "build:design-system": "vite build && tsc",
+    "build:design-system": "vite build && tsc -p tsconfig.checks.json",
     "rebuild:design-system": "yarn build:design-system",
     "dev": "concurrently \"tsc --watch --preserveWatchOutput\" \"vite build --watch\"",
     "watch:design-system": "vite build --watch",

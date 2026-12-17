@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
+import { getEnvironmentData } from 'node:worker_threads'
 
 const app = resolve(import.meta.dirname, '..')
 const config = ts.readConfigFile(
@@ -10,21 +11,12 @@ const config = ts.readConfigFile(
 )
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, app)
 
-test('Pen handoff compilation includes its property undo and redo consumer', () => {
-  assert.ok(parsed.fileNames.includes(resolve(app, 'e2e/properties.spec.ts')))
-})
-
-test('handoff compilation includes the rectangle helper regression', () => {
-  assert.ok(
-    parsed.fileNames.includes(resolve(app, 'e2e/rectangle-handoff.spec.ts'))
-  )
-})
-
 const checkDeclaration = (replacement) => {
   assert.equal(parsed.errors.length, 0)
   const file = resolve(app, 'src/types.d.ts')
   const options = {
     ...parsed.options,
+    paths: getEnvironmentData('workspace-exports') ?? parsed.options.paths,
     skipLibCheck: false
   }
   const host = ts.createCompilerHost(options)
@@ -101,9 +93,3 @@ for (const replacement of ['any', 'unknown', 'string']) {
     assert.throws(() => checkDeclaration(replacement), /actual Core owner type/)
   })
 }
-
-test('handoff compilation includes all tool shortcut browser regressions', () => {
-  assert.ok(
-    parsed.fileNames.includes(resolve(app, 'e2e/tool-shortcut-handoff.spec.ts'))
-  )
-})

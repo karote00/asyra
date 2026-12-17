@@ -36,14 +36,15 @@ yarn workspace @asyra/asyra-whiteboard react:build
 yarn workspace @asyra/asyra-whiteboard test:e2e
 ```
 
-Local browser tests use the running review server. With `CI=1`, Playwright owns
-and closes its server, refuses an occupied port, and uses `APP_URL` or the explicit
-test address `http://127.0.0.1:5198`. For an isolated local CI rehearsal, set an
-unused `APP_URL` and `CI=1`; no `.env` file is modified. Production builds do not
-require a development server address.
+The workspace `test:e2e` command uses the running review server. Start that
+server first. The repository command `yarn validate:local --e2e --run` and
+CI runs start and close their own server. Playwright refuses an occupied port.
+The workspace validation entry uses `http://127.0.0.1:5198`. For a separate
+Playwright session, use `CI=1` and set `APP_URL` to an unused address. These
+commands leave the local `.env` file intact. Production builds do not require
+a development server address.
 
-Start the configured development server before running E2E. Tests use the
-already installed Chrome channel. Keep source stable while browser tests run.
+Tests use the installed Chrome channel. Keep source stable during browser tests.
 
 ## Interaction guide
 

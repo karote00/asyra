@@ -44,7 +44,8 @@
     "test:types": "tsc --noEmit --strict --skipLibCheck --target ES2020 --module ESNext --moduleResolution Node src/__tests__/contract-signatures.type-test.ts",
     "test": "vitest",
     "test:local": "yarn test:types && vitest run",
-    "test:ci": "yarn test:types && vitest run --coverage --reporter=default --reporter=junit"
+    "test:ci": "yarn test:types && yarn test:unit",
+    "test:unit": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",

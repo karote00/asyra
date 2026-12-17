@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { execFileSync } from 'node:child_process'
+import { testCadence } from '../../ci-cadence.mjs'
+import { browserCandidate } from '../../ci/browser-candidate.mjs'
+import { browserCommands } from '../../ci/browser-commands.mjs'
+import { testFolder } from './worker-fixture.mjs'
+import contracts from '../../ci/browser-contracts.config.mjs'
+import { browserWork } from '../../ci/browser-work.mjs'
+
+const baseRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
+  encoding: 'utf8'
+}).trim()
+
+const preview = (...changedPaths) =>
+  browserCandidate(process.cwd(), {
+    baseRevision,
+    headRevision: baseRevision,
+    changedPaths
+  })
+
+test('local Vitest discovery requests one contract and a machine-readable stream without a shared report file', (t) => {
+  const file =
+    'apps/asyra-whiteboard/scripts/__tests__/playwright-config.test.ts'
+  const commands = browserCommands(preview(file), testFolder(t), {
+    repository: 'local'
+  })
+  const selected = commands.find((command) => command.id === 'e2e-discovery')
+
+  assert.deepEqual(selected.args, [
+    testCadence.browserCadence.discoveryEntry,
+    file
+  ])
+  assert.ok(contracts.test.include.includes(file))
+  assert.deepEqual(contracts.test.reporters, [['json', { stdout: true }]])
+  assert.equal(contracts.test.outputFile, undefined)
+})
+test('local product evidence follows actual browser owners independently from source checks', (t) => {
+  const folder = testFolder(t)
+  const discovery = 'scripts/__tests__/browser-discovery.test.mjs'
+  const plan = preview(
+    'apps/asyra-design/src/features/pen-tool/feature.ts',
+    discovery
+  )
+  const commands = browserCommands(plan, folder, { repository: 'local' })
+
+  assert.ok(commands.some((c) => c.id === 'e2e-functional'))
+  assert.ok(commands.some((c) => c.args.includes(discovery)))
+  assert.ok(commands.some((c) => c.env.ARTIFACT_APPS === '["asyra-design"]'))
+  for (const command of commands.filter(
+    (c) => c.evidence.type === 'workspace'
+  )) {
+    assert.deepEqual(command.args, ['scripts/ci/run-browser-workspace.mjs'])
+    browserWork(JSON.parse(command.env.CI_WORKSPACE_MATRIX_ITEM))
+  }
+
+  for (const file of [
+    'README.md',
+    '.gitignore',
+    'apps/asyra-sim/scripts/__tests__/supervise-tests-ci.test.mjs',
+    'apps/asyra-design/vitest.config.ts',
+    'apps/asyra-design/LICENSE',
+    'sdk/fieldscope/__tests__/farm-document.test.ts'
+  ]) {
+    const empty = browserCommands(preview(file), folder, {
+      repository: 'local'
+    })
+
+    assert.deepEqual(
+      empty.map((c) => c.id),
+      [],
+      file
+    )
+  }
+})
+
+test('a direct source SDK edit selects its browser consumer without treating the SDK as a browser producer', () => {
+  for (const [source, expected] of [
+    ['src/domain/crop-models.ts', 'public-greenhouse.spec.ts'],
+    ['src/farm-document.ts', 'public-greenhouse.spec.ts'],
+    ['src/index.ts', 'public-greenhouse.spec.ts'],
+    ['src/engine/graphics.ts', 'panels.spec.ts'],
+    ['src/render-app/site-geometry.ts', 'panels.spec.ts'],
+    ['tsconfig.json', 'public-greenhouse.spec.ts']
+  ]) {
+    const plan = preview('sdk/fieldscope/' + source)
+    const work = plan.workspaceMatrix.filter(
+      (w) => w.e2eSelection.mode === 'related'
+    )
+
+    assert.deepEqual(
+      work.map((w) => w.directory),
+      ['apps/asyra-fieldscope'],
+      source
+    )
+    assert.ok(
+      work[0].e2eSelection.inputs.some((file) => file.endsWith('/' + expected)),
+      source + ' - ' + work[0].e2eSelection.inputs.join(', ')
+    )
+    assert.deepEqual(plan.unresolved, [], source)
+  }
+})
+
+test('dedicated browser owners select an edited proof exactly and use smoke only for runtime edits', () => {
+  for (const [dir, rule] of Object.entries(testCadence.browser).filter(
+    ([, rule]) => rule.change === 'scheduled'
+  )) {
+    const files = (plan) =>
+      rule.runner === 'bim'
+        ? plan.executionPlan.checks.e2e.bimBrowser.files
+        : plan.workspaceMatrix.find((w) => w.directory === dir).e2eSelection
+            .inputs
+
+    const proof = dir + '/' + (rule.weekly[0] ?? rule.daily[0])
+
+    assert.deepEqual(files(preview(proof)), [proof])
+    assert.deepEqual(files(preview(dir + '/src/index.ts')), [
+      dir + '/' + rule.localSmoke
+    ])
+  }
+})
+
+test('a Sim runner edit follows browser-loaded modules without widening unrelated proof groups', () => {
+  const dir = 'apps/asyra-sim'
+  const plan = preview(dir + '/src/analysis/runner.ts')
+  const sim = plan.workspaceMatrix.find((w) => w.directory === dir)
+  const files = sim.e2eSelection.inputs
+
+  assert.ok(
+    files.includes(
+      dir + '/src/analysis/__tests__/budget-baseline.browser.spec.ts'
+    )
+  )
+  assert.ok(
+    !files.includes(dir + '/src/storage/__tests__/runtime.browser.spec.ts')
+  )
+})
+
+test('the moved Design asset and all split build configurations retain their consumers', () => {
+  const image = preview('apps/asyra-design/samples/reference-logo.png')
+
+  assert.deepEqual(image.unresolved, [])
+  assert.deepEqual(image.executionPlan.checks.e2e.functionalFiles, [
+    'e2e/local-ai-provider.spec.ts'
+  ])
+  assert.deepEqual(image.executionPlan.checks.productionArtifacts.apps, [])
+  for (const app of [
+    'asyra-design',
+    'asyra-fieldscope',
+    'asyra-whiteboard',
+    'asyra-sim'
+  ]) {
+    const dir = 'apps/' + app
+    const plan = preview(dir + '/vite.build.config.ts')
+
+    assert.deepEqual(plan.unresolved, [], app)
+    if (app === 'asyra-design') {
+      assert.ok(
+        plan.executionPlan.checks.e2e.functionalFiles.includes(
+          'e2e/app.spec.ts'
+        )
+      )
+    } else {
+      assert.ok(
+        plan.workspaceMatrix.find((w) => w.directory === dir).e2eSelection
+          .inputs.length,
+        app
+      )
+    }
+  }
+
+  const plan = preview('apps/asyra-sim/scripts/consumer-builder.mjs')
+
+  assert.deepEqual(plan.unresolved, [])
+  assert.ok(
+    plan.workspaceMatrix
+      .find((w) => w.directory === 'apps/asyra-sim')
+      .e2eSelection.inputs.includes(
+        'apps/asyra-sim/e2e/__tests__/projects.spec.ts'
+      )
+  )
+})
+
+test('Design command launchers never select application browser runs', () => {
+  for (const name of [
+    'generate-crdt-7076-document.ts',
+    'generate-crdt-7076-document.mjs',
+    'native-client-admission.mjs'
+  ]) {
+    const plan = preview('apps/asyra-design/scripts/' + name)
+
+    assert.deepEqual(plan.unresolved, [], name)
+    assert.deepEqual(
+      browserCommands(plan, 'tmp', { repository: 'local' }),
+      [],
+      name
+    )
+  }
+})
+
+test('supervisors, bundle checks and test compiler projects are not browser changes', () => {
+  const plan = preview(
+    'apps/asyra-sim/scripts/supervise-tests.py',
+    'apps/asyra-fieldscope/tsconfig.profiles.json',
+    'packages/design-system/tsconfig.checks.json',
+    'apps/asyra-design/scripts/production-bundle.mjs',
+    'apps/asyra-design/scripts/bundle-cache.mjs'
+  )
+
+  assert.deepEqual(plan.unresolved, [])
+  assert.deepEqual(
+    browserCommands(plan, 'tmp', { repository: 'local' }).map((c) => c.id),
+    []
+  )
+})
+
+test('ordinary local selection never loads the browser command adapter or requires an installation for ignore-only work', async () => {
+  const { sourceCandidate } = await import('../../ci/local-source.mjs')
+  const result = await sourceCandidate(
+    { headRevision: baseRevision, baseRevision, clean: true },
+    { worktree: false }
+  )
+
+  assert.deepEqual(result.plan.groups, [])
+  assert.deepEqual(result.plan.resources, [])
+  assert.deepEqual(result.plan.execute, [])
+  const { readFileSync } = await import('node:fs')
+  const { readImports } = await import('../../ci/operations/module-imports.mjs')
+  const { default: ts } = await import('typescript')
+
+  for (const file of [
+    'scripts/local-validation.mjs',
+    'scripts/local-validation-inputs.mjs',
+    'scripts/ci/local-source.mjs'
+  ]) {
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true
+    )
+
+    assert.deepEqual(
+      source.statements
+        .filter(ts.isImportDeclaration)
+        .map((n) => n.moduleSpecifier.text)
+        .filter((dep) => dep.includes('browser')),
+      []
+    )
+    assert.equal(readImports(ts, file, false, source).uncertain, false)
+  }
+})

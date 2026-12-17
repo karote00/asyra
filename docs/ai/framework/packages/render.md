@@ -201,7 +201,9 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   route after projection validation. A registered strategy's
   `directPropertyKeys` extends that route for its own transform fields (for the
   official Vector strategy: dimension, scale, and skew), without a geometry
-  strategy call. A spatial strategy uses `updateProperty` to translate its own
+  strategy call. The Group strategy accepts derived dimensions with pose
+  changes so parent and child coordinates rebase synchronously. Only the
+  explicit group scale transforms descendants. Child bounds never add scale. A spatial strategy uses `updateProperty` to translate its own
   position/rotation/geometry fields into engine properties; the shared adapter
   does not interpret those values. Other mixed or computed updates coalesce per element and rerun
   the unchanged strategy signature once from the final complete snapshot. That

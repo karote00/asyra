@@ -109,9 +109,10 @@ const turnInput = (
     ReturnType<typeof createLocalImageTools>['validateReferences']
   >
 ): Record<string, unknown>[] => {
-  const metadata: unknown = isRecord(input.metadata)
-    ? { ...input.metadata }
-    : input.metadata
+  const { metadata: originalMetadata, ...workInput } = input
+  const metadata: unknown = isRecord(originalMetadata)
+    ? { ...originalMetadata }
+    : originalMetadata
   const images: Record<string, unknown>[] = []
   const imageIndexes: number[] = []
 
@@ -195,7 +196,7 @@ const turnInput = (
                 context: input.context,
                 actions: input.actions
               }
-            : input),
+            : workInput),
           ...(metadata && (!isRecord(metadata) || Object.keys(metadata).length)
             ? { metadata }
             : {})

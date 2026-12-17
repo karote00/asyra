@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 
@@ -14,61 +14,43 @@ function deny(reason) {
   }
 }
 
-function gitBranch(cwd) {
-  const result = spawnSync('git', ['branch', '--show-current'], {
-    cwd,
-    encoding: 'utf8',
-    timeout: 1000,
-    stdio: ['ignore', 'pipe', 'ignore']
-  })
-
-  if (result.status !== 0) {
-    return null
-  }
-
-  return result.stdout.trim()
-}
-
-function gitWorktreeRoot(cwd) {
-  const result = spawnSync('git', ['rev-parse', '--show-toplevel'], {
-    cwd,
-    encoding: 'utf8',
-    timeout: 1000,
-    stdio: ['ignore', 'pipe', 'ignore']
-  })
-
-  if (result.status !== 0) {
-    return null
-  }
-
+function readGit(cwd, args) {
   try {
-    return realpathSync(result.stdout.trim())
-  } catch {
-    return null
-  }
-}
-
-function gitCommonDirectory(cwd) {
-  const result = spawnSync(
-    'git',
-    ['rev-parse', '--path-format=absolute', '--git-common-dir'],
-    {
+    return execFileSync('git', args, {
       cwd,
       encoding: 'utf8',
       timeout: 1000,
       stdio: ['ignore', 'pipe', 'ignore']
-    }
-  )
+    }).trim()
+  } catch {
+    return null
+  }
+}
 
-  if (result.status !== 0) {
+function gitBranch(cwd) {
+  return readGit(cwd, ['branch', '--show-current'])
+}
+
+function gitDirectory(cwd, args) {
+  const directory = readGit(cwd, ['rev-parse', ...args])
+
+  if (!directory) {
     return null
   }
 
   try {
-    return realpathSync(result.stdout.trim())
+    return realpathSync(directory)
   } catch {
     return null
   }
+}
+
+function gitWorktreeRoot(cwd) {
+  return gitDirectory(cwd, ['--show-toplevel'])
+}
+
+function gitCommonDirectory(cwd) {
+  return gitDirectory(cwd, ['--path-format=absolute', '--git-common-dir'])
 }
 
 function gitCommandDirectory(command, cwd) {
@@ -333,7 +315,7 @@ function isReadOnlyOnMain(command) {
   return false
 }
 
-function evaluate(event) {
+export function evaluate(event) {
   if (event?.hook_event_name !== 'PreToolUse') {
     return {}
   }
@@ -508,4 +490,6 @@ async function main() {
   }
 }
 
-main()
+if (import.meta.main) {
+  await main()
+}

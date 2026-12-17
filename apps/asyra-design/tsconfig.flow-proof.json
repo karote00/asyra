@@ -2,16 +2,8 @@
   "extends": "./tsconfig.ai-server.json",
   "compilerOptions": {
     "allowJs": true,
-    "lib": [
-      "ES2022",
-      "ES2023.Array",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "node",
-      "vite/client"
-    ],
+    "lib": ["ES2022", "ES2023.Array", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
     "jsx": "react-jsx"
   },
   "include": [
@@ -50,9 +42,7 @@
     "src/ai/__tests__/evaluation-window.test.ts",
     "src/ai/__tests__/server-action-batch-provider.test.ts",
     "server/__tests__/local-design-workflow.test.ts",
-    "server/__tests__/native-provider-handoff.integration.test.ts",
     "server/__tests__/conversation-production-handoff.integration.test.ts",
-    "server/__tests__/native-output-observation.integration.test.ts",
     "src/ai/__tests__/conversation.test.ts",
     "src/ai/__tests__/presentation.test.ts",
     "src/ai/__tests__/runtime-integration.test.ts",

@@ -18,5 +18,9 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/**/*-production-bundle.test.mjs",
+    "src/**/*-production-exclusion.test.mjs"
+  ]
 }

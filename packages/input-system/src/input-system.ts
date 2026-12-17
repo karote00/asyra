@@ -73,7 +73,7 @@ class InputSystem {
 
   private listeners: Map<string, Callback[]>
 
-  private timers: Map<string, NodeJS.Timeout>
+  private timers: Map<string, ReturnType<typeof setTimeout>>
 
   private dragDistance = 0
 

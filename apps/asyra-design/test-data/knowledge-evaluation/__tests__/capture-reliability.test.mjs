@@ -168,7 +168,7 @@ test('source freeze includes dirty/untracked execution owners and builds but exc
   }
 
   try {
-    execFileSync('git', ['init', '-q', folder])
+    execFileSync('git', ['init', '-q'], { cwd: folder })
     write('.gitignore', '**/dist/')
     write('apps/asyra-design/src/owner.ts', 'original')
     execFileSync('git', ['add', '.'], { cwd: folder })

@@ -419,6 +419,18 @@ export const localExecutionReceiptSchema: Record<string, unknown> = {
   }
 }
 
+const failureAcknowledgement = toolResultObject({
+  status: { enum: ['failed', 'partial'] },
+  settlement: { enum: ['not-started', 'completed', 'partial', 'unknown'] },
+  issues: {
+    type: 'array',
+    items: toolResultObject({
+      code: toolResultString,
+      message: toolResultString
+    })
+  }
+})
+
 /** Boundary failures can precede execution; no synthetic receipt is required. */
 export const localToolFailureSchema = toolResultObject(
   {
@@ -442,20 +454,25 @@ export const localToolFailureSchema = toolResultObject(
       ]
     },
     batchFailure: localBatchFailureSchema,
-    toolOutcome: toolResultObject({
-      status: { enum: ['failed', 'partial'] },
-      settlement: { enum: ['not-started', 'completed', 'partial', 'unknown'] },
-      issues: {
-        type: 'array',
-        items: toolResultObject({
-          code: toolResultString,
-          message: toolResultString
-        })
-      }
-    })
+    toolOutcome: failureAcknowledgement
   },
   ['available', 'code', 'message', 'toolOutcome']
 )
+
+/** The native transport elides a single issue identical to the required
+ * envelope code and message. The host still validates the complete reply. */
+export const nativeToolFailureSchema = {
+  ...localToolFailureSchema,
+  properties: {
+    ...localToolFailureSchema.properties,
+    toolOutcome: {
+      ...failureAcknowledgement,
+      required: failureAcknowledgement.required.filter(
+        (key) => key !== 'issues'
+      )
+    }
+  }
+}
 
 /** Public projection keeps the same contract except declared internal fields. */
 export const localToolFailureModelSchema = modelToolResultSchemas({

@@ -45,7 +45,7 @@ test.afterEach(async ({ page }, testInfo) => {
 test('reference spline contours improve rendered fidelity and remain editable through one Undo', async ({
   page
 }, testInfo) => {
-  const bytes = await readFile('e2e/fixtures/reference-logo.png')
+  const bytes = await readFile('samples/reference-logo.png')
   // The polygon branch exists only as the previous-behavior comparison oracle.
   const baselineSvg = convertBuffer(bytes, {
     hierarchical: 'stacked',
@@ -820,7 +820,7 @@ test('pre-trace decomposition renders an editable oval below reference vectors i
   page
 }, testInfo) => {
   // The uploaded .png file contains WebP bytes; preserve the actual user input.
-  const bytes = await readFile('e2e/fixtures/reference-logo.png')
+  const bytes = await readFile('samples/reference-logo.png')
   const tools = createLocalImageTools({
     metadata: {
       imageAttachments: [

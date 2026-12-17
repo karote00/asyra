@@ -233,7 +233,7 @@ test('missing database, unsupported schema and no boundary evidence remain unava
 
 test('evaluation capture follows exact recorded requests and the analyzer consumes retained provenance', async () => {
   const { captureNativeBoundaries } = await import('../native-boundaries.mjs')
-  const { readPayload } = await import('../analyze.mjs')
+  const { readPayload } = await import('../read-payload.mjs')
 
   await databaseCase(async ({ insert, filename, directory }) => {
     insert(

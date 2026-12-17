@@ -1,272 +1,334 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import {
-  ARTIFACT_APPS,
-  validArtifactPartition
-} from '../production-artifact-targets.mjs'
-import {
-  artifactImpact,
-  loadChangedPaths,
-  readWorkspaceManifests,
-  readWorkspaceManifestsAtCommit,
-  readCreateAppManifests,
-  readCreateAppManifestsAtCommit,
-  readDocumentationDirectories,
-  readDocumentationDirectoriesAtCommit
-} from '../ci-scope.mjs'
-import history from './validation-history.cjs'
-import parity from './validation-parity.cjs'
+import { execFileSync } from 'node:child_process'
+import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
+import { gitBytes } from './planning/trees.mjs'
+import { digest } from './planning/identity.mjs'
+import { verifyReceipt } from './hosted/receipts.mjs'
+import { bootstrap, runtimeInfo, output } from './hosted/jobs.mjs'
+import { pageRows, transport } from './hosted/github.mjs'
+import { planSources } from './planning/sources.mjs'
 
-const sha = (value) => /^[a-f0-9]{40}$/.test(value)
+const git = (...args) => gitBytes(args).toString().trim()
 
-const ids = ARTIFACT_APPS.map((app) => app.id)
-const options = { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 }
+const sha = (s) => /^[a-f0-9]{40}$/.test(s)
 
-const git = (...args) => execFileSync('git', args, options).trim()
+const targets = ARTIFACT_APPS.map((a) => a.id)
+const workflow = '.github/workflows/main-integration.yml'
 
-export function verifiedArtifacts(result, expected) {
-  const record = result?.validation
-  const identity = result?.identity
-
-  if (
-    !record ||
-    !expected.number ||
-    !sha(expected.tree) ||
-    !sha(expected.base)
-  ) {
-    return null
-  }
-
-  if (
-    result.version !== 1 ||
-    result.status !== 'passed' ||
-    result.selectionValid !== true ||
-    !Array.isArray(result.blockers) ||
-    result.blockers.length !== 0 ||
-    !sha(identity?.integration) ||
-    !['repository', 'head', 'base', 'run', 'attempt'].every(
-      (key) => identity[key] === expected[key]
-    ) ||
-    record?.pullRequest !== expected.number ||
-    record.run !== expected.run ||
-    record.base !== expected.base ||
-    record.tree !== expected.tree ||
-    record.cadence !== 'change' ||
-    record.outcome !== 'passed' ||
-    !Array.isArray(record.failures) ||
-    record.failures.length !== 0 ||
-    !validArtifactPartition(record.artifacts) ||
-    record.artifacts.apps.length !== 0 ||
-    parity.digestSelection(record.artifacts) !==
-      record.selection?.productionArtifacts
-  ) {
-    return null
-  }
-
-  return record.artifacts
-}
-
-// PRs never produce browser evidence. Coalesce all pending smoke by App.
 export function pendingApps(changes) {
   const pending = new Set()
 
-  for (const change of changes) {
-    assert.ok(validArtifactPartition(change), 'Invalid artifact partition')
-    assert.equal(change.apps.length, 0, 'PRs cannot retire production checks')
-    for (const app of change.postMergeApps) {
+  for (const row of changes) {
+    for (const app of row.apps) {
+      assert.ok(targets.includes(app))
       pending.add(app)
     }
   }
 
-  return ids.filter((id) => pending.has(id))
+  return targets.filter((id) => pending.has(id))
+}
+
+function smoke(plan) {
+  const required = new Set(plan.required)
+
+  return ARTIFACT_APPS.filter((a) => required.has('build:' + a.root)).map(
+    (a) => a.id
+  )
+}
+
+export function checkpoint(run, jobs, repo) {
+  if (
+    run.path !== workflow ||
+    run.event !== 'push' ||
+    run.head_branch !== 'main' ||
+    run.repository?.full_name !== repo ||
+    run.head_repository?.full_name !== repo ||
+    run.status !== 'completed' ||
+    run.conclusion !== 'success' ||
+    !sha(run.head_sha) ||
+    !jobs.every((j) => j.run_id === run.id && j.run_attempt === run.run_attempt)
+  ) {
+    return false
+  }
+
+  const success = (name) =>
+    jobs.filter((j) => j.name === name && j.conclusion === 'success').length ===
+    1
+
+  const integration = jobs.filter(
+    (j) => j.name.split(' / ')[0] === 'post-merge-integration'
+  )
+
+  return (
+    success('scope') &&
+    success('checkpoint') &&
+    integration.length === 1 &&
+    ['success', 'skipped'].includes(integration[0].conclusion)
+  )
 }
 
 export function pendingCommits(head, successes, command = git) {
   assert.ok(sha(head))
-  // An older rerun may already be covered by a newer successful push.
   const lineage = command(
     'rev-list',
     '--first-parent',
     'refs/remotes/origin/main'
   ).split('\n')
-  const start = lineage.indexOf(head)
 
-  assert.ok(start >= 0, 'Push is outside the current main history')
   assert.ok(lineage.every(sha))
+  const start = lineage.indexOf(head)
   const covered = new Set(successes)
-  const cursor = lineage.findIndex((commit) => covered.has(commit))
+  const cursor = lineage.findIndex((id) => covered.has(id))
 
-  if (cursor >= 0) {
-    return lineage.slice(start, cursor).reverse()
-  }
+  assert.ok(start >= 0, 'Push outside main')
+  assert.ok(cursor >= 0, 'Missing verified main checkpoint')
 
-  // Bootstrap at introduction of this workflow, even if GitHub already
-  // replaced its first pending run. Never guess from the last push payload.
-  const first = command(
-    'log',
-    '--first-parent',
-    '--diff-filter=A',
-    '-1',
-    '--format=%H',
-    head,
-    '--',
-    '.github/workflows/main-integration.yml'
-  )
-  const index = lineage.indexOf(first)
-
-  assert.ok(
-    index >= start && successes.length === 0,
-    'Missing main integration checkpoint'
-  )
-
-  return lineage.slice(start, index + 1).reverse()
+  return lineage.slice(start, cursor).reverse()
 }
 
-export function readResult(repository, { run, attempt }) {
-  const root = path.resolve('tmp/ci-results')
+export function matchingSource(claim, pull, runs, read) {
+  if (
+    !pull?.merged_at ||
+    pull.merge_commit_sha !== claim.commit ||
+    pull.base.repo.full_name !== claim.repo ||
+    pull.base.ref !== 'main' ||
+    pull.head.repo?.full_name !== claim.repo
+  ) {
+    return null
+  }
 
-  fs.mkdirSync(root, { recursive: true })
-  const destination = fs.mkdtempSync(path.join(root, 'pr-'))
+  const latest = runs
+    .filter(
+      (r) =>
+        r.head_sha === pull.head.sha &&
+        (!r.pull_requests?.length ||
+          r.pull_requests.some((pr) => pr.number === pull.number))
+    )
+    .sort(
+      (a, b) =>
+        Date.parse(b.run_started_at) - Date.parse(a.run_started_at) ||
+        b.id - a.id ||
+        b.run_attempt - a.run_attempt
+    )[0]
+
+  if (
+    !latest ||
+    latest.conclusion !== 'success' ||
+    latest.status !== 'completed'
+  ) {
+    return null
+  }
 
   try {
-    execFileSync(
-      'gh',
-      [
-        'run',
-        'download',
-        run,
-        '--repo',
-        repository,
-        '--name',
-        'workflow-result-' + run + '-' + attempt,
-        '--dir',
-        destination
-      ],
-      options
-    )
-    const file = path.join(destination, 'workflow-result.json')
-    const stat = fs.lstatSync(file)
-
-    if (stat.isFile() && stat.size <= 4 * 1024 * 1024) {
-      return JSON.parse(fs.readFileSync(file, 'utf8'))
+    const { doc, plan } = read(latest)
+    const target = {
+      ...plan.identity,
+      repo: claim.repo,
+      request: pull.number,
+      policy: claim.policy,
+      platform: claim.platform,
+      producer: claim.producer,
+      fork: false
     }
+    const record = verifyReceipt(latest, doc, target)
+
+    assert.deepEqual(plan.identity, record.identity)
+    assert.equal(plan.identity.tree, claim.tree)
+    assert.equal(doc.stamp, digest(plan))
+    const observed = record.outcomes.map((o) => o.id).sort()
+
+    assert.deepEqual([...plan.required, ...plan.prepare].sort(), observed)
+    for (const row of record.outcomes) {
+      assert.equal(plan.operations[row.id].key, row.key)
+    }
+
+    return { base: plan.identity.base, apps: smoke(plan) }
   } catch {
-    console.log('PR evidence unavailable for run ' + run)
-  } finally {
-    fs.rmSync(destination, { recursive: true, force: true })
+    return null
+  }
+}
+
+// A rebase can span several first-parent commits. Consume a span only if
+// both its starting commit and final tree match the same proven PR.
+export async function selectIntegrations(base, commits, lookup, recover) {
+  const chain = [base, ...commits]
+  const result = []
+  let end = chain.length - 1
+
+  while (end > 0) {
+    const commit = chain[end]
+    const proof = await lookup(commit)
+    const start = proof ? chain.indexOf(proof.base) : -1
+
+    if (start >= 0 && start < end) {
+      result.push({
+        commit,
+        base: proof.base,
+        source: 'verified',
+        apps: proof.apps
+      })
+      end = start
+    } else {
+      const before = chain[end - 1]
+
+      result.push({
+        commit,
+        base: before,
+        source: 'recovered',
+        apps: await recover(before, commit)
+      })
+      end--
+    }
   }
 
-  return null
+  return result.reverse()
 }
 
-function impact(base, commit) {
-  const root = process.cwd()
+function lastCheckpoint(remote, info) {
+  const { api } = remote
+  const endpoint =
+    'actions/workflows/main-integration.yml/runs?branch=main&event=push&per_page=100&page='
+  const seen = new Set()
 
-  return artifactImpact(
-    loadChangedPaths(base, commit),
-    readWorkspaceManifests(root),
-    readWorkspaceManifestsAtCommit(base, root),
-    {
-      baseRevision: base,
-      templates: readCreateAppManifests(root),
-      baseTemplates: readCreateAppManifestsAtCommit(base, root),
-      docs: readDocumentationDirectories(root),
-      baseDocs: readDocumentationDirectoriesAtCommit(base, root)
-    }
-  )
-}
+  for (let page = 1; ; page++) {
+    const runs = api(endpoint + page).workflow_runs
 
-export function planCommit(
-  { repository, commit, base, tree },
-  lookup,
-  read = readResult,
-  select = impact
-) {
-  const match = history.findRun({ repository, commit }, lookup)
-
-  if (match) {
-    const proof = verifiedArtifacts(read(repository, match), {
-      ...match,
-      repository,
-      base,
-      tree
-    })
-
-    if (proof) {
-      return {
-        apps: proof.apps,
-        postMergeApps: proof.postMergeApps,
-        reason: 'Verified PR #' + match.number
+    for (const run of runs) {
+      if (run.id === info.run || seen.has(run.head_sha)) {
+        continue
       }
-    }
-  }
 
-  // Recompute affected consumers when the merged tree has no matching receipt.
-  const { apps, postMergeApps } = select(base, commit)
+      seen.add(run.head_sha)
+      if (run.conclusion !== 'success') {
+        continue
+      }
 
-  return {
-    apps: [],
-    postMergeApps: [...apps, ...postMergeApps],
-    reason: match
-      ? 'Unverified PR - affected artifacts only'
-      : 'No successful PR - affected artifacts only'
-  }
-}
+      const jobs = pageRows(
+        api,
+        'actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
+        'jobs'
+      )
 
-function main(env) {
-  const { GITHUB_REPOSITORY: repository, GITHUB_SHA: head } = env
+      if (checkpoint(run, jobs, info.repo)) {
+        return run.head_sha
+      }
 
-  assert.equal(env.GITHUB_EVENT_NAME, 'push')
-  assert.equal(env.GITHUB_REF, 'refs/heads/main')
-  assert.equal(git('rev-parse', 'HEAD'), head)
+      // The transition can start only at the last independently verified
+      // first-parent push. It supplies no PR or operation receipts.
+      const anchor = JSON.parse(
+        fs.readFileSync('scripts/ci/transition.json', 'utf8')
+      )
 
-  const lookup = (route) =>
-    JSON.parse(
-      execFileSync('gh', ['api', 'repos/' + repository + '/' + route], options)
-    )
-
-  const runs = lookup(
-    'actions/workflows/main-integration.yml/runs?branch=main&event=push&status=success&per_page=100'
-  ).workflow_runs
-  const successes = runs
-    .filter(
-      (run) =>
+      if (
+        run.id === anchor.run &&
+        run.run_attempt === anchor.attempt &&
+        run.head_sha === anchor.base &&
+        run.repository.full_name === info.repo &&
+        run.path === workflow &&
         run.event === 'push' &&
         run.head_branch === 'main' &&
-        run.repository.full_name === repository &&
-        run.conclusion === 'success' &&
-        sha(run.head_sha)
-    )
-    .map((run) => run.head_sha)
-  const changes = pendingCommits(head, successes).map((commit) => {
-    const base = git('rev-parse', commit + '^1')
-    const tree = git('rev-parse', commit + '^{tree}')
+        run.status === 'completed' &&
+        jobs.every(
+          (j) =>
+            j.run_id === run.id &&
+            j.run_attempt === run.run_attempt &&
+            j.conclusion === 'success'
+        ) &&
+        digest(jobs.map((j) => [j.id, j.name]).sort()) === anchor.jobs
+      ) {
+        return run.head_sha
+      }
+    }
 
-    return { ...planCommit({ repository, commit, base, tree }, lookup), commit }
-  })
-  const apps = pendingApps(changes)
+    if (runs.length < 100) {
+      throw new Error('Missing verified main checkpoint')
+    }
+  }
+}
 
-  fs.appendFileSync(
-    env.GITHUB_STEP_SUMMARY,
-    [
-      '### Main integration',
-      ...changes.map((change) => '- ' + change.commit + ' - ' + change.reason),
-      'Pending production smoke - ' + (apps.join(', ') || 'none'),
-      ''
-    ].join('\n')
+function lookup(remote, info, commit) {
+  const pulls = remote
+    .api('commits/' + commit + '/pulls')
+    .filter((p) => p.merge_commit_sha === commit && p.merged_at)
+
+  if (pulls.length !== 1) {
+    return null
+  }
+
+  const [pull] = pulls
+  const tree = git('rev-parse', commit + '^{tree}')
+  const runs = pageRows(
+    remote.api,
+    'actions/workflows/main.yml/runs?event=pull_request&head_sha=' +
+      pull.head.sha,
+    'workflow_runs'
   )
-  fs.appendFileSync(
-    env.GITHUB_OUTPUT,
-    'post_merge_apps=' + JSON.stringify(apps) + '\n'
+
+  return matchingSource(
+    {
+      ...info,
+      commit,
+      tree,
+      producer: info.repo + '/.github/workflows/main.yml'
+    },
+    pull,
+    runs,
+    (run) => ({
+      doc: remote.receipt(run),
+      plan: remote.json(run, 'source-plan-' + run.run_attempt, 'plan.gz')
+    })
   )
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
-  main(process.env)
+async function main(env) {
+  assert.equal(env.GITHUB_REF, 'refs/heads/main')
+  assert.equal(env.GITHUB_EVENT_NAME, 'push')
+  const info = runtimeInfo(env)
+  const dir = 'tmp/integration'
+  const remote = transport(dir, env)
+  const cursor = lastCheckpoint(remote, info)
+  const commits = pendingCommits(info.integration, [cursor])
+  let ready = false
+  const changes = await selectIntegrations(
+    cursor,
+    commits,
+    (commit) => lookup(remote, info, commit),
+    async (base, head) => {
+      const identity = {
+        ...info,
+        event: 'main',
+        domain: 'hosted',
+        fork: false,
+        base,
+        head,
+        integration: head,
+        tree: git('rev-parse', head + '^{tree}')
+      }
+      const plan = await planSources({
+        identity,
+
+        async load() {
+          if (!ready) {
+            execFileSync('corepack', ['enable'])
+            execFileSync('corepack', ['install'])
+            bootstrap(dir)
+            ready = true
+          }
+
+          return import('./planning/compiler.mjs')
+        }
+      })
+
+      return smoke(plan)
+    }
+  )
+  const apps = pendingApps(changes)
+
+  console.log(JSON.stringify({ cursor, head: info.integration, changes, apps }))
+  output('post_merge_apps', apps)
+}
+
+if (import.meta.main) {
+  await main(process.env)
 }

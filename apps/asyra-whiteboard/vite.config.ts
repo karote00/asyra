@@ -1,9 +1,8 @@
+import production from './vite.build.config'
 import { createRoomService } from './server/rooms'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { APP_ROOT, appEnvironment } from './app-environment'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ command, mode }) => {
   const root = APP_ROOT
   const address = command === 'serve' ? appEnvironment(mode).url : undefined
@@ -12,10 +11,10 @@ export default defineConfig(({ command, mode }) => {
     : undefined
 
   return {
+    ...production,
     root,
     plugins: [
-      react(),
-      tailwindcss(),
+      ...production.plugins,
       {
         name: 'board-rooms',
 
@@ -32,9 +31,7 @@ export default defineConfig(({ command, mode }) => {
         }
       }
     ],
-    base: './',
     server,
-    preview: server,
-    build: { target: 'es2022', outDir: 'dist/frontend' }
+    preview: server
   }
 })

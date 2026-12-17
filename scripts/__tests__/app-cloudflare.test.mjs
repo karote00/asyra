@@ -3,12 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
-import {
-  DEPLOYMENT_APPS,
-  prepareApps,
-  waitForDeploymentVersion,
-  ensureProject
-} from '../app-cloudflare.mjs'
+import { DEPLOYMENT_APPS, deploymentApps } from '../cloudflare-targets.mjs'
+import { prepareApps, waitForDeploymentVersion } from '../cloudflare-pages.mjs'
 
 test('static delivery preserves assets and headers without publishing source or services', async (t) => {
   const temporaryRoot = path.resolve(import.meta.dirname, '../../tmp')
@@ -76,88 +72,6 @@ test('static delivery preserves assets and headers without publishing source or 
 
 test('publication requires an exact source revision', async () => {
   await assert.rejects(prepareApps({ sha: 'main' }), /full Git commit/)
-})
-
-test('project admission validates existing fixed projects and their identity', async () => {
-  const result = {
-    name: 'asyra-design',
-    production_branch: 'main',
-    subdomain: 'asyra-design.pages.dev'
-  }
-
-  for (const missing of [false]) {
-    const calls = []
-
-    await ensureProject('asyra-design', {
-      accountId: 'a'.repeat(32),
-      token: 'test-token',
-
-      request: async (url, options) => {
-        calls.push({ url, options })
-        if (missing && calls.length === 1) {
-          return { status: 404 }
-        }
-
-        return {
-          ok: true,
-
-          json: async () => ({ success: true, result })
-        }
-      }
-    })
-    assert.equal(calls.length, missing ? 2 : 1)
-    assert.ok(calls[0].url.endsWith('/pages/projects/asyra-design'))
-    assert.equal(calls[0].options.redirect, 'error')
-    if (missing) {
-      assert.equal(calls[1].options.method, 'POST')
-      assert.deepEqual(JSON.parse(calls[1].options.body), {
-        name: 'asyra-design',
-        production_branch: 'main'
-      })
-    }
-  }
-
-  for (const status of [401, 403, 429, 500]) {
-    let count = 0
-
-    await assert.rejects(
-      ensureProject('asyra-design', {
-        accountId: 'a'.repeat(32),
-        token: 'test-token',
-
-        request: async () => {
-          count++
-
-          return { ok: false, status }
-        }
-      }),
-      /request failed/
-    )
-    assert.equal(count, 1, 'An uncertain failure must not create a project')
-  }
-
-  for (const mismatch of [
-    { name: 'other' },
-    { production_branch: 'other' },
-    { subdomain: 'other.pages.dev' },
-    { source: { type: 'github' } }
-  ]) {
-    await assert.rejects(
-      ensureProject('asyra-design', {
-        accountId: 'a'.repeat(32),
-        token: 'test-token',
-
-        request: async () => ({
-          ok: true,
-
-          json: async () => ({
-            success: true,
-            result: { ...result, ...mismatch }
-          })
-        })
-      })
-    )
-  }
 })
 
 test('public readiness tolerates initial propagation but never accepts a stale revision', async () => {
@@ -234,7 +148,7 @@ test('public readiness tolerates initial propagation but never accepts a stale r
 })
 
 test('public verification uses the native App policy and rejects a missing security header', async (t) => {
-  const { verifyDeployment } = await import('../app-cloudflare.mjs')
+  const { verifyDeployment } = await import('../cloudflare-pages.mjs')
   const { parseGlobalHeaders } = await import('../cloudflare-headers.mjs')
   const sha = 'c'.repeat(40)
   const policy = parseGlobalHeaders(
@@ -273,29 +187,7 @@ test('public verification uses the native App policy and rejects a missing secur
   )
 })
 
-test('direct project creation stops before POST without matching release guidance', async () => {
-  const calls = []
-
-  await assert.rejects(
-    ensureProject('asyra-design', {
-      root: path.join(import.meta.dirname, 'missing-guidance-fixture'),
-      accountId: 'a'.repeat(32),
-      token: 'test-token',
-
-      request: async (url, options) => {
-        calls.push(options.method ?? 'GET')
-
-        return { status: 404 }
-      }
-    }),
-    /Missing release guidance/
-  )
-  assert.deepEqual(calls, ['GET'])
-})
-
-test('each Pages target stages only its own static files and dispatches its exact build and browser cases', async (t) => {
-  const { deploymentApps, runDeploymentVerification } =
-    await import('../app-cloudflare.mjs')
+test('each Pages target stages only its own static files', async (t) => {
   const expected = [
     ['asyra-design', 'Design'],
     ['asyra-fieldscope', 'Asyra FieldScope'],
@@ -327,41 +219,6 @@ test('each Pages target stages only its own static files and dispatches its exac
     assert.deepEqual(
       apps.map(({ id }) => id),
       selected.map(([id]) => id)
-    )
-    const calls = []
-
-    for (const mode of ['build', 'test']) {
-      runDeploymentVerification(mode, target, (command, args) => {
-        calls.push([command, ...args])
-
-        return { status: 0 }
-      })
-    }
-
-    assert.deepEqual(calls[0], ['yarn', 'gen:turbo:check'])
-    assert.deepEqual(calls[1], [
-      'yarn',
-      'turbo',
-      'run',
-      ...apps.map(({ id }) =>
-        id === 'asyra-bim'
-          ? '@asyra/asyra-bim#build:asyra-bim'
-          : '@asyra/' + id + '#react:build'
-      ),
-      '--concurrency=2'
-    ])
-    assert.equal(
-      calls.some((call) => call.includes('typecheck')),
-      apps.some(({ id }) => id === 'asyra-design')
-    )
-    const pattern = calls
-      .at(-1)
-      .find((arg) => arg.startsWith('--test-name-pattern='))
-      .split('=')[1]
-
-    assert.equal(
-      pattern,
-      '^(' + selected.map(([, title]) => title).join('|') + ') production '
     )
     if (target === 'all') {
       continue

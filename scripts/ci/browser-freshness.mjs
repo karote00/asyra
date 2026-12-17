@@ -1,18 +1,23 @@
+import { artifactBuildEnvironment } from '../production-artifact-verification.mjs'
+import { testCadence } from '../ci-cadence.mjs'
 import fs from 'node:fs'
 import { isTestData, testDataProofs } from './browser-routing.mjs'
-import { relativeImports } from '../test-impact.mjs'
+import {
+  relativeImports,
+  matchesPattern,
+  browserLocal,
+  browserExternal,
+  browserLock
+} from './browser-inputs.mjs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import {
-  matchesPattern,
-  isWorkspaceLocalInput,
-  projectInput,
-  relationshipPolicy
-} from '../ci-scope.mjs'
-import { workspaceLockInputs } from '../ci-input-impact.mjs'
 import { ARTIFACT_APPS } from '../production-artifact-targets.mjs'
-import { browserConsumers } from './pull-request-policy.cjs'
+import {
+  browserConsumers,
+  discoveryRunner,
+  discoveryRunners
+} from './browser-inputs.mjs'
 import { publicSourceDigest } from '../docs/public-source-digest.mjs'
 import { hash } from './browser-results.cjs'
 
@@ -88,7 +93,7 @@ export function browserRoots(command, graph) {
   } else if (id === 'e2e-discovery') {
     roots = [
       ...new Set(
-        Object.entries(relationshipPolicy.browserCadence.discovery)
+        Object.entries(testCadence.browserCadence.discovery)
           .filter(([file]) => command.args.includes(file))
           .flatMap(([, contract]) => contract.owners)
       )
@@ -98,7 +103,7 @@ export function browserRoots(command, graph) {
     }
   } else if (id.startsWith('e2e-bim-')) {
     roots = ['apps/asyra-bim']
-  } else if (relationshipPolicy.e2eSuites.some((s) => 'e2e-' + s.id === id)) {
+  } else if (testCadence.e2eSuites.some((s) => 'e2e-' + s.id === id)) {
     roots = ['apps/asyra-design']
   } else {
     throw new Error('Unknown browser command: ' + id)
@@ -154,7 +159,9 @@ function commandContract({ id, env = {}, args, executable, evidence }) {
   if (selection) {
     delete selection.inputPaths
     for (const kind of ['lintSelection', 'testSelection', 'e2eSelection']) {
-      delete selection[kind].reason
+      if (selection[kind]) {
+        delete selection[kind].reason
+      }
     }
   }
 
@@ -191,7 +198,9 @@ export function browserKeys(plan, commands, root, env = process.env) {
     return []
   }
 
-  const files = snapshot(root).filter(([file]) => projectInput(file))
+  const files = snapshot(root).filter(
+    ([file]) => path.basename(file) !== '.gitignore'
+  )
 
   const tracked = new Map(files)
 
@@ -201,7 +210,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
 
   const manifest = has('package.json') ? JSON.parse(read('package.json')) : {}
   const lock = has('yarn.lock')
-    ? workspaceLockInputs(read('yarn.lock').toString(), manifest)
+    ? browserLock(read('yarn.lock').toString(), manifest)
     : null
   const memo = new Map()
 
@@ -232,6 +241,10 @@ export function browserKeys(plan, commands, root, env = process.env) {
     manifest.scripts?.['react:build']
   ]
 
+  const runnerSpecific = new Set(
+    Object.values(discoveryRunners).map((r) => r.input)
+  )
+
   return commands.map((command) => {
     const contract = commandContract(command)
     const { roots, owners } = commandOwners(
@@ -239,19 +252,45 @@ export function browserKeys(plan, commands, root, env = process.env) {
       plan.relationshipMap.workspaceGraph
     )
     const discovery = command.id === 'e2e-discovery'
+    const discoveryInputs = discovery
+      ? Object.entries(testCadence.browserCadence.discovery)
+          .filter(([test]) => command.args.includes(test))
+          .flatMap(([test, rule]) => [
+            discoveryRunner(test).input,
+            ...rule.patterns
+          ])
+      : []
     const production = Boolean(command.env?.ARTIFACT_APPS)
+    const inputs = testCadence.browserCadence.runnerInputs
+    const workspace = command.evidence.type === 'workspace'
+    const runners = new Set([
+      ...inputs.common,
+      ...(workspace ? inputs.workspace : []),
+      ...(production ? inputs.production : []),
+      ...(command.evidence.type === 'playwright' ||
+      (workspace &&
+        !browserConsumers.has(roots[0]) &&
+        contract.selection?.e2eSelection.mode !== 'not-selected')
+        ? inputs.playwright
+        : [])
+    ])
     const website = owners.has('apps/asyra-framework-site')
     const selected =
       contract.proof.files ?? contract.selection?.e2eSelection.inputs ?? []
     const deps = [...owners.values()].map((w) => [
       w.name,
-      lock && once('lock:' + w.name, () => digest(lock(w)))
+      lock &&
+        once('lock:' + w.name, () =>
+          digest(once('lock-inputs:' + w.name, () => lock(w)))
+        )
     ])
-    const rules = relationshipPolicy.workspaceInputRules.filter((r) =>
-      owners.has(r.workspaceDirectory)
+    const patches = new Set(
+      [...owners.values()].flatMap((w) =>
+        lock ? once('lock-inputs:' + w.name, () => lock(w)).patches : []
+      )
     )
     const sources = []
-    const suite = relationshipPolicy.e2eSuites.find(
+    const suite = testCadence.e2eSuites.find(
       (s) => 'e2e-' + s.id === command.id
     )
     const buildOnly =
@@ -260,20 +299,22 @@ export function browserKeys(plan, commands, root, env = process.env) {
 
     for (const [file, oid] of files) {
       const dir = file.split('/', 2).join('/')
-      const external = rules.some(
-        (rule) =>
-          rule.pattern.split('/')[0] === file.split('/')[0] &&
-          matchesPattern(file, rule.pattern).matched
+      const external = [...owners.keys()].some((owner) =>
+        browserExternal(file, owner)
       )
       const shared =
-        relationshipPolicy.sharedInputPaths.includes(file) ||
-        relationshipPolicy.browserCadence.runnerInputs.includes(file) ||
-        file.startsWith('.yarn/patches/')
+        ['.yarnrc.yml', 'tsconfig.json'].includes(file) ||
+        runners.has(file) ||
+        patches.has(file)
       const runner =
         command.args.includes(file) ||
+        (discovery &&
+          discoveryInputs.some(
+            (pattern) => matchesPattern(file, pattern).matched
+          )) ||
         (production &&
           [
-            'scripts/app-cloudflare.mjs',
+            'scripts/cloudflare-targets.mjs',
             'scripts/cloudflare-headers.mjs'
           ].includes(file)) ||
         (production &&
@@ -296,7 +337,10 @@ export function browserKeys(plan, commands, root, env = process.env) {
           continue
         }
 
-        if (isWorkspaceLocalInput(file)) {
+        if (
+          browserLocal(file) &&
+          !(browserConsumers.has(dir) && file.includes('/__tests__/'))
+        ) {
           continue
         }
 
@@ -307,6 +351,12 @@ export function browserKeys(plan, commands, root, env = process.env) {
               selected.includes(proof) || selected.includes(dir + '/' + proof)
           )
         ) {
+          continue
+        }
+
+        // Discovery helpers do not execute in the product runner. If a spec
+        // imports one directly the dependency walk below still includes it.
+        if (!discovery && /\/__tests__\/playwright-[^/]+\.mjs$/.test(file)) {
           continue
         }
 
@@ -324,9 +374,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
         if (
           suite &&
           /\/playwright[.-]/.test(file) &&
-          relationshipPolicy.e2eSuites.some((s) =>
-            s.supportInputs.includes(file)
-          ) &&
+          testCadence.e2eSuites.some((s) => s.supportInputs.includes(file)) &&
           !suite.supportInputs.includes(file)
         ) {
           continue
@@ -385,10 +433,13 @@ export function browserKeys(plan, commands, root, env = process.env) {
         .filter(
           (file) =>
             command.args.includes(file) ||
+            (discovery && runnerSpecific.has(file)) ||
             file.includes('/e2e/') ||
             /\/playwright[.-]/.test(file) ||
             file.endsWith('.browser.spec.ts') ||
-            (production && file.startsWith('scripts/production-artifact-'))
+            (production &&
+              (inputs.production.includes(file) ||
+                file.startsWith('scripts/production-artifact-')))
         )
     )
 
@@ -412,7 +463,12 @@ export function browserKeys(plan, commands, root, env = process.env) {
           ])
         ].find((f) => tracked.has(f))
 
-        if (!dependency) {
+        if (
+          !dependency ||
+          (runnerSpecific.has(dependency) &&
+            !runners.has(dependency) &&
+            !discoveryInputs.includes(dependency))
+        ) {
           continue
         }
 
@@ -421,20 +477,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
           // A repository tooling install cannot affect a browser producer.
           let input = tracked.get(dependency)
 
-          if (dependency === 'scripts/ci-relationships.json') {
-            // The browser validator reads isolated proof groups. The effective
-            // selection is already in the command. Source-only test groups
-            // and unrelated owners do not change browser execution.
-            const policy = once('relationships', () =>
-              JSON.parse(read(dependency))
-            )
-
-            input = digest(
-              [...owners.keys()]
-                .sort()
-                .map((dir) => [dir, policy.isolatedBrowserProofs?.[dir]])
-            )
-          } else if (dependency === 'scripts/ci/test-cadence.json') {
+          if (dependency === 'scripts/ci/test-cadence.json') {
             const policy = once('cadence', () => JSON.parse(read(dependency)))
 
             input = digest(
@@ -443,6 +486,7 @@ export function browserKeys(plan, commands, root, env = process.env) {
                 .map((dir) => [
                   dir,
                   policy.browser?.[dir],
+                  policy.isolatedBrowserProofs?.[dir],
                   policy.browserChecks?.consumerWorkspaces?.includes(dir)
                 ])
             )
@@ -484,10 +528,19 @@ export function browserKeys(plan, commands, root, env = process.env) {
       )
     ])
 
+    const effectiveEnv =
+      production || buildOnly
+        ? artifactBuildEnvironment(
+            [...owners.values()].map((w) => w.name + '#' + w.buildTask),
+            env
+          )
+        : env
+
     return digest({
+      version: 3,
       runtime,
       tasks,
-      env: executionEnvironment(env, owners),
+      env: executionEnvironment(effectiveEnv, owners),
       contract,
       deps,
       sources

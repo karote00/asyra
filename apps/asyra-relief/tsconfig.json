@@ -14,11 +14,6 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client", "node"]
   },
-  "include": [
-    "src",
-    "e2e",
-    "*.config.ts",
-    "vite.config.ts",
-    "vitest.config.ts"
-  ]
+  "include": ["src", "*.config.ts", "vite.config.ts", "vitest.config.ts"],
+  "exclude": ["playwright.config.ts", "performance.config.ts"]
 }

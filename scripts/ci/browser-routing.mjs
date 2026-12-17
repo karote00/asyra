@@ -132,7 +132,6 @@ export function selectLocalSmoke(matrix, bimBrowser, bimLandmarks, isRuntime) {
 export function browserPlanner({
   root,
   cadence,
-  policy,
   matchesPattern,
   unknownPaths,
   head,
@@ -226,7 +225,8 @@ export function browserPlanner({
         : []
     )
 
-    for (const group of policy.isolatedBrowserProofs[owner]?.groups ?? []) {
+    for (const group of testCadence.isolatedBrowserProofs[owner]?.groups ??
+      []) {
       for (const file of group.proofPatterns) {
         entries.add(file)
       }
@@ -250,7 +250,7 @@ export function browserPlanner({
   function selectDesignSupport(input) {
     let selectedSupport = false
 
-    for (const suite of policy.e2eSuites) {
+    for (const suite of testCadence.e2eSuites) {
       if (
         !suite.supportInputs.some(
           (pattern) => matchesPattern(input, pattern).matched
@@ -299,7 +299,9 @@ export function browserPlanner({
       }
 
       if (owner === design) {
-        const dedicated = policy.e2eSuites.find((s) => s.inputs.includes(input))
+        const dedicated = testCadence.e2eSuites.find((s) =>
+          s.inputs.includes(input)
+        )
 
         if (dedicated) {
           suites.add(dedicated.id)
@@ -502,7 +504,7 @@ export function browserPlanner({
         cadencePolicy.packageChecks[directory] ?? []
       )
       if (directory === design) {
-        for (const s of policy.e2eSuites) {
+        for (const s of testCadence.e2eSuites) {
           suites.add(s.id)
         }
       }
@@ -541,7 +543,7 @@ export function browserPlanner({
   function designPlan() {
     if (scheduled) {
       return {
-        selected: policy.e2eSuites.map((s) => s.id).sort(),
+        selected: testCadence.e2eSuites.map((s) => s.id).sort(),
         functionalMode: 'related',
         functionalFiles: catalog.scheduledFiles(),
         functionalCases: []

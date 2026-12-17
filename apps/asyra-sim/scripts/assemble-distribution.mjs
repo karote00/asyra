@@ -75,6 +75,7 @@ export function assembleDistribution({ snapshot, consumer, output, report }) {
     '.env',
     'index.html',
     'tsconfig.json',
+    'vite.build.config.ts',
     'vite.config.ts',
     'vitest.config.ts',
     'public/_headers',
@@ -112,7 +113,7 @@ export function assembleDistribution({ snapshot, consumer, output, report }) {
   targets.set('apps/asyra-sim/README.md', 'USER_GUIDE.md')
   targets.set(`${docsRoot}/release/LOCAL_CANDIDATE.md`, 'README.md')
   targets.set(
-    'apps/asyra-sim/e2e/fixtures/missing-method-project.json',
+    'apps/asyra-sim/samples/missing-method-project.json',
     'examples/missing-method-project.json'
   )
   for (const [source, target] of targets) {
