@@ -6,7 +6,7 @@ import {
   PropsManager,
   unregisterPropertyComponent
 } from '@asyra/props-manager'
-import { renderStrategyRegistry } from '@asyra/render'
+import { renderStrategyRegistry, type RenderStrategy } from '@asyra/render'
 import sceneTree, { componentRegistry, SceneTree } from '@asyra/scene-tree'
 import uiContext, { propertyRegistry } from '@asyra/ui-context'
 import {
@@ -288,7 +288,7 @@ describe('Core composition coordinator', () => {
       defaults: { color: 'red' },
       registration: { owner }
     } as never)
-    core.registerRenderStrategy(SHAPE, vi.fn(), {
+    core.registerRenderStrategy(SHAPE, vi.fn<RenderStrategy>(), {
       owner,
       relations: [
         {
@@ -437,9 +437,9 @@ describe('Core composition coordinator', () => {
       'UNREGISTER_FAILED'
     )
 
-    core.registerRenderStrategy(SHAPE, vi.fn())
+    core.registerRenderStrategy(SHAPE, vi.fn<RenderStrategy>())
     expectRelationError(
-      () => core.registerRenderStrategy(SHAPE, vi.fn()),
+      () => core.registerRenderStrategy(SHAPE, vi.fn<RenderStrategy>()),
       'UNREGISTER_FAILED'
     )
 
@@ -571,7 +571,7 @@ describe('Core composition coordinator', () => {
     )
     expectRelationError(
       () =>
-        core.registerRenderStrategy(SHAPE, vi.fn(), {
+        core.registerRenderStrategy(SHAPE, vi.fn<RenderStrategy>(), {
           relations: [
             {
               name: 'paint-runtime',

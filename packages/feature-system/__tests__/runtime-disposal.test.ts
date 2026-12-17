@@ -32,7 +32,7 @@ class InputHost implements InputSystemLike {
   }
 }
 
-describe.sequential('complete Feature runtime disposal', () => {
+describe('complete Feature runtime disposal', { concurrent: false }, () => {
   let runtime: typeof import('../src')
 
   beforeEach(async () => {

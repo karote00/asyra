@@ -22,7 +22,7 @@ const captureEndEvents = () => {
   return { events, subscription }
 }
 
-describe.sequential('programmatic feature task lifecycle', () => {
+describe('programmatic feature task lifecycle', { concurrent: false }, () => {
   it('invokes one typed task with a Feature-owned signal and no transaction', async () => {
     const handler = vi.fn(
       async (input: { intent: string }, context: { signal: AbortSignal }) => ({

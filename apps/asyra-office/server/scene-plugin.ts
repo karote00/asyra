@@ -7,7 +7,7 @@ async function compile(root: string) {
   const compiler = await createServer({
     root,
     configFile: false,
-    envFile: false,
+    envDir: false,
     appType: 'custom',
     server: { middlewareMode: true, ws: false, hmr: false, watch: null },
     optimizeDeps: { noDiscovery: true }

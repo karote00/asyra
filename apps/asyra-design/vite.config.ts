@@ -74,7 +74,7 @@ export default defineConfig({
     // Keep file invalidation for Inspector source mutations without reloading active tests.
     ...(ownsTestServer ? { hmr: false } : {})
   },
-  esbuild: {
+  oxc: {
     target: 'esnext'
   },
   publicDir: 'public',

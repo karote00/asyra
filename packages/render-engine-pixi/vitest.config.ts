@@ -20,7 +20,8 @@ if (!browserFiles.length) {
 
 export default defineConfig({
   test: {
-    exclude: [...configDefaults.exclude, ...browserFiles],
+    outputFile: { junit: 'coverage/junit.xml' },
+    exclude: [...configDefaults.exclude, 'dist/**', ...browserFiles],
     testTimeout: 0,
     hookTimeout: 0,
     environment: 'node'

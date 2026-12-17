@@ -22,18 +22,15 @@ export function verifyEditorBindings(code) {
 }
 
 // The browser caches one module. Its factory owns each session's Core and registries.
-export async function prepareWorkspace(output, result, runtime) {
-  const entry = result.output.find(
-    (asset) => asset.type === 'chunk' && asset.isEntry
-  )
-
-  verifyEditorBindings(entry.code)
-  entry.code =
+export async function prepareWorkspace(output, code, runtime) {
+  verifyEditorBindings(code)
+  const workspace =
     'export function createWorkspace(workspaceAssets, editorBindings){\n' +
-    entry.code +
+    code +
     '\nreturn ' +
     runtime +
     '\n}\n'
+
   await copyFile(
     new URL('./sdk-workspace-host.mjs', import.meta.url),
     path.join(output, 'workspace-host.js')
@@ -82,6 +79,8 @@ export declare function createWorkspaceHost(parent: HTMLElement, label: string):
 export declare function loadWorkspace<T>(content: HTMLElement, assets: Readonly<Record<string,string>>, signal: AbortSignal, bindings: EditorBindings):Promise<T>
 `
   )
+
+  return workspace
 }
 
 // Run inside Vite's CSS pipeline so selectors and declarations are transformed

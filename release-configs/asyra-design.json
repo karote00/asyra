@@ -87,6 +87,7 @@
     "e2e/conversational-ai.spec.ts",
     "e2e/crdt-endpoint-performance.spec.ts",
     "e2e/prepared-server-response-artifacts.mjs",
+    "scripts/generate-crdt-7076-document.mjs",
     "scripts/generate-crdt-7076-document.ts",
     "__tests__/prepared-server-response-artifacts.test.mjs",
     "__tests__/playwright-config.test.mjs",

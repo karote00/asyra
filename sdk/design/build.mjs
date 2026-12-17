@@ -57,7 +57,7 @@ await buildEditorPackage(import.meta.url, {
           name: 'canvasRuntime',
           formats: ['iife']
         },
-        rollupOptions: { output: { inlineDynamicImports: true } }
+        rolldownOptions: { output: { codeSplitting: false } }
       }
     })
     const script = built[0].output.find((entry) => entry.type === 'chunk').code

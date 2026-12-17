@@ -1,6 +1,6 @@
 import { buildEditorPackage } from '../../scripts/sdk-editor-package.mjs'
 import path from 'node:path'
-import { transformWithEsbuild } from 'vite'
+import { minify } from 'vite'
 import { workspace } from './app.definition.mjs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 
@@ -26,11 +26,18 @@ await buildEditorPackage(import.meta.url, {
 
     for (const file of loader) {
       const destination = path.join(output, file)
-      const { code } = await transformWithEsbuild(
-        await readFile(destination, 'utf8'),
+      const { code, errors } = await minify(
         file,
-        { minify: true, target: 'es2022' }
+        await readFile(destination, 'utf8'),
+        {
+          module: true,
+          compress: { target: 'es2022' }
+        }
       )
+
+      if (errors.length) {
+        throw new AggregateError(errors, 'Failed to minify ' + file)
+      }
 
       await writeFile(destination, code)
     }

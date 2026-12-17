@@ -81,6 +81,8 @@ const intent: ValidLayerDropIntent = {
   }
 }
 
+const registrations = [...mocks.defineFeature.mock.calls]
+
 describe('Layer hierarchy move feature session', () => {
   beforeEach(() => {
     mocks.getSelectedIds.mockReset()
@@ -90,11 +92,13 @@ describe('Layer hierarchy move feature session', () => {
   })
 
   it('registers the one intended transaction session policy', () => {
-    expect(mocks.defineFeature).toHaveBeenCalledWith(
-      FeatureNames.MOVE_LAYER_HIERARCHY,
-      InputSystemEvents.INPUT_LAYER_HIERARCHY_MOVE,
-      layerHierarchyMoveFeatureDefinition
-    )
+    expect(registrations).toEqual([
+      [
+        FeatureNames.MOVE_LAYER_HIERARCHY,
+        InputSystemEvents.INPUT_LAYER_HIERARCHY_MOVE,
+        layerHierarchyMoveFeatureDefinition
+      ]
+    ])
     expect(layerHierarchyMoveFeatureDefinition).toMatchObject({
       priority: 110,
       exclusive: true,

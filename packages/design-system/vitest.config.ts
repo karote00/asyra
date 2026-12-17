@@ -1,6 +1,11 @@
-import { mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import { configDefaults, mergeConfig } from 'vitest/config'
+import viteConfig from './vite.config.ts'
 
 export default mergeConfig(viteConfig, {
-  test: { testTimeout: 0, hookTimeout: 0 }
+  test: {
+    outputFile: { junit: 'coverage/junit.xml' },
+    exclude: [...configDefaults.exclude, 'dist/**'],
+    testTimeout: 0,
+    hookTimeout: 0
+  }
 })

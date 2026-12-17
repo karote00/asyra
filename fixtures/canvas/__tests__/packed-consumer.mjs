@@ -292,7 +292,7 @@ export async function withConsumer(
     { cwd }
   )
   const result = await build({
-    esbuild: { jsx: 'automatic' },
+    oxc: { jsx: { runtime: 'automatic' } },
     root: cwd,
     configFile: false,
     logLevel: 'error'
@@ -322,7 +322,7 @@ export async function withConsumer(
         root: cwd,
         configFile: false,
         logLevel: 'error',
-        esbuild: { jsx: 'automatic' },
+        oxc: { jsx: { runtime: 'automatic' } },
         server: { port: 0, host: '127.0.0.1' }
       })
     : await preview({

@@ -43,6 +43,8 @@ vi.mock('../../../controllers/group-commands', () => ({
 import { FeatureNames, InputSystemEvents } from '../../../constants'
 import { executeGroupCommandRequest, groupCommandFeatureDefinition } from '..'
 
+const registrations = [...mocks.defineFeature.mock.calls]
+
 describe('Group and Ungroup feature transaction', () => {
   beforeEach(() => {
     mocks.createCurrentGroupCommandRequest.mockReset()
@@ -56,11 +58,13 @@ describe('Group and Ungroup feature transaction', () => {
   })
 
   it('registers one exclusive priority-100 execution feature', () => {
-    expect(mocks.defineFeature).toHaveBeenCalledWith(
-      FeatureNames.GROUP_ELEMENTS,
-      InputSystemEvents.INPUT_SHORTCUT_GROUP,
-      groupCommandFeatureDefinition
-    )
+    expect(registrations).toEqual([
+      [
+        FeatureNames.GROUP_ELEMENTS,
+        InputSystemEvents.INPUT_SHORTCUT_GROUP,
+        groupCommandFeatureDefinition
+      ]
+    ])
     expect(groupCommandFeatureDefinition).toMatchObject({
       priority: 100,
       exclusive: true

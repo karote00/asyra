@@ -6,6 +6,6 @@ export default defineConfig({
     target: 'node18',
     outDir: 'dist/execution-report',
     emptyOutDir: true,
-    rollupOptions: { output: { entryFileNames: 'execution-report.js' } }
+    rolldownOptions: { output: { entryFileNames: 'execution-report.js' } }
   }
 })

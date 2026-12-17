@@ -66,7 +66,7 @@ const systemContext = {
   getSystemContextSnapshot: () => ({}) as SystemContextSnapshot
 }
 
-describe.sequential('feature unregister lifecycle', () => {
+describe('feature unregister lifecycle', { concurrent: false }, () => {
   it('removes a pending registration before packages initialize', () => {
     defineFeature('pending-feature', 'input.pending', {
       execution: vi.fn()
