@@ -41,6 +41,10 @@ export interface PresetDefaultCatalogEntry {
   readonly id: PresetDefaultId
   readonly available: boolean
   readonly requires: readonly PresetDefaultId[]
+  /** Capability groups installed by this default, excluding its prerequisites. */
+  readonly provides: readonly string[]
+  /** Profiles that can install this default and its prerequisites. */
+  readonly profiles: readonly PresetProfile[]
 }
 
 export interface PresetCatalogContract {

@@ -28,6 +28,108 @@ For feasibility, existing-project adoption or optimization, start with the
 [problem-to-capability guide](assess-an-existing-product.md#find-capabilities-from-a-product-problem)
 to decide whether and where this composition is appropriate.
 
+## Find an API by task
+
+Search the first column with words from your task. Check the exact package
+version and declaration in your app. In the [API index](../generated/api-index.json),
+`default` is the default import and other names are named exports. Parentheses
+mark an instance or return value. Check arguments in the installed types.
+`calls` follows callable exports, instances and one factory result through
+up to three property levels. `symbols` lists all exports, including the
+`typeOnly` subset. A type-visible member alone does not establish support
+for your workflow. Prefer the documented owner over its dependencies.
+
+| Task and search terms                                  | Import from                      | Public path                                  | When to use it and what to release                                                                                                                                     |
+| ------------------------------------------------------ | -------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enable after start, disable a tool, toggle interaction | `@asyra/core`                    | `getFeatureRegistry().setInteractionEnabled` | Define once before startup. Gate subsequent interaction on the owning registry. Release app listeners separately. Captured functions stay live.                        |
+| Undo a drag, group edits, one history entry            | `@asyra/core`                    | `default.startHistoryGroup`                  | Start once, use `updateHistoryGroup` per write, then `endHistoryGroup` on completion or cancellation. Ending preserves completed writes.                               |
+| Future hits only, new events, avoid replay             | `@asyra/core`                    | `subscribeToEventBatches`                    | Filter committed batches by event type. Unsubscribe on removal. A buffered direct subscription can repeat a previous hit.                                              |
+| Keyboard shortcut, hotkey, key binding                 | `@asyra/input-system`            | `default.shortcuts.api.registerShortcuts`    | Attach input to the correct host. Keep the returned disposer. The internal tool binding hook has no public import.                                                     |
+| Runtime cleanup, dispose commands, teardown            | `@asyra/core`                    | `default.registerRuntimeCleanup`             | Use a unique key during the active lifetime. Removing a registered cleanup early leaves disposal with you.                                                             |
+| Custom profile, minimal input, choose defaults         | `@asyra/preset`                  | `applyPreset`                                | Inspect `PresetCatalog` before startup. The result distinguishes selected and applied defaults.                                                                        |
+| Drag update, mapped mouse events                       | `@asyra/preset`                  | `InputSystemEvents`                          | Use the installed input event names. Host capture, touch identity and release remain app concerns.                                                                     |
+| Save and reopen, browser storage                       | `@asyra/persistence`             | `new LocalStoragePersistence().load`         | Choose a storage key, save Core data, await teardown and reacquire the runtime. Handle unavailable storage.                                                            |
+| Register actions, tool registry                        | `@asyra/ai-agent-runtime`        | `createAiActionRegistry`                     | Register the owner's schemas and execution. Dispose the registry with the app.                                                                                         |
+| Search tools, synonyms, discover capabilities          | `@asyra/ai-agent-runtime`        | `readCapabilityMetadata`                     | Supply purpose and terms with `x-design-discovery`. Without a purpose the first description sentence controls the summary. Rebuild the corpus when definitions change. |
+| Invoke an owner, validate arguments, cancel            | `@asyra/ai-agent-runtime/schema` | `invokeAiToolOwner`                          | Pass the owner contract, input, signal, execution and result inspection. Respect admission failure.                                                                    |
+| Run a batch, ordered commands                          | `@asyra/preset/batch-actions`    | `batchActions`                               | Resolve actions first. Execution is ordered and a later failure can leave earlier effects.                                                                             |
+
+### Use the receiving instance
+
+The following functions use the shared runtime. For an isolated editor, use
+its own matching Core, input, registry and event bindings. Wire commands to
+existing Features. A direct import from an internal source file couples the
+app to implementation details.
+
+```ts
+import core, { getFeatureRegistry, subscribeToEventBatches } from '@asyra/core'
+import input from '@asyra/input-system'
+
+export function mountCommands(name: string, onSave: () => void) {
+  const registry = getFeatureRegistry()
+  registry.setInteractionEnabled(name, true)
+  const release = input.shortcuts.api.registerShortcuts({ 'Mod+KeyS': onSave })
+  return () => {
+    release()
+    registry.setInteractionEnabled(name, false)
+  }
+}
+
+export function beginDrag() {
+  const group = core.startHistoryGroup()
+  return {
+    move: (write: () => void) => core.updateHistoryGroup(group, write),
+    finish: () => core.endHistoryGroup(group)
+  }
+}
+
+export function countNewHits(eventName: string, hit: () => void) {
+  const subscription = subscribeToEventBatches((batch) => {
+    for (const event of batch) {
+      if (event.type === eventName) hit()
+    }
+  })
+  return () => subscription.unsubscribe()
+}
+```
+
+Pair `beginDrag` with exactly one `finish` on pointer release, lost capture,
+cancel or teardown. Use the [Feature session guide](../build/feature-session.md)
+when a session already owns the gesture. Do not start a competing group.
+
+### Check what a Preset installs
+
+```ts
+import core from '@asyra/core'
+import {
+  applyPreset,
+  PresetCatalog,
+  PresetDefaults,
+  PresetProfiles
+} from '@asyra/preset'
+
+const input = PresetCatalog.defaults.find(
+  (entry) => entry.id === PresetDefaults.INPUT
+)
+if (input?.available && input.profiles.includes(PresetProfiles.CUSTOM)) {
+  const result = applyPreset(core, {
+    profile: PresetProfiles.CUSTOM,
+    defaults: [input.id]
+  })
+  console.log(input.provides, result.appliedDefaults)
+}
+```
+
+The catalog additions require a version declaring `profiles` and `provides`.
+Check installed declarations before using this example. With `CUSTOM` and
+`INPUT`, Preset registers input events and properties. It leaves renderer
+choice, scene and property channels, feature commands and host attachment to
+the app. Omitting defaults selects all available defaults. An empty array
+selects none. Dependencies expand in catalog order even if you supply the
+reverse order. For example, UI Context adds Selection. The 3D profile accepts
+Input, Selection and UI Context. Official providers reject a conflicting
+engine. App layer order remains a separate choice.
+
 ## Build one complete data path
 
 Prefer the installed Framework capability before adding custom implementation.

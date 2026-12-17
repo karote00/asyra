@@ -105,9 +105,10 @@ function candidate({ file, args, options }) {
   let kind
 
   if (args[2] === '--test') {
-    const found = /^__tests__\/(projection|range|view)\.test\.mjs$/.exec(
-      args.at(-1)
-    )
+    const found =
+      /^__tests__\/(commands|projection|range|view)\.test\.mjs$/.exec(
+        args.at(-1)
+      )
 
     assert.ok(found)
     kind = found[1]
@@ -122,7 +123,7 @@ function candidate({ file, args, options }) {
     kind = args[4]
     assert.match(
       kind,
-      /^(?:docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
+      /^(?:command-lifetime|docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
     )
     assert.deepEqual(args, [
       ...grant,

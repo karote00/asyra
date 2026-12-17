@@ -5,6 +5,9 @@
 Use Feature System to turn one bounded intent into an ordered session and use
 Factory to commit its canonical writes as one intended undo unit.
 
+For a keyboard shortcut, interaction gate, grouped drag or future-only event
+listener, see [Find an API by task](../start/custom-composition.md#find-an-api-by-task).
+
 ## Prerequisites
 
 - an app-owned intent and mutation API

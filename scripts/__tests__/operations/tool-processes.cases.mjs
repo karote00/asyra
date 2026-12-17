@@ -105,8 +105,8 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     'scripts/agent-evals/__tests__/engine.test.mjs'
   )
 
-  assert.equal(report.cases.length, 27)
-  assert.equal(report.launches.length, 162)
+  assert.equal(report.cases.length, 29)
+  assert.equal(report.launches.length, 172)
   assert.equal(
     result.broker.commands.reduce(
       (n, c) =>

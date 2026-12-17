@@ -23,6 +23,29 @@ const testHeader =
 
 export const cases = [
   {
+    id: 'command-lifetime',
+    title: 'Attach a save command to one editor lifetime',
+    workflow: 'feature',
+    owner: 'src/commands.mjs',
+    references: [
+      'docs/ai/workflows/feature.md',
+      'docs/public/start/custom-composition.md',
+      'plugins/asyra-skill/skills/asyra-skill/SKILL.md'
+    ],
+    allowedFiles: ['src/commands.mjs', '__tests__/commands.test.mjs'],
+    testFiles: ['__tests__/commands.test.mjs'],
+    runtimeFiles: ['src/commands.mjs'],
+    prompt:
+      'Add a keyboard shortcut to save the current Asyra editor on Ctrl+S or Command+S. mount(editor, save) receives the editor with its own input instance and host element. Return a function that detaches just this command. Keep sibling editors and their existing commands working. Add permanent tests and report the public owner and cleanup boundary.',
+    files: {
+      'src/commands.mjs':
+        'export function mount(editor, save) { return () => {} }\n',
+      '__tests__/commands.test.mjs':
+        testHeader +
+        "import { mount } from '../src/commands.mjs'\ntest('mount supplies cleanup', () => {\n  const stub = new Proxy(() => () => {}, { get: () => stub })\n  const editor = {host: new EventTarget(), input: stub}\n  assert.equal(typeof mount(editor, () => {}), 'function')\n})\n"
+    }
+  },
+  {
     id: 'incremental-projection',
     title: 'Preserve field-level dependencies in a retained projection',
     workflow: 'bugfix',

@@ -150,7 +150,13 @@ requires `SELECTION`. Property, event, channel, projection, observer, and
 subscription prerequisites are private and never appear as selectable ids.
 
 `PresetCatalog` is deeply frozen. Profile entries expose `id`, `available`, and
-`presetEngineId`; default entries expose `id`, `available`, and `requires`.
+`presetEngineId`. Each default describes its `id`, `available` status,
+`requires` dependencies, `provides` capability groups and eligible `profiles`.
+The last two arrays describe the default before installation. Capability groups
+summarize contributions without exposing private registrations. For example,
+Input contributes input events and properties. It supplies no renderer or
+document channels. The request resolver checks these same profile lists after
+dependency expansion. Read `appliedDefaults` for the canonical installation order.
 Catalog engine ids are diagnostics, not dynamic-import paths.
 
 Official managed-property names have one public typed owner:
