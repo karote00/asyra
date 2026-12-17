@@ -4,7 +4,10 @@ import assert from 'node:assert/strict'
 const outcomes = {
   init: [1],
   commit: [1],
-  revision: [47],
+  revision: [49],
+  // Two baselines, three edited candidates and the separate save oracles.
+  commands: [5],
+  'command-lifetime': [1, 2],
   projection: [4, 2],
   view: [28, 1, 0, 1],
   range: [6, 3],
@@ -50,7 +53,7 @@ export function evaluationProof() {
   }
 
   function finish() {
-    assert.equal(total, 160)
+    assert.equal(total, 170)
     assert.ok(
       Object.values(outstanding)
         .flat()
