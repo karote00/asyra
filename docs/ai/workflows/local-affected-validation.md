@@ -29,7 +29,7 @@ handoff.
 
 ### Checking delivery
 
-Install the worktree hook and run `yarn validate:delivery <run-id>` as
+Verify the clone's shared pre-push hook and run `yarn validate:delivery <run-id>` as
 described in [delivery verification](git-commit-push-policy.md#delivery-verification).
 It rejects a dirty tree, a mismatched push, a moving candidate or target,
 missing proof and unclassified PR work. Changes to a canonical public

@@ -55,8 +55,8 @@ These rules apply to every task without requiring additional document reads:
   affected manual or hardware checks in their required environment. Record
   the commit, run ID, reused producers, scenarios, commands and outcomes.
 - **Before pushing**, complete the scoped checks and security audit, install
-  the worktree hook with `yarn hooks:install` and never bypass it. For
-  routing changes, first pass all sixteen requirements with
+  or verify this clone's shared pre-push hook with `yarn hooks:install`.
+  Never bypass it. For routing changes, first pass all sixteen requirements with
   `yarn validate:routing`. Run `yarn validate:delivery <run-id>` on the clean
   commit against the fetched target and expected remote branch tip.
 - **Before merging through any interface**, fetch both branches, match the
@@ -79,6 +79,12 @@ These rules apply to every task without requiring additional document reads:
 - Create new linked worktrees under the main repository's `.worktrees/`
   directory, never inside `.git/`. Follow the worktree location and collision
   rules in `docs/ai/workflows/git-commit-push-policy.md`.
+- Start new main-targeting worktrees from the fetched `origin/main`. At
+  worktree entry read the current target's delivery rules in `AGENTS.md`
+  and the Git policy, including when resuming an older branch. Verify
+  `yarn hooks:install` in the task checkout. Synchronize a missing rule or
+  verifier through the task branch only. Never update another conversation's
+  checkout to propagate rules.
 - Do not overwrite unrelated user changes in a dirty worktree.
 - Identify the current delivery stage before selecting checks or classifying
   findings. Follow this order for a coordinated release: Framework development

@@ -34,6 +34,12 @@ its technical accuracy.
 
 ## Worktree Location
 
+- Fetch the intended target first. Base new work targeting main on
+  `origin/main`, even when the primary checkout is on an older feature
+  branch. Read the target's `AGENTS.md` and this policy at task entry.
+  On resumption, compare the versions in the task checkout with the target.
+  Resolve missing delivery rules or tooling on the owning task branch before
+  delivery. Preserve local configuration, evidence and every other checkout.
 - Create new linked worktrees at `<main-repository>/.worktrees/<task-name>`.
   Do not place working files under `.git/`, including `.git/agent-worktrees/`:
   development servers such as Vite intentionally block Git-internal paths.
@@ -79,11 +85,19 @@ Before every commit:
 
 ## Delivery verification
 
-Run `yarn hooks:install` in each checkout that uses Git worktree configuration.
-The installer changes only the current worktree. It refuses to replace other
-hooks. If a hook already exists, have its owner chain `scripts/git-hooks/pre-push`
-with the original arguments and standard input. Verify that the hook is
-active in this worktree. A fresh clone without it has no local enforcement.
+Run `yarn hooks:install` in the task checkout at entry and before pushing.
+The first installation in a clone places one pre-push hook in Git's common
+hooks directory. Existing and future linked worktrees inherit it. Git runs
+the tracked verifier from the checkout being pushed, with the original
+arguments and standard input. Missing checkout rules or a missing executable
+stop the push. Checks never borrow results from a neighboring checkout.
+
+The installer checks for conflicts before writing. It removes only this
+checkout's previous project-owned `scripts/git-hooks` override after the
+shared hook is ready. Custom hook paths or a different pre-push hook require
+their owner to chain `scripts/git-hooks/pre-push` explicitly. Verify the
+effective path with `git rev-parse --git-path hooks/pre-push`. A separate
+clone needs its own installation.
 Never skip it with `--no-verify`, change the hook path to evade it or use a
 remote branch update to bypass local checks. Hosted PR CI verifies source
 checks only.
