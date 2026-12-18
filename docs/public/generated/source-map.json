@@ -48,7 +48,7 @@
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "bf5de2f3f327b57e19ceac047bd98e3e4b841e8598c1dd0f05febdfda966f364"
+          "sha256": "4dd8ba8934562f491bdc14fdbdff0f74d098d81455e4aa2539a150e3e790b31f"
         }
       ]
     },
@@ -128,7 +128,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "bf5de2f3f327b57e19ceac047bd98e3e4b841e8598c1dd0f05febdfda966f364"
+          "sha256": "4dd8ba8934562f491bdc14fdbdff0f74d098d81455e4aa2539a150e3e790b31f"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -210,7 +210,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "bf5de2f3f327b57e19ceac047bd98e3e4b841e8598c1dd0f05febdfda966f364"
+          "sha256": "4dd8ba8934562f491bdc14fdbdff0f74d098d81455e4aa2539a150e3e790b31f"
         },
         {
           "path": "docs/ai/framework/packages/system-context.md",
