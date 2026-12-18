@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import { chromium, expect, test } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import {
   createTestDocumentURL,
   waitForAppReady,
@@ -9,6 +9,18 @@ import {
   undo,
   redo
 } from './test-utils'
+
+// Chrome can acknowledge tab activation before the documents receive focus
+// and blur. Observe the handoff without activating a tab on behalf of replay.
+async function expectForeground(active: Page, ...background: Page[]) {
+  const pages = [active, ...background]
+
+  await expect
+    .poll(() =>
+      Promise.all(pages.map((tab) => tab.evaluate(() => document.hasFocus())))
+    )
+    .toEqual(pages.map((tab) => tab === active))
+}
 
 test('history interaction activates its page before replay with native browser focus', async ({
   baseURL
@@ -57,33 +69,33 @@ test('history interaction activates its page before replay with native browser f
       await peer.goto(page.url())
       await waitForAppReady(peer)
       await page.bringToFront()
+      await expectForeground(page, peer)
       await createRectangle(page, 0.3, 0.3)
       expect(await getElementCount(page)).toBe(before + 1)
       const created = await getCoreDocumentDigest(page)
 
       await peer.bringToFront()
+      await expectForeground(peer, page)
       await expect.poll(() => getCoreDocumentDigest(peer)).toEqual(created)
       const otherPage = await context.newPage()
 
       await otherPage.goto('about:blank')
       await otherPage.bringToFront()
-      expect(await page.evaluate(() => document.hasFocus())).toBe(false)
+      await expectForeground(otherPage, page, peer)
       await test.step('Activate the source page and undo', () => undo(page))
-      expect(await page.evaluate(() => document.hasFocus())).toBe(true)
+      await expectForeground(page, peer, otherPage)
       expect(await getElementCount(page)).toBe(before)
       expect(await getCoreDocumentDigest(page)).toEqual(initial)
-      expect(await peer.evaluate(() => document.hasFocus())).toBe(false)
       await peer.bringToFront()
-      expect(await peer.evaluate(() => document.hasFocus())).toBe(true)
+      await expectForeground(peer, page, otherPage)
       await expect.poll(() => getElementCount(peer)).toBe(before)
       await otherPage.bringToFront()
-      expect(await page.evaluate(() => document.hasFocus())).toBe(false)
+      await expectForeground(otherPage, page, peer)
       await test.step('Activate the source page and redo', () => redo(page))
-      expect(await page.evaluate(() => document.hasFocus())).toBe(true)
+      await expectForeground(page, peer, otherPage)
       expect(await getCoreDocumentDigest(page)).toEqual(created)
-      expect(await peer.evaluate(() => document.hasFocus())).toBe(false)
       await peer.bringToFront()
-      expect(await peer.evaluate(() => document.hasFocus())).toBe(true)
+      await expectForeground(peer, page, otherPage)
       await expect
         .poll(() => getCoreDocumentDigest(peer, before + 1))
         .toEqual(created)
