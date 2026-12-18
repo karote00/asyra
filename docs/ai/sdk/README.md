@@ -5,6 +5,10 @@ its own controls, or installs an extension. The [embedding plan](plans/canvas-em
 owns those contracts. The [SDK overview](../../../sdk/README.md) lists the
 available packages and links to their consumer guides.
 
+For the local [BIM SDK](../../../sdk/bim/README.md), follow the
+[BIM review guide](bim.md) from the public contracts through App commands,
+UI Context, session lifetime, React and installed consumer checks.
+
 The private FieldScope workspace exposes TypeScript sources. The consuming
 App resolves the declared source entry points directly. Its SDK build checks
 types and has no output archive. Root test and typecheck commands come from

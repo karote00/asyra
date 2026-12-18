@@ -143,7 +143,8 @@ export function bindTreePointer(
       return
     }
 
-    const row = rowAt(document.elementFromPoint(s.currentX, s.currentY))
+    const scope = host.getRootNode() as Document | ShadowRoot
+    const row = rowAt(scope.elementFromPoint(s.currentX, s.currentY))
     const target = row?.dataset.id
     const entry = target ? tree()[target] : undefined
     const bounds = row?.getBoundingClientRect()

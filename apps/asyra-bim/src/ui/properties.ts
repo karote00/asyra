@@ -139,7 +139,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     )
 
     receive = (value: InspectorValue) => {
-      if (!committing || document.activeElement !== control.input) {
+      if (!committing || !control.input.matches(':focus')) {
         control.update(value.value, value.mixed, locked())
         control.input.removeAttribute('aria-invalid')
       }

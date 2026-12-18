@@ -76,6 +76,14 @@ function catalog(
   })
 }
 
+test('the packed BIM SDK runs in the browser lane and stays out of PR source checks', () => {
+  const file = 'fixtures/bim/__tests__/consumer.test.mjs'
+  const row = catalog([file]).get(file)
+
+  assert.equal(row.runner, 'browser')
+  assert.deepEqual(row.events, ['daily', 'local-browser', 'weekly'])
+})
+
 test('new workspaces and helper cases have one source entry per standalone check', () => {
   const files = [
     'apps/new/src/a.test.ts',

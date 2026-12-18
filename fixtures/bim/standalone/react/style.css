@@ -1,0 +1,263 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px 'Avenir Next',
+    'Helvetica Neue',
+    sans-serif;
+}
+main {
+  --ink: #183337;
+  --accent: #106c68;
+  --border: #dbe3e3;
+  --muted: #526970;
+  --surface: white;
+  --hover: #e9eff0;
+  --selected: #d5efec;
+  --field: #f3f6f6;
+  color: var(--ink);
+  background: var(--surface);
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 66px minmax(0, 1fr);
+}
+main.dark {
+  --ink: #f3f7f7;
+  --accent: #85ded5;
+  --border: #3f5054;
+  --muted: #bfd1d0;
+  --surface: #223337;
+  --selected: #164e50;
+  --hover: #35474a;
+  --field: #18292d;
+  color-scheme: dark;
+}
+header,
+nav,
+button,
+strong,
+label,
+.chips {
+  display: flex;
+  align-items: center;
+}
+header {
+  padding: 0 22px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+strong {
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: -0.7px;
+}
+strong svg {
+  color: var(--accent);
+  height: 30px;
+  width: 30px;
+}
+header span {
+  border-left: 1px solid var(--border);
+  padding-left: 20px;
+  margin-left: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+header button:first-of-type {
+  margin-left: auto;
+}
+button {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  height: 38px;
+  width: 38px;
+  border: 0;
+  justify-content: center;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 500;
+}
+button:hover {
+  background: var(--hover);
+}
+button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
+button:focus-visible,
+label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.studio {
+  min-height: 0;
+  display: flex;
+}
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+nav {
+  position: absolute;
+  bottom: 26px;
+  background: var(--surface);
+  padding: 5px;
+  gap: 3px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px #163a4220;
+  left: 50%;
+  transform: translateX(-50%);
+}
+nav i {
+  height: 22px;
+  width: 1px;
+  background: var(--border);
+  margin: 0 4px;
+}
+aside {
+  width: 302px;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+}
+h1 {
+  font-size: 23px;
+  letter-spacing: -0.65px;
+  font-weight: 600;
+  margin: 28px 24px 0;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+section {
+  padding: 23px 24px 26px;
+}
+section + section {
+  border-top: 1px solid var(--border);
+}
+.coords {
+  display: grid;
+  gap: 8px;
+}
+label {
+  background: var(--field);
+  padding: 0 13px;
+  font-weight: 600;
+  gap: 15px;
+  height: 39px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 14px;
+}
+input {
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  min-width: 0;
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+}
+label span {
+  font-weight: 400;
+}
+.chips {
+  gap: 13px;
+  padding: 1px 2px;
+}
+.chips button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #25444115;
+}
+.chips button:hover,
+.chips button[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.parts button {
+  width: calc(100% + 18px);
+  margin: 3px -9px;
+  padding: 0 9px;
+  gap: 11px;
+  justify-content: start;
+  height: 41px;
+}
+.parts svg {
+  width: 17px;
+  opacity: 0.8;
+}
+[role='alert'] {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+}
+@media (max-width: 800px) {
+  main {
+    grid-template-rows: 54px minmax(0, 1fr);
+  }
+  header {
+    padding: 0 10px;
+    gap: 4px;
+  }
+  header span,
+  .parts,
+  .position h2 {
+    display: none;
+  }
+  .studio {
+    flex-direction: column;
+  }
+  aside {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    padding: 14px 18px 20px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+  }
+  section {
+    padding: 12px 0 0;
+  }
+  .coords {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  label {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  section + section {
+    border: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h2 {
+    margin: 0;
+  }
+  .chips button {
+    width: 28px;
+    height: 28px;
+  }
+  nav {
+    bottom: 14px;
+    gap: 1px;
+  }
+  nav button {
+    width: min(10.8vw, 40px);
+  }
+}

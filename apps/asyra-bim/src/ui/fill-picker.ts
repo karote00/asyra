@@ -57,9 +57,12 @@ export function bindFillPicker(
         end()
       }
 
-      document.addEventListener('keydown', key, true)
+      const owner = host.getRootNode() as Document | ShadowRoot
 
-      return () => document.removeEventListener('keydown', key, true)
+      owner.addEventListener('keydown', key as EventListener, true)
+
+      return () =>
+        owner.removeEventListener('keydown', key as EventListener, true)
     }, [open])
 
     return createElement(ColorPicker, {

@@ -32,7 +32,7 @@
   ],
   "scripts": {
     "react:build": "yarn gen:turbo:check && turbo run @asyra/asyra-bim#build:asyra-bim @asyra/asyra-design#react:build @asyra/asyra-fieldscope#react:build @asyra/asyra-framework-site#build:asyra-framework-site @asyra/asyra-office#react:build @asyra/asyra-quake#react:build @asyra/asyra-relief#react:build @asyra/asyra-sim#react:build @asyra/asyra-whiteboard#react:build @asyra/starter-app#react:build",
-    "build:sdk": "yarn gen:turbo:check && turbo run @asyra/design#build:design @asyra/fieldscope#build @asyra/sdk-components#build:sdk-components @asyra/simulation#build:simulation @asyra/whiteboard#build:whiteboard",
+    "build:sdk": "yarn gen:turbo:check && turbo run @asyra/bim#build:bim @asyra/design#build:design @asyra/fieldscope#build @asyra/sdk-components#build:sdk-components @asyra/simulation#build:simulation @asyra/whiteboard#build:whiteboard",
     "start:asyra-bim": "yarn workspace @asyra/asyra-bim dev",
     "build:asyra-bim": "yarn gen:turbo:check && turbo run @asyra/asyra-bim#build:asyra-bim",
     "lint:asyra-bim": "yarn workspace @asyra/asyra-bim lint",
@@ -104,6 +104,9 @@
     "test:asyra-whiteboard:ci": "yarn workspace @asyra/asyra-whiteboard test:ci",
     "test:e2e:asyra-whiteboard": "yarn workspace @asyra/asyra-whiteboard test:e2e",
     "test:e2e:asyra-whiteboard:ci": "yarn workspace @asyra/asyra-whiteboard test:e2e:ci",
+    "build:sdk:bim": "yarn gen:turbo:check && turbo run @asyra/bim#build:bim",
+    "lint:sdk:bim": "yarn workspace @asyra/bim lint",
+    "test:e2e:sdk:bim": "yarn workspace @asyra/bim test:e2e:consumer",
     "build:sdk:design": "yarn gen:turbo:check && turbo run @asyra/design#build:design",
     "release:sdk:design": "node scripts/release-sdk.mjs design",
     "test:e2e:sdk:design": "yarn workspace @asyra/design test:e2e:consumer",
