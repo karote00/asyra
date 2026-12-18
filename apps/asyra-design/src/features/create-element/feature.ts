@@ -18,8 +18,7 @@ import {
   elementApis,
   movementApis,
   selectionApis,
-  systemContextApis,
-  transactionApis
+  systemContextApis
 } from '../../common-apis'
 import {
   FEATURE_MOVEMENT_THRESHOLD,
@@ -68,12 +67,6 @@ export function createDesignShape(
   }
 
   if ('clientPosition' in shape) {
-    transactionApis.configureSharedDeliverySequence({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
-
     return elementApis.createElement(shape, { sharedDelivery: 'immediate' })
   }
 
@@ -222,7 +215,9 @@ export const createElementSession = {
     if (snapshot.detail?.cancelled) {
       // This creation feature explicitly commits the current sample on tool changes.
       if (state.latestBounds) {
-        elementApis.changeElementGeometry(state.elementId, state.latestBounds)
+        elementApis.changeElementGeometry(state.elementId, state.latestBounds, {
+          sharedDelivery: 'immediate'
+        })
       }
 
       systemContextApis.switchPrimaryTool(defaultPrimaryTool)
@@ -261,7 +256,9 @@ export const createElementSession = {
           : state.latestBounds
 
       if (bounds) {
-        elementApis.changeElementGeometry(state.elementId, bounds)
+        elementApis.changeElementGeometry(state.elementId, bounds, {
+          sharedDelivery: 'immediate'
+        })
       }
     }
 

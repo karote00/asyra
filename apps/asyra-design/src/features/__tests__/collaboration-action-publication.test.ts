@@ -155,7 +155,8 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     )
     expect(elementApis.changeElementGeometry).toHaveBeenCalledExactlyOnceWith(
       'element-created',
-      { x: 0, y: 0, width: x, height: x + 10 }
+      { x: 0, y: 0, width: x, height: x + 10 },
+      { sharedDelivery: 'immediate' }
     )
   })
 

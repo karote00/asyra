@@ -111,11 +111,7 @@ describe('create-element canonical parent handoff', () => {
       },
       { sharedDelivery: 'immediate' }
     )
-    expect(mocks.configureSharedDeliverySequence).toHaveBeenCalledWith({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
+    expect(mocks.configureSharedDeliverySequence).not.toHaveBeenCalled()
   })
 
   it('does not create when canonical hierarchy resolution rejects the target', () => {
@@ -201,7 +197,8 @@ describe('create-element canonical parent handoff', () => {
 
     expect(mocks.changeElementGeometry).toHaveBeenCalledExactlyOnceWith(
       'new-element',
-      { x: 0, y: 0, width: 30, height: 40 }
+      { x: 0, y: 0, width: 30, height: 40 },
+      { sharedDelivery: 'immediate' }
     )
   })
 })

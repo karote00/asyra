@@ -203,3 +203,16 @@ separately before changing any public contract. Preserve the unselected
 control, individual identities, immediate local feedback, history semantics
 and synchronous final writes. The large-selection drag misses the 16.7 ms
 frame target. Recheck Design variance before claiming performance parity.
+
+### Delivery review - creation replay
+
+The packed Design container test caught a transient 0.1 by 0.1 rectangle
+when saving immediately after Undo. A later read saw the removal. Creation
+requested separate publications for a former stream of drag samples and
+its last bounds used a different local delivery policy. Remove that opt-out
+and apply final bounds with the same local timing as creation and selection.
+The document still waits for successful settlement. The consumer keeps
+its immediate Undo assertion and now also checks the 80 by 60 dimensions,
+selection identity and Redo values. The rebuilt package passed the focused
+consumer case four consecutive times. The 53 Design tests and four real
+collaboration journeys passed again. Repeat the clean delivery checks.
