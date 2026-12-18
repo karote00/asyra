@@ -98,6 +98,7 @@ test('visible facade glass owns its spatial hit between mullions', async ({
     'Ready - dimensions in metres'
   )
   await page.click('#taipei')
+  await expect(page.locator('#count')).toHaveText('9125')
   await expect(page.locator('#saved')).toHaveText('Saved')
   const hits = await page.evaluate(() =>
     window.modelStudio.core
@@ -121,6 +122,7 @@ test('glass is selectable through normal pointer input and Tab cycles actual int
     'Ready - dimensions in metres'
   )
   await page.click('#taipei')
+  await expect(page.locator('#count')).toHaveText('9125')
   await expect(page.locator('#saved')).toHaveText('Saved')
   const target = await page.evaluate(async () => {
     const r = window.modelStudio

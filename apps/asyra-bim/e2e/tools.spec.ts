@@ -173,6 +173,7 @@ test('view cube drag, six faces and viewport orbit share one camera without mode
     'Ready - dimensions in metres'
   )
   await page.click('#taipei')
+  await expect(page.locator('#count')).toHaveText('9125')
   await expect(page.locator('#saved')).toHaveText('Saved')
 
   const read = () =>

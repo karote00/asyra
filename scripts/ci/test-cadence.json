@@ -1297,6 +1297,7 @@
     },
     "apps/asyra-quake": {
       "runner": "workspace",
+      "fullSceneFiles": true,
       "change": "scheduled",
       "localSmoke": "e2e/fit.spec.ts",
       "daily": [
@@ -1316,6 +1317,7 @@
     },
     "apps/asyra-relief": {
       "runner": "workspace",
+      "fullSceneFiles": true,
       "change": "scheduled",
       "localSmoke": "e2e/console.spec.ts",
       "daily": [

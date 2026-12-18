@@ -16,6 +16,7 @@ test('navigation pan translates eye and target without document work', async ({
     'Ready - dimensions in metres'
   )
   await page.click('#taipei')
+  await expect(page.locator('#count')).toHaveText('9125')
   const before = await page.evaluate(() => ({
     camera: window.modelStudio.getCamera(),
     renderUpdates: window.renderCounters.elementUpdates,
@@ -136,6 +137,7 @@ for (const width of [390, 473, 768, 1024, 1440]) {
         'Ready - dimensions in metres'
       )
       await page.click('#taipei')
+      await expect(page.locator('#count')).toHaveText('9125')
       await expect(page.locator('#saved')).toHaveText('Saved')
       await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
       const box = await page.locator('#viewport').boundingBox()
@@ -178,6 +180,7 @@ for (const width of [390, 473, 768, 1024, 1440]) {
 
       await page.click('#theme')
       await page.click('#bridge')
+      await expect(page.locator('#count')).toHaveText('6921')
       await expect(page.locator('#saved')).toHaveText('Saved')
       await expect(page.locator('#status')).toBeHidden({ timeout: 6000 })
       await page.screenshot({

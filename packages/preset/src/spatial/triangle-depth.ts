@@ -58,11 +58,19 @@ export function installTriangleDepth(material: THREE.Material): void {
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
-      #include <project_vertex>
-      mat4 triangleProjection = projectionMatrix * modelViewMatrix;
+      // Compose the same local-to-view transform for the vertex and its
+      // depth bounds before projecting. Do not round an intermediate world
+      // position or project the parent before applying the instance pose.
+      mat4 triangleView = modelViewMatrix;
       #ifdef USE_INSTANCING
-        triangleProjection *= instanceMatrix;
+        triangleView *= instanceMatrix;
       #endif
+      #ifdef USE_BATCHING
+        triangleView *= batchingMatrix;
+      #endif
+      vec4 mvPosition = triangleView * vec4(transformed, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      mat4 triangleProjection = projectionMatrix * triangleView;
       vec4 triangleA = triangleProjection * vec4(${triangleCorners[0]}, 1.0);
       vec4 triangleB = triangleProjection * vec4(${triangleCorners[1]}, 1.0);
       vec4 triangleC = triangleProjection * vec4(${triangleCorners[2]}, 1.0);
@@ -89,6 +97,6 @@ export function installTriangleDepth(material: THREE.Material): void {
   }
 
   material.customProgramCacheKey = () =>
-    programKey.call(material) + ':triangle-depth-v1'
+    programKey.call(material) + ':triangle-depth-v2'
   material.needsUpdate = true
 }

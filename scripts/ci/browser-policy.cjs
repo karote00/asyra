@@ -128,7 +128,13 @@ function validObservation(entry, result) {
 
 // Workspace scripts are callable outside the workflow. Never hand Playwright
 // an empty filter or let a CLI option bypass the planned file list.
-function scheduledBrowserArgs(directory, inputs, local = false, cadence) {
+function scheduledBrowserArgs(
+  directory,
+  inputs,
+  local = false,
+  cadence,
+  report
+) {
   const fullScene =
     !local && cadence !== undefined && browser[directory]?.fullSceneFiles
   const admitted = fullScene
@@ -156,6 +162,11 @@ function scheduledBrowserArgs(directory, inputs, local = false, cadence) {
     '--config',
     'playwright.config.ts',
     '--reporter=line,json',
+    // Playwright clears its output directory before a run. Scene checks must
+    // never clear a different worktree's screenshots or failure traces.
+    ...(browser[directory].fullSceneFiles && report
+      ? ['--output', report + '.artifacts']
+      : []),
     // Full software-rendered scenes use the same outer guard as the BIM
     // scene workers. Development and local review keep their own guards.
     ...(fullScene ? ['--global-timeout', String(30 * 60 * 1000)] : []),

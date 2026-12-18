@@ -1415,7 +1415,7 @@ it('preserves the triangle depth program when meshes enter instance batches', ()
   expect(shader.fragmentShader).toContain(
     'clamp(triangleClipDepth.x / triangleClipDepth.y'
   )
-  expect(batch.material.customProgramCacheKey()).toContain('triangle-depth-v1')
+  expect(batch.material.customProgramCacheKey()).toContain('triangle-depth-v2')
   engine.destroy()
 })
 

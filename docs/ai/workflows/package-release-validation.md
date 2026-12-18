@@ -80,12 +80,15 @@ that emits a distribution needs a declared producer and a clean command.
 The [planning and resource contract](local-affected-validation.md#pull-request-resources)
 explains how changes, artifacts, check results and scheduling interact.
 
-Office uses `fullSceneFiles` in the browser inventory. Each scheduled job
-builds the Office dependencies and runs one exact scene file with one
-Playwright worker. Daily selects two files and weekly selects all eight.
-Each job compares the result with discovery for that file. Software rendering
-uses the full-scene process guard within the workspace job. Local review
-keeps the Office default guard and hardware selection.
+Office, Quake and Relief use `fullSceneFiles` in the browser inventory. Each
+scheduled job builds that workspace's dependencies and runs one exact
+scene file with one Playwright worker. Daily selects two Office, five Quake
+and five Relief files. Weekly selects eight Office, eight Quake and ten
+Relief files. Each job compares the result with discovery for that file.
+Local and scheduled validation keep screenshots beside the individual
+report so another worktree cannot clear them. Software rendering uses the
+full-scene process guard within the workspace job. Local review keeps each
+app's default guard and hardware selection.
 
 ### BIM test selection
 
@@ -111,7 +114,13 @@ The scheduled browser matrix runs up to four workers concurrently. Every
 discovered case must have exactly one passing result on the selected revision
 and run attempt. Each tagged full-model case gets an isolated process under
 the 30-minute job guard. Full scenes include dual-model responsive widths,
-both landmark orbit traces, the exposed slab and full-scene depth comparisons.
+both batch raster comparisons, both landmark orbit traces, the exposed
+slab and full-scene depth comparisons.
+Software workers measure the bridge sweep in four consecutive six-frame
+windows. Each worker replays the preceding camera inputs before six
+warm-up frames and checks every measured view for movement, with no
+geometry uploads, rebuilds, element updates or revisions. Hardware timing
+keeps one continuous 24-frame sample after six warm-up frames.
 The depth probes record raw provider controls, exercise the Preset triangle-depth
 material and require zero leaks on protected surfaces. The App pixel check
 reads the native frame before presentation. Ordinary browser processes keep their five-minute
