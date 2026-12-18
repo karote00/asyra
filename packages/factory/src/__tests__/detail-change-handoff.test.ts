@@ -64,6 +64,9 @@ it('publishes ungrouped immediate batches without building an unused window inde
       slices: []
     })
     await Promise.resolve()
+    expect(publications).toHaveLength(0)
+    expect(factory.getUndoHistoryDepth()).toBe(0)
+    factory.endTransaction()
     const forward = values()
 
     expect(forward).toHaveLength(128)
@@ -71,8 +74,7 @@ it('publishes ungrouped immediate batches without building an unused window inde
       expect(value.after).toBe(events[i].payload.after)
     )
     expect(index.mock.calls.length).toBe(0)
-    expect(factory.getUndoHistoryDepth()).toBe(0)
-    factory.endTransaction()
+    expect(factory.getUndoHistoryDepth()).toBe(1)
     await factory.undo()
     expect(values().map(({ after }) => after)).toEqual(
       events.map(({ payload }) => payload.before).reverse()
@@ -89,11 +91,9 @@ it('publishes ungrouped immediate batches without building an unused window inde
       slices: []
     })
     await Promise.resolve()
-    values()
+    expect(values()).toEqual([])
     factory.endTransaction({ outcome: 'rollback' })
-    expect(values().map(({ after }) => after)).toEqual(
-      events.map(({ payload }) => payload.before).reverse()
-    )
+    expect(values()).toEqual([])
     expect(factory.getUndoHistoryDepth()).toBe(1)
   } finally {
     index.mockRestore()

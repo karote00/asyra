@@ -12,7 +12,10 @@ import { EventTypes } from './types.js'
 import { AllEvent } from './constants.js'
 import { acknowledgeTransactionReplayApplied } from './transaction-replay.js'
 
-type ObserverEventBatchHandler = (events: readonly AllEvent[]) => void
+type ObserverEventBatchHandler = (
+  events: readonly AllEvent[],
+  source?: object
+) => void
 interface ObserverEventBatchRegistration {
   readonly handler: ObserverEventBatchHandler
   active: boolean
@@ -24,14 +27,21 @@ const observerEventBatchRegistrations =
 const appliedEventBatchRegistrations = new Set<ObserverEventBatchRegistration>()
 
 /** Local derived-state delivery after canonical apply, before the next API read. */
-export const publishAppliedEventBatch = (events: readonly AllEvent[]): void => {
+export const publishAppliedEventBatch = (
+  events: readonly AllEvent[],
+  source?: object
+): void => {
   for (const registration of [...appliedEventBatchRegistrations]) {
     if (!registration.active) {
       continue
     }
 
     try {
-      registration.handler(events)
+      if (source) {
+        registration.handler(events, source)
+      } else {
+        registration.handler(events)
+      }
     } catch {
       // A derived observer cannot invalidate already-applied canonical data.
     }
@@ -78,7 +88,10 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
     this.nextBatch([event])
   }
 
-  nextBatch(sourceEvents: readonly AllEvent[], projectApplied = true): void {
+  nextBatch(
+    sourceEvents: readonly AllEvent[],
+    delivery: 'local' | 'committed' | 'ordinary' = 'ordinary'
+  ): void {
     if (sourceEvents.length === 0) {
       return
     }
@@ -95,7 +108,7 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
 
     const events = sourceEvents
 
-    if (projectApplied) {
+    if (delivery !== 'committed') {
       publishAppliedEventBatch(events)
     }
 
@@ -108,12 +121,15 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
     }
 
     try {
-      if (events.length === 1 || observerSnapshot.length === 0) {
+      if (
+        delivery !== 'local' &&
+        (events.length === 1 || observerSnapshot.length === 0)
+      ) {
         // Keep the full batch. Without scalar listeners only the final
         // replay slot can be observed by a later subscriber.
         subjectState.currentObservers = observerSnapshot
         super.next(events[events.length - 1] as AllEvent)
-      } else {
+      } else if (observerSnapshot.length) {
         const routes = new Map<AllEvent['type'], Observer<AllEvent>[]>()
 
         for (let index = 0; index < events.length; index++) {
@@ -133,7 +149,13 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
           // An unmatched run has no scalar callbacks. Only its last value
           // can be replayed after the batch. Raw observers always match.
           // Keep the original batch intact for every batch subscriber.
-          if (recipients.length || index === events.length - 1) {
+          if (delivery === 'local') {
+            // Projection state lives on the owner. A joining subscriber must
+            // not receive a sample from the ReplaySubject buffer.
+            for (const subscriber of recipients) {
+              subscriber.next(event)
+            }
+          } else if (recipients.length || index === events.length - 1) {
             subjectState.currentObservers = recipients
             super.next(event)
           }
@@ -188,6 +210,10 @@ const atomicEventBatchHandlers = new Map<
   Set<SynchronousEventBatchHandler>
 >()
 
+export const publishLocalProjectionEvents = (
+  events: readonly AllEvent[]
+): void => eventBus.nextBatch(events, 'local')
+
 export const publishEventsToObservers = (events: readonly AllEvent[]): void => {
   eventBus.nextBatch(events)
 }
@@ -196,7 +222,7 @@ export const publishEventsToObservers = (events: readonly AllEvent[]): void => {
 export const publishCommittedEventsToObservers = (
   events: readonly AllEvent[]
 ): void => {
-  eventBus.nextBatch(events, false)
+  eventBus.nextBatch(events, 'committed')
 }
 
 export const publishEventToObservers = (event: AllEvent): void =>

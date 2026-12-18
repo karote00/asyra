@@ -254,13 +254,14 @@ describe('Factory batch regression contracts', () => {
     )
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(settledBatches).toEqual([
       {
         publicationCount: 0,
         replayedIds: ['element-f', 'element-e', 'element-d', 'element-c']
       },
       {
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: [
           'element-f',
           'element-e',
@@ -361,6 +362,7 @@ describe('Factory batch regression contracts', () => {
     expect(factory.getUndoHistoryDepth()).toBe(1)
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(undoSlices).toEqual([
       {
         historyDepth: 1,
@@ -369,7 +371,7 @@ describe('Factory batch regression contracts', () => {
       },
       {
         historyDepth: 1,
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: ['element-d', 'element-c', 'element-b', 'element-a']
       }
     ])
@@ -395,6 +397,7 @@ describe('Factory batch regression contracts', () => {
     expect(factory.getUndoHistoryDepth()).toBe(0)
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(redoSlices).toEqual([
       {
         historyDepth: 0,
@@ -403,7 +406,7 @@ describe('Factory batch regression contracts', () => {
       },
       {
         historyDepth: 0,
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: ['element-a', 'element-b', 'element-c', 'element-d']
       }
     ])

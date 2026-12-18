@@ -64,7 +64,14 @@ it.each(['start', 'end'] as const)(
       expect(await session.core.save()).toEqual(before)
       await controller.beginEndpoint(key)
       await controller.move({ x: 520, y: 550 })
+      const restore = vi.spyOn(
+        session.core,
+        'projectLocalComputedDataForElements'
+      )
+
       await controller.end({ x: 520, y: 550 })
+      expect(restore).not.toHaveBeenCalled()
+      restore.mockRestore()
       expect(session.projection.geometry.get(arrow)).toEqual(expected)
       expect(session.core.getUndoHistoryDepth()).toBe(history + 1)
       await session.undo()

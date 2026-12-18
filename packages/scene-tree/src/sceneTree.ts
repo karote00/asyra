@@ -6065,6 +6065,7 @@ class SceneTree {
       applyComputedFields(element, changes, options)
 
       const event: UpdateComputedDataBatchEvent = {
+        projectionOwner: this.projectionOwner,
         type: EventTypes.UPDATE_COMPUTED_DATA,
         payload: {
           action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
@@ -6244,9 +6245,13 @@ class SceneTree {
 
     if (events.length > 0) {
       publishLocalComputedDataEvents(
-        options
-          ? events.map((event) => Object.freeze({ ...event, options }))
-          : events
+        events.map((event) =>
+          Object.freeze({
+            ...event,
+            projectionOwner: this.projectionOwner,
+            ...(options && { options })
+          })
+        )
       )
     }
   }
@@ -6453,10 +6458,13 @@ class SceneTree {
     events: readonly UpdateTransactionEvent[],
     handoff: () => void
   ): void {
-    const changes = events.map((event) => event.payload as SceneTreeChange)
-    const immediate = events.some(
-      (event) => event.options?.sharedDelivery === 'immediate'
-    )
+    const changes = events.map(({ payload, options }) => {
+      const change = payload as SceneTreeChange
+
+      return options && change.options !== options
+        ? Object.freeze({ ...change, options })
+        : change
+    })
 
     try {
       handoff()
@@ -6464,13 +6472,13 @@ class SceneTree {
       // Accepted journals are undone through the same owner path. Rejected
       // preparations restore internally and must never reach the projection.
       if (reportsAcceptedCanonicalBatchHandoff(error)) {
-        publishLocalSceneTreeChanges(changes, this.projectionOwner, immediate)
+        publishLocalSceneTreeChanges(changes, this.projectionOwner)
       }
 
       throw error
     }
 
-    publishLocalSceneTreeChanges(changes, this.projectionOwner, immediate)
+    publishLocalSceneTreeChanges(changes, this.projectionOwner)
   }
 
   private prepareSceneTreeTransactionEvents(

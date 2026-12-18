@@ -45,6 +45,14 @@ export function spatialSceneChanges(
       continue
     }
 
+    if (
+      'projectionOwner' in event &&
+      event.projectionOwner !== undefined &&
+      event.projectionOwner !== projectionOwner
+    ) {
+      continue
+    }
+
     const { payload, options } = event as
       | UpdateComputedDataEvent
       | UpdateComputedDataBatchEvent

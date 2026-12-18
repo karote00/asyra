@@ -90,16 +90,14 @@ the canonical scene-to-render projection in the same prerequisite lifetime.
 Its UI installer binds existing computed references and hierarchy IDs to UI
 Context's incremental projection. Preset forwards applied detail; UI Context owns
 selected input lifetime and field dependencies. Neither the App nor Preset
-rebuilds a selected-record array during movement. A 2D editor can opt into
-applied computed fields with `applyPreset(core, { liveComputedUI: true })`.
-This requires the UI Context default. A selected group retains a single
-computed input and local content union. Child geometry invalidates the affected
-ancestors. Translating the root reuses that union. During Undo and Redo,
-project the original computed field events at the committed batch boundary.
-Recomputing a selected group's bounds after every restored child turns one
-history operation into repeated scans of the same subtree. Keep Render on
-applied changes and interactive previews live. Structural changes keep
-their commit boundary. Other 2D installations keep deferred delivery.
+rebuilds a selected-record array during movement. Both profiles receive applied
+computed fields whenever UI Context is installed. A selected group retains a
+single computed input and local content union. Child geometry invalidates
+affected ancestors. Translating the root reuses that union. During Undo and
+Redo retain dirty dependency keys until settlement and read final values once.
+Interactive presentation events expire at dispatch. Ordinary hierarchy edits
+batch until settlement. An explicitly immediate local structural dependency
+can update the list during creation without sending anything to peers.
 
 A 2D installation with the Input default can set `pointerMoveDuringDrag: false`
 when it consumes drag samples through Input System and ignores engine hover

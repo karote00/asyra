@@ -229,12 +229,12 @@ infrastructure.
   effective immediate delivery and the same synchronous source slice. It cannot
   overtake deferred prerequisites. Undo/Redo and compensation retain that effective
   delivery evidence; pure deferred transactions remain commit-only.
-- `sharedDelivery: 'immediate'` completes local shared-channel delivery and
-  optional collaboration publication during the active transaction
+- `sharedDelivery: 'immediate'` completes local channel delivery during an
+  open action. All outbound document windows wait for successful settlement.
 - delivery timing is independent from `undoable`; non-undoable shared changes
   also default to transaction-end unless immediate delivery is explicit
 - separate state-owner handoffs in the same synchronous immediate enqueue
-  window share one source slice. The existing publication microtask or transaction
+  window share one source slice. The existing handoff microtask or transaction
   settlement closes that boundary; an await starts a new boundary. Channel batches
   retain their original order. Undo, Redo and rollback compensation reuse that
   source boundary rather than treating internal owner handoffs as independent
@@ -253,15 +253,12 @@ infrastructure.
   flush; it retains the same ordered records and acknowledgement path
 - a pointer session may expose multiple immediate source boundaries while all
   of its undoable journal entries remain one outer undo commit
-- already-published immediate entries are excluded from the transaction-end
-  batch; Factory never restores and replays final state solely to publish it
+- transmit only after successful history settlement. Reuse local delivery
+  evidence without applying the document again.
 - publication preserves repeated semantic changes such as A -> B -> C -> B and
   does not deduplicate app-authored pipeline steps
-- rollback discards pending transaction-end changes and immediate changes that
-  have not reached their publication microtask
-- rollback after immediate publication emits one ordered reverse compensation
-  publication, linked to the forward delivery ids and produced by the same
-  inverse primitive
+- rollback discards all prepared publications and compensates delivered local
+  channel changes in reverse order. No network compensation is necessary.
 - a committed local undo publishes inverse shared replay at transaction-end;
   redo publishes the forward replay; only channels actually delivered by the
   original committed action remain eligible

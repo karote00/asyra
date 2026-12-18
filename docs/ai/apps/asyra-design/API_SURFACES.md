@@ -540,9 +540,8 @@ Unregistered scalar conveniences such as `setElementVisible`, `addFill`,
     deterministic composition creation
   - omitted `width`/`height` remain absent from the creation payload so component/property initial data owns the initial dimensions
   - create-tool sessions use `sharedDelivery: 'immediate'` for the initial undoable ADD_ELEMENT so Contents and render projection become visible before pointer-up without splitting the undo commit
-  - each applied create geometry update uses `sharedDelivery: 'immediate'`;
-    pointer-up writes only a 100×100 click reset or a newer final pointer
-    geometry, and the outer create session remains one undo commit
+  - create sizing previews use computed data. Pointer-up commits the final
+    parent-local geometry or resets a click to 100×100.
 - `createVectorElementFromSinglePoint(pointId: string, position: PositionData, mutationOptions?: EVENT_OPTIONS): MutationReceipt<string | null>`
 - `deleteElement(elementId: string, options?: { undoable: boolean }): boolean`
   - delegates every existing non-workspace identity to the public canonical

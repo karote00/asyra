@@ -156,3 +156,25 @@ it('retains local event options on scalar, batch and record scene changes', () =
 
   expect(changes.map((c) => c.options)).toEqual(variants.map(() => options))
 })
+
+it.each(variants)(
+  'isolates $action across editors with identical IDs',
+  (payload) => {
+    const first = createSpatialSceneReader({ projectionOwner: owner })
+    const second = createSpatialSceneReader({
+      projectionOwner: Symbol('other')
+    })
+
+    try {
+      const events = [
+        { type: payload.eventName, projectionOwner: owner, payload }
+      ] as AllEvent[]
+
+      expect(first.read(events)).toEqual([payload])
+      expect(second.read(events)).toEqual([])
+    } finally {
+      first.unsubscribe()
+      second.unsubscribe()
+    }
+  }
+)

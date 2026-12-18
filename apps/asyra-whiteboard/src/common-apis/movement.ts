@@ -7,6 +7,7 @@ interface Target {
   id: string
   x: number
   y: number
+  sample?: Point
   presented?: Point
   cosine: number
   sine: number
@@ -57,6 +58,7 @@ export function movementTargets(
       y,
       cosine,
       sine,
+      sample: undefined,
       presented:
         node.x === x && node.y === y ? undefined : { x: node.x, y: node.y }
     })
@@ -140,6 +142,8 @@ export function movementPreview(
     }
 
     const values = moved(target, dx, dy)
+
+    target.sample = values
     const sendX = current ? values.x !== current.x : changeX
     const sendY = current ? values.y !== current.y : changeY
 
@@ -169,7 +173,7 @@ export function movementCommit(
   dx: number,
   dy: number
 ) {
-  const updates: { id: string; x: number; y: number }[] = []
+  const updates: { id: string; x?: number; y?: number }[] = []
   const returned: { id: string; values: Partial<Point> }[] = []
 
   const invalidated = revision !== board.revision
@@ -181,14 +185,43 @@ export function movementCommit(
       refreshMovementTarget(board, target)
     }
 
-    const values = moved(target, dx, dy, 'commit')
+    const sampled =
+      !invalidated &&
+      !target.presented &&
+      latest &&
+      latest.x - start.x === dx &&
+      latest.y - start.y === dy
+        ? target.sample
+        : undefined
+    const values = sampled
+      ? {
+          x: sampled.x === target.x ? target.x : Math.round(sampled.x / 5) * 5,
+          y: sampled.y === target.y ? target.y : Math.round(sampled.y / 5) * 5
+        }
+      : moved(target, dx, dy, 'commit')
 
-    updates.push({ id, x: values.x, y: values.y })
+    if (
+      board.frameIds.size ||
+      invalidated ||
+      values.x !== target.x ||
+      values.y !== target.y
+    ) {
+      updates.push(
+        board.frameIds.size || invalidated
+          ? { id, ...values }
+          : {
+              id,
+              ...(values.x !== target.x && { x: values.x }),
+              ...(values.y !== target.y && { y: values.y })
+            }
+      )
+    }
 
     // As in Design, an axis returning to its authored value won't
     // produce a publication. Correct only those local preview rows.
     if (latest && (values.x === target.x || values.y === target.y)) {
-      const previous = moved(target, latest.x - start.x, latest.y - start.y)
+      const previous =
+        target.sample ?? moved(target, latest.x - start.x, latest.y - start.y)
       const base = target.presented ?? target
       const restoreX = values.x === target.x && previous.x !== base.x
       const restoreY = values.y === target.y && previous.y !== base.y

@@ -16,6 +16,7 @@ import { defineFeature } from '@asyra/core'
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
+  movementApis,
   selectionApis,
   systemContextApis,
   transactionApis
@@ -54,14 +55,6 @@ interface CreateElementAPI {
   ) => boolean
   [key: string]: unknown
 }
-
-const CREATE_GEOMETRY_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'create-element:geometry'
-  }
-} as const satisfies EVENT_OPTIONS
 
 export function createDesignShape(
   shape: { type: string } & (
@@ -111,11 +104,7 @@ const api: CreateElementAPI = {
   ) => {
     const bounds = rectFromPoints(dragStart, currentPos)
 
-    elementApis.changeElementGeometry(
-      elementId,
-      bounds,
-      CREATE_GEOMETRY_OPTIONS
-    )
+    movementApis.preview([{ elementId, values: bounds }])
 
     return bounds
   },
@@ -135,16 +124,6 @@ const api: CreateElementAPI = {
     )
   }
 }
-
-const boundsMatch = (left: Rect | null, right: Rect | null): boolean =>
-  Boolean(
-    left &&
-    right &&
-    left.x === right.x &&
-    left.y === right.y &&
-    left.width === right.width &&
-    left.height === right.height
-  )
 
 export const createElementSession = {
   onStart: (snapshot: SystemContextSnapshot) => {
@@ -225,14 +204,10 @@ export const createElementSession = {
       return
     }
 
-    api.updateElementSizeAndPosition(
+    state.latestBounds = api.updateElementSizeAndPosition(
       state.elementId,
       dragStartParentPos,
       currentParentPos
-    )
-    state.latestBounds = rectFromPoints(
-      state.dragStartWorkspacePos,
-      currentWorkspacePos
     )
   },
 
@@ -245,6 +220,11 @@ export const createElementSession = {
     }
 
     if (snapshot.detail?.cancelled) {
+      // This creation feature explicitly commits the current sample on tool changes.
+      if (state.latestBounds) {
+        elementApis.changeElementGeometry(state.elementId, state.latestBounds)
+      }
+
       systemContextApis.switchPrimaryTool(defaultPrimaryTool)
 
       return
@@ -274,25 +254,14 @@ export const createElementSession = {
         ? elementApis.getPositionInParent(state.parentId, dragStartWorkspacePos)
         : null
 
-      if (
-        currentWorkspacePos &&
-        currentParentPos &&
-        dragStartParentPos &&
-        dragStartWorkspacePos
-      ) {
-        const finalWorkspaceBounds = rectFromPoints(
-          dragStartWorkspacePos,
-          currentWorkspacePos
-        )
+      // The parent may have rebased since the last presentation.
+      const bounds =
+        currentParentPos && dragStartParentPos
+          ? rectFromPoints(dragStartParentPos, currentParentPos)
+          : state.latestBounds
 
-        if (!boundsMatch(finalWorkspaceBounds, state.latestBounds)) {
-          api.updateElementSizeAndPosition(
-            state.elementId,
-            dragStartParentPos,
-            currentParentPos
-          )
-          state.latestBounds = finalWorkspaceBounds
-        }
+      if (bounds) {
+        elementApis.changeElementGeometry(state.elementId, bounds)
       }
     }
 

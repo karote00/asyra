@@ -237,6 +237,9 @@ export const registerVectorSelectionProjection = (
           'payload' in event
         ) {
           return (
+            (!('projectionOwner' in event) ||
+              event.projectionOwner === undefined ||
+              event.projectionOwner === deps.sceneTree.projectionOwner) &&
             typeof event.payload.id === 'string' &&
             affectsSelection(event.payload.id)
           )

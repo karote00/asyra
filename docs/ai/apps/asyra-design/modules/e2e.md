@@ -71,7 +71,7 @@
   - uses the dedicated `playwright.collaboration.config.ts` composition
   - starts the repository document backend, socket server, and frontend, then
     opens three real app contexts against that complete local composition
-  - covers same-file create/move canonical convergence before pointer-up,
+  - covers local previews, same-file convergence after pointer-up,
     return-to-origin convergence, different-file room isolation, fixed-window
     backend checkpoint materialization, disconnect, and reconnect bootstrap;
     unit/integration suites own the exact one-synchronous-action

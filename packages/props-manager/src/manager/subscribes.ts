@@ -59,7 +59,7 @@ function settlePropertyReplay() {
     }
 
     acknowledgeTransactionReplayApplied(restoration)
-    updateTransactionBatch(changes)
+    updateTransactionBatch(changes, propsManager)
   }
 
   return changes.length > 0

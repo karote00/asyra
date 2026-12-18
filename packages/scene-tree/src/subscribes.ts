@@ -26,6 +26,11 @@ import {
   type UpdatePropertyChange
 } from '@asyra/utils'
 import sceneTree from './sceneTree.js'
+import props from '@asyra/props-manager'
+import {
+  connectPropertyProjection,
+  propertyProjectionTargets
+} from './property-projection.js'
 import { isGroupEntity } from './entity-data.js'
 
 const isUpdatePropertyChange = (
@@ -43,6 +48,7 @@ const isUpdatePropertyChange = (
   'after' in payload
 
 export const initSceneTreeSubscribes = () => {
+  connectPropertyProjection(props, sceneTree)
   subscribeToSceneTreeInit(() => {
     sceneTree.init()
     sceneTreeLoadComplete()
@@ -331,7 +337,19 @@ export const initSceneTreeSubscribes = () => {
     }
   )
 
-  subscribeToAppliedEventBatches((events) => {
+  subscribeToAppliedEventBatches((events, source) => {
+    const project = () => {
+      if (!source) {
+        sceneTree.projectLocalComputedDataFromChanges(changes, options)
+
+        return
+      }
+
+      for (const tree of propertyProjectionTargets(source)) {
+        tree.projectLocalComputedDataFromChanges(changes, options)
+      }
+    }
+
     let changes: UpdatePropertyChange[] = []
     let options: EVENT_OPTIONS | undefined
 
@@ -355,7 +373,7 @@ export const initSceneTreeSubscribes = () => {
           options !== next &&
           !arePropertyValuesEqual(options, next)
         ) {
-          sceneTree.projectLocalComputedDataFromChanges(changes, options)
+          project()
           changes = []
         }
 
@@ -365,7 +383,7 @@ export const initSceneTreeSubscribes = () => {
     }
 
     if (changes.length) {
-      sceneTree.projectLocalComputedDataFromChanges(changes, options)
+      project()
     }
   })
 }

@@ -24,12 +24,12 @@ Feature: Pen Tool and Path Editing
     Then bezier handles should be created for both the connected point and the new point
     And the selected point target should remain the new point anchor
 
-  Scenario: Connected drag-to-add reaches peers before pointer-up
+  Scenario: Connected drag-to-add reaches peers after settlement
     Given two connected clients are editing the same vector
     When one client mouse downs to append a connected point
-    Then the peer should receive the real anchor and segment before pointer-up
-    When that client drags to create bezier handles
-    Then the peer should receive each applied canonical curve frame
+    Then only the author should see the new anchor and segment
+    When that client drags to create bezier handles and releases the pointer
+    Then the peer should receive the committed topology and curve data
     And the complete drag-to-add action should remain one undoable action
 
   Scenario: Second-point micro drag below threshold keeps first segment straight

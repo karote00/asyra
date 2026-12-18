@@ -5,7 +5,10 @@ import type { CooperativeRenderBatchOptions } from './cooperative-render.js'
 export interface TransactionOwner {
   startTransaction: () => void
   updateTransactionBatch: (events: readonly UpdateTransactionEvent[]) => void
-  endTransaction: (options?: EndTransactionOptions) => void
+  /** Return accepted canonical occurrences only after a successful outer commit. */
+  endTransaction: (
+    options?: EndTransactionOptions
+  ) => readonly UpdateTransactionEvent[] | undefined
   undo: () => void
   redo: () => void
   undoProgressively?: (

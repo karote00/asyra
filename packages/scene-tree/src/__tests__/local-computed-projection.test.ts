@@ -1,5 +1,7 @@
+import { connectPropertyProjection } from '../property-projection.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import propsManager, {
+  PropsManager,
   BasePropertyComponent,
   createPropertyComponentFromConfig,
   propertyComponentRegistry,
@@ -27,7 +29,7 @@ import {
   type PropertyComponentRawData,
   type Unit
 } from '@asyra/utils'
-import sceneTree, { type SceneTree } from '../sceneTree.js'
+import sceneTree, { SceneTree } from '../sceneTree.js'
 import componentRegistry from '../component-registry.js'
 import Element from '../components/element.js'
 import { createDynamicComponent } from '../create-dynamic-component.js'
@@ -216,6 +218,59 @@ describe('SceneTree local computed projection', () => {
     })
   })
 
+  it('projects identical property IDs only into the originating Scene Tree', () => {
+    const first = createElement('same')
+    const position = first.save().props?.[PropertyTypes.POSITION]
+
+    if (!position) {
+      throw new Error('Missing position')
+    }
+
+    const manager = new PropsManager()
+    const tree = new SceneTree(manager)
+    const detach = connectPropertyProjection(manager, tree)
+    const second = tree.createElement(
+      { id: 'same', type: LOCAL_COMPUTED_ELEMENT_TYPE },
+      false
+    )
+
+    if (!second) {
+      throw new Error('Missing second element')
+    }
+
+    tree.addToMap(second)
+    const position2 = second.save().props?.[PropertyTypes.POSITION]
+
+    if (!position2) {
+      throw new Error('Missing second position')
+    }
+
+    const a = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
+    const b = vi.spyOn(tree, 'projectLocalComputedDataFromChanges')
+
+    try {
+      manager.cleanChanges()
+      propsManager.cleanChanges()
+      runTransaction(() => {
+        manager.updatePropertyById(position2, 'x', 42)
+        manager.commitChanges()
+        expect(b).toHaveBeenCalledTimes(1)
+        expect(a).not.toHaveBeenCalled()
+        expect(second.computed.get('x')).toBe(42)
+        propsManager.updatePropertyById(position, 'x', 55)
+        propsManager.commitChanges()
+        expect(a).toHaveBeenCalledTimes(1)
+        expect(b).toHaveBeenCalledTimes(1)
+        expect(first.computed.get('x')).toBe(55)
+        expect(second.computed.get('x')).toBe(42)
+      })
+    } finally {
+      detach()
+      a.mockRestore()
+      b.mockRestore()
+    }
+  })
+
   it('reads each accepted property batch inside one transaction without projecting again at commit', () => {
     const element = createElement('transaction-read-your-writes')
 
@@ -311,7 +366,7 @@ describe('SceneTree local computed projection', () => {
     ])
   })
 
-  it('keeps local options on listeners and committed events through preview, correction and patch', () => {
+  it('keeps local options on listeners and applied events through preview, correction and patch', () => {
     const element = createElement('option-target')
     const elementId = element.get('id')
     const positionId = element.save().props?.[PropertyTypes.POSITION]
@@ -354,7 +409,11 @@ describe('SceneTree local computed projection', () => {
           [{ elementId, values: { x: 48 } }],
           preview
         )
-        expect(seen).toEqual([])
+        expect(seen).toEqual([
+          preview,
+          expect.objectContaining(correction),
+          patch
+        ])
       })
       const expected = [preview, expect.objectContaining(correction), patch]
 

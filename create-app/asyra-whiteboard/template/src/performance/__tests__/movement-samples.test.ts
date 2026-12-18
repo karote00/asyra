@@ -186,3 +186,47 @@ it('uses the authored position for movement and restores the presented pose on c
     await session.dispose()
   }
 })
+
+it('finalizes only the changed axis or width without restoring the last sample', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const controller = createBoardController(session)
+
+  try {
+    const { core, commands, projection } = session
+    const id = commands.create('rectangle', {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100
+    })
+
+    controller.select([id])
+    const apply = vi.spyOn(core, 'updateElementProperties')
+    const restore = vi.spyOn(core, 'projectLocalComputedDataForElements')
+
+    await controller.begin({ x: 130, y: 130 })
+    await controller.move({ x: 150, y: 130 })
+    expect(apply).not.toHaveBeenCalled()
+    await controller.end({ x: 150, y: 130 })
+    expect(apply.mock.calls[0]?.[0]).toEqual([
+      { elementId: id, values: { x: 120 } }
+    ])
+    await controller.beginTransform('resize', { x: 220, y: 200 })
+    await controller.move({ x: 250, y: 200 })
+    await controller.end({ x: 250, y: 200 })
+    expect(apply.mock.calls[1]?.[0]).toEqual([
+      { elementId: id, values: { width: 130 } }
+    ])
+    expect(restore).not.toHaveBeenCalled()
+    await session.undo()
+    expect(projection.get(id)).toMatchObject({ x: 120, width: 100 })
+    await session.redo()
+    expect(projection.get(id)).toMatchObject({ x: 120, width: 130 })
+  } finally {
+    vi.restoreAllMocks()
+    await controller.dispose()
+    await session.dispose()
+  }
+})

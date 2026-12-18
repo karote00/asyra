@@ -7333,7 +7333,7 @@ class PropsManager {
       const evidence = artifact.evidence
 
       transactionBatchHandoffStarted = true
-      updateTransactionBatch(artifact.transactionEvents)
+      updateTransactionBatch(artifact.transactionEvents, this)
       acknowledgeTransactionReplayApplied()
       this.changes.splice(changeStart)
       this.advancePropertyStateRevision()
@@ -7757,7 +7757,7 @@ class PropsManager {
 
   commitChanges(options?: EVENT_OPTIONS) {
     this.prepareTransactionEvents(options).forEach((event) => {
-      updateTransaction(event)
+      updateTransaction(event, this)
     })
     this.cleanChanges()
   }

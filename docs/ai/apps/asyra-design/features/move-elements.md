@@ -25,10 +25,7 @@
   drag target with `undoable: false`
 - resolves unlocked targets once through `movementApis.targets`. Keep authored
   parent-local coordinates separate from any existing computed overrides.
-- keeps the Framework session and its ordered shared delivery policy. The
-  document session observes Awareness and activates immediate delivery through
-  one session subscription. Release that listener on end, interruption or
-  failure. Pointer samples never read a remote actor list or presence getter.
+- Keep the same Framework session regardless of peer presence.
 
 2. Update
 
@@ -38,32 +35,25 @@
   Continue delivering Input System movement and explicit hit tests. Once moving,
   compare each delivered workspace point with the previous point before
   building any rows. Skip identical points and retain reversals.
-- With no remote editor, submit only changed axes through
+- Submit only changed axes through
   `core.updateLocalComputedData`. Compute displacement from the authored
   start. An axis that returns to its start displays its previous evaluated
   value. Local preview leaves Props, document publication, storage and
-  History untouched. Design enables Preset's `liveComputedUI` so X and Y
+  History untouched. Preset projects computed data so X and Y
   follow the applied values during a held gesture, including a selected Group.
   The Group stays one UI input. Retain child layout dependencies across root
   translation and invalidate the union on content or membership changes.
   A separate non-undoable deselection can follow Escape.
-- While a peer is present, publish movement through the canonical plural
-  property command with immediate shared delivery and the gesture's
-  `replace-latest` History key. The first shared sample includes the net
-  displacement from the authored start. Stay on that route for the remainder
-  of the gesture, even if the peer disconnects.
 - Ordinary shapes, Groups and Vectors use the same position fields. A move
   never edits Vector topology or normalizes parent Group geometry.
 
 3. End
 
-- For a solo move, submit the net axes once through
+- Submit the net axes once through
   `core.updateElementProperties`, including a newer release point. Compare
   against the authored start even if Render already shows the final value.
   A move back to the original point leaves no document edit.
-- For live collaboration, submit only a newer final point. Returning to the
-  start is a real shared update. The outer transaction finalizes one History
-  entry for the gesture.
+- Only the completed action is eligible for document publication.
 - A click inside the selection bounds still selects the hovered target or
   clears the selection on empty space.
 

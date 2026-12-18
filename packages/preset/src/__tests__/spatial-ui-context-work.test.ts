@@ -7,6 +7,7 @@ import {
   endTransaction,
   publishLocalProjectionEvents,
   runInTransactionReplayMode,
+  runWithTransactionOwner,
   startTransaction,
   publishAppliedEventBatch,
   type AllEvent
@@ -210,13 +211,9 @@ it('spatial position UI consumes changed values without reading complete selecte
   }
 })
 
-it.each([
-  ['3D', false, true],
-  ['2D', false, false],
-  ['2D', true, true]
-] as const)(
-  'uses the delivery boundary for %s with live computed UI %s',
-  (profile, liveComputedUI, applied) => {
+it.each(['3D', '2D'] as const)(
+  'applies selected %s fields immediately without reading unrelated data',
+  (profile) => {
     const uiContext = new UIContext()
     const selection = new BaseSelection({
       selectionType: SelectionChannels.ELEMENT,
@@ -268,7 +265,7 @@ it.each([
       core,
       dependencies,
       undefined,
-      { uiContext: true, profile, liveComputedUI }
+      { uiContext: true, profile }
     )
 
     resolve.mockClear()
@@ -289,7 +286,7 @@ it.each([
             }
           }
         ])
-        expect(uiContext.get('x')).toBe(applied ? x : 0)
+        expect(uiContext.get('x')).toBe(x)
       }
 
       expect(resolve).not.toHaveBeenCalled()
@@ -408,7 +405,7 @@ it('retains one planar group input across translation and invalidates descendant
       sceneTree: { getElementById: resolve }
     } as unknown as PresetDependencies,
     undefined,
-    { uiContext: true, profile: '2D', liveComputedUI: true }
+    { uiContext: true, profile: '2D' }
   )
 
   const emit = (id: string, key: string, before: number, after: number) =>
@@ -439,6 +436,17 @@ it('retains one planar group input across translation and invalidates descendant
 
     // Replay can project each child property in its own applied batch.
     // The selected group must consume the committed union once.
+    // A different editor may keep its own transaction open during our replay.
+    const independent = {
+      startTransaction: vi.fn(),
+      endTransaction: vi.fn(),
+      updateTransactionBatch: vi.fn(),
+      undo: vi.fn(),
+      redo: vi.fn()
+    }
+
+    runWithTransactionOwner(independent, startTransaction)
+    try {
     for (const mode of ['undo', 'redo'] as const) {
       width.mockClear()
       const initialX = childX
@@ -475,6 +483,9 @@ it('retains one planar group input across translation and invalidates descendant
       expect(uiContext.get('x')).toBe(group.x + targetX)
       expect(uiContext.get('width')).toBe(30 - targetX)
       expect(width).toHaveBeenCalledTimes(1)
+    }
+    } finally {
+      runWithTransactionOwner(independent, () => endTransaction())
     }
 
     expect(resolve).not.toHaveBeenCalled()

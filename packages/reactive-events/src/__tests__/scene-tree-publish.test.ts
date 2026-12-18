@@ -39,7 +39,7 @@ type LocalComputedBatchPublishers = typeof sceneTreeEvents & {
 }
 
 describe('scene-tree publishers', () => {
-  it('updates applied projections immediately but not committed UI inside a transaction', () => {
+  it('delivers local computed data immediately without repeating it at commit', () => {
     const applied = vi.fn()
     const committed = vi.fn()
     const a = subscribeToAppliedEventBatches((events) => {
@@ -66,7 +66,7 @@ describe('scene-tree publishers', () => {
           } as UpdateComputedDataEvent
         ])
         expect(applied).toHaveBeenCalledTimes(1)
-        expect(committed).not.toHaveBeenCalled()
+        expect(committed).toHaveBeenCalledTimes(1)
       })
       expect(applied).toHaveBeenCalledTimes(1)
       expect(committed).toHaveBeenCalledTimes(1)
@@ -76,7 +76,7 @@ describe('scene-tree publishers', () => {
     }
   })
 
-  it('flushes an explicit preview with prior same-owner changes once while other projections wait', () => {
+  it('delivers each local hierarchy change once in application order across owners', () => {
     const first = Symbol('first')
     const second = Symbol('second')
     const applied: SceneTreeChangedEvent[] = []
@@ -98,7 +98,7 @@ describe('scene-tree publishers', () => {
       }
     })
 
-    const publish = (id: string, owner: symbol, immediate = false) =>
+    const publish = (id: string, owner: symbol) =>
       sceneTreeEvents.publishLocalSceneTreeChanges(
         [
           {
@@ -106,13 +106,10 @@ describe('scene-tree publishers', () => {
             eventName: EventTypes.UPDATE_ELEMENT_DATA,
             id,
             changes: [{ key: 'name', before: 'Before', after: 'After' }],
-            options: {
-              sharedDelivery: immediate ? 'immediate' : 'transaction-end'
-            }
+            options: {}
           } as SceneTreeChange
         ],
-        owner,
-        immediate
+        owner
       )
 
     const ids = () =>
@@ -124,22 +121,14 @@ describe('scene-tree publishers', () => {
 
     try {
       runTransaction(() => {
-        publish('deferred-first', first)
-        publish('deferred-second', second)
-        expect(observed).toEqual([])
-        publish('preview-first', first, true)
-        expect(ids()).toEqual([['deferred-first', 'preview-first']])
-        publish('next-preview', first, true)
-        expect(ids()).toEqual([
-          ['deferred-first', 'preview-first'],
-          ['next-preview']
-        ])
+        publish('one', first)
+        publish('two', second)
+        expect(ids()).toEqual([['one'], ['two']])
+        publish('three', first)
+        publish('four', first)
+        expect(ids()).toEqual([['one'], ['two'], ['three'], ['four']])
       })
-      expect(ids()).toEqual([
-        ['deferred-first', 'preview-first'],
-        ['next-preview'],
-        ['deferred-second']
-      ])
+      expect(ids()).toEqual([['one'], ['two'], ['three'], ['four']])
       expect(applied).toHaveLength(4)
       expect(() =>
         runTransaction(() => {
@@ -147,9 +136,9 @@ describe('scene-tree publishers', () => {
           throw new Error('stop')
         })
       ).toThrow('stop')
-      runTransaction(() => publish('fresh-preview', first, true))
+      runTransaction(() => publish('fresh-preview', first))
       expect(ids().slice(-1)[0]).toEqual(['fresh-preview'])
-      expect(ids().flat()).not.toContain('discarded')
+      expect(ids().slice(-2)).toEqual([['discarded'], ['fresh-preview']])
     } finally {
       a.unsubscribe()
       b.unsubscribe()

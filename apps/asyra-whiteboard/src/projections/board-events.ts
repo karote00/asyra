@@ -38,7 +38,8 @@ function translateFields(
   events: readonly AllEvent[],
   board: BoardConsumer,
   rows: ReadonlyMap<string, ProjectedNode>,
-  workspace: string
+  workspace: string,
+  projectionOwner: symbol
 ) {
   const moved = new Map<string, ProjectedNode>()
   let dx = 0,
@@ -46,6 +47,14 @@ function translateFields(
 
   for (const raw of events) {
     if (raw.type !== EventTypes.UPDATE_COMPUTED_DATA) {
+      return false
+    }
+
+    if (
+      'projectionOwner' in raw &&
+      raw.projectionOwner !== undefined &&
+      raw.projectionOwner !== projectionOwner
+    ) {
       return false
     }
 
@@ -135,7 +144,13 @@ export function observeBoard(
   const apply = (events: readonly AllEvent[]) => {
     if (
       events[0]?.type === EventTypes.UPDATE_COMPUTED_DATA &&
-      translateFields(events, board, rows, core.getCurrentWorkspaceId())
+      translateFields(
+        events,
+        board,
+        rows,
+        core.getCurrentWorkspaceId(),
+        projectionOwner
+      )
     ) {
       return
     }
@@ -175,6 +190,14 @@ export function observeBoard(
       if (
         event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
         event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
+      ) {
+        continue
+      }
+
+      if (
+        'projectionOwner' in event &&
+        event.projectionOwner !== undefined &&
+        event.projectionOwner !== projectionOwner
       ) {
         continue
       }

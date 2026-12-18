@@ -49,14 +49,24 @@ export interface InteractionState {
     id: string
     key: 'start' | 'end'
     points: readonly [Point, Point]
+    sample?: HandleSample
   } | null
   transform: {
     kind: 'resize' | 'rotate'
     node: BoardNode
+    local: BoardNode
+    sample?: HandleSample
     parent: BoardNode | undefined
     handle: ResizeHandle
     start: Point
   } | null
+}
+
+interface HandleSample {
+  screen: Point
+  revision: number
+  shift: boolean
+  values: Partial<BoardValues>
 }
 
 export function createInteractionOperations(
@@ -297,6 +307,49 @@ export function createInteractionOperations(
       ),
       [interaction.endpoint.key]: anchor(point, interaction.endpoint.id)
     }
+  }
+
+  function presentHandle(
+    interaction: InteractionState,
+    screen: Point,
+    shift: boolean
+  ) {
+    const handle = interaction.endpoint ?? interaction.transform
+
+    if (!handle) {
+      return
+    }
+
+    const { sample } = handle
+
+    if (
+      sample &&
+      sample.screen.x === screen.x &&
+      sample.screen.y === screen.y &&
+      sample.shift === shift &&
+      sample.revision === session.projection.revision
+    ) {
+      return sample.values
+    }
+
+    const id = 'node' in handle ? handle.node.id : handle.id
+    const values = interaction.endpoint
+      ? endpointValues(interaction, screen)
+      : transformValues(interaction, screen, shift)
+
+    if (!values) {
+      return
+    }
+
+    session.interactionCommands.preview([{ id, values }])
+    handle.sample = {
+      screen,
+      shift,
+      revision: session.projection.revision,
+      values
+    }
+
+    return values
   }
 
   function restoreMovement(gesture: InteractionState['gesture']) {
@@ -584,6 +637,7 @@ export function createInteractionOperations(
         interaction.transform = {
           kind,
           node,
+          local,
           parent: session.projection.worldNodes.get(node.parentId),
           handle,
           start: world(screen)
@@ -604,23 +658,8 @@ export function createInteractionOperations(
         return
       }
 
-      if (interaction.endpoint) {
-        const id = interaction.endpoint.id
-        const values = endpointValues(interaction, screen)
-
-        if (values) {
-          session.interactionCommands.preview([{ id, values }])
-        }
-
-        return
-      }
-
-      if (interaction.transform) {
-        const id = interaction.transform.node.id
-
-        session.interactionCommands.preview([
-          { id, values: transformValues(interaction, screen, shift) }
-        ])
+      if (interaction.endpoint || interaction.transform) {
+        presentHandle(interaction, screen, shift)
 
         return
       }
@@ -729,26 +768,40 @@ export function createInteractionOperations(
       }
 
       set('preview', null)
-      if (interaction.endpoint) {
-        const id = interaction.endpoint.id
-        const values = endpointValues(interaction, screen)
+      const handle = interaction.endpoint ?? interaction.transform
 
-        interaction.endpoint = null
-        session.interactionCommands.restorePreview([id])
-        if (values) {
-          session.interactionCommands.update([id], values)
+      if (handle) {
+        const id = 'node' in handle ? handle.node.id : handle.id
+
+        try {
+          const values = presentHandle(interaction, screen, shift)
+
+          if (!values) {
+            session.interactionCommands.restorePreview([id])
+
+            return
+          }
+
+          const changes =
+            'local' in handle && handle.node.kind !== 'group'
+              ? Object.fromEntries(
+                  Object.entries(values).filter(
+                    ([key, value]) =>
+                      handle.local[key as keyof BoardValues] !== value
+                  )
+                )
+              : values
+
+          if (Object.keys(changes).length) {
+            session.interactionCommands.update([id], changes)
+          }
+        } catch (error) {
+          session.interactionCommands.restorePreview([id])
+          throw error
+        } finally {
+          interaction.transform = null
+          interaction.endpoint = null
         }
-
-        return
-      }
-
-      if (interaction.transform) {
-        const id = interaction.transform.node.id
-        const values = transformValues(interaction, screen, shift)
-
-        interaction.transform = null
-        session.interactionCommands.restorePreview([id])
-        session.interactionCommands.update([id], values)
 
         return
       }

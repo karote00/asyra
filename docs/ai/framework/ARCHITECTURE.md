@@ -72,7 +72,7 @@ must not be introduced into the interactive change path.
 ### Required edit and presentation lifecycle
 
 Use both diagrams when designing or reviewing a Feature, Preset, App or SDK
-integration. These are the target contracts for the
+integration. These are the required contracts for the
 [transaction and presentation refactor](plans/presentation-lifecycle.md).
 They supersede earlier examples of pre-commit shared delivery. The plan tracks
 implementation and verification separately.
@@ -436,7 +436,9 @@ interprets Collaboration, Provider, wire, recovery, or policy types.
 ```text
 Local canonical state-owner mutation
 -> Factory sharedDelivery boundary
--> immediate publication, or outer commit then transaction-end publication
+-> local channel application according to source dependencies
+-> successful outer commit and history transition
+-> ordered document publications
 -> Collaboration FIFO publication handoff
 -> optional Provider send and acknowledgement
 -> no retained collaboration history

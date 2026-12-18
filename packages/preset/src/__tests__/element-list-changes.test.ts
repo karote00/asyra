@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { EventTypes, type AllEvent } from '@asyra/reactive-events'
-import { committedSceneEvents } from '../subscriptions/committed-scene-events.js'
+import { elementListChanges } from '../subscriptions/element-list-changes.js'
+import { spatialSceneChanges } from '../subscriptions/spatial-scene-changes.js'
 
 const row = (...keys: string[]) =>
   ({
@@ -16,11 +17,15 @@ const row = (...keys: string[]) =>
     }
   }) as AllEvent
 
-it('classifies repeated columns once and retains changed list fields, replay and structure in order', () => {
+it('classifies repeated columns once and retains changed list fields and structure in order', () => {
   const isList = vi.fn((key: string) => key === 'name')
   const gesture = Array.from({ length: 256 }, () => row('x', 'y'))
   const replay = row('x', 'y')
-  const structure = { type: EventTypes.SCENE_TREE_CHANGED } as AllEvent
+  const owner = Symbol()
+  const structure = {
+    type: EventTypes.SCENE_TREE_CHANGED,
+    payload: { projectionOwner: owner, changes: [{ action: 'add' }] }
+  } as unknown as AllEvent
   const renamed = row('x', 'name')
   const patch = {
     type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
@@ -30,16 +35,14 @@ it('classifies repeated columns once and retains changed list fields, replay and
     }
   } as AllEvent
   const events = [...gesture, renamed, row('x', 'y'), replay, structure, patch]
-  const originals = [...events]
-  const fields = new WeakSet([replay])
+  const changes = spatialSceneChanges(events, owner)
+  const originals = [...changes]
 
-  expect(committedSceneEvents(events, fields, isList)).toEqual([
-    renamed,
-    replay,
-    structure,
-    patch
+  expect(elementListChanges(changes, isList)).toEqual([
+    changes[256],
+    changes[259],
+    changes[260]
   ])
   expect(isList.mock.calls.filter(([key]) => key === 'x')).toHaveLength(1)
-  expect(fields.has(replay)).toBe(false)
-  expect(events).toEqual(originals)
+  expect(changes).toEqual(originals)
 })

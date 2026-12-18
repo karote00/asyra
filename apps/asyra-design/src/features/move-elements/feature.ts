@@ -1,5 +1,4 @@
 import {
-  type EVENT_OPTIONS,
   type PositionData,
   type Rect,
   type SystemContextSnapshot,
@@ -28,8 +27,6 @@ interface MoveElementsState {
   dragStartWorkspacePos: PositionData
   targets: MovementTarget[]
   latest: PositionData | null
-  delivery: { immediate: boolean; release?: () => void }
-  published: boolean
   startedFromSelectionBounds: boolean
   [key: string]: unknown
 }
@@ -43,14 +40,6 @@ interface MoveElementsApi {
   hasMovedBeyondThreshold: (snapshot: SystemContextSnapshot) => boolean
   [key: string]: unknown
 }
-
-const MOVE_POSITIONS_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'move-elements:positions'
-  }
-} as const satisfies EVENT_OPTIONS
 
 const isPointInsideBounds = (point: PositionData, bounds: Rect): boolean => {
   return (
@@ -201,7 +190,7 @@ function restorePreview(state: MoveElementsState) {
   const start = state.dragStartWorkspacePos
   const last = state.latest
 
-  if (!state.published && last && (last.x !== start.x || last.y !== start.y)) {
+  if (last && (last.x !== start.x || last.y !== start.y)) {
     movementApis.preview(positions(state, last, start, true))
   }
 }
@@ -213,38 +202,33 @@ function applyPoint(
 ) {
   const start = state.dragStartWorkspacePos
   const previous = state.latest ?? start
-  const shared = state.delivery.immediate
-  const publish = release || shared
-  const from = publish && !state.published ? start : previous
 
-  // A pointer-up or a joining peer can be the first sample back on an axis.
-  // That axis has no net edit but must stop displaying its earlier preview.
-  if (publish && !state.published && state.latest) {
-    const restored = {
-      x: point.x === start.x ? start.x : previous.x,
-      y: point.y === start.y ? start.y : previous.y
+  if (!release) {
+    if (point.x === previous.x && point.y === previous.y) {
+      return
     }
 
-    if (restored.x !== previous.x || restored.y !== previous.y) {
-      movementApis.preview(positions(state, previous, restored, true))
-    }
+    // Cancellation must also restore a partially applied preview.
+    state.latest = point
+    movementApis.preview(positions(state, previous, point, true))
+
+    return
   }
 
-  if (point.x !== from.x || point.y !== from.y) {
-    const updates = positions(state, from, point, !publish)
-
-    if (publish) {
-      movementApis.commit(updates, shared ? MOVE_POSITIONS_OPTIONS : undefined)
-    } else {
-      // Cancellation also restores a sample whose projection threw.
-      state.latest = point
-      movementApis.preview(updates)
-    }
+  // Restore axes that return to their origin on the last sample only.
+  const restored = {
+    x: point.x === start.x ? start.x : previous.x,
+    y: point.y === start.y ? start.y : previous.y
   }
 
-  // Once peers have seen an authored sample the session must keep the same
-  // history policy even if the last peer leaves before pointer-up.
-  state.published = shared
+  if (restored.x !== previous.x || restored.y !== previous.y) {
+    movementApis.preview(positions(state, previous, restored, true))
+  }
+
+  if (point.x !== start.x || point.y !== start.y) {
+    movementApis.commit(positions(state, start, point, false))
+  }
+
   state.latest = point
 }
 
@@ -256,24 +240,7 @@ export const moveElementsSession = {
       return null
     }
 
-    transactionApis.configureSharedDeliverySequence({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
-
-    const delivery: MoveElementsState['delivery'] = { immediate: false }
-
-    delivery.release = movementApis.observeSharedDelivery(() => {
-      delivery.immediate = true
-    })
-
-    return {
-      ...initialState,
-      latest: null,
-      delivery,
-      published: false
-    }
+    return { ...initialState, latest: null }
   },
 
   onUpdate: (snapshot: SystemContextSnapshot, state: MoveElementsState) => {
@@ -301,7 +268,6 @@ export const moveElementsSession = {
     snapshot: SystemContextSnapshotWithDetail,
     state: MoveElementsState
   ) => {
-    state.delivery.release?.()
     if (!state.latest) {
       if (snapshot.detail?.cancelled || !state.startedFromSelectionBounds) {
         return
@@ -346,7 +312,6 @@ export const moveElementsSession = {
   },
 
   onCancel: (_snapshot: SystemContextSnapshot, state: MoveElementsState) => {
-    state.delivery.release?.()
     restorePreview(state)
 
     return undefined

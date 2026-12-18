@@ -16,6 +16,7 @@ import inputSystem, {
   type InputEventCombo
 } from '@asyra/input-system'
 import sceneTree, {
+  connectPropertyProjection,
   componentRegistry,
   SceneTree,
   type Group
@@ -488,6 +489,10 @@ class Core implements CoreAPIs {
       this.ensureUIPropertyNode(key, config.registration)
       this.defineRegistrationRelations(source, config.registration)
     }) as UIContextAPIs['registerUIProperty']
+    this.registerRuntimeCleanup(
+      'scene-tree:property-projection',
+      connectPropertyProjection(deps.props, deps.sceneTree)
+    )
     this.runtimeFacade = this.lifetime.facade(this)
 
     return this.runtimeFacade

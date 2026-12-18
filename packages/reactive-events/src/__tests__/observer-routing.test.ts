@@ -94,7 +94,7 @@ it('preserves mixed raw and typed order including operators before the type filt
   }
 })
 
-it('delivers every committed movement in order to a typed consumer, including repeated fields', () => {
+it('delivers every applied movement in order to a typed consumer, including repeated fields', () => {
   const values: unknown[] = []
   const subscriber = subscribeToUpdateComputedData((event) => {
     values.push(event.payload.after)
@@ -108,7 +108,7 @@ it('delivers every committed movement in order to a typed consumer, including re
       updateComputedData('shape', 'x', 1, 2)
       runTransaction(() => updateComputedData('shape', 'x', 2, 3))
       updateComputedData('shape', 'x', 3, 1)
-      expect(values).toEqual([1])
+      expect(values).toEqual([1, 2, 3, 1])
     })
     expect(values).toEqual([1, 2, 3, 1])
     expect(() =>
@@ -117,7 +117,7 @@ it('delivers every committed movement in order to a typed consumer, including re
         throw new Error('cancel')
       })
     ).toThrow('cancel')
-    expect(values).toEqual([1, 2, 3, 1])
+    expect(values).toEqual([1, 2, 3, 1, 4])
   } finally {
     subscriber.unsubscribe()
   }
@@ -197,7 +197,7 @@ it('does not classify individual events when only batch observers are present', 
   }
 })
 
-it('delivers preview context and final corrections to listeners that join before commit', () => {
+it('does not replay earlier previews to a joining listener', () => {
   const preview = { undoable: false, projectionApplied: true }
   const received: unknown[] = []
   let subscription: ReturnType<typeof subscribeToUpdateComputedData> | undefined
@@ -208,12 +208,12 @@ it('delivers preview context and final corrections to listeners that join before
       subscription = subscribeToUpdateComputedData(({ payload, options }) => {
         received.push([payload.key, payload.after, options])
       })
+      expect(received).toEqual([])
       runTransaction(() => updateComputedData('shape', 'width', 20, 30))
       updateComputedData('shape', 'x', 12, 15)
-      expect(received).toEqual([])
+      expect(received).toHaveLength(2)
     })
     expect(received).toEqual([
-      ['x', 12, preview],
       ['width', 30, undefined],
       ['x', 15, undefined]
     ])
@@ -221,3 +221,37 @@ it('delivers preview context and final corrections to listeners that join before
     subscription?.unsubscribe()
   }
 })
+
+it.each([10, 100, 1000])(
+  'consumes %i samples once at application and none at settlement',
+  (count) => {
+    let inside = false
+    let live = 0
+    let deferred = 0
+    const subscription = subscribeToEventBatches((events) => {
+      for (const event of events) {
+        if (event.type === EventTypes.UPDATE_COMPUTED_DATA) {
+          if (inside) {
+            live++
+          } else {
+            deferred++
+          }
+        }
+      }
+    })
+
+    try {
+      runTransaction(() => {
+        inside = true
+        for (let i = 0; i < count; i++) {
+          updateComputedData('item', 'x', i, i + 1)
+        }
+
+        inside = false
+      })
+      expect({ live, deferred }).toEqual({ live: count, deferred: 0 })
+    } finally {
+      subscription.unsubscribe()
+    }
+  }
+)

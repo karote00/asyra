@@ -122,7 +122,6 @@ describe('initApp preset composition', () => {
     expect(presetModuleState.applyPreset).toHaveBeenCalledOnce()
     expect(textCapability.initText).toHaveBeenCalledExactlyOnceWith(core)
     expect(presetModuleState.applyPreset).toHaveBeenCalledWith(core, {
-      liveComputedUI: true,
       pointerMoveDuringDrag: false
     })
     expect(features.initFeatures).toHaveBeenCalledWith({

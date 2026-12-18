@@ -172,8 +172,7 @@ export const acquireUIContextProjection = (
       undefined,
       {
         uiContext: true,
-        profile: context.profile,
-        liveComputedUI: context.liveComputedUI
+        profile: context.profile
       }
     )
   )

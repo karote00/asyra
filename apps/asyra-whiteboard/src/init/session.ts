@@ -72,7 +72,6 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
-    liveComputedUI: true,
     pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,

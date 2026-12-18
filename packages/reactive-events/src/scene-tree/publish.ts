@@ -13,8 +13,7 @@ import type {
   SceneTreeRawData,
   SceneTreeChange
 } from '@asyra/utils'
-import { publishEvent } from '../event-bus.js'
-import { publishLocalProjectionEvents } from '../app/publish.js'
+import { publishEvent, publishLocalProjectionEvents } from '../event-bus.js'
 import { EventTypes } from '../types.js'
 import type {
   UpdateComputedDataBatchEvent,
@@ -25,28 +24,21 @@ import type {
 /** The owner supplies detached, immutable changes; shared delivery is separate. */
 export const publishLocalSceneTreeChanges = (
   changes: readonly SceneTreeChange[],
-  projectionOwner: symbol,
-  immediate = false
+  projectionOwner: symbol
 ): void => {
   if (changes.length === 0) {
     return
   }
 
-  publishLocalProjectionEvents(
-    [
-      Object.freeze({
-        type: EventTypes.SCENE_TREE_CHANGED,
-        payload: Object.freeze({
-          projectionOwner,
-          changes: Object.freeze([...changes])
-        })
+  publishLocalProjectionEvents([
+    Object.freeze({
+      type: EventTypes.SCENE_TREE_CHANGED,
+      payload: Object.freeze({
+        projectionOwner,
+        changes: Object.freeze([...changes])
       })
-    ],
-    {
-      scope: projectionOwner,
-      immediate
-    }
-  )
+    })
+  ])
 }
 
 export const publishLocalComputedDataEvents = (

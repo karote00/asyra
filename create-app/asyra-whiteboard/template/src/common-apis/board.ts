@@ -48,7 +48,7 @@ export interface BoardCommands extends Record<string, unknown> {
   create(kind: NodeKind, patch?: Partial<BoardValues>): string
   update(ids: readonly string[], patch: Partial<BoardValues>): void
   setFillVisibility(ids: readonly string[], visible: boolean): void
-  move(updates: readonly { id: string; x: number; y: number }[]): void
+  move(updates: readonly { id: string; x?: number; y?: number }[]): void
   remove(ids: readonly string[]): void
   select(ids: readonly string[]): readonly string[]
   selectResult(edit: () => readonly string[]): readonly string[]
@@ -708,8 +708,16 @@ export function createBoardCommands(
 
     move(updates) {
       admit()
+      if (!updates.length) {
+        return
+      }
+
       for (const { x, y } of updates) {
-        if (!VALIDATORS.x(x) || !VALIDATORS.y(y)) {
+        if (
+          (x === undefined && y === undefined) ||
+          (x !== undefined && !VALIDATORS.x(x)) ||
+          (y !== undefined && !VALIDATORS.y(y))
+        ) {
           throw new Error('Invalid board position')
         }
       }
@@ -722,7 +730,10 @@ export function createBoardCommands(
       ) {
         const batch = updates.map(({ id, x, y }) => ({
           elementId: id,
-          values: { x, y }
+          values: {
+            ...(x !== undefined && { x }),
+            ...(y !== undefined && { y })
+          }
         }))
 
         runTransaction(() => core.updateElementProperties(batch), {
@@ -732,13 +743,15 @@ export function createBoardCommands(
         return
       }
 
-      const planned = updates.map(({ id, x, y }) => {
+      const planned = updates.map(({ id, x: nextX, y: nextY }) => {
         const node = projection.get(id)
 
         if (!node) {
           throw new Error('Missing object')
         }
 
+        const x = nextX ?? node.x,
+          y = nextY ?? node.y
         const parent = projection.worldNodes.get(node.parentId)
         const pose = parent
           ? {

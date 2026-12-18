@@ -116,7 +116,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "bee77d315d1caa68fd57ad74d047cfd4fab193ad81744f11ac058232d4f30576",
+        "contract": "37bd21fb987a3a186c33dfdfe0f2245571e695029191b6b8758d3dae3bb3ecdc",
         "guide": "958b1caaeb52d970434f3c872262c4a59cb9777ed85183b1317c384215b94f56",
         "manifest": "9f6a847f6633f9054f6d4b3714c41b051958d70863e8333fcdc9bee49e3ab86d"
       },
@@ -215,7 +215,7 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "e80fe75f247303b0131f2c3257af44a96437c5816397de91f238d460eeec244a",
+        "contract": "04f5648623e895e9d58eb0e8d84a2ca547a42fd14c447aa8c1b7396f6f34ed17",
         "guide": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
         "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
       },
@@ -259,7 +259,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "26036e4460abd7d95f71efbdc16b90c82b3bfdaa023a6e0b85ffe6349d528cc7",
+        "contract": "3ae454c156718762b37892825d9940c4b861cf27c4d83507c5c44332bc4e0ff0",
         "guide": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
         "manifest": "35713ffcc8d951b58457674346012fe127fbdbbe43e6db6f4eba236703679b47"
       },
