@@ -1,3 +1,4 @@
+import type { SceneNodes } from './scene-nodes'
 import type { Rect } from '@asyra/utils'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { worldBounds } from '../domain/bounds'
@@ -8,6 +9,45 @@ import type { BoardNode, Point } from '../domain/model'
 // Obstacle bounds include the authored stroke and must be current before a
 // render frame. The render picking index cannot provide that guarantee.
 export class ConnectionIndex {
+  private readonly targets = new Map<string, Set<string>>()
+
+  private readonly dependents = new Map<string, Set<string>>()
+
+  collect(id: string, arrows: Set<string>) {
+    this.dependents.get(id)?.forEach((arrow) => arrows.add(arrow))
+  }
+
+  bind(id: string, node?: BoardNode) {
+    for (const target of this.targets.get(id) ?? []) {
+      const arrows = this.dependents.get(target)
+
+      arrows?.delete(id)
+      if (!arrows?.size) {
+        this.dependents.delete(target)
+      }
+    }
+
+    this.targets.delete(id)
+    if (!node) {
+      return
+    }
+
+    for (const anchor of [node.start, node.end]) {
+      if (!anchor) {
+        continue
+      }
+
+      const arrows = this.dependents.get(anchor.targetId) ?? new Set<string>()
+
+      arrows.add(id)
+      this.dependents.set(anchor.targetId, arrows)
+      const targets = this.targets.get(id) ?? new Set<string>()
+
+      targets.add(anchor.targetId)
+      this.targets.set(id, targets)
+    }
+  }
+
   private obstacles?: BoundsIndex
 
   private readonly influences = new BoundsIndex()
@@ -16,7 +56,11 @@ export class ConnectionIndex {
 
   readonly routes = new Map<string, ConnectionRoute>()
 
-  constructor(private world: ReadonlyMap<string, BoardNode>) {}
+  constructor(private world: SceneNodes) {}
+
+  get hasSpatialWork() {
+    return this.routes.size > 0 || this.obstacles !== undefined
+  }
 
   get checks() {
     return (this.obstacles?.checks ?? 0) + this.influences.checks
@@ -25,8 +69,10 @@ export class ConnectionIndex {
   query(bounds: Rect) {
     if (!this.obstacles) {
       this.obstacles = new BoundsIndex()
-      for (const [id, node] of this.world) {
-        if (blocksConnection(node)) {
+      for (const id of this.world.keys()) {
+        const node = this.world.read(id)
+
+        if (node && blocksConnection(node)) {
           this.obstacles.set(
             id,
             expandBounds(worldBounds(node), node.borderWidth / 2)
@@ -76,7 +122,7 @@ export class ConnectionIndex {
         this.influences.collectIds(before, dirty)
       }
 
-      const node = this.world.get(id)
+      const node = this.world.read(id)
 
       if (node && blocksConnection(node)) {
         const after = expandBounds(worldBounds(node), node.borderWidth / 2)
@@ -92,11 +138,10 @@ export class ConnectionIndex {
   // Choose the smaller set of spatial updates. This only changes index
   // coordinates. Core has already applied every individual element change.
   translate(
-    moved: ReadonlyMap<string, unknown>,
+    moved: ReadonlySet<string>,
     exceptions: ReadonlySet<string> | undefined,
     dx: number,
-    dy: number,
-    dependents: ReadonlyMap<string, Set<string>>
+    dy: number
   ) {
     const dirty = new Set<string>()
 
@@ -105,7 +150,7 @@ export class ConnectionIndex {
       this.influences.translate(dx, dy)
       this.update(exceptions, dirty)
       for (const id of exceptions) {
-        dependents.get(id)?.forEach((arrow) => dirty.add(arrow))
+        this.collect(id, dirty)
         if (this.routes.has(id)) {
           dirty.add(id)
         }
@@ -119,7 +164,7 @@ export class ConnectionIndex {
     } else {
       this.update(moved.keys(), dirty)
       for (const id of moved.keys()) {
-        dependents.get(id)?.forEach((arrow) => dirty.add(arrow))
+        this.collect(id, dirty)
       }
 
       for (const id of moved.keys()) {
@@ -129,7 +174,7 @@ export class ConnectionIndex {
           continue
         }
 
-        const node = this.world.get(id)
+        const node = this.world.read(id)
 
         if (!node) {
           throw new Error('Missing route owner')
@@ -191,6 +236,8 @@ export class ConnectionIndex {
   }
 
   clear() {
+    this.targets.clear()
+    this.dependents.clear()
     this.obstacles = undefined
     this.influences.clear()
     this.routes.clear()

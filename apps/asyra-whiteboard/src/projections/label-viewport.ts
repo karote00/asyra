@@ -48,6 +48,10 @@ export class LabelViewport {
     }
   }
 
+  get hasLabels() {
+    return this.sizes.size > 0
+  }
+
   translate(dx: number, dy: number) {
     this.index.translate(dx, dy)
     this.window = undefined

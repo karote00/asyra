@@ -30,7 +30,7 @@ type Geometry = (
 export function resolveAnchor(
   anchor: Anchor | null,
   fallback: Point,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   toward?: Point,
   geometry?: Geometry
 ): Point {
@@ -59,7 +59,7 @@ export function resolveAnchor(
 
 export function arrowEndpoints(
   node: BoardNode,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   geometry?: Geometry
 ): readonly [Point, Point] {
   const first = node.points[0] ?? { x: 0, y: 0 }

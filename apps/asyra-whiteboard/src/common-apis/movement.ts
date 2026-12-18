@@ -1,7 +1,7 @@
 import type { Core } from '@asyra/core'
 import { PropertyTypes } from '@asyra/utils'
 import type { Point } from '../domain/model'
-import type { BoardProjection } from '../projections/board'
+import type { BoardGeometry } from '../projections/board'
 
 interface Target {
   id: string
@@ -15,7 +15,7 @@ interface Target {
 
 export function movementTargets(
   core: Core,
-  board: BoardProjection,
+  board: BoardGeometry,
   ids: readonly string[]
 ) {
   const targets: Target[] = []
@@ -69,7 +69,7 @@ export function movementTargets(
 
 // Only an independent projection change invalidates the parent transform.
 // Retain the drag origin even if an intervening preview changed the local pose.
-function refreshMovementTarget(board: BoardProjection, target: Target) {
+function refreshMovementTarget(board: BoardGeometry, target: Target) {
   const node = board.get(target.id)
 
   if (!node) {
@@ -112,7 +112,7 @@ export function moved(
 }
 
 export function movementPreview(
-  board: BoardProjection,
+  board: BoardGeometry,
   targets: Target[],
   start: Point,
   previous: Point,
@@ -165,7 +165,7 @@ export function movementPreview(
 }
 
 export function movementCommit(
-  board: BoardProjection,
+  board: BoardGeometry,
   targets: Target[],
   start: Point,
   latest: Point | undefined,

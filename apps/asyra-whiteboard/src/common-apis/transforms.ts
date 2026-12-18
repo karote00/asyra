@@ -1,6 +1,10 @@
 import type { Core } from '@asyra/core'
-import type { BoardProjection } from '../projections/board'
-import { validatePatch, type BoardValues } from '../domain/model'
+import type { BoardGeometry } from '../projections/board'
+import {
+  validatePatch,
+  type BoardNode,
+  type BoardValues
+} from '../domain/model'
 export interface NodeUpdate {
   id: string
   values: Partial<BoardValues>
@@ -34,13 +38,11 @@ export function subtreeIds(core: Core, ids: readonly string[]): Set<string> {
 
 export function planTransform(
   core: Core,
-  projection: BoardProjection,
+  projection: BoardGeometry,
   id: string,
-  patch: Partial<BoardValues>
+  patch: Partial<BoardValues>,
+  node: BoardNode | undefined
 ): NodeUpdate[] {
-  validatePatch(patch)
-  const node = projection.get(id)
-
   if (!node) {
     throw new Error('Unknown board object')
   }

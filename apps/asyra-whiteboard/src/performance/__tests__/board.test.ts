@@ -147,7 +147,7 @@ describe('mixed document budgets', () => {
             .map(([id]) => id)
             .sort()
         ).toEqual([ids[4]])
-        expect(session.projection.worldBuilds - before.poses).toBe(1)
+        expect(session.projection.worldBuilds - before.poses).toBe(0)
         process.stdout.write(
           JSON.stringify({
             case: 'mixed-board',

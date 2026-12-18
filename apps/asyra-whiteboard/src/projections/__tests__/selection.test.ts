@@ -25,6 +25,7 @@ it('shares membership snapshots without reading rows or notifying on field edits
     notify.mockClear()
     field.mockClear()
     expect(view.getValue()).toBe(initial)
+    expect(createSelectionView(session.core).getValue()).toBe(initial)
     session.core.updateElementProperties([
       { elementId: unrelated, values: { width: 400 } }
     ])

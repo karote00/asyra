@@ -9,7 +9,7 @@ import {
 } from '@asyra/preset'
 import { EntityTypes } from '@asyra/utils'
 import { inversePoint, transformPoint } from '../domain/geometry'
-import type { BoardProjection } from '../projections/board'
+import type { BoardGeometry } from '../projections/board'
 import { runTransaction, type Core } from '@asyra/core'
 import {
   BOARD_COMPONENT,
@@ -80,7 +80,7 @@ export interface BoardCommands extends Record<string, unknown> {
 export function createBoardCommands(
   core: Core,
   writable: () => boolean,
-  projection: BoardProjection,
+  projection: BoardGeometry,
   hasAsset: (id: string) => boolean = () => false,
   nodeRegistry: NodeRegistry = createNodeRegistry()
 ): BoardCommands {
@@ -107,7 +107,7 @@ export function createBoardCommands(
         continue
       }
 
-      const target = projection.get(endpoint.targetId)
+      const target = projection.nodes.read(endpoint.targetId)
 
       if (
         values.kind !== 'arrow' ||
@@ -121,24 +121,30 @@ export function createBoardCommands(
   }
 
   function select(ids: readonly string[], undoable = false) {
-    if (ids.some((id) => !core.getElementMetadata(id))) {
-      throw new Error('Unknown board object')
-    }
-
+    // Explicitly selected containers cover their children. Whiteboard also
+    // supports independent frame children, so do not auto-group a complete
+    // selection of siblings.
     const requested = new Set(ids)
-    const selected = [...requested].filter((id) => {
-      let parent = projection.get(id)?.parentId
+    const workspace = core.getCurrentWorkspaceId()
+    const selected: string[] = []
 
-      while (parent) {
-        if (requested.has(parent)) {
-          return false
-        }
+    for (const id of requested) {
+      const element = core.getElementMetadata(id)
 
-        parent = projection.get(parent)?.parentId
+      if (!element) {
+        throw new Error('Unknown board object')
       }
 
-      return true
-    })
+      let parent = element.parentId
+
+      while (parent && parent !== workspace && !requested.has(parent)) {
+        parent = core.getElementMetadata(parent)?.parentId ?? ''
+      }
+
+      if (!requested.has(parent)) {
+        selected.push(id)
+      }
+    }
 
     core.selectElements(selected, {
       undoable,
@@ -150,7 +156,7 @@ export function createBoardCommands(
   }
 
   function existing(ids: readonly string[]) {
-    if (ids.some((id) => !projection.get(id))) {
+    if (ids.some((id) => !projection.nodes.has(id))) {
       throw new Error('Unknown board object')
     }
   }
@@ -169,7 +175,7 @@ export function createBoardCommands(
           !forbidden.has(node.id) &&
           containsNode(node, values)
       )
-    const first = projection.sortForPicking(frames.map((node) => node.id))[0]
+    const first = projection.nodes.topCandidate(frames.map((node) => node.id))
 
     return first ? projection.worldNodes.get(first) : undefined
   }
@@ -295,11 +301,11 @@ export function createBoardCommands(
     order(ids, direction) {
       admit()
       existing(ids)
-      const parentId = projection.get(ids[0] ?? '')?.parentId
+      const parentId = projection.nodes.read(ids[0] ?? '')?.parentId
 
       if (
         !parentId ||
-        ids.some((id) => projection.get(id)?.parentId !== parentId)
+        ids.some((id) => projection.nodes.read(id)?.parentId !== parentId)
       ) {
         throw new Error('Reorder objects in the same container')
       }
@@ -368,22 +374,25 @@ export function createBoardCommands(
 
         return found
       })
-      const planned = positionsOnly
-        ? updates
-        : updates.flatMap(({ id, values }) =>
-            planTransform(core, projection, id, values)
-          )
-      const batch = planned.map(({ id, values }) => {
-        if (positionsOnly) {
-          if (!projection.nodes.has(id)) {
-            throw new Error('Unknown board object')
-          }
-        } else {
-          admitBindings({ ...projection.get(id), ...values }, id)
-        }
+      // Core validates element identity and uniqueness for the whole batch
+      // before applying any row. Only the board can validate bindings.
+      const batch = positionsOnly
+        ? updates.map(({ id, values }) => ({ elementId: id, values }))
+        : updates.flatMap(({ id, values }) => {
+            validatePatch(values)
+            const node = projection.get(id)
 
-        return { elementId: id, values }
-      })
+            return planTransform(core, projection, id, values, node).map(
+              (update) => {
+                const source =
+                  update.id === id ? node : projection.get(update.id)
+
+                admitBindings({ ...source, ...update.values }, update.id)
+
+                return { elementId: update.id, values: update.values }
+              }
+            )
+          })
 
       core.updateLocalComputedData(batch)
     },
@@ -676,34 +685,34 @@ export function createBoardCommands(
         throw new Error('Object kind is immutable')
       }
 
-      existing(ids)
-      ids.forEach((id) =>
-        admitBindings({ ...projection.get(id), ...patch }, id)
+      const transformOnly = Object.keys(patch).every((key) =>
+        ['x', 'y', 'width', 'height', 'rotation'].includes(key)
       )
-      ids.forEach((id) => admitImage({ ...projection.get(id), ...patch }))
-      ids.forEach((id) =>
-        nodeRegistry.validate({ ...projection.get(id), ...patch })
-      )
-      if (
-        ids.some(
-          (id) => core.getElementMetadata(id)?.type === EntityTypes.GROUP
-        ) &&
-        Object.keys(patch).some(
-          (key) => !['x', 'y', 'width', 'height', 'rotation'].includes(key)
-        )
-      ) {
-        throw new Error('Groups expose transform properties only')
-      }
+      const batch = ids
+        .flatMap((id) => {
+          const node = projection.get(id)
 
-      runTransaction(
-        () =>
-          core.updateElementProperties(
-            ids
-              .flatMap((id) => planTransform(core, projection, id, patch))
-              .map(({ id, values }) => ({ elementId: id, values }))
-          ),
-        { failureKind: 'handler-error' }
-      )
+          if (!node) {
+            throw new Error('Unknown board object')
+          }
+
+          if (node.kind === 'group' && !transformOnly) {
+            throw new Error('Groups expose transform properties only')
+          }
+
+          const next = { ...node, ...patch }
+
+          admitBindings(next, id)
+          admitImage(next)
+          nodeRegistry.validate(next)
+
+          return planTransform(core, projection, id, patch, node)
+        })
+        .map(({ id, values }) => ({ elementId: id, values }))
+
+      runTransaction(() => core.updateElementProperties(batch), {
+        failureKind: 'handler-error'
+      })
     },
 
     move(updates) {
@@ -726,7 +735,9 @@ export function createBoardCommands(
 
       if (
         !projection.frameIds.size &&
-        updates.every(({ id }) => projection.get(id)?.parentId === workspaceId)
+        updates.every(
+          ({ id }) => projection.nodes.read(id)?.parentId === workspaceId
+        )
       ) {
         const batch = updates.map(({ id, x, y }) => ({
           elementId: id,

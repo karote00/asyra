@@ -190,22 +190,22 @@ it('hydrates from SceneTree identities and publishes derived shape fields in one
   }
 })
 
-it('reads sibling order only for competing hits and reuses it until a structural edit', async () => {
-  const { session, projection, a, b, box } = await board()
+it('uses canonical sibling order only when competing frames need a tie break', async () => {
+  const { session, projection, a, b, box, core } = await board()
+  const children = vi.spyOn(core, 'getElementChildren')
 
   try {
-    expect(projection.orderBuilds).toBe(0)
-    expect(projection.sortForPicking([a])).toEqual([a])
-    expect(projection.orderBuilds).toBe(0)
-    expect(projection.sortForPicking([a, b])).toEqual([b, a])
-    expect(projection.sortForPicking([b, a])).toEqual([b, a])
-    expect(projection.orderBuilds).toBe(1)
+    expect(projection.nodes.topCandidate([a])).toBe(a)
+    expect(children).not.toHaveBeenCalled()
+    expect(projection.nodes.topCandidate([a, b])).toBe(b)
+    expect(children).toHaveBeenCalledTimes(1)
     const c = box(100)
 
-    expect(projection.orderBuilds).toBe(1)
-    expect(projection.sortForPicking([a, b, c])).toEqual([c, b, a])
-    expect(projection.orderBuilds).toBe(2)
+    expect(projection.nodes.topCandidate([c, b, a])).toBe(c)
+    session.commands.order([a], 'front')
+    expect(projection.nodes.topCandidate([c, b, a])).toBe(a)
   } finally {
+    children.mockRestore()
     await session.dispose()
   }
 })
@@ -234,14 +234,15 @@ it('reuses label geometry for paint changes and reads only local arrow points fo
   }
 })
 
-it('shares root snapshots between local and world consumers and only transforms descendants', async () => {
+it('takes isolated snapshots from the same root and only composes descendants', async () => {
   const { session, commands, projection, a, b } = await board()
 
   try {
     const before = projection.get(a)
 
     commands.update([a], { textColor: '#eeeeee' })
-    expect(projection.worldNodes.get(a)).toBe(projection.get(a))
+    expect(projection.worldNodes.get(a)).toEqual(projection.get(a))
+    expect(projection.worldBuilds).toBe(0)
     const read = vi.spyOn(projection.nodes, 'get')
     const snapshot = vi.spyOn(projection.worldNodes, 'get')
 
@@ -253,17 +254,19 @@ it('shares root snapshots between local and world consumers and only transforms 
     expect(snapshot).not.toHaveBeenCalled()
     vi.restoreAllMocks()
     expect(before).toMatchObject({ x: 100 })
-    expect(projection.worldNodes.get(a)).toBe(projection.get(a))
+    expect(projection.worldNodes.get(a)).toEqual(projection.get(a))
+    expect(projection.worldBuilds).toBe(0)
     const group = commands.group([a, b])
 
-    expect(projection.worldNodes.get(a)).not.toBe(projection.get(a))
+    expect(projection.worldNodes.get(a)).toMatchObject({ x: 120, y: 100 })
+    expect(projection.worldBuilds).toBeGreaterThan(0)
     commands.update([a], { text: 'Child' })
     expect(projection.worldNodes.get(a)).toMatchObject({
       x: 120,
       text: 'Child'
     })
     commands.ungroup(group)
-    expect(projection.get(a)).toBe(projection.worldNodes.get(a))
+    expect(projection.get(a)).toEqual(projection.worldNodes.get(a))
     expect([...projection.worldNodes.values()]).toEqual([
       ...projection.nodes.values()
     ])

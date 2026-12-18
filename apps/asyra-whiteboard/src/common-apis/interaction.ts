@@ -145,7 +145,7 @@ export function createInteractionOperations(
     return touchesMarquee(
       bounds,
       node,
-      projection.outlines.get(node.id),
+      projection.outline(node.id),
       projection.arrowPresentations.get(node.id),
       projection.getTextLayout(node.id)
     )
@@ -166,7 +166,7 @@ export function createInteractionOperations(
       return
     }
 
-    const { worldNodes, outlines, routes } = session.projection
+    const { worldNodes, routes } = session.projection
     const node = worldNodes.get(id)
 
     if (
@@ -178,7 +178,7 @@ export function createInteractionOperations(
         point,
         routes.get(id)?.points,
         6 / view.get('zoom'),
-        outlines.get(id)
+        session.projection.outline(id)
       )
     ) {
       return
@@ -199,7 +199,7 @@ export function createInteractionOperations(
       height: 12 / view.get('zoom')
     })
 
-    for (const id of session.projection.sortForPicking(candidates)) {
+    for (const id of candidates.reverse()) {
       const node = session.projection.worldNodes.get(id)
 
       if (!node || id === exclude || (selecting && node.kind === 'group')) {
@@ -223,7 +223,7 @@ export function createInteractionOperations(
           point,
           session.projection.routes.get(node.id)?.points,
           6 / view.get('zoom'),
-          session.projection.outlines.get(node.id)
+          session.projection.outline(node.id)
         )
       ) {
         continue
@@ -510,7 +510,7 @@ export function createInteractionOperations(
       const interior =
         tool === 'select' &&
         target &&
-        session.projection.outlines.has(target.id) &&
+        session.projection.paths.has(target.id) &&
         (!isFillVisible(target) || target.fillOpacity === 0) &&
         !touches(target, {
           x: start.x - tolerance,

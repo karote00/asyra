@@ -194,12 +194,29 @@ slots and their aliases. `board-data` owns Whiteboard fields such as kind,
 appearance, text, endpoints and waypoints. Flat command values describe an
 edit. They do not define a second property store.
 
-BoardProjection consumes applied computed changes for routing, labels,
-selection and inspection. Read only declared input fields at initialization
-or structural replacement. The local and world views share a root snapshot.
-Only nested nodes require a parent transform. Retained snapshots must stay
-stable across later motion. A common translation can update spatial indexes
-only after verifying every independent element in the applied batch.
+SceneTree owns membership, hierarchy and computed fields. `SceneNodes` reads
+the receiving Core's live elements. Use `element.computed.get('x')` for an
+individual value. This reads a single field without allocating a record.
+A synchronous borrowed view expires with the element. A reader needing a
+snapshot requests only declared board fields. Never retain a second table of
+element values, world poses, sibling order or IDs in the App. Use the Preset
+hierarchy subscription for membership notifications and Render's region order
+for picking. During a gesture, nested connection geometry may need a workspace
+pose before the next Render flush. Compose it from the applied parent chain.
+
+`BoardGeometry` consumes applied field names to invalidate only affected
+shapes, label placement, link dependencies and obstacle or route indexes.
+Computed owns prepared label layouts, shape outlines and local arrow points.
+An arrow can change when only an obstacle moves. Notify readers of affected
+derived geometry even if the arrow's own input fields did not change.
+Do not feed derived fields back into input processing.
+
+Verify every independent applied row before translating spatial indexes.
+Reuse the Preset selection only for an exact ordered match. An identical
+count or prefix is insufficient. Reuse a collective range only across one
+verified translation with unchanged selection and no rerouting. Full-board
+fit can reuse one content extent for the current geometry revision. A
+selected-only fit always uses the selected subtrees.
 Dragging uses the authored position and the initial presented pose. Keep
 cancel, replay, computed-only samples and axes that return to origin covered.
 
@@ -342,7 +359,7 @@ The App uses a single-line editable title without an uneditable subtitle.
 Sharing exposes edit/view links through a dismissible, keyboard-operable popup
 with copy/open actions and explicit progress, failure and retry. Text editing uses
 a transparent native textarea directly on the element or arrow label, following
-its retained world transform, rotation and camera. Double-click, Enter or Edit
+its current world transform, rotation and camera. Double-click, Enter or Edit
 text opens it without a popup. Enter inserts a newline; Cmd/Ctrl+Enter or a click
 outside accepts before the next action, and Escape discards the draft. IME and
 native text shortcuts remain local; interruption during composition cannot drop
@@ -352,9 +369,9 @@ the panel. Inspector sections
 omit visible Position, Appearance, Stroke and Text headings because their fields
 already identify those controls; section names remain accessible to assistive
 technology. Field labels, save status and actionable errors remain visible.
-Text drafts live outside document transactions. The projection prepares the draft
-label and arrow gap once per changed text/typography/geometry; camera updates reuse
-them without scene reads or rerouting. Only engine-painted text is suppressed
+Text drafts live outside document transactions. Whiteboard prepares the draft
+label and arrow gap once per change to text, typography or geometry. Camera
+updates reuse them without measuring text or rerouting. Only engine-painted text is suppressed
 while native input is active; shape fill/stroke and connector geometry stay visible.
 Completion validates current text and permission and commits one ordinary history
 entry. Cancel and unchanged drafts create no document edit. Conflicting, removed

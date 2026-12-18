@@ -104,13 +104,19 @@ it('keeps input snapshots separate from transient Core presentation fields', asy
     session.core.updateLocalComputedData([
       { elementId: id, values: { transientMarker: 456 } }
     ])
-    const read = vi.spyOn(session.core, 'getElementComputedData')
+    const element = session.core
+      .getPresetDependencies()
+      .sceneTree.getElementById(id)
 
-    session.projection.refresh([id])
-    expect(read.mock.calls.find(([key]) => key === id)?.[1]).toEqual(
-      Object.keys(DEFAULT_VALUES)
-    )
-    expect(session.projection.get(id)).not.toHaveProperty('transientMarker')
+    if (!element) {
+      throw new Error('Missing shape')
+    }
+
+    const read = vi.spyOn(element, 'getAllComputedData')
+    const snapshot = session.projection.get(id)
+
+    expect(read.mock.calls).toEqual([[Object.keys(DEFAULT_VALUES)]])
+    expect(snapshot).not.toHaveProperty('transientMarker')
   } finally {
     vi.restoreAllMocks()
     await session.dispose()

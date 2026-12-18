@@ -1,7 +1,7 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import type { Core } from '@asyra/core'
 import type { BoardController, ViewState } from '../controllers/board'
-import type { BoardProjection } from '../projections/board'
+import type { BoardGeometry } from '../projections/board'
 
 export function useView<K extends keyof ViewState>(
   controller: BoardController,
@@ -13,10 +13,21 @@ export function useView<K extends keyof ViewState>(
   )
 }
 
-export function useNode(projection: BoardProjection, id: string) {
-  return useSyncExternalStore(
-    (fn) => projection.subscribe(id, fn),
-    () => projection.get(id)
+export function useNode(projection: BoardGeometry, id: string) {
+  // Only the mounted reader retains a snapshot. Arrow and ancestor changes
+  // can invalidate the display without changing the node's local properties.
+  const subscribe = useCallback(
+    (notify: () => void) =>
+      id ? projection.subscribe(id, notify) : () => undefined,
+    [projection, id]
+  )
+  const revision = useSyncExternalStore(subscribe, () =>
+    id ? projection.revision : 0
+  )
+
+  return useMemo(
+    () => (id ? projection.get(id) : undefined),
+    [projection, id, revision]
   )
 }
 

@@ -1,4 +1,4 @@
-import type { ProjectedNode } from './projected-nodes'
+import type { SceneNodes } from './scene-nodes'
 import { measureBrowserDragPhase } from '@asyra/utils'
 import { EventTypes, type Core } from '@asyra/core'
 import {
@@ -9,26 +9,19 @@ import {
   type UpdateComputedDataEvent,
   type UpdateComputedDataPatchEvent
 } from '@asyra/reactive-events'
-import { DEFAULT_VALUES, type BoardNode } from '../domain/model'
+import { DEFAULT_VALUES } from '../domain/model'
 
 type Computed =
   | UpdateComputedDataEvent
   | UpdateComputedDataBatchEvent
   | UpdateComputedDataPatchEvent
 
-export interface AppliedFields {
-  values: Record<string, unknown>
-  records?: Set<string>
-}
+export type AppliedFields = Set<string>
 
 interface BoardConsumer {
-  readonly nodes: ReadonlyMap<string, BoardNode>
-  refresh(ids: readonly string[], fields?: Map<string, AppliedFields>): void
-  translate(
-    ids: ReadonlyMap<string, ProjectedNode>,
-    dx: number,
-    dy: number
-  ): void
+  readonly nodes: SceneNodes
+  refresh(ids: readonly string[], fields: Map<string, AppliedFields>): void
+  translate(ids: ReadonlySet<string>, dx: number, dy: number): void
 }
 
 // A single changed axis and reversed field order are both valid during replay.
@@ -37,11 +30,16 @@ interface BoardConsumer {
 function translateFields(
   events: readonly AllEvent[],
   board: BoardConsumer,
-  rows: ReadonlyMap<string, ProjectedNode>,
   workspace: string,
-  projectionOwner: symbol
+  projectionOwner: symbol,
+  selection: ReadonlySet<string> | undefined
 ) {
-  const moved = new Map<string, ProjectedNode>()
+  // A matching ordered batch can borrow the Preset selection, including
+  // its uniqueness guarantee. Materialize IDs only on an actual mismatch.
+  const expected =
+    selection?.size === events.length ? selection.values() : undefined
+  let independent = expected ? undefined : new Set<string>()
+  let count = 0
   let dx = 0,
     dy = 0
 
@@ -80,48 +78,49 @@ function translateFields(
     }
 
     const id = payload.id
-    const row = rows.get(id)
 
-    if (!row) {
+    // Applied evidence contains both endpoints. Only spatial indexes need
+    // the displacement. Never reconstruct an old position from a node copy.
+    if (!independent && expected?.next().value !== id) {
+      independent = new Set()
+      for (let index = 0; index < count; index++) {
+        independent.add(
+          (events[index] as UpdateComputedDataBatchEvent).payload.id
+        )
+      }
+    }
+
+    if (!board.nodes.isRootShape(id, workspace) || independent?.has(id)) {
       return false
     }
 
-    const node = row.local
+    const x = first.key === 'x' ? first : second
+    const y = first.key === 'y' ? first : second
 
     if (
-      node.parentId !== workspace ||
-      node.kind === 'group' ||
-      node.kind === 'frame' ||
-      moved.has(id)
+      (x && (typeof x.before !== 'number' || typeof x.after !== 'number')) ||
+      (y && (typeof y.before !== 'number' || typeof y.after !== 'number'))
     ) {
       return false
     }
 
-    const x = first.key === 'x' ? first.after : (second?.after ?? node.x)
-    const y = first.key === 'y' ? first.after : (second?.after ?? node.y)
+    const shiftX = x ? Number(x.after) - Number(x.before) : 0
+    const shiftY = y ? Number(y.after) - Number(y.before) : 0
 
-    if (typeof x !== 'number' || typeof y !== 'number') {
+    if (!count) {
+      dx = shiftX
+      dy = shiftY
+    } else if (shiftX !== dx || shiftY !== dy) {
       return false
     }
 
-    if (moved.size === 0) {
-      dx = x - node.x
-      dy = y - node.y
-    }
-
-    if (
-      x !== node.x + dx ||
-      y !== node.y + dy ||
-      x - node.x !== dx ||
-      y - node.y !== dy
-    ) {
-      return false
-    }
-
-    moved.set(id, row)
+    independent?.add(id)
+    count++
   }
 
-  if (!moved.size) {
+  const moved = independent ?? selection
+
+  if (!moved?.size) {
     return false
   }
 
@@ -134,12 +133,10 @@ function translateFields(
 
 // Consume effective fields before the next command reads the board. The
 // projection's own text, outline and routing outputs are not authored inputs.
-export function observeBoard(
-  core: Core,
-  board: BoardConsumer,
-  rows: ReadonlyMap<string, ProjectedNode>
-) {
+export function observeBoard(core: Core, board: BoardConsumer) {
   const { projectionOwner } = core.getPresetDependencies().sceneTree
+
+  const selection = core.getUIPropertySubject<Set<string>>('elementSelection')
 
   const apply = (events: readonly AllEvent[]) => {
     if (
@@ -147,9 +144,9 @@ export function observeBoard(
       translateFields(
         events,
         board,
-        rows,
         core.getCurrentWorkspaceId(),
-        projectionOwner
+        projectionOwner,
+        selection?.getValue()
       )
     ) {
       return
@@ -209,7 +206,7 @@ export function observeBoard(
         continue
       }
 
-      const add = (key: string, after: unknown, partial = false) => {
+      const add = (key: string) => {
         if (!Object.hasOwn(DEFAULT_VALUES, key)) {
           return
         }
@@ -217,39 +214,29 @@ export function observeBoard(
         let detail = fields.get(id)
 
         if (!detail) {
-          detail = { values: {} }
+          detail = new Set()
           fields.set(id, detail)
         }
 
-        if (partial) {
-          // Record operations contain only the changed members. Resolve
-          // that field once from the applied owner, after the entire batch.
-          detail.records ??= new Set()
-          detail.records.add(key)
-        } else {
-          detail.values[key] = after
-          detail.records?.delete(key)
-        }
+        detail.add(key)
       }
 
       if ('patch' in payload) {
-        for (const [key, change] of Object.entries(
-          payload.patch.values ?? {}
-        )) {
-          add(key, change.after)
+        for (const key of Object.keys(payload.patch.values ?? {})) {
+          add(key)
         }
 
         for (const key of Object.keys(payload.patch.records ?? {})) {
-          add(key, undefined, true)
+          add(key)
         }
       } else if ('changes' in payload) {
         for (const field of payload.changes) {
           if (field.owner === 'computed') {
-            add(field.key, field.after)
+            add(field.key)
           }
         }
       } else if (payload.owner === 'computed') {
-        add(payload.key, payload.after)
+        add(payload.key)
       }
     }
 

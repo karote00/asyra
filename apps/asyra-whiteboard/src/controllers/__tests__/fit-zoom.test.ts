@@ -3,7 +3,7 @@ import { createSession } from '../../init/session'
 import { createValues } from '../../domain/model'
 import { createBoardController } from '../board'
 
-it('fits rotated grouped objects without selection, history, publication or projection work', async () => {
+it('composes nested bounds once per board revision without changing selection or history', async () => {
   const publication = vi.fn()
   const session = createSession({ onPublication: publication })
   const controller = createBoardController(session, () => ({
@@ -57,7 +57,12 @@ it('fits rotated grouped objects without selection, history, publication or proj
 
     expect(controller.get('selected')).toEqual([a])
     expect(controller.get('tool')).toBe('ellipse')
-    expect(work()).toEqual(before)
+    expect(work()).toEqual([
+      before[0],
+      (before[1] ?? 0) + 2,
+      before[2],
+      before[3]
+    ])
     expect(session.core.getUndoHistoryDepth()).toBe(depth)
     expect(publication).not.toHaveBeenCalled()
     expect(scan).not.toHaveBeenCalled()
@@ -127,7 +132,7 @@ it('fits routed connections and their prepared labels without rerouting or text 
   }
 })
 
-it('fits a large board below manual zoom limits in one retained-row pass per command', async () => {
+it('fits a large board below manual zoom limits in one pass across unchanged fit commands', async () => {
   const session = createSession()
   const controller = createBoardController(session, () => ({
     x: 0,
@@ -161,7 +166,7 @@ it('fits a large board below manual zoom limits in one retained-row pass per com
 
     controller.zoomFit()
     controller.zoomFit()
-    expect(values).toHaveBeenCalledTimes(2)
+    expect(values).toHaveBeenCalledTimes(1)
     expect(controller.get('zoom')).toBeCloseTo(860 / 999100, 10)
     expect(
       controller.get('camera').x + 24 * controller.get('zoom')

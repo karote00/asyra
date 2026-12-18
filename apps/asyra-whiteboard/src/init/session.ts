@@ -24,7 +24,7 @@ import {
   type SaveState
 } from '../persistence/save-state'
 import { createBoardStrategy } from '../render-app/strategy'
-import { BoardProjection } from '../projections/board'
+import { BoardGeometry } from '../projections/board'
 import {
   getSessionManager,
   undoWithRenderPolicy,
@@ -82,7 +82,7 @@ export function createSession(
       PresetDefaults.UI_CONTEXT
     ]
   })
-  const projection = new BoardProjection(core, nodes.geometry)
+  const projection = new BoardGeometry(core, nodes.geometry)
 
   core.defineSystemProperty(PAN_PROPERTY, false)
   core.defineUIProperty<ViewState['draft']>(DRAFT_PROPERTY, {
