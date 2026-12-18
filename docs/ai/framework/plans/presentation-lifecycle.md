@@ -69,3 +69,17 @@ network preview service, dependency, release or merge.
 - Record source, commands, test counts and measurements with each result.
   Distinguish development evidence from delivery evidence. Close only after
   checking the same candidate and reviewing all handoffs.
+
+## Delivery review - generated inputs
+
+The first candidate exposed independent omissions before any new runtime
+edits. The browser selector could not classify two new Whiteboard probe
+helpers. The public example count, source digests after the architecture
+edit, Turbo edge for Reactive Events and bundled developer guides were stale.
+Keep both helpers on the existing four Whiteboard browser proofs. Verify
+the typed example count against the actual new block. Run the Turbo graph,
+public documentation and developer bundle checks together after every
+contract edit. Rebuild generated outputs through their owners only. Recheck
+the affected browser run, including Design backend startup, and all routing
+dimensions on the clean candidate. Neither an individual green workspace nor
+a failed aggregate is a delivery receipt. Do not reuse a failed run.

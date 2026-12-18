@@ -166,6 +166,7 @@
         "@asyra/collaboration#build:collaboration",
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
+        "@asyra/reactive-events#build:reactive-events",
         "@asyra/utils#build:utils"
       ]
     },
