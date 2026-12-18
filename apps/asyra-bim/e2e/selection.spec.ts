@@ -312,6 +312,9 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
     .toBe('1000')
   await page.keyboard.press('Shift+Home')
   await expect.poll(() => selectedCount(page)).toBe(1000)
+  await expect
+    .poll(() => page.evaluate(() => window.modelStudio.getSelectionFeedback()))
+    .toMatchObject({ selected: 1000, edges: 12 })
   await page.keyboard.press('Escape')
   await expect.poll(() => selectedCount(page)).toBe(0)
   await expect
@@ -319,12 +322,27 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
     .toMatchObject({ selected: 0, edges: 0 })
   await page.locator('#viewport').focus()
 
-  // Measure the actual shortcut and the first new selection frame on one
-  // browser clock. Focus, Playwright transport and polling are outside it.
-  const measurement = await page.evaluateHandle(() => {
+  // Render completion submits the cleared overlay. Wait for the viewport to
+  // finish that work before issuing the shortcut, especially on software GPUs.
+  const measurement = await page.evaluateHandle(async () => {
     const runtime = window.modelStudio
+    const canvas = document.querySelector<HTMLCanvasElement>('#viewport canvas')
+    const device = canvas?.getContext('webgpu')?.getConfiguration()?.device
+
+    if (!device) {
+      throw new Error('Missing configured WebGPU viewport')
+    }
+
+    const setupStart = performance.now()
+
+    await device.queue.onSubmittedWorkDone()
+    const ready = performance.now()
     const before = runtime.getSelectionFeedback().draws
-    const frame = new Promise<{ elapsed: number; edges: number }>((resolve) => {
+    const frame = new Promise<{
+      elapsed: number
+      edges: number
+      setupGapMs: number
+    }>((resolve) => {
       const start = (event: KeyboardEvent) => {
         if (!event.isTrusted || !event.ctrlKey || event.code !== 'KeyA') {
           return
@@ -337,6 +355,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
           if (feedback.draws > before && feedback.selected === 1000) {
             release()
             resolve({
+              setupGapMs: event.timeStamp - ready,
               elapsed: performance.now() - event.timeStamp,
               edges: feedback.edges
             })
@@ -347,13 +366,16 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
       window.addEventListener('keydown', start, true)
     })
 
-    return { frame }
+    return { frame, setupMs: ready - setupStart }
   })
 
   await page.keyboard.press('Control+a')
-  const { elapsed, edges } = await measurement.evaluate(({ frame }) => frame)
+  const { elapsed, edges, setupMs, setupGapMs } = await measurement.evaluate(
+    async ({ frame, setupMs }) => ({ ...(await frame), setupMs })
+  )
 
   await measurement.dispose()
+  expect(setupGapMs).toBeGreaterThanOrEqual(0)
   expect(await selectedCount(page)).toBe(1000)
   expect(edges).toBe(12)
   expect(elapsed).toBeGreaterThanOrEqual(0)
@@ -370,6 +392,8 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
       members: 1000,
       edges,
       elapsedMs: elapsed,
+      setupMs,
+      setupGapMs,
       ...before
     }),
     contentType: 'application/json'
