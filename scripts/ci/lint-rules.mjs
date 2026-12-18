@@ -53,6 +53,7 @@ const sharedLintConfig = tseslint.config(
   {
     files: [
       'apps/**/*.{ts,tsx}',
+      'experiments/**/*.{ts,tsx}',
       'create-app/**/*.{ts,tsx}',
       'packages/**/*.{ts,tsx}',
       ...consumers.map((dir) => dir + '/**/*.{ts,tsx}')

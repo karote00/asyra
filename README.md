@@ -177,6 +177,10 @@ contract, follow [Build a transaction-safe Feature](docs/public/build/feature-se
 
 ## Choose your starting point
 
+The `apps/` directory contains maintained products and reference implementations.
+[Experiments](experiments/README.md) contains runnable prototypes that explore
+specific engineering questions.
+
 ### Generic Starter
 
 Choose the small Item App when you want to learn one editable 2D path before

@@ -163,3 +163,75 @@ test('a restored prerequisite is shared, and resources own all the material they
     /material/i
   )
 })
+
+test('an intact workspace move to experiments schedules the new checks and requires every old obligation', () => {
+  const from = 'apps/sample'
+  const to = 'experiments/sample'
+
+  const files = (dir) => ({
+    [dir + '/package.json']: '{"name":"@example/sample"}',
+    [dir + '/src/view.ts']: 'view',
+    [dir + '/src/view.test.ts']: 'test'
+  })
+
+  function checks(dir) {
+    const build = 'build:' + dir
+    const file = dir + '/src/view.test.ts'
+
+    return [
+      operation(build, Object.keys(files(dir)), {
+        owner: dir,
+        runner: 'build',
+        outputs: [dir + '/dist']
+      }),
+      operation('test:' + file, [file], {
+        owner: dir,
+        runner: 'vitest',
+        needs: [build]
+      })
+    ]
+  }
+
+  const run = (changes = {}, adjust = (rows) => rows, existing = {}) => {
+    const base = tree({ ...files(from), ...existing })
+    const current = tree({ ...files(to), ...changes })
+
+    return planCandidate({
+      identity: identity(),
+
+      collect: () => ({ base, current }),
+
+      compile: (snapshot) =>
+        operationGraph({
+          files: [...snapshot.entries.keys()],
+          declarations: snapshot === base ? checks(from) : adjust(checks(to))
+        })
+    })
+  }
+
+  const expected = checks(to).map((row) => row.id)
+
+  assert.deepEqual(run().execute, expected)
+  for (const change of [
+    { [to + '/package.json']: '{"name":"@example/other"}' },
+    { [to + '/src/view.test.ts']: 'placeholder' },
+    {
+      [to + '/src/view.ts']: {
+        oid: tree(files(from)).entries.get(from + '/src/view.ts').oid,
+        mode: '100755'
+      }
+    },
+    { [from + '/package.json']: files(from)[from + '/package.json'] }
+  ]) {
+    assert.throws(() => run(change), /retirement/)
+  }
+
+  assert.throws(() => run({}, undefined, files(to)), /retirement/)
+  assert.throws(() => run({}, ([build]) => [build]), /retirement/)
+  for (const patch of [{ events: ['pr'] }, { needs: [] }, { args: ['skip'] }]) {
+    assert.throws(
+      () => run({}, ([build, suite]) => [build, { ...suite, ...patch }]),
+      /retirement/
+    )
+  }
+})

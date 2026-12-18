@@ -105,7 +105,7 @@ export function browserScope(env) {
   )
   assert.match(entry.artifactId, /^[a-f0-9]{16}$/)
   assert.match(entry.name, /^(?:@[\w-]+\/)?[\w-]+$/)
-  assert.match(entry.directory, /^(?:apps|sdk)\/[\w-]+$/)
+  assert.match(entry.directory, /^(?:apps|experiments|sdk)\/[\w-]+$/)
   const owners = JSON.parse(env.CI_LOCAL_BUILD_OWNERS)
 
   assert.ok(owners.includes(entry.name))

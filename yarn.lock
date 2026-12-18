@@ -257,9 +257,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@asyra/asyra-relief@workspace:apps/asyra-relief":
+"@asyra/asyra-relief@workspace:experiments/asyra-relief":
   version: 0.0.0-use.local
-  resolution: "@asyra/asyra-relief@workspace:apps/asyra-relief"
+  resolution: "@asyra/asyra-relief@workspace:experiments/asyra-relief"
   dependencies:
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"

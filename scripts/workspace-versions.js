@@ -2,7 +2,7 @@ import { resolveWorkspaceDependencyRange } from './package-order.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const WORKSPACE_DIRECTORIES = ['packages', 'apps']
+const WORKSPACE_DIRECTORIES = ['packages', 'apps', 'experiments']
 const DEPENDENCY_FIELDS = [
   'dependencies',
   'devDependencies',

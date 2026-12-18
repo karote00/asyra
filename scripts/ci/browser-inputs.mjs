@@ -51,7 +51,7 @@ export function browserExternal(file, dir) {
 export function browserLocal(file) {
   return (
     path.basename(file) === '.gitignore' ||
-    /^(?:apps|packages|sdk)\/[^/]+\/(?:vitest|jest)(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
+    /^(?:apps|experiments|packages|sdk)\/[^/]+\/(?:vitest|jest)(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/.test(
       file
     ) ||
     /(?:^|\/)__tests__\/.*\.test\.[cm]?[jt]sx?$/.test(file) ||

@@ -1,5 +1,9 @@
 # Asyra Relief
 
+This [experiment](../README.md) measures how six rendering contexts share
+simulation data and browser resources. The host distributes each frame to
+active views. An application can share one Core across multiple features.
+
 Run a flood rescue or wildfire response exercise in a local browser. All terrain, aircraft, reports, weather, clock readings and camera imagery are simulated. Use fictional notes only. Never use this exercise for dispatch, navigation or assessing real conditions.
 
 ## Local run

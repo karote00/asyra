@@ -8,8 +8,7 @@
   "Custom": {
     "fieldscope": "Greenhouse",
     "sim": "Wafer simulation",
-    "quake": "Earthquake drill",
-    "relief": "Rescue exercise"
+    "quake": "Earthquake drill"
   },
   "Web": { "framework-site": "Documentation" }
 }

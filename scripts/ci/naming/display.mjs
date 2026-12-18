@@ -1,5 +1,12 @@
 import path from 'node:path'
-const roots = new Set(['apps', 'packages', 'tools', 'create-app', 'scripts'])
+const roots = new Set([
+  'apps',
+  'experiments',
+  'packages',
+  'tools',
+  'create-app',
+  'scripts'
+])
 const extensions = new Set([
   '.ts',
   '.tsx',
