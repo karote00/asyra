@@ -47,14 +47,18 @@ for (const operation of ['shortcut', 'toolbar', 'reopen', 'import', 'reload']) {
       await page.click('#fit')
     } else if (operation === 'reopen') {
       await page.click('#reopen')
+      await expect(page.locator('#status')).toHaveText('Saved model reopened')
     } else if (operation === 'import') {
       await page.locator('#import').setInputFiles({
         name: 'model.json',
         mimeType: 'application/json',
         buffer: Buffer.from(serialized)
       })
+      // The previous document has the same member count until replacement.
+      await expect(page.locator('#status')).toHaveText('Model file opened')
     } else {
       await page.reload()
+      await expect(page.locator('#status')).toContainText('Ready')
     }
 
     await expect(page.locator('#count')).toHaveText('1')

@@ -135,6 +135,7 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
     'Ready - dimensions in metres'
   )
   await page.click('#reopen')
+  await expect(page.locator('#status')).toHaveText('Saved model reopened')
   await expect(page.locator('#count')).toHaveText('1')
   expect((await state(page)).members).toEqual(before.members)
   expect(errors).toEqual([])
@@ -189,6 +190,7 @@ for (const demo of ['taipei', 'bridge']) {
       'Ready - dimensions in metres'
     )
     await page.click('#reopen')
+    await settled(page.locator('#status')).toHaveText('Saved model reopened')
     await settled(page.locator('#count')).toHaveText(
       String(before.members.length)
     )
@@ -392,6 +394,7 @@ test('captured saves cannot acknowledge newer edits and edits invalidate redo', 
   await page.click('#redo')
   expect((await state(page)).members).toEqual(before.members)
   await page.click('#reopen')
+  await expect(page.locator('#status')).toHaveText('Saved model reopened')
   await expect(page.locator('#saved')).toHaveText('Saved')
   expect((await state(page)).members[0].position[0]).toBe(4)
 })

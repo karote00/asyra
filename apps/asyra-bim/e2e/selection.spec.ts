@@ -313,19 +313,50 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
   await page.keyboard.press('Shift+Home')
   await expect.poll(() => selectedCount(page)).toBe(1000)
   await page.keyboard.press('Escape')
-  const started = Date.now()
-
-  await page.locator('#viewport').focus()
-  await page.keyboard.press('Control+a')
+  await expect.poll(() => selectedCount(page)).toBe(0)
   await expect
-    .poll(
-      () =>
-        page.evaluate(() => window.modelStudio.getSelectionFeedback().edges),
-      { timeout: 10000 }
-    )
-    .toBe(12)
-  const elapsed = Date.now() - started
+    .poll(() => page.evaluate(() => window.modelStudio.getSelectionFeedback()))
+    .toMatchObject({ selected: 0, edges: 0 })
+  await page.locator('#viewport').focus()
 
+  // Measure the actual shortcut and the first new selection frame on one
+  // browser clock. Focus, Playwright transport and polling are outside it.
+  const measurement = await page.evaluateHandle(() => {
+    const runtime = window.modelStudio
+    const before = runtime.getSelectionFeedback().draws
+    const frame = new Promise<{ elapsed: number; edges: number }>((resolve) => {
+      const start = (event: KeyboardEvent) => {
+        if (!event.isTrusted || !event.ctrlKey || event.code !== 'KeyA') {
+          return
+        }
+
+        window.removeEventListener('keydown', start, true)
+        const release = runtime.core.subscribeToFrameComplete(() => {
+          const feedback = runtime.getSelectionFeedback()
+
+          if (feedback.draws > before && feedback.selected === 1000) {
+            release()
+            resolve({
+              elapsed: performance.now() - event.timeStamp,
+              edges: feedback.edges
+            })
+          }
+        })
+      }
+
+      window.addEventListener('keydown', start, true)
+    })
+
+    return { frame }
+  })
+
+  await page.keyboard.press('Control+a')
+  const { elapsed, edges } = await measurement.evaluate(({ frame }) => frame)
+
+  await measurement.dispose()
+  expect(await selectedCount(page)).toBe(1000)
+  expect(edges).toBe(12)
+  expect(elapsed).toBeGreaterThanOrEqual(0)
   expect(elapsed).toBeLessThan(2000)
   expect(
     await page.evaluate(() => ({
@@ -337,7 +368,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
   await test.info().attach('selection-performance', {
     body: JSON.stringify({
       members: 1000,
-      edges: 12,
+      edges,
       elapsedMs: elapsed,
       ...before
     }),
