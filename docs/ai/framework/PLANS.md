@@ -4,6 +4,10 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
+## Presentation and transaction lifecycle
+
+- [Presentation lifecycle](plans/presentation-lifecycle.md) - PR #457.
+
 ## AI Agent Runtime Ownership Transfer
 
 - [AI Agent Runtime Ownership Transfer](plans/ai-agent-runtime-ownership-transfer-plan.md)

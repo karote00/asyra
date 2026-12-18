@@ -69,6 +69,63 @@ to add `Object.freeze`, defensive copies or whole-element snapshots. Explicit
 serialization and external transport encoding remain boundary operations and
 must not be introduced into the interactive change path.
 
+### Required edit and presentation lifecycle
+
+Use both diagrams when designing or reviewing a Feature, Preset, App or SDK
+integration. These are the target contracts for the
+[transaction and presentation refactor](plans/presentation-lifecycle.md).
+They supersede earlier examples of pre-commit shared delivery. The plan tracks
+implementation and verification separately.
+
+```mermaid
+flowchart TD
+    A[Feature or API] --> B{Operation}
+    B -->|Ordinary edit| C[Property Component]
+    B -->|Drag preview| D[Local Computed Data]
+    B -->|Animation playback| D
+    C -->|Resolve changed fields| D
+    D -->|Effective value changed| E[Local computed change]
+    E --> F[Render]
+    E --> G[UI Context]
+    E --> H[Other local observers]
+    I[Edit mode drag end] --> J[Compare final edited fields to authored base]
+    J -->|Actual changes only| C
+    C --> K[Factory transaction journal]
+    K --> L[Successful outer commit]
+    L --> M[History transition if applicable]
+    M --> N[Shared publication]
+    L --> O[Persistence]
+```
+
+The arrows describe ownership. The transaction surrounds the action. It may
+span a session without recording its presentation samples. Undo and Redo
+settle their own history transition before publishing. A non-undoable change
+still needs a successful commit. Render and UI consume a local difference
+once and release it. Neither a peer joining nor a render slice authorizes a
+document write. Reverting a preview is another local difference.
+
+### Edit mode and animation mode
+
+```mermaid
+flowchart LR
+    A{Mode} -->|edit_mode| B[Edit changes]
+    B --> C[Property Component]
+    A -->|animation_mode| D[Evaluate local timeline]
+    D --> E[Computed Data]
+    A -->|Edit during playback| F[Pause animation]
+    F --> G[Keyframe edited fields at current time]
+    G --> D
+    C --> E
+    E --> H[Render and UI Context]
+```
+
+The modes are mutually exclusive. Playback, seeking and pausing are local
+to each client. A resize in animation mode pauses playback and creates
+keyframes for changed values without writing element base properties.
+Authored tracks have their own owner. No frame, playhead or playback state
+enters document publication. This diagram constrains integrations without
+requiring a timeline implementation.
+
 ### Authored state and computed presentation are separate boundaries
 
 Canonical Props preserve the editor's authored values. Local computed data

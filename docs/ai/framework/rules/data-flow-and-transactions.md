@@ -1,5 +1,7 @@
 # Rule: Data Flow and Transactions
 
+Read the [required lifecycle and mode diagrams](../ARCHITECTURE.md#required-edit-and-presentation-lifecycle) before changing any of these paths. They take precedence over older delivery examples during the refactor.
+
 ## Data Flow
 
 - Intent path: Any Input / UI Action / Command -> Feature -> API -> State ->
