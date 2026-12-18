@@ -142,15 +142,17 @@ export function bundle({ item, source, parent, tool, archive }) {
     if (op.tool === 'node') {
       const { name, dir } = op.editor
 
-      assert.ok(
-        op.inputs.includes(dir + '/package.json') &&
-          op.inputs.includes(dir + '/src/workspace.tsx')
+      assert.ok(op.inputs.includes(dir + '/package.json'))
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(cwd, dir, 'package.json'), 'utf8')
       )
-      assert.equal(
-        JSON.parse(fs.readFileSync(path.join(cwd, dir, 'package.json'), 'utf8'))
-          .name,
-        name
-      )
+
+      assert.equal(manifest.name, name)
+      const workspace = manifest.exports?.['./workspace']
+
+      assert.ok(typeof workspace === 'string' && workspace.startsWith('./src/'))
+      assert.ok(safePath(workspace.slice(2)))
+      assert.ok(op.inputs.includes(dir + workspace.slice(1)))
       assert.ok(!area.packages.has(name))
       area.packages.set(name, dir)
       const scratch = path.join(cwd, 'tmp')
