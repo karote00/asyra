@@ -3086,7 +3086,8 @@ class SceneTree {
         [...valuesByElement].map(([elementId, values]) => ({
           elementId,
           values
-        }))
+        })),
+        resolvedOptions
       )
     }
 
@@ -5949,7 +5950,10 @@ class SceneTree {
     )
   }
 
-  updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void {
+  updateLocalComputedData(
+    updates: readonly LocalComputedDataUpdate[],
+    options?: EVENT_OPTIONS
+  ): void {
     const previous = this.uniqueProjectionIds
     let seen: Set<string> | undefined
 
@@ -6040,7 +6044,7 @@ class SceneTree {
       this.uniqueProjectionIds = previous.slice(0, updates.length)
     }
 
-    this.applyLocalComputedChanges(prepared)
+    this.applyLocalComputedChanges(prepared, options)
   }
 
   private applyLocalComputedChanges(
@@ -6048,7 +6052,8 @@ class SceneTree {
       element: ElementInstanceTypes
       elementId: string
       changes: UpdateElementBatchChange['changes']
-    }[]
+    }[],
+    options?: EVENT_OPTIONS
   ): void {
     const events: UpdateComputedDataBatchEvent[] = []
 
@@ -6057,9 +6062,9 @@ class SceneTree {
         continue
       }
 
-      applyComputedFields(element, changes)
+      applyComputedFields(element, changes, options)
 
-      events.push({
+      const event: UpdateComputedDataBatchEvent = {
         type: EventTypes.UPDATE_COMPUTED_DATA,
         payload: {
           action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
@@ -6067,7 +6072,13 @@ class SceneTree {
           id: elementId,
           changes
         }
-      })
+      }
+
+      if (options) {
+        event.options = options
+      }
+
+      events.push(event)
     }
 
     if (events.length > 0) {
@@ -6076,7 +6087,8 @@ class SceneTree {
   }
 
   patchLocalComputedData(
-    updates: readonly LocalComputedDataPatchUpdate[]
+    updates: readonly LocalComputedDataPatchUpdate[],
+    options?: EVENT_OPTIONS
   ): void {
     const seenElementIds = new Set<string>()
     const prepared = updates.map((update) => {
@@ -6202,10 +6214,14 @@ class SceneTree {
 
     prepared.forEach(({ element, assignments }) => {
       assignments.forEach(({ key, after }) => {
-        element.updateComputedData(
-          key as keyof ComputedAttrs,
-          after as ComputedAttrs[keyof ComputedAttrs]
-        )
+        const field = key as keyof ComputedAttrs
+        const value = after as ComputedAttrs[keyof ComputedAttrs]
+
+        if (options) {
+          element.updateComputedData(field, value, options)
+        } else {
+          element.updateComputedData(field, value)
+        }
       })
     })
 
@@ -6227,15 +6243,23 @@ class SceneTree {
     )
 
     if (events.length > 0) {
-      publishLocalComputedDataEvents(events)
+      publishLocalComputedDataEvents(
+        options
+          ? events.map((event) => Object.freeze({ ...event, options }))
+          : events
+      )
     }
   }
 
   projectLocalComputedDataFromPropertyIds(
-    sourcePropertyIds: readonly string[]
+    sourcePropertyIds: readonly string[],
+    options?: EVENT_OPTIONS
   ): void {
     this.projectPropertyValues(
-      this.propsManagerOwner.resolvePropertyAncestorIds(sourcePropertyIds)
+      this.propsManagerOwner.resolvePropertyAncestorIds(sourcePropertyIds),
+      undefined,
+      false,
+      options
     )
   }
 
@@ -6243,7 +6267,8 @@ class SceneTree {
     changes: readonly Pick<
       UpdatePropertyChange,
       'id' | 'key' | 'before' | 'after' | 'layer'
-    >[]
+    >[],
+    options?: EVENT_OPTIONS
   ): void {
     const byProperty = new Map<string, ProjectionField | ProjectionField[]>()
     let independent = true
@@ -6285,7 +6310,8 @@ class SceneTree {
             ...byProperty.keys()
           ]),
       byProperty,
-      independent
+      independent,
+      options
     )
   }
 
@@ -6295,7 +6321,8 @@ class SceneTree {
       string,
       ProjectionField | ProjectionField[]
     >,
-    independent = false
+    independent = false,
+    options?: EVENT_OPTIONS
   ): void {
     interface Target {
       element: ElementInstanceTypes
@@ -6419,7 +6446,7 @@ class SceneTree {
       }
     }
 
-    this.applyLocalComputedChanges([...prepared.values()])
+    this.applyLocalComputedChanges([...prepared.values()], options)
   }
 
   private handoffSceneTreeChanges(

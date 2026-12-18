@@ -168,10 +168,12 @@ export const updateComputedData = (
   id: string,
   key: string,
   before: DataTypes,
-  after: DataTypes
+  after: DataTypes,
+  options?: EVENT_OPTIONS
 ) => {
   publishLocalComputedDataEvents([
     {
+      ...(options && { options }),
       type: EventTypes.UPDATE_COMPUTED_DATA,
       payload: {
         id,
@@ -208,10 +210,12 @@ export const updateElementData = (
 
 export const updateComputedDataPatch = (
   id: string,
-  patch: ComputedDataPatchChange
+  patch: ComputedDataPatchChange,
+  options?: EVENT_OPTIONS
 ) => {
   publishLocalComputedDataEvents([
     {
+      ...(options && { options }),
       type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
       payload: {
         id,

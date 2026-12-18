@@ -40,7 +40,7 @@ export interface IProps {
 }
 
 export interface IComputed<T extends ComputedAttrs> extends ISetter<T> {
-  set<K extends keyof T>(key: K, data: T[K]): void
+  set<K extends keyof T>(key: K, data: T[K], options?: EvnetOptions): void
 }
 
 export interface IElement<
@@ -54,7 +54,8 @@ export interface IElement<
   getAllComputedData(fields?: readonly string[]): ComputedAttrs | {}
   updateComputedData<K extends keyof ComputedAttrs>(
     key: K,
-    data: ComputedAttrs[K]
+    data: ComputedAttrs[K],
+    options?: EvnetOptions
   ): void
 }
 

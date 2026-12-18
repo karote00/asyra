@@ -15,6 +15,7 @@ import {
   BOARD_COMPONENT,
   BOARD_FRAME,
   DEFAULT_VALUES,
+  VALIDATORS,
   createValues,
   validatePatch,
   validateTitle,
@@ -350,15 +351,23 @@ export function createBoardCommands(
       admit()
       // A pure position batch cannot resize a group or change a binding.
       // Keep Core's plural projection and validate every row before dispatch.
-      const positionsOnly = updates.every(
-        ({ values }) =>
-          values.x !== undefined &&
-          values.y !== undefined &&
-          Object.keys(values).length === 2
-      )
-      const keys = new Set(['x', 'y'])
-      const fields = new Map<string, Set<string>>()
-      const preview = new Map<string, Partial<BoardValues>>()
+      const positionsOnly = updates.every(({ values }) => {
+        let found = false
+
+        for (const key in values) {
+          if (key !== 'x' && key !== 'y') {
+            return false
+          }
+
+          if (!VALIDATORS[key](values[key])) {
+            throw new Error('Invalid board field: ' + key)
+          }
+
+          found = true
+        }
+
+        return found
+      })
       const planned = positionsOnly
         ? updates
         : updates.flatMap(({ id, values }) =>
@@ -366,39 +375,21 @@ export function createBoardCommands(
           )
       const batch = planned.map(({ id, values }) => {
         if (positionsOnly) {
-          if (!projection.get(id)) {
+          if (!projection.nodes.has(id)) {
             throw new Error('Unknown board object')
           }
-
-          validatePatch(values)
         } else {
           admitBindings({ ...projection.get(id), ...values }, id)
         }
-
-        fields.set(id, positionsOnly ? keys : new Set(Object.keys(values)))
-        preview.set(id, values)
 
         return { elementId: id, values }
       })
 
       core.updateLocalComputedData(batch)
-      projection.refresh([...preview.keys()], fields, preview)
     },
 
     restorePreview(ids) {
-      ids = [...subtreeIds(core, ids)]
-      const properties = ids.flatMap((id) =>
-        Object.values(core.getElementData(id)?.props ?? {}).filter(
-          (value): value is string => typeof value === 'string'
-        )
-      )
-
-      core.projectLocalComputedDataFromPropertyIds(properties)
-      const fields = new Map(
-        ids.map((id) => [id, new Set(Object.keys(DEFAULT_VALUES))])
-      )
-
-      projection.refresh(ids, fields)
+      core.projectLocalComputedDataForElements([...subtreeIds(core, ids)])
     },
 
     copy(ids) {
@@ -717,7 +708,12 @@ export function createBoardCommands(
 
     move(updates) {
       admit()
-      updates.forEach(({ x, y }) => validatePatch({ x, y }))
+      for (const { x, y } of updates) {
+        if (!VALIDATORS.x(x) || !VALIDATORS.y(y)) {
+          throw new Error('Invalid board position')
+        }
+      }
+
       const workspaceId = core.getCurrentWorkspaceId()
 
       if (

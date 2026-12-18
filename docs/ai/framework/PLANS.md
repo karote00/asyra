@@ -74,6 +74,11 @@ or unsupported capability claims.
 
 None.
 
+## Atomic Property Commits and Replay
+
+- [Atomic property commits and replay](plans/atomic-property-replay-plan.md)
+  - Preserve synchronous settlement and ordered observation across plural property writes and history replay.
+
 ## Transaction History Groups
 
 - [Transaction History Groups](plans/transaction-history-group-plan.md)

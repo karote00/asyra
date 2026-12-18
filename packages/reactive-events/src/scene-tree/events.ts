@@ -91,6 +91,7 @@ export interface ChangeSubtreeEvent {
 }
 
 export interface UpdateComputedDataEvent {
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: {
     id: string
@@ -115,6 +116,7 @@ export interface UpdateElementDataEvent {
 }
 
 export interface UpdateComputedDataBatchEvent {
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: Pick<
     UpdateElementBatchChange,
@@ -123,6 +125,7 @@ export interface UpdateComputedDataBatchEvent {
 }
 
 export interface UpdateComputedDataPatchEvent {
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: {
     id: string

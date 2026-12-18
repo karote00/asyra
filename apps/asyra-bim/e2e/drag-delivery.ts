@@ -8,7 +8,11 @@ export const deliveryDragCases = ['1', 'current'].includes(
   : []
 
 export async function observeDragDelivery(page: Page) {
-  return page.evaluateHandle(() => {
+  return page.evaluateHandle(async () => {
+    const url = '/e2e/fixtures/render-counters.js'
+    const { subscribeToEventBatches } = (await import(
+      url
+    )) as typeof import('./fixtures/render-counters.js')
     const { core, model } = window.modelStudio
     const scene = core.getPresetDependencies().sceneTree
     const preview = core.updateLocalComputedData
@@ -28,12 +32,22 @@ export async function observeDragDelivery(page: Page) {
     let commits = 0,
       rollback = 0,
       depthDuringDrag = -1,
+      largestBatch = 0,
+      observedAtMs = -1,
       commitMs = -1,
+      mouseUpMs = -1,
       nextFrameMs = -1
     let releasedAt = 0,
       publishedBeforeRelease = 0
     let pending: Parameters<typeof update>[0] = []
     const failures: string[] = []
+
+    const batch = subscribeToEventBatches((events) => {
+      if (releasedAt && events.length > largestBatch) {
+        largestBatch = events.length
+        observedAtMs = performance.now() - releasedAt
+      }
+    })
 
     const release = () => {
       releasedAt = performance.now()
@@ -41,9 +55,17 @@ export async function observeDragDelivery(page: Page) {
       depthDuringDrag = core.getUndoHistoryDepth() - initialDepth
       requestAnimationFrame(() => {
         nextFrameMs = performance.now() - releasedAt
+        batch.unsubscribe()
       })
     }
 
+    const mouseUp = () => {
+      if (releasedAt) {
+        mouseUpMs = performance.now() - releasedAt
+      }
+    }
+
+    document.addEventListener('mouseup', mouseUp, { capture: true, once: true })
     document.addEventListener('pointerup', release, {
       capture: true,
       once: true
@@ -198,8 +220,10 @@ export async function observeDragDelivery(page: Page) {
       core.updateLocalComputedData = preview
       core.updateElementProperties = update
       document.removeEventListener('pointerup', release, true)
+      document.removeEventListener('mouseup', mouseUp, true)
       offPublication()
       offStatus()
+      batch.unsubscribe()
 
       return {
         samples,
@@ -214,7 +238,10 @@ export async function observeDragDelivery(page: Page) {
         commits,
         rollback,
         depthDuringDrag,
+        largestBatch,
+        observedAtMs,
         commitMs,
+        mouseUpMs,
         nextFrameMs,
         finalDepth: core.getUndoHistoryDepth() - initialDepth
       }

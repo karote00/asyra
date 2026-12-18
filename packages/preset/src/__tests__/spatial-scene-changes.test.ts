@@ -144,3 +144,15 @@ it('shares one adaptation in registration order across independent spatial lifet
   second.unsubscribe()
   foreign.unsubscribe()
 })
+
+it('retains local event options on scalar, batch and record scene changes', () => {
+  const options = { source: 'edit', undoable: false }
+  const events = variants.map((payload) => ({
+    type: payload.eventName,
+    payload,
+    options
+  })) as AllEvent[]
+  const changes = spatialSceneChanges(events, owner)
+
+  expect(changes.map((c) => c.options)).toEqual(variants.map(() => options))
+})

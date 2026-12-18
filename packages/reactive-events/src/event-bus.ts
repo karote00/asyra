@@ -65,6 +65,10 @@ const notifyObserverEventBatch = (events: readonly AllEvent[]): void => {
   })
 }
 
+// Only sources whose first operator is the built-in type filter are routable.
+// A raw subscription or an operator before that filter must see every event.
+const observerTypes = new WeakMap<Observer<AllEvent>, EventTypes>()
+
 class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
   constructor() {
     super(1)
@@ -104,9 +108,36 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
     }
 
     try {
-      for (const event of events) {
+      if (events.length === 1 || observerSnapshot.length === 0) {
+        // Keep the full batch. Without scalar listeners only the final
+        // replay slot can be observed by a later subscriber.
         subjectState.currentObservers = observerSnapshot
-        super.next(event)
+        super.next(events[events.length - 1] as AllEvent)
+      } else {
+        const routes = new Map<AllEvent['type'], Observer<AllEvent>[]>()
+
+        for (let index = 0; index < events.length; index++) {
+          const event = events[index] as AllEvent
+          const type = event.type
+          let recipients = routes.get(type)
+
+          if (!recipients) {
+            recipients = observerSnapshot.filter((observer) => {
+              const requested = observerTypes.get(observer)
+
+              return requested === undefined || requested === type
+            })
+            routes.set(type, recipients)
+          }
+
+          // An unmatched run has no scalar callbacks. Only its last value
+          // can be replayed after the batch. Raw observers always match.
+          // Keep the original batch intact for every batch subscriber.
+          if (recipients.length || index === events.length - 1) {
+            subjectState.currentObservers = recipients
+            super.next(event)
+          }
+        }
       }
     } finally {
       subjectState.currentObservers = null
@@ -133,6 +164,13 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
 
 const eventBus = new OrderedBatchReplaySubject()
 
+const typedSource = (type: EventTypes) =>
+  new Observable<AllEvent>((subscriber) => {
+    observerTypes.set(subscriber, type)
+
+    return eventBus.subscribe(subscriber)
+  })
+
 type SynchronousEventHandler = (event: AllEvent) => unknown
 type SynchronousEventBatchHandler = (events: readonly AllEvent[]) => unknown
 const synchronousEventHandlers = new Map<
@@ -140,6 +178,12 @@ const synchronousEventHandlers = new Map<
   Set<SynchronousEventHandler>
 >()
 const synchronousEventBatchHandlers = new Map<
+  AllEvent['type'],
+  Set<SynchronousEventBatchHandler>
+>()
+
+type ReplayBatchScope = 'window' | 'atomic'
+const atomicEventBatchHandlers = new Map<
   AllEvent['type'],
   Set<SynchronousEventBatchHandler>
 >()
@@ -177,11 +221,25 @@ export const applyEventToSynchronousOwners = (event: AllEvent): boolean => {
 }
 
 export const hasSynchronousEventBatchHandler = (
-  type: AllEvent['type']
-): boolean => (synchronousEventBatchHandlers.get(type)?.size ?? 0) > 0
+  type: AllEvent['type'],
+  scope: ReplayBatchScope = 'window'
+): boolean => {
+  if (scope === 'atomic') {
+    // Only an exclusive owner can replace scalar dispatch for the entire
+    // source. Existing window handlers retain their original boundaries.
+    return (
+      atomicEventBatchHandlers.get(type)?.size === 1 &&
+      synchronousEventHandlers.get(type)?.size === 1 &&
+      !synchronousEventBatchHandlers.has(type)
+    )
+  }
+
+  return synchronousEventBatchHandlers.has(type)
+}
 
 export const applyEventBatchToSynchronousOwners = (
-  events: readonly AllEvent[]
+  events: readonly AllEvent[],
+  scope: ReplayBatchScope = 'window'
 ): boolean => {
   const firstEvent = events[0]
 
@@ -189,7 +247,11 @@ export const applyEventBatchToSynchronousOwners = (
     return false
   }
 
-  const handlers = synchronousEventBatchHandlers.get(firstEvent.type)
+  const registry =
+    scope === 'atomic'
+      ? atomicEventBatchHandlers
+      : synchronousEventBatchHandlers
+  const handlers = registry.get(firstEvent.type)
   let applied = false
 
   if (handlers) {
@@ -234,18 +296,23 @@ export const subscribeToSynchronousEvent = <T extends AllEvent>(
 
 export const subscribeToSynchronousEventBatch = <T extends AllEvent>(
   type: T['type'],
-  subscriber: (events: readonly T[]) => unknown
+  subscriber: (events: readonly T[]) => unknown,
+  scope: ReplayBatchScope = 'window'
 ): Subscription => {
   const handler = subscriber as SynchronousEventBatchHandler
-  const handlers = synchronousEventBatchHandlers.get(type) ?? new Set()
+  const registry =
+    scope === 'atomic'
+      ? atomicEventBatchHandlers
+      : synchronousEventBatchHandlers
+  const handlers = registry.get(type) ?? new Set()
 
   handlers.add(handler)
-  synchronousEventBatchHandlers.set(type, handlers)
+  registry.set(type, handlers)
 
   return new Subscription(() => {
     handlers.delete(handler)
     if (handlers.size === 0) {
-      synchronousEventBatchHandlers.delete(type)
+      registry.delete(type)
     }
   })
 }
@@ -273,7 +340,8 @@ export const createSubscribeEvent = <T extends AllEvent>(
 
     // RxJS pipe chain has varying generic types (AllEvent -> T -> AllEvent); reduce cannot infer.
     // Isolated internal boundary: minimal any for accumulator compatibility.
-    const initial$ = getEventBusObserve()
+    const initial$ =
+      defaultIndex === 0 ? typedSource(type) : getEventBusObserve()
     const final$ = pipeline.reduce(
       (observer, op) =>
         observer.pipe(op as OperatorFunction<AllEvent, AllEvent>),
@@ -340,7 +408,7 @@ export const createEventStream = <T extends AllEvent>(
   eventType: EventTypes,
   reloadAction?: () => void
 ) => {
-  const eventStream = getEventBusObserve().pipe(
+  const eventStream = typedSource(eventType).pipe(
     filter((event): event is T => event.type === eventType),
     share()
   )

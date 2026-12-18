@@ -186,6 +186,23 @@ silently discard content. Extension migrations are explicit load paths. Decide
 whether custom DOM-rendered nodes are supportable in P0; do not advertise them
 based only on Design's field-based node extension.
 
+## Property composition and presentation
+
+Follow the [App composition guide](../../../public/start/custom-composition.md#compose-property-owners-before-adding-app-fields).
+Both `board-node` and `board-frame` use the Preset position and dimension
+slots and their aliases. `board-data` owns Whiteboard fields such as kind,
+appearance, text, endpoints and waypoints. Flat command values describe an
+edit. They do not define a second property store.
+
+BoardProjection consumes applied computed changes for routing, labels,
+selection and inspection. Read only declared input fields at initialization
+or structural replacement. The local and world views share a root snapshot.
+Only nested nodes require a parent transform. Retained snapshots must stay
+stable across later motion. A common translation can update spatial indexes
+only after verifying every independent element in the applied batch.
+Dragging uses the authored position and the initial presented pose. Keep
+cancel, replay, computed-only samples and axes that return to origin covered.
+
 ## Document and asset ownership
 
 Scene Tree and Props remain canonical. Define one versioned whiteboard envelope
@@ -193,6 +210,12 @@ with document identity, schema version, element records, bindings and asset
 references. Reuse existing primitive contracts when semantically equivalent.
 Do not freeze wire keys before owner review; no Design document compatibility
 or tldraw import is implied. Unsupported formats are rejected explicitly.
+
+The version 1 import boundary splits original single-slot geometry before
+Core preflight and translates its journal records in order. Reject partial
+geometry, duplicate owners and identity collisions. New saves and live
+deliveries use canonical property slots. Do not run import logic on drag,
+Undo or Redo.
 
 Load validates the envelope, required registrations and assets before canonical
 application. Framework field fallback remains its own contract; App admission
@@ -487,10 +510,31 @@ which objects a frame captures and converts their poses to frame coordinates.
 Copy, delete, group scaling, preview restoration and fit-to-selection share
 one traversal over Core metadata and child pages.
 
-React subscribes to individual field values. During a Feature gesture the
-committed batch has not yet reached preset observers. The board projection
-passes changed geometry keys and retained selection rows to the same UI
-Context aggregates for preview and cancellation. A group anywhere in the selection
+The board reads SceneTree IDs in insertion order when opening a document.
+It reads sibling order from Core only when picking needs to rank competing
+hits. Structural changes invalidate affected parents. Applied event batches
+supply effective input fields for previews, cancellation, API edits, history
+and remote changes. Movement cancellation restores the initial presentation
+when still current. An intervening revision requires Core to project the
+latest canonical properties. Derived
+outlines, text layouts and routed points do not feed back as authored edits.
+Shared publications still drive persistence and collaboration.
+
+Every moved element receives its own position. For an exact common translation
+of workspace leaves, only the spatial indexes can shift as a unit. Repair
+stationary entries and check both vacated and occupied bounds against route
+influences. Reuse a translated path only while its bindings and obstacle
+relationships allow it. Routing uses stroke-aware world bounds before paint,
+independent of the render picking index.
+
+For a paired Chrome measurement, run `MEASURE_HISTORY=1 node scripts/drag-performance.mjs except-one 40000 1000 120 1 32`
+from the app directory and repeat with `SHAPES_ONLY=1`. The control replaces
+arrows with rectangles at the same positions. Compare frame intervals, release
+and history independently. Use `all` for the full selection and `connections`
+for moving sources with stationary targets.
+
+React subscribes to individual field values. Preset live computed UI updates
+selection aggregates during a Feature gesture and on cancellation. A group anywhere in the selection
 limits the panel to transforms regardless of selection order. In style-editable
 selections containing an arrow, hide fill color, visibility and fill opacity.
 Keep overall opacity with stroke controls. This affects only the panel. Text drafts,

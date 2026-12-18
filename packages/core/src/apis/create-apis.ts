@@ -296,14 +296,14 @@ export const createAPIs = (
       )
     },
 
-    updateLocalComputedData: (updates) =>
-      sceneTree.updateLocalComputedData(updates),
+    updateLocalComputedData: (...args) =>
+      sceneTree.updateLocalComputedData(...args),
 
-    patchLocalComputedData: (updates) =>
-      sceneTree.patchLocalComputedData(updates),
+    patchLocalComputedData: (...args) =>
+      sceneTree.patchLocalComputedData(...args),
 
-    projectLocalComputedDataFromPropertyIds: (propertyIds) =>
-      sceneTree.projectLocalComputedDataFromPropertyIds(propertyIds),
+    projectLocalComputedDataFromPropertyIds: (...args) =>
+      sceneTree.projectLocalComputedDataFromPropertyIds(...args),
 
     isContainerType: (type: string) => {
       if (

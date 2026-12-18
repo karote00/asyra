@@ -1,3 +1,4 @@
+import { movementCommit, movementPreview, movementTargets } from './movement'
 import { createSegmentDrag, type SegmentDrag } from './arrow-segments'
 import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
@@ -35,10 +36,10 @@ export interface InteractionState {
     ids: readonly string[]
     initialSelection: readonly string[]
     additive: boolean
-    translate?: (delta?: Point) => void
     revision?: number
     previewed?: boolean
-    origins: Map<string, Point>
+    targets: ReturnType<typeof movementTargets>
+    latest?: Point
     points: Point[]
     camera: Point
     source?: Anchor
@@ -298,37 +299,28 @@ export function createInteractionOperations(
     }
   }
 
-  function moved(
-    id: string,
-    origin: Pick<Point, 'x' | 'y'>,
-    dx: number,
-    dy: number,
-    snap = false
-  ): Point {
-    const node = session.projection.get(id)
-    const parent = node
-      ? session.projection.worldNodes.get(node.parentId)
-      : undefined
-    const angle = parent?.rotation ?? 0
-    const cosine = angle === 0 ? 1 : Math.cos(angle)
-    const sine = angle === 0 ? 0 : Math.sin(angle)
-    const x = origin.x + cosine * dx + sine * dy
-    const y = origin.y - sine * dx + cosine * dy
-
-    return snap
-      ? { x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5 }
-      : { x, y }
-  }
-
   function restoreMovement(gesture: InteractionState['gesture']) {
     if (gesture?.tool !== 'select' || !gesture.ids.length) {
       return
     }
 
-    if (gesture.translate) {
-      gesture.translate()
-    } else if (gesture.previewed) {
-      session.interactionCommands.restorePreview(gesture.ids)
+    if (gesture.previewed) {
+      if (gesture.latest && gesture.revision === session.projection.revision) {
+        const updates = movementPreview(
+          session.projection,
+          gesture.targets,
+          gesture.start,
+          gesture.latest,
+          gesture.start,
+          false
+        )
+
+        if (updates.length) {
+          session.interactionCommands.preview(updates)
+        }
+      } else {
+        session.interactionCommands.restorePreview(gesture.ids)
+      }
     }
   }
 
@@ -387,7 +379,6 @@ export function createInteractionOperations(
   return {
     world,
     hit,
-    moved,
     camera,
 
     beginSegment(
@@ -496,16 +487,6 @@ export function createInteractionOperations(
       const ids =
         tool === 'select' && target && !interior ? view.get('selected') : []
 
-      const origins = new Map<string, Point>()
-
-      for (const id of ids) {
-        const node = session.projection.get(id)
-
-        if (node) {
-          origins.set(id, { x: node.x, y: node.y })
-        }
-      }
-
       interaction.gesture = {
         start,
         screen,
@@ -514,9 +495,8 @@ export function createInteractionOperations(
         targetId: target?.id,
         initialSelection: view.get('selected'),
         additive: shift,
-        translate: session.projection.translation.begin(ids),
         revision: session.projection.revision,
-        origins,
+        targets: movementTargets(session.core, session.projection, ids),
         points: [start],
         camera: view.get('camera')
       }
@@ -566,7 +546,7 @@ export function createInteractionOperations(
         ids: [],
         initialSelection: [],
         additive: false,
-        origins: new Map(),
+        targets: [],
         points: [start],
         camera: view.get('camera'),
         source: { targetId: node.id, u, v }
@@ -673,41 +653,22 @@ export function createInteractionOperations(
       ) {
         const active = interaction.gesture
 
-        if (active.translate) {
-          if (active.revision === session.projection.revision) {
-            active.translate({
-              x: p.x - active.start.x,
-              y: p.y - active.start.y
-            })
-
-            return
-          }
-
-          active.translate()
-          active.translate = undefined
-        }
-
-        const updates: { id: string; values: Point }[] = []
-
-        for (const [id, origin] of active.origins) {
-          const values = moved(
-            id,
-            origin,
-            p.x - active.start.x,
-            p.y - active.start.y
-          )
-          const current = session.projection.get(id)
-
-          if (current?.x !== values.x || current.y !== values.y) {
-            updates.push({ id, values })
-          }
-        }
+        const updates = movementPreview(
+          session.projection,
+          active.targets,
+          active.start,
+          active.latest ?? active.start,
+          p,
+          active.revision !== session.projection.revision
+        )
 
         if (updates.length) {
           active.previewed = true
           session.interactionCommands.preview(updates)
-          active.revision = session.projection.revision
         }
+
+        active.latest = p
+        active.revision = session.projection.revision
       }
 
       if (
@@ -817,28 +778,15 @@ export function createInteractionOperations(
         }
 
         if (commit) {
-          const updates: { id: string; x: number; y: number }[] = []
-          const returned: { id: string; values: Point }[] = []
-
-          for (const [id, o] of g.origins) {
-            const values = moved(id, o, dx, dy, true)
-
-            updates.push({ id, x: values.x, y: values.y })
-            if (!keepPreview) {
-              continue
-            }
-
-            // As in Design, an axis returning to its authored value won't
-            // produce a publication. Correct only those local preview rows.
-            const current = session.projection.get(id)
-
-            if (
-              (values.x === o.x && values.x !== current?.x) ||
-              (values.y === o.y && values.y !== current?.y)
-            ) {
-              returned.push({ id, values })
-            }
-          }
+          const { updates, returned } = movementCommit(
+            session.projection,
+            g.targets,
+            g.start,
+            keepPreview ? g.latest : undefined,
+            g.revision,
+            dx,
+            dy
+          )
 
           try {
             if (returned.length) {

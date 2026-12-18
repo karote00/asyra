@@ -1,3 +1,4 @@
+import { movementTargets, moved } from '../common-apis/movement'
 import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { createBoardView } from '../projections/board-view'
 import { calculateZoomToCenter, type Rect } from '@asyra/utils'
@@ -72,7 +73,7 @@ export function createBoardController(
   const textEditing = createTextEditing(session, (draft) => set('draft', draft))
 
   const operations = createInteractionOperations(session, view)
-  const { world, moved, camera } = operations
+  const { world, camera } = operations
   const interaction = registerBoardInteraction(session.core, operations)
   const transfer = registerBoardTasks(session, world)
 
@@ -286,11 +287,14 @@ export function createBoardController(
     nudge(dx: number, dy: number) {
       run(() =>
         session.commands.move(
-          get('selected').flatMap((id) => {
-            const node = session.projection.get(id)
-
-            return node ? [{ id, ...moved(id, node, dx, dy) }] : []
-          })
+          movementTargets(
+            session.core,
+            session.projection,
+            get('selected')
+          ).map((target) => ({
+            id: target.id,
+            ...moved(target, dx, dy, 'nudge')
+          }))
         )
       )
     },

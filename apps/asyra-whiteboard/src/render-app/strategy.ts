@@ -132,9 +132,7 @@ function strokePolyline(
   })
 }
 
-type BoardView = Pick<BoardProjection, 'arrowPresentations'> & {
-  translation: Pick<BoardProjection['translation'], 'observe'>
-}
+type BoardView = Pick<BoardProjection, 'arrowPresentations'>
 type Strategy = EngineNeutralRenderStrategy<BoardRenderValues>
 type RenderData = Parameters<Strategy>[1]
 
@@ -154,8 +152,6 @@ export const createBoardStrategy = (
       if (data.kind === 'arrow') {
         arrows.set(g, data)
       }
-
-      projection?.translation.observe(g)
 
       if (g.batched !== true) {
         g.batched = true

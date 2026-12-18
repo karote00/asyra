@@ -1,3 +1,4 @@
+import { createFixtureWriter } from '../scripts/board-fixture.mjs'
 import { test, expect } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 
@@ -27,22 +28,15 @@ for (const count of [100, 1000, 10000]) {
     const tree = fixture.core.sceneTree
     const workspace = tree.elements[tree.workspace]
     const source = tree.elements[workspace.children[0]]
-    const property = fixture.core.props[source.props['board-data']]
-
+    const writeNode = createFixtureWriter(fixture.core, source)
     tree.elements = { [workspace.id]: { ...workspace, children: [] } }
-    fixture.core.props = Object.fromEntries(
-      Object.entries(fixture.core.props).filter(([id]) => id !== property.id)
-    )
     for (let i = 0; i < count; i++) {
       const id = `fixture-node-${i}`,
         propertyId = `fixture-property-${i}`
       const kind = ['rectangle', 'ellipse', 'note', 'draw', 'arrow'][i % 5]
 
-      tree.elements[id] = { ...source, id, props: { 'board-data': propertyId } }
       tree.elements[workspace.id].children.push(id)
-      fixture.core.props[propertyId] = {
-        ...property,
-        id: propertyId,
+      writeNode(id, propertyId, {
         kind,
         x: 350 + (i % 50) * 220,
         y: 240 + Math.floor(i / 50) * 180,
@@ -58,7 +52,7 @@ for (const count of [100, 1000, 10000]) {
           kind === 'arrow'
             ? { targetId: `fixture-node-${i - 4}`, u: 1, v: 0.5 }
             : null
-      }
+      })
     }
 
     await expect(page.getByLabel('Import JSON', { exact: true })).toBeEnabled()

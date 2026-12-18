@@ -596,6 +596,29 @@ describe('createSceneTreeAPIs local computed facade', () => {
     expect(requests.patchLocalComputedData.mock.calls[0]?.[0]).toBe(patches)
   })
 
+  it('forwards local preview options for values and patches', () => {
+    const requests = createRequests()
+    const apis = createSceneTreeAPIs(requests)
+    const options = { source: 'preview', undoable: false }
+    const values = [{ elementId: 'shape', values: { x: 5 } }]
+    const patches = [{ elementId: 'shape', patch: { values: { width: 12 } } }]
+
+    apis.updateLocalComputedData(values, options)
+    apis.patchLocalComputedData(patches, options)
+    apis.projectLocalComputedDataFromPropertyIds(['position'], options)
+    expect(
+      requests.projectLocalComputedDataFromPropertyIds
+    ).toHaveBeenCalledWith(['position'], options)
+    expect(requests.updateLocalComputedData).toHaveBeenCalledWith(
+      values,
+      options
+    )
+    expect(requests.patchLocalComputedData).toHaveBeenCalledWith(
+      patches,
+      options
+    )
+  })
+
   it('keeps empty local computed batches inert', () => {
     const requests = createRequests()
     const apis = createSceneTreeAPIs(requests)

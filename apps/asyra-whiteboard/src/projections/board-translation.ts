@@ -1,153 +1,199 @@
+import type { Rect } from '@asyra/utils'
+import { BoundsIndex, expandBounds } from '../domain/bounds-index'
+import { worldBounds } from '../domain/bounds'
+import { blocksConnection } from '../domain/connections'
 import type { ConnectionRoute } from '../domain/routing'
-import type { Core, RenderGraphics } from '@asyra/core'
-import type { Point } from '../domain/model'
-import { TRANSLATION_PROPERTY } from '../config/system-properties'
+import type { BoardNode, Point } from '../domain/model'
 
-// Large selections use the same collective outline as the Preset. Below
-// this detail limit the board also traces individual curves and connectors.
-export const CONTOUR_LIMIT = 256
+// Obstacle bounds include the authored stroke and must be current before a
+// render frame. The render picking index cannot provide that guarantee.
+export class ConnectionIndex {
+  private obstacles?: BoundsIndex
 
-export class BoardTranslation {
-  private reference?: RenderGraphics
+  private readonly influences = new BoundsIndex()
 
-  private workspace?: NonNullable<RenderGraphics['parent']>
+  readonly geometry = new Map<string, readonly [Point, Point]>()
 
-  private restore?: () => void
+  readonly routes = new Map<string, ConnectionRoute>()
 
-  offset?: Point
+  constructor(private world: ReadonlyMap<string, BoardNode>) {}
 
-  constructor(private core: Core) {}
-
-  // The strategy can run before attachment. Resolve the live parent on
-  // pointer down, never assume a particular engine's display tree.
-  observe(graphic: RenderGraphics) {
-    if (this.workspace) {
-      return
-    }
-
-    if (this.reference?.parent) {
-      this.workspace = this.findWorkspace()
-    }
-
-    this.reference = this.workspace ? undefined : graphic
+  get checks() {
+    return (this.obstacles?.checks ?? 0) + this.influences.checks
   }
 
-  private findWorkspace() {
-    let root = this.reference?.parent
-    const id = this.core.getCurrentWorkspaceId()
-
-    while (root && root.label !== id) {
-      root = root.parent
-    }
-
-    return root ?? undefined
-  }
-
-  invalidate() {
-    this.restore?.()
-    this.restore = undefined
-  }
-
-  dispose() {
-    this.restore = undefined
-    this.reference = undefined
-    this.workspace = undefined
-    this.offset = undefined
-  }
-
-  begin(ids: readonly string[]) {
-    if (ids.length <= CONTOUR_LIMIT) {
-      return
-    }
-
-    const root = this.workspace ?? this.findWorkspace()
-
-    if (
-      !root ||
-      root.label !== this.core.getCurrentWorkspaceId() ||
-      root.children.length !== ids.length
-    ) {
-      return
-    }
-
-    const selected = this.core.getUIProperty<Set<string>>('elementSelection')
-
-    if (
-      !selected ||
-      selected.size !== ids.length ||
-      !root.children.every((child) => selected.has(child.label))
-    ) {
-      return
-    }
-
-    const container = root
-    const { x, y } = container
-    const left = this.core.getUIProperty<number>('x'),
-      top = this.core.getUIProperty<number>('y')
-
-    const apply = (delta?: Point) => {
-      const dx = delta?.x ?? 0,
-        dy = delta?.y ?? 0
-
-      if (
-        dx === (this.offset?.x ?? 0) &&
-        dy === (this.offset?.y ?? 0) &&
-        !!delta === !!this.offset
-      ) {
-        return
-      }
-
-      this.restore = delta ? apply : undefined
-      this.offset = delta
-      if (!container.transformGroup) {
-        container.transformGroup = true
-      }
-
-      container.position.set(x + dx, y + dy)
-      if (this.core.getUIProperty('elementSelection') === selected) {
-        if (typeof left === 'number') {
-          this.core.setUIProperty('x', left + dx)
+  query(bounds: Rect) {
+    if (!this.obstacles) {
+      this.obstacles = new BoundsIndex()
+      for (const [id, node] of this.world) {
+        if (blocksConnection(node)) {
+          this.obstacles.set(
+            id,
+            expandBounds(worldBounds(node), node.borderWidth / 2)
+          )
         }
+      }
+    }
 
-        if (typeof top === 'number') {
-          this.core.setUIProperty('y', top + dy)
+    return this.obstacles.queryEntries(bounds)
+  }
+
+  record(node: BoardNode, route: ConnectionRoute) {
+    this.routes.set(node.id, route)
+    if (node.start || node.end) {
+      this.influences.set(node.id, route.influence)
+    } else {
+      this.influences.delete(node.id)
+    }
+  }
+
+  remove(id: string) {
+    this.geometry.delete(id)
+    this.routes.delete(id)
+    this.influences.delete(id)
+  }
+
+  // Invalidate both the space vacated by a body and the space it enters.
+  // An index built for a first preview can be retired on the next movement
+  // if no bound connector needs incremental updates.
+  update(ids: Iterable<string>, dirty: Set<string>) {
+    if (!this.influences.size) {
+      this.obstacles = undefined
+
+      return
+    }
+
+    const index = this.obstacles
+
+    if (!index) {
+      return
+    }
+
+    for (const id of ids) {
+      const before = index.get(id)
+
+      if (before) {
+        this.influences.collectIds(before, dirty)
+      }
+
+      const node = this.world.get(id)
+
+      if (node && blocksConnection(node)) {
+        const after = expandBounds(worldBounds(node), node.borderWidth / 2)
+
+        index.set(id, after)
+        this.influences.collectIds(after, dirty)
+      } else if (before) {
+        index.delete(id)
+      }
+    }
+  }
+
+  // Choose the smaller set of spatial updates. This only changes index
+  // coordinates. Core has already applied every individual element change.
+  translate(
+    moved: ReadonlyMap<string, unknown>,
+    exceptions: ReadonlySet<string> | undefined,
+    dx: number,
+    dy: number,
+    dependents: ReadonlyMap<string, Set<string>>
+  ) {
+    const dirty = new Set<string>()
+
+    if (exceptions) {
+      this.obstacles?.translate(dx, dy)
+      this.influences.translate(dx, dy)
+      this.update(exceptions, dirty)
+      for (const id of exceptions) {
+        dependents.get(id)?.forEach((arrow) => dirty.add(arrow))
+        if (this.routes.has(id)) {
+          dirty.add(id)
         }
       }
 
-      this.core.setSystemProperty(TRANSLATION_PROPERTY, delta ?? null)
+      for (const [id, route] of this.routes) {
+        if (!dirty.has(id)) {
+          this.shift(id, route, dx, dy)
+        }
+      }
+    } else {
+      this.update(moved.keys(), dirty)
+      for (const id of moved.keys()) {
+        dependents.get(id)?.forEach((arrow) => dirty.add(arrow))
+      }
+
+      for (const id of moved.keys()) {
+        const route = this.routes.get(id)
+
+        if (!route) {
+          continue
+        }
+
+        const node = this.world.get(id)
+
+        if (!node) {
+          throw new Error('Missing route owner')
+        }
+
+        const bound = node.start || node.end
+        const next = {
+          ...route.influence,
+          x: route.influence.x + dx,
+          y: route.influence.y + dy
+        }
+
+        // In a sparse move, stationary bodies have no change event. Inspect
+        // both influence regions before reusing any obstacle-dependent path.
+        if (
+          (node.start && !moved.has(node.start.targetId)) ||
+          (node.end && !moved.has(node.end.targetId)) ||
+          (bound &&
+            !node.waypoints[0]?.manual &&
+            [route.influence, next].some((area) =>
+              this.query(area).some((body) => !moved.has(body.id))
+            ))
+        ) {
+          dirty.add(id)
+          continue
+        }
+
+        dirty.delete(id)
+        this.shift(id, route, dx, dy)
+        if (bound) {
+          this.influences.set(id, next)
+        }
+      }
     }
 
-    return apply
+    return dirty
   }
-}
 
-// Move only world-space snapshots. Local paths, arrowheads and text
-// layout are invariant under a common translation.
-export function translateRoutes(
-  routes: Map<string, ConnectionRoute>,
-  geometry: Map<string, readonly [Point, Point]>,
-  dx: number,
-  dy: number
-) {
-  const move = <T extends { x: number; y: number }>(p: T): T => ({
-    ...p,
-    x: p.x + dx,
-    y: p.y + dy
-  })
+  private shift(id: string, route: ConnectionRoute, dx: number, dy: number) {
+    const move = <T extends { x: number; y: number }>(p: T): T => ({
+      ...p,
+      x: p.x + dx,
+      y: p.y + dy
+    })
 
-  for (const [id, route] of routes) {
-    const endpoints = geometry.get(id)
+    const endpoints = this.geometry.get(id)
 
     if (endpoints) {
-      geometry.set(id, [move(endpoints[0]), move(endpoints[1])])
+      this.geometry.set(id, [move(endpoints[0]), move(endpoints[1])])
     }
 
-    routes.set(id, {
+    this.routes.set(id, {
       ...route,
       points: route.points.map(move),
       midpoint: move(route.midpoint),
       preferences: route.preferences.map(move),
       influence: move(route.influence)
     })
+  }
+
+  clear() {
+    this.obstacles = undefined
+    this.influences.clear()
+    this.routes.clear()
+    this.geometry.clear()
   }
 }

@@ -1,4 +1,5 @@
 /* global performance */
+import { subscribeToEventBatches } from '@asyra/core'
 import { subscribeToBrowserDragPhases } from '@asyra/utils'
 
 // Benchmark-only, opt in with PROFILE_DRAG=1. Durations are inclusive.
@@ -44,14 +45,15 @@ export function profileDrag({
   for (const name of [
     'getElementIdsInBounds',
     'getElementIdAtClientPos',
+    'readElementPropertyTargets',
     'updateElementProperties',
     'updateLocalComputedData',
-    'projectLocalComputedDataFromPropertyIds'
+    'projectLocalComputedDataForElements'
   ]) {
     observe(core, name)
   }
 
-  for (const name of ['publication', 'refresh']) {
+  for (const name of ['translate', 'refresh']) {
     observe(projection, name)
   }
 
@@ -59,21 +61,36 @@ export function profileDrag({
     observe(commands, name)
   }
 
+  // Sample only the batch length. Walking each pending event here would
+  // add observer work to the very latency we are trying to explain.
+  let releaseStart
+  const delivery = { largestBatch: 0, observedAtMs: 0 }
+  const batches = subscribeToEventBatches((events) => {
+    if (phase === 'release' && events.length > delivery.largestBatch) {
+      delivery.largestBatch = events.length
+      delivery.observedAtMs = performance.now() - releaseStart
+    }
+  })
   const detach = subscribeToBrowserDragPhases(record)
 
   return {
     start(key) {
+      if (key === 'release') {
+        releaseStart = performance.now()
+      }
+
       phase = key
       results[phase] = {}
     },
 
     finish() {
       detach()
+      batches.unsubscribe()
       for (const undo of restore) {
         undo()
       }
 
-      return Object.fromEntries(
+      const phases = Object.fromEntries(
         Object.entries(results).map(([key, values]) => [
           key,
           Object.fromEntries(
@@ -84,6 +101,8 @@ export function profileDrag({
           )
         ])
       )
+
+      return { ...phases, delivery }
     }
   }
 }

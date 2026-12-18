@@ -205,9 +205,10 @@ class Element<T extends ElementAttrs = ElementAttrs>
 
   updateComputedData<K extends keyof ComputedAttrs>(
     key: K,
-    data: ComputedAttrs[K]
+    data: ComputedAttrs[K],
+    options?: EvnetOptions
   ) {
-    writeComputedValue(this, key, data)
+    writeComputedValue(this, key, data, undefined, options)
   }
 
   getAllComputedData(fields?: readonly string[]) {
@@ -228,18 +229,20 @@ function writeComputedValue<K extends keyof ComputedAttrs>(
   element: Element<ElementAttrs>,
   key: K,
   data: ComputedAttrs[K],
-  field?: PreparedField
+  field?: PreparedField,
+  options?: EvnetOptions
 ) {
   if (key in element.computed.data || !(key in element.data)) {
-    element.computed.applyValue(key, data, field)
+    element.computed.applyValue(key, data, field, options)
   }
 }
 
 // The prepared transition belongs to the built-in setter. Custom elements
-// keep the public two-argument contract and control their own notifications.
+// receive optional local context and control their own notifications.
 export function applyComputedFields(
   element: IElement,
-  fields: readonly PreparedField[]
+  fields: readonly PreparedField[],
+  options?: EvnetOptions
 ) {
   const builtin =
     element instanceof Element &&
@@ -250,7 +253,9 @@ export function applyComputedFields(
     const data = field.after as ComputedAttrs[keyof ComputedAttrs]
 
     if (builtin) {
-      writeComputedValue(element, key, data, field)
+      writeComputedValue(element, key, data, field, options)
+    } else if (options) {
+      element.updateComputedData(key, data, options)
     } else {
       element.updateComputedData(key, data)
     }

@@ -357,6 +357,13 @@ describe('Core app runtime facade', () => {
       'property-position',
       'property-dimension'
     ])
+    const options = { undoable: false, source: 'restore' }
+
+    core.projectLocalComputedDataForElements(['element-1'], options)
+    expect(projectLocalComputedDataFromPropertyIds).toHaveBeenLastCalledWith(
+      ['property-position', 'property-dimension'],
+      options
+    )
   })
 
   it('keeps Factory publication, status, delivery, and history access behind Core', () => {

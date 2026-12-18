@@ -1,4 +1,8 @@
 import {
+  atomicFieldSource,
+  prepareAtomicFieldReplay
+} from './atomic-field-replay.js'
+import {
   prepareReversibleFields,
   toSharedChannelPayload,
   type SharedOptionProjections
@@ -354,6 +358,8 @@ class DataTransact {
     new Set<string>()
 
   private historyReplaySharedState: HistoryReplaySharedState | undefined
+
+  private applyingFieldBatch = false
 
   private retainingHistoryReplaySharedEvidence = false
 
@@ -1252,6 +1258,21 @@ class DataTransact {
             inverseEvents: undefined,
             shared: undefined
           }
+
+    // Atomic replay has its own ordered delivery evidence and restoration.
+    // Count actual owner writes, without constructing a second shared batch.
+    if (
+      this.applyingFieldBatch &&
+      source === 'replay' &&
+      newType === EventTypes.UPDATE_PROPERTY &&
+      !deliveryEvidence?.sharedRecords &&
+      'before' in newPayload &&
+      'after' in newPayload
+    ) {
+      journalEntry.options = { ...options, shared: undefined }
+
+      return journalEntry
+    }
 
     const sharedChannelName = event.options?.shared
 
@@ -3333,14 +3354,15 @@ class DataTransact {
 
   private applyReplayEventBatch(
     events: readonly AllEvent[],
-    mode: TransactionReplayMode
+    mode: TransactionReplayMode,
+    scope: 'window' | 'atomic' = 'window'
   ): { applied: boolean; restorationEvents?: readonly AllEvent[] } {
     const previousApplyingReplayEvent = this.applyingReplayEvent
 
     this.applyingReplayEvent = true
     try {
       return this.events.runInTransactionReplayMode(mode, () => {
-        this.events.applyEventBatchToSynchronousOwners(events)
+        this.events.applyEventBatchToSynchronousOwners(events, scope)
         this.events.publishEventsToObservers(events)
 
         return {
@@ -5289,6 +5311,79 @@ class DataTransact {
     return this.replayHistoryProgressively('forward', yieldAfterSlice, options)
   }
 
+  private replayAtomicFields(
+    history: FactoryHistoryEntry,
+    mode: 'undo' | 'redo'
+  ): boolean {
+    const type = EventTypes.UPDATE_PROPERTY
+
+    if (
+      history.progressiveDeliverySequence ||
+      history.sourceBatches ||
+      history.sourceSliceIds ||
+      this.inverters.has(type) ||
+      !this.canReplayEventBatch?.(type) ||
+      !this.events.hasSynchronousEventBatchHandler(type, 'atomic')
+    ) {
+      return false
+    }
+
+    const source = atomicFieldSource(history.entries)
+
+    if (!source) {
+      return false
+    }
+
+    const { events, batch } = prepareAtomicFieldReplay(
+      history.entries,
+      source,
+      mode,
+      this.currentTransactionId,
+      this.currentArtifactId,
+      this.nextDeliveryBatchId()
+    )
+    const state: HistoryReplaySharedBatchState = {
+      batch,
+      delivered: false,
+      requiredReadinessKeys: new Set([batch.batchId]),
+      readyReadinessKeys: new Set()
+    }
+
+    this.historyReplaySharedState = {
+      direction: mode === 'undo' ? 'inverse' : 'forward',
+      ownsReplayEvidence: true,
+      batchStates: [state],
+      batchStateById: new Map([[batch.batchId, state]]),
+      batchStatesByReadinessKey: new Map()
+    }
+    this.currentSharedDeliveryBatches.push(batch)
+    this.applyingFieldBatch = true
+    this.retainingHistoryReplaySharedEvidence = true
+    try {
+      const result = this.applyReplayEventBatch(events, mode, 'atomic')
+
+      if (result.restorationEvents) {
+        this.nestedReplayRestorationBatches.push([...result.restorationEvents])
+      }
+
+      state.readyReadinessKeys.add(batch.batchId)
+
+      return true
+    } catch (error) {
+      const restoration =
+        this.events.getFailedTransactionReplayRestorationEvents(error)
+
+      if (restoration) {
+        this.nestedReplayRestorationBatches.push([...restoration])
+      }
+
+      throw new TransactionRollbackError([error])
+    } finally {
+      this.retainingHistoryReplaySharedEvidence = false
+      this.applyingFieldBatch = false
+    }
+  }
+
   undo() {
     if (this.enrollingHistoryGroup) {
       throw new Error('Cannot replay history inside a group member')
@@ -5335,18 +5430,20 @@ class DataTransact {
       this.nestedReplaySourceEvents = lastChanges
       this.nestedReplaySourceHistory = sourceHistory
       this.nestedReplayRestorationBatches = []
-      this.prepareHistoryReplaySharedState(sourceHistory, 'inverse')
-      const failures = this.replay(
-        lastChanges,
-        'inverse',
-        'undo',
-        this.nestedReplayRestorationBatches,
-        this.historySharedReplay(sourceHistory, 'inverse'),
-        sourceChanges.map(({ inverseEvents }) => inverseEvents)
-      )
+      if (!this.replayAtomicFields(sourceHistory, 'undo')) {
+        this.prepareHistoryReplaySharedState(sourceHistory, 'inverse')
+        const failures = this.replay(
+          lastChanges,
+          'inverse',
+          'undo',
+          this.nestedReplayRestorationBatches,
+          this.historySharedReplay(sourceHistory, 'inverse'),
+          sourceChanges.map(({ inverseEvents }) => inverseEvents)
+        )
 
-      if (failures.length > 0) {
-        throw new TransactionRollbackError(failures)
+        if (failures.length > 0) {
+          throw new TransactionRollbackError(failures)
+        }
       }
 
       if (!hasOuterBoundary) {
@@ -5421,17 +5518,19 @@ class DataTransact {
       this.nestedReplaySourceEvents = lastChanges
       this.nestedReplaySourceHistory = sourceHistory
       this.nestedReplayRestorationBatches = []
-      this.prepareHistoryReplaySharedState(sourceHistory, 'forward')
-      const failures = this.replay(
-        lastChanges,
-        'forward',
-        'redo',
-        this.nestedReplayRestorationBatches,
-        this.historySharedReplay(sourceHistory, 'forward')
-      )
+      if (!this.replayAtomicFields(sourceHistory, 'redo')) {
+        this.prepareHistoryReplaySharedState(sourceHistory, 'forward')
+        const failures = this.replay(
+          lastChanges,
+          'forward',
+          'redo',
+          this.nestedReplayRestorationBatches,
+          this.historySharedReplay(sourceHistory, 'forward')
+        )
 
-      if (failures.length > 0) {
-        throw new TransactionRollbackError(failures)
+        if (failures.length > 0) {
+          throw new TransactionRollbackError(failures)
+        }
       }
 
       if (!hasOuterBoundary) {

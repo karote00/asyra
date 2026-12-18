@@ -364,18 +364,25 @@ describe('scene-tree publishers', () => {
     scalarObserved.length = 0
     patchObserved.length = 0
 
-    updateComputedData('element-1', 'visible', true, false)
-    updateComputedDataPatch('element-1', {
-      values: {
-        width: {
-          before: 100,
-          after: 240
+    const options = { source: 'local', undoable: false }
+
+    updateComputedData('element-1', 'visible', true, false, options)
+    updateComputedDataPatch(
+      'element-1',
+      {
+        values: {
+          width: {
+            before: 100,
+            after: 240
+          }
         }
-      }
-    })
+      },
+      options
+    )
 
     expect(scalarObserved).toEqual([
       {
+        options,
         type: EventTypes.UPDATE_COMPUTED_DATA,
         payload: {
           id: 'element-1',
@@ -388,6 +395,7 @@ describe('scene-tree publishers', () => {
     ])
     expect(patchObserved).toEqual([
       {
+        options,
         type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
         payload: {
           id: 'element-1',

@@ -65,12 +65,17 @@ export interface SceneTreeRequests {
     elementId: string,
     fields?: readonly string[]
   ) => Record<string, unknown> | undefined
-  updateLocalComputedData: (updates: readonly LocalComputedDataUpdate[]) => void
+  updateLocalComputedData: (
+    updates: readonly LocalComputedDataUpdate[],
+    options?: EVENT_OPTIONS
+  ) => void
   patchLocalComputedData: (
-    updates: readonly LocalComputedDataPatchUpdate[]
+    updates: readonly LocalComputedDataPatchUpdate[],
+    options?: EVENT_OPTIONS
   ) => void
   projectLocalComputedDataFromPropertyIds: (
-    propertyIds: readonly string[]
+    propertyIds: readonly string[],
+    options?: EVENT_OPTIONS
   ) => void
   getAllElementsBounds: () => Bounds | null
   isContainerType: (type: string) => boolean
@@ -360,28 +365,36 @@ export const createSceneTreeAPIs = (
       return sceneTreeRequests.getAllElementsBounds()
     },
 
-    updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]) {
-      if (updates.length === 0) {
+    updateLocalComputedData(
+      ...args: Parameters<SceneTreeRequests['updateLocalComputedData']>
+    ) {
+      if (args[0].length === 0) {
         return
       }
 
-      sceneTreeRequests.updateLocalComputedData(updates)
+      sceneTreeRequests.updateLocalComputedData(...args)
     },
 
-    patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[]) {
-      if (updates.length === 0) {
+    patchLocalComputedData(
+      ...args: Parameters<SceneTreeRequests['patchLocalComputedData']>
+    ) {
+      if (args[0].length === 0) {
         return
       }
 
-      sceneTreeRequests.patchLocalComputedData(updates)
+      sceneTreeRequests.patchLocalComputedData(...args)
     },
 
-    projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[]) {
-      if (propertyIds.length === 0) {
+    projectLocalComputedDataFromPropertyIds(
+      ...args: Parameters<
+        SceneTreeRequests['projectLocalComputedDataFromPropertyIds']
+      >
+    ) {
+      if (args[0].length === 0) {
         return
       }
 
-      sceneTreeRequests.projectLocalComputedDataFromPropertyIds(propertyIds)
+      sceneTreeRequests.projectLocalComputedDataFromPropertyIds(...args)
     },
 
     isContainerType(type: string) {

@@ -7616,20 +7616,29 @@ class PropsManager {
   prepareTransactionEvents(
     options?: EVENT_OPTIONS
   ): readonly PreparedPropsTransactionEvent[] {
+    // Field replay often has no per-write policy. Share one immutable default
+    // within this batch so projection can group the fields by reference.
+    let defaultFieldOptions: EVENT_OPTIONS | undefined
+
     return this.prepareCanonicalPropertyBatch().map((change) => {
       const changeOptions = change.options ?? options
-      const orderedIds = isUpdatePropertyChange(change)
-        ? [change.id]
-        : change.data.map(({ id }) => id)
+      const field = isUpdatePropertyChange(change)
+
+      const orderedIds = field ? [change.id] : change.data.map(({ id }) => id)
 
       return {
         type: EventTypes.UPDATE_TRANSACTION,
         eventName: change.eventName,
         payload: change,
-        options: {
-          ...(changeOptions ?? {}),
-          shared: changeOptions?.shared ?? SharedDataChannelNames.PROPS
-        },
+        options:
+          field && !changeOptions
+            ? (defaultFieldOptions ??= Object.freeze({
+                shared: SharedDataChannelNames.PROPS
+              }))
+            : {
+                ...changeOptions,
+                shared: changeOptions?.shared ?? SharedDataChannelNames.PROPS
+              },
         canonicalEvidence: Object.freeze({
           orderedIds: Object.freeze(orderedIds)
         })

@@ -51,15 +51,14 @@ interface TransactionBoundaryState {
   rollbackOnlyFailure?: TransactionFailure
   pendingObserverEvents: AllEvent[]
   pendingProjectionEvents: Map<symbol, AllEvent[]>
-  deliveredProjectionEvents: WeakSet<AllEvent>
+  deliveredProjectionEvents?: WeakSet<AllEvent>
 }
 
 const createTransactionBoundaryState = (): TransactionBoundaryState => ({
   depth: 0,
   rollbackOnly: false,
   pendingObserverEvents: [],
-  pendingProjectionEvents: new Map(),
-  deliveredProjectionEvents: new WeakSet()
+  pendingProjectionEvents: new Map()
 })
 
 const ownerBoundaryStates = new WeakMap<
@@ -94,7 +93,7 @@ export const startTransaction = () => {
     state.rollbackOnlyFailure = undefined
     state.pendingObserverEvents = []
     state.pendingProjectionEvents.clear()
-    state.deliveredProjectionEvents = new WeakSet()
+    state.deliveredProjectionEvents = undefined
     owner?.startTransaction()
     publishEvent({
       type: EventTypes.START_TRANSACTION
@@ -232,7 +231,9 @@ export const publishLocalProjectionEvents = (
       pending.push(...events)
       if (options.immediate) {
         state.pendingProjectionEvents.delete(options.scope)
-        pending.forEach((event) => state.deliveredProjectionEvents.add(event))
+        const delivered = (state.deliveredProjectionEvents ??= new WeakSet())
+
+        pending.forEach((event) => delivered.add(event))
         publishCommittedEventsToObservers(pending)
       } else {
         state.pendingProjectionEvents.set(options.scope, pending)
@@ -267,15 +268,13 @@ export const endTransaction = (options: EndTransactionOptions = {}) => {
       : (options.outcome ?? 'commit')
     const failure = state.rollbackOnlyFailure ?? options.failure
     const payload = failure ? { outcome, failure } : { outcome }
-    const pendingObserverEvents = state.pendingObserverEvents.filter(
-      (event) => !state.deliveredProjectionEvents.has(event)
-    )
+    const { pendingObserverEvents, deliveredProjectionEvents } = state
 
     state.rollbackOnly = false
     state.rollbackOnlyFailure = undefined
     state.pendingObserverEvents = []
     state.pendingProjectionEvents.clear()
-    state.deliveredProjectionEvents = new WeakSet()
+    state.deliveredProjectionEvents = undefined
 
     let ownerFailed = false
     let ownerError: unknown
@@ -291,7 +290,13 @@ export const endTransaction = (options: EndTransactionOptions = {}) => {
         outcome === 'commit' &&
         pendingObserverEvents.length > 0
       ) {
-        publishCommittedEventsToObservers(pendingObserverEvents)
+        publishCommittedEventsToObservers(
+          deliveredProjectionEvents
+            ? pendingObserverEvents.filter(
+                (event) => !deliveredProjectionEvents.has(event)
+              )
+            : pendingObserverEvents
+        )
       }
 
       publishEvent({

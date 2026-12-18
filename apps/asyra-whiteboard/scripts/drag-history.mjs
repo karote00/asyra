@@ -48,7 +48,8 @@ export async function measureDragHistory({
 
     for (let i = 0; i < expected.length; i++) {
       const { id, x, y, dx, dy } = expected[i]
-      const data = saved.props['prop-' + i]
+      const data =
+        saved.props[saved.sceneTree.elements['node-' + i].props.position]
       const node = projection.get(id)
       const point = core.elementLocalToWorkspace(id, { x: 0, y: 0 })
       const targetX = x + (moved ? dx : 0)

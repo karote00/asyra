@@ -75,6 +75,10 @@ export class BoundsIndex {
       : bounds
   }
 
+  get size() {
+    return this.entries.size
+  }
+
   checks = 0
 
   clear() {

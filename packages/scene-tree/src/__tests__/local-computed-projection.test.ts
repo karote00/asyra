@@ -7,6 +7,7 @@ import propsManager, {
 } from '@asyra/props-manager'
 import {
   EventTypes,
+  publishAppliedEventBatch,
   runTransaction,
   subscribeToEventBatches,
   subscribeToEvents,
@@ -14,6 +15,7 @@ import {
 } from '@asyra/reactive-events'
 import {
   EntityTypes,
+  PROPS_ACTIONS,
   PropertyTypes,
   SCENE_TREE_ACTIONS,
   resetIdCounter,
@@ -247,6 +249,121 @@ describe('SceneTree local computed projection', () => {
       expect(project).toHaveBeenCalledTimes(2)
     } finally {
       project.mockRestore()
+    }
+  })
+
+  it('preserves equivalent replay batches and isolates subsequent contexts', () => {
+    const element = createElement('mixed-options')
+    const id = element.save().props?.[PropertyTypes.POSITION]
+
+    if (typeof id !== 'string') {
+      throw new Error('Missing position')
+    }
+
+    const seen: unknown[] = []
+
+    subscriptions.push(
+      subscribeToEventBatches((events) => {
+        for (const event of events) {
+          if (isComputedProjectionEvent(event) && 'payload' in event) {
+            seen.push([
+              'options' in event ? event.options : undefined,
+              event.payload
+            ])
+          }
+        }
+      })
+    )
+
+    const field = (key: string, after: number, source: string) => ({
+      type: EventTypes.UPDATE_PROPERTY,
+      payload: {
+        id,
+        action: PROPS_ACTIONS.UPDATE_PROPERTY,
+        eventName: EventTypes.UPDATE_PROPERTY,
+        key,
+        before: 0,
+        after,
+        options: { undoable: false, source }
+      }
+    })
+
+    publishAppliedEventBatch([
+      field('x', 31, 'first'),
+      field('y', 45, 'first'),
+      field('x', 52, 'second')
+    ])
+    const restoration = { undoable: false, source: 'restore' }
+
+    sceneTree.projectLocalComputedDataFromPropertyIds([id], restoration)
+
+    const row = (source: string, ...keys: string[]) => [
+      { undoable: false, source },
+      expect.objectContaining({
+        changes: keys.map((key) => expect.objectContaining({ key }))
+      })
+    ]
+
+    expect(seen).toEqual([
+      row('first', 'x', 'y'),
+      row('second', 'x'),
+      row('restore', 'x', 'y')
+    ])
+  })
+
+  it('keeps local options on listeners and committed events through preview, correction and patch', () => {
+    const element = createElement('option-target')
+    const elementId = element.get('id')
+    const positionId = element.save().props?.[PropertyTypes.POSITION]
+
+    if (typeof positionId !== 'string') {
+      throw new Error('Missing position')
+    }
+
+    sceneTree.cleanChanges()
+    propsManager.cleanChanges()
+    const preview = { source: 'preview', undoable: false }
+    const correction = { source: 'release', undoable: true }
+    const patch = { source: 'resize', undoable: false }
+    const seen: unknown[] = []
+    const writes: unknown[] = []
+    const off = element.computed.on((change) => writes.push(change.options))
+
+    subscriptions.push(
+      subscribeToEventBatches((events) => {
+        seen.push(
+          ...events
+            .filter(isComputedProjectionEvent)
+            .map((e) => ('options' in e ? e.options : undefined))
+        )
+      })
+    )
+    try {
+      runTransaction(() => {
+        sceneTree.updateLocalComputedData(
+          [{ elementId, values: { x: 45 } }],
+          preview
+        )
+        propsManager.updatePropertyById(positionId, 'x', 48, correction)
+        propsManager.commitChanges(correction)
+        sceneTree.patchLocalComputedData(
+          [{ elementId, patch: { values: { width: 150 } } }],
+          patch
+        )
+        sceneTree.updateLocalComputedData(
+          [{ elementId, values: { x: 48 } }],
+          preview
+        )
+        expect(seen).toEqual([])
+      })
+      const expected = [preview, expect.objectContaining(correction), patch]
+
+      expect(writes).toEqual(expected)
+      expect(seen).toEqual(expected)
+      expect(element.computed.get('x')).toBe(48)
+      expect(element.computed.get('width')).toBe(150)
+    } finally {
+      off()
     }
   })
 

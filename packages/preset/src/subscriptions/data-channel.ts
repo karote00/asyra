@@ -1,3 +1,7 @@
+import {
+  committedSceneEvents,
+  toLocalComputedProjectionEvent
+} from './committed-scene-events.js'
 import defaultCore, {
   defineDataChannelObserver,
   EventTypes,
@@ -348,6 +352,7 @@ const toLocalComputedSceneTreeChange = (
     return {
       action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH,
       eventName: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
+      ...(event.options && { options: event.options }),
       id: payload.id,
       patch: payload.patch
     } as UpdateElementPatchChange
@@ -361,6 +366,7 @@ const toLocalComputedSceneTreeChange = (
     return {
       action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
       eventName: EventTypes.UPDATE_COMPUTED_DATA,
+      ...(event.options && { options: event.options }),
       id: payload.id,
       changes: payload.changes
     } as UpdateElementBatchChange
@@ -373,6 +379,7 @@ const toLocalComputedSceneTreeChange = (
   return {
     action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
     eventName: EventTypes.UPDATE_COMPUTED_DATA,
+    ...(event.options && { options: event.options }),
     id: payload.id,
     owner: payload.owner,
     key: payload.key,
@@ -398,26 +405,6 @@ const isLocalComputedSceneTreeChange = (change: SceneTreeChange): boolean =>
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA ||
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH ||
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH
-
-const toLocalComputedProjectionEvent = (
-  event: AllEvent
-):
-  | UpdateComputedDataEvent
-  | UpdateComputedDataBatchEvent
-  | UpdateComputedDataPatchEvent
-  | undefined => {
-  if (
-    event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
-    event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
-  ) {
-    return
-  }
-
-  return event as
-    | UpdateComputedDataEvent
-    | UpdateComputedDataBatchEvent
-    | UpdateComputedDataPatchEvent
-}
 
 const updateRenderSceneTreeBatch = (
   changes: readonly SceneTreeChange[],
@@ -2502,9 +2489,9 @@ export const registerDefaultDataChannelObservers = (
 
       // The event bus retains the same events until commit. Only mark replay
       // fields for that boundary. Gesture fields still project on application.
-      const replayFields = live ? new WeakSet<AllEvent>() : undefined
+      let replayFields: WeakSet<AllEvent> | undefined
 
-      if (replayFields) {
+      if (live) {
         // Consume derived field updates on application. Canonical structure,
         // list metadata and selection keep their normal delivery boundary.
         const readApplied = appliedReader()
@@ -2516,6 +2503,7 @@ export const registerDefaultDataChannelObservers = (
             if (mode === 'undo' || mode === 'redo') {
               for (const event of events) {
                 if (toLocalComputedProjectionEvent(event)) {
+                  replayFields ??= new WeakSet<AllEvent>()
                   replayFields.add(event)
                 }
               }
@@ -2543,34 +2531,18 @@ export const registerDefaultDataChannelObservers = (
             return
           }
 
-          if (!replayFields) {
+          if (!live) {
             apply(localSceneChangesFromEvents(events))
 
             return
           }
 
           // Keep committed list changes without replaying the gesture's fields.
-          const remaining = events.filter((event) => {
-            const computed = toLocalComputedProjectionEvent(event)
-
-            if (!computed || replayFields.delete(event)) {
-              return true
-            }
-
-            const { payload } = computed
-
-            if ('changes' in payload) {
-              return payload.changes.some(({ key }) => isElementListKey(key))
-            }
-
-            if ('patch' in payload) {
-              return Object.keys(payload.patch.values ?? {}).some(
-                isElementListKey
-              )
-            }
-
-            return isElementListKey(payload.key)
-          })
+          const remaining = committedSceneEvents(
+            events,
+            replayFields,
+            isElementListKey
+          )
 
           apply(localSceneChangesFromEvents(remaining))
         })

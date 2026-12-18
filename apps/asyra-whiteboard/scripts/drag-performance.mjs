@@ -1,6 +1,9 @@
 /* global window, document, performance, MouseEvent, requestAnimationFrame, MessageChannel, WebGL2RenderingContext */
 // node scripts/drag-performance.mjs all 40000 1000 120 1 32
+// node scripts/drag-performance.mjs except-one 40000 1000 120 1 32
 // node scripts/drag-performance.mjs connections 40000 300 120 1 16 1000
+// Set SHAPES_ONLY=1 to replace arrows with rectangles at the same positions.
+// Preserve the same count, drag targets and selection across both trials.
 // Set MEASURE_HISTORY=1 to verify Undo, Redo and an ordinary inverse move.
 // Set REPEAT_DRAG=1 with MEASURE_HISTORY=1 to compare first and repeated input.
 // Set COMPARE_PROGRESSIVE=1 with MEASURE_HISTORY=1 to probe Core on an idle session.
@@ -14,7 +17,7 @@ import console from 'node:console'
 import { build } from 'vite'
 import { chromium } from '@playwright/test'
 
-const allScale = (mode) => (mode === 'all' ? 32 : 16)
+const allScale = (mode) => (mode === 'connections' ? 16 : 32)
 
 const mode = process.argv[2] ?? 'all'
 const [
@@ -25,13 +28,20 @@ const [
   scale = allScale(mode),
   moving = links
 ] = process.argv.slice(3).map(Number)
+const shapesOnly = process.env.SHAPES_ONLY === '1'
+const routeCount = shapesOnly ? 0 : links
 const all = mode === 'all'
+const linkedOnly = mode === 'connections'
+const selectedCount = linkedOnly
+  ? moving
+  : count - Number(mode === 'except-one')
 
 assert(
-  ['all', 'connections'].includes(mode) &&
+  ['all', 'connections', 'except-one'].includes(mode) &&
     links > 0 &&
     moving >= links &&
     count >= links * 2 + moving &&
+    (mode !== 'except-one' || count > links * 3) &&
     samples > 0 &&
     scale > 0
 )
@@ -121,15 +131,19 @@ try {
   await page.goto('http://localhost/')
   console.log({
     mode,
+    routeCount,
     count,
     links,
     samples,
     dpr,
     scale,
-    moving: all ? count : moving,
+    moving: selectedCount,
     chrome: browser.version()
   })
-  await page.evaluate(([n, l]) => window.openBoard(n, l), [count, links])
+  await page.evaluate(
+    ([n, l, boxes]) => window.openBoard(n, l, boxes),
+    [count, links, shapesOnly]
+  )
   await page.getByRole('application').focus()
   await page.evaluate(async (scale) => {
     window.board.controller.zoom(1 / scale, { x: 224, y: 224 })
@@ -139,6 +153,12 @@ try {
   console.log('loaded')
   if (all) {
     await page.keyboard.press('ControlOrMeta+a')
+  } else if (!linkedOnly) {
+    await page.evaluate((size) => {
+      window.board.controller.select(
+        Array.from({ length: size }, (_, i) => 'node-' + i)
+      )
+    }, selectedCount)
   } else {
     await page.evaluate(
       ([n, linked]) =>
@@ -160,16 +180,18 @@ try {
   })
 
   console.log({ selected })
-  assert.equal(selected, all ? count : moving)
+  assert.equal(selected, selectedCount)
   if (traceRelease) {
-    await profileRelease(page)
+    await profileRelease(page, output)
   }
 
   const drag = page.evaluate.bind(
     page,
     async ({
       samples,
-      all,
+      linkedOnly,
+      selectedCount,
+      routeCount,
       links,
       count,
       scale,
@@ -180,6 +202,11 @@ try {
     }) => {
       const { session, controller } = window.board
       const { core, projection } = session
+
+      if (projection.routes.size !== routeCount) {
+        throw new Error('Unexpected number of routes in the drag fixture')
+      }
+
       const target = document.querySelector('[data-board-pointer="canvas"]')
 
       function mouse(type, dx, dy) {
@@ -221,13 +248,14 @@ try {
 
       const pos = (id) => core.elementLocalToWorkspace('node-' + id, origin)
 
+      const fixedIndex = linkedOnly ? 1 : count - 1
+      const fixedStart = pos(fixedIndex)
       let lastX, lastY
 
       for (let i = 0; i < samples + warmup; i++) {
         const dx = scale === 1 ? 10 + 2 * (i % 10) : scale * (1 + (i % 3)),
           dy = scale === 1 ? 5 + 2 * (i % 12) : scale * (1 + (i % 4))
         const draws = window.draws
-        const beforeBuilds = projection.geometryBuilds
 
         mouse('mousemove', dx, dy)
 
@@ -240,24 +268,29 @@ try {
           const src = pos(0),
             dst = pos(1)
 
+          const local = core.getElementComputedData('node-0', ['x', 'y'])
+          const fixed = selectedCount < count ? pos(fixedIndex) : undefined
+
           positions.push(
             src.x === 320 + dx &&
               src.y === 200 + dy &&
-              dst.x === 560 + (all ? dx : 0)
+              local.x === src.x &&
+              local.y === src.y &&
+              dst.x === 560 + (linkedOnly ? 0 : dx) &&
+              (!fixed || (fixed.x === fixedStart.x && fixed.y === fixedStart.y))
           )
-          const arrow = pos(2)
-          const path = core.getElementComputedData('node-2', [
-            'resolvedPoints'
-          ]).resolvedPoints
+          if (routeCount) {
+            const arrow = pos(2)
+            const path = core.getElementComputedData('node-2', [
+              'resolvedPoints'
+            ]).resolvedPoints
 
-          routed.push(
-            (all && count > window.contourLimit
-              ? projection.geometryBuilds === beforeBuilds
-              : projection.geometryBuilds - beforeBuilds >= links) &&
+            routed.push(
               arrow.x + path[0].x === 400 + dx &&
-              arrow.y + path[0].y === 230 + dy &&
-              arrow.y + path.at(-1).y === 230 + (all ? dy : 0)
-          )
+                arrow.y + path[0].y === 230 + dy &&
+                arrow.y + path.at(-1).y === 230 + (linkedOnly ? 0 : dy)
+            )
+          }
         }
 
         lastX = dx
@@ -283,7 +316,7 @@ try {
       result.slowFrames = times.filter((dt) => dt > 25).length
       result.graphs = projection.routingWork.graphBuilds - graphs
       result.badLinks = 0
-      for (let i = 0; i < links; i++) {
+      for (let i = 0; i < routeCount; i++) {
         const arrow = pos(i * 3 + 2),
           origin = pos(i * 3),
           dest = pos(i * 3 + 1)
@@ -303,7 +336,23 @@ try {
 
       // Read the live render transforms outside the timed loop, before
       // pointer release can replace the preview with committed positions.
-      const live = Array.from({ length: count }, (_, i) => pos(i))
+      const live = Array.from({ length: count }, (_, i) => {
+        const id = 'node-' + i
+        const rendered = pos(i)
+        const local = core.getElementComputedData(id, ['x', 'y'])
+        const projected = projection.get(id)
+
+        if (
+          rendered.x !== local.x ||
+          rendered.y !== local.y ||
+          projected.x !== local.x ||
+          projected.y !== local.y
+        ) {
+          throw new Error('Local position differs from the flat scene at ' + id)
+        }
+
+        return rendered
+      })
 
       result.badPreview = 0
       const xMove = 5 * Math.round(lastX / 5),
@@ -314,14 +363,26 @@ try {
       }
 
       phases?.start('release')
+      result.commitMs = -1
+      const unsubscribe = core.subscribeToTransactionStatus((status) => {
+        if (status.origin === 'action' && status.status === 'committed') {
+          result.commitMs = performance.now() - start
+          result.fields = status.changeCount
+        }
+      })
+
       const start = performance.now()
 
       mouse('mouseup', lastX, lastY)
       result.releaseDispatchMs = performance.now() - start
+      requestAnimationFrame(() => {
+        result.nextFrameMs = performance.now() - start
+      })
       await window.next()
       result.releaseFirstFrameMs = performance.now() - start
       await window.next()
       result.releaseMs = performance.now() - start
+      unsubscribe()
       const expected = []
 
       if (window.endReleaseProfile) {
@@ -334,7 +395,8 @@ try {
       const saved = await core.save()
 
       for (let i = 0; i < count; i++) {
-        const data = saved.props['prop-' + i]
+        const data =
+          saved.props[saved.sceneTree.elements['node-' + i].props.position]
         const source = i < links * 3
         const x = source
           ? 320 + (Math.floor(i / 3) % 40) * 460 + [0, 240, 80][i % 3]
@@ -342,7 +404,8 @@ try {
         const y = source
           ? 200 + Math.floor(i / 120) * 160 + (i % 3 === 2 ? 30 : 0)
           : 200 + Math.ceil(links / 40) * 160 + Math.floor(i / 200) * 100
-        const moves = all || (source ? i % 3 === 0 : i < links * 2 + moving)
+        const movingSource = source ? i % 3 === 0 : i < links * 2 + moving
+        const moves = linkedOnly ? movingSource : i < selectedCount
 
         if (replay) {
           expected.push({
@@ -376,7 +439,7 @@ try {
             history,
             expected,
             phases,
-            links,
+            links: routeCount,
             progressive
           })
         )
@@ -392,7 +455,9 @@ try {
     },
     {
       samples,
-      all,
+      linkedOnly,
+      selectedCount,
+      routeCount,
       links,
       count,
       scale,
@@ -408,7 +473,12 @@ try {
 
     console.log(JSON.stringify({ ...metrics, trial }))
     assert.deepEqual(errors, [])
+    if (shapesOnly) {
+      assert.equal(metrics.builds, 0)
+    }
+
     assert.equal(metrics.history, 1)
+    assert(metrics.commitMs >= 0)
     assert.equal(metrics.zoom, 1 / scale)
     assert.equal(metrics.selected, selected)
     assert.equal(

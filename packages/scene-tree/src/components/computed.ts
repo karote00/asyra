@@ -7,6 +7,8 @@ import {
   IProps,
   Setter,
   type DataTypes,
+  type EVENT_OPTIONS,
+  type SetterChangeRecord,
   type UpdateElementBatchChange
 } from '@asyra/utils'
 
@@ -86,11 +88,16 @@ class Computed<T extends ComputedAttrs>
     })
   }
 
-  set<K extends keyof T>(key: K, data: T[K]) {
-    this.applyValue(key, data)
+  set<K extends keyof T>(key: K, data: T[K], options?: EVENT_OPTIONS) {
+    this.applyValue(key, data, undefined, options)
   }
 
-  applyValue<K extends keyof T>(key: K, data: T[K], field?: PreparedField) {
+  applyValue<K extends keyof T>(
+    key: K,
+    data: T[K],
+    field?: PreparedField,
+    options?: EVENT_OPTIONS
+  ) {
     this.ensureKey(key as string)
     const before = this.data[key]
 
@@ -104,12 +111,18 @@ class Computed<T extends ComputedAttrs>
       Object.is(field.after, data)
 
     if (admitted || !arePropertyValuesEqual(before, data)) {
-      this.emitChange({
+      const change: SetterChangeRecord = {
         id: this.data.id,
         key: key as string,
         before: before as DataTypes,
         after: data as DataTypes
-      })
+      }
+
+      if (options) {
+        change.options = options
+      }
+
+      this.emitChange(change)
     }
   }
 

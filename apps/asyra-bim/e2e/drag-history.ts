@@ -141,6 +141,9 @@ export async function verifyAreaHistory(
     expect(metrics.verified).toBe(metrics.deliveries)
     expect(metrics.members).toBe(metrics.samples * start.ids.length)
     expect(metrics.changed).toBe(metrics.members * 3)
+    expect(metrics.largestBatch).toBeGreaterThanOrEqual(start.ids.length)
+    expect(metrics.observedAtMs).toBeGreaterThanOrEqual(metrics.commitMs)
+    expect(metrics.nextFrameMs).toBeGreaterThanOrEqual(metrics.observedAtMs)
     expect(metrics.commitMs).toBeGreaterThanOrEqual(0)
     expect(metrics.nextFrameMs).toBeGreaterThan(0)
   }

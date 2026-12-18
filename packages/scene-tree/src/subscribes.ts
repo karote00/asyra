@@ -17,8 +17,10 @@ import {
   type UpdateElementDataEvent
 } from '@asyra/reactive-events'
 import {
+  arePropertyValuesEqual,
   PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
+  type EVENT_OPTIONS,
   type ElementRawData,
   type GroupInstanceTypes,
   type UpdatePropertyChange
@@ -330,33 +332,40 @@ export const initSceneTreeSubscribes = () => {
   )
 
   subscribeToAppliedEventBatches((events) => {
-    const changes: UpdatePropertyChange[] = []
+    let changes: UpdatePropertyChange[] = []
+    let options: EVENT_OPTIONS | undefined
 
-    events.forEach((event) => {
+    for (const event of events) {
       if (
-        event.type === EventTypes.UPDATE_TRANSACTION &&
-        'eventName' in event &&
-        event.eventName === EventTypes.UPDATE_PROPERTY &&
-        isUpdatePropertyChange(event.payload)
-      ) {
-        // Ordering metadata may contain element IDs; dependency resolution
-        // consumes the actual property owner identity from the canonical payload.
-        changes.push(event.payload)
-
-        return
-      }
-
-      if (
-        event.type === EventTypes.UPDATE_PROPERTY &&
+        (event.type === EventTypes.UPDATE_PROPERTY ||
+          (event.type === EventTypes.UPDATE_TRANSACTION &&
+            'eventName' in event &&
+            event.eventName === EventTypes.UPDATE_PROPERTY)) &&
         'payload' in event &&
         isUpdatePropertyChange(event.payload)
       ) {
+        // Keep adjacent writes together only while they share the same context.
+        // Ordering metadata may name the element rather than its property.
+        const next =
+          ('options' in event ? event.options : undefined) ??
+          event.payload.options
+
+        if (
+          changes.length &&
+          options !== next &&
+          !arePropertyValuesEqual(options, next)
+        ) {
+          sceneTree.projectLocalComputedDataFromChanges(changes, options)
+          changes = []
+        }
+
+        options = next
         changes.push(event.payload)
       }
-    })
+    }
 
-    if (changes.length > 0) {
-      sceneTree.projectLocalComputedDataFromChanges(changes)
+    if (changes.length) {
+      sceneTree.projectLocalComputedDataFromChanges(changes, options)
     }
   })
 }

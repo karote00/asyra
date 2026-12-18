@@ -48,15 +48,15 @@ export function zoomFit(
     }
 
     const prepared =
-      node.kind === 'arrow' || node.text
-        ? session.core.getElementComputedData(node.id)
+      node.kind === 'arrow'
+        ? session.core.getElementComputedData(node.id, ['resolvedPoints'])
         : undefined
     const data: BoardRenderValues = {
       ...node,
       resolvedPoints:
         prepared?.resolvedPoints as BoardRenderValues['resolvedPoints'],
       arrowPresentation: session.projection.arrowPresentations.get(node.id),
-      labelLayout: prepared?.labelLayout as BoardRenderValues['labelLayout']
+      labelLayout: session.projection.getTextLayout(node.id)
     }
 
     if (node.kind === 'arrow' && data.resolvedPoints?.length === 0) {

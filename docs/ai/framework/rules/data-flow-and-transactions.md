@@ -87,6 +87,18 @@
   rollback contract.
 - State-owner batching must preserve effective `rollbackable`, `shared`, and
   `sharedDelivery` semantics and partition changes whose options differ.
+- An exclusive synchronous owner can opt into the `atomic` scope of
+  `subscribeToSynchronousEventBatch` for a complete, delivered transaction-end
+  batch of reversible numeric property fields. Factory runs Undo in reverse
+  occurrence order and Redo in forward order. After all owner writes finish,
+  event observers receive the original individual events in that order.
+  Reading another affected field from the first event sees its settled value.
+  Individual setters and validation still run in sequence. Restoration uses
+  actual writes, including writes reported before an exception. Shared delivery
+  keeps every recorded occurrence, even for an already satisfied local value.
+  The default `window` scope, extra synchronous owners, custom replay handlers,
+  custom inverses, layered changes and explicit group or progressive boundaries
+  keep their existing dispatch rules.
 - Cross-store mutations must be coordinated through API boundaries that preserve scene-tree, props-manager, selection, and render consistency.
 
 ## Current Local ACID Guarantee Boundary

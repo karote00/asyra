@@ -1,5 +1,7 @@
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
 
+export { subscribeToEventBatches } from '@asyra/core'
+
 declare global {
   interface Window {
     renderCounters: {

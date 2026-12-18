@@ -1,5 +1,4 @@
 import { createSelectionView } from '../projections/selection'
-import { CONTOUR_LIMIT } from '../projections/board-translation'
 import type { ArrowPresentation } from '../domain/arrow-label'
 import {
   createOverlayLayerRegistration,
@@ -14,6 +13,9 @@ import type { BoardNode, Point } from '../domain/model'
 import type { ShapePath } from '../domain/shape-path'
 import type { ConnectionRoute } from '../domain/routing'
 import { drawShapeContour } from './shape-contour'
+
+// Only the overlay changes detail at this limit. Movement always targets elements.
+const CONTOUR_LIMIT = 256
 
 function multiSelectionBounds(
   projection: BoardProjection,
@@ -38,7 +40,7 @@ function multiSelectionBounds(
   }
 
   for (const id of ids) {
-    const node = projection.worldNodes.get(id)
+    const node = projection.worldNodes.read(id)
 
     if (!node) {
       continue
@@ -97,13 +99,8 @@ export function createSelectionUpdate(core: Core, projection: BoardProjection) {
   return (canvas: OverlayCanvas) => {
     const ids = selection.getValue()
     const collective = ids.length > CONTOUR_LIMIT
-    const position = core.getViewportPosition()
-    const offset = projection.translation.offset
+    const nextCamera = core.getViewportPosition()
     const nextZoom = core.getViewportScale()
-    const nextCamera = {
-      x: position.x + (offset?.x ?? 0) * nextZoom,
-      y: position.y + (offset?.y ?? 0) * nextZoom
-    }
     const changed = collective
       ? selected !== ids || revision !== projection.revision
       : !selected ||

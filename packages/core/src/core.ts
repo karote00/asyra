@@ -1,4 +1,5 @@
 import type {
+  EVENT_OPTIONS,
   SceneTreeRawData,
   CoreRawData,
   PropertySchema,
@@ -909,7 +910,10 @@ class Core implements CoreAPIs {
     return [...elementIds]
   }
 
-  projectLocalComputedDataForElements(elementIds: readonly string[]): void {
+  projectLocalComputedDataForElements(
+    elementIds: readonly string[],
+    ...context: [options?: EVENT_OPTIONS]
+  ): void {
     const propertyIds = new Set<string>()
 
     elementIds.forEach((elementId) => {
@@ -934,9 +938,10 @@ class Core implements CoreAPIs {
         propertyIds.add(propertyId)
       })
     })
-    this.deps.sceneTree.projectLocalComputedDataFromPropertyIds([
-      ...propertyIds
-    ])
+    this.deps.sceneTree.projectLocalComputedDataFromPropertyIds(
+      [...propertyIds],
+      ...context
+    )
   }
 
   updateElementData(
