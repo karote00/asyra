@@ -6,6 +6,7 @@ import {
 } from './routing-graph'
 import { RouteHeap } from './routing-heap'
 import {
+  crossesObstacle,
   EPSILON,
   NO_DIRECTION,
   bendCost,
@@ -48,6 +49,50 @@ const capLength = (terminal: RouteTerminal) =>
     terminal.point.y - terminal.endpoint.y
   )
 
+// With opposing ports a clear centered dogleg attains the Manhattan
+// lower bound, minimum turns and zero extra margin cost. Keep the same
+// center tie-break as the graph. Never shortcut an obstructed corridor.
+function directPath(
+  a: RouteTerminal,
+  b: RouteTerminal,
+  obstacles: readonly RouteObstacle[]
+) {
+  const start = a.point,
+    end = b.point
+  const dx = end.x - start.x,
+    dy = end.y - start.y
+  const horizontal =
+    start.y === a.endpoint.y &&
+    end.y === b.endpoint.y &&
+    (start.x - a.endpoint.x) * dx > 0 &&
+    (b.endpoint.x - end.x) * dx > 0
+  const vertical =
+    start.x === a.endpoint.x &&
+    end.x === b.endpoint.x &&
+    (start.y - a.endpoint.y) * dy > 0 &&
+    (b.endpoint.y - end.y) * dy > 0
+
+  if (!horizontal && !vertical) {
+    return
+  }
+
+  const mid = center(start, end)
+  const first = horizontal ? { x: mid.x, y: start.y } : { x: start.x, y: mid.y }
+  const last = horizontal ? { x: mid.x, y: end.y } : { x: end.x, y: mid.y }
+
+  for (const { margin } of obstacles) {
+    if (
+      crossesObstacle(start, first, margin) ||
+      crossesObstacle(first, last, margin) ||
+      crossesObstacle(last, end, margin)
+    ) {
+      return
+    }
+  }
+
+  return [a.endpoint, start, first, last, end, b.endpoint]
+}
+
 /** Direction and ordered preference progress are part of one shortest-path state. */
 export function searchRoute(
   starts: readonly RouteTerminal[],
@@ -65,6 +110,14 @@ export function searchRoute(
 
   if (!firstStart || !firstEnd) {
     return null
+  }
+
+  if (!preferences.length && starts.length === 1 && ends.length === 1) {
+    const path = directPath(firstStart, firstEnd, obstacles)
+
+    if (path) {
+      return path
+    }
   }
 
   const stages = [firstStart.point, ...preferences, firstEnd.point]

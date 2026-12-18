@@ -102,3 +102,42 @@ it('limits a selection containing a group to transforms in either order', async 
     await session.dispose()
   }
 })
+
+it('projects selected local fields through Preset without an App-side selection scan', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const { commands, core, projection } = session
+
+  try {
+    const ids = Array.from({ length: 20 }, (_, i) =>
+      commands.create('rectangle', { x: 10, y: i * 100, fill: '#123456' })
+    )
+    const first = ids[0]
+
+    if (!first) {
+      throw new Error('Missing selection')
+    }
+
+    commands.select(ids)
+    const reads = vi.spyOn(projection, 'get')
+
+    core.updateLocalComputedData([
+      { elementId: first, values: { x: 60, y: 50 } }
+    ])
+    expect(core.getUIProperty('x')).toBe(MIXED_STRING)
+    expect(reads).not.toHaveBeenCalled()
+    core.updateLocalComputedData([
+      { elementId: first, values: { x: 10, y: 0 } }
+    ])
+    expect(core.getUIProperty('x')).toBe(10)
+    reads.mockClear()
+    commands.preview([{ id: first, values: { x: 80, y: 45 } }])
+    expect(reads.mock.calls.some(([id]) => id !== first)).toBe(false)
+    expect(core.getUIProperty('x')).toBe(MIXED_STRING)
+    commands.restorePreview([first])
+    expect(core.getUIProperty('x')).toBe(10)
+  } finally {
+    await session.dispose()
+  }
+})

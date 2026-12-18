@@ -21,7 +21,7 @@ const styleFields = [
   'verticalAlign'
 ] as const satisfies readonly (keyof BoardValues)[]
 
-export const geometryFields = ['x', 'y', 'width', 'height', 'rotation'] as const
+const geometryFields = ['x', 'y', 'width', 'height', 'rotation'] as const
 export const inspectorFields = [
   ...geometryFields,
   ...styleFields,
@@ -98,7 +98,7 @@ export function registerInspectorProperties(core: Core) {
     {
       defaultValue: undefined,
       aggregate: true,
-      triggers,
+      triggers: { ...triggers, keys: ['fill', 'fillVisible'] },
 
       compute: ({
         elements

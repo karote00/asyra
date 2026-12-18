@@ -1,3 +1,4 @@
+import { validateGeometry } from './geometry-import'
 import {
   admitElement,
   admitProperty,
@@ -108,6 +109,7 @@ export function readPortableDocument(text: string): PortableDocument {
         throw new Error('Object kind does not match its component')
       }
 
+      validateGeometry(refs, properties, property)
       for (const endpoint of [property.start, property.end]) {
         if (endpoint === null || endpoint === undefined) {
           continue

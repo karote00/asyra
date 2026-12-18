@@ -143,6 +143,16 @@ export function routeConnection(
 
     const bounds = pathBounds(points)
 
+    // collect() has already examined this entire region, with clearance.
+    if (
+      bounds.x >= influence.x &&
+      bounds.y >= influence.y &&
+      bounds.x + bounds.width <= influence.x + influence.width &&
+      bounds.y + bounds.height <= influence.y + influence.height
+    ) {
+      return result(points)
+    }
+
     influence = pathBounds([
       { x: influence.x, y: influence.y },
       { x: influence.x + influence.width, y: influence.y + influence.height },
