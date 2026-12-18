@@ -468,7 +468,7 @@
       },
       {
         "reason": "whiteboard-performance",
-        "pattern": "apps/asyra-whiteboard/scripts/(drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
+        "pattern": "apps/asyra-whiteboard/scripts/(board-fixture|drag-history|drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
         "proofs": {
           "apps/asyra-whiteboard": [
             "e2e/performance.spec.ts",
