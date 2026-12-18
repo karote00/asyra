@@ -17,8 +17,8 @@ Users need a vector path workflow that supports creating vectors, appending poin
 
 1. Pen + mouse down outside active edit context creates new vector with first point.
 2. Pen + mouse down in active path edit context appends point to current vector.
-   The real anchor/segment topology must enter the shared data channel before
-   pointer-up so a connected peer can apply later curve-handle drag frames.
+   Apply the anchor and segment locally before dependent curve edits. Send
+   topology and final handle changes in order after the action commits.
 3. Pen + mouse move while mouse is held on a newly appended connected point updates bezier handles for:
 
 - connected point (`outHandle`) with conditional update:

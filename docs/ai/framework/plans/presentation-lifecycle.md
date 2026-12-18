@@ -216,3 +216,17 @@ its immediate Undo assertion and now also checks the 80 by 60 dimensions,
 selection identity and Redo values. The rebuilt package passed the focused
 consumer case four consecutive times. The 53 Design tests and four real
 collaboration journeys passed again. Repeat the clean delivery checks.
+
+### Delivery iteration - distinguish author and peer observations
+
+The held-anchor journey expected the peer to move by 48 while the author
+was dragging. The local creation journey expected a non-empty outbound
+publication before release. Both assumptions predate commit-only transport.
+Review the selected Design journeys at their observation points. Keep
+immediate local selection and render assertions. Check that the author sees
+the effective anchor and handle positions while the peer document stays
+unchanged. Retain the capture from pointer-down through release, require zero
+outbound publications while held, then verify final field payloads and peer
+convergence. Preserve Undo, Redo, rollback and durable state assertions.
+Repeat collaboration, functional, render and discovery checks on the same
+candidate. No production change is justified by these obsolete expectations.

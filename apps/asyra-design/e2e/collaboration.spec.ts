@@ -3121,38 +3121,31 @@ test('vector creation and anchor movement converge through the canonical collabo
     ])
     const nextX = before.point.x + 48 / before.zoom
 
+    const readPoint = (page: Page, pointId: string) =>
+      page.evaluate(
+        async ({ vectorId, pointId }) => {
+          const point = (
+            await import('../src/testing/runtime-access')
+          ).core.deps.sceneTree
+            .getElementById(vectorId)
+            ?.getAllComputedData()?.points?.[pointId]
+
+          return point ? { x: point.x, y: point.y } : null
+        },
+        { vectorId: before.vectorId, pointId }
+      )
+
     await first.mouse.move(before.client.x, before.client.y)
     await first.mouse.down()
     await first.mouse.move(before.client.x + 48, before.client.y, { steps: 8 })
 
     await expect
-      .poll(
-        async () => {
-          const point = await second.evaluate(async ({ vectorId, pointId }) => {
-            const point = (
-              await import('../src/testing/runtime-access')
-            ).core?.deps?.sceneTree
-              ?.getElementById?.(vectorId)
-              ?.getAllComputedData?.()?.points?.[pointId]
-
-            return point ? { x: point.x, y: point.y } : null
-          }, before)
-
-          if (!point) {
-            return Number.POSITIVE_INFINITY
-          }
-
-          return Math.max(
-            Math.abs(point.x - nextX),
-            Math.abs(point.y - before.point.y)
-          )
-        },
-        {
-          message:
-            'the peer must receive canonical anchor frames before pointer-up'
-        }
-      )
-      .toBeLessThanOrEqual(CANONICAL_COORDINATE_TOLERANCE)
+      .poll(() => readPoint(first, before.pointId))
+      .toEqual({
+        x: expect.closeTo(nextX, 9),
+        y: expect.closeTo(before.point.y, 9)
+      })
+    expect(await getCanonicalSnapshot(second)).toEqual(canonicalBefore)
     expect(await getUndoDepth(first)).toBe(firstUndoDepthBefore)
 
     await first.mouse.up()
@@ -3175,15 +3168,7 @@ test('vector creation and anchor movement converge through the canonical collabo
       )
     }
 
-    const remotePoint = await second.evaluate(async ({ vectorId, pointId }) => {
-      const point = (
-        await import('../src/testing/runtime-access')
-      ).core?.deps?.sceneTree
-        ?.getElementById?.(vectorId)
-        ?.getAllComputedData?.()?.points?.[pointId]
-
-      return point ? { x: point.x, y: point.y } : null
-    }, before)
+    const remotePoint = await readPoint(second, before.pointId)
 
     expect(remotePoint).not.toBeNull()
     expect(
@@ -3257,31 +3242,21 @@ test('vector creation and anchor movement converge through the canonical collabo
       { steps: 8 }
     )
 
-    await expect
-      .poll(
-        () =>
-          second.evaluate(async ({ vectorId, pointId }) => {
-            const handle = (
-              await import('../src/testing/runtime-access')
-            ).core?.deps?.sceneTree
-              ?.getElementById?.(vectorId)
-              ?.getAllComputedData?.()?.points?.[`${pointId}:out`]
+    const handleId = `${before.pointId}:out`
+    const finalHandle = {
+      x: expect.closeTo(expectedHandle.x, 6),
+      y: expect.closeTo(expectedHandle.y, 6)
+    }
 
-            return handle ? { x: handle.x, y: handle.y } : null
-          }, before),
-        {
-          message:
-            'the peer must receive canonical handle frames before pointer-up'
-        }
-      )
-      .toEqual({
-        x: expect.closeTo(expectedHandle.x, 6),
-        y: expect.closeTo(expectedHandle.y, 6)
-      })
+    await expect.poll(() => readPoint(first, handleId)).toEqual(finalHandle)
+    expect(await getCanonicalSnapshot(second)).toEqual(
+      canonicalBeforeHandleDrag
+    )
     expect(await getUndoDepth(first)).toBe(handleUndoDepthBefore)
 
     await first.mouse.up()
     await waitForCanonicalSnapshotsToConverge(first, second)
+    expect(await readPoint(second, handleId)).toEqual(finalHandle)
     expect(await getUndoDepth(first)).toBe(handleUndoDepthBefore + 1)
     expect(await getUndoDepth(second)).toBe(peerUndoDepthBefore)
     canonicalAfter = await getCanonicalSnapshot(first)
