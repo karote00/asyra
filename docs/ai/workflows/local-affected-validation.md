@@ -107,6 +107,14 @@ declared executable, a tool, a directory listing or the absence of an
 optional file. Both ends of a rename count. A change to `.gitignore` alone
 has no source work. Other dotfiles can affect a declared input.
 
+When moving an App into `experiments/`, keep its directory name and move
+the workspace in one change. The planner checks that the destination is new
+and the old directory is gone. For each moved operation, the manifest and
+workspace inputs must keep their contents and modes. The operation, including
+its events and prerequisites, must match after changing the path prefix.
+The new operation runs under its new ID. Missing or changed replacements
+still require explicit retirement evidence.
+
 ## Pull request resources
 
 `.github/workflows/main.yml` accepts ready PR events. Its plan job records
