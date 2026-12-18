@@ -7,7 +7,10 @@ import { forbiddenSource } from './operations/checkout-boundary.mjs'
 const root = path.resolve(import.meta.dirname, '../..')
 
 export function nodeEntries(owner) {
-  assert.match(owner, /^(?:apps|packages|sdk|tools)\/[a-z0-9][\w-]*$/)
+  assert.match(
+    owner,
+    /^(?:apps|experiments|packages|sdk|tools)\/[a-z0-9][\w-]*$/
+  )
   const files = readdirSync(path.join(root, owner, '__tests__'), {
     withFileTypes: true
   })

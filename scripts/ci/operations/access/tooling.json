@@ -611,7 +611,12 @@
     "probes": {
       "listing": {
         "baseDirectory": ["$workspaceGroups"],
-        "path.join(repositoryRoot, group)": ["apps", "create-app", "sdk"],
+        "path.join(repositoryRoot, group)": [
+          "apps",
+          "create-app",
+          "experiments",
+          "sdk"
+        ],
         "path.join(repositoryRoot, dir, 'src')": ["$sdkSources"]
       },
       "presence": {
@@ -1243,11 +1248,11 @@
   "scripts/workspace-versions.js": {
     "probes": {
       "listing": {
-        "workspaceDirectory": ["apps", "packages"]
+        "workspaceDirectory": ["apps", "experiments", "packages"]
       },
       "presence": {
         "manifestPath": ["$workspaceVersions"],
-        "workspaceDirectory": ["packages", "apps"]
+        "workspaceDirectory": ["packages", "apps", "experiments"]
       }
     },
     "reads": {

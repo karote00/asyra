@@ -79,8 +79,7 @@ export function layout(nodes, build) {
     'starter-app',
     'asyra-fieldscope',
     'asyra-sim',
-    'asyra-quake',
-    'asyra-relief'
+    'asyra-quake'
   ])
   const sdk = list('sdk', [
     'design',
@@ -91,6 +90,7 @@ export function layout(nodes, build) {
   const blocks = [
     ['Templates', templates],
     ['Applications', apps],
+    ['Experiments', list('experiments')],
     ['SDK packages', sdk]
   ].filter(([, items]) => items.length)
   const area = Math.max(

@@ -30,7 +30,7 @@ function commands(root, w) {
     return 'yarn workspace ' + name + ' ' + task
   }
 
-  if (group === 'apps') {
+  if (group === 'apps' || group === 'experiments') {
     return {
       ['start:' + slug]: run(scripts.dev ? 'dev' : 'start'),
       ['build:' + slug]: build([qualified(w)]),

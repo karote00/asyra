@@ -8,6 +8,7 @@ export function draw(document, model, select, hover, details) {
     templates: '#aa4e20',
     sdk: '#6244bb',
     apps: '#176dbe',
+    experiments: '#885211',
     'domain-knowledge': '#15756c',
     packages: '#3950a4'
   }
@@ -35,7 +36,7 @@ export function draw(document, model, select, hover, details) {
     fieldscope: 'M3 21V3h18v18z M3 11l8 10M3 5l14 16M10 3l11 12M15 3l6 6',
     office: 'M3 7h18v14H3z M8 7V3h8v4M3 12h18 M10 12v2h4v-2',
     sim: 'M1 12h5l4-9 4 18 4-9h5',
-    relief: 'M2 19l7-13 5 9 3-6 5 10z M6 12l4 1 1-3',
+    experiments: 'M8 3h8M10 3v7L4 20h16l-6-10V3M8 14h8',
     quake: 'M1 12h4l2-5 3 10 3-14 3 18 2-9h5',
     'framework-site':
       'M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
@@ -295,6 +296,7 @@ export function draw(document, model, select, hover, details) {
     templates: '#ffebd9',
     'create-app': '#ffebd9',
     apps: '#e1f0ff',
+    experiments: '#fff0cd',
     sdk: '#eee8ff',
     packages: '#e6eafc'
   }

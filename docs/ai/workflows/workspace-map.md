@@ -38,13 +38,15 @@ in [affected validation](local-affected-validation.md).
 | Preview all App tasks without building | `yarn react:build --dry=json`                             |
 | Build all Apps                         | `yarn react:build`                                        |
 | Check types or lint                    | `yarn typecheck:asyra-office` or `yarn lint:asyra-office` |
-| Run ordinary App checks                | `yarn test:asyra-relief` or `yarn test:asyra-relief:ci`   |
+| Run ordinary experiment checks         | `yarn test:asyra-relief` or `yarn test:asyra-relief:ci`   |
 | Run an explicit local browser check    | `yarn test:e2e:asyra-relief`                              |
 | Create a local project                 | `yarn create:asyra-whiteboard my-board`                   |
 | Build one SDK or all SDKs              | `yarn build:sdk:design` or `yarn build:sdk`               |
 | Run an SDK consumer browser check      | `yarn test:e2e:sdk:design`                                |
 
-Substitute the directory name under `apps/`, `sdk/` or `create-app/`.
+Substitute the directory name under `apps/`, `experiments/`, `sdk/` or `create-app/`.
+Experiments have individual commands and appear in the dependency and build
+views. The Products view and `yarn react:build` cover maintained Apps.
 The generator emits commands only for declared capabilities. The private
 FieldScope SDK exports TypeScript directly. Its build checks types without
 writing artifacts. Use `yarn typecheck:sdk:fieldscope` and

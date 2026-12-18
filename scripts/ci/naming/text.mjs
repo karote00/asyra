@@ -57,7 +57,9 @@ const retiredHost = /[v]ercel/i
 export function checkDeployment(file, read) {
   if (
     !(
-      /^(?:apps|packages|create-app|scripts|\.github)\//.test(file) ||
+      /^(?:apps|experiments|packages|create-app|scripts|\.github)\//.test(
+        file
+      ) ||
       [
         'README.md',
         'package.json',

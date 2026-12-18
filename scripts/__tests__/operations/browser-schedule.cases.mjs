@@ -131,7 +131,7 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
 for (const [owner, dailyCount, weeklyCount] of [
   ['apps/asyra-office', 2, 8],
   ['apps/asyra-quake', 5, 8],
-  ['apps/asyra-relief', 5, 10]
+  ['experiments/asyra-relief', 5, 10]
 ]) {
   test('scheduled jobs isolate every selected scene file in ' + owner, () => {
     for (const cadence of ['daily', 'weekly']) {

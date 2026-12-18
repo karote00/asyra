@@ -52,6 +52,11 @@ apps/*/playwright-report/
 apps/*/.artifacts/
 apps/*/distribution/
 apps/*/visual-review-records/
+experiments/*/test-results/
+experiments/*/playwright-report/
+experiments/*/.artifacts/
+experiments/*/distribution/
+experiments/*/visual-review-records/
 apps/asyra-framework-site/artwork/
 apps/asyra-framework-site/public/illustrations/*
 !apps/asyra-framework-site/public/illustrations/*-photoroom-*.webp
