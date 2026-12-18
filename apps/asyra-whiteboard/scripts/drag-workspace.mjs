@@ -1,8 +1,13 @@
-import { profileDrag } from './drag-phases.mjs'
-window.profileDrag = profileDrag
 /* global document, window */
+import { measureDragHistory } from './drag-history.mjs'
+import { profileDrag } from './drag-phases.mjs'
 import { mountWorkspace } from '../src/workspace'
+import { CONTOUR_LIMIT } from '../src/projections/board-translation'
 import { createValues } from '../src/domain/model'
+
+window.profileDrag = profileDrag
+window.measureDragHistory = measureDragHistory
+window.contourLimit = CONTOUR_LIMIT
 
 const mount = (options) =>
   mountWorkspace(document.body, {

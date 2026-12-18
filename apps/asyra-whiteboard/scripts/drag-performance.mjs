@@ -1,6 +1,8 @@
 /* global window, document, performance, MouseEvent, requestAnimationFrame, MessageChannel, WebGL2RenderingContext */
 // node scripts/drag-performance.mjs all 40000 1000 120 1 32
 // node scripts/drag-performance.mjs connections 40000 300 120 1 16 1000
+// Set MEASURE_HISTORY=1 to verify Undo, Redo and an ordinary inverse move.
+// Set REPEAT_DRAG=1 with MEASURE_HISTORY=1 to compare first and repeated input.
 // Arguments: mode, elements, links, samples, DPR, inverse zoom, moving sources + peers.
 // Run from the app directory. The benchmark entry mounts the production App
 // with a deterministic document. No probe ships in the normal App build.
@@ -31,6 +33,12 @@ assert(
     count >= links * 2 + moving &&
     samples > 0 &&
     scale > 0
+)
+const repeat = process.env.REPEAT_DRAG === '1'
+
+assert(
+  !repeat ||
+    (process.env.MEASURE_HISTORY === '1' && process.env.PROFILE_RELEASE !== '1')
 )
 const traceRelease = process.env.PROFILE_RELEASE === '1'
 const { output } = await build({
@@ -153,8 +161,9 @@ try {
     await profileRelease(page)
   }
 
-  const metrics = await page.evaluate(
-    async ({ samples, all, links, count, scale, moving, profile }) => {
+  const drag = page.evaluate.bind(
+    page,
+    async ({ samples, all, links, count, scale, moving, profile, replay }) => {
       const { session, controller } = window.board
       const { core, projection } = session
       const target = document.querySelector('[data-board-pointer="canvas"]')
@@ -228,7 +237,7 @@ try {
           ]).resolvedPoints
 
           routed.push(
-            (all
+            (all && count > window.contourLimit
               ? projection.geometryBuilds === beforeBuilds
               : projection.geometryBuilds - beforeBuilds >= links) &&
               arrow.x + path[0].x === 400 + dx &&
@@ -299,7 +308,8 @@ try {
       result.releaseFirstFrameMs = performance.now() - start
       await window.next()
       result.releaseMs = performance.now() - start
-      result.phases = phases?.finish()
+      const expected = []
+
       if (window.endReleaseProfile) {
         result.cpu = await window.endReleaseProfile()
       }
@@ -320,6 +330,16 @@ try {
           : 200 + Math.ceil(links / 40) * 160 + Math.floor(i / 200) * 100
         const moves = all || (source ? i % 3 === 0 : i < links * 2 + moving)
 
+        if (replay) {
+          expected.push({
+            id: 'node-' + i,
+            x,
+            y,
+            dx: moves ? xMove : 0,
+            dy: moves ? yMove : 0
+          })
+        }
+
         if (
           live[i].x !== x + (moves ? lastX : 0) ||
           live[i].y !== y + (moves ? lastY : 0)
@@ -335,6 +355,15 @@ try {
         }
       }
 
+      if (replay) {
+        Object.assign(
+          result,
+          await window.measureDragHistory({ history, expected, phases, links })
+        )
+      }
+
+      result.phases = phases?.finish()
+
       return {
         ...result,
         incorrect,
@@ -348,24 +377,29 @@ try {
       count,
       scale,
       moving,
+      replay: process.env.MEASURE_HISTORY === '1',
       profile: process.env.PROFILE_DRAG === '1'
     }
   )
 
-  console.log(JSON.stringify(metrics))
-  assert.deepEqual(errors, [])
-  assert.equal(metrics.history, 1)
-  assert.equal(metrics.zoom, 1 / scale)
-  assert.equal(metrics.selected, selected)
-  assert.equal(
-    metrics.badPreview +
-      metrics.badLinks +
-      metrics.incorrect +
-      metrics.stale +
-      metrics.staleRoutes +
-      metrics.idle,
-    0
-  )
+  for (let trial = 1; trial <= (repeat ? 2 : 1); trial++) {
+    const metrics = await drag()
+
+    console.log(JSON.stringify({ ...metrics, trial }))
+    assert.deepEqual(errors, [])
+    assert.equal(metrics.history, 1)
+    assert.equal(metrics.zoom, 1 / scale)
+    assert.equal(metrics.selected, selected)
+    assert.equal(
+      metrics.badPreview +
+        metrics.badLinks +
+        metrics.incorrect +
+        metrics.stale +
+        metrics.staleRoutes +
+        metrics.idle,
+      0
+    )
+  }
 } finally {
   await browser.close()
 }
