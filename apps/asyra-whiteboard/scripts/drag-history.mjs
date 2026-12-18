@@ -1,8 +1,15 @@
 /* global window, performance */
+import { undoWithRenderPolicy, redoWithRenderPolicy } from '@asyra/core'
 
 // Compare replay with a normal plural move on the same document. The control
 // deliberately adds a new action and runs only after both history assertions.
-export async function measureDragHistory({ history, expected, phases, links }) {
+export async function measureDragHistory({
+  history,
+  expected,
+  phases,
+  links,
+  progressive
+}) {
   const { session, controller } = window.board
   const { core, projection } = session
   const selected = new Set(
@@ -80,8 +87,29 @@ export async function measureDragHistory({ history, expected, phases, links }) {
     await window.next()
   }
 
-  await check('undo', () => session.undo(), false, 0)
-  await check('redo', () => session.redo(), true, 1)
+  // The pointer session already ended. Ask Core to expose each actual paint
+  // boundary without changing the recorded delivery sequence or slice size.
+  const replay = (action, run) => {
+    if (!progressive) {
+      return session[action]()
+    }
+
+    const key = action + 'Paints'
+
+    timings[key] = 0
+
+    return run({
+      mode: 'progressive',
+
+      waitForPaint: async () => {
+        await window.next()
+        timings[key]++
+      }
+    })
+  }
+
+  await check('undo', () => replay('undo', undoWithRenderPolicy), false, 0)
+  await check('redo', () => replay('redo', redoWithRenderPolicy), true, 1)
   const updates = expected
     .filter(({ dx, dy }) => dx || dy)
     .map(({ id, x, y }) => ({ id, x, y }))

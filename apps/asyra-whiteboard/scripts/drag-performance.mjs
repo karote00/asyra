@@ -3,6 +3,7 @@
 // node scripts/drag-performance.mjs connections 40000 300 120 1 16 1000
 // Set MEASURE_HISTORY=1 to verify Undo, Redo and an ordinary inverse move.
 // Set REPEAT_DRAG=1 with MEASURE_HISTORY=1 to compare first and repeated input.
+// Set COMPARE_PROGRESSIVE=1 with MEASURE_HISTORY=1 to probe Core on an idle session.
 // Arguments: mode, elements, links, samples, DPR, inverse zoom, moving sources + peers.
 // Run from the app directory. The benchmark entry mounts the production App
 // with a deterministic document. No probe ships in the normal App build.
@@ -34,6 +35,9 @@ assert(
     samples > 0 &&
     scale > 0
 )
+const progressive = process.env.COMPARE_PROGRESSIVE === '1'
+
+assert(!progressive || process.env.MEASURE_HISTORY === '1')
 const repeat = process.env.REPEAT_DRAG === '1'
 
 assert(
@@ -163,7 +167,17 @@ try {
 
   const drag = page.evaluate.bind(
     page,
-    async ({ samples, all, links, count, scale, moving, profile, replay }) => {
+    async ({
+      samples,
+      all,
+      links,
+      count,
+      scale,
+      moving,
+      profile,
+      replay,
+      progressive
+    }) => {
       const { session, controller } = window.board
       const { core, projection } = session
       const target = document.querySelector('[data-board-pointer="canvas"]')
@@ -358,7 +372,13 @@ try {
       if (replay) {
         Object.assign(
           result,
-          await window.measureDragHistory({ history, expected, phases, links })
+          await window.measureDragHistory({
+            history,
+            expected,
+            phases,
+            links,
+            progressive
+          })
         )
       }
 
@@ -377,6 +397,7 @@ try {
       count,
       scale,
       moving,
+      progressive,
       replay: process.env.MEASURE_HISTORY === '1',
       profile: process.env.PROFILE_DRAG === '1'
     }
