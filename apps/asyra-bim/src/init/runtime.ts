@@ -70,7 +70,7 @@ const empty = (): CoreRawData =>
 
 export async function startModel(
   host: HTMLElement,
-  storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = window.localStorage,
   initialDocument?: string,
   replaceDocument?: (value: string) => Promise<void>
 ) {
@@ -147,7 +147,7 @@ export async function startModel(
   let loading = false
 
   const autosave = () => {
-    if (loading || !documents) {
+    if (loading || !documents || !storage) {
       return
     }
 
@@ -200,6 +200,7 @@ export async function startModel(
     core.defineUIProperty(ViewKeys.camera, { defaultValue: camera })
     core.defineUIProperty(ViewKeys.hovered, { defaultValue: null })
     core.defineUIProperty(ViewKeys.status, { defaultValue: 'Starting model…' })
+    core.defineUIProperty(ViewKeys.revision, { defaultValue: 0 })
     core.defineUIProperty(ViewKeys.dirty, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saved, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saveError, { defaultValue: '' })
@@ -311,6 +312,7 @@ export async function startModel(
         }
 
         revision++
+        core.setUIProperty(ViewKeys.revision, revision)
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
         autosave()
       })
@@ -486,6 +488,7 @@ export async function startModel(
 
       // Import creates a new unsaved revision, even when Core load has no publication.
       revision++
+      core.setUIProperty(ViewKeys.revision, revision)
       core.setUIProperty(ViewKeys.dirty, true)
       autosave()
     }
@@ -570,7 +573,7 @@ export async function startModel(
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
       loadInitial(initialDocument)
-    } else if (storage.getItem(MemberKeys.storage)) {
+    } else if (storage?.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()
       } catch (error) {
@@ -606,7 +609,7 @@ export async function startModel(
           await replaceDocument?.(value)
         }
       },
-      apis: createViewAPIs(core),
+      apis: createViewAPIs(core, model),
       dispose,
 
       getCamera: () => camera,

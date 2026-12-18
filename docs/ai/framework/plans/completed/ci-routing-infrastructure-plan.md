@@ -4,7 +4,7 @@ Proposed on 2026-12-16 for the repository tooling on PR #447.
 The Framework CI maintainer owns closeout. This proposal changes no running
 workflow, branch setting or delivery rule. It supersedes the incremental
 routing strategy for future implementation. The existing
-[delivery contract](../../workflows/local-affected-validation.md) remains in
+[delivery contract](../../../workflows/local-affected-validation.md) remains in
 force until the replacement is verified locally.
 
 **Readiness on 2026-12-16.** Start Tasks 1–3 locally. Task 4 requires proof
@@ -319,7 +319,7 @@ file checks in each positive expectation.
 ## Implementation sequence
 
 Use `codex/ci-workspace-commands` for #447 while it remains the open source
-branch. Follow [task context](../../workflows/task-context.md). Start Task 1
+branch. Follow [task context](../../../workflows/task-context.md). Start Task 1
 from a commit containing this revision. Each later task selects a base that
 includes its accepted predecessor commits. Refresh the inventory if the
 integration base changes. These are local milestones. Ship one implementation
@@ -548,3 +548,31 @@ prepare a reviewed revert that emits the original four contexts. Verify
 those results before any separately approved restoration of the original
 rules. Keep protection active throughout. Never leave a dormant planner,
 fake status or permanent compatibility switch.
+
+## Closeout
+
+Completed: 2026-12-18
+Reviewed source: cfcd816994ae13195d868ce3d353455823fa3651
+Outcome: PR #447 replaced the selectors with one operation plan per candidate. PR #450 established the delivery rules. PR #453 added the shared push hook. PRs #456, #459–#463 and #465 resolved failures exposed by the scheduled runs. Both manual workflows passed on the reviewed tree, including the BIM SDK added in #464.
+Decision: The owner superseded the separate hosted verifier proposed in Task 6. Ruleset `11441653` requires strict `validate` from GitHub Actions (app `15368`) with no bypass actors. Humans and agents must verify the applicable local E2E evidence before delivery, even with explicit authorization. GitHub's merge UI cannot attest to those local results. The three retired browser and artifact checks stay outside PR CI.
+Exit criteria: The routing receipt for tree `0718ebb868294ccf00202e71de2959b7cb18d7b3` passed all 16 requirements across 73 files and 365 cases. The hosted pair below verified selection and reuse. Main checkpoints <a href="https://github.com/karote00/asyra/actions/runs/50047057610" target="_blank" rel="noopener noreferrer">50047057610</a> and <a href="https://github.com/karote00/asyra/actions/runs/50257928751" target="_blank" rel="noopener noreferrer">50257928751</a> passed. Both schedules matched the regenerated selections, job identities and final coverage stamps.
+
+### Hosted observations
+
+| Run | Elapsed including queue | Observed work |
+| --- | --- | --- |
+| PR #447 baseline <a href="https://github.com/karote00/asyra/actions/runs/50026216885" target="_blank" rel="noopener noreferrer">50026216885</a> | 43m 10s | 24 jobs executed 16,191 required operations and 5 prerequisites. |
+| PR #447 isolated Sim test <a href="https://github.com/karote00/asyra/actions/runs/50037148470" target="_blank" rel="noopener noreferrer">50037148470</a> | 1m 32s | 4 jobs executed 5 operations and reused 16,186 matching results. Two tool restores, no installs, builds or E2E. |
+| Daily <a href="https://github.com/karote00/asyra/actions/runs/50259099967" target="_blank" rel="noopener noreferrer">50259099967</a> | 1h 00m 40s | 55m 44s from scope start. 68 jobs passed, 2 skipped. All 902 source results accepted. |
+| Weekly <a href="https://github.com/karote00/asyra/actions/runs/50259887605" target="_blank" rel="noopener noreferrer">50259887605</a> | 3h 07m 40s | 2h 12m 05s from scope start. 126 jobs passed, 1 skipped. All 16,416 source results accepted. |
+
+Both PR runs passed on their first attempt with zero initial queue time.
+The follow-up fetched 3,140 bytes of changed worker source. The changed test
+invalidated its own checks and the advisory scan required fresh data.
+Transfer counters exclude setup and artifacts. Total network traffic and
+billing were unavailable. Elapsed times describe these runs only.
+
+Both schedules exercised Design native focus, Sim wafer pause and replay,
+BIM SDK consumption and production artifacts. Command fixtures ran weekly.
+The optional BIM hardware runner was not requested on either schedule.
+The browser results do not establish that hardware-specific performance passed.

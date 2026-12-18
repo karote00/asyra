@@ -1,0 +1,68 @@
+{
+  "name": "@asyra/bim",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "Embeddable WebGPU workspace for building and bridge modeling",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "FEATURES.md",
+    "UI.md",
+    "RELEASE_NOTES.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./internal/workspace-assets": {
+      "browser": {
+        "webpack": "./dist/workspace-production.js",
+        "development": "./dist/workspace-development.js",
+        "default": "./dist/workspace-production.js"
+      },
+      "default": "./dist/workspace-production.js"
+    }
+  },
+  "scripts": {
+    "build:bim": "node build.mjs",
+    "test:e2e:consumer": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/ci/node-test-reporter.mjs --test-reporter-destination=stderr ../../fixtures/bim/__tests__/consumer.test.mjs",
+    "lint": "eslint src build-inputs *.mjs ../../fixtures/bim"
+  },
+  "devDependencies": {
+    "@asyra/asyra-bim": "workspace:*",
+    "@asyra/sdk-components": "workspace:*",
+    "@playwright/test": "^1.62.1",
+    "@types/react": "^19.2.18",
+    "typescript": "^5.7.2",
+    "vite": "8.4.3"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karote00/asyra.git",
+    "directory": "sdk/bim"
+  }
+}

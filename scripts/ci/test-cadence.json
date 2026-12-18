@@ -9,6 +9,7 @@
       "apps/asyra-relief/performance.config.ts"
     ],
     "consumerWorkspaces": [
+      "sdk/bim",
       "sdk/design",
       "sdk/sdk-components",
       "sdk/simulation",
@@ -177,6 +178,13 @@
         "assets/asyra-office/models/lounge-furnishings/review/armchair-seam-traces.json",
         "assets/asyra-office/models/lounge-furnishings/armchair-photo-panels.json",
         "assets/asyra-office/models/lounge-furnishings/armchair-review-camera.json"
+      ],
+      "sdk/bim": [
+        "scripts/sdk-editor-package.mjs",
+        "scripts/sdk-generate.mjs",
+        "scripts/sdk-workspace-*.mjs",
+        "sdk/sdk-components/src/shared/**",
+        "fixtures/bim/**"
       ],
       "sdk/whiteboard": [
         "scripts/sdk-editor-package.mjs",

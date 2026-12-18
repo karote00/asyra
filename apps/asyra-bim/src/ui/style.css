@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-:root {
+:root, :host {
   color-scheme: light;
   --surface: #ffffff;
   --raised: #f7f8fa;
@@ -13,7 +13,7 @@
   --accent: #4361c2;
   --danger: #b34444;
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'], :host([data-theme='dark']) {
   color-scheme: dark;
   --surface: #20252c;
   --raised: #272d35;
@@ -41,7 +41,7 @@
 /* The shared ColorPicker owns its portal controls. App defaults exclude them. */
 /* Shared native-control defaults; component layout belongs to Tailwind utilities. */
 @layer base {
-  html { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
+  html, :host { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
   body { margin: 0; overflow: hidden; }
   button:not([data-color-picker] *), input:not([data-color-picker] *), select:not([data-color-picker] *), textarea:not([data-color-picker] *) { font: inherit; color: var(--ink); }
   button:not([data-color-picker] *) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: transparent; }

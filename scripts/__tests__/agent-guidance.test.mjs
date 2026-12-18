@@ -74,6 +74,21 @@ test('delivery guidance retains the shared hook and target rules when resuming',
   assert.match(rules, /other (?:conversations|checkouts)/)
 })
 
+test('entry guidance routes worktrees to local setup before validation', () => {
+  const rules = read('AGENTS.md').replace(/\s+/g, ' ')
+  const policy = read('docs/ai/workflows/git-commit-push-policy.md')
+
+  assert.match(rules, /worktree isolation.*node_modules.*workspace links.*dist/)
+  const setup = policy.split('## Worktree isolation')[1].split('## ')[0]
+
+  assert.match(
+    setup,
+    /worktree-isolation\.mjs --before-install[\s\S]+yarn install --immutable[\s\S]+yarn hooks:install/
+  )
+  assert.match(setup, /post-checkout/)
+  assert.match(setup, /pre-commit/)
+})
+
 const generated = 'create-app/asyra-design/template'
 
 function verificationCommands(text) {

@@ -1,5 +1,12 @@
 import { remainingOpacity } from '../../presentation/remaining-opacity'
-import { useCallback, useDeferredValue, useEffect, useState } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 
 export type ProcessStage = 'mask' | 'load' | 'etch' | 'rinse' | 'strip'
@@ -91,8 +98,20 @@ export function useWaferPlayback(
   )
   const [playing, setPlaying] = useState(false)
   const [waitingAtStep, setWaitingAtStep] = useState(false)
+  const deferredFrame = useDeferredValue(frame)
+  const materialFrame =
+    playing && deferredFrame.stage === frame.stage ? deferredFrame : frame
+  const presented = useRef(materialFrame)
+
+  useLayoutEffect(() => {
+    presented.current = materialFrame
+  }, [materialFrame])
+
   const pause = useCallback(() => {
     clock.pause()
+    // Clock cancellation cannot retract a tick already queued in React.
+    // Pin both the controls and the material to the last committed slice.
+    setFrame(presented.current)
     setPlaying(false)
   }, [clock])
   const playFrom = useCallback(
@@ -149,9 +168,6 @@ export function useWaferPlayback(
       document.removeEventListener('visibilitychange', hide)
     }
   }, [clock, pause])
-  const deferredFrame = useDeferredValue(frame)
-  const materialFrame =
-    deferredFrame.stage === frame.stage ? deferredFrame : frame
   const playTime = frame.time
   const [start, end] = stageWindow[materialFrame.stage]
 

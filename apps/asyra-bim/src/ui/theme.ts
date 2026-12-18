@@ -1,9 +1,9 @@
 /** Theme is a browser preference, independent from document and camera history. */
 const themeStorageKey = 'building-model.theme'
 
-function displayTheme(dark: boolean) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.documentElement.classList.toggle('dark', dark)
+export function displayTheme(dark: boolean, target = document.documentElement) {
+  target.dataset.theme = dark ? 'dark' : 'light'
+  target.classList.toggle('dark', dark)
 }
 
 export function applyTheme(dark: boolean) {

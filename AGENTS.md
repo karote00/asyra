@@ -27,7 +27,9 @@ cached skills, examples and historical records.
   repository's `.worktrees/` after checking collisions. Never work on main.
   Base new main-bound work on the fetched `origin/main`. On entry and when
   resuming, compare this checkout's rules with the target's `AGENTS.md` and
-  Git policy. Verify the shared pre-push hook with `yarn hooks:install` here.
+  Git policy. Check worktree isolation before installs or tests.
+  Never borrow another checkout's `node_modules`, workspace links or `dist`.
+  Verify the shared pre-push hook with `yarn hooks:install` here.
   Sync missing rules or verifiers on this branch only. Preserve other checkouts.
 - Single agent by default. Do not spawn, suggest, dispatch or schedule agents
   unless the user explicitly requests multi-agent work for this task.
@@ -85,7 +87,7 @@ cached skills, examples and historical records.
   [patches or fallbacks](docs/ai/framework/rules/no-patch-fixes.md).
 - Before introducing or renaming identifiers resolve [ownership, naming and persistence](docs/ai/framework/rules/naming-and-persisted-identities.md).
   Run `yarn lint:naming` before implementation, after the first such slice and at
-  stage boundaries. Append display metadata with ` - `. Preserve saved names.
+  stage boundaries. Append display metadata with a spaced `-`. Preserve saved names.
 - For new Apps and App features or refactors read [composition](docs/public/start/custom-composition.md)
   and [App optimization](docs/ai/framework/rules/app-optimization-and-maintainability.md)
   before coding. Design update boundaries and use granular subscriptions.

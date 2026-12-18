@@ -348,7 +348,7 @@ export function admitDocument(
 export function createDocumentStorage(
   core: Core,
   model: MemberGeometry,
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
   alive: () => boolean,
   revision: () => number,
   acknowledge: (revision: number) => void,
@@ -379,6 +379,10 @@ export function createDocumentStorage(
         return Promise.reject(new Error('Document session is closed'))
       }
 
+      if (!storage) {
+        return Promise.reject(new Error('Local storage is disabled'))
+      }
+
       const captured = revision()
       // Core captures synchronously in this calling turn; serialize writes, not captures.
       const snapshot = core.save().then(serializeDocument)
@@ -401,7 +405,7 @@ export function createDocumentStorage(
     settled: () => queue.catch(() => undefined),
 
     reopen(): void {
-      const serialized = storage.getItem(MemberKeys.storage)
+      const serialized = storage?.getItem(MemberKeys.storage)
 
       if (!serialized) {
         throw new Error('No saved model on this browser')

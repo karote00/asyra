@@ -80,7 +80,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@asyra/asyra-bim@workspace:apps/asyra-bim":
+"@asyra/asyra-bim@workspace:*, @asyra/asyra-bim@workspace:apps/asyra-bim":
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-bim@workspace:apps/asyra-bim"
   dependencies:
@@ -334,6 +334,27 @@ __metadata:
     typescript: "npm:^5.7.2"
     vite: "npm:8.4.3"
     vitest: "npm:5.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@asyra/bim@workspace:sdk/bim":
+  version: 0.0.0-use.local
+  resolution: "@asyra/bim@workspace:sdk/bim"
+  dependencies:
+    "@asyra/asyra-bim": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
+    "@playwright/test": "npm:^1.62.1"
+    "@types/react": "npm:^19.2.18"
+    typescript: "npm:^5.7.2"
+    vite: "npm:8.4.3"
+  peerDependencies:
+    react: ^19.0.0
+    react-dom: ^19.0.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
   languageName: unknown
   linkType: soft
 
