@@ -46,7 +46,7 @@ test(
 )
 
 test(
-  'group row modifier selection toggles once and disclosure drag cannot move a group',
+  'group row modifier selection toggles once without expanding the group',
   { tag: '@full-model' },
   async ({ page }) => {
     const row = page.locator('#members [data-group][aria-level="2"]').first()
@@ -72,6 +72,28 @@ test(
       await expect(row).toHaveAttribute('aria-expanded', 'false')
     }
 
+    expect(
+      await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
+    ).toBe(0)
+  }
+)
+
+test(
+  'disclosure drag cannot move a selected group',
+  { tag: '@full-model' },
+  async ({ page }) => {
+    const row = page.locator('#members [data-group][aria-level="2"]').first()
+
+    await row.click({ position: { x: 110, y: 17 } })
+    const selected = [await row.getAttribute('data-id')]
+
+    const selection = () =>
+      page.evaluate(() =>
+        window.modelStudio.core.getUIProperty('model.selected-ids')
+      )
+
+    expect(await selection()).toEqual(selected)
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
     const disclosure = await row.locator('[data-tree-disclosure]').boundingBox()
 
     if (!disclosure) {
@@ -87,6 +109,7 @@ test(
     await expect(page.locator('[data-tree-drop]')).toHaveCount(0)
     await expect(page.locator('[data-tree-marquee]')).toHaveCount(0)
     await page.mouse.up()
+    expect(await selection()).toEqual(selected)
     expect(
       await page.evaluate(() => window.modelStudio.core.getUndoHistoryDepth())
     ).toBe(0)

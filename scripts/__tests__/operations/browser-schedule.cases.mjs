@@ -509,9 +509,9 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
     ],
     'weekly'
   )
-  // Full scenes include two raster comparisons and five orbit windows.
-  const inventory = Array.from({ length: 301 }, (_, index) => ({
-    fullModel: index < 29
+  // Separate modifier and drag gestures, one Taipei trace and five bridge windows.
+  const inventory = Array.from({ length: 303 }, (_, index) => ({
+    fullModel: index < 31
   }))
   const workers = plan.shards.map((shard) =>
     browserParts(inventory, plan.shards.length, shard)
@@ -520,7 +520,7 @@ test('BIM parallel jobs isolate adjacent creation workloads within the worker bu
 
   assert.equal(individual.length, 272)
   assert.ok(individual.every((part) => part.total === 272))
-  assert.equal(workers.filter((worker) => worker[0].fullModel).length, 29)
+  assert.equal(workers.filter((worker) => worker[0].fullModel).length, 31)
   assert.ok(workers.every((worker) => worker.length <= 12))
   assert.ok(
     workers.every(

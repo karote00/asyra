@@ -8,12 +8,13 @@ test.describe.configure({ timeout: 0 })
 const hardware = process.env.MODEL_HARDWARE_RENDER === '1'
 const samples = 24
 const windows = ['taipei', 'bridge'].flatMap((demo) => {
-  const size = demo === 'bridge' && !hardware ? 6 : samples
+  // Leave room for the original six warm-up frames on the first worker.
+  const starts = demo === 'bridge' && !hardware ? [0, 2, 8, 14, 20] : [0]
 
-  return Array.from({ length: samples / size }, (_, i) => ({
+  return starts.map((offset, i) => ({
     demo,
-    offset: i * size,
-    size
+    offset,
+    size: (starts[i + 1] ?? samples) - offset
   }))
 })
 
@@ -49,14 +50,20 @@ for (const { demo, offset, size } of windows) {
               r.actions.orbit(0.01, 0.002)
             })
 
-          // Reapply preceding inputs in one task, then warm up the same six
-          // consecutive views leading into this window on a fresh model.
-          for (let i = 0; i < offset; i++) {
+          // Replay every previous input. A later worker only needs to
+          // present the preceding pose to establish its baseline.
+          const warmup = offset === 0 ? 6 : 1
+          const prefix = 6 + offset - warmup
+
+          for (let i = 0; i < prefix; i++) {
             r.actions.orbit(0.01, 0.002)
           }
 
-          for (let i = 0; i < 6; i++) {
+          const lead = []
+
+          for (let i = 0; i < warmup; i++) {
             await render()
+            lead.push(r.getCamera())
           }
 
           const before = {
@@ -78,6 +85,7 @@ for (const { demo, offset, size } of windows) {
           return {
             count: r.model.rows.size,
             offset,
+            lead,
             cameras,
             frames,
             p95: [...frames].sort((a, b) => a - b)[Math.ceil(size * 0.95) - 1],
@@ -100,6 +108,11 @@ for (const { demo, offset, size } of windows) {
         contentType: 'application/json'
       })
       expect(result.frames).toHaveLength(size)
+      expect(result.lead).toHaveLength(offset === 0 ? 6 : 1)
+      if (demo === 'bridge' && !hardware) {
+        expect(result.lead.length + result.frames.length).toBeLessThanOrEqual(8)
+      }
+
       expect(
         new Set(result.cameras.map((camera) => JSON.stringify(camera.position)))
           .size

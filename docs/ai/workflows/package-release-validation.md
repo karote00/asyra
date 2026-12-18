@@ -116,11 +116,13 @@ and run attempt. Each tagged full-model case gets an isolated process under
 the 30-minute job guard. Full scenes include dual-model responsive widths,
 both batch raster comparisons, both landmark orbit traces, the exposed
 slab and full-scene depth comparisons.
-Software workers measure the bridge sweep in four consecutive six-frame
-windows. Each worker replays the preceding camera inputs before six
-warm-up frames and checks every measured view for movement, with no
-geometry uploads, rebuilds, element updates or revisions. Hardware timing
-keeps one continuous 24-frame sample after six warm-up frames.
+Software workers measure all 24 bridge views in five consecutive windows.
+The first renders the six warm-up frames. Later workers replay preceding
+inputs together and present the preceding view once before measuring.
+Each worker checks movement, geometry uploads, rebuilds, element updates
+and revisions. Hardware timing keeps one continuous 24-frame sample after
+six warm-up frames. Modifier selection and disclosure drag have separate
+full-scene workers.
 The depth probes record raw provider controls, exercise the Preset triangle-depth
 material and require zero leaks on protected surfaces. The App pixel check
 reads the native frame before presentation. Ordinary browser processes keep their five-minute
