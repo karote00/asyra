@@ -169,7 +169,7 @@ exercise both the newly selected and excluded cases.
 
 ### Routing acceptance
 
-`yarn validate:routing` runs the [sixteen requirements](../framework/plans/ci-routing-infrastructure-plan.md#fixed-acceptance-contract).
+`yarn validate:routing` runs the [sixteen requirements](../framework/plans/completed/ci-routing-infrastructure-plan.md#fixed-acceptance-contract).
 The local entry verifies the unfiltered project inventory first. It checks
 each evidence file once, validates case identities and records the attempt.
 Missing, duplicate, skipped, incomplete and failed evidence blocks delivery.
