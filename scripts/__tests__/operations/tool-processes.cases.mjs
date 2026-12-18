@@ -44,9 +44,27 @@ function prepare(t, file) {
 test('contributor guidance runs with current App, skill and workflow inputs in isolation', (t) => {
   const { op, report } = prepare(t, 'scripts/__tests__/agent-guidance.test.mjs')
 
-  assert.equal(report.cases.length, 8)
+  // verifyNode already proves every registered case passed exactly once.
+  // Preserve the required coverage by name without capping future additions.
+  const passed = new Set(report.cases.map(({ name }) => name))
+
+  for (const title of [
+    'each workspace App has a local route from the shared App index',
+    'general workflows discover the target App without a fixed product or index service',
+    'delivery guidance retains the shared hook and target rules when resuming',
+    'entry guidance routes worktrees to local setup before validation',
+    'Design standalone instructions use scripts provided by the generated project',
+    'Design service setup preserves existing local configuration',
+    'Codex discovers the repository skills from the documented checkout paths',
+    'visual review examples use maintained workspace commands and explicit specs',
+    'active guidance links to current local instructions and leaves room for App rules'
+  ]) {
+    assert.ok(passed.has(title), title)
+  }
+
   for (const file of [
     'AGENTS.md',
+    'docs/ai/workflows/git-commit-push-policy.md',
     'docs/ai/apps/README.md',
     'docs/ai/workflows/feature.md',
     'apps/asyra-design/AGENTS.md',
@@ -57,6 +75,7 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
     '.agents/skills/agent-improvement-eval/SKILL.md'
   ]) {
     assert.ok(op.inputs.includes(file), file)
+    assert.ok(report.reads.includes(file), file)
   }
 
   assert.ok(

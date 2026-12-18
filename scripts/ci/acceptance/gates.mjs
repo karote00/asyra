@@ -18,7 +18,7 @@ const requirements = [
   ],
   [
     'Isolation',
-    'boundary suites entrypoints browser-schedule bim sim-platform vitest-runner node-runner'
+    'boundary suites entrypoints browser-schedule bim sim-platform vitest-runner node-runner worktree-isolation'
   ],
   ['Recursion', 'graph fixtures node-probes launcher entrypoints operations'],
   ['Composition', 'planning operations dispatch'],

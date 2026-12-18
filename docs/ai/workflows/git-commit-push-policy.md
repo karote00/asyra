@@ -59,6 +59,40 @@ tool does not grant authority to change a remote.
   and verify the branch, changes and registration afterward. Preserve server
   ownership and stop only processes belonging to that task before relocation.
 
+## Worktree isolation
+
+Each checkout owns its install, Yarn state, workspace links, binaries, builds,
+test output and evidence. Never link or copy another checkout's `node_modules`,
+`dist` or installed tools. Never point module search paths, aliases or build
+inputs at a neighboring checkout. Git objects, integrity-checked package
+downloads and build caches keyed by all effective inputs may be shared.
+Materialize restored outputs locally. Keep mutable cache state independent.
+
+At creation, entry and resumption, work from the checkout root.
+
+1. Before installing, run `node scripts/ci/worktree-isolation.mjs --before-install`.
+   This needs only Node. A checkout under `.worktrees/` can silently resolve
+   packages from the primary checkout even without a symlink.
+2. For a fresh checkout or changed dependency inputs, run
+   `yarn install --immutable` here. Run `yarn hooks:install` to verify the shared
+   hooks and this checkout's installation. Never install into a redirected path.
+3. Before dependency-backed work and after changing links, restoring a cache
+   or building outputs, run `node scripts/ci/worktree-isolation.mjs`. Stop on a
+   missing or foreign dependency. Repair only this task's checkout, recheck,
+   and rerun affected validation. Do not reuse evidence from a mixed checkout.
+4. Before authorized removal, check for active users and incoming links.
+   Preserve private settings and outstanding work. Never modify a different
+   task's checkout to release a dependency.
+
+The shared `post-checkout` hook checks new linked checkouts and prints the
+setup steps. It cannot undo a completed checkout. It never installs packages
+or runs code from the newly checked-out branch. The shared `pre-commit` hook
+rechecks new worktrees even after Yarn cleanup or `--no-checkout`. It leaves
+the primary checkout and linked checkouts already in use at first installation
+alone. Recreating the same path does not transfer that exemption. The tracked
+pre-push hook rechecks isolation independently. Git hooks do not intercept
+arbitrary shell commands. The checks above still apply to every agent.
+
 ## Commit Authority
 
 An agent may create local commits without requesting separate approval for each
@@ -90,16 +124,17 @@ Before every commit:
 ## Delivery verification
 
 Run `yarn hooks:install` in the task checkout at entry and before pushing.
-The first installation in a clone places one pre-push hook in Git's common
-hooks directory. Existing and future linked worktrees inherit it. Git runs
-the tracked verifier from the checkout being pushed, with the original
+The first installation places the project hooks in Git's common hooks
+directory. Existing and future linked worktrees inherit the pre-push hook.
+Git runs the tracked verifier from the checkout being pushed, with the original
 arguments and standard input. Missing checkout rules or a missing executable
 stop the push. Checks never borrow results from a neighboring checkout.
 
 The installer checks for conflicts before writing. It removes only this
 checkout's previous project-owned `scripts/git-hooks` override after the
-shared hook is ready. Custom hook paths or a different pre-push hook require
-their owner to chain `scripts/git-hooks/pre-push` explicitly. Verify the
+shared hook is ready. Preserve custom hook paths, hooks and helpers.
+Resolve conflicts with their owner before installation. Keep isolation and
+`scripts/git-hooks/pre-push` checks in the chain. Verify the
 effective path with `git rev-parse --git-path hooks/pre-push`. A separate
 clone needs its own installation.
 Never skip it with `--no-verify`, change the hook path to evade it or use a
