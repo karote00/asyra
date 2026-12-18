@@ -15,8 +15,6 @@ export type PresetApplyErrorCode =
   (typeof PRESET_APPLY_ERROR_CODES)[keyof typeof PRESET_APPLY_ERROR_CODES]
 
 export interface ApplyPresetOptions {
-  /** Project local computed fields during a 2D session. Canonical changes remain transactional. */
-  liveComputedUI?: boolean
   /** Keep targeted Pixi move events during a 2D drag. Defaults to true. */
   pointerMoveDuringDrag?: boolean
   profile?: PresetProfile

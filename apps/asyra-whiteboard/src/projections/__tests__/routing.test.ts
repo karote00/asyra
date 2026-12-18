@@ -211,7 +211,8 @@ it('keeps live routing scoped among unrelated objects and reacts to resize, rota
     }
 
     session.commands.preview([{ id: obstacle, values: { y: 180 } }])
-    expect(session.projection.reads - work.reads).toBe(1)
+    // The applied position delta already contains the effective coordinate.
+    expect(session.projection.reads).toBe(work.reads)
     expect(session.projection.geometryBuilds - work.geometry).toBe(1)
     expect(session.projection.labelBuilds).toBe(work.labels)
     expect(session.projection.routingChecks - work.checks).toBeLessThan(30)

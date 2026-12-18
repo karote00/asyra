@@ -17,7 +17,7 @@ it('uses the Preset position batch and keeps shape dimensions owned by the board
   expect(strategy.directPropertyKeys).not.toContain('width')
 })
 
-it('reuses drag positions and projected rows without reading whole elements on each preview', async () => {
+it('moves distinct scene elements without reading whole elements on each preview', async () => {
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -41,7 +41,7 @@ it('reuses drag positions and projected rows without reading whole elements on e
     await controller.move({ x: 148, y: 135 })
     expect(preview).toHaveBeenCalledTimes(1)
     expect(session.projection.reads).toBe(reads)
-    expect(session.projection.worldBuilds - builds).toBe(2)
+    expect(session.projection.worldBuilds - builds).toBe(0)
     for (const [id, x] of [
       [first, 120],
       [second, 420]

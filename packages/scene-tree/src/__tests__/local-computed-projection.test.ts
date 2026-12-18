@@ -1,5 +1,7 @@
+import { connectPropertyProjection } from '../property-projection.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import propsManager, {
+  PropsManager,
   BasePropertyComponent,
   createPropertyComponentFromConfig,
   propertyComponentRegistry,
@@ -7,6 +9,7 @@ import propsManager, {
 } from '@asyra/props-manager'
 import {
   EventTypes,
+  publishAppliedEventBatch,
   runTransaction,
   subscribeToEventBatches,
   subscribeToEvents,
@@ -14,6 +17,7 @@ import {
 } from '@asyra/reactive-events'
 import {
   EntityTypes,
+  PROPS_ACTIONS,
   PropertyTypes,
   SCENE_TREE_ACTIONS,
   resetIdCounter,
@@ -25,7 +29,7 @@ import {
   type PropertyComponentRawData,
   type Unit
 } from '@asyra/utils'
-import sceneTree, { type SceneTree } from '../sceneTree.js'
+import sceneTree, { SceneTree } from '../sceneTree.js'
 import componentRegistry from '../component-registry.js'
 import Element from '../components/element.js'
 import { createDynamicComponent } from '../create-dynamic-component.js'
@@ -214,6 +218,59 @@ describe('SceneTree local computed projection', () => {
     })
   })
 
+  it('projects identical property IDs only into the originating Scene Tree', () => {
+    const first = createElement('same')
+    const position = first.save().props?.[PropertyTypes.POSITION]
+
+    if (!position) {
+      throw new Error('Missing position')
+    }
+
+    const manager = new PropsManager()
+    const tree = new SceneTree(manager)
+    const detach = connectPropertyProjection(manager, tree)
+    const second = tree.createElement(
+      { id: 'same', type: LOCAL_COMPUTED_ELEMENT_TYPE },
+      false
+    )
+
+    if (!second) {
+      throw new Error('Missing second element')
+    }
+
+    tree.addToMap(second)
+    const position2 = second.save().props?.[PropertyTypes.POSITION]
+
+    if (!position2) {
+      throw new Error('Missing second position')
+    }
+
+    const a = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
+    const b = vi.spyOn(tree, 'projectLocalComputedDataFromChanges')
+
+    try {
+      manager.cleanChanges()
+      propsManager.cleanChanges()
+      runTransaction(() => {
+        manager.updatePropertyById(position2, 'x', 42)
+        manager.commitChanges()
+        expect(b).toHaveBeenCalledTimes(1)
+        expect(a).not.toHaveBeenCalled()
+        expect(second.computed.get('x')).toBe(42)
+        propsManager.updatePropertyById(position, 'x', 55)
+        propsManager.commitChanges()
+        expect(a).toHaveBeenCalledTimes(1)
+        expect(b).toHaveBeenCalledTimes(1)
+        expect(first.computed.get('x')).toBe(55)
+        expect(second.computed.get('x')).toBe(42)
+      })
+    } finally {
+      detach()
+      a.mockRestore()
+      b.mockRestore()
+    }
+  })
+
   it('reads each accepted property batch inside one transaction without projecting again at commit', () => {
     const element = createElement('transaction-read-your-writes')
 
@@ -247,6 +304,125 @@ describe('SceneTree local computed projection', () => {
       expect(project).toHaveBeenCalledTimes(2)
     } finally {
       project.mockRestore()
+    }
+  })
+
+  it('preserves equivalent replay batches and isolates subsequent contexts', () => {
+    const element = createElement('mixed-options')
+    const id = element.save().props?.[PropertyTypes.POSITION]
+
+    if (typeof id !== 'string') {
+      throw new Error('Missing position')
+    }
+
+    const seen: unknown[] = []
+
+    subscriptions.push(
+      subscribeToEventBatches((events) => {
+        for (const event of events) {
+          if (isComputedProjectionEvent(event) && 'payload' in event) {
+            seen.push([
+              'options' in event ? event.options : undefined,
+              event.payload
+            ])
+          }
+        }
+      })
+    )
+
+    const field = (key: string, after: number, source: string) => ({
+      type: EventTypes.UPDATE_PROPERTY,
+      payload: {
+        id,
+        action: PROPS_ACTIONS.UPDATE_PROPERTY,
+        eventName: EventTypes.UPDATE_PROPERTY,
+        key,
+        before: 0,
+        after,
+        options: { undoable: false, source }
+      }
+    })
+
+    publishAppliedEventBatch([
+      field('x', 31, 'first'),
+      field('y', 45, 'first'),
+      field('x', 52, 'second')
+    ])
+    const restoration = { undoable: false, source: 'restore' }
+
+    sceneTree.projectLocalComputedDataFromPropertyIds([id], restoration)
+
+    const row = (source: string, ...keys: string[]) => [
+      { undoable: false, source },
+      expect.objectContaining({
+        changes: keys.map((key) => expect.objectContaining({ key }))
+      })
+    ]
+
+    expect(seen).toEqual([
+      row('first', 'x', 'y'),
+      row('second', 'x'),
+      row('restore', 'x', 'y')
+    ])
+  })
+
+  it('keeps local options on listeners and applied events through preview, correction and patch', () => {
+    const element = createElement('option-target')
+    const elementId = element.get('id')
+    const positionId = element.save().props?.[PropertyTypes.POSITION]
+
+    if (typeof positionId !== 'string') {
+      throw new Error('Missing position')
+    }
+
+    sceneTree.cleanChanges()
+    propsManager.cleanChanges()
+    const preview = { source: 'preview', undoable: false }
+    const correction = { source: 'release', undoable: true }
+    const patch = { source: 'resize', undoable: false }
+    const seen: unknown[] = []
+    const writes: unknown[] = []
+    const off = element.computed.on((change) => writes.push(change.options))
+
+    subscriptions.push(
+      subscribeToEventBatches((events) => {
+        seen.push(
+          ...events
+            .filter(isComputedProjectionEvent)
+            .map((e) => ('options' in e ? e.options : undefined))
+        )
+      })
+    )
+    try {
+      runTransaction(() => {
+        sceneTree.updateLocalComputedData(
+          [{ elementId, values: { x: 45 } }],
+          preview
+        )
+        propsManager.updatePropertyById(positionId, 'x', 48, correction)
+        propsManager.commitChanges(correction)
+        sceneTree.patchLocalComputedData(
+          [{ elementId, patch: { values: { width: 150 } } }],
+          patch
+        )
+        sceneTree.updateLocalComputedData(
+          [{ elementId, values: { x: 48 } }],
+          preview
+        )
+        expect(seen).toEqual([
+          preview,
+          expect.objectContaining(correction),
+          patch
+        ])
+      })
+      const expected = [preview, expect.objectContaining(correction), patch]
+
+      expect(writes).toEqual(expected)
+      expect(seen).toEqual(expected)
+      expect(element.computed.get('x')).toBe(48)
+      expect(element.computed.get('width')).toBe(150)
+    } finally {
+      off()
     }
   })
 
@@ -408,6 +584,109 @@ describe('SceneTree local computed projection', () => {
     expect(() =>
       sceneTree.updateLocalComputedData([rows[0], rows[1], rows[0]])
     ).toThrow(/unique/)
+  })
+
+  it('reuses only ordered uniqueness while rechecking active elements and a mismatched suffix', () => {
+    const targets = [
+      createElement('first'),
+      createElement('second'),
+      createElement('third')
+    ]
+    const rows = targets.map((target) => ({
+      elementId: target.get('id'),
+      values: { x: 1 }
+    }))
+
+    sceneTree.updateLocalComputedData(rows)
+    const add = vi.spyOn(Set.prototype, 'add')
+    let inserts = 0
+
+    try {
+      sceneTree.updateLocalComputedData(
+        rows.map((row) => ({ ...row, values: { x: 2 } }))
+      )
+      inserts = add.mock.calls.filter(([id]) =>
+        rows.some((row) => row.elementId === id)
+      ).length
+    } finally {
+      add.mockRestore()
+    }
+
+    expect(inserts).toBe(0)
+    expect(() =>
+      sceneTree.updateLocalComputedData([rows[0], rows[1], rows[0]])
+    ).toThrow(/unique/)
+    expect(targets[0].computed.get('x')).toBe(2)
+    const elements = sceneTree.getAllElements()
+
+    elements.delete(rows[2].elementId)
+    try {
+      expect(() => sceneTree.updateLocalComputedData(rows)).toThrow(
+        /active element/
+      )
+      expect(targets[0].computed.get('x')).toBe(2)
+    } finally {
+      elements.set(rows[2].elementId, targets[2])
+    }
+  })
+
+  it('checks repeated field names once per column but validates every changed key', () => {
+    const targets = [createElement('a'), createElement('b'), createElement('c')]
+    const rows = targets.map((target, index) => ({
+      elementId: target.get('id'),
+      values: { x: index + 1, y: index + 2 }
+    }))
+    const lookup = vi.spyOn(Set.prototype, 'has')
+    let probes = 0
+
+    try {
+      sceneTree.updateLocalComputedData(rows)
+      probes = lookup.mock.calls.filter(
+        ([key]) => key === 'x' || key === 'y'
+      ).length
+    } finally {
+      lookup.mockRestore()
+    }
+
+    expect(probes).toBe(2)
+    expect(() =>
+      sceneTree.updateLocalComputedData([
+        rows[0],
+        { elementId: rows[1].elementId, values: { x: 3, name: 'invalid' } }
+      ])
+    ).toThrow(/canonical key/)
+    expect(targets[1].computed.get('x')).toBe(2)
+  })
+
+  it('only compares each structured preview once and preserves listener evidence', () => {
+    const target = createElement('computed-structure')
+    const writes = vi.fn()
+    const read = vi.fn(() => 1)
+
+    const row = (value: object) => ({
+      elementId: target.get('id'),
+      values: { samples: [value] }
+    })
+
+    sceneTree.updateLocalComputedData([row({ magnitude: 0 })])
+    const off = target.computed.on(writes)
+    const next = {
+      get magnitude() {
+        return read()
+      }
+    }
+
+    try {
+      sceneTree.updateLocalComputedData([row(next)])
+      expect(read).toHaveBeenCalledOnce()
+      expect(writes).toHaveBeenCalledOnce()
+      expect(writes.mock.calls[0][0].before).toEqual([{ magnitude: 0 }])
+      expect(writes.mock.calls[0][0].after[0]).toBe(next)
+      sceneTree.updateLocalComputedData([row({ magnitude: 1 })])
+      expect(writes).toHaveBeenCalledOnce()
+    } finally {
+      off()
+    }
   })
 
   it('uses the admitted target and values throughout each local computed row', () => {

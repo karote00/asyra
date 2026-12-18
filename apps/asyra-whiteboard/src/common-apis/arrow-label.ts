@@ -32,7 +32,12 @@ export function createLabelDrag(session: ReturnType<typeof createSession>) {
     end(drag: LabelDrag, point: Point) {
       const labelPosition = value(drag, point)
 
-      session.interactionCommands.restorePreview([drag.id])
+      if (session.projection.get(drag.id)?.labelPosition !== labelPosition) {
+        session.interactionCommands.preview([
+          { id: drag.id, values: { labelPosition } }
+        ])
+      }
+
       session.interactionCommands.update([drag.id], { labelPosition })
     },
 

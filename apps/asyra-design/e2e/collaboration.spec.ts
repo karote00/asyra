@@ -3121,38 +3121,31 @@ test('vector creation and anchor movement converge through the canonical collabo
     ])
     const nextX = before.point.x + 48 / before.zoom
 
+    const readPoint = (page: Page, pointId: string) =>
+      page.evaluate(
+        async ({ vectorId, pointId }) => {
+          const point = (
+            await import('../src/testing/runtime-access')
+          ).core.deps.sceneTree
+            .getElementById(vectorId)
+            ?.getAllComputedData()?.points?.[pointId]
+
+          return point ? { x: point.x, y: point.y } : null
+        },
+        { vectorId: before.vectorId, pointId }
+      )
+
     await first.mouse.move(before.client.x, before.client.y)
     await first.mouse.down()
     await first.mouse.move(before.client.x + 48, before.client.y, { steps: 8 })
 
     await expect
-      .poll(
-        async () => {
-          const point = await second.evaluate(async ({ vectorId, pointId }) => {
-            const point = (
-              await import('../src/testing/runtime-access')
-            ).core?.deps?.sceneTree
-              ?.getElementById?.(vectorId)
-              ?.getAllComputedData?.()?.points?.[pointId]
-
-            return point ? { x: point.x, y: point.y } : null
-          }, before)
-
-          if (!point) {
-            return Number.POSITIVE_INFINITY
-          }
-
-          return Math.max(
-            Math.abs(point.x - nextX),
-            Math.abs(point.y - before.point.y)
-          )
-        },
-        {
-          message:
-            'the peer must receive canonical anchor frames before pointer-up'
-        }
-      )
-      .toBeLessThanOrEqual(CANONICAL_COORDINATE_TOLERANCE)
+      .poll(() => readPoint(first, before.pointId))
+      .toEqual({
+        x: expect.closeTo(nextX, 9),
+        y: expect.closeTo(before.point.y, 9)
+      })
+    expect(await getCanonicalSnapshot(second)).toEqual(canonicalBefore)
     expect(await getUndoDepth(first)).toBe(firstUndoDepthBefore)
 
     await first.mouse.up()
@@ -3175,15 +3168,7 @@ test('vector creation and anchor movement converge through the canonical collabo
       )
     }
 
-    const remotePoint = await second.evaluate(async ({ vectorId, pointId }) => {
-      const point = (
-        await import('../src/testing/runtime-access')
-      ).core?.deps?.sceneTree
-        ?.getElementById?.(vectorId)
-        ?.getAllComputedData?.()?.points?.[pointId]
-
-      return point ? { x: point.x, y: point.y } : null
-    }, before)
+    const remotePoint = await readPoint(second, before.pointId)
 
     expect(remotePoint).not.toBeNull()
     expect(
@@ -3257,31 +3242,21 @@ test('vector creation and anchor movement converge through the canonical collabo
       { steps: 8 }
     )
 
-    await expect
-      .poll(
-        () =>
-          second.evaluate(async ({ vectorId, pointId }) => {
-            const handle = (
-              await import('../src/testing/runtime-access')
-            ).core?.deps?.sceneTree
-              ?.getElementById?.(vectorId)
-              ?.getAllComputedData?.()?.points?.[`${pointId}:out`]
+    const handleId = `${before.pointId}:out`
+    const finalHandle = {
+      x: expect.closeTo(expectedHandle.x, 6),
+      y: expect.closeTo(expectedHandle.y, 6)
+    }
 
-            return handle ? { x: handle.x, y: handle.y } : null
-          }, before),
-        {
-          message:
-            'the peer must receive canonical handle frames before pointer-up'
-        }
-      )
-      .toEqual({
-        x: expect.closeTo(expectedHandle.x, 6),
-        y: expect.closeTo(expectedHandle.y, 6)
-      })
+    await expect.poll(() => readPoint(first, handleId)).toEqual(finalHandle)
+    expect(await getCanonicalSnapshot(second)).toEqual(
+      canonicalBeforeHandleDrag
+    )
     expect(await getUndoDepth(first)).toBe(handleUndoDepthBefore)
 
     await first.mouse.up()
     await waitForCanonicalSnapshotsToConverge(first, second)
+    expect(await readPoint(second, handleId)).toEqual(finalHandle)
     expect(await getUndoDepth(first)).toBe(handleUndoDepthBefore + 1)
     expect(await getUndoDepth(second)).toBe(peerUndoDepthBefore)
     canonicalAfter = await getCanonicalSnapshot(first)
@@ -3323,7 +3298,7 @@ test('vector creation and anchor movement converge through the canonical collabo
   }
 })
 
-test('mouse-down create and drag frames reach peer canonical state before pointer-up', async ({
+test('keeps create and drag previews local until pointer release', async ({
   browser
 }, testInfo) => {
   const fileId = `e2e-return-origin-${Date.now()}-${testInfo.workerIndex}`
@@ -3357,7 +3332,8 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
 
     await first.mouse.move(createPosition.x, createPosition.y)
     await first.mouse.down()
-    await expect.poll(() => getElementCount(second)).toBe(1)
+    await expect.poll(() => getElementCount(first)).toBe(1)
+    expect(await getElementCount(second)).toBe(0)
     await first.mouse.up()
     await first.keyboard.press('v')
     await expect
@@ -3388,17 +3364,13 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
     await first.mouse.down()
     await first.mouse.move(center.x + 90, center.y + 55, { steps: 12 })
     await expect.poll(() => getCanonicalSnapshot(first)).not.toEqual(snapshot)
-    await expect
-      .poll(() => getCanonicalSnapshot(second))
-      .toEqual(await getCanonicalSnapshot(first))
+    expect(await getCanonicalSnapshot(second)).toEqual(snapshot)
     expect(await getCanonicalRenderVisibility(second, elementId)).toBe(true)
 
     await first.mouse.move(center.x, center.y, { steps: 12 })
     // The input click threshold may suppress the final sample at the origin.
-    // Both actors must agree while held and reach the exact origin on release.
-    await expect
-      .poll(() => getCanonicalSnapshot(second))
-      .toEqual(await getCanonicalSnapshot(first))
+    // Only the author sees the preview before release.
+    expect(await getCanonicalSnapshot(second)).toEqual(snapshot)
     const deliveries = await first.evaluate(async () => {
       const { readTestCapture, stopTestCapture } =
         await import('../src/testing/runtime-access')
@@ -3412,7 +3384,7 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
       }
     })
 
-    expect(deliveries.count).toBeGreaterThan(1)
+    expect(deliveries.count).toBe(0)
     expect(deliveries.hasHistory).toBe(false)
     await first.mouse.up()
 
@@ -3427,7 +3399,7 @@ test('mouse-down create and drag frames reach peer canonical state before pointe
   }
 })
 
-test('pen drag-to-add publishes real topology and curve frames before pointer-up', async ({
+test('pen drag-to-add commits topology and curve frames together on release', async ({
   browser
 }, testInfo) => {
   const fileId = `e2e-pen-drag-${Date.now()}-${testInfo.workerIndex}`
@@ -3481,10 +3453,11 @@ test('pen drag-to-add publishes real topology and curve frames before pointer-up
     )
 
     await first.mouse.move(secondPoint.x, secondPoint.y)
+    const beforeDrag = await getCanonicalSnapshot(second)
     await first.mouse.down()
     try {
       await expect
-        .poll(() => getVectorTopologySummary(second))
+        .poll(() => getVectorTopologySummary(first))
         .toMatchObject({
           anchorCount: 2,
           segmentCount: 1
@@ -3506,10 +3479,8 @@ test('pen drag-to-add publishes real topology and curve frames before pointer-up
     }
 
     await first.mouse.move(curveHandle.x, curveHandle.y, { steps: 8 })
-    await expect
-      .poll(() => getCanonicalSnapshot(second))
-      .toEqual(await getCanonicalSnapshot(first))
-    expect(await getVectorTopologySummary(second)).toMatchObject({
+    expect(await getCanonicalSnapshot(second)).toEqual(beforeDrag)
+    expect(await getVectorTopologySummary(first)).toMatchObject({
       anchorCount: 2,
       controlCount: 3,
       segmentCount: 1,
@@ -3726,7 +3697,7 @@ test('partial Fill updates preserve computed and UI fields on both peers through
   }
 })
 
-test('rolls back a visible publication through peer compensation and durable reload', async ({
+test('rejects staged edits without peer publication and verifies durable reload', async ({
   page,
   context
 }, testInfo) => {
@@ -3780,7 +3751,8 @@ test('rolls back a visible publication through peer compensation and durable rel
       ),
       contentType: 'application/json'
     })
-    await expect.poll(() => getElementCount(peer)).toBe(1)
+    expect(await getElementCount(page)).toBe(1)
+    expect(await getElementCount(peer)).toBe(0)
     await page.evaluate(async () => {
       const { transactionApis } = await import('../src/common-apis')
 
@@ -3824,15 +3796,7 @@ test('rolls back a visible publication through peer compensation and durable rel
     })
 
     expect(result.failures).toEqual([])
-    expect(result.publications).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ origin: 'action' }),
-        expect.objectContaining({
-          origin: 'rollback-compensation',
-          compensatesPublicationId: expect.any(String)
-        })
-      ])
-    )
+    expect(result.publications).toEqual([])
     expect(result.receipt.durableSequence).toBeGreaterThanOrEqual(
       result.receipt.sequence
     )

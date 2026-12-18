@@ -57,17 +57,15 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
 
   await (await download).saveAs(seed)
   const fixture = JSON.parse(await readFile(seed, 'utf8'))
-  const properties = Object.values(fixture.core.props) as {
-    kind?: string
-    x: number
-    y: number
-    waypoints: { x: number; y: number }[]
-  }[]
-  const arrow = properties.find((p) => p.kind === 'arrow')
-
-  if (!arrow) {
-    throw new Error('Missing arrow data')
-  }
+  const { props, sceneTree } = fixture.core
+  const element = Object.values<{ props?: Record<string, string> }>(
+    sceneTree.elements
+  ).find(
+    ({ props: refs }) => refs && props[refs['board-data']]?.kind === 'arrow'
+  )
+  if (!element?.props) throw new Error('Missing arrow data')
+  const arrow = props[element.props['board-data']]
+  const position = props[element.props.position]
 
   // Recreate a retained route after earlier segment edits through ordinary import.
   arrow.waypoints = [
@@ -76,7 +74,7 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
     [450, 80],
     [620, 80],
     [620, endY]
-  ].map(([x, y]) => ({ x: Number(x) - arrow.x, y: Number(y) - arrow.y }))
+  ].map(([x, y]) => ({ x: Number(x) - position.x, y: Number(y) - position.y }))
   const previous = page.url()
 
   await page.getByLabel('Import JSON', { exact: true }).setInputFiles({

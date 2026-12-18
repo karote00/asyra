@@ -1,0 +1,257 @@
+import type { SceneNodes } from './scene-nodes'
+import { measureBrowserDragPhase } from '@asyra/utils'
+import { EventTypes, type Core } from '@asyra/core'
+import {
+  subscribeToAppliedEventBatches,
+  type AllEvent,
+  type SceneTreeChangedEvent,
+  type UpdateComputedDataBatchEvent,
+  type UpdateComputedDataEvent,
+  type UpdateComputedDataPatchEvent
+} from '@asyra/reactive-events'
+import { DEFAULT_VALUES } from '../domain/model'
+
+type Computed =
+  | UpdateComputedDataEvent
+  | UpdateComputedDataBatchEvent
+  | UpdateComputedDataPatchEvent
+
+export type AppliedFields = Set<string>
+
+interface BoardConsumer {
+  readonly nodes: SceneNodes
+  refresh(ids: readonly string[], fields: Map<string, AppliedFields>): void
+  translate(ids: ReadonlySet<string>, dx: number, dy: number): void
+}
+
+// A single changed axis and reversed field order are both valid during replay.
+// Prove a common translation before reusing world geometry. No container or
+// descendant can be moved implicitly by this path.
+function translateFields(
+  events: readonly AllEvent[],
+  board: BoardConsumer,
+  workspace: string,
+  projectionOwner: symbol,
+  selection: ReadonlySet<string> | undefined
+) {
+  // A matching ordered batch can borrow the Preset selection, including
+  // its uniqueness guarantee. Materialize IDs only on an actual mismatch.
+  const expected =
+    selection?.size === events.length ? selection.values() : undefined
+  let independent = expected ? undefined : new Set<string>()
+  let count = 0
+  let dx = 0,
+    dy = 0
+
+  for (const raw of events) {
+    if (raw.type !== EventTypes.UPDATE_COMPUTED_DATA) {
+      return false
+    }
+
+    if (
+      'projectionOwner' in raw &&
+      raw.projectionOwner !== undefined &&
+      raw.projectionOwner !== projectionOwner
+    ) {
+      return false
+    }
+
+    const { payload } = raw as UpdateComputedDataBatchEvent
+    const fields = payload.changes
+
+    if (!fields || !fields.length || fields.length > 2) {
+      return false
+    }
+
+    const first = fields[0],
+      second = fields[1]
+
+    if (
+      (first.key !== 'x' && first.key !== 'y') ||
+      first.owner !== 'computed' ||
+      (second &&
+        (second.owner !== 'computed' ||
+          second.key === first.key ||
+          (second.key !== 'x' && second.key !== 'y')))
+    ) {
+      return false
+    }
+
+    const id = payload.id
+
+    // Applied evidence contains both endpoints. Only spatial indexes need
+    // the displacement. Never reconstruct an old position from a node copy.
+    if (!independent && expected?.next().value !== id) {
+      independent = new Set()
+      for (let index = 0; index < count; index++) {
+        independent.add(
+          (events[index] as UpdateComputedDataBatchEvent).payload.id
+        )
+      }
+    }
+
+    if (!board.nodes.isRootShape(id, workspace) || independent?.has(id)) {
+      return false
+    }
+
+    const x = first.key === 'x' ? first : second
+    const y = first.key === 'y' ? first : second
+
+    if (
+      (x && (typeof x.before !== 'number' || typeof x.after !== 'number')) ||
+      (y && (typeof y.before !== 'number' || typeof y.after !== 'number'))
+    ) {
+      return false
+    }
+
+    const shiftX = x ? Number(x.after) - Number(x.before) : 0
+    const shiftY = y ? Number(y.after) - Number(y.before) : 0
+
+    if (!count) {
+      dx = shiftX
+      dy = shiftY
+    } else if (shiftX !== dx || shiftY !== dy) {
+      return false
+    }
+
+    independent?.add(id)
+    count++
+  }
+
+  const moved = independent ?? selection
+
+  if (!moved?.size) {
+    return false
+  }
+
+  if (dx || dy) {
+    board.translate(moved, dx, dy)
+  }
+
+  return true
+}
+
+// Consume effective fields before the next command reads the board. The
+// projection's own text, outline and routing outputs are not authored inputs.
+export function observeBoard(core: Core, board: BoardConsumer) {
+  const { projectionOwner } = core.getPresetDependencies().sceneTree
+
+  const selection = core.getUIPropertySubject<Set<string>>('elementSelection')
+
+  const apply = (events: readonly AllEvent[]) => {
+    if (
+      events[0]?.type === EventTypes.UPDATE_COMPUTED_DATA &&
+      translateFields(
+        events,
+        board,
+        core.getCurrentWorkspaceId(),
+        projectionOwner,
+        selection?.getValue()
+      )
+    ) {
+      return
+    }
+
+    const structure = new Set<string>()
+    const fields = new Map<string, AppliedFields>()
+
+    for (const event of events) {
+      if (event.type === EventTypes.SCENE_TREE_CHANGED) {
+        const { payload } = event as SceneTreeChangedEvent
+
+        if (payload.projectionOwner !== projectionOwner) {
+          continue
+        }
+
+        for (const change of payload.changes) {
+          if ('entries' in change) {
+            for (const { data } of change.entries) {
+              structure.add(data.id)
+            }
+          } else if ('removed' in change) {
+            for (const { elementId } of change.removed) {
+              structure.add(elementId)
+            }
+          } else if ('moves' in change) {
+            for (const { elementId } of change.moves) {
+              structure.add(elementId)
+            }
+          } else if ('data' in change) {
+            structure.add(change.data.id)
+          }
+        }
+
+        continue
+      }
+
+      if (
+        event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
+        event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
+      ) {
+        continue
+      }
+
+      if (
+        'projectionOwner' in event &&
+        event.projectionOwner !== undefined &&
+        event.projectionOwner !== projectionOwner
+      ) {
+        continue
+      }
+
+      const { payload } = event as Computed
+      const id = payload.id
+
+      if (!board.nodes.has(id)) {
+        continue
+      }
+
+      const add = (key: string) => {
+        if (!Object.hasOwn(DEFAULT_VALUES, key)) {
+          return
+        }
+
+        let detail = fields.get(id)
+
+        if (!detail) {
+          detail = new Set()
+          fields.set(id, detail)
+        }
+
+        detail.add(key)
+      }
+
+      if ('patch' in payload) {
+        for (const key of Object.keys(payload.patch.values ?? {})) {
+          add(key)
+        }
+
+        for (const key of Object.keys(payload.patch.records ?? {})) {
+          add(key)
+        }
+      } else if ('changes' in payload) {
+        for (const field of payload.changes) {
+          if (field.owner === 'computed') {
+            add(field.key)
+          }
+        }
+      } else if (payload.owner === 'computed') {
+        add(payload.key)
+      }
+    }
+
+    if (!structure.size && !fields.size) {
+      return
+    }
+
+    for (const id of structure) {
+      fields.delete(id)
+    }
+
+    board.refresh([...structure, ...fields.keys()], fields)
+  }
+
+  return subscribeToAppliedEventBatches((events) =>
+    measureBrowserDragPhase('board:apply-events', () => apply(events))
+  )
+}

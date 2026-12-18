@@ -1,3 +1,4 @@
+export { connectPropertyProjection } from './property-projection.js'
 export { ElementPropertyInputError } from './element-property-input-error.js'
 import { initSceneTreeSubscribes } from './subscribes.js'
 

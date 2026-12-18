@@ -1,3 +1,5 @@
+import { createEngineGraphics } from './retained-graphics.js'
+import { StrokeContexts } from './stroke-context.js'
 import { createTextLayoutStyle, measureTextLayout } from './text-layout.js'
 import { MaterialMesh } from './mesh-material-batch.js'
 import { MeshMaterialResources } from './mesh-material-resources.js'
@@ -109,6 +111,8 @@ const toUint32Array = (value: ArrayLike<number> | undefined) =>
   value ? Uint32Array.from(value) : new Uint32Array(0)
 
 export class PixiRenderEngine implements RenderEngine {
+  private readonly strokes = new StrokeContexts()
+
   private readonly meshMaterials = new MeshMaterialResources()
 
   private readonly meshMaterialKeys = new WeakMap<Mesh, string>()
@@ -129,6 +133,13 @@ export class PixiRenderEngine implements RenderEngine {
   )
 
   private readonly batchPartitions = new PixiBatchPartitions()
+
+  // Handles are immutable identities within one engine. Never retain the
+  // caller's mutable array, row values, or resolutions across object retirement.
+  private positionTargets?: {
+    handles: readonly RenderEngineObjectHandle[]
+    objects: readonly PixiObject[]
+  }
 
   private app: Application | null = null
 
@@ -260,8 +271,10 @@ export class PixiRenderEngine implements RenderEngine {
       return false
     }
 
-    // Resolve every handle and admit both axes before the first native write.
-    const objects: PixiObject[] = []
+    // Validate every pair, including repeated submissions of the same handles.
+    const previous = this.positionTargets
+    let resolved:
+      { handles: RenderEngineObjectHandle[]; objects: PixiObject[] } | undefined
 
     for (let i = 0; i < rows.length; i++) {
       const fields = rows[i].changes
@@ -278,18 +291,34 @@ export class PixiRenderEngine implements RenderEngine {
         return false
       }
 
-      objects.push(this.getOwnedObject(handles[i]))
+      const handle = handles[i]
+
+      if (
+        !resolved &&
+        previous &&
+        previous.handles.length === handles.length &&
+        previous.handles[i] === handle
+      ) {
+        continue
+      }
+
+      resolved ??= {
+        handles: previous?.handles.slice(0, i) ?? [],
+        objects: previous?.objects.slice(0, i) ?? []
+      }
+      resolved.handles.push(handle)
+      resolved.objects.push(this.getOwnedObject(handle))
     }
 
-    for (let i = 0; i < rows.length; i++) {
-      const fields = rows[i].changes
-      const x = fields[0].key === 'x' ? 0 : 1
-
-      objects[i].position.set(
-        fields[x].after as number,
-        fields[1 - x].after as number
-      )
+    if (resolved) {
+      this.positionTargets = resolved
     }
+
+    if (!this.positionTargets) {
+      return false
+    }
+
+    this.batchPartitions.setPositions(this.positionTargets.objects, rows)
 
     return true
   }
@@ -322,6 +351,7 @@ export class PixiRenderEngine implements RenderEngine {
         // A translation changes neither text density nor geometry. Apply both
         // axes with one native notification, keeping mixed commands intact.
         if (isTranslation(fields)) {
+          this.batchPartitions.restorePosition(object)
           object.position.set(fields.x, fields.y)
         } else {
           this.applyObjectProperties(object, fields)
@@ -370,9 +400,15 @@ export class PixiRenderEngine implements RenderEngine {
           throw new Error('Pixi draw commands require a graphics object')
         }
 
-        command.operations.forEach((operation) =>
-          this.applyDrawOperation(object, operation)
-        )
+        if (this.strokes.reuse(object, command.operations)) {
+          this.clearTextChildren(object)
+        } else {
+          this.strokes.writable(object)
+          command.operations.forEach((operation) =>
+            this.applyDrawOperation(object, operation)
+          )
+          this.strokes.remember(object, command.operations)
+        }
 
         return { commandType: command.type, status: 'applied' }
       }
@@ -410,6 +446,7 @@ export class PixiRenderEngine implements RenderEngine {
 
         return { commandType: command.type, status: 'applied' }
       case 'flush':
+        this.strokes.reset()
         this.updateTextResolution()
         app.render()
 
@@ -644,6 +681,7 @@ export class PixiRenderEngine implements RenderEngine {
       alreadyDestroyed: false
     }
 
+    this.positionTargets = undefined
     this.cancelFrame()
     this.releasePointerMove?.()
     this.releasePointerMove = undefined
@@ -721,7 +759,7 @@ export class PixiRenderEngine implements RenderEngine {
         object = new Container()
         break
       case 'graphics':
-        object = new Graphics()
+        object = createEngineGraphics(this.app?.renderer)
         break
       case 'mesh': {
         const mesh = properties.geometry as MeshProperties | undefined
@@ -760,6 +798,13 @@ export class PixiRenderEngine implements RenderEngine {
       'zIndex'
     ] as const
 
+    if (
+      updateGeometry &&
+      (properties.x !== undefined || properties.y !== undefined)
+    ) {
+      this.batchPartitions.restorePosition(object)
+    }
+
     numericProperties.forEach((property) => {
       const value = toFiniteNumber(properties[property])
 
@@ -797,6 +842,7 @@ export class PixiRenderEngine implements RenderEngine {
         const batchMode = properties.batched ? 'auto' : 'no-batch'
 
         if (object.context.batchMode !== batchMode) {
+          this.strokes.writable(object)
           object.context.batchMode = batchMode
           object.context.dirty = true
         }
@@ -1185,7 +1231,9 @@ export class PixiRenderEngine implements RenderEngine {
   }
 
   private destroyPixiObject(object: PixiObject): void {
+    this.positionTargets = undefined
     if (object instanceof Graphics) {
+      this.strokes.dispose(object)
       this.clearTextChildren(object)
     }
 

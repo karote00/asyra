@@ -45,6 +45,9 @@ export class ComputedProjection {
 
   private disposed = false
 
+  // During replay only the union of dependency keys survives between owner batches.
+  private readonly dirty = new Map<string, Set<string>>()
+
   constructor(
     private readonly ui: UIContext,
     private readonly source: ComputedProjectionSource
@@ -65,6 +68,7 @@ export class ComputedProjection {
       return
     }
 
+    this.dirty.clear()
     this.dependencies.clear()
     this.metadataDependencies.clear()
     this.derived.clear()
@@ -152,11 +156,16 @@ export class ComputedProjection {
   }
 
   apply(changes: readonly SceneTreeChange[]): void {
+    this.invalidate(changes)
+    this.flush()
+  }
+
+  invalidate(changes: readonly SceneTreeChange[]): void {
     if (this.disposed || changes.length === 0) {
       return
     }
 
-    const fields = new Map<string, Set<string>>()
+    const fields = this.dirty
     let refresh = false
 
     let derived: Set<InvalidateDerived> | undefined
@@ -250,6 +259,14 @@ export class ComputedProjection {
 
       return
     }
+  }
+
+  flush(): void {
+    const fields = this.dirty
+
+    if (!fields.size || this.disposed) {
+      return
+    }
 
     const keys: string[] = []
 
@@ -275,11 +292,13 @@ export class ComputedProjection {
       }
     }
 
+    fields.clear()
     this.ui.recomputeProperties(keys, this.context)
   }
 
   dispose(): void {
     this.disposed = true
+    this.dirty.clear()
     this.dependencies.clear()
     this.metadataDependencies.clear()
     this.derived.clear()

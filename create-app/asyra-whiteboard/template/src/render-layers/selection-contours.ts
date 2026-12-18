@@ -1,3 +1,4 @@
+import { createSelectionView } from '../projections/selection'
 import type { ArrowPresentation } from '../domain/arrow-label'
 import {
   createOverlayLayerRegistration,
@@ -12,6 +13,9 @@ import type { BoardNode, Point } from '../domain/model'
 import type { ShapePath } from '../domain/shape-path'
 import type { ConnectionRoute } from '../domain/routing'
 import { drawShapeContour } from './shape-contour'
+
+// Only the overlay changes detail at this limit. Movement always targets elements.
+const CONTOUR_LIMIT = 256
 
 function multiSelectionBounds(
   projection: BoardProjection,
@@ -36,7 +40,7 @@ function multiSelectionBounds(
   }
 
   for (const id of ids) {
-    const node = projection.worldNodes.get(id)
+    const node = projection.worldNodes.read(id)
 
     if (!node) {
       continue
@@ -75,13 +79,9 @@ function multiSelectionBounds(
   return count > 1 ? bounds : undefined
 }
 
-export function createSelectionUpdate(
-  core: Pick<
-    Core,
-    'getSelectedElementIds' | 'getViewportPosition' | 'getViewportScale'
-  >,
-  projection: BoardProjection
-) {
+export function createSelectionUpdate(core: Core, projection: BoardProjection) {
+  const selection = createSelectionView(core)
+  let revision = -1
   let selected: readonly string[] | undefined
   let camera: Point | undefined
   let zoom: number | undefined
@@ -97,23 +97,25 @@ export function createSelectionUpdate(
   >()
 
   return (canvas: OverlayCanvas) => {
-    const ids = core.getSelectedElementIds()
+    const ids = selection.getValue()
+    const collective = ids.length > CONTOUR_LIMIT
     const nextCamera = core.getViewportPosition()
     const nextZoom = core.getViewportScale()
-    const changed =
-      !selected ||
-      ids.length !== selected.length ||
-      ids.some((id, index) => id !== selected?.[index]) ||
-      ids.some((id) => {
-        const old = previous.get(id)
+    const changed = collective
+      ? selected !== ids || revision !== projection.revision
+      : !selected ||
+        ids.length !== selected.length ||
+        ids.some((id, index) => id !== selected?.[index]) ||
+        ids.some((id) => {
+          const old = previous.get(id)
 
-        return (
-          old?.node !== projection.worldNodes.get(id) ||
-          old?.path !== projection.paths.get(id) ||
-          old?.route !== projection.routes.get(id) ||
-          old?.presentation !== projection.arrowPresentations.get(id)
-        )
-      })
+          return (
+            old?.node !== projection.worldNodes.get(id) ||
+            old?.path !== projection.paths.get(id) ||
+            old?.route !== projection.routes.get(id) ||
+            old?.presentation !== projection.arrowPresentations.get(id)
+          )
+        })
 
     if (
       !changed &&
@@ -128,6 +130,7 @@ export function createSelectionUpdate(
       bounds = multiSelectionBounds(projection, ids)
     }
 
+    revision = projection.revision
     selected = ids
     camera = { ...nextCamera }
     zoom = nextZoom
@@ -141,7 +144,7 @@ export function createSelectionUpdate(
 
     const stroke = { color: 0x157ae7, width: 2, join: 'round' as const }
 
-    for (const id of ids) {
+    for (const id of collective ? [] : ids) {
       const node = projection.worldNodes.get(id)
       const path = projection.paths.get(id)
       const route = projection.routes.get(id)
@@ -207,10 +210,7 @@ export function createSelectionUpdate(
 
 /** Replace Preset bounds for the App's custom node schema, in the same layer slot. */
 export const createSelectionContourLayer = (
-  core: Pick<
-    Core,
-    'getSelectedElementIds' | 'getViewportPosition' | 'getViewportScale'
-  >,
+  core: Core,
   projection: BoardProjection
 ) =>
   createOverlayLayerRegistration({

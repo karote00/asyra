@@ -59,16 +59,11 @@
 
 - Render canvas is initialized through app startup path (`core.start(...)`), not ad-hoc UI effects.
 - Pointer/keyboard interactions should flow through input mappings -> features -> APIs -> state.
-- Create resize, element move, vector-point/handle drag, and
-  gradient-handle/stop drag frames that must project before pointer-up
-  explicitly use `sharedDelivery: 'immediate'`. Their gesture-keyed
-  `replace-latest` metadata controls local History only and never suppresses a
-  shared frame. `undoable: false` alone never selects immediate delivery.
-- Every canonical document drag follows the same boundary: one outer
-  transaction, one unbatched ordered stream of effective canonical frames, one
-  gesture-keyed local History stage, and one undo/redo action. Pointer-up may
-  flush a pending animation frame or a genuinely newer coordinate, but never
-  restore/replay the latest value.
+- Create sizing and movement use local computed values on every applied
+  sample. Only final authored differences reach the property owner.
+- Local vector topology or gradient dependencies may require an earlier
+  channel update. Their History staging stays local. The outer transaction
+  completes before any document publication. Rollback sends nothing.
 - Marquee selection, Layers drop-target preview, and attachment drop affordance
   are not canonical document geometry drags. Their pointer previews stay in
   interaction/UI state; only their declared resulting selection, hierarchy

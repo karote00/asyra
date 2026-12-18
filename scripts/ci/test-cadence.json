@@ -43,7 +43,8 @@
       ],
       "HIERARCHY_PROBE_BROWSER": [
         "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
-        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
+        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts",
+        "packages/render-engine-pixi/src/__tests__/stroke-context-browser.test.ts"
       ],
       "LOCAL_ARTWORK_TESTS": [
         "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs",
@@ -475,7 +476,7 @@
       },
       {
         "reason": "whiteboard-performance",
-        "pattern": "apps/asyra-whiteboard/scripts/(drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
+        "pattern": "apps/asyra-whiteboard/scripts/(board-fixture|drag-history|drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
         "proofs": {
           "apps/asyra-whiteboard": [
             "e2e/performance.spec.ts",

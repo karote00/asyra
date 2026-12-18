@@ -1,3 +1,4 @@
+import factory from '@asyra/factory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import core, { runTransaction } from '@asyra/core'
 import { Render, renderSceneTreeStore } from '@asyra/render'
@@ -360,4 +361,53 @@ it('projects a spatial edit once through the canonical applied changes owner', a
   })
   expect(detail).toHaveBeenCalledTimes(1)
   expect(resolveAgain).not.toHaveBeenCalled()
+})
+
+it('projects applied fields once and preserves unrelated live values through replay', async () => {
+  core.definePropertyComponent({
+    type: 'test-placement',
+    defaults: { x: 0, y: 0 },
+    persistKeys: ['x', 'y'],
+    valueKeys: ['x', 'y']
+  })
+  core.defineComponent({
+    type: 'test-item',
+    idPrefix: 'test-item',
+    namePrefix: 'Test item',
+    properties: [
+      { name: 'placement', type: 'test-placement', alias: ['x', 'y'] }
+    ]
+  })
+  core.registerRenderStrategy('test-item', () => undefined)
+  applyPreset(core, {
+    profile: PresetProfiles.CUSTOM,
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  core.load(empty)
+  await start(document.createElement('div'))
+  const id = runTransaction(() => core.createElement({ type: 'test-item' }))
+  const { sceneTree } = core.getPresetDependencies()
+  const detail = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
+  const full = vi.spyOn(sceneTree, 'projectLocalComputedDataFromPropertyIds')
+  const depth = core.getUndoHistoryDepth()
+
+  core.updateLocalComputedData([{ elementId: id, values: { y: 99 } }])
+
+  const read = () => core.getElementComputedData(id, ['x', 'y'])
+
+  expect(read()).toEqual({ x: 0, y: 99 })
+  runTransaction(() =>
+    core.updateElementProperties([{ elementId: id, values: { x: 5 } }], {
+      sharedDelivery: 'immediate'
+    })
+  )
+  expect(detail).toHaveBeenCalledOnce()
+  expect(full).not.toHaveBeenCalled()
+  expect(read()).toEqual({ x: 5, y: 99 })
+  expect(core.getUndoHistoryDepth()).toBe(depth + 1)
+  factory.undo()
+  expect(read()).toEqual({ x: 0, y: 99 })
+  factory.redo()
+  expect(read()).toEqual({ x: 5, y: 99 })
+  expect(full).not.toHaveBeenCalled()
 })

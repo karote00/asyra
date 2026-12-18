@@ -1,3 +1,4 @@
+import { resolveFieldRowUpdate } from './field-row-update.js'
 import { applyComputedFieldChanges } from './computed-field-changes.js'
 import type {
   AddRemoveElementEntry,
@@ -153,6 +154,31 @@ const rememberComparedPair = (
   return 'new'
 }
 
+// A differing enumerable scalar proves inequality even for cyclic records.
+// Defer accessors and ambiguous key sets to the full graph comparison.
+const differsByNumber = (left: unknown, right: unknown) => {
+  if (!isRecord(left) || !isRecord(right) || left === right) {
+    return false
+  }
+
+  for (const key of Object.keys(left)) {
+    const a = Object.getOwnPropertyDescriptor(left, key)
+    const b = Object.getOwnPropertyDescriptor(right, key)
+
+    if (
+      a?.enumerable &&
+      b?.enumerable &&
+      typeof a.value === 'number' &&
+      typeof b.value === 'number' &&
+      !Object.is(a.value, b.value)
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
+
 const isDataEqual = (
   left: unknown,
   right: unknown,
@@ -175,9 +201,10 @@ const isDataEqual = (
     // cyclic graph comparison. Preserve non-enumerable array field semantics.
     for (let index = 0; index < left.length; index++) {
       if (
-        typeof left[index] === 'number' &&
-        typeof right[index] === 'number' &&
-        !Object.is(left[index], right[index]) &&
+        ((typeof left[index] === 'number' &&
+          typeof right[index] === 'number' &&
+          !Object.is(left[index], right[index])) ||
+          differsByNumber(left[index], right[index])) &&
         (Object.prototype.propertyIsEnumerable.call(left, index) ||
           Object.prototype.propertyIsEnumerable.call(right, index))
       ) {
@@ -238,11 +265,39 @@ class ComputedDataMirror {
 
   private entries = new Map<string, ComputedDataMirrorEntry>()
 
+  // Only retain the resolved order. Changes, field ownership and strategy
+  // availability remain live admission checks on every submission.
+  private ordered?: { ids: string[]; entries: ComputedDataMirrorEntry[] }
+
+  orderedEntries(rows: readonly { id: string }[]) {
+    const previous = this.ordered
+
+    if (!previous || rows.length !== previous.ids.length) {
+      return
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      if (previous.ids[i] !== rows[i].id) {
+        return
+      }
+    }
+
+    return previous.entries
+  }
+
+  rememberOrder(
+    rows: readonly { id: string }[],
+    entries: ComputedDataMirrorEntry[]
+  ) {
+    this.ordered = { ids: rows.map((row) => row.id), entries }
+  }
+
   private childIdsBySnapshot = new WeakMap<unknown[], Set<string>>()
 
   clear() {
     const clearedEntryCount = this.entries.size
 
+    this.ordered = undefined
     this.entries.clear()
 
     return clearedEntryCount
@@ -282,6 +337,7 @@ class ComputedDataMirror {
   }
 
   delete(elementId: string) {
+    this.ordered = undefined
     this.entries.delete(elementId)
     emitDiagnosticCounter('computed-mirror-invalidate')
   }
@@ -316,6 +372,7 @@ class ComputedDataMirror {
       renderDataSnapshot
     }
 
+    this.ordered = undefined
     this.entries.set(elementId, entry)
     emitDiagnosticCounter('computed-mirror-seed')
     emitDiagnosticCounter(`computed-mirror-seed-${reason}`)
@@ -434,6 +491,7 @@ class ComputedDataMirror {
       renderDataSnapshot
     }
 
+    this.ordered = undefined
     this.entries.set(elementId, nextEntry)
 
     return true
@@ -845,12 +903,17 @@ class RenderSceneTree {
     )
   }
 
-  private isDirectRenderProperty(elementId: string, key: string): boolean {
+  private isDirectRenderProperty(
+    elementId: string,
+    key: string,
+    entry?: ComputedDataMirrorEntry
+  ): boolean {
     if (key === 'visible' || DIRECT_RENDER_PROPERTY_KEYS.has(key)) {
       return true
     }
 
-    const type = this.computedDataMirror.get(elementId)?.renderDataSnapshot.type
+    const type = (entry ?? this.computedDataMirror.get(elementId))
+      ?.renderDataSnapshot.type
 
     return (
       typeof type === 'string' &&
@@ -1850,29 +1913,42 @@ class RenderSceneTree {
     batch: { hits: number }
   ): boolean {
     const first = rows[0]
-    const head = this.computedDataMirror.get(first.id, batch)
+    const ordered = this.computedDataMirror.orderedEntries(rows)
+    const head = ordered?.[0] ?? this.computedDataMirror.get(first.id, batch)
+
+    if (ordered) {
+      batch.hits++
+    }
+
     const type = head?.renderDataSnapshot.type
 
     if (!head || typeof type !== 'string' || type === EntityTypes.WORKSPACE) {
       return false
     }
 
-    const registry = this.renderer.strategies
-    const group = registry?.get?.(type)?.directPropertyBatch
+    const update = resolveFieldRowUpdate(
+      this.renderer.strategies,
+      type,
+      first.changes
+    )
 
-    if (
-      !group?.updateMany ||
-      registry.resolveDirectBatch(type, first.changes) !== group.update
-    ) {
+    if (!update) {
       return false
     }
 
-    const entries: ComputedDataMirrorEntry[] = []
+    const entries: ComputedDataMirrorEntry[] = ordered ?? []
     const width = first.changes.length
 
     for (let i = 0; i < rows.length; i++) {
       const { id, changes } = rows[i]
-      const entry = i === 0 ? head : this.computedDataMirror.get(id, batch)
+      const entry =
+        i === 0
+          ? head
+          : (ordered?.[i] ?? this.computedDataMirror.get(id, batch))
+
+      if (ordered && i !== 0) {
+        batch.hits++
+      }
 
       if (!entry || changes.length !== width || entry.lastAdmission === batch) {
         return false
@@ -1904,19 +1980,27 @@ class RenderSceneTree {
           key === 'type' ||
           !hasOwn(computed, key) ||
           !hasOwn(rendered, key) ||
-          typeof before !== 'number' ||
-          !Number.isFinite(after) ||
           !Object.is(computed[key], before) ||
-          Object.is(before, after)
+          (width === 1
+            ? isDataEqual(before, after)
+            : typeof before !== 'number' ||
+              !Number.isFinite(after) ||
+              Object.is(before, after))
         ) {
           return false
         }
       }
 
-      entries.push(entry)
+      if (!ordered) {
+        entries.push(entry)
+      }
     }
 
-    if (!this.renderer.updateElementFieldRows(rows, group.updateMany)) {
+    if (!ordered) {
+      this.computedDataMirror.rememberOrder(rows, entries)
+    }
+
+    if (!this.renderer.updateElementFieldRows(rows, update)) {
       return false
     }
 
@@ -2030,7 +2114,7 @@ class RenderSceneTree {
     }
 
     const hasComputedFullUpdate = effectiveChanges.some(
-      ({ key }) => !this.isDirectRenderProperty(elementId, key)
+      ({ key }) => !this.isDirectRenderProperty(elementId, key, entry)
     )
 
     this.recordDirtyChange(
@@ -2041,21 +2125,16 @@ class RenderSceneTree {
         : this.pendingFrameFlush
     )
 
-    effectiveChanges.forEach(({ key, before, after }) => {
-      if (
-        !hasComputedFullUpdate &&
-        this.isDirectRenderProperty(elementId, key)
-      ) {
+    if (hasComputedFullUpdate) {
+      this.pendingElementUpdates.add(elementId)
+    } else {
+      for (const { key, before, after } of effectiveChanges) {
         measureBrowserDragPhase(
           'render-scene-tree:update-direct-property',
           () => this.renderer.updateElement(elementId, key, before, after)
         )
         this.pendingFrameFlush = true
       }
-    })
-
-    if (hasComputedFullUpdate) {
-      this.pendingElementUpdates.add(elementId)
     }
 
     this.scheduleFlush()

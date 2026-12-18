@@ -69,7 +69,7 @@ import propsManager, {
 import * as lodashModule from 'lodash'
 import componentRegistry from './component-registry.js'
 import { createElement, createWorkspace, isGroupEntity } from './entity-data.js'
-import type Element from './components/element.js'
+import Element, { applyComputedFields } from './components/element.js'
 import type Workspace from './components/workspace.js'
 import Group from './components/group.js'
 import type {
@@ -708,6 +708,8 @@ class SceneTree {
   readonly projectionOwner = Symbol('SceneTree projection')
 
   _elements: Map<string, ElementInstanceTypes> = new Map()
+
+  private uniqueProjectionIds: readonly string[] = []
 
   _deletedMap: Map<string, ElementInstanceTypes> = new Map()
 
@@ -3084,7 +3086,8 @@ class SceneTree {
         [...valuesByElement].map(([elementId, values]) => ({
           elementId,
           values
-        }))
+        })),
+        resolvedOptions
       )
     }
 
@@ -5947,14 +5950,19 @@ class SceneTree {
     )
   }
 
-  updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void {
-    const seenElementIds = new Set<string>()
+  updateLocalComputedData(
+    updates: readonly LocalComputedDataUpdate[],
+    options?: EVENT_OPTIONS
+  ): void {
+    const previous = this.uniqueProjectionIds
+    let seen: Set<string> | undefined
 
     const invalidRow = () =>
       new Error(
         '[SceneTree] Local computed values require unique active element batches'
       )
 
+    let admittedKeys: string[] = []
     const prepared = updates.map((update, index) => {
       if (!isRecord(update)) {
         throw invalidRow()
@@ -5962,12 +5970,17 @@ class SceneTree {
 
       const elementId = update.elementId
 
-      if (
-        typeof elementId !== 'string' ||
-        !elementId ||
-        seenElementIds.add(elementId).size !== index + 1
-      ) {
+      if (typeof elementId !== 'string' || !elementId) {
         throw invalidRow()
+      }
+
+      // A matching prefix is already unique. Rebuild membership only at
+      // the first difference. Active elements and fields are always reread.
+      if (seen || previous[index] !== elementId) {
+        seen ??= new Set(previous.slice(0, index))
+        if (seen.add(elementId).size !== index + 1) {
+          throw invalidRow()
+        }
       }
 
       const values = update.values
@@ -5990,14 +6003,18 @@ class SceneTree {
       const keys = Object.keys(values)
 
       // Check every key before evaluating getters on an inadmissible row.
-      for (const key of keys) {
-        if (LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
+      // Only equal names in the same admitted column inherit its proof.
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]
+
+        if (key !== admittedKeys[i] && LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
           throw new Error(
             `[SceneTree] Local computed values cannot update canonical key "${key}"`
           )
         }
       }
 
+      admittedKeys = keys
       const changes: UpdateElementBatchChange['changes'][number][] = []
 
       for (const key of keys) {
@@ -6009,7 +6026,7 @@ class SceneTree {
 
         const before = computedValues[key as keyof ComputedAttrs] as DataTypes
 
-        if (!isEqual(before, after)) {
+        if (!arePropertyValuesEqual(before, after)) {
           changes.push({ owner: 'computed', key, before, after })
         }
       }
@@ -6021,7 +6038,13 @@ class SceneTree {
       }
     })
 
-    this.applyLocalComputedChanges(prepared)
+    if (seen) {
+      this.uniqueProjectionIds = Array.from(seen)
+    } else if (previous.length !== updates.length) {
+      this.uniqueProjectionIds = previous.slice(0, updates.length)
+    }
+
+    this.applyLocalComputedChanges(prepared, options)
   }
 
   private applyLocalComputedChanges(
@@ -6029,7 +6052,8 @@ class SceneTree {
       element: ElementInstanceTypes
       elementId: string
       changes: UpdateElementBatchChange['changes']
-    }[]
+    }[],
+    options?: EVENT_OPTIONS
   ): void {
     const events: UpdateComputedDataBatchEvent[] = []
 
@@ -6038,14 +6062,10 @@ class SceneTree {
         continue
       }
 
-      for (const { key, after } of changes) {
-        element.updateComputedData(
-          key as keyof ComputedAttrs,
-          after as ComputedAttrs[keyof ComputedAttrs]
-        )
-      }
+      applyComputedFields(element, changes, options)
 
-      events.push({
+      const event: UpdateComputedDataBatchEvent = {
+        projectionOwner: this.projectionOwner,
         type: EventTypes.UPDATE_COMPUTED_DATA,
         payload: {
           action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
@@ -6053,7 +6073,13 @@ class SceneTree {
           id: elementId,
           changes
         }
-      })
+      }
+
+      if (options) {
+        event.options = options
+      }
+
+      events.push(event)
     }
 
     if (events.length > 0) {
@@ -6062,7 +6088,8 @@ class SceneTree {
   }
 
   patchLocalComputedData(
-    updates: readonly LocalComputedDataPatchUpdate[]
+    updates: readonly LocalComputedDataPatchUpdate[],
+    options?: EVENT_OPTIONS
   ): void {
     const seenElementIds = new Set<string>()
     const prepared = updates.map((update) => {
@@ -6188,10 +6215,14 @@ class SceneTree {
 
     prepared.forEach(({ element, assignments }) => {
       assignments.forEach(({ key, after }) => {
-        element.updateComputedData(
-          key as keyof ComputedAttrs,
-          after as ComputedAttrs[keyof ComputedAttrs]
-        )
+        const field = key as keyof ComputedAttrs
+        const value = after as ComputedAttrs[keyof ComputedAttrs]
+
+        if (options) {
+          element.updateComputedData(field, value, options)
+        } else {
+          element.updateComputedData(field, value)
+        }
       })
     })
 
@@ -6213,15 +6244,27 @@ class SceneTree {
     )
 
     if (events.length > 0) {
-      publishLocalComputedDataEvents(events)
+      publishLocalComputedDataEvents(
+        events.map((event) =>
+          Object.freeze({
+            ...event,
+            projectionOwner: this.projectionOwner,
+            ...(options && { options })
+          })
+        )
+      )
     }
   }
 
   projectLocalComputedDataFromPropertyIds(
-    sourcePropertyIds: readonly string[]
+    sourcePropertyIds: readonly string[],
+    options?: EVENT_OPTIONS
   ): void {
     this.projectPropertyValues(
-      this.propsManagerOwner.resolvePropertyAncestorIds(sourcePropertyIds)
+      this.propsManagerOwner.resolvePropertyAncestorIds(sourcePropertyIds),
+      undefined,
+      false,
+      options
     )
   }
 
@@ -6229,7 +6272,8 @@ class SceneTree {
     changes: readonly Pick<
       UpdatePropertyChange,
       'id' | 'key' | 'before' | 'after' | 'layer'
-    >[]
+    >[],
+    options?: EVENT_OPTIONS
   ): void {
     const byProperty = new Map<string, ProjectionField | ProjectionField[]>()
     let independent = true
@@ -6271,7 +6315,8 @@ class SceneTree {
             ...byProperty.keys()
           ]),
       byProperty,
-      independent
+      independent,
+      options
     )
   }
 
@@ -6281,7 +6326,8 @@ class SceneTree {
       string,
       ProjectionField | ProjectionField[]
     >,
-    independent = false
+    independent = false,
+    options?: EVENT_OPTIONS
   ): void {
     interface Target {
       element: ElementInstanceTypes
@@ -6405,17 +6451,20 @@ class SceneTree {
       }
     }
 
-    this.applyLocalComputedChanges([...prepared.values()])
+    this.applyLocalComputedChanges([...prepared.values()], options)
   }
 
   private handoffSceneTreeChanges(
     events: readonly UpdateTransactionEvent[],
     handoff: () => void
   ): void {
-    const changes = events.map((event) => event.payload as SceneTreeChange)
-    const immediate = events.some(
-      (event) => event.options?.sharedDelivery === 'immediate'
-    )
+    const changes = events.map(({ payload, options }) => {
+      const change = payload as SceneTreeChange
+
+      return options && change.options !== options
+        ? Object.freeze({ ...change, options })
+        : change
+    })
 
     try {
       handoff()
@@ -6423,13 +6472,13 @@ class SceneTree {
       // Accepted journals are undone through the same owner path. Rejected
       // preparations restore internally and must never reach the projection.
       if (reportsAcceptedCanonicalBatchHandoff(error)) {
-        publishLocalSceneTreeChanges(changes, this.projectionOwner, immediate)
+        publishLocalSceneTreeChanges(changes, this.projectionOwner)
       }
 
       throw error
     }
 
-    publishLocalSceneTreeChanges(changes, this.projectionOwner, immediate)
+    publishLocalSceneTreeChanges(changes, this.projectionOwner)
   }
 
   private prepareSceneTreeTransactionEvents(
@@ -6640,6 +6689,7 @@ class SceneTree {
   }
 
   dispose() {
+    this.uniqueProjectionIds = []
     this._elements.clear()
     this.elementPropertyRelationsByComponentId.clear()
     this.elementPropertyRelationRevision += 1

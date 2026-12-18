@@ -54,9 +54,8 @@
 - before the first mutation, configure `batchPublications: false`; structural
   append and dependent handle frames settle on peers in source order, and
   Undo/Redo retain that settlement without creating per-frame History
-- pointer-down appends the real anchor/segment topology with
-  `sharedDelivery: 'immediate'`; peers receive the new canonical segment before
-  any curve-handle drag frame and before pointer-up
+- pointer-down appends the anchor and segment with immediate local projection.
+  Committed topology precedes dependent control records on the wire.
 - while mouse remains down, if new point has a connected previous point in the same subpath:
   - ignore micro pointer movement below pen feature drag threshold (`3` client px); no bezier handles are created in that case
   - drag motion updates bezier handles for both points
@@ -114,15 +113,14 @@
 - virtual preview segment (pen hover before commit) follows the same rule:
   - if preview start point has `outHandle`, render bezier preview
   - otherwise render straight preview line
-- the new-point structural append is undoable and uses explicit
-  `sharedDelivery: 'immediate'`; active handle drag frames also use immediate
-  delivery and remain visible to peers before pointer-up
+- the undoable structural append and dependent handles appear locally.
+  The peer observes them only after successful settlement.
 - the first applied handle frame creates the canonical control records as an
   ordinary part of the action; once those record identities exist, later
   handle frames share the `pen-tool:create-point-handles` `replace-latest`
   History key
 - Factory retains the first before-values and latest after-values for those
-  stable record fields while every source frame still publishes immediately;
+  stable record fields. Local application preserves source order and
   the structural append, initial control creation, and final handle geometry
   therefore remain one drag-to-add undoable action without recording the
   complete pointer path
@@ -138,9 +136,8 @@
 - non-pen anchor and handle drag begins one unbatched transaction; every
   effective position is canonical, uses `sharedDelivery: 'immediate'`, and
   enters one `select-vector-point:target-position` `replace-latest` History
-  stage. The peer therefore receives live frames before pointer-up, while
-  pointer-up writes only a newer final position and the gesture remains one
-  undo/redo action
+  stage. Pointer-up writes only a newer final position. Peers receive the
+  committed action after history settlement.
 - switching handle mode to `none` removes mirroring constraints but keeps existing handle nodes and path geometry
 - when handle mode is `mirror-angle`, dragging a handle mirrors the opposite handle angle while preserving its original length
 - when handle mode is `mirror-angle-length`, dragging a handle mirrors both angle and length of the opposite handle

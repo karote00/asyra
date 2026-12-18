@@ -1,4 +1,13 @@
 import {
+  atomicFieldSource,
+  prepareAtomicFieldReplay
+} from './atomic-field-replay.js'
+import {
+  prepareReversibleFields,
+  toSharedChannelPayload,
+  type SharedOptionProjections
+} from './shared-fields.js'
+import {
   StagedFieldEntry,
   createStagedFieldBatch,
   expandFieldInverse,
@@ -76,8 +85,6 @@ interface HistoryReplaySharedBatchState {
   readonly readyReadinessKeys: Set<string>
   delivered: boolean
   publicationId?: string
-  compensationPublicationId?: string
-  acknowledgedPublicationId?: string
 }
 interface HistoryReplaySharedState {
   readonly direction: 'forward' | 'inverse'
@@ -175,99 +182,6 @@ const LOCAL_ONLY_COMPUTED_EVENT_TYPES = new Set<string>([
 
 const MAX_CANONICAL_REPLAY_OWNER_BATCH_ITEMS = 32
 const DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS = 512
-
-type TransactionPayloadOptions = NonNullable<TransactionPayload['options']>
-type SharedOptionProjections = Map<
-  NonNullable<UpdateTransactionEvent['options']>,
-  TransactionPayloadOptions | undefined
->
-
-const toDefinedMutationOptions = (
-  options: TransactionPayload['options']
-): TransactionPayloadOptions | undefined => {
-  if (!options) {
-    return
-  }
-
-  const definedOptions: TransactionPayloadOptions = {}
-
-  if (options.undoable !== undefined) {
-    definedOptions.undoable = options.undoable
-  }
-
-  if (options.rollbackable !== undefined) {
-    definedOptions.rollbackable = options.rollbackable
-  }
-
-  if (options.shared !== undefined) {
-    definedOptions.shared = options.shared
-  }
-
-  if (options.sharedDelivery !== undefined) {
-    definedOptions.sharedDelivery = options.sharedDelivery
-  }
-
-  if (Object.keys(definedOptions).length === 0) {
-    return
-  }
-
-  return definedOptions
-}
-
-const toSharedChannelPayload = (
-  payload: TransactionPayload,
-  options: UpdateTransactionEvent['options'],
-  projections?: SharedOptionProjections
-): TransactionPayload => {
-  let payloadOptions: TransactionPayloadOptions | undefined
-
-  if (options) {
-    if (projections?.has(options)) {
-      payloadOptions = projections.get(options)
-    } else {
-      const { undoable, rollbackable, sharedDelivery } = options
-      const projected: TransactionPayloadOptions = {}
-
-      if (undoable !== undefined) {
-        projected.undoable = undoable
-      }
-
-      if (rollbackable !== undefined) {
-        projected.rollbackable = rollbackable
-      }
-
-      if (sharedDelivery !== undefined) {
-        projected.sharedDelivery = sharedDelivery
-      }
-
-      payloadOptions = Object.keys(projected).length ? projected : undefined
-      projections?.set(options, payloadOptions)
-    }
-  }
-
-  const existingPayloadOptions = toDefinedMutationOptions(payload.options)
-
-  if (existingPayloadOptions) {
-    return {
-      ...payload,
-      options: payloadOptions
-        ? { ...existingPayloadOptions, ...payloadOptions }
-        : existingPayloadOptions
-    } as TransactionPayload
-  }
-
-  if (payloadOptions) {
-    return { ...payload, options: payloadOptions } as TransactionPayload
-  }
-
-  if (Object.prototype.hasOwnProperty.call(payload, 'options')) {
-    const { options: _options, ...withoutOptions } = payload
-
-    return withoutOptions as TransactionPayload
-  }
-
-  return payload
-}
 
 const isReplayEvent = (value: unknown): value is AllEvent =>
   typeof value === 'object' &&
@@ -385,17 +299,6 @@ class DataTransact {
 
   private readonly pendingSharedPublications: SharedPublication[] = []
 
-  private readonly publicationAcknowledgements = new Map<
-    SharedPublication,
-    () => void
-  >()
-
-  private readonly unacknowledgedSharedPublications: SharedPublication[] = []
-
-  private emittingSharedPublications = false
-
-  private pendingImmediateDeliveries: JournalSharedRecordRef[] = []
-
   private pendingImmediatePublicationRecords: JournalSharedRecordRef[] = []
 
   private readonly pendingImmediatePublicationWorkItemKeys = new Set<string>()
@@ -404,7 +307,7 @@ class DataTransact {
 
   private immediatePublicationToken = 0
 
-  private scheduledImmediatePublicationToken: number | null = null
+  private openHandoff: JournalSharedRecordRef[] | undefined
 
   private publicationSequence = 0
 
@@ -442,6 +345,8 @@ class DataTransact {
     new Set<string>()
 
   private historyReplaySharedState: HistoryReplaySharedState | undefined
+
+  private applyingFieldBatch = false
 
   private retainingHistoryReplaySharedEvidence = false
 
@@ -734,11 +639,9 @@ class DataTransact {
     this.nextImmediateDeliveryJournalIndex = 0
     this.replaceLatestHistoryStages.clear()
     this.preparedActionHistoryEntries = null
-    this.pendingImmediateDeliveries.length = 0
     this.pendingImmediatePublicationRecords.length = 0
     this.pendingImmediatePublicationWorkItemKeys.clear()
     this.immediatePublicationToken += 1
-    this.scheduledImmediatePublicationToken = null
     this.publicationSequence = 0
     this.deliveryBatchSequence = 0
     this.currentSharedDeliveryBatches = []
@@ -889,6 +792,44 @@ class DataTransact {
     }
   }
 
+  /** Link an accepted public batch to its canonical occurrence, without copying it. */
+  recordAppliedBatch(events: readonly UpdateTransactionEvent[]) {
+    const index = this.journal.length
+    const result = this.updateBatch(events)
+    const first = this.journal[index]
+
+    if (events.length && first) {
+      first.appliedBatch = events
+    }
+
+    return result
+  }
+
+  private releaseAppliedBatches() {
+    let first: readonly UpdateTransactionEvent[] | undefined
+    let combined: UpdateTransactionEvent[] | undefined
+
+    for (const entry of this.journal) {
+      const batch = entry.appliedBatch
+
+      if (!batch) {
+        continue
+      }
+
+      entry.appliedBatch = undefined
+      if (!first) {
+        first = batch
+      } else {
+        combined ??= [...first]
+        for (const event of batch) {
+          combined.push(event)
+        }
+      }
+    }
+
+    return combined ?? first
+  }
+
   updateBatch(
     events: readonly UpdateTransactionEvent[]
   ): FactoryMutationBatchDeliveryHandle | null {
@@ -953,34 +894,44 @@ class DataTransact {
       const stagedKey =
         events[0]?.historyCandidate && events[0].options?.history?.key
 
-      // An uninterrupted immediate frontier has exactly one policy and slice.
-      // Reuse journal admission and history, without rebuilding record groups.
-      const staged =
-        stagedKey &&
+      // A uniform field batch carries both directions. Ordinary entries stay
+      // in the journal until settlement. Only the immediate replacement
+      // frontier is eligible to publish here.
+      const fields =
         origin === 'action' &&
         !this.applyingReplayEvent &&
         !this.nestedReplaySourceEvents &&
         this.activeDeliverySequence?.mode !== 'progressive' &&
-        this.nextImmediateDeliveryJournalIndex === journalStart &&
-        this.prepareImmediateFields(events, stagedKey, sharedOptions)
-
-      if (staged) {
-        for (const ref of staged.refs) {
-          this.journal.push(ref.entry)
-          recordedEntries.push(ref.entry)
-        }
-
-        this.stageReplaceLatestHistory(events, recordedEntries)
-        batchAccepted = true
-        this.nextImmediateDeliveryJournalIndex = this.journal.length
-        const batch = this.prepareFieldDelivery(
-          staged.refs,
-          staged.channel,
-          this.deliverySliceIdForRecord(staged.refs[0])
+        (!stagedKey ||
+          this.nextImmediateDeliveryJournalIndex === journalStart) &&
+        prepareReversibleFields(
+          events,
+          stagedKey,
+          sharedOptions,
+          journalStart,
+          this.currentTransactionId,
+          this.inverters
         )
 
-        this.deliverPreparedSharedBatch(batch)
-        this.queueImmediateDeliveries(staged.refs)
+      if (fields) {
+        for (const entry of fields.entries) {
+          this.journal.push(entry)
+        }
+
+        if (stagedKey) {
+          this.stageReplaceLatestHistory(events, fields.entries)
+          batchAccepted = true
+          this.nextImmediateDeliveryJournalIndex = this.journal.length
+          const refs = this.sharedRecordRefs(fields.entries)
+          const batch = this.prepareFieldDelivery(
+            refs,
+            fields.channel,
+            this.deliverySliceIdForRecord(refs[0])
+          )
+
+          this.deliverPreparedSharedBatch(batch)
+          this.queueImmediateDeliveries(refs)
+        }
 
         return deliveryHandle
       }
@@ -1062,93 +1013,6 @@ class DataTransact {
       this.rollbackFailure ??= toReplayFailure(error)
       throw new FactoryMutationBatchAcceptanceError(batchAccepted, error)
     }
-  }
-
-  private prepareImmediateFields(
-    events: readonly UpdateTransactionEvent[],
-    key: string,
-    projections: SharedOptionProjections
-  ): { refs: JournalSharedRecordRef[]; channel: string } | undefined {
-    const options = events[0].options
-
-    if (
-      events.length < 2 ||
-      options?.sharedDelivery !== 'immediate' ||
-      !options.shared ||
-      options.history?.mode !== 'replace-latest' ||
-      options.history.key !== key ||
-      options.undoable === false ||
-      options.rollbackable === false ||
-      this.inverters.has(EventTypes.UPDATE_PROPERTY)
-    ) {
-      return
-    }
-
-    const policy: EffectiveMutationOptions = {
-      undoable: true,
-      rollbackable: true,
-      shared: options.shared,
-      sharedDelivery: 'immediate',
-      history: options.history
-    }
-    const refs: JournalSharedRecordRef[] = []
-
-    for (let i = 0; i < events.length; i++) {
-      const event = events[i]
-      const evidence = event.canonicalEvidence
-      const payload = event.payload as TransactionPayload
-
-      if (
-        event.options !== options ||
-        event.eventName !== EventTypes.UPDATE_PROPERTY ||
-        !evidence ||
-        evidence.sharedRecords ||
-        evidence.orderedIds.length !== 1 ||
-        !evidence.orderedIds[0] ||
-        !payload ||
-        typeof payload !== 'object' ||
-        !('before' in payload && 'after' in payload) ||
-        'changes' in payload ||
-        'undoType' in payload ||
-        'undoAction' in payload
-      ) {
-        return
-      }
-
-      const orderedIds = evidence.orderedIds
-      const change = toSharedChannelPayload(payload, options, projections)
-      const entry = new StagedFieldEntry(
-        this.journal.length + i,
-        { type: EventTypes.UPDATE_PROPERTY, payload } as AllEvent,
-        orderedIds,
-        policy,
-        'action',
-        this.currentTransactionId
-      )
-      const record: JournalSharedRecord = {
-        occurrence: 0,
-        orderedIds,
-        change,
-        delivered: false,
-        inverseEvents: undefined,
-        evidence: undefined,
-        batch: undefined,
-        delivery: undefined,
-        publicationId: undefined
-      }
-
-      entry.shared = {
-        name: options.shared,
-        change,
-        orderedIds,
-        recordInversesPrepared: false,
-        inverseEvents: undefined,
-        records: [record]
-      }
-      refs.push({ entry, record })
-    }
-
-    return { refs, channel: options.shared }
   }
 
   private stageReplaceLatestHistory(
@@ -1377,7 +1241,7 @@ class DataTransact {
 
     // A staged field already contains both directions. A committed gesture
     // receives fresh history entries. Never defer validation of an inverter,
-    // structural operation, explicit record mapping or ordinary history.
+    // structural operation or explicit record mapping.
     const journalEntry: TransactionJournalEntry =
       stagedKey &&
       options.history?.mode === 'replace-latest' &&
@@ -1417,6 +1281,21 @@ class DataTransact {
             inverseEvents: undefined,
             shared: undefined
           }
+
+    // Atomic replay has its own ordered delivery evidence and restoration.
+    // Count actual owner writes, without constructing a second shared batch.
+    if (
+      this.applyingFieldBatch &&
+      source === 'replay' &&
+      newType === EventTypes.UPDATE_PROPERTY &&
+      !deliveryEvidence?.sharedRecords &&
+      'before' in newPayload &&
+      'after' in newPayload
+    ) {
+      journalEntry.options = { ...options, shared: undefined }
+
+      return journalEntry
+    }
 
     const sharedChannelName = event.options?.shared
 
@@ -2187,7 +2066,7 @@ class DataTransact {
       origin: this.transactionOrigin(),
       kind: 'forward',
       channel,
-      sharedDelivery: 'immediate',
+      sharedDelivery: group[0].entry.options.sharedDelivery,
       compensationBatchId: batchId + ':compensation'
     })
 
@@ -2282,11 +2161,7 @@ class DataTransact {
 
       if (
         first.entry instanceof StagedFieldEntry &&
-        first.entry.historyStaged &&
-        group.every(
-          ({ entry }) =>
-            entry instanceof StagedFieldEntry && entry.historyStaged
-        )
+        group.every(({ entry }) => entry instanceof StagedFieldEntry)
       ) {
         const batch = this.prepareFieldDelivery(
           group,
@@ -2500,10 +2375,35 @@ class DataTransact {
           this.journal.filter(
             (entry) => entry.options.sharedDelivery === 'transaction-end'
           )
-        const transactionEndEntries = canonicalTransactionEndEntries.filter(
-          (entry) => entry.shared !== undefined
-        )
-        const records = this.sharedRecordRefs(transactionEndEntries)
+        const records = this.sharedRecordRefs(canonicalTransactionEndEntries)
+
+        // Atomic delivery and publication share one ordered record set.
+        // Only progressive settlement needs a second index by slice.
+        if (this.activeDeliverySequence?.mode !== 'progressive') {
+          const first = records[0]
+          const channel = first?.entry.shared?.name
+          const uniform =
+            channel &&
+            first.entry instanceof StagedFieldEntry &&
+            records.every(
+              ({ entry, record }) =>
+                entry instanceof StagedFieldEntry &&
+                entry.shared?.name === channel &&
+                !record.batch
+            )
+
+          this.transactionEndDeliveryBatches = uniform
+            ? [
+                this.prepareFieldDelivery(
+                  records,
+                  channel,
+                  this.deliverySliceIdForRecord(first)
+                )
+              ]
+            : this.prepareSharedDeliveryBatches(records)
+
+          return this.transactionEndDeliveryBatches
+        }
 
         this.validateActiveDeliverySequenceCoverage(
           canonicalTransactionEndEntries
@@ -2622,7 +2522,6 @@ class DataTransact {
     this.queueSharedPublication(
       this.createSharedPublicationFromRecords(records)
     )
-    this.flushSharedPublications()
   }
 
   private queueProgressiveSlicePublication(
@@ -2716,13 +2615,17 @@ class DataTransact {
   }
 
   private createSharedPublication(
-    entries: readonly TransactionJournalEntry[],
-    origin: SharedDeliveryOrigin = this.transactionOrigin()
+    batches: readonly SharedDeliveryBatch[]
   ): SharedPublication | undefined {
-    return this.createSharedPublicationFromRecords(
-      this.sharedRecordRefs(entries),
-      origin
-    )
+    const recordsFor = (batch: SharedDeliveryBatch) =>
+      this.preparedSharedBatchRecords.get(batch.batchId) ?? []
+
+    const records =
+      batches.length === 1
+        ? recordsFor(batches[0])
+        : batches.flatMap(recordsFor)
+
+    return this.createSharedPublicationFromRecords(records)
   }
 
   private createSharedPublicationFromRecords(
@@ -2767,16 +2670,8 @@ class DataTransact {
         return
       }
 
-      const compensationId = `${publication.publicationId}:compensation`
-
       publishableRecords.forEach(({ record }) => {
         record.publicationId = publication.publicationId
-        record.compensationPublicationId = compensationId
-      })
-      this.publicationAcknowledgements.set(publication, () => {
-        publishableRecords.forEach(({ record }) => {
-          record.acknowledgedPublicationId = publication.publicationId
-        })
       })
 
       return publication
@@ -2785,11 +2680,7 @@ class DataTransact {
 
   private createSharedPublicationFromBatches(
     batches: readonly SharedDeliveryBatch[],
-    origin: SharedDeliveryOrigin,
-    identity: {
-      publicationId?: string
-      compensatesPublicationId?: string
-    } = {}
+    origin: SharedDeliveryOrigin
   ): SharedPublication | undefined {
     if (
       batches.length === 0 ||
@@ -2799,17 +2690,7 @@ class DataTransact {
       return
     }
 
-    const deliverySequence = this.resolveDeliverySequence(batches, {
-      includeActiveSequence: origin !== 'rollback-compensation',
-      modeOverride:
-        origin === 'rollback-compensation' &&
-        this.activeDeliverySequence?.mode === 'progressive'
-          ? 'progressive'
-          : undefined,
-      orderedIdsFromRecords:
-        origin === 'rollback-compensation' &&
-        this.activeDeliverySequence?.mode === 'progressive'
-    })
+    const deliverySequence = this.resolveDeliverySequence(batches)
     const publicationBatchesBySliceId = new Map<
       string,
       SharedPublicationBatch[]
@@ -2843,7 +2724,7 @@ class DataTransact {
         orderedIds: slice.orderedIds,
         batches: [...(publicationBatchesBySliceId.get(slice.sliceId) ?? [])]
       }))
-    const publicationId = identity.publicationId ?? this.nextPublicationId()
+    const publicationId = this.nextPublicationId()
 
     return {
       publicationId,
@@ -2851,10 +2732,7 @@ class DataTransact {
       transactionId: this.currentTransactionId,
       origin,
       mode: deliverySequence.mode,
-      slices,
-      ...(identity.compensatesPublicationId
-        ? { compensatesPublicationId: identity.compensatesPublicationId }
-        : {})
+      slices
     }
   }
 
@@ -2891,62 +2769,9 @@ class DataTransact {
       }
 
       batchState.publicationId = publication.publicationId
-      batchState.compensationPublicationId = `${publication.publicationId}:compensation`
-    })
-    this.publicationAcknowledgements.set(publication, () => {
-      publishableBatches.forEach((batch) => {
-        const batchState = state.batchStateById.get(batch.batchId)
-
-        if (batchState) {
-          batchState.acknowledgedPublicationId = publication.publicationId
-        }
-      })
     })
 
     return publication
-  }
-
-  private queueAcknowledgedCompensationPublications(
-    items: readonly {
-      batch: SharedDeliveryBatch
-      publicationId: string
-      compensatesPublicationId: string
-    }[]
-  ): void {
-    const groups = new Map<
-      string,
-      {
-        compensatesPublicationId: string
-        batches: SharedDeliveryBatch[]
-      }
-    >()
-
-    items.forEach(({ batch, publicationId, compensatesPublicationId }) => {
-      const group = groups.get(publicationId)
-
-      if (group) {
-        group.batches.push(batch)
-
-        return
-      }
-
-      groups.set(publicationId, {
-        compensatesPublicationId,
-        batches: [batch]
-      })
-    })
-    groups.forEach(({ batches, compensatesPublicationId }, publicationId) => {
-      this.queueSharedPublication(
-        this.createSharedPublicationFromBatches(
-          batches,
-          'rollback-compensation',
-          {
-            publicationId,
-            compensatesPublicationId
-          }
-        )
-      )
-    })
   }
 
   private resolveDeliverySequence(
@@ -3087,51 +2912,41 @@ class DataTransact {
   }
 
   private queueImmediateDeliveries(
-    records: readonly JournalSharedRecordRef[]
+    candidates: readonly JournalSharedRecordRef[]
   ): void {
-    // Retain the same ordered references that crossed the channel. A failed
-    // delivery has no publication and cannot participate in compensation.
-    for (const ref of records) {
+    // A synchronous handoff may span several channels. Seal its slice once
+    // per turn, independently of whether or when the action will commit.
+    if (!this.openHandoff) {
+      this.openHandoff = []
+      const token = this.immediatePublicationToken
+
+      queueMicrotask(() => {
+        if (token === this.immediatePublicationToken) {
+          this.sealHandoff()
+        }
+      })
+    }
+
+    for (const ref of candidates) {
       if (ref.record.delivered && ref.record.publicationId === undefined) {
-        this.pendingImmediateDeliveries.push(ref)
+        this.openHandoff.push(ref)
       }
     }
-
-    if (!this.pendingImmediateDeliveries.length) {
-      return
-    }
-
-    const token = this.immediatePublicationToken
-
-    if (this.scheduledImmediatePublicationToken === token) {
-      return
-    }
-
-    this.scheduledImmediatePublicationToken = token
-    queueMicrotask(() => {
-      if (this.scheduledImmediatePublicationToken === token) {
-        this.scheduledImmediatePublicationToken = null
-      }
-
-      if (token !== this.immediatePublicationToken) {
-        return
-      }
-
-      this.queuePendingImmediatePublication()
-      this.flushSharedPublications()
-    })
   }
 
-  private queuePendingImmediatePublication(): void {
-    this.scheduledImmediatePublicationToken = null
-    this.immediatePublicationToken += 1
-    const records = this.pendingImmediateDeliveries
+  private sealHandoff(): void {
+    const records = this.openHandoff
+
+    if (!records) {
+      return
+    }
+
+    this.openHandoff = undefined
+    this.immediatePublicationToken++
 
     if (!records.length) {
       return
     }
-
-    this.pendingImmediateDeliveries = []
 
     const keys = this.pendingImmediatePublicationWorkItemKeys
     const atomic = this.activeDeliverySequence?.mode === 'atomic'
@@ -3188,13 +3003,11 @@ class DataTransact {
     this.queueSharedPublication(
       this.createSharedPublicationFromRecords(records)
     )
-    this.flushSharedPublications()
   }
 
   private discardPendingImmediatePublication(): void {
-    this.scheduledImmediatePublicationToken = null
+    this.openHandoff = undefined
     this.immediatePublicationToken += 1
-    this.pendingImmediateDeliveries.length = 0
     this.pendingImmediatePublicationRecords.length = 0
     this.pendingImmediatePublicationWorkItemKeys.clear()
   }
@@ -3209,59 +3022,17 @@ class DataTransact {
     this.pendingSharedPublications.push(publication)
   }
 
-  private queueUnacknowledgedSharedPublications(): void {
-    this.unacknowledgedSharedPublications.forEach((publication) => {
-      if (!this.pendingSharedPublications.includes(publication)) {
-        this.pendingSharedPublications.push(publication)
-      }
-    })
-  }
+  /** Only the successful outer settlement can cross the transport boundary. */
+  private publishCommittedDocument(): void {
+    const publications = this.pendingSharedPublications.splice(0)
 
-  private removeUnacknowledgedSharedPublication(
-    publication: SharedPublication
-  ): void {
-    const index = this.unacknowledgedSharedPublications.indexOf(publication)
-
-    if (index >= 0) {
-      this.unacknowledgedSharedPublications.splice(index, 1)
-    }
-  }
-
-  private flushSharedPublications(): void {
-    if (this.emittingSharedPublications) {
-      return
-    }
-
-    this.emittingSharedPublications = true
+    this.sharedEvidenceNotificationDepth += 1
     try {
-      let publication: SharedPublication | undefined
-
-      while ((publication = this.pendingSharedPublications.shift())) {
-        this.sharedEvidenceNotificationDepth += 1
-        let acknowledged = false
-
-        try {
-          const handoff = this.onSharedPublication?.(publication)
-
-          if (this.onSharedPublication !== undefined && handoff !== false) {
-            this.publicationAcknowledgements.get(publication)?.()
-            acknowledged = true
-            this.removeUnacknowledgedSharedPublication(publication)
-          } else if (
-            !this.unacknowledgedSharedPublications.includes(publication)
-          ) {
-            this.unacknowledgedSharedPublications.push(publication)
-          }
-        } finally {
-          if (acknowledged) {
-            this.publicationAcknowledgements.delete(publication)
-          }
-
-          this.sharedEvidenceNotificationDepth -= 1
-        }
+      for (const publication of publications) {
+        this.onSharedPublication?.(publication)
       }
     } finally {
-      this.emittingSharedPublications = false
+      this.sharedEvidenceNotificationDepth -= 1
     }
   }
 
@@ -3473,14 +3244,15 @@ class DataTransact {
 
   private applyReplayEventBatch(
     events: readonly AllEvent[],
-    mode: TransactionReplayMode
+    mode: TransactionReplayMode,
+    scope: 'window' | 'atomic' = 'window'
   ): { applied: boolean; restorationEvents?: readonly AllEvent[] } {
     const previousApplyingReplayEvent = this.applyingReplayEvent
 
     this.applyingReplayEvent = true
     try {
       return this.events.runInTransactionReplayMode(mode, () => {
-        this.events.applyEventBatchToSynchronousOwners(events)
+        this.events.applyEventBatchToSynchronousOwners(events, scope)
         this.events.publishEventsToObservers(events)
 
         return {
@@ -3864,11 +3636,6 @@ class DataTransact {
     }
 
     const failures: unknown[] = []
-    const acknowledgedCompensationBatches: {
-      batch: SharedDeliveryBatch
-      publicationId: string
-      compensatesPublicationId: string
-    }[] = []
 
     ;[...sharedState.batchStates]
       .reverse()
@@ -3950,26 +3717,10 @@ class DataTransact {
           } finally {
             this.sharedEvidenceNotificationDepth -= 1
           }
-
-          if (
-            state.acknowledgedPublicationId &&
-            state.compensationPublicationId
-          ) {
-            acknowledgedCompensationBatches.push({
-              batch: compensationBatch,
-              publicationId: state.compensationPublicationId,
-              compensatesPublicationId: state.acknowledgedPublicationId
-            })
-          }
         } catch (error) {
           failures.push(error)
         }
       })
-
-    this.queueAcknowledgedCompensationPublications(
-      acknowledgedCompensationBatches
-    )
-    this.flushSharedPublications()
 
     return failures
   }
@@ -3978,11 +3729,6 @@ class DataTransact {
     const failures: unknown[] = [
       ...this.compensateDeliveredHistoryReplayBatches()
     ]
-    const acknowledgedCompensationBatches: {
-      batch: SharedDeliveryBatch
-      publicationId: string
-      compensatesPublicationId: string
-    }[] = []
     const inversePreparedEntries = new Set<TransactionJournalEntry>()
     const groupedRecords = new Map<
       string,
@@ -4093,33 +3839,10 @@ class DataTransact {
         } finally {
           this.sharedEvidenceNotificationDepth -= 1
         }
-
-        const acknowledgedRecord = records.find(
-          ({ record }) =>
-            record.acknowledgedPublicationId !== undefined &&
-            record.compensationPublicationId !== undefined
-        )?.record
-
-        if (
-          acknowledgedRecord?.acknowledgedPublicationId &&
-          acknowledgedRecord.compensationPublicationId
-        ) {
-          acknowledgedCompensationBatches.push({
-            batch: compensationBatch,
-            publicationId: acknowledgedRecord.compensationPublicationId,
-            compensatesPublicationId:
-              acknowledgedRecord.acknowledgedPublicationId
-          })
-        }
       } catch (error) {
         failures.push(error)
       }
     })
-
-    this.queueAcknowledgedCompensationPublications(
-      acknowledgedCompensationBatches
-    )
-    this.flushSharedPublications()
 
     return failures
   }
@@ -4544,10 +4267,8 @@ class DataTransact {
             const sharedPublications: SharedPublication[] = []
 
             try {
-              this.queueUnacknowledgedSharedPublications()
-              this.queuePendingImmediatePublication()
+              this.sealHandoff()
               this.flushPendingImmediatePublication()
-              this.flushSharedPublications()
               const transactionEndEntries = this.journal.filter(
                 (entry) => entry.options.sharedDelivery === 'transaction-end'
               )
@@ -4611,7 +4332,7 @@ class DataTransact {
                   ? this.createHistoryReplaySharedPublication(
                       transactionEndBatches
                     )
-                  : this.createSharedPublication(transactionEndEntries)
+                  : this.createSharedPublication(transactionEndBatches)
 
                 if (publication) {
                   sharedPublications.push(publication)
@@ -4652,14 +4373,15 @@ class DataTransact {
             }
 
             historyTransition?.complete()
-            this.flushSharedPublications()
+            this.publishCommittedDocument()
             this.flushStatuses()
+
+            return this.releaseAppliedBatches()
           }
         }
       } finally {
+        this.pendingSharedPublications.length = 0
         this.discardPendingImmediatePublication()
-        this.unacknowledgedSharedPublications.length = 0
-        this.publicationAcknowledgements.clear()
         this.journal = []
         this.nextImmediateDeliveryJournalIndex = 0
         this.replaceLatestHistoryStages.clear()
@@ -4698,7 +4420,6 @@ class DataTransact {
 
         this.transactionSettlementDepth -= 1
         if (this.transactionSettlementDepth === 0) {
-          this.flushSharedPublications()
           this.flushStatuses()
         }
       }
@@ -4722,13 +4443,27 @@ class DataTransact {
   private deliveredHistoryRecords(
     history: FactoryHistoryEntry
   ): readonly JournalSharedRecordRef[] {
-    return this.historyChanges(history).flatMap((entry) =>
-      (entry.shared?.records ?? []).flatMap((record) =>
-        record.delivered && record.delivery && record.batch
-          ? [{ entry, record }]
-          : []
-      )
-    )
+    const records: JournalSharedRecordRef[] = []
+
+    for (const entry of this.historyChanges(history)) {
+      for (const record of entry.shared?.records ?? []) {
+        if (!record.delivered || !record.batch) {
+          continue
+        }
+
+        // Replay needs the exact forward occurrence and inverse. Resolve
+        // the retained batch once even if no observer requested it at commit.
+        if (!record.delivery && entry instanceof StagedFieldEntry) {
+          void record.batch.deliveries
+        }
+
+        if (record.delivery) {
+          records.push({ entry, record })
+        }
+      }
+    }
+
+    return records
   }
 
   private historySourceBatches(
@@ -5208,7 +4943,6 @@ class DataTransact {
     const publication = this.createHistoryReplaySharedPublication(batches)
 
     this.queueSharedPublication(publication)
-    this.flushSharedPublications()
   }
 
   private markHistoryReplaySharedReady(
@@ -5415,6 +5149,79 @@ class DataTransact {
     return this.replayHistoryProgressively('forward', yieldAfterSlice, options)
   }
 
+  private replayAtomicFields(
+    history: FactoryHistoryEntry,
+    mode: 'undo' | 'redo'
+  ): boolean {
+    const type = EventTypes.UPDATE_PROPERTY
+
+    if (
+      history.progressiveDeliverySequence ||
+      history.sourceBatches ||
+      history.sourceSliceIds ||
+      this.inverters.has(type) ||
+      !this.canReplayEventBatch?.(type) ||
+      !this.events.hasSynchronousEventBatchHandler(type, 'atomic')
+    ) {
+      return false
+    }
+
+    const source = atomicFieldSource(history.entries)
+
+    if (!source) {
+      return false
+    }
+
+    const { events, batch } = prepareAtomicFieldReplay(
+      history.entries,
+      source,
+      mode,
+      this.currentTransactionId,
+      this.currentArtifactId,
+      this.nextDeliveryBatchId()
+    )
+    const state: HistoryReplaySharedBatchState = {
+      batch,
+      delivered: false,
+      requiredReadinessKeys: new Set([batch.batchId]),
+      readyReadinessKeys: new Set()
+    }
+
+    this.historyReplaySharedState = {
+      direction: mode === 'undo' ? 'inverse' : 'forward',
+      ownsReplayEvidence: true,
+      batchStates: [state],
+      batchStateById: new Map([[batch.batchId, state]]),
+      batchStatesByReadinessKey: new Map()
+    }
+    this.currentSharedDeliveryBatches.push(batch)
+    this.applyingFieldBatch = true
+    this.retainingHistoryReplaySharedEvidence = true
+    try {
+      const result = this.applyReplayEventBatch(events, mode, 'atomic')
+
+      if (result.restorationEvents) {
+        this.nestedReplayRestorationBatches.push([...result.restorationEvents])
+      }
+
+      state.readyReadinessKeys.add(batch.batchId)
+
+      return true
+    } catch (error) {
+      const restoration =
+        this.events.getFailedTransactionReplayRestorationEvents(error)
+
+      if (restoration) {
+        this.nestedReplayRestorationBatches.push([...restoration])
+      }
+
+      throw new TransactionRollbackError([error])
+    } finally {
+      this.retainingHistoryReplaySharedEvidence = false
+      this.applyingFieldBatch = false
+    }
+  }
+
   undo() {
     if (this.enrollingHistoryGroup) {
       throw new Error('Cannot replay history inside a group member')
@@ -5461,18 +5268,20 @@ class DataTransact {
       this.nestedReplaySourceEvents = lastChanges
       this.nestedReplaySourceHistory = sourceHistory
       this.nestedReplayRestorationBatches = []
-      this.prepareHistoryReplaySharedState(sourceHistory, 'inverse')
-      const failures = this.replay(
-        lastChanges,
-        'inverse',
-        'undo',
-        this.nestedReplayRestorationBatches,
-        this.historySharedReplay(sourceHistory, 'inverse'),
-        sourceChanges.map(({ inverseEvents }) => inverseEvents)
-      )
+      if (!this.replayAtomicFields(sourceHistory, 'undo')) {
+        this.prepareHistoryReplaySharedState(sourceHistory, 'inverse')
+        const failures = this.replay(
+          lastChanges,
+          'inverse',
+          'undo',
+          this.nestedReplayRestorationBatches,
+          this.historySharedReplay(sourceHistory, 'inverse'),
+          sourceChanges.map(({ inverseEvents }) => inverseEvents)
+        )
 
-      if (failures.length > 0) {
-        throw new TransactionRollbackError(failures)
+        if (failures.length > 0) {
+          throw new TransactionRollbackError(failures)
+        }
       }
 
       if (!hasOuterBoundary) {
@@ -5547,17 +5356,19 @@ class DataTransact {
       this.nestedReplaySourceEvents = lastChanges
       this.nestedReplaySourceHistory = sourceHistory
       this.nestedReplayRestorationBatches = []
-      this.prepareHistoryReplaySharedState(sourceHistory, 'forward')
-      const failures = this.replay(
-        lastChanges,
-        'forward',
-        'redo',
-        this.nestedReplayRestorationBatches,
-        this.historySharedReplay(sourceHistory, 'forward')
-      )
+      if (!this.replayAtomicFields(sourceHistory, 'redo')) {
+        this.prepareHistoryReplaySharedState(sourceHistory, 'forward')
+        const failures = this.replay(
+          lastChanges,
+          'forward',
+          'redo',
+          this.nestedReplayRestorationBatches,
+          this.historySharedReplay(sourceHistory, 'forward')
+        )
 
-      if (failures.length > 0) {
-        throw new TransactionRollbackError(failures)
+        if (failures.length > 0) {
+          throw new TransactionRollbackError(failures)
+        }
       }
 
       if (!hasOuterBoundary) {
@@ -5605,7 +5416,6 @@ class DataTransact {
       this.inUndo ||
       this.inRedo ||
       this.transactionSettlementDepth !== 0 ||
-      this.emittingSharedPublications ||
       this.emittingTransactionStatuses ||
       this.sharedEvidenceNotificationDepth !== 0 ||
       this.applyingReplayEvent ||
@@ -5629,8 +5439,6 @@ class DataTransact {
     this.enrollingHistoryGroup = undefined
     this.discardPendingImmediatePublication()
     this.pendingSharedPublications.length = 0
-    this.unacknowledgedSharedPublications.length = 0
-    this.publicationAcknowledgements.clear()
     this.transactionSettlementDepth = 0
     this.publicationSequence = 0
     this.journal = []

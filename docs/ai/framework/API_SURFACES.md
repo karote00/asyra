@@ -304,16 +304,19 @@ Scene/model bridge:
   - this is the origin-neutral exact flat-removal API; Core obtains the
     prepared Scene removal and any prepared Props orphan-graph batch before
     applying Scene then Props in the caller-owned transaction
-- `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void`
-- `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[]): void`
-- `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[]): void`
+- `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[], options?: EVENT_OPTIONS): void`
+- `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[], options?: EVENT_OPTIONS): void`
+- `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[], options?: EVENT_OPTIONS): void`
+- `projectLocalComputedDataForElements(elementIds: readonly string[], options?: EVENT_OPTIONS): void`
+  - the element facade resolves canonical root property IDs and forwards the same options
   - these are mission-specific Core facades over the matching Scene Tree
     batch APIs; a one-element request uses the same batch-of-one shape and an
     empty batch is inert
   - property-ID projection reads current canonical Props values through the
     Scene-owned property-relation index; it is used when a local-only preview
     must be replaced with the current canonical projection
-  - none of these APIs accepts `EVENT_OPTIONS`, mutates a property component,
+  - optional `EVENT_OPTIONS` travel with local computed callbacks and events.
+    None of these APIs mutates a property component,
     enters a Factory transaction, or creates history, shared-channel,
     Collaboration/CRDT, or persistence evidence
   - successful semantic changes are delivered as ordinary local
@@ -757,10 +760,10 @@ See `packages/collaboration.md` and
   - `preflightLoadPropertyRelations(...)` validates Scene relations against
     detached validated Props data before load apply
 - local computed projection:
-  - `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void`
-  - `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[]): void`
-  - `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[]): void`
-  - all three accept only plural batch shapes, accept no `EVENT_OPTIONS`, and
+  - `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[], options?: EVENT_OPTIONS): void`
+  - `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[], options?: EVENT_OPTIONS): void`
+  - `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[], options?: EVENT_OPTIONS): void`
+  - all three accept plural batches and optional local observer context. They
     emit only ordinary local
     `UPDATE_COMPUTED_DATA` or `UPDATE_COMPUTED_DATA_PATCH` event batches
   - direct value/patch mutation preflights the complete batch before mutation;

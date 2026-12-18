@@ -4,6 +4,7 @@
 // Profiles include mixed, default (180x120 shapes) and compact (40x32 shapes).
 // Chrome renders the production bundle. Input goes through the App's normal DOM
 // listeners, with one changing input per frame and no Playwright IPC in the loop.
+import { createFixtureWriter } from './board-fixture.mjs'
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
 import process from 'node:process'
@@ -63,14 +64,9 @@ async function importBoard() {
   const { sceneTree: tree } = fixture.core
   const workspace = tree.elements[tree.workspace]
   const template = tree.elements[workspace.children[0]]
-  const base = fixture.core.props[template.props['board-data']]
+  const writeNode = createFixtureWriter(fixture.core, template)
 
   tree.elements = { [workspace.id]: workspace }
-  const props = Object.fromEntries(
-    Object.entries(fixture.core.props).filter(([id]) => id !== base.id)
-  )
-
-  fixture.core.props = props
   workspace.children = []
   const kinds =
     profile === 'mixed'
@@ -82,11 +78,8 @@ async function importBoard() {
       propertyId = 'property-' + i
     const kind = kinds[i % kinds.length]
 
-    tree.elements[id] = { ...template, id, props: { 'board-data': propertyId } }
     workspace.children.push(id)
-    props[propertyId] = {
-      ...base,
-      id: propertyId,
+    writeNode(id, propertyId, {
       kind,
       text: kind === 'note' ? 'Workshop ' + i : '',
       fill: kind === 'note' ? '#fef08a' : '#ffffff',
@@ -104,7 +97,7 @@ async function importBoard() {
       height: large ? 120 : 32,
       x: 320 + (i % 200) * stepX,
       y: 200 + Math.floor(i / 200) * stepY
-    }
+    })
   }
 
   await page.getByLabel('Import JSON', { exact: true }).setInputFiles({
@@ -324,9 +317,10 @@ try {
   assert.equal(await field.inputValue(), '330')
   await sample('marquee')
   await sample('multi')
-  const { props } = (await exportBoard()).core
-  const moved = Object.values(props).filter(
-    (v) => v.kind && (v.x - 320) % stepX !== 0
+  const { props, sceneTree } = (await exportBoard()).core
+  const moved = Object.values(sceneTree.elements).filter(
+    (v) =>
+      v.props?.['board-data'] && (props[v.props.position].x - 320) % stepX !== 0
   )
 
   console.log('Moved', moved.length)

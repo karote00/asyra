@@ -10,7 +10,7 @@ import type { RouteTerminal } from './routing-search'
 function lead(
   point: Point,
   anchor: Anchor | null,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   clearance: number
 ): Point {
   const target = anchor && nodes.get(anchor.targetId)
@@ -161,7 +161,7 @@ function entryDistance(a: Point, b: Point, box: Rect): number {
 export function routeTerminals(
   point: Point,
   anchor: Anchor | null,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   obstacles: readonly RouteObstacle[],
   radius: number
 ): RouteTerminal[] {

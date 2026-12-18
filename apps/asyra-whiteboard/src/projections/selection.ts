@@ -1,6 +1,9 @@
 import type { Core } from '@asyra/core'
 
-// One stable array per Core selection revision for controller and SDK readers.
+// The same immutable Preset selection may be observed by the overlay,
+// controller and SDK. Materialize their ordered array only once.
+const snapshots = new WeakMap<ReadonlySet<string>, readonly string[]>()
+
 export function createSelectionView(core: Core) {
   const source = core.getUIPropertySubject<Set<string>>('elementSelection')
 
@@ -8,16 +11,17 @@ export function createSelectionView(core: Core) {
     throw new Error('Selection UI property is required')
   }
 
-  let membership = source.getValue()
-  let ids: readonly string[] = Array.from(membership)
-
   return {
+    membership: () => source.getValue(),
+
     getValue() {
       const current = source.getValue()
 
-      if (current !== membership) {
-        membership = current
+      let ids = snapshots.get(current)
+
+      if (!ids) {
         ids = Array.from(current)
+        snapshots.set(current, ids)
       }
 
       return ids

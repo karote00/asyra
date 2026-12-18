@@ -1,5 +1,3 @@
-import type { PropertySchema } from '@asyra/utils'
-
 export const BOARD_COMPONENT = 'board-node'
 export const BOARD_FRAME = 'board-frame'
 export const BOARD_PROPERTY = 'board-data'
@@ -251,18 +249,6 @@ export function createValues(
   validatePatch(values)
 
   return values
-}
-
-export function propertySchema(): PropertySchema {
-  return {
-    type: BOARD_PROPERTY,
-    fields: Object.entries(DEFAULT_VALUES).map(([key, value]) => ({
-      key,
-      kind: 'custom' as const,
-      defaultValue: value,
-      validate: VALIDATORS[key as keyof BoardValues]
-    }))
-  }
 }
 
 export function validateTitle(value: unknown): asserts value is string {

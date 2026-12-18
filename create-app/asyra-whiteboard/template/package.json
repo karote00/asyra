@@ -23,10 +23,11 @@
     "start": "vite"
   },
   "dependencies": {
-    "@asyra/collaboration": "0.6.0",
-    "@asyra/core": "0.6.0",
-    "@asyra/preset": "0.6.0",
-    "@asyra/utils": "0.6.0",
+    "@asyra/collaboration": "0.6.1",
+    "@asyra/core": "0.6.1",
+    "@asyra/preset": "0.6.1",
+    "@asyra/reactive-events": "0.6.1",
+    "@asyra/utils": "0.6.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

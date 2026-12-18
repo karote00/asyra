@@ -1,8 +1,12 @@
-import { profileDrag } from './drag-phases.mjs'
-window.profileDrag = profileDrag
 /* global document, window */
+import { createFixtureWriter } from './board-fixture.mjs'
+import { measureDragHistory } from './drag-history.mjs'
+import { profileDrag } from './drag-phases.mjs'
 import { mountWorkspace } from '../src/workspace'
 import { createValues } from '../src/domain/model'
+
+window.profileDrag = profileDrag
+window.measureDragHistory = measureDragHistory
 
 const mount = (options) =>
   mountWorkspace(document.body, {
@@ -15,7 +19,7 @@ const mount = (options) =>
     })
   })
 
-window.openBoard = async (count, links) => {
+window.openBoard = async (count, links, shapesOnly) => {
   const seed = await mount({})
   const seedId = seed.session.commands.create('rectangle')
   const data = await seed.session.core.save()
@@ -24,13 +28,10 @@ window.openBoard = async (count, links) => {
   const tree = data.sceneTree
   const workspace = tree.elements[tree.workspace]
   const template = tree.elements[seedId]
-  const base = data.props[template.props['board-data']]
+  const writeNode = createFixtureWriter(data, template)
 
   workspace.children = []
   tree.elements = { [workspace.id]: workspace }
-  data.props = Object.fromEntries(
-    Object.entries(data.props).filter(([id]) => id !== base.id)
-  )
   for (let i = 0; i < count; i++) {
     const id = 'node-' + i,
       prop = 'prop-' + i
@@ -42,18 +43,25 @@ window.openBoard = async (count, links) => {
         ? [
             createValues('rectangle', { x, y, width: 80, height: 60 }),
             createValues('rectangle', { x: x + 240, y, width: 80, height: 60 }),
-            createValues('arrow', {
-              x: x + 80,
-              y: y + 30,
-              width: 160,
-              height: 1,
-              points: [
-                { x: 0, y: 0 },
-                { x: 160, y: 0 }
-              ],
-              start: { targetId: 'node-' + (i - 2), u: 1, v: 0.5 },
-              end: { targetId: 'node-' + (i - 1), u: 0, v: 0.5 }
-            })
+            shapesOnly
+              ? createValues('rectangle', {
+                  x: x + 80,
+                  y: y + 30,
+                  width: 160,
+                  height: 1
+                })
+              : createValues('arrow', {
+                  x: x + 80,
+                  y: y + 30,
+                  width: 160,
+                  height: 1,
+                  points: [
+                    { x: 0, y: 0 },
+                    { x: 160, y: 0 }
+                  ],
+                  start: { targetId: 'node-' + (i - 2), u: 1, v: 0.5 },
+                  end: { targetId: 'node-' + (i - 1), u: 0, v: 0.5 }
+                })
           ][i % 3]
         : createValues(['rectangle', 'ellipse', 'note'][i % 3], {
             x: 320 + (i % 200) * 120,
@@ -63,9 +71,8 @@ window.openBoard = async (count, links) => {
             text: i % 3 === 2 ? 'N' + i : ''
           })
 
-    tree.elements[id] = { ...template, id, props: { 'board-data': prop } }
+    writeNode(id, prop, values)
     workspace.children.push(id)
-    data.props[prop] = { ...base, ...values, id: prop }
   }
 
   // Keep the grabbed source on top even within the low-zoom hit tolerance.

@@ -30,6 +30,44 @@ export function zoomFit(
     return
   }
 
+  const bounds = selected
+    ? measureContent(session, selected)
+    : session.projection.fitBounds(() => measureContent(session))
+
+  if (!bounds) {
+    return
+  }
+
+  const fitted = calculateZoomFit({
+    elementsBounds: bounds,
+    viewportBounds: rectToBounds(viewport)
+  })
+  const scale = Math.min(MAX_ZOOM, fitted.scale)
+  const position =
+    scale === fitted.scale
+      ? fitted.position
+      : {
+          x:
+            viewport.x +
+            viewport.width / 2 -
+            ((bounds.minX + bounds.maxX) / 2) * scale,
+          y:
+            viewport.y +
+            viewport.height / 2 -
+            ((bounds.minY + bounds.maxY) / 2) * scale
+        }
+
+  session.core.setSystemProperty(PresetSystemPropertyKeys.ZOOM, scale)
+  session.core.setSystemProperty(
+    PresetSystemPropertyKeys.VIEWPORT_POSITION,
+    position
+  )
+}
+
+function measureContent(
+  session: ReturnType<typeof createSession>,
+  selected?: readonly string[]
+) {
   const ids = selected ? subtreeIds(session.core, selected) : undefined
   const nodes = ids
     ? [...ids].flatMap((id) => {
@@ -48,15 +86,15 @@ export function zoomFit(
     }
 
     const prepared =
-      node.kind === 'arrow' || node.text
-        ? session.core.getElementComputedData(node.id)
+      node.kind === 'arrow'
+        ? session.core.getElementComputedData(node.id, ['resolvedPoints'])
         : undefined
     const data: BoardRenderValues = {
       ...node,
       resolvedPoints:
         prepared?.resolvedPoints as BoardRenderValues['resolvedPoints'],
       arrowPresentation: session.projection.arrowPresentations.get(node.id),
-      labelLayout: prepared?.labelLayout as BoardRenderValues['labelLayout']
+      labelLayout: session.projection.getTextLayout(node.id)
     }
 
     if (node.kind === 'arrow' && data.resolvedPoints?.length === 0) {
@@ -92,32 +130,5 @@ export function zoomFit(
       : next
   }
 
-  if (!bounds) {
-    return
-  }
-
-  const fitted = calculateZoomFit({
-    elementsBounds: bounds,
-    viewportBounds: rectToBounds(viewport)
-  })
-  const scale = Math.min(MAX_ZOOM, fitted.scale)
-  const position =
-    scale === fitted.scale
-      ? fitted.position
-      : {
-          x:
-            viewport.x +
-            viewport.width / 2 -
-            ((bounds.minX + bounds.maxX) / 2) * scale,
-          y:
-            viewport.y +
-            viewport.height / 2 -
-            ((bounds.minY + bounds.maxY) / 2) * scale
-        }
-
-  session.core.setSystemProperty(PresetSystemPropertyKeys.ZOOM, scale)
-  session.core.setSystemProperty(
-    PresetSystemPropertyKeys.VIEWPORT_POSITION,
-    position
-  )
+  return bounds
 }

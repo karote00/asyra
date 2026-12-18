@@ -11,7 +11,6 @@ export interface PrivatePrerequisiteManager {
 
 export interface PresetDefaultInstallContext {
   readonly profile: PresetProfile
-  readonly liveComputedUI?: boolean
   readonly core: PresetCoreAPIs
   readonly dependencies: PresetDependencies
   readonly privatePrerequisites: PrivatePrerequisiteManager

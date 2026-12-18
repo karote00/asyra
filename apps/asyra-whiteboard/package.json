@@ -26,6 +26,7 @@
     "@asyra/collaboration": "workspace:*",
     "@asyra/core": "workspace:*",
     "@asyra/preset": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
     "@asyra/utils": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

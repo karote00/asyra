@@ -477,6 +477,14 @@ for (const scenario of [
 
     await page.mouse.move(endPoint.x, endPoint.y)
     await page.mouse.up()
+    if (probe) {
+      // Keep screenshot capture outside the release measurement.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      )
+    }
+
     if (areaStart) {
       await writeFile(
         info.outputPath('selection.json'),

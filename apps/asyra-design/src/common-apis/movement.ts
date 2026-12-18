@@ -1,9 +1,4 @@
-import {
-  PropertyTypes,
-  type EVENT_OPTIONS,
-  type PositionData
-} from '@asyra/utils'
-import { getActiveCollaborationHandle } from '../collaboration/session-observation'
+import { PropertyTypes, type PositionData } from '@asyra/utils'
 import core from '../contexts'
 
 export interface MovementTarget {
@@ -18,9 +13,6 @@ interface PositionUpdate {
 }
 
 export const movementApis = {
-  observeSharedDelivery: (activate: () => void) =>
-    getActiveCollaborationHandle()?.observeSharedDelivery(activate),
-
   // Resolve only the position owner once for the lifetime of this gesture.
   targets(ids: string[]): MovementTarget[] {
     const positions = core.readElementPropertyTargets(
@@ -60,9 +52,9 @@ export const movementApis = {
     core.updateLocalComputedData(updates)
   },
 
-  commit(updates: PositionUpdate[], options?: EVENT_OPTIONS) {
+  commit(updates: PositionUpdate[]) {
     // The displayed point can already equal the requested value. Only Props
     // can decide whether the authored property actually changed.
-    core.updateElementProperties(updates, options)
+    core.updateElementProperties(updates)
   }
 }

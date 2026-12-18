@@ -400,22 +400,43 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
       await page.mouse.down()
       await page.mouse.move(bounds.x + 110, bounds.y + 130, { steps: 5 })
       await page.mouse.up()
+
+      const readSelection = () =>
+        page.evaluate(() => {
+          const { editor } = globalThis
+
+          return editor
+            .getSelection()
+            .map((id) => [id, editor.getElementProperties(id)])
+        })
+
+      const created = await readSelection()
+
+      assert.equal(created.length, 1)
+      assert.equal(created[0][1].width, 80)
+      assert.equal(created[0][1].height, 60)
       await workspace.getByTestId('tool-select').click()
       await canvas.click({ position: { x: 55, y: 95 } })
       assert.equal(
         await page.evaluate(() => globalThis.editor.getSelection().length),
         1
       )
+      const selected = await readSelection()
+
+      assert.deepEqual(selected, created)
       await workspace.getByRole('button', { name: 'Undo', exact: true }).click()
-      assert.equal(
-        await page.evaluate(
+
+      const savedRects = () =>
+        page.evaluate(
           async () =>
             Object.values(
               (await globalThis.editor.save()).sceneTree.elements
             ).filter((el) => el.type === 'rect').length
-        ),
-        0
-      )
+        )
+
+      assert.equal(await savedRects(), 0)
+      await workspace.getByRole('button', { name: 'Redo', exact: true }).click()
+      await expect.poll(readSelection).toEqual(created)
 
       const results = await page.evaluate(async () => {
         const { host, editor, createDesign, original, duplicate } = globalThis

@@ -20,7 +20,7 @@ import {
   loadName
 } from '@asyra/utils'
 import Props from './props.js'
-import Computed from './computed.js'
+import Computed, { type PreparedField } from './computed.js'
 import ElementChangeHandler from './element-change-handler.js'
 import type { PropertyDefinition, PropsManager } from '@asyra/props-manager'
 import {
@@ -205,11 +205,10 @@ class Element<T extends ElementAttrs = ElementAttrs>
 
   updateComputedData<K extends keyof ComputedAttrs>(
     key: K,
-    data: ComputedAttrs[K]
+    data: ComputedAttrs[K],
+    options?: EvnetOptions
   ) {
-    if (key in this.computed.data || !(key in this.data)) {
-      this.computed.set(key, data)
-    }
+    writeComputedValue(this, key, data, undefined, options)
   }
 
   getAllComputedData(fields?: readonly string[]) {
@@ -223,6 +222,43 @@ class Element<T extends ElementAttrs = ElementAttrs>
   cleanup(options?: EvnetOptions) {
     this.props.cleanup(options)
     this.computed.dispose()
+  }
+}
+
+function writeComputedValue<K extends keyof ComputedAttrs>(
+  element: Element<ElementAttrs>,
+  key: K,
+  data: ComputedAttrs[K],
+  field?: PreparedField,
+  options?: EvnetOptions
+) {
+  if (key in element.computed.data || !(key in element.data)) {
+    element.computed.applyValue(key, data, field, options)
+  }
+}
+
+// The prepared transition belongs to the built-in setter. Custom elements
+// receive optional local context and control their own notifications.
+export function applyComputedFields(
+  element: IElement,
+  fields: readonly PreparedField[],
+  options?: EvnetOptions
+) {
+  const builtin =
+    element instanceof Element &&
+    element.updateComputedData === Element.prototype.updateComputedData
+
+  for (const field of fields) {
+    const key = field.key as keyof ComputedAttrs
+    const data = field.after as ComputedAttrs[keyof ComputedAttrs]
+
+    if (builtin) {
+      writeComputedValue(element, key, data, field, options)
+    } else if (options) {
+      element.updateComputedData(key, data, options)
+    } else {
+      element.updateComputedData(key, data)
+    }
   }
 }
 

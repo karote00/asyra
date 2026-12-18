@@ -58,7 +58,7 @@ separate environment settings because they identify a separate service.
 
 ```text
 local app mutation
--> Factory immediate or transaction-end SharedPublication window
+-> successful Factory settlement and ordered SharedPublication windows
 -> app channel filter (Scene Tree and Props)
 -> Collaboration serial FIFO handoff
 -> WebSocket Provider worker binary encoding
@@ -89,10 +89,9 @@ repeated app intent and are forwarded in order.
 reference a local History artifact, and Collaboration never receives the
 source action's before/after, inverse, Undo, Redo, or rollback evidence.
 
-Factory-produced undo, redo, and rollback compensation publications use the
-same route. Collaboration does not require feature-specific transport flags;
-the mutation owner decides `sharedDelivery` when it creates the canonical
-change.
+Factory forwards Undo and Redo after their history transitions. Local rollback
+is invisible to peers. The mutation owner uses `sharedDelivery` to select
+local channel timing only.
 
 ## App-Owned Processing
 
@@ -335,10 +334,9 @@ document-session contract.
    same required ordinary `fileId` URL in two windows. Both windows use the same
    authoritative document-session flow.
 4. Verify create, delete, drag, drag-to-create, vector edits, undo, and redo.
-   For every canonical live drag, verify the peer receives effective frames
-   before pointer-up and the origin records one undo action. This includes Pen
-   drag-to-add topology/curve handles, non-Pen vector anchors/handles, canvas
-   gradient handles/stops, and fill/stroke/gradient-stop color pickers.
+   During a held drag, verify that peers retain their previous document.
+   After release, check convergence and one undo action. Include Pen topology,
+   vector handles, canvas gradients and color pickers.
 5. Perform a local action, Undo, and Redo. Reload the originating browser and
    verify socket bootstrap restores the backend checkpoint plus pending tail
    without creating a duplicate collaboration publication.

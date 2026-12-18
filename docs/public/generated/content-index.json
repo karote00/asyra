@@ -449,7 +449,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "1f3e2f26542725c3ce2d91b0ccf52db069b555245bdd4a7ee4fc6867f1f4a1d0",
+      "contentSha256": "0518136af8e6cd874b30163225ddd285d5f051af7db88f72a54fc0f1c08d4e19",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -474,7 +474,15 @@
         },
         {
           "depth": 2,
+          "title": "Compose property owners before adding App fields"
+        },
+        {
+          "depth": 2,
           "title": "Keep authored data separate from computed presentation"
+        },
+        {
+          "depth": 3,
+          "title": "Drag from a stable base"
         },
         {
           "depth": 2,
@@ -605,7 +613,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 7757
+      "wordCount": 8086
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -961,7 +969,7 @@
       "wordCount": 374
     },
     {
-      "contentSha256": "3eca920e7bcd70b1599c366e517a0805b755477687639c403eeab03fe94ba5e1",
+      "contentSha256": "16eba1a9cf21ff1bf497ec4a74eb60fb2c4e70b90dd07179eca6ed786ba92dcd",
       "description": "Register app-owned component meaning, property defaults, and validation through public Core APIs.",
       "headings": [
         {
@@ -1023,7 +1031,7 @@
       "path": "build/custom-schema.md",
       "section": "Extend",
       "title": "Build a custom component and schema",
-      "wordCount": 491
+      "wordCount": 541
     },
     {
       "contentSha256": "534159086d0cbc88dcfb71667dc2596db02fa4c577f449bcd9385a3e6ae48b62",

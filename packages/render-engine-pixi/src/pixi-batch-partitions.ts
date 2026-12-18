@@ -1,8 +1,10 @@
+import { PartitionPositions, restoreBlock } from './partition-positions.js'
+import type { ObjectPositionRow } from '@asyra/render-engine'
 import { Container, Graphics, Mesh } from 'pixi.js'
 
 const PARTITION_CHILD_LIMIT = 128
 
-/** SDK-only identity containers bound batch invalidation while preserving the
+/** Adapter-owned containers bound batch invalidation while preserving the
  * logical hierarchy exposed by opaque engine handles. Camera motion changes
  * their group transforms, not their retained vertex buffers.
  */
@@ -11,7 +13,21 @@ export class PixiBatchPartitions {
 
   private readonly partitionParents = new WeakMap<Container, Container>()
 
+  private readonly positions = new PartitionPositions(this.partitionParents)
+
+  setPositions(
+    objects: readonly Container[],
+    rows: readonly ObjectPositionRow[]
+  ) {
+    this.positions.set(objects, rows, objects.length >= PARTITION_CHILD_LIMIT)
+  }
+
+  restorePosition(child: Container) {
+    this.positions.restore(child)
+  }
+
   append(parent: Container, child: Container): void {
+    this.positions.invalidate()
     const previous = this.parentOf(child)
 
     if (previous) {
@@ -46,10 +62,12 @@ export class PixiBatchPartitions {
       tail = this.createBlock(parent, blocks, blocks.length)
     }
 
+    restoreBlock(tail)
     tail.addChild(child)
   }
 
   remove(parent: Container, child: Container): void {
+    this.positions.invalidate()
     const blocks = this.partitions.get(parent)
     const block = child.parent
 
@@ -59,6 +77,7 @@ export class PixiBatchPartitions {
       return
     }
 
+    restoreBlock(block)
     block.removeChild(child)
     if (block.children.length === 0) {
       this.removeBlock(parent, blocks, block)
@@ -114,6 +133,10 @@ export class PixiBatchPartitions {
 
     let block = blocks[blockIndex]
 
+    if (block) {
+      restoreBlock(block)
+    }
+
     if (!block) {
       block = this.createBlock(parent, blocks, blocks.length)
       offset = 0
@@ -141,6 +164,7 @@ export class PixiBatchPartitions {
   }
 
   dispose(parent: Container): void {
+    this.positions.invalidate()
     const blocks = this.partitions.get(parent)
 
     if (!blocks) {
@@ -148,6 +172,7 @@ export class PixiBatchPartitions {
     }
 
     for (const block of [...blocks]) {
+      restoreBlock(block)
       block.removeChildren()
       this.removeBlock(parent, blocks, block)
     }

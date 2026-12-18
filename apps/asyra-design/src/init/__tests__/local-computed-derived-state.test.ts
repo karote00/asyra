@@ -268,6 +268,32 @@ describe('local computed derived-state initialization', () => {
     )
   })
 
+  it('rejects unrelated movement fields before resolving either vector identity', () => {
+    initVectorIconData()
+    initPathEditingContinuation()
+    const readId = vi.fn(() => 'vector-1')
+
+    dispatchOrdinaryEvents([
+      {
+        type: 'updateComputedData',
+        payload: {
+          get id() {
+            return readId()
+          },
+
+          changes: ['x', 'y'].map((key) => ({
+            key,
+            owner: 'element',
+            before: 1,
+            after: 2
+          }))
+        }
+      }
+    ])
+
+    expect(readId).not.toHaveBeenCalled()
+  })
+
   it('syncs path continuation once for each relevant ordinary scalar, batch, and patch event', () => {
     mocks.systemProperties.set('pathEditingVectorId', 'vector-1')
     mocks.systemProperties.set('pathEditingStartNewSubpath', false)

@@ -70,14 +70,37 @@ package-resolution path.
    returns deterministic cleanup counts.
 
 When Render supplies an eligible vector batch, `updateObjectPositions` resolves
-all owned handles and validates every XY pair before applying one native
-`position.set(x, y)` per row. This skips individual command dispatch and
-unrelated style processing. Unknown handles still fail ownership checks.
-Single-axis and mixed edits retain ordinary command handling.
+all owned handles and validates every XY pair before any native write.
+The engine retains the last ordered handle resolution until object retirement
+or a different submission. The partition owner separately retains one ordered
+membership plan and discards it when the hierarchy changes. Neither retains
+the caller's arrays or submitted positions.
+A complete partition can move through one group transform when every member
+has an exact common translation relative to its native position. Each target
+must match independently, even when rows arrive out of order. Partial or
+nonuniform blocks use individual position writes. Duplicate rows preserve
+write order. Membership changes and individual position edits first restore
+the affected block's logical child positions. Unknown handles still fail
+ownership checks. Single-axis and mixed edits retain ordinary command handling.
 
 Explicit stroke joins are forwarded from engine-neutral draw operations to Pixi.
 An omitted join stays omitted, preserving Pixi defaults rather than assigning
 `undefined` over a concrete default.
+
+Consecutive complete, resource-free strokes made of move and line commands
+can share a cloned Pixi context within one engine and flush. Matching includes
+local coordinates, subpath boundaries, paint, width, join and batch mode.
+Edits detach the affected graphic. The last user releases the clone. Context
+fan-out is bounded to limit the cost of removing native event listeners.
+
+For one batchable solid stroke, the adapter retains a native batch slot per
+graphic. Pixi still tessellates each changed context. The adapter compares
+vertex count, index count, topology, texture and every index before replacing
+the packed attributes. The comparison uses a detached index copy because
+Pixi reuses context storage. A mismatch rebuilds the group. All other draws
+use the native graphics pipe. Keep the Pixi-specific graphics context and
+batch update calls inside this adapter and rerun the Chrome raster tests
+when changing the SDK.
 
 Snapshot extraction encloses fractional local bounds in an integer frame before
 Pixi rasterization, normalizing machine-precision noise at integer boundaries.
@@ -144,7 +167,7 @@ shutdown with an intervening frame and shutdown immediately after pool return.
 
 The optional `transformGroup` object hint creates an independent native transform
 coordinate domain. Render requests it for the viewport; overlays remain outside.
-Large ordinary containers use ordered identity partitions with at most 128
+Large ordinary containers use ordered transform partitions with at most 128
 logical children per partition. Native render groups retain each partition's
 batches, so camera motion changes transforms without vertex uploads and a local
 geometry edit does not repack the whole scene. Partitions are engine-owned,
@@ -188,7 +211,9 @@ shared immutable program. Destroying one batcher must not destroy another's
 program; native GPU programs remain owned by each renderer/context and are
 recreated after context loss. Changing capacity or source selects a different
 program. Switching programs within an instruction sequence must rebind the
-selected program. Sharing programs never suppresses current camera, group,
+selected program. A same-program continuation retains the current binding.
+Every group start still updates uniforms and geometry through Pixi.
+Sharing programs never suppresses current camera, group,
 color or capture-target uniforms, changes domain membership, or defers work to
 queries/extraction.
 

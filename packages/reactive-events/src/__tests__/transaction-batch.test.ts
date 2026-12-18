@@ -24,16 +24,28 @@ const createTransactionEvent = (
 })
 
 const createOwner = (
-  updateTransactionBatch: (
-    events: readonly UpdateTransactionEvent[]
-  ) => void = vi.fn()
-) => ({
-  startTransaction: vi.fn(),
-  updateTransactionBatch,
-  endTransaction: vi.fn(),
-  undo: vi.fn(),
-  redo: vi.fn()
-})
+  accept: (events: readonly UpdateTransactionEvent[]) => void = vi.fn(),
+  onCommit?: () => void
+) => {
+  const journal: UpdateTransactionEvent[] = []
+
+  return {
+    startTransaction: vi.fn(),
+    updateTransactionBatch: vi.fn(
+      (events: readonly UpdateTransactionEvent[]) => {
+        accept(events)
+        journal.push(...events)
+      }
+    ),
+    endTransaction: vi.fn(() => {
+      onCommit?.()
+
+      return journal.splice(0)
+    }),
+    undo: vi.fn(),
+    redo: vi.fn()
+  }
+}
 
 describe('transaction batch publishing', () => {
   it('issues one frozen owner container without traversing nested geometry', () => {
@@ -364,11 +376,7 @@ describe('transaction batch publishing', () => {
 
   it('publishes one ordered observer batch only after the owner commits', () => {
     const order: string[] = []
-    const owner = createOwner()
-
-    owner.endTransaction.mockImplementation(() => {
-      order.push('owner-commit')
-    })
+    const owner = createOwner(undefined, () => order.push('owner-commit'))
     const disposeOwner = registerTransactionOwner(owner)
     const observedCanonicalBatches: string[][] = []
     const batchSubscription = subscribeToEventBatches((events) => {

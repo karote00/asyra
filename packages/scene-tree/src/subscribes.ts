@@ -17,13 +17,20 @@ import {
   type UpdateElementDataEvent
 } from '@asyra/reactive-events'
 import {
+  arePropertyValuesEqual,
   PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
+  type EVENT_OPTIONS,
   type ElementRawData,
   type GroupInstanceTypes,
   type UpdatePropertyChange
 } from '@asyra/utils'
 import sceneTree from './sceneTree.js'
+import props from '@asyra/props-manager'
+import {
+  connectPropertyProjection,
+  propertyProjectionTargets
+} from './property-projection.js'
 import { isGroupEntity } from './entity-data.js'
 
 const isUpdatePropertyChange = (
@@ -41,6 +48,7 @@ const isUpdatePropertyChange = (
   'after' in payload
 
 export const initSceneTreeSubscribes = () => {
+  connectPropertyProjection(props, sceneTree)
   subscribeToSceneTreeInit(() => {
     sceneTree.init()
     sceneTreeLoadComplete()
@@ -329,34 +337,53 @@ export const initSceneTreeSubscribes = () => {
     }
   )
 
-  subscribeToAppliedEventBatches((events) => {
-    const changes: UpdatePropertyChange[] = []
-
-    events.forEach((event) => {
-      if (
-        event.type === EventTypes.UPDATE_TRANSACTION &&
-        'eventName' in event &&
-        event.eventName === EventTypes.UPDATE_PROPERTY &&
-        isUpdatePropertyChange(event.payload)
-      ) {
-        // Ordering metadata may contain element IDs; dependency resolution
-        // consumes the actual property owner identity from the canonical payload.
-        changes.push(event.payload)
+  subscribeToAppliedEventBatches((events, source) => {
+    const project = () => {
+      if (!source) {
+        sceneTree.projectLocalComputedDataFromChanges(changes, options)
 
         return
       }
 
+      for (const tree of propertyProjectionTargets(source)) {
+        tree.projectLocalComputedDataFromChanges(changes, options)
+      }
+    }
+
+    let changes: UpdatePropertyChange[] = []
+    let options: EVENT_OPTIONS | undefined
+
+    for (const event of events) {
       if (
-        event.type === EventTypes.UPDATE_PROPERTY &&
+        (event.type === EventTypes.UPDATE_PROPERTY ||
+          (event.type === EventTypes.UPDATE_TRANSACTION &&
+            'eventName' in event &&
+            event.eventName === EventTypes.UPDATE_PROPERTY)) &&
         'payload' in event &&
         isUpdatePropertyChange(event.payload)
       ) {
+        // Keep adjacent writes together only while they share the same context.
+        // Ordering metadata may name the element rather than its property.
+        const next =
+          ('options' in event ? event.options : undefined) ??
+          event.payload.options
+
+        if (
+          changes.length &&
+          options !== next &&
+          !arePropertyValuesEqual(options, next)
+        ) {
+          project()
+          changes = []
+        }
+
+        options = next
         changes.push(event.payload)
       }
-    })
+    }
 
-    if (changes.length > 0) {
-      sceneTree.projectLocalComputedDataFromChanges(changes)
+    if (changes.length) {
+      project()
     }
   })
 }

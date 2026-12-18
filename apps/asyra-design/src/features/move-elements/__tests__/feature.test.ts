@@ -135,11 +135,7 @@ describe('move canvas hierarchy target handoff', () => {
     expect(mocks.selectElements).toHaveBeenCalledWith(['group-1'], {
       undoable: false
     })
-    expect(mocks.configureSharedDeliverySequence).toHaveBeenCalledWith({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
+    expect(mocks.configureSharedDeliverySequence).not.toHaveBeenCalled()
     expect(mocks.getElementIdAtClientPos).not.toHaveBeenCalled()
   })
 
@@ -210,8 +206,6 @@ describe('move canvas hierarchy target handoff', () => {
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
       targets: mocks.targets(['selected']),
-      delivery: { immediate: false },
-      published: false,
       latest: null,
       startedFromSelectionBounds: true
     })
@@ -227,8 +221,6 @@ describe('move canvas hierarchy target handoff', () => {
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
       targets: mocks.targets(['selected']),
-      delivery: { immediate: false },
-      published: false,
       latest: { x: 20, y: 30 },
       startedFromSelectionBounds: true
     })
@@ -284,7 +276,7 @@ describe('move canvas hierarchy target handoff', () => {
     expect(mocks.commit).not.toHaveBeenCalled()
     drag.end(15, 25)
     expect(mocks.commit.mock.calls).toEqual([
-      [[{ elementId: 'selected', values: { x: 35, y: 45 } }], undefined]
+      [[{ elementId: 'selected', values: { x: 35, y: 45 } }]]
     ])
   })
 
@@ -324,7 +316,7 @@ describe('move canvas hierarchy target handoff', () => {
     }
   )
 
-  it('uses event-driven delivery without reading presence during pointer samples and detaches on end', () => {
+  it('keeps every preview independent of presence', () => {
     const drag = beginMove()
 
     for (let x = 20; x < 30; x++) {
@@ -333,21 +325,21 @@ describe('move canvas hierarchy target handoff', () => {
 
     drag.end(30, 30)
     expect(mocks.hasRemoteEditors).not.toHaveBeenCalled()
-    expect(mocks.releaseDelivery).toHaveBeenCalledTimes(1)
+    expect(mocks.releaseDelivery).not.toHaveBeenCalled()
   })
 
-  it('publishes the whole displacement when a peer joins and retains immediate delivery until release', () => {
+  it('keeps net displacement local until release even when a peer joins', () => {
     const drag = beginMove()
 
     drag.update(15, 20)
     mocks.shared()
     drag.update(15, 25)
     drag.update(15, 20)
+    expect(mocks.commit).not.toHaveBeenCalled()
+    expect(mocks.preview).toHaveBeenCalledTimes(3)
     drag.end(15, 20)
     expect(mocks.commit.mock.calls.map(([rows]) => rows)).toEqual([
-      [{ elementId: 'selected', values: { x: 35, y: 45 } }],
-      [{ elementId: 'selected', values: { y: 40 } }]
+      [{ elementId: 'selected', values: { x: 35 } }]
     ])
-    expect(mocks.preview).toHaveBeenCalledTimes(1)
   })
 })

@@ -284,6 +284,7 @@ vi.mock('pixi.js', async () => {
 
   class MockGraphics extends MockContainer {
     readonly context = {
+      destroy: vi.fn(),
       batchMode: 'auto' as 'auto' | 'batch' | 'no-batch'
     }
 
@@ -1804,11 +1805,46 @@ describe('PixiRenderEngine', () => {
     ).toBe(true)
     expect(a.position.set.mock.calls).toEqual([[27, -4]])
     expect(b.position.set.mock.calls).toEqual([[0, -4]])
+    const missing = handles.slice(0, 1)
+
+    missing.length = 2
+    a.position.set.mockClear()
+    expect(() => engine.updateObjectPositions(missing, [first, first])).toThrow(
+      /does not own/
+    )
+    expect(a.position.set).not.toHaveBeenCalled()
+    const lookup = vi.spyOn(Map.prototype, 'get')
+
+    try {
+      engine.updateObjectPositions([...handles], [first, first])
+      const calls = lookup.mock.calls.filter(
+        ([key]) => key === handles[0] || key === handles[1]
+      )
+
+      expect(calls).toHaveLength(0)
+    } finally {
+      lookup.mockRestore()
+    }
+
+    expect(b.position.set).toHaveBeenLastCalledWith(27, -4)
+    expect(
+      engine.updateObjectPositions(handles, [first, { changes: [x, x] }])
+    ).toBe(false)
+    expect(a.position.set).toHaveBeenCalledTimes(1)
+    handles.reverse()
+    engine.updateObjectPositions(handles, [
+      first,
+      { changes: [{ ...x, after: 5 }, y] }
+    ])
+    expect(a.position.set).toHaveBeenLastCalledWith(5, -4)
+    handles.reverse()
+    engine.updateObjectPositions(handles, [first, first])
+    a.position.set.mockClear()
     engine.execute({ type: 'destroy-object', object: handles[1] })
     expect(() => engine.updateObjectPositions(handles, [first, first])).toThrow(
       /does not own/
     )
-    expect(a.position.set).toHaveBeenCalledTimes(1)
+    expect(a.position.set).not.toHaveBeenCalled()
     engine.destroy()
   })
 

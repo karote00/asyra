@@ -1,12 +1,18 @@
 import propsManager, { type PropsManager } from '@asyra/props-manager'
 import {
   arePropertyValuesEqual,
+  setOwnEnumerableValue,
   ComputedAttrs,
   IComputed,
   IProps,
   Setter,
-  type DataTypes
+  type DataTypes,
+  type EVENT_OPTIONS,
+  type SetterChangeRecord,
+  type UpdateElementBatchChange
 } from '@asyra/utils'
+
+export type PreparedField = UpdateElementBatchChange['changes'][number]
 
 class Computed<T extends ComputedAttrs>
   extends Setter<T>
@@ -82,18 +88,41 @@ class Computed<T extends ComputedAttrs>
     })
   }
 
-  set<K extends keyof T>(key: K, data: T[K]) {
+  set<K extends keyof T>(key: K, data: T[K], options?: EVENT_OPTIONS) {
+    this.applyValue(key, data, undefined, options)
+  }
+
+  applyValue<K extends keyof T>(
+    key: K,
+    data: T[K],
+    field?: PreparedField,
+    options?: EVENT_OPTIONS
+  ) {
     this.ensureKey(key as string)
     const before = this.data[key]
 
     this.data[key] = data
-    if (!arePropertyValuesEqual(before, data)) {
-      this.emitChange({
+    // An earlier listener may have replaced this value since admission.
+    // Reuse the decision only while the exact transition still holds.
+    const admitted =
+      field &&
+      field.key === key &&
+      Object.is(field.before, before) &&
+      Object.is(field.after, data)
+
+    if (admitted || !arePropertyValuesEqual(before, data)) {
+      const change: SetterChangeRecord = {
         id: this.data.id,
         key: key as string,
         before: before as DataTypes,
         after: data as DataTypes
-      })
+      }
+
+      if (options) {
+        change.options = options
+      }
+
+      this.emitChange(change)
     }
   }
 
@@ -106,13 +135,25 @@ class Computed<T extends ComputedAttrs>
       return { ...this.data }
     }
 
-    return Object.fromEntries(
-      [...new Set(fields)]
-        .filter((field) =>
-          Object.prototype.propertyIsEnumerable.call(this.data, field)
-        )
-        .map((field) => [field, (this.data as Record<string, unknown>)[field]])
-    )
+    const result: Record<string, unknown> = {}
+    const source = this.data as Record<string, unknown>
+
+    for (const key of fields) {
+      if (
+        Object.prototype.hasOwnProperty.call(result, key) ||
+        !Object.prototype.propertyIsEnumerable.call(source, key)
+      ) {
+        continue
+      }
+
+      if (key in result) {
+        setOwnEnumerableValue(result, key, source[key])
+      } else {
+        result[key] = source[key]
+      }
+    }
+
+    return result
   }
 }
 

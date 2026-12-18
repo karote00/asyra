@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
+  preview: vi.fn(),
   changeElementGeometry: vi.fn(),
   configureSharedDeliverySequence: vi.fn(),
   createElement: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 }))
 
 vi.mock('../../../common-apis', () => ({
+  movementApis: { preview: mocks.preview },
   elementApis: {
     changeElementGeometry: mocks.changeElementGeometry,
     createElement: mocks.createElement,
@@ -109,11 +111,7 @@ describe('create-element canonical parent handoff', () => {
       },
       { sharedDelivery: 'immediate' }
     )
-    expect(mocks.configureSharedDeliverySequence).toHaveBeenCalledWith({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
+    expect(mocks.configureSharedDeliverySequence).not.toHaveBeenCalled()
   })
 
   it('does not create when canonical hierarchy resolution rejects the target', () => {
@@ -158,20 +156,16 @@ describe('create-element canonical parent handoff', () => {
       x: 140,
       y: 260
     })
-    expect(mocks.changeElementGeometry).toHaveBeenCalledWith(
-      'new-element',
-      { x: 10, y: 20, width: 30, height: 40 },
+    expect(mocks.preview).toHaveBeenCalledWith([
       {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'create-element:geometry'
-        }
+        elementId: 'new-element',
+        values: { x: 10, y: 20, width: 30, height: 40 }
       }
-    )
+    ])
+    expect(mocks.changeElementGeometry).not.toHaveBeenCalled()
   })
 
-  it('does not replay unchanged workspace geometry after Group rebasing', () => {
+  it('authors the final parent-local bounds once after Group rebasing', () => {
     const state = createElementSession.onStart?.(startSnapshot as never)
 
     mocks.getMousePosInWorkspace.mockReturnValue({ x: 140, y: 260 })
@@ -201,6 +195,10 @@ describe('create-element canonical parent handoff', () => {
       state as never
     )
 
-    expect(mocks.changeElementGeometry).not.toHaveBeenCalled()
+    expect(mocks.changeElementGeometry).toHaveBeenCalledExactlyOnceWith(
+      'new-element',
+      { x: 0, y: 0, width: 30, height: 40 },
+      { sharedDelivery: 'immediate' }
+    )
   })
 })

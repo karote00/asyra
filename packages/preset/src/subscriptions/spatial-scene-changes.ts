@@ -45,12 +45,18 @@ export function spatialSceneChanges(
       continue
     }
 
-    const payload = (
-      event as
-        | UpdateComputedDataEvent
-        | UpdateComputedDataBatchEvent
-        | UpdateComputedDataPatchEvent
-    ).payload
+    if (
+      'projectionOwner' in event &&
+      event.projectionOwner !== undefined &&
+      event.projectionOwner !== projectionOwner
+    ) {
+      continue
+    }
+
+    const { payload, options } = event as
+      | UpdateComputedDataEvent
+      | UpdateComputedDataBatchEvent
+      | UpdateComputedDataPatchEvent
     const patch = 'patch' in payload
     const batch = 'changes' in payload
 
@@ -81,9 +87,14 @@ export function spatialSceneChanges(
       'eventName' in payload &&
       payload.eventName === eventName
     ) {
-      changes.push(payload as SceneTreeChange)
+      const change = payload as SceneTreeChange
+
+      changes.push(
+        options && change.options !== options ? { ...change, options } : change
+      )
     } else if (patch) {
       changes.push({
+        ...(options && { options }),
         action,
         eventName,
         id: payload.id,
@@ -91,6 +102,7 @@ export function spatialSceneChanges(
       } as SceneTreeChange)
     } else if (batch) {
       changes.push({
+        ...(options && { options }),
         action,
         eventName,
         id: payload.id,
@@ -98,6 +110,7 @@ export function spatialSceneChanges(
       } as SceneTreeChange)
     } else {
       changes.push({
+        ...(options && { options }),
         action,
         eventName,
         id: payload.id,

@@ -3,7 +3,7 @@ import { createBoardController } from '../../controllers/board'
 import { createSession } from '../../init/session'
 import { createSelectionUpdate } from '../../render-layers/selection-contours'
 
-it('translates the board without rebuilding its routes and restores the selection on cancel', async () => {
+it('moves individual elements without rebuilding invariant routes and restores selection on cancel', async () => {
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -48,6 +48,13 @@ it('translates the board without rebuilding its routes and restores the selectio
 
     await controller.begin({ x: 135, y: 230 })
     await controller.move({ x: 155, y: 240 })
+    for (const [i, id] of ids.entries()) {
+      const position = { x: 120 + i * 240, y: 210 }
+
+      expect(core.getElementComputedData(id, ['x', 'y'])).toEqual(position)
+      expect(projection.get(id)).toMatchObject(position)
+    }
+
     draw(canvas)
     expect(projection.geometryBuilds).toBe(builds)
     expect(canvas.bezierCurve).not.toHaveBeenCalled()
@@ -63,6 +70,21 @@ it('translates the board without rebuilding its routes and restores the selectio
       x: 100,
       y: 200
     })
+    controller.select([...ids.slice(0, -1), link])
+    await controller.begin({ x: 135, y: 230 })
+    await controller.move({ x: 155, y: 240 })
+    for (const [i, id] of ids.entries()) {
+      const moved = i < ids.length - 1
+      const position = {
+        x: i * 240 + (moved ? 120 : 100),
+        y: moved ? 210 : 200
+      }
+
+      expect(core.getElementComputedData(id, ['x', 'y'])).toEqual(position)
+      expect(projection.get(id)).toMatchObject(position)
+    }
+
+    await controller.cancel()
     controller.select([first])
     const work = projection.routingWork.graphBuilds
 
@@ -128,7 +150,10 @@ it('keeps the visible label set, inspector and history consistent across a whole
     await c.move({ x: 172, y: 180 })
     await c.end({ x: 172, y: 180 })
     expect(core.getUndoHistoryDepth()).toBe(depth + 1)
-    expect(projection.translation.offset).toBeUndefined()
+    expect(core.getElementComputedData(first, ['x', 'y'])).toEqual({
+      x: 120,
+      y: 130
+    })
     expect(projection.get(first)).toMatchObject({ x: 120, y: 130 })
     await session.undo()
     expect(projection.get(first)).toMatchObject({ x: 100, y: 100 })
@@ -139,3 +164,71 @@ it('keeps the visible label set, inspector and history consistent across a whole
     await session.dispose()
   }
 })
+
+it.each(['group', 'frame'] as const)(
+  'moves the selected %s once without selecting or writing its descendants',
+  async (kind) => {
+    const session = createSession()
+
+    await session.start(document.createElement('div'))
+    const { commands, projection, core } = session
+    const controller = createBoardController(session)
+
+    try {
+      const a = commands.create('rectangle', {
+        x: 120,
+        y: 120,
+        width: 40,
+        height: 40
+      })
+      const b = commands.create('rectangle', {
+        x: 220,
+        y: 120,
+        width: 40,
+        height: 40
+      })
+      const parent =
+        kind === 'group'
+          ? commands.group([a, b])
+          : commands.create('frame', {
+              x: 100,
+              y: 100,
+              width: 200,
+              height: 100
+            })
+
+      const local = () =>
+        [a, b].map((id) => core.getElementComputedData(id, ['x', 'y']))
+
+      const before = local()
+      const origin = projection.get(parent)
+
+      if (!origin) {
+        throw new Error('Missing selected parent')
+      }
+
+      controller.select([a, parent, b])
+      expect(controller.get('selected')).toEqual([parent])
+      // Grab the frame itself. Clicking a child remains a valid way to select it.
+      const x = kind === 'frame' ? 190 : 130
+
+      await controller.begin({ x, y: 130 })
+      await controller.move({ x: x + 20, y: 140 })
+      expect(controller.get('selected')).toEqual([parent])
+      expect(local()).toEqual(before)
+      expect(projection.get(parent)).toMatchObject({
+        x: origin.x + 20,
+        y: origin.y + 10
+      })
+      expect(projection.worldNodes.get(a)).toMatchObject({ x: 140, y: 130 })
+      await controller.end({ x: x + 20, y: 140 })
+      expect(local()).toEqual(before)
+      expect(projection.worldNodes.get(a)).toMatchObject({ x: 140, y: 130 })
+      await session.undo()
+      expect(projection.worldNodes.get(a)).toMatchObject({ x: 120, y: 120 })
+    } finally {
+      await controller.dispose()
+      await session.dispose()
+    }
+  }
+)

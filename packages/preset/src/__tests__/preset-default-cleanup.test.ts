@@ -241,7 +241,7 @@ describe('Preset default cleanup ownership', () => {
       expect(() =>
         installUIContextDefault({
           core,
-          dependencies: {} as never,
+          dependencies: runtimeCore.getPresetDependencies(),
           privatePrerequisites
         })
       ).not.toThrow()

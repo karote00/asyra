@@ -287,31 +287,22 @@ class Factory {
   }
 
   updateTransactionBatch(events: readonly UpdateTransactionEvent[]) {
-    return this.transact.updateBatch(events)
+    return this.transact.recordAppliedBatch(events)
   }
 
   endTransaction(options?: EndTransactionOptions) {
-    this.transact.end(options)
+    return this.transact.end(options)
   }
 
   runRemoteTransaction<T>(mutate: () => T): T {
     this.transact.start('remote')
-    const reactiveBoundaryOwner = this.createRemoteReactiveBoundaryOwner()
+    const owner = this.createRemoteReactiveBoundaryOwner()
 
-    return this.events.runWithTransactionOwner(reactiveBoundaryOwner, () =>
+    owner.endTransaction = (options) => this.transact.end(options)
+
+    return this.events.runWithTransactionOwner(owner, () =>
       this.events.runTransaction(
-        () => {
-          try {
-            const result = this.runSynchronousRemoteMutation(mutate)
-
-            this.transact.end()
-
-            return result
-          } catch (error) {
-            this.rollbackRemoteTransaction(error)
-            throw error
-          }
-        },
+        () => this.runSynchronousRemoteMutation(mutate),
         { failureKind: 'handler-error' }
       )
     )
@@ -353,7 +344,11 @@ class Factory {
         }
       }
 
-      this.transact.end()
+      const committed = this.transact.end()
+
+      if (committed?.length) {
+        this.events.publishCommittedEventsToObservers(committed)
+      }
     } catch (error) {
       this.rollbackRemoteTransaction(error)
       throw error

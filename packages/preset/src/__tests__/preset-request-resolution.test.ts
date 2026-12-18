@@ -297,13 +297,9 @@ describe('Preset request resolution', () => {
   })
 })
 
-it('admits live computed delivery only for a 2D UI Context installation', () => {
+it('rejects a separate live UI delivery option for every profile', () => {
   const { core } = createCoreState()
 
-  expect(
-    resolvePresetRequest(core, { liveComputedUI: true }).liveComputedUI
-  ).toBe(true)
-  expect(resolvePresetRequest(core, {}).liveComputedUI).toBeUndefined()
   for (const options of [
     { defaults: [], liveComputedUI: true },
     {

@@ -62,6 +62,8 @@ describe('cooperative render policy', () => {
       updateTransactionBatch: vi.fn(),
       endTransaction: vi.fn(() => {
         order.push('end')
+
+        return undefined
       }),
       undo: vi.fn(),
       redo: vi.fn(),

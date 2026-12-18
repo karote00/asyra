@@ -142,3 +142,51 @@ it('restores only returned presentation axes and writes the remaining release di
   expect(preview.mock.calls).toEqual([[[{ elementId: 'a', values: { x: 8 } }]]])
   expect(move.mock.calls).toEqual([[[{ elementId: 'a', values: { y: 8 } }]]])
 })
+
+it('keeps creation resize local through repeated pointer samples and authors one final member change', () => {
+  const preview = vi.fn()
+  const edit = vi.fn()
+  const operation = modelingOperation(
+    {
+      configureSharedDeliverySequence: vi.fn(),
+      updateLocalComputedData: preview
+    } as unknown as Core,
+    {
+      preparation: {
+        prepare: () => ({ shape: { positions: [0, 0, 0, 1, 1, 1] } })
+      }
+    } as unknown as MemberGeometry,
+    {
+      add: () => ['created'],
+
+      edit
+    } as never,
+    () => ({
+      tool: 'create-box',
+      target: [0, 0, 0],
+      cameraPosition: [0, 0, 5],
+      ids: []
+    }),
+    vi.fn(),
+    ({ x, y }) => ({ origin: [x, y, 5], direction: [0, 0, -1] }) as never,
+    vi.fn()
+  )
+  const g = operation.beginGesture({ x: 0, y: 0 }, null)
+
+  if (!g) {
+    throw new Error('Missing gesture')
+  }
+
+  for (let x = 1; x <= 10; x++) {
+    operation.updateGesture(g, { x, y: 3 })
+  }
+
+  expect(edit).not.toHaveBeenCalled()
+  expect(preview).toHaveBeenCalledTimes(10)
+  operation.commitGesture(g)
+  expect(edit).toHaveBeenCalledOnce()
+  const values = preview.mock.calls.at(-1)?.[0][0].values
+
+  expect(edit.mock.calls[0][1].scale).toEqual(values.scale)
+  expect(edit.mock.calls[0][0]).toBe('created')
+})
