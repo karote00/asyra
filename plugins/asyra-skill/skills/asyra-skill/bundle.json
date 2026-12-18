@@ -12,7 +12,7 @@
     "docs/public/build/hierarchy-groups.md": "a4ca491e53c161d6bf08c01c137aaa43d33b28f2ab52359e3cc725f7bb236016",
     "docs/public/build/persistence-migration.md": "37200b166098232b1097511b0aa0ce704a75c2fc853d3fb5e78ca1eccec38c65",
     "docs/public/build/render-boundary.md": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",
-    "docs/public/generated/api-index.json": "a0b3ec3291a43e5b8ba45e8c402451d2fcc867bb0258c2d7c8e7a43c872ff82f",
+    "docs/public/generated/api-index.json": "825d74d1902b7e59a80c853d79b60993bb03484ab1e3f89628b11fa6f3efbc77",
     "docs/public/index.md": "95d20781d0bd20880a47f8123e09b1ddc32f69deb3706370e49d98223f5175f6",
     "docs/public/learn/canonical-state.md": "322152b1def5d91198c3d2bd8148414d65d0263ecacbdb70aee146049bfb88ec",
     "docs/public/learn/information-models.md": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -100,7 +100,7 @@
     "skills/asyra-skill/references/docs/public/build/hierarchy-groups.md": "bdaf6066065100d82eccf535a48f1a119511f30b041674edf6ef86618bb16301",
     "skills/asyra-skill/references/docs/public/build/persistence-migration.md": "7d94cbb2683a5f4591f5346cb0a28a083b7a08d7d47bb848a04df81cd3fa36e8",
     "skills/asyra-skill/references/docs/public/build/render-boundary.md": "07d831bc059a3bf31f03267df8b5411f4ab93e980b066277d45e19986be73306",
-    "skills/asyra-skill/references/docs/public/generated/api-index.json": "4df7eddc760cb78daeaaf32e2fc97aaffb4c27491cc4a3be4bac5e5af65f1764",
+    "skills/asyra-skill/references/docs/public/generated/api-index.json": "a0204cc435897ae718a19ecb66349b123dc29081b734013e6d1e3aedf1071768",
     "skills/asyra-skill/references/docs/public/index.md": "38f3c8427b822bff79696ba13757ce5732637f355cddb82dd4494cf94df3e438",
     "skills/asyra-skill/references/docs/public/learn/canonical-state.md": "8523f313cd6a07c5154414e514594c5b2236905439172632630f7d4d0b096e94",
     "skills/asyra-skill/references/docs/public/learn/information-models.md": "b9994c3a81461e69ba1766845a42a7d11856542e4a089689fbe41d791c37f288",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "45d3c7af48ed905a1ba9ab8b8ae6567c494e28370051ae1d8f1f11907c91f026"
+  "contentDigest": "16195319fab05666a0243be8a934b4333db43f618c25a335bf29198e649fd533"
 }
