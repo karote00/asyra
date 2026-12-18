@@ -8,7 +8,9 @@ export function routingChange(files) {
       /^(?:scripts\/(?:ci\/|ci-[^/]+\.mjs$|git-hooks\/|local-validation[^/]*\.mjs$|__tests__\/operations\/|workspace-(?:catalog|index)\.mjs$|deps-validate\.js$|gen-turbo\.js$)|\.github\/(?:workflows|actions)\/|(?:eslint\.config\.js|package\.json|turbo\.json)$)/.test(
         file
       ) ||
-      /^(?:apps|packages|sdk|tools)\/[^/]+\/tsconfig[^/]*\.json$/.test(file)
+      /^(?:apps|experiments|packages|sdk|tools)\/[^/]+\/tsconfig[^/]*\.json$/.test(
+        file
+      )
   )
 }
 

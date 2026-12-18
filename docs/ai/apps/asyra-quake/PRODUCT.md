@@ -53,7 +53,7 @@ outage, street changes and delayed imagery. Household choices live in the
 current browser tab's session. Its synthetic response curves and authored
 damage states are independent. Neither supports conclusions about a real home.
 
-[Asyra Relief](../../../../apps/asyra-relief/README.md) supplies separate flood
+[Asyra Relief](../../../../experiments/asyra-relief/README.md) supplies separate flood
 and wildfire exercises. [Asyra BIM](../asyra-bim/README.md) offers building
 authoring interactions. Both are references for future work. This proposal
 leaves their behavior and the current exercise entry points intact.

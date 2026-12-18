@@ -31,7 +31,7 @@
     "asyra-design"
   ],
   "scripts": {
-    "react:build": "yarn gen:turbo:check && turbo run @asyra/asyra-bim#build:asyra-bim @asyra/asyra-design#react:build @asyra/asyra-fieldscope#react:build @asyra/asyra-framework-site#build:asyra-framework-site @asyra/asyra-office#react:build @asyra/asyra-quake#react:build @asyra/asyra-relief#react:build @asyra/asyra-sim#react:build @asyra/asyra-whiteboard#react:build @asyra/starter-app#react:build",
+    "react:build": "yarn gen:turbo:check && turbo run @asyra/asyra-bim#build:asyra-bim @asyra/asyra-design#react:build @asyra/asyra-fieldscope#react:build @asyra/asyra-framework-site#build:asyra-framework-site @asyra/asyra-office#react:build @asyra/asyra-quake#react:build @asyra/asyra-sim#react:build @asyra/asyra-whiteboard#react:build @asyra/starter-app#react:build",
     "build:sdk": "yarn gen:turbo:check && turbo run @asyra/bim#build:bim @asyra/design#build:design @asyra/fieldscope#build @asyra/sdk-components#build:sdk-components @asyra/simulation#build:simulation @asyra/whiteboard#build:whiteboard",
     "start:asyra-bim": "yarn workspace @asyra/asyra-bim dev",
     "build:asyra-bim": "yarn gen:turbo:check && turbo run @asyra/asyra-bim#build:asyra-bim",
@@ -200,6 +200,7 @@
   },
   "workspaces": [
     "apps/*",
+    "experiments/*",
     "packages/*",
     "sdk/*",
     "create-app/*",

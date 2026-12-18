@@ -56,7 +56,9 @@ if (!files.length) {
 
 checkDeadlines(files)
 checkBrowserDefaults(files)
-checkHosting(files.filter((file) => /^(?:apps|packages|scripts)\//.test(file)))
+checkHosting(
+  files.filter((file) => /^(?:apps|experiments|packages|scripts)\//.test(file))
+)
 assertDebugHandles(browserSource)
 const invalidHandles = repositoryTextViolations(files, (file) =>
   fs.readFileSync(file, 'utf8')
@@ -140,7 +142,7 @@ const graph = [...workspacesByName.values()].map((owner) => ({
 }))
 const apps = graph.filter(
   (owner) =>
-    owner.group === 'apps' &&
+    ['apps', 'experiments'].includes(owner.group) &&
     files.some((file) => file.startsWith(owner.directory + '/'))
 )
 const dependencies = [
@@ -148,7 +150,9 @@ const dependencies = [
 ].filter((name) => workspacesByName.get(name).buildTask)
 const builds = localBuildPlan(graph, dependencies)
 
-if (builds.owners.some((owner) => owner.directory.startsWith('apps/'))) {
+if (
+  builds.owners.some((owner) => /^(?:apps|experiments)\//.test(owner.directory))
+) {
   throw new Error('Unexpected application build in browser type checks')
 }
 

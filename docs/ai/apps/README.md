@@ -17,10 +17,11 @@ structure. Cross-App work follows each affected owner.
 | asyra-framework-site | [Framework site](../../../apps/asyra-framework-site/AGENTS.md) | Site-specific Next.js and screenshot rules                                                          |
 | asyra-office         | [Office](../../../apps/asyra-office/AGENTS.md)                 | [Approved references and product plan](asyra-office/plans/office-rebuild-plan.md#source-authority)  |
 | asyra-quake          | [Quake product](asyra-quake/PRODUCT.md)                        | [Local exercise](../../../apps/asyra-quake/README.md) uses fictional data                           |
-| asyra-relief         | [Relief](../../../apps/asyra-relief/README.md)                 | Simulated response exercises only                                                                   |
 | asyra-sim            | [Sim](asyra-sim/README.md)                                     | Use the workbench's own release gates                                                               |
 | asyra-whiteboard     | [Whiteboard](asyra-whiteboard/README.md)                       | Check the [SDK](../sdk/README.md) for embedding changes                                             |
 | starter-app          | [Starter](starter-app/README.md)                               | [App guide](../../../apps/starter-app/AGENTS.md) and the generated consumer                         |
+
+For simulation prototypes such as [Relief](../../../experiments/asyra-relief/README.md), see [Experiments](../../../experiments/README.md).
 
 Framework-level contracts remain in `docs/ai/framework/*`.
 Project-owned development-tool contracts remain in `docs/ai/tools/*`.

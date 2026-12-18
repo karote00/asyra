@@ -20,6 +20,8 @@ export const lintIgnores = [
   '**/target/**',
   'apps/*/distribution/**',
   'apps/*/visual-review-records/**',
+  'experiments/*/distribution/**',
+  'experiments/*/visual-review-records/**',
   'apps/asyra-framework-site/out/**',
   '.ci-workspace-results/**',
   '.worktrees/**',

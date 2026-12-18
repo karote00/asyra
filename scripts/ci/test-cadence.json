@@ -6,7 +6,7 @@
       "apps/asyra-design/test-data/ai-drawing/recorded-document-browser.mjs",
       "apps/asyra-quake/performance.config.ts",
       "apps/asyra-quake/workbook.config.ts",
-      "apps/asyra-relief/performance.config.ts"
+      "experiments/asyra-relief/performance.config.ts"
     ],
     "consumerWorkspaces": [
       "sdk/bim",
@@ -24,7 +24,7 @@
     "manualSupport": [
       "apps/asyra-design/server/__tests__/native-provider-fixture.ts"
     ],
-    "daily": ["apps/*", "sdk/*", "packages/preset"],
+    "daily": ["apps/*", "experiments/*", "sdk/*", "packages/preset"],
     "manual": {
       "MACOS_CONSUMER_SANDBOX": [
         "apps/asyra-sim/scripts/__tests__/consumer-sandbox.manual.test.mjs"
@@ -508,7 +508,7 @@
       },
       {
         "reason": "browser-configuration",
-        "pattern": "apps/[^/]+/(playwright.*\\.ts|vite\\.(build\\.)?config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))|apps/[^/]+/tsconfig\\.json|packages/[^/]+/tsconfig\\.json|packages/design-system/(tailwind\\.config\\.js|vite\\.config\\.ts)",
+        "pattern": "(?:apps|experiments)/[^/]+/(playwright.*\\.ts|vite\\.(build\\.)?config\\..*|index\\.html|app-environment\\..*|scripts/(run-e2e.*|run-profile-groups\\.py))|(?:apps|experiments)/[^/]+/tsconfig\\.json|packages/[^/]+/tsconfig\\.json|packages/design-system/(tailwind\\.config\\.js|vite\\.config\\.ts)",
         "proofs": {
           "apps/asyra-sim": ["e2e/__tests__/projects.spec.ts"],
           "apps/asyra-fieldscope": ["e2e/greenhouse.spec.ts"],
@@ -1323,7 +1323,7 @@
       "hardware": ["e2e/performance.spec.ts", "e2e/workbook.performance.ts"],
       "manual": []
     },
-    "apps/asyra-relief": {
+    "experiments/asyra-relief": {
       "runner": "workspace",
       "fullSceneFiles": true,
       "change": "scheduled",

@@ -131,7 +131,9 @@ export function prepareGuidance({
 
       const manifests = files
         .filter((file) =>
-          /^(?:apps|packages|tools)\/[^/]+\/package\.json$/.test(file)
+          /^(?:apps|experiments|packages|tools)\/[^/]+\/package\.json$/.test(
+            file
+          )
         )
         .map((file) => ({
           root: path.posix.dirname(file),

@@ -37,7 +37,7 @@ export function toolingSelectors(files, providers, json) {
         .map((glob) => glob.slice(0, -2)),
 
     workspaceVersions: () =>
-      manifests.filter((file) => /^(apps|packages)\//.test(file)),
+      manifests.filter((file) => /^(apps|experiments|packages)\//.test(file)),
 
     generatorBins: () =>
       generators.map((slug) => 'create-app/' + slug + '/bin/index.js'),

@@ -113,10 +113,10 @@ test('Turbo uses exact workspace task relationships generated from manifests', (
   }
 })
 
-test('root scripts address every application, SDK and local generator', () => {
+test('root scripts address every application, experiment, SDK and local generator', () => {
   const { scripts } = readJSON('package.json')
 
-  for (const group of ['apps', 'sdk', 'create-app']) {
+  for (const group of ['apps', 'experiments', 'sdk', 'create-app']) {
     const tasks = []
 
     for (const item of fs.readdirSync(path.join(repositoryRoot, group), {
@@ -209,6 +209,16 @@ test('root scripts address every application, SDK and local generator', () => {
         scripts['lint:' + slug],
         manifest.scripts.lint ? owner + 'lint' : 'yarn eslint ' + dir
       )
+    }
+
+    if (group === 'experiments') {
+      const products = scripts['react:build'].split(' ')
+
+      for (const task of tasks) {
+        assert.ok(!products.includes(task), task)
+      }
+
+      continue
     }
 
     if (tasks.length) {

@@ -159,13 +159,64 @@ function semanticIndex(snapshot, folders, input) {
   return { graph, ids, lookup }
 }
 
-function permitRemoval(id, old, next, current, retired, event) {
+// An intact workspace move changes path-based operation IDs. Require a
+// one-to-one successor and let normal planning run it with its own inputs.
+function movedToExperiments(operation, state, old, current) {
+  const { owner, id } = operation
+
+  if (!/^apps\/[a-z0-9-]+$/.test(owner) || current.ids.has(id)) {
+    return false
+  }
+
+  const destination = 'experiments/' + path.basename(owner)
+
+  if (state.folders.has(owner) || state.previous.has(destination)) {
+    return false
+  }
+
+  const prefix = new RegExp('^([a-z-]+:)?' + owner + '(?=/|$)')
+
+  const move = (value) => value.replace(prefix, '$1' + destination)
+
+  const target = move(id)
+
+  if (!current.ids.has(target) || old.ids.has(target)) {
+    return false
+  }
+
+  for (const file of [owner + '/package.json', ...operation.inputs]) {
+    if (!file.startsWith(owner + '/')) {
+      continue
+    }
+
+    const before = state.base.entries.get(file)
+    const after = state.current.entries.get(move(file))
+
+    if (!before || before.oid !== after?.oid || before.mode !== after.mode) {
+      return false
+    }
+  }
+
+  const relocated = JSON.stringify(operation, (_, value) =>
+    typeof value === 'string' ? move(value) : value
+  )
+
+  return (
+    digest(JSON.parse(relocated)) === digest(current.graph.operation(target))
+  )
+}
+
+function permitRemoval(id, old, state, current, retired, event) {
   const { operation } = old.lookup(id)
 
   if (
     ['naming', 'eslint', 'dependency'].includes(operation.runner) &&
-    !next.entries.has(operation.args[0])
+    !state.current.entries.has(operation.args[0])
   ) {
+    return
+  }
+
+  if (movedToExperiments(operation, state, old, current)) {
     return
   }
 
@@ -230,7 +281,7 @@ export function obligations(input, state) {
           !currentIndex.graph.operation(id).events.includes(event)) &&
         old.graph.operation(id).events.includes(event)
       ) {
-        permitRemoval(id, old, current, currentIndex, input.retired, event)
+        permitRemoval(id, old, state, currentIndex, input.retired, event)
       }
     }
   }
