@@ -7,7 +7,6 @@ Choose an SDK based on what your application needs to do.
 | I want to… | Start here |
 | --- | --- |
 | Embed a whiteboard with sticky notes, arrows, editable styles and typed domain nodes | [Try the packaged board](../docs/public/index.md#embed-the-whiteboard-sdk) or use the [Whiteboard SDK guide](whiteboard/README.md). JavaScript or React, local autosave, custom controls and host-owned persistence/collaboration handoffs. |
-| Embed a WebGPU building and bridge editor with typed commands and live properties | [BIM SDK](bim/README.md). Install the local candidate and mount it with JavaScript, a custom element or React 19. |
 | Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo | [Design SDK](design/README.md). Mount the ready-made React component or use JavaScript to attach the editor to a container. The candidate depends on SDK Components. |
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
 | Build my own tools on a canvas my application already owns | [SDK Components](sdk-components/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
@@ -15,7 +14,7 @@ Choose an SDK based on what your application needs to do.
 ## Find the implementation
 
 Each package keeps its public entry files at the top of `src/`. Start at
-[BIM](bim/src/index.ts), [Design](design/src/index.ts), [Whiteboard](whiteboard/src/index.ts),
+[Design](design/src/index.ts), [Whiteboard](whiteboard/src/index.ts),
 [SDK Components](sdk-components/src/index.ts) or [Simulation](simulation/src/index.ts).
 Follow the export for the operation you want to change. Applications import
 only the public paths listed in the package's `exports` map.
