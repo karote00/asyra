@@ -169,6 +169,16 @@
         "@asyra/utils#build:utils"
       ]
     },
+    "@asyra/bim#build:bim": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/asyra-bim#build:asyra-bim",
+        "@asyra/sdk-components#build:sdk-components"
+      ]
+    },
     "@asyra/collaboration#build:collaboration": {
       "cache": false,
       "outputs": [

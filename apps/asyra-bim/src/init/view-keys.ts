@@ -8,6 +8,7 @@ export const ViewKeys = Object.freeze({
   movementTargets: 'model.movement-targets',
   hovered: 'model.hovered',
   status: 'model.status',
+  revision: 'model.revision',
   dirty: 'model.dirty',
   saved: 'model.saved',
   saveError: 'model.save-error',

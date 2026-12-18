@@ -78,7 +78,17 @@ test('only an explicit cadence admits browser, profile and hardware jobs with cu
     )
   )
   assert.ok(weekly.bimHardware.includes('landmark-admission'))
-  assert.equal(new Set(daily.workspace.map((row) => row.directory)).size, 12)
+  assert.equal(new Set(daily.workspace.map((row) => row.directory)).size, 13)
+  for (const plan of [daily, weekly]) {
+    const consumers = plan.workspace.filter(
+      (row) => row.directory === 'sdk/bim'
+    )
+
+    assert.equal(consumers.length, 1)
+    assert.equal(consumers[0].kind, 'consumer')
+    assert.equal(consumers[0].task, 'test:e2e:consumer')
+  }
+
   for (const { directory, files, kind } of daily.workspace) {
     const expected = weekly.workspace.filter(
       (row) => row.directory === directory

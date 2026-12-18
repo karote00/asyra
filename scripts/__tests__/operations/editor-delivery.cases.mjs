@@ -53,7 +53,7 @@ test('editor packages include the copied workspace host and require three distin
     files: inventory.files,
     declarations: buildDeclarations(inventory)
   })
-  const targets = ['build:sdk/whiteboard', 'build:sdk/design']
+  const targets = ['build:sdk/whiteboard', 'build:sdk/design', 'build:sdk/bim']
 
   assert.deepEqual(
     graph.consumers('scripts/sdk-workspace-host.mjs'),

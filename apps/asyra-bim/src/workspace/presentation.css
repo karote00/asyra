@@ -1,0 +1,18 @@
+#workbench {
+  position: relative;
+}
+
+#workbench > #status {
+  position: absolute;
+}
+
+#workbench[data-hide-ui] > #status,
+#workbench[data-hide-header] > header,
+#workbench[data-hide-panels] > nav:not(#top-tools),
+#workbench[data-hide-panels] > .workspace > aside {
+  display: none;
+}
+
+#workbench[data-hide-panels] > .workspace {
+  grid-template-columns: minmax(0, 1fr);
+}

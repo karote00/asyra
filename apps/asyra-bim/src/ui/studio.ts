@@ -16,11 +16,26 @@ import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { landmarkDocument } from '../demos/document.js'
-import { MemberKeys, type Member } from '../domain/member.js'
+import { MemberKeys } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
-export async function mountStudio(root: HTMLElement, initialDocument?: string) {
-  restoreTheme()
+interface EmbeddedStudio {
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null
+  toggleTheme(): void
+  replace: (value: string, status: string) => Promise<void>
+}
+
+export async function mountStudio(
+  root: HTMLElement,
+  initialDocument?: string,
+  embedded?: EmbeddedStudio
+) {
+  const scope = root.getRootNode() as Document | ShadowRoot
+
+  if (!embedded) {
+    restoreTheme()
+  }
+
   root.innerHTML = studioShell()
 
   const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -35,7 +50,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   const runtime = await startModel(
     element('viewport'),
-    undefined,
+    embedded?.storage,
     initialDocument,
     async (value) => {
       await replaceDocument(value, 'Model file opened')
@@ -461,14 +476,14 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     )
     const wanted = new Set(visibleIds.slice(first, end))
     const focused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement.closest<HTMLElement>('[data-id]')?.dataset.id
+      scope.activeElement instanceof HTMLElement
+        ? scope.activeElement.closest<HTMLElement>('[data-id]')?.dataset.id
         : undefined
 
     if (
       focused &&
       visibleIndex.has(focused) &&
-      memberList.contains(document.activeElement)
+      memberList.contains(scope.activeElement)
     ) {
       wanted.add(focused)
     }
@@ -504,7 +519,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   const filter = () => {
     const activeRow =
-      document.activeElement?.closest<HTMLElement>('#members [data-id]')
+      scope.activeElement?.closest<HTMLElement>('#members [data-id]')
     const previousPosition = focusedRow
       ? (visibleIndex.get(focusedRow) ?? 0)
       : 0
@@ -737,9 +752,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   listen(element('members'), 'keydown', (event) => {
     const e = event as KeyboardEvent
 
-    const active = (
-      document.activeElement as HTMLElement
-    )?.closest<HTMLElement>('[data-id]')?.dataset.id
+    const active = (scope.activeElement as HTMLElement)?.closest<HTMLElement>(
+      '[data-id]'
+    )?.dataset.id
 
     if (
       active &&
@@ -764,9 +779,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     }
 
     e.preventDefault()
-    const focused = (
-      document.activeElement as HTMLElement
-    )?.closest<HTMLElement>('[data-id]')?.dataset.id
+    const focused = (scope.activeElement as HTMLElement)?.closest<HTMLElement>(
+      '[data-id]'
+    )?.dataset.id
     let index = focused ? (visibleIndex.get(focused) ?? -1) : -1
 
     if (e.key === 'Home') {
@@ -807,6 +822,10 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     document: string,
     status: string
   ): Promise<void> {
+    if (embedded) {
+      return embedded.replace(document, status)
+    }
+
     if (switching) {
       return
     }
@@ -818,26 +837,32 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     next.runtime.status(status)
   }
 
-  const demo = async (
-    members: readonly Member[],
-    landmark: 'taipei' | 'bridge'
-  ) => {
-    await replaceDocument(
-      landmarkDocument(members, landmark),
-      landmark === 'taipei'
-        ? 'Taipei 101 - public-source reconstruction'
-        : 'Danjiang Bridge - public-source reconstruction'
-    )
+  const loadDemo = (id: 'taipei' | 'bridge') => {
+    if (id === 'taipei') {
+      return replaceDocument(
+        landmarkDocument(taipei101(), id),
+        'Taipei 101 - public-source reconstruction'
+      )
+    }
+
+    if (id === 'bridge') {
+      return replaceDocument(
+        landmarkDocument(danjiangBridge(), id),
+        'Danjiang Bridge - public-source reconstruction'
+      )
+    }
+
+    throw new Error('Unknown model demo')
   }
 
   click(
     'taipei',
-    () => demo(taipei101(), 'taipei'),
+    () => loadDemo('taipei'),
     'Taipei 101 - public-source reconstruction'
   )
   click(
     'bridge',
-    () => demo(danjiangBridge(), 'bridge'),
+    () => loadDemo('bridge'),
     'Danjiang Bridge - public-source reconstruction'
   )
   click('undo', actions.undo, 'Undo complete')
@@ -887,7 +912,11 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   click(
     'theme',
     () => {
-      applyTheme(document.documentElement.dataset.theme !== 'dark')
+      if (embedded) {
+        embedded.toggleTheme()
+      } else {
+        applyTheme(document.documentElement.dataset.theme !== 'dark')
+      }
     },
     'Colour theme changed'
   )
@@ -973,8 +1002,8 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     invoke: (id) => {
       if (id === 'select-all') {
         const inTree =
-          element('members').contains(document.activeElement) ||
-          document.activeElement === element('search')
+          element('members').contains(scope.activeElement) ||
+          scope.activeElement === element('search')
 
         actions.selectMany(
           inTree
@@ -1020,6 +1049,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   const studio = {
     runtime,
+    loadDemo,
+
+    setPane,
 
     async dispose() {
       retired = true

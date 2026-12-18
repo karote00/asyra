@@ -133,7 +133,7 @@ function dedicated(files, policy, discovery, isolated, journeys) {
 
 function fixture(file, owner) {
   if (
-    /^fixtures\/(?:canvas|whiteboard)\/__tests__\/consumer\.test\.mjs$/.test(
+    /^fixtures\/(?:bim|canvas|whiteboard)\/__tests__\/consumer\.test\.mjs$/.test(
       file
     )
   ) {
