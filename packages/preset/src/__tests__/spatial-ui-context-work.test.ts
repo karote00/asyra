@@ -447,43 +447,43 @@ it('retains one planar group input across translation and invalidates descendant
 
     runWithTransactionOwner(independent, startTransaction)
     try {
-    for (const mode of ['undo', 'redo'] as const) {
-      width.mockClear()
-      const initialX = childX
-      const targetX = mode === 'undo' ? 3 : 7
+      for (const mode of ['undo', 'redo'] as const) {
+        width.mockClear()
+        const initialX = childX
+        const targetX = mode === 'undo' ? 3 : 7
 
-      startTransaction()
-      try {
-        for (const next of [4, 5, targetX]) {
-          const before = childX
+        startTransaction()
+        try {
+          for (const next of [4, 5, targetX]) {
+            const before = childX
 
-          childX = next
-          runInTransactionReplayMode(mode, () =>
-            publishLocalProjectionEvents([
-              {
-                type: EventTypes.UPDATE_COMPUTED_DATA,
-                payload: {
-                  id: 'child',
-                  owner: 'computed',
-                  key: 'x',
-                  before,
-                  after: next
-                }
-              } as AllEvent
-            ])
-          )
+            childX = next
+            runInTransactionReplayMode(mode, () =>
+              publishLocalProjectionEvents([
+                {
+                  type: EventTypes.UPDATE_COMPUTED_DATA,
+                  payload: {
+                    id: 'child',
+                    owner: 'computed',
+                    key: 'x',
+                    before,
+                    after: next
+                  }
+                } as AllEvent
+              ])
+            )
+          }
+
+          expect(uiContext.get('x')).toBe(group.x + initialX)
+          expect(width).not.toHaveBeenCalled()
+        } finally {
+          endTransaction()
         }
 
-        expect(uiContext.get('x')).toBe(group.x + initialX)
-        expect(width).not.toHaveBeenCalled()
-      } finally {
-        endTransaction()
+        expect(uiContext.get('x')).toBe(group.x + targetX)
+        expect(uiContext.get('width')).toBe(30 - targetX)
+        expect(width).toHaveBeenCalledTimes(1)
       }
-
-      expect(uiContext.get('x')).toBe(group.x + targetX)
-      expect(uiContext.get('width')).toBe(30 - targetX)
-      expect(width).toHaveBeenCalledTimes(1)
-    }
     } finally {
       runWithTransactionOwner(independent, () => endTransaction())
     }

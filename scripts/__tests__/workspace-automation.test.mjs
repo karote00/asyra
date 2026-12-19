@@ -331,10 +331,11 @@ test('collaboration follows the shared TypeScript library build convention', () 
     collaboration.scripts['build:collaboration'],
     factory.scripts['build:factory']
   )
-  assert.deepEqual(
-    collaborationTypeScript.compilerOptions,
-    factoryTypeScript.compilerOptions
-  )
+  // Document sessions use Object.hasOwn, Array.at, Error.cause and IndexedDB.
+  assert.deepEqual(collaborationTypeScript.compilerOptions, {
+    ...factoryTypeScript.compilerOptions,
+    lib: ['ES2022', 'DOM', 'DOM.Iterable']
+  })
   assert.deepEqual(collaborationTypeScript.include, factoryTypeScript.include)
   assert.deepEqual(collaborationTypeScript.exclude, factoryTypeScript.exclude)
 })
