@@ -341,4 +341,9 @@ vulnerabilities, follow [SECURITY.md](SECURITY.md) and report privately.
 
 ## License
 
-[MIT](LICENSE)
+Asyra code, examples and Skill instructions use the [MIT License](LICENSE).
+Asyra's educational text and diagrams use [CC BY 4.0](docs/LICENSE.md).
+See [how to credit a guide](docs/LICENSE.md#sharing-a-guide) for an example.
+
+To cite the software, use [Asyra Framework by Asa Tsai](CITATION.cff).
+If you learned from a guide, linking to that page helps others find it too.

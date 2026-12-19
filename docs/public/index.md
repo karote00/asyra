@@ -214,6 +214,13 @@ explain why those boundaries exist, Extend guides show how app-owned behavior
 enters them, Customize guides cover intentional provider or composition
 replacement, and Reference pages state the exact public package contracts.
 
+## Reuse and attribution
+
+Asa Tsai publishes Asyra's guides under [CC BY 4.0](../LICENSE.md).
+Code and examples use the [MIT License](../../LICENSE).
+See the [sample credit](../LICENSE.md#sharing-a-guide) when sharing or adapting
+a guide, and [CITATION.cff](../../CITATION.cff) to cite the software.
+
 ## Canonical sources
 
 - [Framework Essentials](../ai/framework/FRAMEWORK_ESSENTIALS.md)

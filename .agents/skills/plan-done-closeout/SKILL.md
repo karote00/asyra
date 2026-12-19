@@ -116,3 +116,9 @@ If plan file path is missing or ambiguous:
 - report the missing path clearly
 - add a TODO marker in plan index only if user approves
 - stop before writing decision entry to avoid broken references
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.

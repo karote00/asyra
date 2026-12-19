@@ -99,6 +99,11 @@ copyright and permission notice in copies or substantial portions. The
 software is provided without warranty under the terms in the repository
 [LICENSE](../../../LICENSE).
 
+Code examples use the same MIT terms. The explanatory text and diagrams in
+Asyra guides use [CC BY 4.0](../../LICENSE.md). See the
+[attribution example](../../LICENSE.md#sharing-a-guide) and
+[software citation](../../../CITATION.cff).
+
 ## Canonical sources
 
 - [Framework release support](../../ai/framework/RELEASE_SUPPORT.md)

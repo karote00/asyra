@@ -105,3 +105,9 @@ If facade ownership is ambiguous:
 - do not guess
 - keep current behavior
 - output two concrete options with tradeoffs
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.
