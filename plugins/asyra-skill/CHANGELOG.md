@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.32 - Unreleased
+
+- Add a software citation and explain how to credit bundled guides under CC BY 4.0.
+  Skill instructions, code and examples remain under MIT.
+
 ## 0.1.31 - Unreleased
 
 - Ship a versioned API lookup and task examples for interaction, history, events, shortcuts, storage and actions.

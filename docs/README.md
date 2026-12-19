@@ -1,5 +1,9 @@
 # Documentation Map
 
+Asa Tsai publishes Asyra's educational material under [CC BY 4.0](LICENSE.md).
+Code and examples use the [MIT License](../LICENSE).
+See [CITATION.cff](../CITATION.cff) to cite the software.
+
 - [Product architecture and dependency map](workspace-map.html) compares the Apps, follows dependencies and shows the Turbo build graph. Open the HTML locally or share the standalone file. See the [workspace guide](ai/workflows/workspace-map.md) for commands, graph rules and maintenance.
 
 - **Build an App with Core:** start with the

@@ -6,6 +6,11 @@ applicable procedure after [task routing](../workflows/agent-task.md).
 No installation, sync command or change to home directories is required.
 The [consumer plugin](../tools/developer-agent/README.md) has a separate release cycle.
 
+For Asyra Framework by Asa Tsai, see [CITATION.cff](../../../CITATION.cff).
+Asyra Skill instructions and code examples use [MIT](../../../LICENSE).
+The [CC BY 4.0 documentation license](../../LICENSE.md) covers educational
+text and diagrams. Third-party Skills keep their own licenses.
+
 | When the task involves                                | Procedure                                                                               |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Comparing workflow improvements or recurring failures | [Agent improvement eval](../../../.agents/skills/agent-improvement-eval/SKILL.md)       |

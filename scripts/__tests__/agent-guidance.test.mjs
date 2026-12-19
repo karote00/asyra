@@ -156,13 +156,19 @@ test('Codex discovers the repository skills from the documented checkout paths',
   for (const directory of readdirSync(skills)) {
     const file = `${skills}/${directory}/SKILL.md`
     const source = read(file)
-    const { name, description } = yaml.load(source.split('---')[1])
+    const { name, description, license } = yaml.load(source.split('---')[1])
 
     assert.equal(name, directory)
     assert.ok(description.trim())
     assert.ok(!names.has(name))
     names.add(name)
     assert.ok(index.includes(`/${name}/SKILL.md`), file)
+
+    if (!license || license === 'MIT') {
+      assert.ok(source.includes('Asa Tsai, Asyra Framework'), file)
+      assert.ok(source.includes('](../../../CITATION.cff)'), file)
+      assert.ok(source.includes('](../../../docs/LICENSE.md)'), file)
+    }
 
     for (const [, target] of source.matchAll(
       /`((?:docs|scripts)\/[\w./-]+\.(?:md|mjs|sh))`/g

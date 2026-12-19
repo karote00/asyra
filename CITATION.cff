@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+type: software
+title: Asyra Framework
+authors:
+  - family-names: Tsai
+    given-names: Asa
+message: >-
+  Please use this citation for the software. When sharing or adapting an Asyra
+  guide, credit its author, link to the original page and CC BY 4.0, and
+  indicate any changes. See docs/LICENSE.md for details.
+repository-code: "https://github.com/karote00/asyra"
+url: "https://asyra.dev"
+license: MIT

@@ -74,3 +74,9 @@ If behavior is still evolving:
 
 - mark section as pending explicitly
 - avoid pretending final behavior is settled
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.

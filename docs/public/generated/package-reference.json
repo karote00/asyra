@@ -25,6 +25,7 @@
       "contractPath": "docs/ai/framework/packages/collaboration.md",
       "directory": "collaboration",
       "frameworkDependencies": [
+        "@asyra/core",
         "@asyra/factory",
         "@asyra/utils"
       ],
@@ -34,12 +35,31 @@
       "manifestPath": "packages/collaboration/package.json",
       "name": "@asyra/collaboration",
       "publicEntries": [
-        "."
+        ".",
+        "./document/app-protocol-types",
+        "./document/collaboration-transport-worker",
+        "./document/compact-binary",
+        "./document/compact-json",
+        "./document/document-canonical-reducer",
+        "./document/document-persistence-error",
+        "./document/document-persistence-observation",
+        "./document/document-publication",
+        "./document/factory-adapter",
+        "./document/initial-document",
+        "./document/operations",
+        "./document/protocol",
+        "./document/publication-codec-worker",
+        "./document/publication-outbox",
+        "./document/publication-processor",
+        "./document/recovery",
+        "./document/session",
+        "./document/websocket-provider",
+        "./document/wire-values"
       ],
       "sourceDigests": {
-        "contract": "ed2a892fd151ea3ff8be30477c15d8605264241e49b8dbc9b6ab24efcedd8c5c",
-        "guide": "d89bff16e1372b77541c570df2d78a8ec84f4159d0e20f3919e77bc44b621cd5",
-        "manifest": "65af4f4d07d9c937357b64ba4324f783b0e0ee0a58a0e182f36ab16e89efb71c"
+        "contract": "b24c7bbe3156cfbe54478d07e22937d3d238028faf4dafc4390a7fe236a88851",
+        "guide": "42d86305278c104982fe29ca941ab78fef631e5fc7f0f59e50ac944c3a757fa8",
+        "manifest": "a234fe16f37461f03894555182a8e63509ec17adcdf388d546a2a6b6969b2bc2"
       },
       "version": "0.6.1"
     },
@@ -116,8 +136,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "37bd21fb987a3a186c33dfdfe0f2245571e695029191b6b8758d3dae3bb3ecdc",
-        "guide": "958b1caaeb52d970434f3c872262c4a59cb9777ed85183b1317c384215b94f56",
+        "contract": "c019778248491a99eab22bc04ad532402cb8de09aead2a4fb6d7b78de32f0dc0",
+        "guide": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
         "manifest": "9f6a847f6633f9054f6d4b3714c41b051958d70863e8333fcdc9bee49e3ab86d"
       },
       "version": "0.6.1"

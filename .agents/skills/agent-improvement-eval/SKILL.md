@@ -107,3 +107,9 @@ candidate identity or scope must change, required review is unavailable, or the
 declared sample budget is exhausted. Report the exact missing prerequisite or
 inconclusive result. A failed or incomplete comparison is never permission to
 rewrite rules or retry without a bound; future experiments need an explicit scope.
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.

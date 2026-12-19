@@ -18,15 +18,105 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    "./document/*": {
-      "types": "./dist/document/*.d.ts",
-      "import": "./dist/document/*.js",
-      "default": "./dist/document/*.js"
-    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./document/app-protocol-types": {
+      "types": "./dist/document/app-protocol-types.d.ts",
+      "import": "./dist/document/app-protocol-types.js",
+      "default": "./dist/document/app-protocol-types.js"
+    },
+    "./document/collaboration-transport-worker": {
+      "types": "./dist/document/collaboration-transport-worker.d.ts",
+      "import": "./dist/document/collaboration-transport-worker.js",
+      "default": "./dist/document/collaboration-transport-worker.js"
+    },
+    "./document/compact-binary": {
+      "types": "./dist/document/compact-binary.d.ts",
+      "import": "./dist/document/compact-binary.js",
+      "default": "./dist/document/compact-binary.js"
+    },
+    "./document/compact-json": {
+      "types": "./dist/document/compact-json.d.ts",
+      "import": "./dist/document/compact-json.js",
+      "default": "./dist/document/compact-json.js"
+    },
+    "./document/document-canonical-reducer": {
+      "types": "./dist/document/document-canonical-reducer.d.ts",
+      "import": "./dist/document/document-canonical-reducer.js",
+      "default": "./dist/document/document-canonical-reducer.js"
+    },
+    "./document/document-persistence-error": {
+      "types": "./dist/document/document-persistence-error.d.ts",
+      "import": "./dist/document/document-persistence-error.js",
+      "default": "./dist/document/document-persistence-error.js"
+    },
+    "./document/document-persistence-observation": {
+      "types": "./dist/document/document-persistence-observation.d.ts",
+      "import": "./dist/document/document-persistence-observation.js",
+      "default": "./dist/document/document-persistence-observation.js"
+    },
+    "./document/document-publication": {
+      "types": "./dist/document/document-publication.d.ts",
+      "import": "./dist/document/document-publication.js",
+      "default": "./dist/document/document-publication.js"
+    },
+    "./document/factory-adapter": {
+      "types": "./dist/document/factory-adapter.d.ts",
+      "import": "./dist/document/factory-adapter.js",
+      "default": "./dist/document/factory-adapter.js"
+    },
+    "./document/initial-document": {
+      "types": "./dist/document/initial-document.d.ts",
+      "import": "./dist/document/initial-document.js",
+      "default": "./dist/document/initial-document.js"
+    },
+    "./document/operations": {
+      "types": "./dist/document/operations.d.ts",
+      "import": "./dist/document/operations.js",
+      "default": "./dist/document/operations.js"
+    },
+    "./document/protocol": {
+      "types": "./dist/document/protocol.d.ts",
+      "import": "./dist/document/protocol.js",
+      "default": "./dist/document/protocol.js"
+    },
+    "./document/publication-codec-worker": {
+      "types": "./dist/document/publication-codec-worker.d.ts",
+      "import": "./dist/document/publication-codec-worker.js",
+      "default": "./dist/document/publication-codec-worker.js"
+    },
+    "./document/publication-outbox": {
+      "types": "./dist/document/publication-outbox.d.ts",
+      "import": "./dist/document/publication-outbox.js",
+      "default": "./dist/document/publication-outbox.js"
+    },
+    "./document/publication-processor": {
+      "types": "./dist/document/publication-processor.d.ts",
+      "import": "./dist/document/publication-processor.js",
+      "default": "./dist/document/publication-processor.js"
+    },
+    "./document/recovery": {
+      "types": "./dist/document/recovery.d.ts",
+      "import": "./dist/document/recovery.js",
+      "default": "./dist/document/recovery.js"
+    },
+    "./document/session": {
+      "types": "./dist/document/session.d.ts",
+      "import": "./dist/document/session.js",
+      "default": "./dist/document/session.js"
+    },
+    "./document/websocket-provider": {
+      "types": "./dist/document/websocket-provider.d.ts",
+      "import": "./dist/document/websocket-provider.js",
+      "default": "./dist/document/websocket-provider.js"
+    },
+    "./document/wire-values": {
+      "types": "./dist/document/wire-values.d.ts",
+      "import": "./dist/document/wire-values.js",
+      "default": "./dist/document/wire-values.js"
     }
   },
   "files": [

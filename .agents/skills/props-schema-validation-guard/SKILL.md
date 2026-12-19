@@ -74,3 +74,9 @@ If migration is required but out of scope:
 
 - keep backward-compatible loader
 - add explicit migration follow-up note
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.
