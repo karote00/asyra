@@ -11064,6 +11064,8 @@ it.each([
 it.each([1, 40])(
   'delivers %i settled interrupted owner receipts to the bounded report without restarting tools',
   async (actionCount) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    const workDeadlineAt = Date.now() + 150
     const report = {
       batchId: 'report',
       actions: [
@@ -11086,6 +11088,8 @@ it.each([1, 40])(
     })
     const executeBatch = vi.fn(async (batch: AiActionBatch) => {
       calls++
+      // Expire the evaluation window only after the owner has started work.
+      await vi.advanceTimersByTimeAsync(workDeadlineAt - Date.now())
       await interrupted
 
       return {
@@ -11184,7 +11188,7 @@ it.each([1, 40])(
         ],
         metadata: {
           evaluationWindow: {
-            workDeadlineAt: Date.now() + 150,
+            workDeadlineAt,
             reportTimeoutMs: 500
           }
         }
