@@ -63,9 +63,10 @@ Collaboration runtime. Offline recovery requires an outbox.
 The optional `@asyra/collaboration/document/session` entry provides an
 IndexedDB outbox and WebSocket session for Apps that install the Core peer.
 The document adapter in `@asyra/collaboration/document/factory-adapter`
-works at transaction scope. The pure protocol and materialization modules
-under `@asyra/collaboration/document/*` can be used by a reference service
-without a browser or an editor runtime.
+works at transaction scope. A reference service can use
+`@asyra/collaboration/document/protocol` and
+`@asyra/collaboration/document/document-canonical-reducer` without a browser
+or an editor runtime.
 
 ## Support, migration, and deprecation
 

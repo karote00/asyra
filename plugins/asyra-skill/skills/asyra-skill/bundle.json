@@ -22,7 +22,7 @@
     "docs/public/learn/transactions-and-durability.md": "cee6421960e6f16ad81081e425ee6e8c03e7f6a64de412bdaf21dfb76e5df649",
     "docs/public/learn/validation-load-migration.md": "0260803844ed85dce2a9219ce025b10fde12c0fca2ad4753a31081871f97d67f",
     "docs/public/reference/packages/ai-agent-runtime.md": "1dc29f985e0a142220ef021964f57393a1678d8db0f9eb8d1505ccf37aa34170",
-    "docs/public/reference/packages/collaboration.md": "42d86305278c104982fe29ca941ab78fef631e5fc7f0f59e50ac944c3a757fa8",
+    "docs/public/reference/packages/collaboration.md": "d5c02cd500a886596e0c5514f5e12cdef59ad1bfb106e416490c9358d3c0c61a",
     "docs/public/reference/packages/core.md": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
     "docs/public/reference/packages/design-system.md": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
     "docs/public/reference/packages/factory.md": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
@@ -110,7 +110,7 @@
     "skills/asyra-skill/references/docs/public/learn/transactions-and-durability.md": "d9b6812826d6b3d50ec035ce338fac906a56aac4ea13d8b2364cb86c6c550a62",
     "skills/asyra-skill/references/docs/public/learn/validation-load-migration.md": "cc65486ba6f67b868e784b3b0a9a87778c5bb754b42340ce444d18218d8c2171",
     "skills/asyra-skill/references/docs/public/reference/packages/ai-agent-runtime.md": "6be606ab67fbcc47f78020b660c2922684703b4dd24f80c1565949d44cd917d2",
-    "skills/asyra-skill/references/docs/public/reference/packages/collaboration.md": "a9fc9c380114c49201ca5f4886314c6d74f765b1fe7aaf91ddd5fd3c15c8b840",
+    "skills/asyra-skill/references/docs/public/reference/packages/collaboration.md": "4d48ebe2cba5e97eeb5ee839bf854ab36300e9265cfa755dc4f21b406c7ee083",
     "skills/asyra-skill/references/docs/public/reference/packages/core.md": "50cec2716f9a0e78dc4c455ed9a3967e0e3233e9b9dea7957451791412246312",
     "skills/asyra-skill/references/docs/public/reference/packages/design-system.md": "8236956cee21acbb0badf98c5de08f39b59fd3a5eff5f402a09746bed39d60d5",
     "skills/asyra-skill/references/docs/public/reference/packages/factory.md": "46090f81dae39f9f5e59d61676ddea577b34d2144d110ac415ce658188f87e95",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "0d0536e8a79ea0bb81c87ea7814a6ada67e59cc77753b90427110c23d6f0dd6c"
+  "contentDigest": "74f82ca050d7e78bf21c3b6480164b50db105b83f5582d94bea830f84e88ead8"
 }

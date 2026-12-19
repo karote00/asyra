@@ -2157,7 +2157,7 @@
       "wordCount": 1359
     },
     {
-      "contentSha256": "42d86305278c104982fe29ca941ab78fef631e5fc7f0f59e50ac944c3a757fa8",
+      "contentSha256": "d5c02cd500a886596e0c5514f5e12cdef59ad1bfb106e416490c9358d3c0c61a",
       "description": "Optional deterministic replication adapters with app-owned network and service policy.",
       "headings": [
         {
@@ -2213,7 +2213,7 @@
       "path": "reference/packages/collaboration.md",
       "section": "Reference",
       "title": "@asyra/collaboration",
-      "wordCount": 445
+      "wordCount": 438
     },
     {
       "contentSha256": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
