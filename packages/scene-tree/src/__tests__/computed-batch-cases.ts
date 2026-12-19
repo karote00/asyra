@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import {
   subscribeToAppliedEventBatches,
   subscribeToEventBatches
@@ -6,10 +6,10 @@ import {
 import { PropertyTypes, type ElementInstanceTypes } from '@asyra/utils'
 import sceneTree from '../sceneTree.js'
 
-export function registerComputedBatchCases(
+export function createComputedBatchCases(
   createElement: (id: string) => ElementInstanceTypes
 ) {
-  it('uses the component getter for each field before applying either representation', () => {
+  function readFieldsBeforeApplying() {
     const a = createElement('read-a')
     const b = createElement('read-b')
     const read = b.computed.get.bind(b.computed)
@@ -51,9 +51,9 @@ export function registerComputedBatchCases(
     } finally {
       b.computed.get = read
     }
-  })
+  }
 
-  it('keeps independent one and three field batches sparse and honors custom setters', () => {
+  function honorSparseCustomSetters() {
     const target = createElement('multi-field')
     const write = vi.spyOn(target.computed, 'set')
     const elementIds = ['multi-field']
@@ -80,9 +80,9 @@ export function registerComputedBatchCases(
     } finally {
       write.mockRestore()
     }
-  })
+  }
 
-  it('reads numeric origins from the live property slot without traversing target relations', () => {
+  function readLiveOrigins() {
     const node = createElement('origin')
     const lookup = vi.spyOn(sceneTree, 'getElementPropertyRelations')
 
@@ -109,9 +109,9 @@ export function registerComputedBatchCases(
     } finally {
       lookup.mockRestore()
     }
-  })
+  }
 
-  it('projects independent property pairs in order without constructing a per-property map', () => {
+  function projectOrderedPairs() {
     const targets = [createElement('first'), createElement('second')]
     const ids = targets.map((t) => {
       const id = t.save().props?.[PropertyTypes.POSITION]
@@ -137,9 +137,9 @@ export function registerComputedBatchCases(
 
     expect(targets.map((t) => t.computed.get('x'))).toEqual([21, 22])
     expect(regrouped).toBe(0)
-  })
+  }
 
-  it('reuses numeric targets across samples, preserving delivered fields and rejecting stale membership', () => {
+  function reuseNumericTargets() {
     const targets = [createElement('first'), createElement('second')]
     const elementIds = targets.map((target) => target.get('id'))
     const x = new Float64Array([11, 12]),
@@ -224,9 +224,9 @@ export function registerComputedBatchCases(
       lookup.mockRestore()
       sub.unsubscribe()
     }
-  })
+  }
 
-  it('rejects an invalid tail even when an earlier coordinate is unchanged', () => {
+  function rejectInvalidTail() {
     const first = createElement('a'),
       second = createElement('b')
     const batch = {
@@ -240,9 +240,9 @@ export function registerComputedBatchCases(
     expect(() => sceneTree.updateLocalComputedData(batch)).toThrow(/finite/)
     expect(first.computed.get('y')).toBe(0)
     expect(second.computed.get('x')).toBe(0)
-  })
+  }
 
-  it('isolates a nested call during getter admission and hides the prepared writer', () => {
+  function isolateNestedAdmission() {
     const a = createElement('admit-a')
     const b = createElement('admit-b')
     const read = b.computed.get.bind(b.computed)
@@ -291,9 +291,9 @@ export function registerComputedBatchCases(
       b.computed.get = read
       subscription.unsubscribe()
     }
-  })
+  }
 
-  it('keeps listener options and delivery scope separate during nested samples', () => {
+  function scopeNestedDelivery() {
     const first = createElement('a'),
       second = createElement('b')
     const options = { source: 'outer', undoable: false }
@@ -345,5 +345,16 @@ export function registerComputedBatchCases(
       release.unsubscribe()
       off()
     }
-  })
+  }
+
+  return {
+    readFieldsBeforeApplying,
+    honorSparseCustomSetters,
+    readLiveOrigins,
+    projectOrderedPairs,
+    reuseNumericTargets,
+    rejectInvalidTail,
+    isolateNestedAdmission,
+    scopeNestedDelivery
+  }
 }

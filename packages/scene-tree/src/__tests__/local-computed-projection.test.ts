@@ -1,4 +1,4 @@
-import { registerComputedBatchCases } from './computed-batch-cases.js'
+import { createComputedBatchCases } from './computed-batch-cases.js'
 import { connectPropertyProjection } from '../property-projection.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import propsManager, {
@@ -587,7 +587,47 @@ describe('SceneTree local computed projection', () => {
     ).toThrow(/unique/)
   })
 
-  registerComputedBatchCases(createElement)
+  const batchCases = createComputedBatchCases(createElement)
+
+  it(
+    'uses the component getter for each field before applying either representation',
+    batchCases.readFieldsBeforeApplying
+  )
+
+  it(
+    'keeps independent one and three field batches sparse and honors custom setters',
+    batchCases.honorSparseCustomSetters
+  )
+
+  it(
+    'reads numeric origins from the live property slot without traversing target relations',
+    batchCases.readLiveOrigins
+  )
+
+  it(
+    'projects independent property pairs in order without constructing a per-property map',
+    batchCases.projectOrderedPairs
+  )
+
+  it(
+    'reuses numeric targets across samples, preserving delivered fields and rejecting stale membership',
+    batchCases.reuseNumericTargets
+  )
+
+  it(
+    'rejects an invalid tail even when an earlier coordinate is unchanged',
+    batchCases.rejectInvalidTail
+  )
+
+  it(
+    'isolates a nested call during getter admission and hides the prepared writer',
+    batchCases.isolateNestedAdmission
+  )
+
+  it(
+    'keeps listener options and delivery scope separate during nested samples',
+    batchCases.scopeNestedDelivery
+  )
 
   it('reuses only ordered uniqueness while rechecking active elements and a mismatched suffix', () => {
     const targets = [

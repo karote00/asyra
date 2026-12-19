@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import factory, { type SharedPublication } from '@asyra/factory'
 import {
   DocumentPublicationOutbox,
@@ -40,12 +40,12 @@ function capturePublicationSource() {
 }
 
 // Share the lifecycle suite's Core registration and IndexedDB isolation.
-export function registerDeliveryCases({
+export function createDeliveryCases({
   startRegisteredDocumentSession,
   factoryPublication,
   createDeferred
 }: DeliveryFixtures) {
-  it('confirms persistence after earlier publications without blocking later publications', async () => {
+  async function confirmPersistenceInOrder() {
     const capture = vi.spyOn(core, 'getCanonicalOwnerSnapshot')
     const publish = capturePublicationSource()
     const send = vi
@@ -97,9 +97,9 @@ export function registerDeliveryCases({
       expect.objectContaining({ sequence: 1 })
     )
     expect(capture).not.toHaveBeenCalled()
-  })
+  }
 
-  it('retains later edits during a blocked send and preserves the confirmation boundary', async () => {
+  async function retainEditsDuringBlockedSend() {
     const publish = capturePublicationSource()
     const fileId = 'file-independent-retention'
     const accepted = createDeferred<{
@@ -177,9 +177,9 @@ export function registerDeliveryCases({
 
     await drained.initialize()
     expect(drained.getState()).toEqual({ status: 'synced', pendingCount: 0 })
-  })
+  }
 
-  it('does not send after local recovery interrupts a pending send prerequisite', async () => {
+  async function interruptSendForRecovery() {
     const publish = capturePublicationSource()
 
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -228,9 +228,9 @@ export function registerDeliveryCases({
 
     expect(send).not.toHaveBeenCalled()
     expect(handle.getSessionState().pendingCount).toBe(2)
-  })
+  }
 
-  it('cancels a queued persistence confirmation without waiting for a pending publication', async () => {
+  async function cancelQueuedConfirmation() {
     const publish = capturePublicationSource()
     const accepted = createDeferred<{
       publicationId: string
@@ -275,5 +275,12 @@ export function registerDeliveryCases({
     }
 
     expect(confirm).not.toHaveBeenCalled()
-  })
+  }
+
+  return {
+    confirmPersistenceInOrder,
+    retainEditsDuringBlockedSend,
+    interruptSendForRecovery,
+    cancelQueuedConfirmation
+  }
 }

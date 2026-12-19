@@ -2,7 +2,7 @@ import {
   getActiveCollaborationHandle,
   getActiveDocumentScope
 } from '../../collaboration/session-observation'
-import { registerDeliveryCases } from './collaboration-delivery.cases'
+import { createDeliveryCases } from './collaboration-delivery.cases'
 import * as lifecycleExports from '../../collaboration/lifecycle'
 import * as documentPreparation from '@asyra/collaboration/document/document-publication'
 import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
@@ -1162,11 +1162,31 @@ it('settles after remote apply without saving the receiving document', async () 
   expect(order).toEqual(['remote-transaction', 'core-apply'])
 })
 
-registerDeliveryCases({
+const deliveryCases = createDeliveryCases({
   startRegisteredDocumentSession,
   factoryPublication,
   createDeferred
 })
+
+it(
+  'confirms persistence after earlier publications without blocking later publications',
+  deliveryCases.confirmPersistenceInOrder
+)
+
+it(
+  'retains later edits during a blocked send and preserves the confirmation boundary',
+  deliveryCases.retainEditsDuringBlockedSend
+)
+
+it(
+  'does not send after local recovery interrupts a pending send prerequisite',
+  deliveryCases.interruptSendForRecovery
+)
+
+it(
+  'cancels a queued persistence confirmation without waiting for a pending publication',
+  deliveryCases.cancelQueuedConfirmation
+)
 
 it('retains a producer conversion failure instead of reporting an unsaved local publication as synced', async () => {
   const producer = new Factory()
