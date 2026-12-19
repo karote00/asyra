@@ -24,7 +24,7 @@
     },
     {
       "id": "overview",
-      "pageSha256": "95d20781d0bd20880a47f8123e09b1ddc32f69deb3706370e49d98223f5175f6",
+      "pageSha256": "c8937cc04724d0379836760506a3efac016dd9afce5be5b4e86638f456bac858",
       "sources": [
         {
           "path": "sdk/design/README.md",
@@ -72,7 +72,7 @@
       "sources": [
         {
           "path": "plugins/asyra-skill/README.md",
-          "sha256": "43c27c9a9803a46dc3efdaa2ffd8f7ea7f2a22364d10b5ddb05971820eb850dd"
+          "sha256": "3e42fdb3b132cf8cd0c074431f3f8b472431b7c7a9dda9d85277c7d0fc806165"
         },
         {
           "path": "sdk/design/README.md",
@@ -930,7 +930,7 @@
     },
     {
       "id": "reference/support-release",
-      "pageSha256": "eabbe751a35f9aa3295d66d163537c8f04b3d09d66308c4a401941a209ff46d1",
+      "pageSha256": "f4fa6a7d4f82c598f104ff87669f418dda870fa8dcff64cd86b17f86561271c0",
       "sources": [
         {
           "path": "docs/ai/framework/RELEASE_SUPPORT.md",

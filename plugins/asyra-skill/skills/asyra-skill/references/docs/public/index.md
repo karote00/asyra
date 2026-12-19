@@ -216,6 +216,13 @@ explain why those boundaries exist, Extend guides show how app-owned behavior
 enters them, Customize guides cover intentional provider or composition
 replacement, and Reference pages state the exact public package contracts.
 
+## Reuse and attribution
+
+Asa Tsai publishes Asyra's guides under <a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+Code and examples use the <a href="https://github.com/karote00/asyra/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
+See the <a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md#sharing-a-guide" target="_blank" rel="noopener noreferrer">sample credit</a> when sharing or adapting
+a guide, and <a href="https://github.com/karote00/asyra/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer">CITATION.cff</a> to cite the software.
+
 ## Canonical sources
 
 - <a href="https://github.com/karote00/asyra/blob/main/docs/ai/framework/FRAMEWORK_ESSENTIALS.md" target="_blank" rel="noopener noreferrer">Framework Essentials</a>

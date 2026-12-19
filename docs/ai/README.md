@@ -2,6 +2,10 @@
 
 This directory is the AI documentation root for framework, SDK, and app work.
 
+Asyra's engineering guides and design notes by Asa Tsai use
+[CC BY 4.0](../LICENSE.md). Code, examples and Skill instructions use
+[MIT](../../LICENSE). See [CITATION.cff](../../CITATION.cff) to cite the software.
+
 ## Directory Structure
 
 ### **[framework/](./framework/)**

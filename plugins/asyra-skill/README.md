@@ -34,6 +34,15 @@ supports assessment before adoption, including recommendations to improve the
 current architecture without adding Asyra. Performance benefits require measured
 proof in your product; the Skill does not supply an automatic optimizer.
 
+## Citation and reuse
+
+See <a href="https://github.com/karote00/asyra/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer">CITATION.cff</a>
+for Asyra Framework by Asa Tsai. The Skill instructions, code and examples use
+<a href="https://github.com/karote00/asyra/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>.
+Bundled educational text and diagrams use
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+See the <a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md#sharing-a-guide" target="_blank" rel="noopener noreferrer">sample credit</a> for adaptations.
+
 ## Release status and support
 
 Download the

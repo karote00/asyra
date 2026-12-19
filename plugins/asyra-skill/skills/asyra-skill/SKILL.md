@@ -732,3 +732,19 @@ Report the first unresolved owner/API/check failure with concrete evidence.
 Continue independent in-scope work, but do not claim completed product behavior
 from failed or skipped checks. If the solution needs an unsupported Framework
 change, explain that boundary rather than silently expanding the task.
+
+## Citation and reuse
+
+For the software, cite Asa Tsai, Asyra Framework
+(<a href="https://github.com/karote00/asyra/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer">CITATION.cff</a>).
+Skill instructions, code and examples use
+<a href="https://github.com/karote00/asyra/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>.
+Bundled educational text and diagrams use
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+
+When sharing or adapting a guide, credit Asa Tsai and any other credited
+authors, retain notices, link to the original page and license, and indicate
+changes. To locate the original, use the path after `references/` in the
+<a href="https://github.com/karote00/asyra" target="_blank" rel="noopener noreferrer">Asyra repository</a>.
+See the <a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md#sharing-a-guide" target="_blank" rel="noopener noreferrer">sample credit</a>.
+Applying an idea alone requires no attribution.

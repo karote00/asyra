@@ -28,7 +28,7 @@
       "wordCount": 313
     },
     {
-      "contentSha256": "95d20781d0bd20880a47f8123e09b1ddc32f69deb3706370e49d98223f5175f6",
+      "contentSha256": "c8937cc04724d0379836760506a3efac016dd9afce5be5b4e86638f456bac858",
       "description": "Build domain-owned information products whose visual, collaborative, persistent, and AI-facing capabilities remain composable.",
       "headings": [
         {
@@ -113,6 +113,10 @@
         },
         {
           "depth": 2,
+          "title": "Reuse and attribution"
+        },
+        {
+          "depth": 2,
           "title": "Canonical sources"
         }
       ],
@@ -125,7 +129,7 @@
       "path": "index.md",
       "section": "Overview",
       "title": "Asyra Framework",
-      "wordCount": 1473
+      "wordCount": 1515
     },
     {
       "contentSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
@@ -3299,7 +3303,7 @@
       "wordCount": 481
     },
     {
-      "contentSha256": "eabbe751a35f9aa3295d66d163537c8f04b3d09d66308c4a401941a209ff46d1",
+      "contentSha256": "f4fa6a7d4f82c598f104ff87669f418dda870fa8dcff64cd86b17f86561271c0",
       "description": "Current runtime support, candidate status, security reporting, license, migration, and publication boundaries.",
       "headings": [
         {
@@ -3345,7 +3349,7 @@
       "path": "reference/support-release.md",
       "section": "Reference",
       "title": "Support, security, and release boundaries",
-      "wordCount": 539
+      "wordCount": 571
     },
     {
       "contentSha256": "9e1954d8a150bfbb3317ad101032170dc9f9fb01ed01b64a08cf783ab38da1d4",

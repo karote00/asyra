@@ -101,6 +101,11 @@ copyright and permission notice in copies or substantial portions. The
 software is provided without warranty under the terms in the repository
 <a href="https://github.com/karote00/asyra/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>.
 
+Code examples use the same MIT terms. The explanatory text and diagrams in
+Asyra guides use <a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. See the
+<a href="https://github.com/karote00/asyra/blob/main/docs/LICENSE.md#sharing-a-guide" target="_blank" rel="noopener noreferrer">attribution example</a> and
+<a href="https://github.com/karote00/asyra/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer">software citation</a>.
+
 ## Canonical sources
 
 - <a href="https://github.com/karote00/asyra/blob/main/docs/ai/framework/RELEASE_SUPPORT.md" target="_blank" rel="noopener noreferrer">Framework release support</a>

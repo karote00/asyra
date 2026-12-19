@@ -119,3 +119,9 @@ If review output does not match the user's live view:
 If runtime data cannot be asserted:
 - label screenshots as visual-only evidence
 - do not use them to prove computed-data parity
+
+## Citation
+
+Asa Tsai, Asyra Framework - [CITATION.cff](../../../CITATION.cff).
+Skill instructions and code examples use [MIT](../../../LICENSE).
+See [CC BY 4.0 attribution](../../../docs/LICENSE.md) for the guides.
