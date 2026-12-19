@@ -254,6 +254,29 @@ test('the moved Design asset and all split build configurations retain their con
   )
 })
 
+test('workspace selection keeps explicit service scenarios separate from regular browser work', () => {
+  const owner = 'apps/asyra-whiteboard'
+  const service = owner + '/e2e/document-session.spec.ts'
+  const ordinary = owner + '/e2e/collaboration.spec.ts'
+
+  for (const input of [service, owner + '/e2e/editor.feature']) {
+    const plan = preview(input, ordinary)
+    const entry = plan.workspaceMatrix.find((row) => row.directory === owner)
+    const work = browserWork(entry)
+
+    assert.ok(work.files.includes(ordinary))
+    assert.ok(!work.files.includes(service))
+    assert.ok(
+      plan.executionPlan.checks.e2e.decisions.some(
+        (item) =>
+          item.input === input &&
+          item.reason === 'explicit-environment' &&
+          item.files.includes(service)
+      )
+    )
+  }
+})
+
 test('Design command launchers never select application browser runs', () => {
   for (const name of [
     'generate-crdt-7076-document.ts',
