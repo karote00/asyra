@@ -434,10 +434,9 @@ test('recorded hierarchy preserves pixels, world geometry, order, history and sh
       testRuntimeState,
       startDocumentPublicationCapture,
       readTestCapture,
-      stopTestCapture
+      stopTestCapture,
+      createPublicationProcessor
     } = await import('../src/testing/runtime-access')
-    const { createPublicationProcessor } =
-      await import('@asyra/collaboration/document/publication-processor')
     const review = testRuntimeState.get<ReviewState>('hierarchy-scene')
 
     if (!review) {
