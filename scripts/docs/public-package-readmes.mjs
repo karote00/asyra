@@ -32,15 +32,19 @@ const PACKAGE_COPY = Object.freeze({
       'Optional provider-replaceable transport for completed Factory publications and separate ephemeral Awareness.',
     owns: [
       'explicit connection lifecycle and FIFO publication handoff',
-      'exclusive inbound callback delivery, provider outcomes, Awareness, and owned-resource cleanup'
+      'exclusive inbound callback delivery, provider outcomes, Awareness, and owned-resource cleanup',
+      'optional document sessions with an IndexedDB outbox, ordered replay and restart recovery'
     ],
     doesNotOwn: [
-      'canonical documents, payload validation, permissions, conflict policy, durable outboxes, checkpoints, or backend storage'
+      'editor schema, permission decisions, conflict policy and backend storage'
     ],
     start:
       'Compose it when an App already owns immutable Factory publications, a provider, and a validated canonical remote-apply route.',
-    lifecycle:
-      'Construction is inert. `start()` connects and subscribes; connected publications are sent once in FIFO order. Disconnected publications are skipped, not retained. `dispose()` releases only resources the composition owns.',
+    lifecycle: [
+      'The root transport starts on `start()` and sends connected publications once in FIFO order. It skips disconnected publications. `dispose()` releases only resources the composition owns.',
+      '## Optional document session',
+      'Install the matching Core peer when using `@asyra/collaboration/document/session`. Register a session before starting Core. This optional entry handles the WebSocket client, publication codec, IndexedDB outbox, restart recovery and ordered replay. The generic root transport works independently. The transaction adapter is available at `@asyra/collaboration/document/factory-adapter`.\n\nWhen `needsRecovery(handle.getSessionState())` is true, use `retrySaving` from `@asyra/collaboration/document/recovery` with the session handle and a host-owned `reopen` callback. It prepares retained changes, waits for settlement and reopens only when the draft is durable. A failed `beforeSend` prerequisite sets `sendBlocked`. Calling `reconnect()` while still connected retries the ordered outbox in the current session.'
+    ].join('\n\n'),
     code: "import { createCollaboration, MemoryHub, MemoryProvider } from '@asyra/collaboration'"
   }),
   core: Object.freeze({
@@ -85,8 +89,11 @@ const PACKAGE_COPY = Object.freeze({
     ],
     start:
       'Use Factory whenever one intended canonical action needs atomicity, rollback, history, or shared publication. Core already coordinates the common App instance.',
-    lifecycle:
-      'Nested starts join one outer journal. A valid outer end creates at most one Undo entry; failure or rejected validation runs inverses in reverse order. Undo/Redo replays owner-issued evidence without creating a parallel mutation route.',
+    lifecycle: [
+      'Each Factory keeps the latest 50 local undoable actions by default. Use `new Factory({ undoHistoryLimit: 20 })` to set a different positive integer capacity for one editor. A batch or sealed group counts once. This limits action count. A single large action can still use substantial memory.',
+      "Use `subscribeToSharedPublication(listener, { scope: 'transaction' })` for one notification after successful outer settlement. The default delivers the original ordered publication windows. Both modes share the same slices.",
+      'Nested starts join one outer journal. A valid outer end creates at most one Undo entry. Failure or rejected validation runs inverses in reverse order. Undo and Redo replay owner-issued evidence without creating a parallel mutation route.'
+    ].join('\n\n'),
     code: "import factory from '@asyra/factory'"
   }),
   'feature-system': Object.freeze({

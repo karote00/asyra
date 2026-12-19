@@ -27,22 +27,7 @@ Use only the package root and the explicitly documented public subpaths.
 
 - explicit connection lifecycle and FIFO publication handoff
 - exclusive inbound callback delivery, provider outcomes, Awareness, and owned-resource cleanup
-
-## Optional document session
-
-Install the matching Core peer when using
-`@asyra/collaboration/document/session`. Register a session before starting
-Core. This optional entry handles the WebSocket client, publication codec,
-IndexedDB outbox, restart recovery and ordered replay. The generic root
-transport works independently. The transaction adapter is available at
-`@asyra/collaboration/document/factory-adapter`.
-
-When `needsRecovery(handle.getSessionState())` is true, use `retrySaving` from
-`@asyra/collaboration/document/recovery` with the session handle and a
-host-owned `reopen` callback. It prepares retained changes, waits for
-settlement and reopens only when the draft is durable. A failed
-`beforeSend` prerequisite sets `sendBlocked`. Calling `reconnect()` while
-still connected retries the ordered outbox in the current session.
+- optional document sessions with an IndexedDB outbox, ordered replay and restart recovery
 
 ## Does not own
 
@@ -54,7 +39,13 @@ Compose it when an App already owns immutable Factory publications, a provider, 
 
 ## Lifecycle and composition
 
-Construction is inert. `start()` connects and subscribes; connected publications are sent once in FIFO order. Disconnected publications are skipped, not retained. `dispose()` releases only resources the composition owns.
+The root transport starts on `start()` and sends connected publications once in FIFO order. It skips disconnected publications. `dispose()` releases only resources the composition owns.
+
+## Optional document session
+
+Install the matching Core peer when using `@asyra/collaboration/document/session`. Register a session before starting Core. This optional entry handles the WebSocket client, publication codec, IndexedDB outbox, restart recovery and ordered replay. The generic root transport works independently. The transaction adapter is available at `@asyra/collaboration/document/factory-adapter`.
+
+When `needsRecovery(handle.getSessionState())` is true, use `retrySaving` from `@asyra/collaboration/document/recovery` with the session handle and a host-owned `reopen` callback. It prepares retained changes, waits for settlement and reopens only when the draft is durable. A failed `beforeSend` prerequisite sets `sendBlocked`. Calling `reconnect()` while still connected retries the ordered outbox in the current session.
 
 ## Learn more
 
