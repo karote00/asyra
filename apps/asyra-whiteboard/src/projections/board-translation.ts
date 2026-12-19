@@ -69,12 +69,10 @@ export class ConnectionIndex {
   query(bounds: Rect) {
     if (!this.obstacles) {
       this.obstacles = new BoundsIndex()
-      for (const id of this.world.keys()) {
-        const node = this.world.read(id)
-
-        if (node && blocksConnection(node)) {
+      for (const node of this.world.sceneValues()) {
+        if (blocksConnection(node)) {
           this.obstacles.set(
-            id,
+            node.id,
             expandBounds(worldBounds(node), node.borderWidth / 2)
           )
         }

@@ -1,6 +1,7 @@
 import type { Core } from '@asyra/core'
 import { EntityTypes } from '@asyra/utils'
 import { worldPose } from '../domain/bounds'
+import { subtreeIds } from '../common-apis/transforms'
 import {
   BOARD_COMPONENT,
   BOARD_FRAME,
@@ -149,8 +150,8 @@ export function boardReaders(core: Core) {
     return isBoardElement(meta) ? snapshot(meta, world) : undefined
   }
 
-  function* values(world: boolean) {
-    for (const id of keys()) {
+  function* values(world: boolean, ids: Iterable<string> = keys()) {
+    for (const id of ids) {
       const node = read(id, world)
 
       if (node) {
@@ -194,6 +195,11 @@ export function boardReaders(core: Core) {
       get compositions() {
         return compositions
       },
+
+      // Applied changes can run before the Preset publishes the flattened UI
+      // list. Seed spatial indexes from the current workspace in SceneTree.
+      sceneValues: () =>
+        values(true, subtreeIds(core, [core.getCurrentWorkspaceId()])),
 
       values: () => values(true)
     }

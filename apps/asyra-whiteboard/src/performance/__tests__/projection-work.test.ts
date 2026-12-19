@@ -228,9 +228,13 @@ it('reuses label geometry for paint changes and reads only local arrow points fo
     commands.update([a], { fontSize: 32 })
     expect(track.mock.calls.map(([id]) => id)).toEqual([line, a])
     const read = vi.spyOn(core, 'getElementComputedData')
+    const derived = vi.spyOn(projection.nodes, 'derived')
 
     zoomFit(session, { x: 0, y: 0, width: 800, height: 600 })
-    expect(read.mock.calls).toEqual([[line, ['resolvedPoints']]])
+    expect(read).not.toHaveBeenCalled()
+    expect(derived.mock.calls.filter(([id]) => id === line)).toEqual([
+      [line, 'resolvedPoints']
+    ])
   } finally {
     vi.restoreAllMocks()
     await session.dispose()

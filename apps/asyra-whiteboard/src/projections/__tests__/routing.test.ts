@@ -45,6 +45,53 @@ function route(session: ReturnType<typeof createSession>, id: string) {
   return points.map((p) => transformPoint(node, p))
 }
 
+it('routes around obstacles pasted in the same transaction as the first bound arrow', async () => {
+  const session = createSession()
+
+  try {
+    await session.start(document.createElement('div'))
+    const boxes = ['left', 'wall', 'right'].map((sourceId, index) => ({
+      sourceId,
+      parentSourceId: null,
+      values: createValues('rectangle', {
+        x: 200 * index,
+        y: 100,
+        width: 100,
+        height: 100
+      })
+    }))
+    const [, wall, , arrow] = session.commands.paste([
+      ...boxes,
+      {
+        sourceId: 'link',
+        parentSourceId: null,
+        values: createValues('arrow', {
+          start: { targetId: 'left', u: 1, v: 0.5 },
+          end: { targetId: 'right', u: 0, v: 0.5 }
+        })
+      }
+    ])
+    const obstacle = session.projection.worldNodes.get(wall)
+
+    if (!obstacle) {
+      throw new Error('Missing pasted obstacle')
+    }
+
+    const initial = route(session, arrow)
+    const scan = vi.spyOn(session.projection.worldNodes, 'sceneValues')
+
+    expect(initial.length).toBeGreaterThan(2)
+    expect(crosses(initial, obstacle)).toBe(false)
+    session.commands.move([{ id: wall, x: obstacle.x, y: obstacle.y + 300 }])
+    expect(route(session, arrow)).toHaveLength(2)
+    session.commands.move([{ id: wall, x: obstacle.x, y: obstacle.y }])
+    expect(route(session, arrow)).toEqual(initial)
+    expect(scan).not.toHaveBeenCalled()
+  } finally {
+    await session.dispose()
+  }
+})
+
 it('leaves a top anchor outward and avoids its source body before approaching the target', async () => {
   const session = createSession()
 
