@@ -94,7 +94,7 @@ Design, Whiteboard and BIM use the optional document session in
 `@asyra/collaboration`. The Design project hosts the reference socket and
 backend. A document transaction has one publication identity, even when the
 transport splits its payload across frames. See the
-[document service guide](../../docs/public/build/collaboration.md).
+<a href="https://github.com/karote00/asyra/blob/main/docs/public/build/collaboration.md" target="_blank" rel="noopener noreferrer">document service guide</a>.
 
 Opening the same `fileId` in two windows joins the same document. Design
 adds a leading `~` to storage keys beginning with `whiteboard-`, `bim-`
