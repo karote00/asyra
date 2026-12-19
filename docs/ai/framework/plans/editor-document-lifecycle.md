@@ -149,15 +149,15 @@ The seven development steps have local implementation and verification
 evidence below. The reviewer owns acceptance. Sustained 60 Hz remains an
 open performance target. Keep the measured shortfalls visible.
 
-| Step | Owner and local result |
-| --- | --- |
-| 1 | Design now owns its active features in `apps/asyra-design/e2e`. Whiteboard and BIM own theirs in their own `e2e` directories. Factory owns the eight Undo conditions in `packages/factory/bdd-features/undo-history.feature`. |
-| 2 | Collection links 228 Design, 20 Whiteboard and 19 BIM scenarios to distinct primary tests. Compound scenarios require 34 additional bindings. Negative cases cover missing, duplicate and orphaned targets. Factory also compares each scenario title with its executable table. |
-| 3 | Props owns stable property identities. BIM saves and restores the member-to-component IDs. Position axes and Fill color and opacity are independently addressable. Coupled rotation retains a single owner. Storage and public model shapes stay independent of these field names. |
-| 4 | All three Apps register the same optional document session on Core. The App admits its domain data. Collaboration owns ordered replay, the pending queue and source settlement. The default browser stores use checkpoints plus increments. An embedded snapshot-only storage contract still requests whole-file saves. |
-| 5 | The real outer settlement is the sole trigger for transaction-scope publication. The existing window observer remains available. A grouped Undo action may contain multiple physical transactions. Acknowledged network submissions are independent of the default 50-action local history bound. |
-| 6 | Two-browser tests, service restarts, file isolation and asset checks exercise the reference backend. The service is a public example. Origin checks and file separation do not replace user authentication. |
-| 7 | The scoped tests, reproducible commands and three-trial results below separate frame cadence, commit work and durable recovery. |
+| Step | Owner and local result                                                                                                                                                                                                                                                                                                  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Design owns its browser features in `apps/asyra-design/e2e` and its shared AI runtime contract in `apps/asyra-design/bdd-features`. Whiteboard and BIM own theirs in their own `e2e` directories. Factory owns the eight Undo conditions in `packages/factory/bdd-features/undo-history.feature`.                       |
+| 2    | Collection links 228 Design, 20 Whiteboard and 19 BIM scenarios to distinct primary tests. Compound scenarios require 34 additional bindings. Negative cases cover missing, duplicate and orphaned targets. Factory also compares each scenario title with its executable table.                                        |
+| 3    | Props owns stable property identities. BIM saves and restores the member-to-component IDs. Position axes and Fill color and opacity are independently addressable. Coupled rotation retains a single owner. Storage and public model shapes stay independent of these field names.                                      |
+| 4    | All three Apps register the same optional document session on Core. The App admits its domain data. Collaboration owns ordered replay, the pending queue and source settlement. The default browser stores use checkpoints plus increments. An embedded snapshot-only storage contract still requests whole-file saves. |
+| 5    | The real outer settlement is the sole trigger for transaction-scope publication. The existing window observer remains available. A grouped Undo action may contain multiple physical transactions. Acknowledged network submissions are independent of the default 50-action local history bound.                       |
+| 6    | Two-browser tests, service restarts, file isolation and asset checks exercise the reference backend. The service is a public example. Origin checks and file separation do not replace user authentication.                                                                                                             |
+| 7    | The scoped tests, reproducible commands and three-trial results below separate frame cadence, commit work and durable recovery.                                                                                                                                                                                         |
 
 The working branch inherited the removal of mandatory Flow Inspector
 rules. The older repository checkout still carried those rules in
@@ -199,14 +199,14 @@ source as the branch base `0cb171e38` and the inspected main snapshot
 `e7caee8a2`. Only the pre-extraction build and the current candidate were
 run in the initial experiment blocking outbound socket traffic.
 
-| Chrome check | Result |
-| --- | --- |
-| Stop the service after an accepted first edit, make an offline edit and restart | All three Apps recover two edits in a new browser. |
-| Keep the socket open, block outbound traffic for the first creation, then create another independent object | Before the fix, old Design and all three candidate Apps showed two objects and two Undo entries. Only one publication reached IndexedDB. Leaving before acceptance and reopening left one object and no pending record. |
-| Reject IndexedDB writes and retry from the editor after capacity returns | Whiteboard and BIM reopen after successful local retention. An independent client sees the saved object. Design passes its prefix recovery and Reset checks. |
-| Fail two image PUTs with HTTP 503 | Whiteboard displays a retry action. A third attempt succeeds in place. The peer sees one image and then the original client's Undo. |
-| Concurrent BIM writes, deletion in a different tab, or equal-length checkpoint replacement | The stale writer cannot advance the journal or replace the checkpoint. Explicit reopen permits subsequent edits. The numeric sequence at key zero is unchanged. A separate generation at key minus one advances on replacement. |
-| Design opens a name matching a Whiteboard key | The reference service returns distinct documents. Design opening and Reset use the same escaped key, including already escaped input. Existing records are not migrated. |
+| Chrome check                                                                                                | Result                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stop the service after an accepted first edit, make an offline edit and restart                             | All three Apps recover two edits in a new browser.                                                                                                                                                                              |
+| Keep the socket open, block outbound traffic for the first creation, then create another independent object | Before the fix, old Design and all three candidate Apps showed two objects and two Undo entries. Only one publication reached IndexedDB. Leaving before acceptance and reopening left one object and no pending record.         |
+| Reject IndexedDB writes and retry from the editor after capacity returns                                    | Whiteboard and BIM reopen after successful local retention. An independent client sees the saved object. Design passes its prefix recovery and Reset checks.                                                                    |
+| Fail two image PUTs with HTTP 503                                                                           | Whiteboard displays a retry action. A third attempt succeeds in place. The peer sees one image and then the original client's Undo.                                                                                             |
+| Concurrent BIM writes, deletion in a different tab, or equal-length checkpoint replacement                  | The stale writer cannot advance the journal or replace the checkpoint. Explicit reopen permits subsequent edits. The numeric sequence at key zero is unchanged. A separate generation at key minus one advances on replacement. |
+| Design opens a name matching a Whiteboard key                                                               | The reference service returns distinct documents. Design opening and Reset use the same escaped key, including already escaped input. Existing records are not migrated.                                                        |
 
 #### Ordered retention and delivery - bounded regression
 
@@ -277,8 +277,8 @@ Local evidence under `tmp/pr457-document-retention/` includes
 
 ### Scenario matrix v1
 
-The executable bindings live in each App's `e2e/*.feature`. Run
-`node scripts/editor-scenarios.mjs apps/asyra-{design,whiteboard,bim}/e2e`.
+App scenarios live in `e2e/*.feature`. The Design AI runtime contract is shared with source tests in CI and lives in `bdd-features`. Run
+`node scripts/editor-scenarios.mjs apps/asyra-{design,whiteboard,bim}/e2e apps/asyra-design/bdd-features`.
 Each scenario owns a distinct `# Test:` binding. Put required supplemental
 `# Also:` bindings directly above it. The command executes named Node tests
 and discovers Vitest and Playwright registrations. Run the guarded endpoint
@@ -288,17 +288,17 @@ Record mode, browser, resolution and exact run input with each observation.
 The unit is a physical gesture. Check stationary elements and every changed
 member after synchronous release, Undo and Redo before accepting a timing.
 
-| App | Test selector or command from App root | Contract |
-| --- | --- | --- |
-| Design | selection, group-interaction, properties, undo-redo | Click, marquee, move, resize, rotate, cancel, history, reload |
-| Design | pen-tool, collaboration, render-delta-performance | Vector preview, geometry invariance, ordered peer history |
-| Design | taipei-area-drag-performance with DESIGN_AREA_DRAG=1 | Full recorded Taipei selection with file-backed socket, count measured from source |
-| Whiteboard | editor, interaction-recovery, connectors, collaboration, assets | Multiple selections, transforms, cancel, grouping, connections, reload, credential isolation |
-| Whiteboard | MEASURE_HISTORY=1 node scripts/drag-performance.mjs all 40000 1000 120 1 32 | 40,000 independent nodes, direct editor without file storage |
-| Whiteboard | Same command with except-one | 39,999 active, last node stationary |
-| Whiteboard | MEASURE_HISTORY=1 node scripts/drag-performance.mjs connections 40000 1000 600 1 16 1000 | 1,000 moving sources, 1,000 live routes, stationary destinations |
-| BIM | direct-modeling, resize-inspector, owner-lifecycle, computed-presentation, browser-storage | Independent authored transforms and shape owners, preview isolation, reload and file separation |
-| BIM | multi-101 | 40,000 leaves with 5,625 stationary members, then five selected roots containing 45,625 members. Browser persistence enabled |
+| App        | Test selector or command from App root                                                     | Contract                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Design     | selection, group-interaction, properties, undo-redo                                        | Click, marquee, move, resize, rotate, cancel, history, reload                                                                |
+| Design     | pen-tool, collaboration, render-delta-performance                                          | Vector preview, geometry invariance, ordered peer history                                                                    |
+| Design     | taipei-area-drag-performance with DESIGN_AREA_DRAG=1                                       | Full recorded Taipei selection with file-backed socket, count measured from source                                           |
+| Whiteboard | editor, interaction-recovery, connectors, collaboration, assets                            | Multiple selections, transforms, cancel, grouping, connections, reload, credential isolation                                 |
+| Whiteboard | MEASURE_HISTORY=1 node scripts/drag-performance.mjs all 40000 1000 120 1 32                | 40,000 independent nodes, direct editor without file storage                                                                 |
+| Whiteboard | Same command with except-one                                                               | 39,999 active, last node stationary                                                                                          |
+| Whiteboard | MEASURE_HISTORY=1 node scripts/drag-performance.mjs connections 40000 1000 600 1 16 1000   | 1,000 moving sources, 1,000 live routes, stationary destinations                                                             |
+| BIM        | direct-modeling, resize-inspector, owner-lifecycle, computed-presentation, browser-storage | Independent authored transforms and shape owners, preview isolation, reload and file separation                              |
+| BIM        | multi-101                                                                                  | 40,000 leaves with 5,625 stationary members, then five selected roots containing 45,625 members. Browser persistence enabled |
 
 The current Design editor has no Boolean geometry operation to exercise.
 BIM has no 2D vector editing and the
@@ -341,7 +341,7 @@ in-memory trial as a persistence measurement.
 
 ### Functional checks
 
-- Run `node scripts/editor-scenarios.mjs apps/asyra-{design,whiteboard,bim}/e2e`
+- Run `node scripts/editor-scenarios.mjs apps/asyra-{design,whiteboard,bim}/e2e apps/asyra-design/bdd-features`
   from the repository root. All 261 App scenarios resolve to distinct
   runnable tests. Discovery checks identities. Behavioral execution below
   is scoped to the changed paths. Extra tests and Factory's mapping have
@@ -415,11 +415,11 @@ one worker. Do not run multiple performance jobs at once. The numbers are
 local observations. No hardware-dependent timeout is added to a functional
 test.
 
-| Workload | Reproduction details |
-| --- | --- |
-| Design | 1,728 by 882 viewport. Development server and real reference socket. Taipei drawing with 18,287 elements, 120 measured moves. Set `DESIGN_AREA_DRAG=1`, `DESIGN_DRAG_COMPARISON=0` for the full 8,407 area or `1` for 4,512. Run `e2e/taipei-area-drag-performance.spec.ts`. |
-| Whiteboard | 1,440 by 1,000 at DPR 1. Production editor benchmark in memory. See matrix v1. Check 80,000, 79,998 or 2,000 committed fields respectively. The excluded leaf and the connection destinations must stay fixed. |
-| BIM | Hardware renderer, local IndexedDB, `MODEL_HARDWARE_RENDER=1`. Use `e2e/drag-comparison.spec.ts` for 4,512 cadence and `MODEL_DRAG_DELIVERY=current` with `e2e/multi-drag-performance.spec.ts -g 'delivery diagnostic - current'` for release and history at 1,728 by 882. Use `e2e/multi-101.spec.ts` at 1,440 by 960 for both large cases. Each measures 120 moves. |
+| Workload   | Reproduction details                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design     | 1,728 by 882 viewport. Development server and real reference socket. Taipei drawing with 18,287 elements, 120 measured moves. Set `DESIGN_AREA_DRAG=1`, `DESIGN_DRAG_COMPARISON=0` for the full 8,407 area or `1` for 4,512. Run `e2e/taipei-area-drag-performance.spec.ts`.                                                                                          |
+| Whiteboard | 1,440 by 1,000 at DPR 1. Production editor benchmark in memory. See matrix v1. Check 80,000, 79,998 or 2,000 committed fields respectively. The excluded leaf and the connection destinations must stay fixed.                                                                                                                                                        |
+| BIM        | Hardware renderer, local IndexedDB, `MODEL_HARDWARE_RENDER=1`. Use `e2e/drag-comparison.spec.ts` for 4,512 cadence and `MODEL_DRAG_DELIVERY=current` with `e2e/multi-drag-performance.spec.ts -g 'delivery diagnostic - current'` for release and history at 1,728 by 882. Use `e2e/multi-101.spec.ts` at 1,440 by 960 for both large cases. Each measures 120 moves. |
 
 Down is the test's pointer dispatch measurement. The board reports its
 synchronous dispatch separately from setup. Do not compare this directly
@@ -436,16 +436,16 @@ FPS uses the lowest observed run as the worst. Times are milliseconds.
 A p95 is the interval percentile within a run. A dash means the probe did
 not record a per-frame distribution.
 
-| Fixture | Down | First | FPS | p95 | Commit | Next | Undo | Redo |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Design 4,512 | 56.2 (57.4) | 42.0 (42.2) | 60.00 (60.00) | 16.7 (16.8) | 32.2 (39.2) | 35.9 (43.1) | 134.7 (144.2) | 107.5 (112.2) |
-| Design 8,407 | 94.6 (98.6) | 75.6 (83.5) | 60.00 (60.00) | 16.7 (16.7) | 53.3 (55.2) | 59.3 (61.8) | 232.1 (235.8) | 191.2 (197.9) |
-| Whiteboard 40,000 | 0.5 (0.5) | 174.4 (195.2) | 60.00 (59.51) | 16.7 (16.7) | 124.9 (125.8) | 128.0 (128.1) | 167.9 (168.8) | 137.3 (140.6) |
-| Whiteboard 39,999 | 0.6 (0.7) | 175.8 (176.1) | 59.51 (59.51) | 16.8 (16.8) | 119.3 (124.8) | 121.7 (127.2) | 158.2 (169.1) | 138.5 (139.8) |
-| Whiteboard 1,000 links | 0.6 (0.6) | 82.5 (91.8) | 59.51 (59.41) | 16.7 (16.7) | 16.7 (17.7) | 16.9 (18.0) | 25.6 (28.6) | 22.5 (22.8) |
-| BIM 4,512 | 5.7 (5.8) | 29.8 (48.2) | 60.00 (60.00) | - | 28.0 (28.0) | 28.9 (28.9) | 38.9 (39.4) | 24.7 (25.1) |
-| BIM 40,000 leaves | 29.7 (33.1) | 146.1 (151.4) | 60.00 (60.00) | - | 144.5 (146.1) | 146.8 (148.3) | 219.0 (238.9) | 171.9 (207.6) |
-| BIM 45,625 in five groups | 29.9 (32.5) | 188.2 (190.4) | 60.00 (59.51) | - | 169.6 (175.1) | 172.2 (177.5) | 294.0 (295.2) | 232.8 (233.7) |
+| Fixture                   |        Down |         First |           FPS |         p95 |        Commit |          Next |          Undo |          Redo |
+| ------------------------- | ----------: | ------------: | ------------: | ----------: | ------------: | ------------: | ------------: | ------------: |
+| Design 4,512              | 56.2 (57.4) |   42.0 (42.2) | 60.00 (60.00) | 16.7 (16.8) |   32.2 (39.2) |   35.9 (43.1) | 134.7 (144.2) | 107.5 (112.2) |
+| Design 8,407              | 94.6 (98.6) |   75.6 (83.5) | 60.00 (60.00) | 16.7 (16.7) |   53.3 (55.2) |   59.3 (61.8) | 232.1 (235.8) | 191.2 (197.9) |
+| Whiteboard 40,000         |   0.5 (0.5) | 174.4 (195.2) | 60.00 (59.51) | 16.7 (16.7) | 124.9 (125.8) | 128.0 (128.1) | 167.9 (168.8) | 137.3 (140.6) |
+| Whiteboard 39,999         |   0.6 (0.7) | 175.8 (176.1) | 59.51 (59.51) | 16.8 (16.8) | 119.3 (124.8) | 121.7 (127.2) | 158.2 (169.1) | 138.5 (139.8) |
+| Whiteboard 1,000 links    |   0.6 (0.6) |   82.5 (91.8) | 59.51 (59.41) | 16.7 (16.7) |   16.7 (17.7) |   16.9 (18.0) |   25.6 (28.6) |   22.5 (22.8) |
+| BIM 4,512                 |   5.7 (5.8) |   29.8 (48.2) | 60.00 (60.00) |           - |   28.0 (28.0) |   28.9 (28.9) |   38.9 (39.4) |   24.7 (25.1) |
+| BIM 40,000 leaves         | 29.7 (33.1) | 146.1 (151.4) | 60.00 (60.00) |           - | 144.5 (146.1) | 146.8 (148.3) | 219.0 (238.9) | 171.9 (207.6) |
+| BIM 45,625 in five groups | 29.9 (32.5) | 188.2 (190.4) | 60.00 (59.51) |           - | 169.6 (175.1) | 172.2 (177.5) | 294.0 (295.2) | 232.8 (233.7) |
 
 - The latest raw evidence is under `design-perf-final` (4,512),
   `design-repeat-full`, `wb-final-*.log`, `bim-4512` (delivery),

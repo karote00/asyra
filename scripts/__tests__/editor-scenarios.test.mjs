@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkScenarios, readScenarios } from '../editor-scenarios.mjs'
+import { checkScenarios, readScenarios } from '../editor-scenario-bindings.mjs'
 
 const target = 'apps/example/e2e/action.spec.ts'
 const source = '# Test: playwright ' + target + ' :: move\nScenario: Move'

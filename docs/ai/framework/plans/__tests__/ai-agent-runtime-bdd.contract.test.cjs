@@ -9,7 +9,7 @@ const test = require('node:test')
 const repoRoot = path.resolve(__dirname, '../../../../..')
 const featurePath = path.resolve(
   repoRoot,
-  'apps/asyra-design/e2e/ai-agent-runtime.feature'
+  'apps/asyra-design/bdd-features/ai-agent-runtime.feature'
 )
 const source = fs.readFileSync(featurePath, 'utf8')
 

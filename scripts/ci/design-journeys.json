@@ -1,4 +1,50 @@
 {
+  "apps/asyra-design/e2e/scenario-coverage.spec.ts": [
+    {
+      "id": "functional.scenario-coverage.358989012823",
+      "testName": "Reject non-finite input without changing position or history",
+      "projectName": "chromium",
+      "implementationPaths": ["apps/asyra-design/src/properties/position.tsx"]
+    },
+    {
+      "id": "functional.scenario-coverage.d1426e83fe07",
+      "testName": "Pan the canvas without changing its zoom",
+      "projectName": "chromium",
+      "implementationPaths": ["apps/asyra-design/src/features/pan/index.ts"]
+    },
+    {
+      "id": "functional.scenario-coverage.e0a439de0b06",
+      "testName": "Keep group commands out of the layers header",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/contents/contents-panel.tsx"
+      ]
+    },
+    {
+      "id": "functional.scenario-coverage.331fab9133be",
+      "testName": "Leave path editing after disconnecting the Pen",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/features/path-editing-intents.ts"
+      ]
+    },
+    {
+      "id": "functional.scenario-coverage.0740eef839b0",
+      "testName": "Keep a small text gesture in point mode",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/render-app/text-canvas-editor.tsx"
+      ]
+    },
+    {
+      "id": "functional.scenario-coverage.5c04c3cf3200",
+      "testName": "Keep pasted Unicode and markup as literal text",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/render-app/text-canvas-editor.tsx"
+      ]
+    }
+  ],
   "apps/asyra-design/e2e/app.spec.ts": [
     {
       "id": "functional.app.0ed5202f90ef",

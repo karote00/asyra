@@ -1,7 +1,10 @@
 # BDD Features (Asyra Design)
 
-The [App test directory](../../../../../apps/asyra-design/e2e/) owns the
-Gherkin files. Run `node scripts/editor-scenarios.mjs apps/asyra-design/e2e`
+The [App browser scenarios](../../../../../apps/asyra-design/e2e/) and the
+[AI runtime contract](../../../../../apps/asyra-design/bdd-features/ai-agent-runtime.feature)
+share the same binding checks. The runtime contract also feeds Node tests
+that run independently of browser discovery.
+Run `node scripts/editor-scenarios.mjs apps/asyra-design/e2e apps/asyra-design/bdd-features`
 from the repository root to check bindings against test registration.
 The Node bindings execute their named tests. Browser and Vitest discovery
 do not establish behavior or performance success. Run those tests with

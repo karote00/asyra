@@ -13,7 +13,7 @@ const planPath = path.resolve(
 )
 const bddPath = path.resolve(
   repoRoot,
-  'apps/asyra-design/e2e/ai-agent-runtime.feature'
+  'apps/asyra-design/bdd-features/ai-agent-runtime.feature'
 )
 const plan = fs.readFileSync(planPath, 'utf8')
 const bdd = fs.readFileSync(bddPath, 'utf8')
