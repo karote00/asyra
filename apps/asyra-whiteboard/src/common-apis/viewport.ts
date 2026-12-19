@@ -7,10 +7,8 @@ import {
   type Rect
 } from '@asyra/utils'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
-import {
-  contentLocalBounds,
-  type BoardRenderValues
-} from '../domain/content-bounds'
+import { contentLocalBounds } from '../domain/content-bounds'
+import type { Point } from '../domain/model'
 import { worldBounds } from '../domain/bounds'
 import { transformPoint } from '../domain/geometry'
 import type { createSession } from '../init/session'
@@ -85,23 +83,24 @@ function measureContent(
       continue
     }
 
-    const prepared =
+    const points =
       node.kind === 'arrow'
-        ? session.core.getElementComputedData(node.id, ['resolvedPoints'])
+        ? session.projection.nodes.derived<readonly Point[]>(
+            node.id,
+            'resolvedPoints'
+          )
         : undefined
-    const data: BoardRenderValues = {
-      ...node,
-      resolvedPoints:
-        prepared?.resolvedPoints as BoardRenderValues['resolvedPoints'],
-      arrowPresentation: session.projection.arrowPresentations.get(node.id),
-      labelLayout: session.projection.getTextLayout(node.id)
-    }
 
-    if (node.kind === 'arrow' && data.resolvedPoints?.length === 0) {
+    if (points?.length === 0) {
       continue
     }
 
-    const local = contentLocalBounds(data)
+    // World readers expose live computed fields through prototype getters.
+    const local = contentLocalBounds(
+      node,
+      session.projection.getTextLayout(node.id),
+      points
+    )
     const origin = transformPoint(node, local)
     const box = worldBounds({
       ...origin,
