@@ -3,6 +3,7 @@ import {
   spatialMaterialChanged
 } from './mesh-material.js'
 import { prepareTriangleDepth, installTriangleDepth } from './triangle-depth.js'
+import { MeshCoordinateBindings } from './mesh-coordinate-bindings.js'
 import { MeshBatches, type SpatialBatchHost } from './mesh-batches.js'
 import { spatialFieldInput, SpatialPropertyKeys } from './field-properties.js'
 import { readMeshAppearance } from './mesh-material.js'
@@ -316,6 +317,8 @@ export class ThreeEngine implements RenderEngine {
     ObjectRecord,
     'admit' | 'pose' | 'translation'
   >()
+
+  private readonly slots = new MeshCoordinateBindings()
 
   private readonly batches: MeshBatches | undefined
 
@@ -849,7 +852,37 @@ export class ThreeEngine implements RenderEngine {
       throw new Error('Foreign or destroyed object handle')
     }
 
+    this.readPlacement(record)
+
     return record
+  }
+
+  // Detached batch slots own their current world position. Materialize the
+  // logical object before any individual edit, query or hierarchy transition.
+  private readPlacement(record: ObjectRecord) {
+    if (record.spatial?.kind !== 'mesh') {
+      return
+    }
+
+    const pose = this.batches?.takeTranslation(record.handle)
+
+    if (!pose) {
+      return
+    }
+
+    const { matrix, mask } = pose
+    const e = matrix.elements
+
+    applyCoordinates(
+      record,
+      record.spatial,
+      mask & 1 ? e[12] : undefined,
+      mask & 2 ? e[13] : undefined,
+      mask & 4 ? e[14] : undefined
+    )
+    record.visual.matrix.setPosition(record.visual.position)
+    record.visual.matrixWorld.setPosition(record.visual.position)
+    record.content?.matrixWorld.setPosition(record.visual.position)
   }
 
   private create(
@@ -917,11 +950,40 @@ export class ThreeEngine implements RenderEngine {
   /** Validate the complete submission before touching retained or native poses. */
   updateMeshCoordinates(
     handles: readonly RenderEngineObjectHandle[],
-    rows: readonly MeshCoordinateRow[]
+    rows: readonly MeshCoordinateRow[],
+    values?: readonly [Float64Array, Float64Array]
   ): boolean {
     this.assertActive()
     if (this.options.readDescriptor || handles.length !== rows.length) {
       return false
+    }
+
+    if (
+      this.batches &&
+      !this.hierarchyDirty &&
+      !this.visibilityUpdates.size &&
+      !this.batchUpdates.size &&
+      !this.matrixUpdates.size &&
+      this.slots.apply(
+        this.batches,
+        handles,
+        rows,
+        (handle) => {
+          const record = this.owned(handle)
+
+          return (
+            record.spatial?.kind === 'mesh' &&
+            !record.visual.parent &&
+            record.visual.children.length === 1 &&
+            record.content instanceof THREE.Mesh &&
+            !record.content.children.length &&
+            this.attachedRecords.has(record)
+          )
+        },
+        values
+      )
+    ) {
+      return true
     }
 
     const signature = rows[0]?.changes
@@ -1623,6 +1685,7 @@ export class ThreeEngine implements RenderEngine {
         visible: boolean,
         screenParent: THREE.Object3D
       ): boolean => {
+        this.readPlacement(record)
         this.attachedRecords.add(record)
         this.screenOrder.set(record.visual, screenOrder++)
         const shown =
@@ -1817,6 +1880,7 @@ export class ThreeEngine implements RenderEngine {
             record.visual.visible && this.attachedRecords.has(record)
 
           if (update === 'admit') {
+            this.readPlacement(record)
             this.batches.set(
               record.handle,
               record.spatial,
@@ -1940,6 +2004,7 @@ export class ThreeEngine implements RenderEngine {
         const record = this.objects.get(handle as RenderEngineObjectHandle)
 
         if (record) {
+          this.readPlacement(record)
           yield record
         }
       }

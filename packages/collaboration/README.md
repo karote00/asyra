@@ -28,9 +28,25 @@ Use only the package root and the explicitly documented public subpaths.
 - explicit connection lifecycle and FIFO publication handoff
 - exclusive inbound callback delivery, provider outcomes, Awareness, and owned-resource cleanup
 
+## Optional document session
+
+Install the matching Core peer when using
+`@asyra/collaboration/document/session`. Register a session before starting
+Core. This optional entry handles the WebSocket client, publication codec,
+IndexedDB outbox, restart recovery and ordered replay. The generic root
+transport works independently. The transaction adapter is available at
+`@asyra/collaboration/document/factory-adapter`.
+
+When `needsRecovery(handle.getSessionState())` is true, use `retrySaving` from
+`@asyra/collaboration/document/recovery` with the session handle and a
+host-owned `reopen` callback. It prepares retained changes, waits for
+settlement and reopens only when the draft is durable. A failed
+`beforeSend` prerequisite sets `sendBlocked`. Calling `reconnect()` while
+still connected retries the ordered outbox in the current session.
+
 ## Does not own
 
-- canonical documents, payload validation, permissions, conflict policy, durable outboxes, checkpoints, or backend storage
+- editor schema, permission decisions, conflict policy and backend storage
 
 ## Start here
 

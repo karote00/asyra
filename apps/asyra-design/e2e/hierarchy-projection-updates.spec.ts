@@ -278,7 +278,7 @@ test('reparented Groups keep live child geometry, style, order, visibility, hist
       const { core, testRuntimeState } =
         await import('../src/testing/runtime-access')
       const { createPublicationProcessor } =
-        await import('../src/collaboration/publication-processor')
+        await import('@asyra/collaboration/document/publication-processor')
       const review =
         testRuntimeState.get<ProjectionReviewState>('projection-review')
 

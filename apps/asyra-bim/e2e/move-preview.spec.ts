@@ -1,3 +1,4 @@
+import { readStoredModel } from './stored-model.js'
 import { test, expect } from './render-test.js'
 import { createColumn } from './member-input.js'
 
@@ -19,14 +20,13 @@ test('held movement updates the model and visible inspector without publishing o
 
   const x = viewport.x + viewport.width / 2,
     y = viewport.y + viewport.height / 2
+  const saved = await readStoredModel(page)
+  expect(saved).toBeTruthy()
   const audit = await page.evaluateHandle(() => {
     const { core, model } = window.modelStudio
     const [id] = model.rows.keys()
     const target = [{ elementId: id, propertyName: 'memberPosition', path: [] }]
 
-    const stored = () => localStorage.getItem('building-model.document.v1')
-
-    const saved = stored()
     const depth = core.getUndoHistoryDepth()
     let publications = 0
     const off = core.subscribeToSharedPublication(() => publications++)
@@ -48,14 +48,16 @@ test('held movement updates the model and visible inspector without publishing o
             )?.value
           )
         ),
-        sameFile: saved === stored(),
         history: core.getUndoHistoryDepth() - depth,
         publications
       }
     }
   })
 
-  const read = () => audit.evaluate((check) => check())
+  const read = async (end = false) => ({
+    ...(await audit.evaluate((check, finish) => check(finish), end)),
+    sameFile: saved === (await readStoredModel(page))
+  })
 
   const initial = await read()
 
@@ -84,7 +86,7 @@ test('held movement updates the model and visible inspector without publishing o
 
   await page.mouse.up()
   await expect(page.locator('#saved')).toHaveText('Saved', { timeout: 0 })
-  const settled = await audit.evaluate((check) => check(true))
+  const settled = await read(true)
 
   await audit.dispose()
   expect(settled).toMatchObject({

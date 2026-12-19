@@ -8,6 +8,7 @@ import {
   RenderEngineCapabilities,
   isSpatialQuery,
   UnsupportedRenderEngineCapabilityError,
+  type PositionBatch,
   type ObjectPositionRow,
   type RenderEngine,
   type RenderEngineCapability,
@@ -264,10 +265,27 @@ export class PixiRenderEngine implements RenderEngine {
 
   updateObjectPositions(
     handles: readonly RenderEngineObjectHandle[],
-    rows: readonly ObjectPositionRow[]
+    rows: readonly ObjectPositionRow[],
+    positions?: PositionBatch
   ): boolean {
+    return (
+      handles.length === rows.length &&
+      this.applyPositions(handles, positions ?? rows)
+    )
+  }
+
+  private applyPositions(
+    handles: readonly RenderEngineObjectHandle[],
+    rows: readonly ObjectPositionRow[] | PositionBatch
+  ) {
     this.assertReady()
-    if (!rows.length || handles.length !== rows.length) {
+    const length = 'x' in rows ? rows.x.length : rows.length
+
+    if (
+      !length ||
+      handles.length !== length ||
+      ('x' in rows && rows.y.length !== length)
+    ) {
       return false
     }
 
@@ -276,19 +294,25 @@ export class PixiRenderEngine implements RenderEngine {
     let resolved:
       { handles: RenderEngineObjectHandle[]; objects: PixiObject[] } | undefined
 
-    for (let i = 0; i < rows.length; i++) {
-      const fields = rows[i].changes
+    for (let i = 0; i < length; i++) {
+      if ('x' in rows) {
+        if (!Number.isFinite(rows.x[i]) || !Number.isFinite(rows.y[i])) {
+          return false
+        }
+      } else {
+        const fields = rows[i].changes
 
-      if (
-        fields.length !== 2 ||
-        !(
-          (fields[0].key === 'x' && fields[1].key === 'y') ||
-          (fields[0].key === 'y' && fields[1].key === 'x')
-        ) ||
-        !Number.isFinite(fields[0].after) ||
-        !Number.isFinite(fields[1].after)
-      ) {
-        return false
+        if (
+          fields.length !== 2 ||
+          !(
+            (fields[0].key === 'x' && fields[1].key === 'y') ||
+            (fields[0].key === 'y' && fields[1].key === 'x')
+          ) ||
+          !Number.isFinite(fields[0].after) ||
+          !Number.isFinite(fields[1].after)
+        ) {
+          return false
+        }
       }
 
       const handle = handles[i]

@@ -39,7 +39,8 @@ test('production bundle keeps local-only and configured collaboration modes dist
   }
 
   const isSessionOwner = (id) =>
-    /[/\\]src[/\\]collaboration[/\\](?:lifecycle|websocket-provider|publication-outbox)\.ts$/.test(
+    /[/\\]src[/\\]collaboration[/\\]lifecycle\.ts$/.test(id) ||
+    /[/\\]collaboration[/\\](?:dist|src)[/\\]document[/\\](?:session|websocket-provider|publication-outbox)\.[jt]s$/.test(
       id
     )
 

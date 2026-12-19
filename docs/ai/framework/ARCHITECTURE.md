@@ -159,6 +159,67 @@ updates from the active tool. Computed-only changes produce no canonical Props
 write, document history entry, shared document publication or durable snapshot.
 These ownership rules apply equally to 2D and 3D.
 
+#### Component reads and applied batches
+
+Resolve `const reader = core.getElementComputedReader(id)` once per
+operation. Read individual presented values with `reader?.get(key)`.
+Scene Tree resolves one active element and calls its component getter on
+every read. The captured type and parent identify the element at acquisition.
+Acquire a new reader after hierarchy changes. Removal, replacement and Core
+retirement prevent the old reader from exposing a different element.
+Inside the component owner, use `element.computed.get(key)`. Only the
+component manages its storage. Treat returned object values as read-only.
+Use `core.getElementComputedData(id, fields)` for a record containing
+the requested fields. Sample authored numeric origins from a named
+property slot with `core.readElementPropertyValues(ids, slot, keys)`.
+A computed preview may differ from its authored origin.
+
+`core.updateLocalComputedData` accepts ordinary update rows or a
+`ComputedUpdateBatch` of ordered unique active element IDs and distinct
+fields. Each field supplies a key and a finite `Float64Array` of absolute
+samples in the same order. Scene Tree validates the request before writing.
+Sparse updates, single fields and heterogeneous values follow the ordinary
+field path. The reusable two-field path handles independent elements with
+uniform changes. It preserves custom getters, setters and listener options.
+Component validation applies to every field. A mutating getter invalidates
+admission. Membership, element identity, order and key changes invalidate
+the corresponding bindings. Reuse caller buffers only after return.
+
+```mermaid
+flowchart LR
+  G[Gesture] --> C[Core local computed updates]
+  C --> T[Scene Tree admission]
+  T --> F[Element and Component field operations]
+  F --> E[Applied changes]
+  E --> U[Preset UI Context]
+  E --> R[Preset RenderSceneTree]
+  E --> A[App derived geometry]
+  R --> B[Renderer strategy and target bindings]
+  B --> H[Render engine handles and coordinates]
+  H --> N[Engine adapter]
+  D[Authored edit or replay] --> P[Validated property components]
+  P --> T
+  P --> J[Undo commit]
+  J --> S[Shared publication and persistence]
+```
+
+Use `core.subscribeToAppliedChanges` for synchronous scene-derived work in
+an App. A callback belongs to its Core. Consume its read-only events and
+optional order, keys and translation summary during the callback only.
+Release the subscription on teardown. Never retain scratch data or treat
+an order token as a selection version. Ordinary event subscribers receive
+durable events in source order. Local samples never fill a replay slot.
+Atomic history replay projects the complete property batch before ordered
+observer delivery.
+
+RenderSceneTree maintains retained render state. It checks the supplied
+changes against that state and hands verified rows to a registered strategy.
+The renderer owns handle order, lifetime and updates to retained coordinates.
+An engine may accept a whole submission or decline without partial writes.
+Native partitioning and mesh slots remain engine details. Engine adapters
+have no access to event delivery internals. The App must not create a
+parallel scene hierarchy for rendering or selection.
+
 For an App that consumes computed presentation, verify a supported local computed
 update with unchanged Props: rendered output and relevant bounds/picking/feedback
 change, unrelated work stays absent, and saved authored values and Undo/Redo

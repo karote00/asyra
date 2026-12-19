@@ -52,6 +52,36 @@ const setup = () => {
 }
 
 describe('Design invocation history groups', () => {
+  it('rolls back a failed first Agent mutation with no history, commit or publication', async () => {
+    const { runner, apis, values, write } = setup()
+    const capture = vi.fn()
+    const publish = vi.fn()
+
+    apis.subscribeToCommitCapture(capture)
+    apis.subscribeToSharedPublication(publish, { scope: 'transaction' })
+    const failure = new Error('Rejected canonical write')
+
+    await expect(
+      runner.run('draw', async (mutate) => {
+        if (!mutate) {
+          throw new Error('Missing mutation executor')
+        }
+
+        await mutate(() => {
+          write('first', 1)
+          write('second', 2)
+          throw failure
+        })
+      })
+    ).rejects.toMatchObject({ cause: failure, status: 'rolled-back' })
+    expect(values.get('first')).toBe(0)
+    expect(values.get('second')).toBe(0)
+    expect(apis.isTransactionBoundaryIdle()).toBe(true)
+    expect(apis.getUndoHistoryDepth()).toBe(0)
+    expect(capture).not.toHaveBeenCalled()
+    expect(publish).not.toHaveBeenCalled()
+  })
+
   it('reports unknown when a canonical owner cannot verify pre-handoff recovery', async () => {
     const { runner } = setup()
 

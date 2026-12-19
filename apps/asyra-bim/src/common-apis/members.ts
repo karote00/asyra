@@ -39,7 +39,14 @@ import {
   type MemberCoordinates
 } from '../domain/member-properties.js'
 
-type MemberEdit = Partial<Member & MemberCoordinates>
+import {
+  fillKeys,
+  fillFields,
+  isFillColor,
+  isFillOpacity,
+  type FillFields
+} from '../domain/fill.js'
+type MemberEdit = Partial<Member & MemberCoordinates & FillFields>
 
 export function createMemberCommands(core: Core, model: MemberGeometry) {
   const transaction = <T>(work: () => T) =>
@@ -62,6 +69,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       entries.some(
         ([key]) =>
           key !== 'name' &&
+          !fillKeys.some((field) => field === key) &&
           !coordinateKeys.some((axis) => axis === key) &&
           !memberPropertyFields.includes(key as MemberPropertyField)
       )
@@ -93,6 +101,22 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       entries
         .filter(([key]) => key !== 'name')
         .map(([key, value]) => {
+          if (key === 'fillColor' || key === 'fillOpacity') {
+            if ('fill' in input) {
+              throw new Error('Ambiguous fill update')
+            }
+
+            if (key === 'fillColor' && isFillColor(value)) {
+              return [key, value.toLowerCase()]
+            }
+
+            if (key === 'fillOpacity' && isFillOpacity(value)) {
+              return [key, value]
+            }
+
+            throw new Error('Invalid fill value')
+          }
+
           if (key === 'x' || key === 'y' || key === 'z') {
             if ('position' in input) {
               throw new Error('Ambiguous member coordinates')
@@ -146,18 +170,18 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       }
     }
 
-    if (values.position) {
-      const { position, ...others } = values
+    const { position, fill, ...other } = values
 
-      return {
-        elementId,
-        rename,
-        values: { ...others, ...positionFields(position) },
-        triangleDelta
-      }
+    return {
+      elementId,
+      rename,
+      values: {
+        ...other,
+        ...(position && positionFields(position)),
+        ...(fill && fillFields(fill))
+      },
+      triangleDelta
     }
-
-    return { elementId, rename, values, triangleDelta }
   }
 
   let editing = false
@@ -249,7 +273,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
         !Array.isArray(inputs) ||
         inputs.length + (replace ? 0 : model.rows.size) > ModelLimits.members
       ) {
-        throw new Error('Model exceeds 10000 members')
+        throw new Error(`Model exceeds ${ModelLimits.members} members`)
       }
 
       const admitted = Array.from(inputs, admitMember)

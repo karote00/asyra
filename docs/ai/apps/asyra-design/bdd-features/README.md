@@ -1,6 +1,17 @@
 # BDD Features (Asyra Design)
 
-These are app behavior contracts in Gherkin format.
+The [App test directory](../../../../../apps/asyra-design/e2e/) owns the
+Gherkin files. Run `node scripts/editor-scenarios.mjs apps/asyra-design/e2e`
+from the repository root to check bindings against test registration.
+The Node bindings execute their named tests. Browser and Vitest discovery
+do not establish behavior or performance success. Run those tests with
+their owning configuration and review the assertions against the steps.
+
+Give each scenario a unique `# Test:` target. For a compound behavior, add
+one `# Also:` line immediately above the primary binding per required
+supplemental check. Use the same runner, path and full title syntax for
+both. Collecting an opt-in browser case never starts the guarded workload.
+Run the matching guarded command to validate real deadlines and budgets.
 
 References:
 
@@ -18,11 +29,14 @@ References:
 - `text-canvas.feature`
 - `viewport-navigation.feature`
 - `pen-tool.feature`
-- `undo-redo.feature`
+- [Undo and Redo](../../../../../apps/asyra-design/e2e/undo-redo.feature)
+  lives with its Playwright suite. Each scenario tag binds to a distinct
+  registered test. Additional tests can cover the same behavior.
 - `group-interactions.feature`
 - `group-context-menu.feature`
 - `ai-agent-runtime.feature`
 - `ai-conversational-drawing.feature`
+- `ai-conversational-drawing-performance.feature`
 
 ## Text verification
 

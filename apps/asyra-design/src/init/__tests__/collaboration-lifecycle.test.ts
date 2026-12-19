@@ -2,9 +2,10 @@ import {
   getActiveCollaborationHandle,
   getActiveDocumentScope
 } from '../../collaboration/session-observation'
+import { registerDeliveryCases } from './collaboration-delivery.cases'
 import * as lifecycleExports from '../../collaboration/lifecycle'
-import * as documentPreparation from '../../collaboration/document-publication'
-import { prepareDocumentPublication } from '../../collaboration/document-publication'
+import * as documentPreparation from '@asyra/collaboration/document/document-publication'
+import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
 import 'fake-indexeddb/auto'
 import { Buffer } from 'node:buffer'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -23,17 +24,17 @@ import {
   SharedDataChannelNames,
   idCounter
 } from '@asyra/utils'
-import * as collaborationOperations from '../../collaboration/publication-processor'
-import { createFormalInitialDocument } from '../../collaboration/initial-document'
+import * as collaborationOperations from '@asyra/collaboration/document/publication-processor'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import {
   DocumentPublicationOutbox,
   IndexedDbPublicationOutboxStorage
-} from '../../collaboration/publication-outbox'
-import { CollaborationWebSocketProvider } from '../../collaboration/websocket-provider'
+} from '@asyra/collaboration/document/publication-outbox'
+import { CollaborationWebSocketProvider } from '@asyra/collaboration/document/websocket-provider'
 import {
   CollaborationMessageTypes,
   encodePublicationMessageFrames
-} from '../../collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import {
   INITIAL_COLLABORATION_CONNECTION_STATE,
   createRemotePublicationHandler,
@@ -856,7 +857,14 @@ it('includes a queued local publication in the reconnect recovery cutoff before 
   )
   vi.spyOn(core, 'load').mockImplementation(() => undefined)
 
+  let validatingReconnect = false
   const prepared = {
+    validateCheckpoint: async () => {
+      if (validatingReconnect) {
+        publish?.(factoryPublication('queued-during-validation'))
+      }
+    },
+
     fileId: 'file-reconnect-cutoff',
     actorId: 'actor-lifecycle',
     endpoint: 'ws://127.0.0.1:4101/collaboration'
@@ -865,6 +873,7 @@ it('includes a queued local publication in the reconnect recovery cutoff before 
 
   await handle.disconnect()
 
+  validatingReconnect = true
   const reconnecting = handle.reconnect()
 
   publish?.(factoryPublication('queued-before-reconnect'))
@@ -878,7 +887,7 @@ it('includes a queued local publication in the reconnect recovery cutoff before 
   await reconnecting
   await handle.whenIdle()
 
-  expect(applyCanonicalChanges).toHaveBeenCalledOnce()
+  expect(applyCanonicalChanges).toHaveBeenCalledTimes(2)
   expect(handle.getSessionState()).toEqual(
     expect.objectContaining({
       connection: 'connected',
@@ -1153,122 +1162,10 @@ it('settles after remote apply without saving the receiving document', async () 
   expect(order).toEqual(['remote-transaction', 'core-apply'])
 })
 
-it('confirms persistence after earlier publications without blocking later publications', async () => {
-  const capture = vi.spyOn(core, 'getCanonicalOwnerSnapshot')
-  let publish: ((publication: SharedPublication) => void) | undefined
-
-  vi.spyOn(factory, 'subscribeToSharedPublication').mockImplementation(
-    (subscriber) => {
-      publish = subscriber
-
-      return () => {
-        publish = undefined
-      }
-    }
-  )
-  const send = vi
-    .spyOn(
-      CollaborationWebSocketProvider.prototype,
-      'sendPublicationWithAcceptance'
-    )
-    .mockImplementation(async (publication) => ({
-      publicationId: publication.publicationId,
-      sequence: 1
-    }))
-  const receipt = createDeferred<{
-    documentId: string
-    documentGeneration: number
-    sequence: number
-    durableSequence: number
-  }>()
-  const confirm = vi
-    .spyOn(CollaborationWebSocketProvider.prototype, 'confirmPersistence')
-    .mockReturnValue(receipt.promise)
-  const prepared = {
-    fileId: 'file-persistence-boundary',
-    actorId: 'actor-lifecycle',
-    endpoint: 'ws://127.0.0.1:4101/collaboration'
-  }
-  const handle = await startRegisteredDocumentSession(prepared)
-
-  publish?.(factoryPublication('before-confirmation'))
-  const confirmation = handle.confirmPersistence()
-
-  await vi.waitFor(() => expect(confirm).toHaveBeenCalledOnce())
-  expect(send).toHaveBeenCalledWith(
-    expect.objectContaining({ publicationId: 'before-confirmation' }),
-    expect.any(Function)
-  )
-  publish?.(factoryPublication('after-confirmation'))
-  await handle.whenIdle()
-  expect(send).toHaveBeenCalledWith(
-    expect.objectContaining({ publicationId: 'after-confirmation' }),
-    expect.any(Function)
-  )
-  receipt.resolve({
-    documentId: 'file-persistence-boundary',
-    documentGeneration: 0,
-    sequence: 1,
-    durableSequence: 1
-  })
-  await expect(confirmation).resolves.toEqual(
-    expect.objectContaining({ sequence: 1 })
-  )
-  expect(capture).not.toHaveBeenCalled()
-})
-
-it('cancels a queued persistence confirmation without waiting for a pending publication', async () => {
-  let publish: ((publication: SharedPublication) => void) | undefined
-
-  vi.spyOn(factory, 'subscribeToSharedPublication').mockImplementation(
-    (subscriber) => {
-      publish = subscriber
-
-      return () => {
-        publish = undefined
-      }
-    }
-  )
-  const accepted = createDeferred<{ publicationId: string; sequence: number }>()
-  const send = vi
-    .spyOn(
-      CollaborationWebSocketProvider.prototype,
-      'sendPublicationWithAcceptance'
-    )
-    .mockReturnValue(accepted.promise)
-  const confirm = vi.spyOn(
-    CollaborationWebSocketProvider.prototype,
-    'confirmPersistence'
-  )
-  const prepared = {
-    fileId: 'file-persistence-cancel',
-    actorId: 'actor-lifecycle',
-    endpoint: 'ws://127.0.0.1:4101/collaboration'
-  }
-  const handle = await startRegisteredDocumentSession(prepared)
-
-  publish?.(factoryPublication('pending-publication'))
-  await vi.waitFor(() => expect(send).toHaveBeenCalledOnce())
-  const controller = new AbortController()
-  let failure: unknown
-  const confirmation = handle
-    .confirmPersistence(controller.signal)
-    .catch((error: unknown) => {
-      failure = error
-    })
-
-  controller.abort(new Error('Cancelled confirmation'))
-  try {
-    await vi.waitFor(() =>
-      expect(failure).toEqual(new Error('Cancelled confirmation'))
-    )
-  } finally {
-    accepted.resolve({ publicationId: 'pending-publication', sequence: 1 })
-    await confirmation
-    await handle.whenIdle()
-  }
-
-  expect(confirm).not.toHaveBeenCalled()
+registerDeliveryCases({
+  startRegisteredDocumentSession,
+  factoryPublication,
+  createDeferred
 })
 
 it('retains a producer conversion failure instead of reporting an unsaved local publication as synced', async () => {
@@ -1684,6 +1581,22 @@ it('isolates a rejected source even when persisting the conflict fails', async (
   await handle.reconnect()
   expect(load).not.toHaveBeenCalled()
 })
+
+it.each(['whiteboard-board', 'bim-model', '~bim-model', '~~bim-model'])(
+  'isolates the Design session and its Reset for the public name %s',
+  async (fileId) => {
+    const handle = await startRegisteredDocumentSession({
+      fileId,
+      actorId: 'actor',
+      endpoint: 'ws://127.0.0.1:4101/collaboration'
+    })
+
+    expect(handle.identity.documentId).toBe('~' + fileId)
+    expect(handle.identity.roomId).toBe(handle.identity.documentId)
+    await resetCollaborationDocument(fileId)
+    expect(getActiveCollaborationHandle()).toBeUndefined()
+  }
+)
 
 it('keeps reopened recovery available after failed Reset and clears it only after authoritative Reset succeeds', async () => {
   const fileId = 'reopened-recovery-reset'

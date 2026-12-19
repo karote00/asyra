@@ -24,7 +24,8 @@ import { SceneTreeAPIs } from '../types/index.js'
 import type {
   CanonicalElementRemoval,
   LocalComputedDataPatchUpdate,
-  LocalComputedDataUpdate
+  LocalComputedDataUpdate,
+  ComputedUpdateBatch
 } from '@asyra/scene-tree'
 
 // Selected plain values have no reachable mutable state. Accessors, nested
@@ -66,7 +67,7 @@ export interface SceneTreeRequests {
     fields?: readonly string[]
   ) => Record<string, unknown> | undefined
   updateLocalComputedData: (
-    updates: readonly LocalComputedDataUpdate[],
+    updates: readonly LocalComputedDataUpdate[] | ComputedUpdateBatch,
     options?: EVENT_OPTIONS
   ) => void
   patchLocalComputedData: (
@@ -368,7 +369,7 @@ export const createSceneTreeAPIs = (
     updateLocalComputedData(
       ...args: Parameters<SceneTreeRequests['updateLocalComputedData']>
     ) {
-      if (args[0].length === 0) {
+      if (!('fields' in args[0]) && args[0].length === 0) {
         return
       }
 

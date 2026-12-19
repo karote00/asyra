@@ -1,5 +1,16 @@
+import {
+  isDirectProjectionField,
+  prepareComputedUpdates
+} from './property-batch.js'
 import { ElementPropertyInputError } from './element-property-input-error.js'
-import { MutationRecoveryError } from '@asyra/utils'
+import {
+  PreparedComputedBatch,
+  readAppliedFieldBatch,
+  type ComputedUpdateBatch,
+  validateUpdateBatch,
+  reservedComputedKeys as LOCAL_COMPUTED_RESERVED_KEYS
+} from './computed-batch.js'
+import { MembershipMap, MutationRecoveryError } from '@asyra/utils'
 import type {
   ComputedAttrs,
   ComputedDataPatch,
@@ -69,6 +80,7 @@ import propsManager, {
 import * as lodashModule from 'lodash'
 import componentRegistry from './component-registry.js'
 import { createElement, createWorkspace, isGroupEntity } from './entity-data.js'
+import { readComputedField } from './components/computed.js'
 import Element, { applyComputedFields } from './components/element.js'
 import type Workspace from './components/workspace.js'
 import Group from './components/group.js'
@@ -212,20 +224,6 @@ type ProjectionField = Pick<
   UpdatePropertyChange,
   'key' | 'before' | 'after' | 'layer'
 >
-
-const isDirectProjectionField = (change: ProjectionField) =>
-  change.layer === undefined &&
-  change.key !== 'inheritance' &&
-  change.key !== 'sharedSource'
-
-const LOCAL_COMPUTED_RESERVED_KEYS = new Set([
-  'id',
-  'type',
-  'name',
-  'parentId',
-  'visible',
-  'lock'
-])
 
 export type SceneTreeLoadDiagnostic = LoadDiagnostic
 
@@ -707,7 +705,11 @@ class SceneTree {
   /** Local projection identity; never persisted or included in shared data. */
   readonly projectionOwner = Symbol('SceneTree projection')
 
-  _elements: Map<string, ElementInstanceTypes> = new Map()
+  _elements = new MembershipMap<string, ElementInstanceTypes>()
+
+  private preparedBatch?: PreparedComputedBatch
+
+  private localUpdateRevision = 0
 
   private uniqueProjectionIds: readonly string[] = []
 
@@ -1028,6 +1030,7 @@ class SceneTree {
       preparedUpdates ?? this.prepareElementPropertyRelationRemovals(elements)
 
     elements.forEach((element) => {
+      this.preparedBatch = undefined
       this._elements.delete(element.get('id'))
     })
     this.applyElementPropertyRelationIndexUpdates(updates, 'forward')
@@ -1050,6 +1053,7 @@ class SceneTree {
     updates: readonly ElementPropertyRelationIndexUpdate[]
   ): void {
     elements.forEach((element) => {
+      this.preparedBatch = undefined
       this._elements.delete(element.get('id'))
     })
     this.applyElementPropertyRelationIndexUpdates(updates, 'reverse')
@@ -1063,7 +1067,8 @@ class SceneTree {
       preparedRelations ??
       this.buildElementPropertyRelationIndex(elements.values())
 
-    this._elements = new Map(elements)
+    this.preparedBatch = undefined
+    this._elements = new MembershipMap(elements)
     this.elementPropertyRelationsByComponentId = nextRelations
     this.elementPropertyRelationRevision += 1
   }
@@ -4195,8 +4200,73 @@ class SceneTree {
     this.changes = []
   }
 
+  getElementComputedReader(elementId: string, active?: () => boolean) {
+    const element = this.getElementById(elementId)
+    const type = element?.get('type')
+
+    if (!element || !type || type === EntityTypes.WORKSPACE) {
+      return
+    }
+
+    const members = this._elements
+    const revision = members.revision
+
+    return {
+      id: elementId,
+      type,
+      parentId: element.get('parentId'),
+
+      get: (key: string): unknown => {
+        if (active && !active()) {
+          return
+        }
+
+        if (
+          (members !== this._elements || revision !== members.revision) &&
+          this.getElementById(elementId) !== element
+        ) {
+          return
+        }
+
+        return readComputedField(element.computed, key)
+      }
+    }
+  }
+
   getAllElements() {
     return this._elements
+  }
+
+  /** Sample a registered root slot through its existing component getter.
+   * No relation views, child enumeration or editing capabilities escape. */
+  readElementPropertyValues(
+    elementIds: readonly string[],
+    slot: string,
+    keys: readonly string[]
+  ): Float64Array[] {
+    const values = keys.map(() => new Float64Array(elementIds.length))
+
+    for (let i = 0; i < elementIds.length; i++) {
+      const id = elementIds[i]
+      const root = this.getElementById(id)?.props.getPropId(slot)
+      const source = root && this.propsManagerOwner.getPropertyById(root)
+
+      if (!source) {
+        throw new Error('Missing element property root for ' + id)
+      }
+
+      for (let j = 0; j < keys.length; j++) {
+        const value = source.get(keys[j] as Parameters<typeof source.get>[0])
+
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          throw new Error('Expected a finite numeric field ' + keys[j])
+        }
+
+        values[j][i] = value
+      }
+    }
+
+    return values
   }
 
   getElementById(elementId: string): ElementInstanceTypes | undefined {
@@ -5950,10 +6020,66 @@ class SceneTree {
     )
   }
 
+  /** @internal Only this scene's active, synchronous delivery owns these rows. */
+  getAppliedFieldBatch(rows: object) {
+    const batch = readAppliedFieldBatch(rows)
+
+    return batch?.owner === this.projectionOwner ? batch : undefined
+  }
+
   updateLocalComputedData(
-    updates: readonly LocalComputedDataUpdate[],
+    updates: readonly LocalComputedDataUpdate[] | ComputedUpdateBatch,
     options?: EVENT_OPTIONS
   ): void {
+    const revision = ++this.localUpdateRevision
+
+    if ('fields' in updates) {
+      validateUpdateBatch(updates)
+      if (!updates.elementIds.length) {
+        return
+      }
+
+      if (updates.fields.length === 2) {
+        if (!this.preparedBatch?.reuse(this._elements, updates)) {
+          this.preparedBatch = new PreparedComputedBatch(
+            this.projectionOwner,
+            this._elements,
+            updates
+          )
+        }
+
+        if (
+          this.preparedBatch.apply(
+            updates,
+            () => revision === this.localUpdateRevision,
+            options
+          )
+        ) {
+          return
+        }
+      }
+
+      const { fields, elementIds } = updates
+
+      updates = elementIds.map((elementId, i) => {
+        const values: Record<string, number> = {}
+
+        for (const field of fields) {
+          const value = field.values[i]
+
+          if (!Number.isFinite(value)) {
+            throw new Error(
+              '[SceneTree] Expected finite local computed samples'
+            )
+          }
+
+          values[field.key] = value
+        }
+
+        return { elementId, values }
+      })
+    }
+
     const previous = this.uniqueProjectionIds
     let seen: Set<string> | undefined
 
@@ -5997,13 +6123,10 @@ class SceneTree {
         )
       }
 
-      const computedValues = (
-        element.computed as unknown as { data: ComputedAttrs }
-      ).data
       const keys = Object.keys(values)
 
       // Check every key before evaluating getters on an inadmissible row.
-      // Only equal names in the same admitted column inherit its proof.
+      // Only equal names in the same admitted position inherit its proof.
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i]
 
@@ -6024,7 +6147,7 @@ class SceneTree {
           continue
         }
 
-        const before = computedValues[key as keyof ComputedAttrs] as DataTypes
+        const before = readComputedField(element.computed, key) as DataTypes
 
         if (!arePropertyValuesEqual(before, after)) {
           changes.push({ owner: 'computed', key, before, after })
@@ -6091,6 +6214,7 @@ class SceneTree {
     updates: readonly LocalComputedDataPatchUpdate[],
     options?: EVENT_OPTIONS
   ): void {
+    this.localUpdateRevision++
     const seenElementIds = new Set<string>()
     const prepared = updates.map((update) => {
       if (
@@ -6275,6 +6399,18 @@ class SceneTree {
     >[],
     options?: EVENT_OPTIONS
   ): void {
+    const fields = prepareComputedUpdates(
+      changes,
+      this.propsManagerOwner,
+      (id) => this.getElementPropertyRelations(id)
+    )
+
+    if (fields) {
+      this.updateLocalComputedData(fields, options)
+
+      return
+    }
+
     const byProperty = new Map<string, ProjectionField | ProjectionField[]>()
     let independent = true
 
@@ -6690,6 +6826,7 @@ class SceneTree {
 
   dispose() {
     this.uniqueProjectionIds = []
+    this.preparedBatch = undefined
     this._elements.clear()
     this.elementPropertyRelationsByComponentId.clear()
     this.elementPropertyRelationRevision += 1

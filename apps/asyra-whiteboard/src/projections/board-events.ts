@@ -1,8 +1,7 @@
-import type { SceneNodes } from './scene-nodes'
+import type { BoardReaders } from './board-fields'
 import { measureBrowserDragPhase } from '@asyra/utils'
 import { EventTypes, type Core } from '@asyra/core'
 import {
-  subscribeToAppliedEventBatches,
   type AllEvent,
   type SceneTreeChangedEvent,
   type UpdateComputedDataBatchEvent,
@@ -19,7 +18,8 @@ type Computed =
 export type AppliedFields = Set<string>
 
 interface BoardConsumer {
-  readonly nodes: SceneNodes
+  readonly revision: number
+  readonly nodes: BoardReaders['nodes']
   refresh(ids: readonly string[], fields: Map<string, AppliedFields>): void
   translate(ids: ReadonlySet<string>, dx: number, dy: number): void
 }
@@ -31,7 +31,6 @@ function translateFields(
   events: readonly AllEvent[],
   board: BoardConsumer,
   workspace: string,
-  projectionOwner: symbol,
   selection: ReadonlySet<string> | undefined
 ) {
   // A matching ordered batch can borrow the Preset selection, including
@@ -45,14 +44,6 @@ function translateFields(
 
   for (const raw of events) {
     if (raw.type !== EventTypes.UPDATE_COMPUTED_DATA) {
-      return false
-    }
-
-    if (
-      'projectionOwner' in raw &&
-      raw.projectionOwner !== undefined &&
-      raw.projectionOwner !== projectionOwner
-    ) {
       return false
     }
 
@@ -134,18 +125,81 @@ function translateFields(
 // Consume effective fields before the next command reads the board. The
 // projection's own text, outline and routing outputs are not authored inputs.
 export function observeBoard(core: Core, board: BoardConsumer) {
-  const { projectionOwner } = core.getPresetDependencies().sceneTree
-
   const selection = core.getUIPropertySubject<Set<string>>('elementSelection')
 
-  const apply = (events: readonly AllEvent[]) => {
+  let roots:
+    | {
+        order: object
+        revision: number
+        workspace: string
+        selection: ReadonlySet<string>
+      }
+    | undefined
+
+  const apply: Parameters<Core['subscribeToAppliedChanges']>[0] = (
+    events,
+    numeric
+  ) => {
+    if (
+      numeric?.translation &&
+      numeric.keys.includes('x') &&
+      numeric.keys.includes('y')
+    ) {
+      const selected = selection?.getValue()
+
+      if (selected?.size === events.length) {
+        const workspace = core.getCurrentWorkspaceId()
+        // History may reverse the occurrence order. The owner proved every
+        // ID unique, so equality in either direction identifies the selection.
+        // Selection replaces its Set on membership changes. Clear is
+        // covered by size. The scene order expires on rebind or reversal.
+        let matched =
+          roots?.order === numeric.order &&
+          roots.revision === board.revision &&
+          roots.workspace === workspace &&
+          roots.selection === selected
+
+        if (!matched) {
+          const ids = selected.values()
+          const rows = events as readonly UpdateComputedDataBatchEvent[]
+          const reverse = rows[0].payload.id !== selected.values().next().value
+
+          matched = rows.every((_, i) => {
+            const { id } = rows[reverse ? rows.length - 1 - i : i].payload
+
+            return (
+              ids.next().value === id && board.nodes.isRootShape(id, workspace)
+            )
+          })
+        }
+
+        if (matched) {
+          const axis = numeric.keys[0] === 'x' ? 0 : 1
+          const revision = board.revision
+
+          board.translate(
+            selected,
+            numeric.translation[axis],
+            numeric.translation[1 - axis]
+          )
+          roots = {
+            order: numeric.order,
+            revision: revision + 1,
+            workspace,
+            selection: selected
+          }
+
+          return
+        }
+      }
+    }
+
     if (
       events[0]?.type === EventTypes.UPDATE_COMPUTED_DATA &&
       translateFields(
         events,
         board,
         core.getCurrentWorkspaceId(),
-        projectionOwner,
         selection?.getValue()
       )
     ) {
@@ -158,10 +212,6 @@ export function observeBoard(core: Core, board: BoardConsumer) {
     for (const event of events) {
       if (event.type === EventTypes.SCENE_TREE_CHANGED) {
         const { payload } = event as SceneTreeChangedEvent
-
-        if (payload.projectionOwner !== projectionOwner) {
-          continue
-        }
 
         for (const change of payload.changes) {
           if ('entries' in change) {
@@ -187,14 +237,6 @@ export function observeBoard(core: Core, board: BoardConsumer) {
       if (
         event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
         event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
-      ) {
-        continue
-      }
-
-      if (
-        'projectionOwner' in event &&
-        event.projectionOwner !== undefined &&
-        event.projectionOwner !== projectionOwner
       ) {
         continue
       }
@@ -251,7 +293,7 @@ export function observeBoard(core: Core, board: BoardConsumer) {
     board.refresh([...structure, ...fields.keys()], fields)
   }
 
-  return subscribeToAppliedEventBatches((events) =>
-    measureBrowserDragPhase('board:apply-events', () => apply(events))
+  return core.subscribeToAppliedChanges((events, summary) =>
+    measureBrowserDragPhase('board:apply-events', () => apply(events, summary))
   )
 }

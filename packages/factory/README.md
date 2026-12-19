@@ -21,6 +21,10 @@ Use only the package root and the explicitly documented public subpaths.
 
 ## Owns
 
+Use `subscribeToSharedPublication(listener, { scope: 'transaction' })` for
+one notification after successful outer settlement. The default delivers
+the original ordered publication windows. Both modes share the same slices.
+
 - the active transaction journal, one outer commit, validation, rollback, history, replay, and publication evidence
 
 ## Does not own
@@ -32,6 +36,11 @@ Use only the package root and the explicitly documented public subpaths.
 Use Factory whenever one intended canonical action needs atomicity, rollback, history, or shared publication. Core already coordinates the common App instance.
 
 ## Lifecycle and composition
+
+Each Factory keeps the latest 50 local undoable actions by default.
+Use `new Factory({ undoHistoryLimit: 20 })` to set a different positive
+integer capacity for one editor. A batch or sealed group counts once.
+This limits action count. A single large action can still use substantial memory.
 
 Nested starts join one outer journal. A valid outer end creates at most one Undo entry; failure or rejected validation runs inverses in reverse order. Undo/Redo replays owner-issued evidence without creating a parallel mutation route.
 

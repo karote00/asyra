@@ -155,6 +155,35 @@ export class ComputedProjection {
     }
   }
 
+  /** The owner has already established identical changed keys on every row. */
+  invalidateUpdateBatch(
+    changes: readonly UpdateElementBatchChange[],
+    keys: readonly string[]
+  ): void {
+    if (this.disposed) {
+      return
+    }
+
+    if (this.derived.size) {
+      this.invalidate(changes)
+
+      return
+    }
+
+    if (changes.some((change) => this.dependencies.has(change.id))) {
+      const action = Actions.UPDATE_ELEMENT_COMPUTED_DATA
+      let changed = this.dirty.get(action)
+
+      if (!changed) {
+        this.dirty.set(action, (changed = new Set()))
+      }
+
+      for (const key of keys) {
+        changed.add(key)
+      }
+    }
+  }
+
   apply(changes: readonly SceneTreeChange[]): void {
     this.invalidate(changes)
     this.flush()

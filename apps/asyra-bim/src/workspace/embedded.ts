@@ -1,3 +1,4 @@
+import { browserDocumentStorage } from '../persistence/browser-storage.js'
 import { mountStudio } from '../ui/studio.js'
 import { presentation } from './presentation.js'
 import { serializeDocument } from '../persistence/document.js'
@@ -13,15 +14,7 @@ export async function mount(
 ): Promise<EmbeddedModel> {
   const ui = presentation(root, settings.theme)
   const key = settings.storageKey
-  const storage =
-    key === undefined
-      ? null
-      : {
-          getItem: () => window.localStorage.getItem(key),
-
-          setItem: (_key: string, value: string) =>
-            window.localStorage.setItem(key, value)
-        }
+  const storage = key === undefined ? null : browserDocumentStorage(key)
   const studio = await mountStudio(root, settings.document, {
     storage,
     toggleTheme: ui.toggleTheme,

@@ -8,7 +8,6 @@ declare global {
       elementUpdates: number
       fieldUpdates: number
       fieldSubmissions: number
-      uiFlushes: number
     }
   }
 }
@@ -18,8 +17,7 @@ declare global {
 const counters = {
   elementUpdates: 0,
   fieldUpdates: 0,
-  fieldSubmissions: 0,
-  uiFlushes: 0
+  fieldSubmissions: 0
 }
 
 window.renderCounters = counters
@@ -33,8 +31,6 @@ const release = subscribeToDiagnosticCounters((key, value) => {
     counters.fieldUpdates += value
   } else if (key === 'render-projection-field-submission') {
     counters.fieldSubmissions += value
-  } else if (key === 'ui-context-transaction-flush') {
-    counters.uiFlushes += value
   }
 })
 

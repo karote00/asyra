@@ -12,3 +12,5 @@ export * from './number.js'
 export * from './request-id.js'
 export * from './core/index.js'
 export * from './registry/index.js'
+
+export { MembershipMap } from './membership-map.js'

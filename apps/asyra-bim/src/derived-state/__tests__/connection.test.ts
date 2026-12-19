@@ -19,22 +19,21 @@ vi.mock('@asyra/core', async (original) => ({
     return { unsubscribe: events.unsubscribe }
   }
 }))
-vi.mock('@asyra/reactive-events', async (original) => ({
-  ...(await original<typeof import('@asyra/reactive-events')>()),
-
-  subscribeToAppliedEventBatches: (
-    receive: (events: readonly AllEvent[]) => void
-  ) => {
-    events.applied = receive
-
-    return { unsubscribe: events.retire }
-  }
-}))
-
 it('projects owner-scoped structure before Render without waiting for committed delivery', () => {
   const projectionOwner = Symbol('document')
   const core = {
-    getPresetDependencies: () => ({ sceneTree: { projectionOwner } }),
+    subscribeToAppliedChanges(receive: (batch: readonly AllEvent[]) => void) {
+      events.applied = (batch) =>
+        receive(
+          batch.filter(
+            (event) =>
+              event.type !== EventTypes.SCENE_TREE_CHANGED ||
+              event.payload.projectionOwner === projectionOwner
+          )
+        )
+
+      return events.retire
+    },
 
     registerDataChannelObserver: vi.fn()
   } as unknown as Core

@@ -11,20 +11,7 @@ export interface DocumentRecoveryControlsProps {
   readonly reopen: () => void
 }
 
-export async function retrySaving({
-  session,
-  reopen
-}: DocumentRecoveryControlsProps) {
-  await session.prepareRecovery()
-  await session.whenIdle()
-  if (session.hasUnpersistedChanges()) {
-    throw new Error(
-      'Keep this tab open. Some changes have not been stored yet.'
-    )
-  }
-
-  await reopen()
-}
+export { retrySaving } from '@asyra/collaboration/document/recovery'
 
 export async function downloadRecoveryFile(
   session: DocumentRecoveryControlsProps['session']

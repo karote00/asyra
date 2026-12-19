@@ -4,7 +4,48 @@ import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { defaultMember } from '../../domain/member.js'
 import { createMemberCommands } from '../members.js'
 import { modelingOperation } from '../modeling-gesture.js'
+import { movementTargets } from '../member-movement.js'
+import {
+  MemberPropertyOwners,
+  coordinateKeys
+} from '../../domain/member-properties.js'
 import { readMemberSource } from '../member-source.js'
+
+it('reads only the ordered numeric roots once at gesture admission and preserves presentation overrides', () => {
+  const read = vi.fn(() =>
+    [
+      [1, 4],
+      [2, 5],
+      [3, 6]
+    ].map((axis) => Float64Array.from(axis))
+  )
+  const inspect = vi.fn(() => [])
+  const core = {
+    readElementPropertyValues: read,
+    readElementPropertyTargets: inspect
+  } as unknown as Core
+  const model = {
+    rows: new Map([
+      ['a', { member: { position: [4, 5, 6] } }],
+      ['b', { member: { position: [1, 90, 3] } }]
+    ]),
+    hierarchy: { isLocked: () => false }
+  } as unknown as MemberGeometry
+
+  const targets = movementTargets(core, model, ['b', 'a'])
+
+  expect(read).toHaveBeenCalledExactlyOnceWith(
+    ['b', 'a'],
+    MemberPropertyOwners.position.slot,
+    coordinateKeys
+  )
+  expect(inspect).not.toHaveBeenCalled()
+  expect(targets).toEqual([
+    { elementId: 'b', authored: [1, 2, 3], presented: [1, 90, 3] },
+    { elementId: 'a', authored: [4, 5, 6], presented: [4, 5, 6] }
+  ])
+  expect(targets[1].authored).toBe(targets[1].presented)
+})
 
 it('uses the canonical owner result as the authored gesture baseline without readmission', () => {
   const core = {
@@ -189,4 +230,47 @@ it('keeps creation resize local through repeated pointer samples and authors one
 
   expect(edit.mock.calls[0][1].scale).toEqual(values.scale)
   expect(edit.mock.calls[0][0]).toBe('created')
+})
+
+it('reuses absolute coordinate fields between samples until the active plane changes', () => {
+  const preview = vi.fn()
+  const operation = modelingOperation(
+    { updateLocalComputedData: preview } as unknown as Core,
+    {} as MemberGeometry,
+    {} as never,
+    vi.fn(),
+    vi.fn(),
+    ({ x, y }) => ({ origin: [x, y, 5], direction: [0, 0, -1] }) as never,
+    vi.fn()
+  )
+  const g: Parameters<typeof operation.updateGesture>[0] = {
+    start: [0, 0, 0],
+    latest: [0, 0, 0],
+    normal: [0, 0, 1],
+    offset: 0,
+    signs: [1, 1, 1],
+    fixed: [],
+    targets: ['a', 'b'].map((elementId, i) => ({
+      elementId,
+      authored: [i, 3, 4],
+      presented: [8, 9, 10]
+    }))
+  }
+
+  operation.updateGesture(g, { x: 3, y: 4 })
+  const [first] = preview.mock.calls[0]
+
+  expect(first).toMatchObject({
+    elementIds: ['a', 'b'],
+    fields: [{ key: 'x' }, { key: 'y' }]
+  })
+  expect([...first.fields[0].values]).toEqual([3, 4])
+  operation.updateGesture(g, { x: 0, y: 7 })
+  expect(preview.mock.calls[1][0]).toBe(first)
+  expect([...first.fields[0].values]).toEqual([8, 8])
+  expect([...first.fields[1].values]).toEqual([10, 10])
+  operation.updateGesture(g, { x: 0, y: 9 })
+  expect(preview.mock.calls[2][0]).toEqual(
+    ['a', 'b'].map((elementId) => ({ elementId, values: { y: 12 } }))
+  )
 })

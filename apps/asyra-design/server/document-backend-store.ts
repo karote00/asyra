@@ -3,12 +3,12 @@ import {
   persistenceSpan,
   persistenceDetail,
   type DocumentPersistenceObservation
-} from './document-persistence-observation'
+} from '@asyra/collaboration/document/document-persistence-observation'
 import { Buffer } from 'node:buffer'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import type { AppDocumentData } from '../src/collaboration/app-protocol-types'
-import { createFormalInitialDocument } from '../src/collaboration/initial-document'
+import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import type {
   DocumentMaterializationStore,
   MaterializedDocumentRecord

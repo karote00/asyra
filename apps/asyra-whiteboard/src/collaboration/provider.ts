@@ -19,39 +19,7 @@ import {
 } from './protocol'
 import type { RoomStorage } from './storage'
 
-export function publicationAssets(publication: SharedPublication): string[] {
-  const ids = new Set<string>()
-
-  for (const slice of publication.slices) {
-    for (const batch of slice.batches) {
-      for (const delivery of batch.deliveries) {
-        const payload = delivery.payload as {
-          key?: string
-          after?: unknown
-          data?: { assetId?: unknown }[]
-        }
-
-        if (
-          payload.key === 'assetId' &&
-          typeof payload.after === 'string' &&
-          payload.after
-        ) {
-          ids.add(payload.after)
-        }
-
-        if (Array.isArray(payload.data)) {
-          for (const value of payload.data) {
-            if (typeof value.assetId === 'string' && value.assetId) {
-              ids.add(value.assetId)
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return [...ids]
-}
+import { publicationAssets } from './publication-assets'
 
 export function startRoom(
   session: ReturnType<typeof createSession>,
@@ -216,20 +184,23 @@ export function startRoom(
       )
     }
   })
-  const release = session.core.subscribeToSharedPublication((value) => {
-    const publication = documentPublication(value)
+  const release = session.core.subscribeToSharedPublication(
+    (value) => {
+      const publication = documentPublication(value)
 
-    if (!publication) {
-      return
-    }
+      if (!publication) {
+        return
+      }
 
-    own.add(publication.publicationId)
-    status.set('Saving shared edit…')
-    writes.push(publication)
-    void flushWrites().catch((error) =>
-      status.set(`Not saved: ${String(error)}`)
-    )
-  })
+      own.add(publication.publicationId)
+      status.set('Saving shared edit…')
+      writes.push(publication)
+      void flushWrites().catch((error) =>
+        status.set(`Not saved: ${String(error)}`)
+      )
+    },
+    { scope: 'transaction' }
+  )
 
   async function tick() {
     if (closed) {

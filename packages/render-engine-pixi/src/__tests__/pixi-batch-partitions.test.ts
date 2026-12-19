@@ -260,7 +260,12 @@ describe('partition translation', () => {
     for (const distance of [30, -10, 3.5]) {
       partitions.setPositions(
         order,
-        order.map((_, i) => row(256 - i + distance, 4))
+        distance === -10
+          ? {
+              x: Float64Array.from(order, (_, i) => 256 - i + distance),
+              y: new Float64Array(order.length).fill(4)
+            }
+          : order.map((_, i) => row(256 - i + distance, 4))
       )
       expect(writes).not.toHaveBeenCalled()
       for (const [i, child] of children.entries()) {

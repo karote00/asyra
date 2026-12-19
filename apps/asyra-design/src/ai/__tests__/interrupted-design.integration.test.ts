@@ -25,16 +25,16 @@ import {
   createDesignPreparationSession
 } from '../../../server/design-preparation'
 import { elementApis } from '../../common-apis'
-import { readDocumentPublicationSlices } from '../../collaboration/document-publication'
+import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
 import { prepareCollaborationPublication } from '../../collaboration/factory-adapter'
-import { applyCanonicalChangesToDocument } from '../../../server/document-canonical-reducer'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
 import { createDocumentMaterializationService } from '../../../server/document-materializer'
 import { createFileDocumentMaterializationStore } from '../../../server/document-backend-store'
 import {
   CollaborationMessageTypes,
   encodePublicationMessageFrames
-} from '../../collaboration/protocol'
-import type { AppDocumentData } from '../../collaboration/app-protocol-types'
+} from '@asyra/collaboration/document/protocol'
+import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'
 import type { SharedPublication } from '@asyra/factory'
 
 const persistPublications = async (

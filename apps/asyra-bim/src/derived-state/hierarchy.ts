@@ -1,8 +1,5 @@
 import { EventTypes, type Core } from '@asyra/core'
-import {
-  subscribeToAppliedEventBatches,
-  type SceneTreeChangedEvent
-} from '@asyra/reactive-events'
+import { type SceneTreeChangedEvent } from '@asyra/reactive-events'
 import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
 import { MemberKeys } from '../domain/member.js'
 
@@ -37,7 +34,7 @@ export class HierarchyProjection {
 
   constructor(private readonly core: Core) {}
 
-  private subscription?: ReturnType<typeof subscribeToAppliedEventBatches>
+  private subscription?: () => void
 
   get members(): readonly string[] {
     return this.rows.get(this.workspace)?.members ?? []
@@ -48,21 +45,24 @@ export class HierarchyProjection {
       throw new Error('Hierarchy already connected')
     }
 
-    const { projectionOwner } = this.core.getPresetDependencies().sceneTree
-
-    this.subscription = subscribeToAppliedEventBatches((events) => {
-      for (const event of events) {
-        if (event.type !== EventTypes.SCENE_TREE_CHANGED) {
-          continue
+    this.subscription = this.core.subscribeToAppliedChanges(
+      (events, summary) => {
+        // A homogeneous computed batch cannot contain hierarchy changes.
+        if (summary) {
+          return
         }
 
-        const { payload } = event as SceneTreeChangedEvent
+        for (const event of events) {
+          if (event.type !== EventTypes.SCENE_TREE_CHANGED) {
+            continue
+          }
 
-        if (payload.projectionOwner === projectionOwner) {
+          const { payload } = event as SceneTreeChangedEvent
+
           this.apply(payload.changes)
         }
       }
-    })
+    )
   }
 
   get roots(): readonly string[] {
@@ -367,7 +367,7 @@ export class HierarchyProjection {
   }
 
   dispose(): void {
-    this.subscription?.unsubscribe()
+    this.subscription?.()
     this.subscription = undefined
     this.listeners.clear()
     this.rows.clear()

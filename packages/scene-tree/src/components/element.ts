@@ -232,8 +232,16 @@ function writeComputedValue<K extends keyof ComputedAttrs>(
   field?: PreparedField,
   options?: EvnetOptions
 ) {
-  if (key in element.computed.data || !(key in element.data)) {
-    element.computed.applyValue(key, data, field, options)
+  const existing =
+    field?.before !== undefined &&
+    element.computed.get === Computed.prototype.get
+
+  if (existing || element.computed.hasField(key) || !(key in element.data)) {
+    if (element.computed.set === Computed.prototype.set) {
+      element.computed.applyValue(key, data, field, options)
+    } else {
+      element.computed.set(key, data, options)
+    }
   }
 }
 

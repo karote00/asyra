@@ -21,26 +21,7 @@ import {
 } from '@asyra/utils'
 import { validatePatch, validateTitle, VALIDATORS } from '../domain/model'
 
-export function documentPublication(
-  publication: SharedPublication
-): SharedPublication | null {
-  const slices = publication.slices
-    .map((slice) => ({
-      ...slice,
-      batches: slice.batches.filter(
-        (b) =>
-          b.channel === SharedDataChannelNames.PROPS ||
-          b.channel === SharedDataChannelNames.SCENE_TREE
-      )
-    }))
-    .filter((slice) => slice.batches.length)
-
-  if (!slices.length) {
-    return null
-  }
-
-  return { ...publication, slices }
-}
+export { selectDocumentPublication as documentPublication } from '@asyra/collaboration/document/factory-adapter'
 
 export function publicationChanges(
   publication: SharedPublication

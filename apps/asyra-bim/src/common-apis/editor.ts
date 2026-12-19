@@ -15,7 +15,7 @@ import type { createMemberCommands } from './members.js'
 import { selectedRoots, type createHierarchyCommands } from './hierarchy.js'
 import type { createGestureCommands } from './interaction.js'
 import type { cameraNavigation } from './camera-navigation.js'
-import type { createDocumentStorage } from '../persistence/document.js'
+import type { createDocumentStorage } from '../persistence/document-storage.js'
 import type {
   createSelectionFeedback,
   Marquee

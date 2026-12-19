@@ -40,8 +40,8 @@ Observation records and UI guesses cannot change runtime state.
 Implementation entries:
 
 - `apps/asyra-design/src/collaboration/lifecycle.ts`
-- `apps/asyra-design/src/collaboration/publication-outbox.ts`
-- `apps/asyra-design/src/collaboration/websocket-provider.ts`
+- `packages/collaboration/src/document/publication-outbox.ts`
+- `packages/collaboration/src/document/websocket-provider.ts`
 
 ## publish-history-members
 
@@ -79,7 +79,7 @@ Observation records and UI guesses cannot change runtime state.
 
 Implementation entries:
 
-- `apps/asyra-design/src/collaboration/operations.ts`
+- `packages/collaboration/src/document/operations.ts`
 - `apps/asyra-design/src/collaboration/lifecycle.ts`
 
 ## forward-live-publication

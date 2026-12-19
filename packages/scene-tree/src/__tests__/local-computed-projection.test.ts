@@ -1,3 +1,4 @@
+import { registerComputedBatchCases } from './computed-batch-cases.js'
 import { connectPropertyProjection } from '../property-projection.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import propsManager, {
@@ -585,6 +586,8 @@ describe('SceneTree local computed projection', () => {
       sceneTree.updateLocalComputedData([rows[0], rows[1], rows[0]])
     ).toThrow(/unique/)
   })
+
+  registerComputedBatchCases(createElement)
 
   it('reuses only ordered uniqueness while rechecking active elements and a mismatched suffix', () => {
     const targets = [

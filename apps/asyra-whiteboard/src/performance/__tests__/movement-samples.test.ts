@@ -144,8 +144,17 @@ it('uses the authored position for movement and restores the presented pose on c
     ])
     const targets = vi.spyOn(core, 'readElementPropertyTargets')
 
+    const scene = core.getPresetDependencies().sceneTree
+    const roots = vi.spyOn(scene, 'resolveElementPropertyBindings')
+    const origins = vi.spyOn(scene, 'readElementPropertyValues')
+
     controller.select([id])
     await controller.begin({ x: 188, y: 202 })
+    await controller.end({ x: 188, y: 202 })
+    expect(targets).not.toHaveBeenCalled()
+    expect(origins).not.toHaveBeenCalled()
+    await controller.begin({ x: 188, y: 202 })
+    expect(origins).not.toHaveBeenCalled()
     const read = vi.spyOn(projection, 'get')
 
     await controller.move({ x: 198, y: 202 })
@@ -169,12 +178,14 @@ it('uses the authored position for movement and restores the presented pose on c
       x: 160,
       y: 177
     })
-    expect(targets).toHaveBeenCalledTimes(1)
+    expect(origins).toHaveBeenCalledTimes(1)
     await controller.begin({ x: 188, y: 202 })
     await controller.move({ x: 208, y: 222 })
     await controller.end({ x: 208, y: 202 })
     expect(projection.get(id)).toMatchObject({ x: 120, y: 177 })
-    expect(targets).toHaveBeenCalledTimes(2)
+    expect(origins).toHaveBeenCalledTimes(2)
+    expect(targets).not.toHaveBeenCalled()
+    expect(roots).not.toHaveBeenCalled()
     const [target] = core.readElementPropertyTargets([
       { elementId: id, propertyName: 'position', path: [] }
     ])
@@ -224,6 +235,173 @@ it('finalizes only the changed axis or width without restoring the last sample',
     expect(projection.get(id)).toMatchObject({ x: 120, width: 100 })
     await session.redo()
     expect(projection.get(id)).toMatchObject({ x: 120, width: 130 })
+  } finally {
+    vi.restoreAllMocks()
+    await controller.dispose()
+    await session.dispose()
+  }
+})
+
+it('reuses the exact stationary complement until a different member stays behind', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const { commands, projection, core } = session
+
+  try {
+    const ids = [100, 300, 500].map((x) =>
+      commands.create('rectangle', { x, y: 100, text: 'Label' })
+    )
+    const keys = vi.spyOn(projection.nodes, 'keys')
+
+    const move = (elementIds: string[], n: number) => {
+      const rows = elementIds.map((id) => {
+        const node = projection.get(id)
+
+        if (!node) {
+          throw new Error('Missing test node')
+        }
+
+        return node
+      })
+
+      core.updateLocalComputedData({
+        elementIds,
+        fields: [
+          { key: 'x', values: Float64Array.from(rows, (row) => row.x + n) },
+          { key: 'y', values: Float64Array.from(rows, (row) => row.y + n) }
+        ]
+      })
+    }
+
+    move(ids.slice(0, 2), 10)
+    expect(keys).toHaveBeenCalledTimes(1)
+    move(ids.slice(0, 2), 15)
+    expect(keys).toHaveBeenCalledTimes(1)
+    expect(projection.get(ids[2])).toMatchObject({ x: 500, y: 100 })
+    move(ids.slice(1), 12)
+    expect(keys).toHaveBeenCalledTimes(2)
+    expect(projection.get(ids[0])).toMatchObject({ x: 125, y: 125 })
+    expect(projection.get(ids[1])).toMatchObject({ x: 337, y: 137 })
+    expect(projection.get(ids[2])).toMatchObject({ x: 512, y: 112 })
+  } finally {
+    vi.restoreAllMocks()
+    await session.dispose()
+  }
+})
+
+it('commits the last absolute fields once and recomputes only when release differs', async () => {
+  const { movementPreview, movementCommit } =
+    await import('../../common-apis/movement')
+  const origin = { x: 0, y: 0 }
+  const point = { x: 21, y: 39 }
+  const board = { revision: 1, frameIds: new Set() } as unknown as Parameters<
+    typeof movementPreview
+  >[0]
+  const rotation = vi.fn(() => 1)
+  const targets = [
+    {
+      id: 'a',
+      x: 2,
+      y: 3,
+      sine: 0,
+
+      get cosine() {
+        return rotation()
+      }
+    }
+  ]
+  const preview = movementPreview(board, targets, origin, origin, point, false)
+
+  expect(preview).toHaveProperty('fields')
+  rotation.mockClear()
+  expect(
+    movementCommit(board, targets, origin, point, 1, 21, 39)
+  ).toMatchObject({ updates: [{ id: 'a', x: 25, y: 40 }] })
+  expect(rotation).not.toHaveBeenCalled()
+  expect(
+    movementCommit(board, targets, origin, point, 1, 33, 40)
+  ).toMatchObject({ updates: [{ id: 'a', x: 35, y: 45 }] })
+  expect(rotation).toHaveBeenCalledTimes(1)
+})
+
+it('skips target reads inside the click tolerance and commits a release without a move sample', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const controller = createBoardController(session)
+
+  try {
+    const id = session.commands.create('rectangle', { x: 100, y: 100 })
+
+    controller.select([id])
+    const reads = vi.spyOn(
+      session.core.getPresetDependencies().sceneTree,
+      'readElementPropertyValues'
+    )
+    const preview = vi.spyOn(session.core, 'updateLocalComputedData')
+
+    await controller.begin({ x: 130, y: 130 })
+    await controller.move({ x: 131, y: 131 })
+    await controller.end({ x: 131, y: 131 })
+    expect(reads).not.toHaveBeenCalled()
+    expect(preview).not.toHaveBeenCalled()
+    await controller.begin({ x: 130, y: 130 })
+    await controller.end({ x: 150, y: 140 })
+    expect(reads).toHaveBeenCalledTimes(1)
+    expect(session.projection.get(id)).toMatchObject({ x: 120, y: 110 })
+    await session.undo()
+    expect(session.projection.get(id)).toMatchObject({ x: 100, y: 100 })
+  } finally {
+    vi.restoreAllMocks()
+    await controller.dispose()
+    await session.dispose()
+  }
+})
+
+it('checks an ordered selection once and retires it after an equal-size replacement', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const controller = createBoardController(session)
+  const { core, commands, projection } = session
+
+  try {
+    const [a, b, c] = [100, 300, 500].map((x) =>
+      commands.create('rectangle', { x, y: 100 })
+    )
+
+    controller.select([a, b])
+    const selected = core
+      .getUIPropertySubject<Set<string>>('elementSelection')
+      ?.getValue()
+
+    if (!selected) {
+      throw new Error('Selection not registered')
+    }
+
+    const reads = vi.spyOn(selected, 'values')
+
+    const move = (n: number) =>
+      core.updateLocalComputedData({
+        elementIds: [a, b],
+        fields: [
+          { key: 'x', values: new Float64Array([100 + n, 300 + n]) },
+          { key: 'y', values: new Float64Array([100 + n, 100 + n]) }
+        ]
+      })
+
+    move(1)
+    expect(reads).toHaveBeenCalled()
+    reads.mockClear()
+    move(2)
+    expect(reads).not.toHaveBeenCalled()
+    controller.select([a, c])
+    const translated = vi.spyOn(projection, 'translate')
+
+    move(3)
+    expect([...translated.mock.calls[0][0]]).toEqual([a, b])
+    expect(projection.get(c)?.x).toBe(500)
   } finally {
     vi.restoreAllMocks()
     await controller.dispose()

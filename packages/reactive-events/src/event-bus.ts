@@ -9,6 +9,7 @@ import {
   type Observer
 } from 'rxjs'
 import { EventTypes } from './types.js'
+import type { UpdateComputedDataBatchEvent } from './scene-tree/events.js'
 import { AllEvent } from './constants.js'
 import { acknowledgeTransactionReplayApplied } from './transaction-replay.js'
 
@@ -17,6 +18,7 @@ type ObserverEventBatchHandler = (
   source?: object
 ) => void
 interface ObserverEventBatchRegistration {
+  readonly borrowed?: boolean
   readonly handler: ObserverEventBatchHandler
   active: boolean
 }
@@ -30,7 +32,13 @@ const appliedEventBatchRegistrations = new Set<ObserverEventBatchRegistration>()
 export const publishAppliedEventBatch = (
   events: readonly AllEvent[],
   source?: object
-): void => {
+): void => notifyApplied(events, source)
+
+function notifyApplied(
+  events: readonly AllEvent[],
+  source?: object,
+  retain?: () => readonly AllEvent[]
+): void {
   for (const registration of [...appliedEventBatchRegistrations]) {
     if (!registration.active) {
       continue
@@ -40,7 +48,9 @@ export const publishAppliedEventBatch = (
       if (source) {
         registration.handler(events, source)
       } else {
-        registration.handler(events)
+        registration.handler(
+          registration.borrowed ? events : (retain?.() ?? events)
+        )
       }
     } catch {
       // A derived observer cannot invalidate already-applied canonical data.
@@ -90,7 +100,8 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
 
   nextBatch(
     sourceEvents: readonly AllEvent[],
-    delivery: 'local' | 'committed' | 'ordinary' = 'ordinary'
+    delivery: 'local' | 'committed' | 'ordinary' = 'ordinary',
+    retain?: () => readonly AllEvent[]
   ): void {
     if (sourceEvents.length === 0) {
       return
@@ -109,7 +120,32 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
     const events = sourceEvents
 
     if (delivery !== 'committed') {
-      publishAppliedEventBatch(events)
+      notifyApplied(events, undefined, retain)
+    }
+
+    // Reusable local event objects do not escape the synchronous delivery.
+    // Only an actual external recipient needs a durable copy.
+    if (retain) {
+      const type = events[0].type
+      const recipients = this.observers.filter((observer) => {
+        const requested = observerTypes.get(observer)
+
+        return requested === undefined || requested === type
+      })
+
+      if (recipients.length || observerEventBatchRegistrations.size) {
+        const snapshot = retain()
+
+        for (const recipientEvent of snapshot) {
+          for (const recipient of recipients) {
+            recipient.next(recipientEvent)
+          }
+        }
+
+        notifyObserverEventBatch(snapshot)
+      }
+
+      return
     }
 
     const observerSnapshot = [...this.observers]
@@ -210,9 +246,20 @@ const atomicEventBatchHandlers = new Map<
   Set<SynchronousEventBatchHandler>
 >()
 
-export const publishLocalProjectionEvents = (
-  events: readonly AllEvent[]
-): void => eventBus.nextBatch(events, 'local')
+export function publishLocalProjectionEvents(events: readonly AllEvent[]): void
+// Only this homogeneous source may route by the first event type.
+export function publishLocalProjectionEvents(
+  events: readonly (UpdateComputedDataBatchEvent & {
+    type: typeof EventTypes.UPDATE_COMPUTED_DATA
+  })[],
+  retain: () => readonly UpdateComputedDataBatchEvent[]
+): void
+export function publishLocalProjectionEvents(
+  events: readonly AllEvent[],
+  retain?: () => readonly AllEvent[]
+): void {
+  eventBus.nextBatch(events, 'local', retain)
+}
 
 export const publishEventsToObservers = (events: readonly AllEvent[]): void => {
   eventBus.nextBatch(events)
@@ -406,14 +453,22 @@ export const subscribeToEventBatches = (
 
 /** For local derived state only; committed UI/effect observers use subscribeToEventBatches. */
 export const subscribeToAppliedEventBatches = (
-  subscriber: ObserverEventBatchHandler
-): Subscription => {
+  subscriber: ObserverEventBatchHandler,
+  /** Borrow only for the duration of a synchronous derived-state callback. */
+  options?: { readonly synchronous: true }
+) => registerApplied(subscriber, options?.synchronous === true)
+
+function registerApplied(
+  subscriber: ObserverEventBatchHandler,
+  borrowed: boolean
+): Subscription {
   if (eventBus.closed || eventBus.isStopped) {
     return new Subscription()
   }
 
   const registration: ObserverEventBatchRegistration = {
     handler: subscriber,
+    borrowed,
     active: true
   }
 

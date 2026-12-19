@@ -18,6 +18,11 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./document/*": {
+      "types": "./dist/document/*.d.ts",
+      "import": "./dist/document/*.js",
+      "default": "./dist/document/*.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
@@ -40,10 +45,19 @@
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
+    "@asyra/core": "workspace:*",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.7.2",
     "vite": "8.4.3",
     "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@asyra/core": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@asyra/core": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@asyra/factory": "workspace:*",

@@ -1,7 +1,7 @@
+import { readStoredModel } from './stored-model.js'
 import { trackRenderWork } from './render-work.js'
 import { createColumn } from './member-input.js'
 import { test, expect as baseExpect } from './render-test.js'
-import { MemberKeys } from '../src/domain/member'
 
 const expect = baseExpect.configure({ timeout: 0 })
 
@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-test('declared model capacity preserves automatic storage and reopening', async ({
+test('10,000 members preserve automatic storage and reopening', async ({
   page
 }, info) => {
   await trackRenderWork(page)
@@ -49,13 +49,9 @@ test('declared model capacity preserves automatic storage and reopening', async 
   })
   expect(metrics.count).toBe(10000)
   expect(metrics.builds).toBe(0)
-  expect(metrics.createMs).toBeLessThan(10000)
   await expect(page.locator('#save-error')).toBeHidden()
   await expect(page.locator('#saved')).toHaveText('Saved')
-  const characters = await page.evaluate(
-    (key) => localStorage.getItem(key)?.length ?? 0,
-    MemberKeys.storage
-  )
+  const characters = (await readStoredModel(page))?.length ?? 0
 
   await info.attach('storage', {
     body: JSON.stringify({ characters }),

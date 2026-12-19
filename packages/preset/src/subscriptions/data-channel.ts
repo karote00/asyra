@@ -825,33 +825,40 @@ export const registerDefaultDataChannelObservers = (
       const localSceneChangesFromEvents = appliedReader()
 
       eventSubscriptions.push(
-        subscribeToAppliedEventBatches((events) => {
-          if (!disposed) {
-            const changes = localSceneChangesFromEvents(events)
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (!disposed) {
+              const numeric = deps.sceneTree.getAppliedFieldBatch?.(events)
 
-            if (
-              changes.length > 1 &&
-              changes.every(
-                (change) =>
-                  change.action ===
-                  SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
-              ) &&
-              renderSceneTreeStore.tryUpdateFieldRows?.(
-                changes as UpdateElementBatchChange[]
-              )
-            ) {
-              emitDiagnosticCounter(
-                'render-projection-outcome-applied',
-                changes.length
-              )
-              emitDiagnosticCounter('render-projection-field-submission', 1)
+              const changes =
+                numeric?.rows ?? localSceneChangesFromEvents(events)
 
-              return
+              if (
+                changes.length > 1 &&
+                (numeric ||
+                  changes.every(
+                    (change) =>
+                      change.action ===
+                      SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
+                  )) &&
+                renderSceneTreeStore.tryUpdateFieldRows?.(
+                  changes as UpdateElementBatchChange[]
+                )
+              ) {
+                emitDiagnosticCounter(
+                  'render-projection-outcome-applied',
+                  changes.length
+                )
+                emitDiagnosticCounter('render-projection-field-submission', 1)
+
+                return
+              }
+
+              updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
             }
-
-            updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
-          }
-        })
+          },
+          { synchronous: true }
+        )
       )
       cleanupReporter.report()
     }
@@ -861,64 +868,82 @@ export const registerDefaultDataChannelObservers = (
       const projection = uiContextSyncLifetime.computedProjection
       // Unrelated editors may overlap. Only wait for an owner whose
       // accepted changes reached this projection.
-      const boundaries = new Map<ReturnType<typeof getTransactionOwner>, boolean>()
+      const boundaries = new Map<
+        ReturnType<typeof getTransactionOwner>,
+        boolean
+      >()
 
       eventSubscriptions.push(
         subscribeToSynchronousEvent(EventTypes.START_TRANSACTION, () => {
           boundaries.set(getTransactionOwner(), false)
         }),
-        subscribeToAppliedEventBatches((events) => {
-          if (disposed) {
-            return
-          }
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (disposed) {
+              return
+            }
 
-          const changes = read(events)
+            const numeric = deps.sceneTree.getAppliedFieldBatch?.(events)
 
-          if (!changes.length) {
-            return
-          }
+            const changes = numeric?.rows ?? read(events)
 
-          const owner = getTransactionOwner()
+            if (!changes.length) {
+              return
+            }
 
-          if (boundaries.has(owner)) {
-            boundaries.set(owner, true)
-          }
+            const owner = getTransactionOwner()
 
-          if (changes.every(isLocalComputedSceneTreeChange)) {
-            const listChanges = elementListChanges(changes, isElementListKey)
+            if (boundaries.has(owner)) {
+              boundaries.set(owner, true)
+            }
 
-            if (listChanges.length) {
-              projectUIContextSceneTreeBatch(
-                listChanges,
-                deps,
-                uiContextSyncLifetime
+            if (numeric || changes.every(isLocalComputedSceneTreeChange)) {
+              const listChanges =
+                numeric && !numeric.keys.some(isElementListKey)
+                  ? []
+                  : elementListChanges(changes, isElementListKey)
+
+              if (listChanges.length) {
+                projectUIContextSceneTreeBatch(
+                  listChanges,
+                  deps,
+                  uiContextSyncLifetime
+                )
+              }
+
+              const mode = getTransactionReplayMode()
+
+              const replay = mode === 'undo' || mode === 'redo'
+
+              if (numeric) {
+                projection.invalidateUpdateBatch(numeric.rows, numeric.keys)
+                if (!replay) {
+                  projection.flush()
+                }
+              } else if (replay) {
+                projection.invalidate(changes)
+              } else {
+                projection.apply(changes)
+              }
+
+              return
+            }
+
+            for (const change of changes) {
+              handleUIContextSceneTreeChange(change, uiContextSyncLifetime)
+            }
+
+            if (
+              !boundaries.has(owner) ||
+              changes.some(
+                (change) => change.options?.sharedDelivery === 'immediate'
               )
+            ) {
+              flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
             }
-
-            const mode = getTransactionReplayMode()
-
-            if (mode === 'undo' || mode === 'redo') {
-              projection.invalidate(changes)
-            } else {
-              projection.apply(changes)
-            }
-
-            return
-          }
-
-          for (const change of changes) {
-            handleUIContextSceneTreeChange(change, uiContextSyncLifetime)
-          }
-
-          if (
-            !boundaries.has(owner) ||
-            changes.some(
-              (change) => change.options?.sharedDelivery === 'immediate'
-            )
-          ) {
-            flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
-          }
-        }),
+          },
+          { synchronous: true }
+        ),
         subscribeToSynchronousEvent(EventTypes.END_TRANSACTION, () => {
           boundaries.delete(getTransactionOwner())
           if (![...boundaries.values()].some(Boolean)) {
@@ -951,33 +976,40 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled || vectorEditingEnabled) {
       eventSubscriptions.push(
-        subscribeToAppliedEventBatches((events) => {
-          const event = events.find(
-            (item): item is FileLoadCompleteEvent =>
-              item.type === EventTypes.FILE_LOAD_COMPLETE
-          )
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (deps.sceneTree.getAppliedFieldBatch?.(events)) {
+              return
+            }
 
-          if (!event) {
-            return
-          }
+            const event = events.find(
+              (item): item is FileLoadCompleteEvent =>
+                item.type === EventTypes.FILE_LOAD_COMPLETE
+            )
 
-          if (
-            event.projectionOwner !== undefined &&
-            event.projectionOwner !== deps.sceneTree.projectionOwner
-          ) {
-            return
-          }
+            if (!event) {
+              return
+            }
 
-          if (uiContextEnabled) {
-            resetPendingUIContextSync(uiContextSyncLifetime)
-            syncHierarchyUIContext(deps, uiContextSyncLifetime)
-            syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
-          }
+            if (
+              event.projectionOwner !== undefined &&
+              event.projectionOwner !== deps.sceneTree.projectionOwner
+            ) {
+              return
+            }
 
-          if (vectorEditingEnabled) {
-            syncVectorSelections(core, deps)
-          }
-        })
+            if (uiContextEnabled) {
+              resetPendingUIContextSync(uiContextSyncLifetime)
+              syncHierarchyUIContext(deps, uiContextSyncLifetime)
+              syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
+            }
+
+            if (vectorEditingEnabled) {
+              syncVectorSelections(core, deps)
+            }
+          },
+          { synchronous: true }
+        )
       )
       cleanupReporter.report()
     }

@@ -21,7 +21,19 @@ export function expandBounds(box: Rect, amount: number): Rect {
   }
 }
 
-function cells(box: Rect): string[] | null {
+type CellKey = number | string
+
+// Two signed 26-bit cell coordinates fit exactly in an integer Number.
+// The string representation remains disjoint for coordinates beyond this range.
+function cellKey(x: number, y: number): CellKey {
+  const half = 2 ** 25
+
+  return x >= -half && x < half && y >= -half && y < half
+    ? x * (half * 2) + y
+    : `${x}:${y}`
+}
+
+function cells(box: Rect): CellKey[] | null {
   const left = Math.floor(box.x / CELL_SIZE),
     right = Math.floor((box.x + box.width) / CELL_SIZE)
   const top = Math.floor(box.y / CELL_SIZE),
@@ -31,11 +43,11 @@ function cells(box: Rect): string[] | null {
     return null
   }
 
-  const result: string[] = []
+  const result: CellKey[] = []
 
   for (let x = left; x <= right; x++) {
     for (let y = top; y <= bottom; y++) {
-      result.push(`${x}:${y}`)
+      result.push(cellKey(x, y))
     }
   }
 
@@ -46,10 +58,10 @@ function cells(box: Rect): string[] | null {
 export class BoundsIndex {
   private entries = new Map<
     string,
-    { bounds: Rect; cells: string[] | null; visited: number }
+    { bounds: Rect; cells: CellKey[] | null; visited: number }
   >()
 
-  private buckets = new Map<string, Set<string>>()
+  private buckets = new Map<CellKey, Set<string>>()
 
   private large = new Set<string>()
 

@@ -105,6 +105,15 @@ export function createPropertyCommands(
         throw new Error('A finite value is required')
       }
 
+      if (field.property === 'fill') {
+        const values =
+          field.key === 'opacity'
+            ? { fillOpacity: value / 100 }
+            : { fillColor: text.startsWith('#') ? text : '#' + text }
+
+        return commands.editMany(ids.map((id) => ({ id, values })))
+      }
+
       if (field.property === 'position') {
         const axis = coordinateKeys[field.axis]
 
@@ -181,18 +190,6 @@ export function createPropertyCommands(
 
                 angles[field.axis] = value
                 values = { rotation: rotationFromDegrees(angles) }
-                break
-              }
-
-              case 'fill': {
-                const color = text.startsWith('#') ? text : `#${text}`
-
-                values = {
-                  fill: {
-                    ...source.fill,
-                    [field.key]: field.key === 'opacity' ? value / 100 : color
-                  }
-                }
                 break
               }
 

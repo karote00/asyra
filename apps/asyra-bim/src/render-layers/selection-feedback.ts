@@ -2,8 +2,13 @@ import {
   coordinateKeys,
   type CoordinateKey
 } from '../domain/member-properties.js'
-import { createOverlayLayerRegistration, type Core } from '@asyra/core'
+import {
+  createOverlayLayerRegistration,
+  type Core,
+  type RenderGraphics
+} from '@asyra/core'
 import type { SpatialBounds } from '@asyra/preset/spatial'
+import { preparePositionExtents } from './position-extents.js'
 import type { MemberGeometry } from './member-geometry.js'
 
 export type CoordinateChanges = readonly {
@@ -40,11 +45,18 @@ export function createSelectionFeedback(
   model: MemberGeometry,
   read: () => {
     ids: ReadonlySet<string>
-    memberCount?: number
+    members?: readonly string[]
     hover: string | null
   },
   invalidate: () => void = () => undefined
 ) {
+  let positions: ReturnType<typeof preparePositionExtents>
+
+  function clearPositions() {
+    positions = undefined
+    model.groupExtents = undefined
+  }
+
   let dirty = true
   let boundsDirty = true
   let hoverBoundsDirty = true
@@ -68,16 +80,15 @@ export function createSelectionFeedback(
   const project = (bounds: SpatialBounds) =>
     boundsCorners(bounds).map((point) => core.projectSpatialPoint(point))
 
-  const resolveSelectedBounds = ({
-    ids,
-    memberCount = ids.size
-  }: ReturnType<typeof read>) => {
+  const resolveSelectedBounds = ({ ids, members }: ReturnType<typeof read>) => {
     if (boundsDirty) {
       if (
         coverage &&
         ids === coverage.ids &&
         ids.size > 0 &&
-        coverage.counts.every((count) => count === 0 || count === memberCount)
+        coverage.counts.every(
+          (count) => count === 0 || count === (members?.length ?? ids.size)
+        )
       ) {
         selectedBounds = { min: coverage.min, max: coverage.max }
       } else {
@@ -172,6 +183,7 @@ export function createSelectionFeedback(
 
   const refresh = (invalidateBounds = true) => {
     if (invalidateBounds) {
+      clearPositions()
       coverage = undefined
     }
 
@@ -186,12 +198,76 @@ export function createSelectionFeedback(
     refresh,
 
     // Render has scheduled this frame already. Only invalidate the affected overlay.
+    // Movement targets expand selected roots once. A complete sample can use
+    // this exact order without another hierarchy walk or a per-leaf mask.
+    markPositions(
+      graphics: readonly RenderGraphics[],
+      keys: readonly [string, string],
+      after: readonly [Float64Array, Float64Array],
+      order?: object
+    ) {
+      if (boundsDirty || !selectedBounds || !graphics.length) {
+        return false
+      }
+
+      const { members, ids } = read()
+
+      if (!members || members.length !== graphics.length) {
+        return false
+      }
+
+      const a = coordinateKeys.indexOf(keys[0] as CoordinateKey)
+      const b = coordinateKeys.indexOf(keys[1] as CoordinateKey)
+
+      if (a < 0 || b < 0 || a === b) {
+        return false
+      }
+
+      if (
+        !positions ||
+        !order ||
+        positions.order !== order ||
+        positions.graphics !== graphics ||
+        positions.members !== members ||
+        positions.ids !== ids ||
+        positions.a !== a ||
+        positions.b !== b
+      ) {
+        clearPositions()
+        positions = preparePositionExtents(
+          model,
+          graphics,
+          members,
+          ids,
+          order,
+          a,
+          b
+        )
+        if (!positions) {
+          return false
+        }
+      }
+
+      selectedBounds = positions.measure(selectedBounds, after[0], after[1])
+      model.groupExtents = positions.groups
+      dirty = true
+      if (hoveredId) {
+        hoverBoundsDirty = true
+      }
+
+      return true
+    },
+
     markBounds(
       id: string,
       linear?: SpatialBounds,
       axis?: number | CoordinateChanges,
       coordinate?: number
     ) {
+      if (positions) {
+        clearPositions()
+      }
+
       if (boundsDirty && !coverage && (hoverBoundsDirty || !hoveredId)) {
         return
       }
@@ -355,6 +431,7 @@ export function createSelectionFeedback(
     },
 
     dispose() {
+      clearPositions()
       core.unregisterRenderLayer(FeedbackLayerName)
       ;(registration.layer as { destroy(): void }).destroy()
     }

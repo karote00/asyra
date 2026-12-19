@@ -154,4 +154,5 @@ export async function verifyAreaHistory(
     redo: true,
     cancel: true
   })
+  return timings
 }

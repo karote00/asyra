@@ -1,4 +1,5 @@
 import type {
+  FieldUpdateBatch,
   DirectFieldChange,
   DirectFieldRow,
   DirectFieldRowsUpdate
@@ -759,13 +760,31 @@ class Render {
     this.requestRender()
   }
 
+  private readonly fieldGraphics = new WeakMap<
+    object,
+    { revision: number; viewport: object; graphics: readonly RenderGraphics[] }
+  >()
+
   updateElementFieldRows(
     rows: readonly DirectFieldRow[],
-    update: DirectFieldRowsUpdate
+    update: DirectFieldRowsUpdate,
+    batch?: FieldUpdateBatch
   ): boolean {
     // The ordinary dispatch records each element for the pipeline debugger.
     if (hasCanvasPipelineEvidenceSubscribers(this)) {
       return false
+    }
+
+    if (batch) {
+      const previous = this.fieldGraphics.get(batch.order)
+
+      if (
+        previous &&
+        previous.viewport === this.viewport &&
+        previous.revision === this.viewport.bindingRevision
+      ) {
+        return update(previous.graphics, rows, batch)
+      }
     }
 
     const graphics: RenderGraphics[] = []
@@ -780,7 +799,15 @@ class Render {
       graphics.push(graphic)
     }
 
-    return update(graphics, rows)
+    if (batch) {
+      this.fieldGraphics.set(batch.order, {
+        viewport: this.viewport,
+        revision: this.viewport.bindingRevision,
+        graphics: Object.freeze(graphics)
+      })
+    }
+
+    return batch ? update(graphics, rows, batch) : update(graphics, rows)
   }
 
   updateElementFields(

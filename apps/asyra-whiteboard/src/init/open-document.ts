@@ -75,6 +75,27 @@ export async function openDocument(url: URL) {
     }
   }
 
+  const fileId = url.searchParams.get('fileId')?.trim()
+  const endpoint = import.meta.env.VITE_COLLABORATION_WS_URL?.trim()
+
+  if (fileId && endpoint) {
+    return {
+      options: {
+        actorId: actor,
+        assets,
+        storageLocation: 'host' as const,
+        readOnly: url.searchParams.get('readonly') === '1',
+        socket: { fileId: 'whiteboard-' + fileId, actorId: actor, endpoint }
+      },
+
+      activate: () => undefined,
+
+      cancel: async () => {
+        await assets.dispose()
+      }
+    }
+  }
+
   let id = url.searchParams.get('board')
 
   if (!id) {

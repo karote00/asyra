@@ -1,4 +1,4 @@
-import type { SceneNodes } from './scene-nodes'
+import type { BoardReaders } from './board-fields'
 import type { Rect } from '@asyra/utils'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { worldBounds } from '../domain/bounds'
@@ -56,7 +56,7 @@ export class ConnectionIndex {
 
   readonly routes = new Map<string, ConnectionRoute>()
 
-  constructor(private world: SceneNodes) {}
+  constructor(private world: BoardReaders['worldNodes']) {}
 
   get hasSpatialWork() {
     return this.routes.size > 0 || this.obstacles !== undefined

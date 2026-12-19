@@ -26,11 +26,24 @@ or Collaboration.
 ## Public entrypoints and prerequisites
 
 Use `@asyra/factory`. The package exports the default `factory`, `Factory`,
-transaction APIs, `DataTransact`, shared channel/publication types, and
+the `FactoryOptions` type, transaction APIs, shared channel/publication types, and
 `LocalSharedDataChannel`. Custom rollback/undo events require a registered
 inverter and semantic replay handler.
 
 ## Lifecycle, inputs, outputs, and failure
+
+Default publication listeners receive ordered windows. To submit the changes
+from a single outer transaction together, use
+`core.subscribeToSharedPublication(listener, { scope: 'transaction' })`.
+The callback receives the original ordered slices under one publication
+identity after successful settlement. The return value unsubscribes it.
+Document adapters filter out channels such as selection.
+
+Each Factory retains the latest 50 local undoable actions by default. Pass a
+positive safe integer such as `new Factory({ undoHistoryLimit: 20 })` to choose
+the capacity for an editor. A sealed group counts once. Undo and Redo move
+entries between stacks. Failed settlement restores displaced entries.
+Document storage and pending publications have independent lifetimes.
 
 Nested starts join one outer journal. Valid outer end creates at most one undo
 entry and flushes eligible shared delivery. Failure or invalid commit runs

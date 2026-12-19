@@ -48,13 +48,20 @@ export class LabelViewport {
     }
   }
 
+  isTracked(id: string) {
+    return this.sizes.has(id) || this.visible.has(id)
+  }
+
   get hasLabels() {
     return this.sizes.size > 0
   }
 
   translate(dx: number, dy: number) {
     this.index.translate(dx, dy)
-    this.window = undefined
+    if (this.window) {
+      this.window.x += dx
+      this.window.y += dy
+    }
   }
 
   track(id: string, node?: BoardNode, layout?: LabelLayout) {

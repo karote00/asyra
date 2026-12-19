@@ -3,6 +3,7 @@ import {
   type MemberCoordinates
 } from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
+import { fillKeys, fillValue, type FillFields } from '../domain/fill.js'
 import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import { MemberKeys, type Member } from '../domain/member.js'
 import { groupCenter } from '../render-layers/member-geometry.js'
@@ -46,7 +47,9 @@ const action = SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA
 
 /** Product definitions only. Preset/UI Context own dispatch and subscriptions. */
 export function registerModelUI(core: Core, model: MemberGeometry) {
-  type Presented = Omit<Member, 'position'> & MemberCoordinates
+  type Presented = Omit<Member, 'position' | 'fill'> &
+    MemberCoordinates &
+    FillFields
 
   const members = (context: ComputeContext) =>
     context.elements as unknown as (Presented & { id: string })[]
@@ -239,9 +242,13 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     {
       defaultValue: null,
       aggregate: true,
-      triggers: { action, key: 'fill', onSelectionChange: true },
+      triggers: { action, keys: [...fillKeys], onSelectionChange: true },
 
-      compute: (context) => first(context)?.fill ?? null
+      compute: (context) => {
+        const value = first(context)
+
+        return value ? fillValue(value.fillColor, value.fillOpacity) : null
+      }
     }
   )
   core.defineUIProperty<Record<string, number | string>>(
@@ -311,7 +318,13 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
 
           // Compare selected leaves in the retained UI inputs first. A mixed
           // axis cannot be made uniform by adding a group's pivot.
-          if (context.selectedIds.size > 1) {
+          const groups = model.groupExtents
+          const onlyGroups =
+            groups &&
+            groups.size === context.selectedIds.size &&
+            [...context.selectedIds].every((id) => groups.has(id))
+
+          if (context.selectedIds.size > 1 && !onlyGroups) {
             for (const member of members(context)) {
               if (!context.selectedIds.has(member.id)) {
                 continue
@@ -356,7 +369,11 @@ export function registerModelUI(core: Core, model: MemberGeometry) {
     )
   }
 
-  defineField('fill-color', 'fill', (member) => member.fill.color)
-  defineField('fill-opacity', 'fill', (member) => member.fill.opacity * 100)
+  defineField('fill-color', 'fillColor', (member) => member.fillColor)
+  defineField(
+    'fill-opacity',
+    'fillOpacity',
+    (member) => member.fillOpacity * 100
+  )
   defineField('role', 'role', (member) => member.role)
 }

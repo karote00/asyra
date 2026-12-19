@@ -208,8 +208,8 @@ Completed plan:
   encoded-byte digest, queues, and relays original opaque publication bytes
   without an admission document, product-payload decode, decoded deep equality,
   or re-encode. The backend decodes once for ordered atomic materialization
-- the socket server and backend use only App-owned wire/document/Agent
-  protocols and import no `@asyra/*` package. The frontend adapter alone
+- the services consume the pure document protocol and App-owned Agent
+  contracts without importing an editor runtime. The frontend adapter alone
   observes Core publications/events and submits decoded remote slices through
   the Core facade
 - a receiving client routes the decoded trusted publication into its recorded
@@ -364,7 +364,7 @@ Semantic authority:
   same-entity-ID policy
 - the app supplies `{ fileId }` as opaque provider connection metadata; the
   WebSocket adapter forwards it unchanged and reports `connected` or `failed`
-- `src/collaboration/protocol.ts` is the app-owned wire
+- `packages/collaboration/src/document/protocol.ts` is the shared wire
   contract shared by the browser provider and reference server; it owns message
   discriminants, named request/server message variants composed into the
   public client/server unions, and runtime parsing of untrusted JSON. Binary
@@ -1149,7 +1149,7 @@ registered feature API. `common-apis/text-canvas` retains a transient input draf
 session and commits through Core creation/property APIs inside one transaction.
 The Canvas editor subscribes only while active and derives placement through
 `elementLocalToWorkspace` and `workspaceToCanvas`. See `specs/editable-text.md`
-and `bdd-features/text-canvas.feature` for lifecycle and accepted behavior.
+and `apps/asyra-design/e2e/text-canvas.feature` for lifecycle and accepted behavior.
 
 ### Native discovery entry
 

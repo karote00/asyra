@@ -280,6 +280,11 @@ infrastructure.
 - shared channels transport detached committed payloads only; they do not own
   canonical Scene Tree state, Render snapshots, or an independent revision
   authority
+- `subscribeToSharedPublication(listener, { scope: 'transaction' })` delivers
+  one publication at successful outer settlement. It retains the first
+  publication ID and reuses all ordered slice objects. One subscriber can
+  receive these transactions while another receives the default windows.
+  Undo and Redo settle independently. Rollback never produces a submission.
 - `subscribeToSharedPublication(...)` observes each owner-issued minimal
   `SharedPublication` window produced from eligible immediate or
   transaction-end source boundaries. Its exact transport hierarchy is publication
@@ -342,6 +347,16 @@ infrastructure.
   framework runtime bundle.
 - Each `Factory` instance owns its transaction history and shared-channel
   registry, validators, inverters, and status subscriptions.
+- `new Factory()` retains the latest 50 local undoable actions. Set
+  `undoHistoryLimit` to a positive safe integer at construction to change this
+  instance's capacity. Staging a replacement runtime preserves the limit.
+  Reset clears history and keeps the configured capacity.
+- A nested transaction or a non-empty sealed history group costs one entry.
+  Replay moves that entry between Undo and Redo. A new undoable action clears
+  Redo and displaces the oldest entry at capacity. Failed settlement restores
+  the prior stacks. Remote edits and non-undoable writes consume no entries.
+  Capacity counts actions, independent of their byte size and publication count.
+  See the [executable scenarios](../../../../packages/factory/bdd-features/undo-history.feature).
 - Creating or importing a `Factory` does not create collaboration transport.
 - Preset/default local projections use `LocalSharedDataChannel`; the channel
   delivers changes to observers and does not retain a second document history.

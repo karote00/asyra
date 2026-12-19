@@ -7,7 +7,7 @@ import {
 } from '../domain/member.js'
 import {
   MemberPropertyOwners,
-  positionTuple
+  memberValue
 } from '../domain/member-properties.js'
 
 /** Read only requested authored owners. Computed presentation is never a write baseline. */
@@ -33,10 +33,7 @@ export function readMemberSource<K extends MemberPropertyField>(
     const values = result.get(elementId) ?? ({} as Pick<Member, K>)
 
     Object.assign(values, {
-      [field]:
-        field === 'position'
-          ? positionTuple(target.effective)
-          : target.effective[field]
+      [field]: memberValue(field, target.effective)
     })
     result.set(elementId, values)
   })

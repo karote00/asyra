@@ -69,7 +69,11 @@ it('commits the last positions once, correcting a returned axis without resettin
     const depth = core.getUndoHistoryDepth()
 
     await controller.begin({ x: 125, y: 125 })
+    const getReader = vi.spyOn(core, 'getElementComputedReader')
+
     await controller.move({ x: 135, y: 145 })
+    expect(getReader.mock.calls.filter(([id]) => id === target)).toHaveLength(1)
+    getReader.mockRestore()
     const routes = projection.geometryBuilds
 
     await controller.end({ x: 135, y: 145 })
@@ -123,7 +127,7 @@ it('delivers one geometry field per changed connector and shares the prepared pr
 
     commands.preview([{ id: a, values: { x: 120, y: 210 } }])
     const rows = local.mock.calls.flatMap(([changes]) =>
-      changes.filter((row) => row.elementId === id)
+      'fields' in changes ? [] : changes.filter((row) => row.elementId === id)
     )
 
     expect(rows).toHaveLength(1)

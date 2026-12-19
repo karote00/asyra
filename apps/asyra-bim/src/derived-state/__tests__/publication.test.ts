@@ -69,7 +69,7 @@ it('isolates mixed details and reads only current coordinates when resolving a t
   update('a', 'x', position[0])
   update('a', 'y', position[1])
   update('a', 'z', position[2])
-  update('b', 'fill', { color: '#abcdef', opacity: 1 })
+  update('b', 'fillColor', '#abcdef')
   expect(write.mock.calls).toEqual([
     [{ [SpatialCoordinateKeys.x]: 2 }],
     [{ [SpatialCoordinateKeys.y]: 3 }],

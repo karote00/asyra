@@ -250,16 +250,37 @@ try {
 
       const fixedIndex = linkedOnly ? 1 : count - 1
       const fixedStart = pos(fixedIndex)
-      let lastX, lastY
+      let lastX, lastY, firstMovementMs
+      let firstMovementFrame = -1
+      const startPosition = pos(0)
+      const firstDraw = window.draws
+      const stopFirstFrame = core.subscribeToFrameComplete(() => {
+        const sample = pos(0)
+
+        if (
+          window.draws > firstDraw &&
+          (sample.x !== startPosition.x || sample.y !== startPosition.y)
+        ) {
+          firstMovementFrame = performance.now() - firstMotion
+          stopFirstFrame()
+        }
+      })
+      const firstMotion = performance.now()
 
       for (let i = 0; i < samples + warmup; i++) {
         const dx = scale === 1 ? 10 + 2 * (i % 10) : scale * (1 + (i % 3)),
           dy = scale === 1 ? 5 + 2 * (i % 12) : scale * (1 + (i % 4))
         const draws = window.draws
 
+        const firstInput = i === 0 ? performance.now() : undefined
+
         mouse('mousemove', dx, dy)
 
         const next = await window.next()
+
+        if (firstInput !== undefined) {
+          firstMovementMs = performance.now() - firstInput
+        }
 
         intervals.push(next - t)
         if (i >= warmup) {
@@ -298,6 +319,11 @@ try {
         t = next
       }
 
+      if (firstMovementFrame < 0) {
+        stopFirstFrame()
+        throw new Error('No rendered frame contained the movement')
+      }
+
       const elapsed = times.reduce((a, b) => a + b)
       const result = {
         pressDispatchMs,
@@ -309,7 +335,9 @@ try {
         stale: positions.filter((x) => !x).length,
         staleRoutes: routed.filter((x) => !x).length,
         builds: projection.geometryBuilds - builds,
-        setupMs
+        setupMs,
+        firstMovementMs,
+        firstMovementFrame
       }
 
       result.warmupMaxMs = Math.max(...intervals.slice(0, warmup))

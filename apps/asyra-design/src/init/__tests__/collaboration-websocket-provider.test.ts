@@ -14,14 +14,14 @@ import {
   inspectPublicationFrameHeader,
   isPublicationFrame,
   type PublicationFrameHeader
-} from '../../collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import {
   CollaborationTransportWorkerRuntime,
   type CollaborationTransportWorkerLike,
   type CollaborationTransportWorkerRequest,
   type CollaborationTransportWorkerResponse
-} from '../../collaboration/collaboration-transport-worker'
-import { CollaborationWebSocketProvider } from '../../collaboration/websocket-provider'
+} from '@asyra/collaboration/document/collaboration-transport-worker'
+import { CollaborationWebSocketProvider } from '@asyra/collaboration/document/websocket-provider'
 
 type ClientMessage = Readonly<{
   type: string

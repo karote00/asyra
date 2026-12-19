@@ -20,11 +20,16 @@ it('reads individual fields from the active SceneTree without applying motion to
     const scalar = vi.spyOn(element.computed, 'get')
     const full = vi.spyOn(element, 'getAllComputedData')
     const enumerate = vi.spyOn(scene, 'getAllElements')
+    const lookup = vi.spyOn(scene, 'getElementById')
     const node = projection.nodes.read(id)
+
+    lookup.mockClear()
 
     scalar.mockClear()
     expect(node?.x).toBe(100)
     expect(scalar.mock.calls).toEqual([['x']])
+    expect(node?.y).toBe(200)
+    expect(lookup).not.toHaveBeenCalled()
     commands.preview([{ id, values: { x: 160 } }])
     expect(node?.x).toBe(160)
     expect(snapshot?.x).toBe(100)
@@ -32,13 +37,21 @@ it('reads individual fields from the active SceneTree without applying motion to
     expect(enumerate).not.toHaveBeenCalled()
     commands.restorePreview([id])
     expect(node?.x).toBe(100)
+    const members = scene.getAllElements()
+
+    members.delete(id)
+    try {
+      expect(node?.x).toBeUndefined()
+    } finally {
+      members.set(id, element)
+    }
   } finally {
     vi.restoreAllMocks()
     await session.dispose()
   }
 })
 
-it('uses scene membership on demand and does not rebuild member lists for structural notifications', async () => {
+it('uses Preset membership on demand and does not rebuild member lists for structural notifications', async () => {
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -54,7 +67,7 @@ it('uses scene membership on demand and does not rebuild member lists for struct
     expect(changed).toHaveBeenCalledTimes(1)
     expect(enumerate).not.toHaveBeenCalled()
     expect(projection.getIds()).toEqual([id])
-    expect(enumerate).toHaveBeenCalledTimes(1)
+    expect(enumerate).not.toHaveBeenCalled()
     commands.preview([{ id, values: { y: 130 } }])
     expect(changed).toHaveBeenCalledTimes(1)
     commands.remove([id])

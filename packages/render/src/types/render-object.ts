@@ -1,3 +1,4 @@
+import type { FieldUpdateBatch } from './render-strategy.js'
 import { SceneRegionQuery } from '../queries/scene-region-query.js'
 import type { Rect } from '@asyra/utils'
 import {
@@ -202,6 +203,16 @@ function hasMeshFields(fields: RenderEngineObjectProperties): boolean {
 }
 
 export class RenderObjectRuntime {
+  private bindings = 0
+
+  invalidateBindings() {
+    this.bindings++
+  }
+
+  get bindingRevision() {
+    return this.bindings
+  }
+
   private readonly regionQueries = new Map<RenderNode, SceneRegionQuery>()
 
   queryRegion(
@@ -1179,11 +1190,14 @@ export class RenderNode {
     runtime: RenderObjectRuntime,
     handle: RenderEngineObjectHandle
   ): void {
+    this.runtime?.invalidateBindings()
+    runtime.invalidateBindings()
     this.runtime = runtime
     this.handle = handle
   }
 
   unbindRuntime(): void {
+    this.runtime?.invalidateBindings()
     this.runtime = null
     this.handle = null
   }
@@ -1486,9 +1500,20 @@ export class RenderContainer extends RenderNode {
 }
 
 export class RenderGraphics extends RenderContainer {
+  private static readonly positionBindings = new WeakMap<
+    readonly RenderGraphics[],
+    {
+      runtime: RenderObjectRuntime
+      revision: number
+      handles: RenderEngineObjectHandle[]
+      order: readonly RenderGraphics[]
+    }
+  >()
+
   static updatePositions(
     graphics: readonly RenderGraphics[],
-    rows: readonly ObjectPositionRow[]
+    rows: readonly ObjectPositionRow[],
+    batch?: FieldUpdateBatch
   ): boolean {
     const runtime = graphics[0]?.runtime
 
@@ -1499,32 +1524,65 @@ export class RenderGraphics extends RenderContainer {
       return false
     }
 
-    const handles: RenderEngineObjectHandle[] = []
+    const cached = batch && this.positionBindings.get(graphics)
+    const reused =
+      cached &&
+      cached.runtime === runtime &&
+      cached.revision === runtime.bindingRevision &&
+      cached.order.length === graphics.length &&
+      cached.order.every((graphic, index) => graphic === graphics[index])
+    const handles: RenderEngineObjectHandle[] = reused ? cached.handles : []
 
-    for (const graphic of graphics) {
-      const handle = graphic.getEngineHandle()
+    if (!reused) {
+      for (const graphic of graphics) {
+        const handle = graphic.getEngineHandle()
 
-      if (!handle || graphic.runtime !== runtime) {
-        return false
+        if (!handle || graphic.runtime !== runtime) {
+          return false
+        }
+
+        handles.push(handle)
       }
-
-      handles.push(handle)
     }
 
-    if (!runtime.engine.updateObjectPositions(handles, rows)) {
+    if (batch && !reused) {
+      this.positionBindings.set(graphics, {
+        runtime,
+        revision: runtime.bindingRevision,
+        handles,
+        order: graphics.slice()
+      })
+    }
+
+    const axis = batch?.keys[0] === 'x' ? 0 : 1
+    const positions =
+      batch && batch.keys[axis] === 'x' && batch.keys[1 - axis] === 'y'
+        ? { x: batch.after[axis], y: batch.after[1 - axis] }
+        : undefined
+    const accepted = positions
+      ? runtime.engine.updateObjectPositions(handles, rows, positions)
+      : runtime.engine.updateObjectPositions(handles, rows)
+
+    if (!accepted) {
       return false
     }
 
     // The engine accepted every pair. Keep queries and future reattachment
     // in sync without sending a second set of individual commands.
-    for (let i = 0; i < rows.length; i++) {
-      const fields = rows[i].changes
-      const x = fields[0].key === 'x' ? 0 : 1
+    if (positions) {
+      for (let i = 0; i < rows.length; i++) {
+        graphics[i].retainPosition(positions.x[i], positions.y[i])
+      }
+    } else {
+      for (let i = 0; i < rows.length; i++) {
+        const fields = rows[i].changes
+        const x = fields[0].key === 'x' ? 0 : 1
 
-      graphics[i].retainPosition(
-        fields[x].after as number,
-        fields[1 - x].after as number
-      )
+        graphics[i].retainPosition(
+          fields[x].after as number,
+          fields[1 - x].after as number
+        )
+      }
     }
 
     runtime.invalidatePositions(graphics)
@@ -1780,13 +1838,51 @@ export class RenderGraphics extends RenderContainer {
   }
 }
 
+interface RetainedMeshCoordinates {
+  bound: boolean
+  a: string
+  b: string
+  first: Float64Array
+  second: Float64Array
+}
+
 export class RenderMesh extends RenderContainer {
+  private coordinateSlot?: { index: number; data: RetainedMeshCoordinates }
+
+  private detachCoordinates() {
+    const slot = this.coordinateSlot
+
+    if (!slot) {
+      return
+    }
+
+    const { index, data } = slot
+    const properties = this.meshProperties as Record<string, unknown>
+
+    properties[data.a] = data.first[index]
+    properties[data.b] = data.second[index]
+    data.bound = false
+    this.coordinateSlot = undefined
+  }
+
   private meshProperties: RenderEngineObjectProperties
+
+  private static readonly coordinateBindings = new WeakMap<
+    readonly RenderMesh[],
+    {
+      runtime: RenderObjectRuntime
+      revision: number
+      handles: RenderEngineObjectHandle[]
+      order: readonly RenderMesh[]
+      retained?: RetainedMeshCoordinates
+    }
+  >()
 
   static updateCoordinates(
     meshes: readonly RenderMesh[],
     rows: readonly MeshCoordinateRow[],
-    keys: Readonly<Record<string, string>>
+    keys: Readonly<Record<string, string>>,
+    batch?: FieldUpdateBatch
   ): boolean {
     const runtime = meshes[0]?.runtime
 
@@ -1797,24 +1893,90 @@ export class RenderMesh extends RenderContainer {
       return false
     }
 
-    const handles: RenderEngineObjectHandle[] = []
+    let binding = batch && this.coordinateBindings.get(meshes)
 
-    for (const mesh of meshes) {
-      const handle = mesh.getEngineHandle()
+    if (binding) {
+      const order = binding.order
 
-      if (!handle || mesh.runtime !== runtime) {
-        return false
+      if (order.length !== meshes.length) {
+        binding = undefined
+      } else {
+        for (let i = 0; i < order.length; i++) {
+          if (order[i] !== meshes[i]) {
+            binding = undefined
+            break
+          }
+        }
       }
-
-      handles.push(handle)
     }
 
-    if (!runtime.engine.updateMeshCoordinates(handles, rows)) {
+    if (
+      !binding ||
+      binding.runtime !== runtime ||
+      binding.revision !== runtime.bindingRevision
+    ) {
+      const handles: RenderEngineObjectHandle[] = []
+
+      for (const mesh of meshes) {
+        const handle = mesh.getEngineHandle()
+
+        if (!handle || mesh.runtime !== runtime) {
+          return false
+        }
+
+        handles.push(handle)
+      }
+
+      binding = {
+        runtime,
+        revision: runtime.bindingRevision,
+        handles,
+        order: meshes.slice()
+      }
+      if (batch) {
+        this.coordinateBindings.set(meshes, binding)
+      }
+    }
+
+    if (
+      !runtime.engine.updateMeshCoordinates(binding.handles, rows, batch?.after)
+    ) {
       return false
+    }
+
+    if (batch) {
+      const a = keys[batch.keys[0]],
+        b = keys[batch.keys[1]]
+      const [x, y] = batch.after
+      let data = binding.retained
+
+      if (!data?.bound || data.a !== a || data.b !== b) {
+        data = {
+          bound: true,
+          a,
+          b,
+          first: new Float64Array(x.length),
+          second: new Float64Array(y.length)
+        }
+        for (let i = 0; i < meshes.length; i++) {
+          const mesh = meshes[i]
+
+          mesh.detachCoordinates()
+          mesh.coordinateSlot = { index: i, data }
+        }
+
+        binding.retained = data
+      }
+
+      data.first.set(x)
+      data.second.set(y)
+
+      return true
     }
 
     // The retained object must also reattach at the latest position.
     for (let i = 0; i < meshes.length; i++) {
+      meshes[i].detachCoordinates()
       const retained = meshes[i].meshProperties as Record<string, unknown>
 
       for (const field of rows[i].changes) {
@@ -1831,13 +1993,24 @@ export class RenderMesh extends RenderContainer {
   }
 
   override getEngineProperties(): RenderEngineObjectProperties {
+    const slot = this.coordinateSlot
+    const result = { ...super.getEngineProperties(), ...this.meshProperties }
+
+    if (!slot) {
+      return result
+    }
+
+    const { index, data } = slot
+
     return {
-      ...super.getEngineProperties(),
-      ...this.meshProperties
+      ...result,
+      [data.a]: data.first[index],
+      [data.b]: data.second[index]
     }
   }
 
   update(properties: RenderEngineObjectProperties): void {
+    this.detachCoordinates()
     Object.assign(this.meshProperties, properties)
     this.updateEngineProperties(properties)
   }

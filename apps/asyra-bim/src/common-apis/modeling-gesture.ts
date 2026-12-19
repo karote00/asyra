@@ -1,9 +1,10 @@
-import type { Core } from '@asyra/core'
+import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {
   movementTargets,
   positionChanges,
+  previewPositions,
   type MovementTarget
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
@@ -34,6 +35,7 @@ export interface ModelingState {
   offset: number
   start: Point
   latest: Point
+  preview?: ComputedUpdateBatch
   targets?: readonly MovementTarget[]
   tool?: CreationTool
   created?: string
@@ -217,9 +219,17 @@ export function modelingOperation(
           select([g.created])
         }
       } else if (g.targets) {
-        const updates = positionChanges(g.targets, g.start, g.latest, end)
+        const updates = previewPositions(
+          g.targets,
+          g.start,
+          g.latest,
+          end,
+          g.preview
+        )
 
-        if (!updates.length) {
+        if ('fields' in updates) {
+          g.preview = updates
+        } else if (!updates.length) {
           return
         }
 

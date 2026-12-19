@@ -1,4 +1,4 @@
-import type { Core } from '@asyra/core'
+import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import { PropertyTypes } from '@asyra/utils'
 import type { Point } from '../domain/model'
 import type { BoardGeometry } from '../projections/board'
@@ -13,12 +13,14 @@ interface Target {
   sine: number
 }
 
+type Targets = Target[] & { batch?: ComputedUpdateBatch }
+
 export function movementTargets(
   core: Core,
   board: BoardGeometry,
   ids: readonly string[]
 ) {
-  const targets: Target[] = []
+  const targets: Targets = []
   let parentId: string | undefined
   let cosine = 1,
     sine = 0
@@ -27,17 +29,16 @@ export function movementTargets(
     return targets
   }
 
-  const positions = core.readElementPropertyTargets(
-    ids.map((elementId) => ({
-      elementId,
-      propertyName: PropertyTypes.POSITION,
-      path: []
-    }))
-  )
+  parentId = core.getCurrentWorkspaceId()
+  const [xs, ys] = core.readElementPropertyValues(ids, PropertyTypes.POSITION, [
+    'x',
+    'y'
+  ])
 
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i]
-    const { x, y } = positions[i].effective
+    const x = xs[i],
+      y = ys[i]
     const node = board.nodes.read(id)
 
     if (!node || typeof x !== 'number' || typeof y !== 'number') {
@@ -46,11 +47,17 @@ export function movementTargets(
 
     if (parentId !== node.parentId) {
       parentId = node.parentId
-      const angle = board.worldNodes.get(parentId)?.rotation ?? 0
+      const angle =
+        parentId === core.getCurrentWorkspaceId()
+          ? 0
+          : (board.worldNodes.get(parentId)?.rotation ?? 0)
 
       cosine = Math.cos(angle)
       sine = Math.sin(angle)
     }
+
+    const shownX = node.x,
+      shownY = node.y
 
     targets.push({
       id,
@@ -60,7 +67,7 @@ export function movementTargets(
       sine,
       sample: undefined,
       presented:
-        node.x === x && node.y === y ? undefined : { x: node.x, y: node.y }
+        shownX === x && shownY === y ? undefined : { x: shownX, y: shownY }
     })
   }
 
@@ -84,6 +91,10 @@ function refreshMovementTarget(board: BoardGeometry, target: Target) {
   return node
 }
 
+function snap(value: number, base: number) {
+  return value === base ? base : Math.round(value / 5) * 5
+}
+
 export function moved(
   target: Target,
   dx: number,
@@ -100,8 +111,8 @@ export function moved(
 
   if (mode === 'commit') {
     return {
-      x: x === target.x ? x : Math.round(x / 5) * 5,
-      y: y === target.y ? y : Math.round(y / 5) * 5
+      x: snap(x, target.x),
+      y: snap(y, target.y)
     }
   }
 
@@ -113,7 +124,7 @@ export function moved(
 
 export function movementPreview(
   board: BoardGeometry,
-  targets: Target[],
+  targets: Targets,
   start: Point,
   previous: Point,
   next: Point,
@@ -129,6 +140,35 @@ export function movementPreview(
     dy = next.y - start.y
   const changeX = next.x !== previous.x
   const changeY = next.y !== previous.y
+
+  // Only an unchanged, axis-aligned gesture can supply both absolute lanes.
+  // Partial moves and rotated parents retain independent per-field updates.
+  if (!invalidated && changeX && changeY && targets.length) {
+    const n = targets.length
+    const batch = (targets.batch ??= {
+      elementIds: targets.map((t) => t.id),
+      fields: [
+        { key: 'x', values: new Float64Array(n) },
+        { key: 'y', values: new Float64Array(n) }
+      ]
+    })
+    const [xs, ys] = batch.fields
+
+    for (let i = 0; i < n; i++) {
+      const t = targets[i]
+
+      if (t.sine !== 0 || t.cosine !== 1 || t.presented) {
+        break
+      }
+
+      xs.values[i] = t.x + dx
+      ys.values[i] = t.y + dy
+      t.sample = undefined
+      if (i + 1 === n) {
+        return batch
+      }
+    }
+  }
 
   for (const target of targets) {
     // Compare in pointer space only when the parent's axes match the canvas.
@@ -166,7 +206,7 @@ export function movementPreview(
 
 export function movementCommit(
   board: BoardGeometry,
-  targets: Target[],
+  targets: Targets,
   start: Point,
   latest: Point | undefined,
   revision: number | undefined,
@@ -177,44 +217,47 @@ export function movementCommit(
   const returned: { id: string; values: Partial<Point> }[] = []
 
   const invalidated = revision !== board.revision
+  const matches =
+    !invalidated &&
+    latest &&
+    latest.x - start.x === dx &&
+    latest.y - start.y === dy
+  const fields = targets.batch?.fields
 
-  for (const target of targets) {
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]
     const { id } = target
 
     if (invalidated) {
       refreshMovementTarget(board, target)
     }
 
-    const sampled =
-      !invalidated &&
-      !target.presented &&
-      latest &&
-      latest.x - start.x === dx &&
-      latest.y - start.y === dy
-        ? target.sample
-        : undefined
-    const values = sampled
-      ? {
-          x: sampled.x === target.x ? target.x : Math.round(sampled.x / 5) * 5,
-          y: sampled.y === target.y ? target.y : Math.round(sampled.y / 5) * 5
-        }
-      : moved(target, dx, dy, 'commit')
+    let values: Point
 
-    if (
-      board.frameIds.size ||
-      invalidated ||
-      values.x !== target.x ||
-      values.y !== target.y
-    ) {
-      updates.push(
-        board.frameIds.size || invalidated
-          ? { id, ...values }
-          : {
-              id,
-              ...(values.x !== target.x && { x: values.x }),
-              ...(values.y !== target.y && { y: values.y })
-            }
-      )
+    if (matches && !target.presented && target.sample) {
+      values = {
+        x: snap(target.sample.x, target.x),
+        y: snap(target.sample.y, target.y)
+      }
+    } else if (matches && !target.presented && fields) {
+      values = {
+        x: snap(fields[0].values[i], target.x),
+        y: snap(fields[1].values[i], target.y)
+      }
+    } else {
+      values = moved(target, dx, dy, 'commit')
+    }
+
+    const both = board.frameIds.size > 0 || invalidated
+    const changeX = both || values.x !== target.x
+    const changeY = both || values.y !== target.y
+
+    if (changeX && changeY) {
+      updates.push({ id, x: values.x, y: values.y })
+    } else if (changeX) {
+      updates.push({ id, x: values.x })
+    } else if (changeY) {
+      updates.push({ id, y: values.y })
     }
 
     // As in Design, an axis returning to its authored value won't

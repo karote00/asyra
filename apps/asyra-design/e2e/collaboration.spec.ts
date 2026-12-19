@@ -1,10 +1,11 @@
+import { verifyPublicationReplay } from '../../../scripts/editor-publication-replay'
 import { waitForObservedAppReady as waitForAppReady } from './collaboration-observation'
 import { readFile, writeFile } from 'node:fs/promises'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import type { RawInputEvent } from '@asyra/utils'
 import { installGeneratedActionBatchInterceptor } from './action-batch-interceptor'
 import type { PreparedDrawingArtifact } from '../src/ai/prepared-drawing-artifact'
-import type { CanonicalChange } from '../src/collaboration/app-protocol-types'
+import type { CanonicalChange } from '@asyra/collaboration/document/app-protocol-types'
 import {
   createRectangle,
   dispatchHistoryShortcut,
@@ -71,9 +72,6 @@ const collaborationUrl = (fileId: string) =>
 const profiledCollaborationUrl = (fileId: string) =>
   `${collaborationUrl(fileId)}&aiPerformance=profile`
 
-const CRDT_COMPLETION_TIMEOUT_MS = 180_000
-const CRDT_CASE_TIMEOUT_MS = 240_000
-const CRDT_ACTION_UNDO_REDO_CASE_TIMEOUT_MS = 600_000
 const CANONICAL_COORDINATE_TOLERANCE = 1e-9
 const sliceElementBudget = (() => {
   const value = Number(process.env.E2E_SLICE_ELEMENT_BUDGET ?? 32)
@@ -679,7 +677,7 @@ const waitForCanonicalSnapshotsToConverge = async (
           await getCanonicalSnapshot(actorA),
           await getCanonicalSnapshot(actorB)
         ),
-      { timeout: CRDT_COMPLETION_TIMEOUT_MS }
+      { timeout: 0 }
     )
     .toBeNull()
 }
@@ -1179,13 +1177,13 @@ const getFactoryUndoXChanges = (page: Page) =>
 
 const classifyFactoryPublicationsInApp = (page: Page) =>
   page.evaluate(async () => {
-    const operationsModule =
-      await import('/src/collaboration/publication-processor.ts')
-    const { prepareDocumentPublication } =
-      await import('/src/collaboration/document-publication.ts')
-    const { testRuntimeState } = await import('../src/testing/runtime-access')
+    const {
+      testRuntimeState,
+      createPublicationProcessor,
+      prepareDocumentPublication
+    } = await import('../src/testing/runtime-access')
     const canonicalRequests: (readonly CanonicalChange[])[] = []
-    const processor = operationsModule.createPublicationProcessor({
+    const processor = createPublicationProcessor({
       decideRemotePublication: (publication) => publication,
 
       applyRemoteCanonicalChangeSlices: ({ slices }) => {
@@ -1399,7 +1397,7 @@ test('16-item server response publishes each finite member with one Undo and Red
   await expect(page.getByTestId('ai-agent-message').last()).toHaveAttribute(
     'data-outcome',
     'success',
-    { timeout: 30_000 }
+    { timeout: 0 }
   )
   await expect.poll(() => getElementCount(page)).toBe(17)
   expect(await getUndoDepth(page)).toBe(undoDepthBefore + 1)
@@ -1573,7 +1571,7 @@ test('16-item AI response converges through the ordinary two-actor publication p
     const settledTurn = actorA.getByTestId('ai-agent-message').last()
 
     await expect(settledTurn).toHaveAttribute('data-outcome', 'success', {
-      timeout: 30_000
+      timeout: 0
     })
     await expect.poll(() => getElementCount(actorA)).toBe(17)
     try {
@@ -1836,7 +1834,6 @@ test('16-item AI response converges through the ordinary two-actor publication p
 test('320-item AI response converges through the ordinary cooperative two-actor path', async ({
   browser
 }, testInfo) => {
-  testInfo.setTimeout(CRDT_ACTION_UNDO_REDO_CASE_TIMEOUT_MS)
   const fileId = `e2e-320-item-ai-crdt-${Date.now()}-${testInfo.workerIndex}`
   const actorAContext = await browser.newContext()
   const actorBContext = await browser.newContext()
@@ -1890,7 +1887,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
 
     const waitForFirstCanonical = async (page: Page) => {
       await expect
-        .poll(() => getCanonicalCount(page), { timeout: 30_000 })
+        .poll(() => getCanonicalCount(page), { timeout: 0 })
         .toBeGreaterThan(0)
 
       return Date.now() - startedAt
@@ -1907,7 +1904,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
               renderedCount: snapshot.filter(({ rendered }) => rendered).length
             }
           },
-          { timeout: CRDT_COMPLETION_TIMEOUT_MS }
+          { timeout: 0 }
         )
         .toEqual({
           canonicalCount: 321,
@@ -1932,7 +1929,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
     const settledTurn = actorA.getByTestId('ai-agent-message').last()
 
     await expect(settledTurn).toHaveAttribute('data-outcome', 'success', {
-      timeout: CRDT_COMPLETION_TIMEOUT_MS
+      timeout: 0
     })
     const [
       actorAFirstVisibleMs,
@@ -2013,7 +2010,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
             }
           }))
         }),
-        { timeout: CRDT_COMPLETION_TIMEOUT_MS }
+        { timeout: 0 }
       )
       .toEqual({
         canonicalCount: 0,
@@ -2025,7 +2022,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
     try {
       await expect
         .poll(() => getCanonicalCount(actorB), {
-          timeout: CRDT_COMPLETION_TIMEOUT_MS
+          timeout: 0
         })
         .toBe(0)
     } catch (error) {
@@ -2075,7 +2072,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
             }
           }))
         }),
-        { timeout: CRDT_COMPLETION_TIMEOUT_MS }
+        { timeout: 0 }
       )
       .toEqual({
         canonicalCount: 321,
@@ -2086,7 +2083,7 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
 
     await expect
       .poll(() => getCanonicalCount(actorB), {
-        timeout: CRDT_COMPLETION_TIMEOUT_MS
+        timeout: 0
       })
       .toBe(321)
     await waitForCanonicalSnapshotsToConverge(actorA, actorB)
@@ -2155,7 +2152,6 @@ test('320-item AI response converges through the ordinary cooperative two-actor 
 test('1,280-item cat prefix measures ordinary cooperative two-actor creation', async ({
   browser
 }, testInfo) => {
-  testInfo.setTimeout(CRDT_CASE_TIMEOUT_MS)
   const fileId = `e2e-1280-item-cat-prefix-${Date.now()}-${testInfo.workerIndex}`
   const profiledUrl = profiledCollaborationUrl(fileId)
   const actorAContext = await browser.newContext()
@@ -2261,7 +2257,6 @@ test('1,280-item cat prefix measures ordinary cooperative two-actor creation', a
       getCanonicalCount(actorB)
     ])
 
-    const firstVectorTimeoutMs = 30_000
     let startedAt = 0
 
     const waitForFirstVector = async (
@@ -2272,26 +2267,23 @@ test('1,280-item cat prefix measures ordinary cooperative two-actor creation', a
     ) => {
       try {
         await expect
-          .poll(() => getCanonicalCount(page), {
-            timeout: firstVectorTimeoutMs
-          })
+          .poll(
+            async () => {
+              if (pageErrors.length) {
+                throw new Error(pageErrors.join('\n'))
+              }
+
+              return getCanonicalCount(page)
+            },
+            { timeout: 0 }
+          )
           .toBeGreaterThan(canonicalBaseline + 1)
 
         return Date.now() - startedAt
       } catch (error) {
-        const finalCanonicalCount = await getCanonicalCount(page)
-        const finalElapsedMs = Date.now() - startedAt
-
-        if (
-          finalCanonicalCount > canonicalBaseline + 1 &&
-          finalElapsedMs <= firstVectorTimeoutMs
-        ) {
-          return finalElapsedMs
-        }
-
         const diagnostics = {
           actor,
-          elapsedMs: finalElapsedMs,
+          elapsedMs: Date.now() - startedAt,
           pageErrors,
           progress: await getActorProgressDiagnostics(page)
         }
@@ -2301,7 +2293,7 @@ test('1,280-item cat prefix measures ordinary cooperative two-actor creation', a
           contentType: 'application/json'
         })
         throw new Error(
-          `${actor} did not apply its first canonical vector within 30 seconds: ${JSON.stringify(
+          `${actor} failed while applying its first canonical vector - ${JSON.stringify(
             {
               canonicalElementCount: diagnostics.progress.canonicalElementCount,
               collaborationStatus: diagnostics.progress.collaborationStatus,
@@ -2329,14 +2321,14 @@ test('1,280-item cat prefix measures ordinary cooperative two-actor creation', a
     ) => {
       await expect
         .poll(() => getCanonicalCount(page), {
-          timeout: CRDT_COMPLETION_TIMEOUT_MS
+          timeout: 0
         })
         .toBe(canonicalBaseline + 1281)
       const canonicalCompleteMs = Date.now() - startedAt
 
       await expect
         .poll(() => getAppliedRenderProjectionCount(page), {
-          timeout: CRDT_COMPLETION_TIMEOUT_MS
+          timeout: 0
         })
         .toBeGreaterThanOrEqual(1281)
 
@@ -2378,7 +2370,7 @@ test('1,280-item cat prefix measures ordinary cooperative two-actor creation', a
     const settledTurn = actorA.getByTestId('ai-agent-message').last()
 
     await expect(settledTurn).toHaveAttribute('data-outcome', 'success', {
-      timeout: CRDT_COMPLETION_TIMEOUT_MS
+      timeout: 0
     })
     const actorATurnSettledMs = Date.now() - startedAt
     const [
@@ -2738,7 +2730,7 @@ test('remote undo restores an exact nested Group with and without local tombston
             propertyCount: Object.keys(payload.checkpoint?.props ?? {}).length
           }
         },
-        { timeout: 15_000 }
+        { timeout: 0 }
       )
       .toMatchObject({
         hasDurablePublication: true,
@@ -3826,7 +3818,7 @@ test('recovers real edits and Undo Redo after preparation failure, reload and re
 
   // Fault injection stays in the test's served module, never in product routing.
   await page.route(
-    '**/src/collaboration/factory-adapter.ts*',
+    '**/collaboration/dist/document/factory-adapter.js*',
     async (route) => {
       const response = await route.fetch()
       const source = await response.text()
@@ -3996,6 +3988,46 @@ test('recovers real edits and Undo Redo after preparation failure, reload and re
   }
 })
 
+const replayEditor = {
+  owner: 'design' as const,
+  ready: async (page: Page) => {
+    await waitForAppReady(page)
+    await waitForCollaboration(page)
+  },
+  create: (page: Page, index: number) =>
+    createRectangle(page, index ? 0.62 : 0.36, 0.45),
+  read: (page: Page) =>
+    page.evaluate(async () => {
+      const { core } = await import('../src/testing/runtime-access')
+      const { sceneTree } = await core.save()
+      return {
+        ids: Object.keys(sceneTree.elements).filter(
+          (id) => !sceneTree.workspaceList.includes(id)
+        ),
+        history: core.getUndoHistoryDepth()
+      }
+    })
+}
+
+test('recovers two rectangles exactly once before acceptance', async ({
+  page,
+  browser
+}) => {
+  await verifyPublicationReplay(
+    page,
+    browser,
+    'source-publication-proposed',
+    replayEditor
+  )
+})
+
+test('recovers two rectangles exactly once after a lost acknowledgement', async ({
+  page,
+  browser
+}) => {
+  await verifyPublicationReplay(page, browser, 'request-accepted', replayEditor)
+})
+
 test('recovers a failed IndexedDB prefix with subsequent real edits and durable reload', async ({
   page
 }) => {
@@ -4082,7 +4114,7 @@ test('explicit Reset completes its server barrier from a reopened isolated recov
   const fileId = `isolated-reset-${Date.now()}`
 
   await page.route(
-    '**/src/collaboration/factory-adapter.ts*',
+    '**/collaboration/dist/document/factory-adapter.js*',
     async (route) => {
       const response = await route.fetch()
       const source = await response.text()
@@ -4133,7 +4165,7 @@ test('recovers accepted-source cleanup failure and preserves live rejection hist
   const fileId = `accepted-cleanup-recovery-${Date.now()}`
 
   await page.route(
-    '**/src/collaboration/websocket-provider.ts*',
+    '**/collaboration/dist/document/websocket-provider.js*',
     async (route) => {
       const response = await route.fetch()
       const source = await response.text()

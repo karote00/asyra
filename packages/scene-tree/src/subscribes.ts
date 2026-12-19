@@ -337,53 +337,60 @@ export const initSceneTreeSubscribes = () => {
     }
   )
 
-  subscribeToAppliedEventBatches((events, source) => {
-    const project = () => {
-      if (!source) {
-        sceneTree.projectLocalComputedDataFromChanges(changes, options)
-
+  subscribeToAppliedEventBatches(
+    (events, source) => {
+      if (sceneTree.getAppliedFieldBatch(events)) {
         return
       }
 
-      for (const tree of propertyProjectionTargets(source)) {
-        tree.projectLocalComputedDataFromChanges(changes, options)
-      }
-    }
+      const project = () => {
+        if (!source) {
+          sceneTree.projectLocalComputedDataFromChanges(changes, options)
 
-    let changes: UpdatePropertyChange[] = []
-    let options: EVENT_OPTIONS | undefined
-
-    for (const event of events) {
-      if (
-        (event.type === EventTypes.UPDATE_PROPERTY ||
-          (event.type === EventTypes.UPDATE_TRANSACTION &&
-            'eventName' in event &&
-            event.eventName === EventTypes.UPDATE_PROPERTY)) &&
-        'payload' in event &&
-        isUpdatePropertyChange(event.payload)
-      ) {
-        // Keep adjacent writes together only while they share the same context.
-        // Ordering metadata may name the element rather than its property.
-        const next =
-          ('options' in event ? event.options : undefined) ??
-          event.payload.options
-
-        if (
-          changes.length &&
-          options !== next &&
-          !arePropertyValuesEqual(options, next)
-        ) {
-          project()
-          changes = []
+          return
         }
 
-        options = next
-        changes.push(event.payload)
+        for (const tree of propertyProjectionTargets(source)) {
+          tree.projectLocalComputedDataFromChanges(changes, options)
+        }
       }
-    }
 
-    if (changes.length) {
-      project()
-    }
-  })
+      let changes: UpdatePropertyChange[] = []
+      let options: EVENT_OPTIONS | undefined
+
+      for (const event of events) {
+        if (
+          (event.type === EventTypes.UPDATE_PROPERTY ||
+            (event.type === EventTypes.UPDATE_TRANSACTION &&
+              'eventName' in event &&
+              event.eventName === EventTypes.UPDATE_PROPERTY)) &&
+          'payload' in event &&
+          isUpdatePropertyChange(event.payload)
+        ) {
+          // Keep adjacent writes together only while they share the same context.
+          // Ordering metadata may name the element rather than its property.
+          const next =
+            ('options' in event ? event.options : undefined) ??
+            event.payload.options
+
+          if (
+            changes.length &&
+            options !== next &&
+            !arePropertyValuesEqual(options, next)
+          ) {
+            project()
+            changes = []
+          }
+
+          options = next
+          changes.push(event.payload)
+        }
+      }
+
+      if (changes.length) {
+        project()
+      }
+    },
+    { synchronous: true }
+  )
 }

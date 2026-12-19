@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type {
   CanonicalChange,
   AppDocumentData
-} from '../../src/collaboration/app-protocol-types'
+} from '@asyra/collaboration/document/app-protocol-types'
 import { resolve } from 'node:path'
-import { createFormalInitialDocument } from '../../src/collaboration/initial-document'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import { createFileDocumentMaterializationStore } from '../document-backend-store'
-import { applyCanonicalChangesToDocument } from '../document-canonical-reducer'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
 
 const initialDocument = (): AppDocumentData => ({
   version: '1.0.0',

@@ -2,7 +2,6 @@ import React, {
   ChangeEvent,
   useState,
   useCallback,
-  useEffect,
   KeyboardEvent,
   useRef
 } from 'react'
@@ -60,7 +59,22 @@ const Input: React.FC<InputProps> = ({
   ...rest
 }) => {
   const inputRef = useRef(null)
-  const [data, setData] = useState<string>(value?.toString() ?? '')
+  // A draft belongs only to the value being edited. External samples
+  // render directly without an effect committing each value a second time.
+  const [draft, setDraft] = useState<{ source: typeof value; text: string }>()
+  const data =
+    draft && Object.is(draft.source, value)
+      ? draft.text
+      : (value?.toString() ?? '')
+
+  if (draft && !Object.is(draft.source, value)) {
+    setDraft(undefined)
+  }
+
+  const setData = useCallback(
+    (text: string) => setDraft({ source: value, text }),
+    [value]
+  )
 
   const handleKeydon = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
@@ -99,11 +113,7 @@ const Input: React.FC<InputProps> = ({
     if (accepted === false) {
       setData(value?.toString() ?? '')
     }
-  }, [data, onChange, value])
-
-  useEffect(() => {
-    setData(value?.toString() ?? '')
-  }, [value])
+  }, [data, onChange, value, setData])
 
   const showsSteps = stepControls && rest.type === 'number'
   const step =

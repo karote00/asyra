@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/factory'
+import type { Factory, SharedPublication } from '@asyra/factory'
 import type { DocumentLoadSource } from '@asyra/persistence'
 import type { CanonicalChange } from './canonical-changes.js'
 
@@ -12,9 +12,7 @@ export interface CoreCollaborationBridge {
     input: ApplyRemoteCanonicalChangeSlicesInput
   ): Promise<void>
   load(data: unknown): void
-  subscribeToSharedPublication(
-    subscriber: (publication: SharedPublication) => void
-  ): () => void
+  subscribeToSharedPublication: Factory['subscribeToSharedPublication']
 }
 
 export interface CoreCollaborationPreparation {

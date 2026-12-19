@@ -10,7 +10,11 @@ import {
 import { EntityTypes } from '@asyra/utils'
 import { inversePoint, transformPoint } from '../domain/geometry'
 import type { BoardGeometry } from '../projections/board'
-import { runTransaction, type Core } from '@asyra/core'
+import {
+  runTransaction,
+  type Core,
+  type ComputedUpdateBatch
+} from '@asyra/core'
 import {
   BOARD_COMPONENT,
   BOARD_FRAME,
@@ -53,24 +57,26 @@ export interface BoardCommands extends Record<string, unknown> {
   select(ids: readonly string[]): readonly string[]
   selectResult(edit: () => readonly string[]): readonly string[]
   preview(
-    updates: readonly {
-      id: string
-      values: Partial<
-        Pick<
-          BoardValues,
-          | 'x'
-          | 'y'
-          | 'width'
-          | 'height'
-          | 'rotation'
-          | 'labelPosition'
-          | 'points'
-          | 'waypoints'
-          | 'start'
-          | 'end'
-        >
-      >
-    }[]
+    updates:
+      | readonly {
+          id: string
+          values: Partial<
+            Pick<
+              BoardValues,
+              | 'x'
+              | 'y'
+              | 'width'
+              | 'height'
+              | 'rotation'
+              | 'labelPosition'
+              | 'points'
+              | 'waypoints'
+              | 'start'
+              | 'end'
+            >
+          >
+        }[]
+      | ComputedUpdateBatch
   ): void
   restorePreview(ids: readonly string[]): void
   copy(ids: readonly string[]): ClipboardNode[]
@@ -355,6 +361,26 @@ export function createBoardCommands(
 
     preview(updates) {
       admit()
+      if ('fields' in updates) {
+        for (const { key, values } of updates.fields) {
+          if (key !== 'x' && key !== 'y') {
+            throw new Error('Invalid movement field')
+          }
+
+          const validate = VALIDATORS[key]
+
+          for (const value of values) {
+            if (!validate(value)) {
+              throw new Error('Invalid board field: ' + key)
+            }
+          }
+        }
+
+        core.updateLocalComputedData(updates)
+
+        return
+      }
+
       // A pure position batch cannot resize a group or change a binding.
       // Keep Core's plural projection and validate every row before dispatch.
       const positionsOnly = updates.every(({ values }) => {

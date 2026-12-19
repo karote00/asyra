@@ -17,6 +17,7 @@ type PersistenceFetch = (
 ) => Promise<PersistenceFetchResponse>
 
 export interface DocumentBootstrapCheckpoint {
+  readonly publicationSequences?: ReadonlyMap<string, number>
   readonly checkpoint: unknown | null
   readonly durableSequence: number
   readonly documentGeneration: number
@@ -25,7 +26,8 @@ export interface DocumentBootstrapCheckpoint {
 export interface HttpDocumentPersistenceClient {
   readCheckpoint(
     documentId: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: { restorePublicationSequences: boolean }
   ): Promise<DocumentBootstrapCheckpoint>
   resetCheckpoint(documentId: string): Promise<number>
   sendBatch(
@@ -40,6 +42,36 @@ export interface HttpDocumentPersistenceClientOptions {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+export class PublicationVerificationError extends Error {}
+
+function readPublicationSequences(input: unknown, durableSequence: number) {
+  if (!isRecord(input)) {
+    throw new Error(
+      '[document-persistence-client] missing publication sequences'
+    )
+  }
+
+  const sequences = new Map<string, number>()
+
+  for (const [id, sequence] of Object.entries(input)) {
+    if (
+      !id.trim() ||
+      typeof sequence !== 'number' ||
+      !Number.isSafeInteger(sequence) ||
+      sequence < 1 ||
+      sequence > durableSequence
+    ) {
+      throw new Error(
+        '[document-persistence-client] invalid publication sequence'
+      )
+    }
+
+    sequences.set(id, sequence)
+  }
+
+  return sequences
+}
 
 export const createHttpDocumentPersistenceClient = ({
   baseURL,
@@ -64,14 +96,19 @@ export const createHttpDocumentPersistenceClient = ({
   }
 
   return {
-    async readCheckpoint(documentId, signal) {
+    async readCheckpoint(documentId, signal, options) {
       const endpoint = new URL(
         `/api/documents/${encodeURIComponent(documentId)}/bootstrap-checkpoint`,
         base
       )
       const response = await send(endpoint.toString(), {
         method: 'GET',
-        headers: { accept: 'application/json' },
+        headers: {
+          accept: 'application/json',
+          ...(options?.restorePublicationSequences
+            ? { 'x-document-publication-sequences': '1' }
+            : {})
+        },
         ...(signal ? { signal } : {})
       })
 
@@ -105,6 +142,15 @@ export const createHttpDocumentPersistenceClient = ({
       }
 
       return Object.freeze({
+        ...(options?.restorePublicationSequences &&
+        checkpoint.durableSequence !== 0
+          ? {
+              publicationSequences: readPublicationSequences(
+                checkpoint.publicationSequences,
+                Number(checkpoint.durableSequence)
+              )
+            }
+          : {}),
         checkpoint: checkpoint.checkpoint,
         durableSequence: Number(checkpoint.durableSequence),
         documentGeneration: Number(checkpoint.documentGeneration)
@@ -163,9 +209,16 @@ export const createHttpDocumentPersistenceClient = ({
             ? `: ${rejection.error}`
             : ''
 
-        throw new Error(
-          `[document-persistence-client] backend rejected persistence batch (${response.status})${detail}`
-        )
+        const message = `[document-persistence-client] backend rejected persistence batch (${response.status})${detail}`
+
+        if (
+          batch.verifyGeneration !== undefined &&
+          [400, 409, 422].includes(response.status)
+        ) {
+          throw new PublicationVerificationError(message)
+        }
+
+        throw new Error(message)
       }
 
       const acknowledgement = await response.json()

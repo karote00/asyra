@@ -1,4 +1,6 @@
+import type { GroupExtents } from './position-extents.js'
 import type { MemberCoordinates } from '../domain/member-properties.js'
+import { fillValue, type FillFields } from '../domain/fill.js'
 import type { Core, RenderGraphics } from '@asyra/core'
 import {
   SpatialBoundsOwner,
@@ -33,9 +35,9 @@ function memberFields(core: Core, id: string): Member {
   }
 
   const fields = element.computed as unknown as {
-    get<K extends keyof (Member & MemberCoordinates)>(
+    get<K extends keyof (Member & MemberCoordinates & FillFields)>(
       field: K
-    ): (Member & MemberCoordinates)[K]
+    ): (Member & MemberCoordinates & FillFields)[K]
   }
 
   return {
@@ -60,7 +62,7 @@ function memberFields(core: Core, id: string): Member {
     },
 
     get fill() {
-      return fields.get('fill')
+      return fillValue(fields.get('fillColor'), fields.get('fillOpacity'))
     },
 
     get role() {
@@ -100,6 +102,8 @@ export class MemberGeometry {
   private graphics = new WeakMap<RenderGraphics, GraphicGeometry>()
 
   private readonly extents = new SpatialBoundsOwner()
+
+  groupExtents?: ReadonlyMap<string, GroupExtents>
 
   triangleCount = 0
 
@@ -326,6 +330,7 @@ export class MemberGeometry {
   }
 
   reset() {
+    this.groupExtents = undefined
     this.graphics = new WeakMap()
     this.triangleCount = 0
   }
@@ -344,6 +349,16 @@ export function groupCenter(
   id: string,
   axis: number
 ): number | undefined {
+  const group = model.groupExtents?.get(id)
+
+  if (
+    group &&
+    group.members === model.hierarchy.rows.get(id)?.members &&
+    group.centers[axis] !== undefined
+  ) {
+    return group.centers[axis]
+  }
+
   const bounds = model.readBounds(id)
 
   return bounds ? (bounds.min[axis] + bounds.max[axis]) / 2 : undefined

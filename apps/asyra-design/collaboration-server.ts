@@ -1,4 +1,5 @@
 import console from 'node:console'
+import { serveDocumentAsset } from './server/document-assets'
 import { createHash } from 'node:crypto'
 import { createServer as createHttpServer } from 'node:http'
 import { resolve } from 'node:path'
@@ -25,11 +26,12 @@ import {
   type ResetDocumentRequest,
   type SendAwarenessRequest,
   type SourcePublicationSettlementMessage
-} from './src/collaboration/protocol'
-import { createFormalInitialDocument } from './src/collaboration/initial-document'
-import { isNonBlankString } from './src/collaboration/wire-values'
+} from '@asyra/collaboration/document/protocol'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
+import { isNonBlankString } from '@asyra/collaboration/document/wire-values'
 import {
   createHttpDocumentPersistenceClient,
+  PublicationVerificationError,
   type DocumentBootstrapCheckpoint
 } from './server/document-persistence-client'
 import {
@@ -38,6 +40,7 @@ import {
   DEFAULT_DOCUMENT_PERSISTENCE_MAX_SERIALIZED_BYTES,
   DEFAULT_DOCUMENT_PERSISTENCE_RETRY_INTERVAL_MS,
   createDocumentPersistenceQueue,
+  createPublicationVerificationBatch,
   type DocumentPersistenceQueue
 } from './server/document-persistence-queue'
 
@@ -270,6 +273,7 @@ interface RoomState {
   readonly fileId: string
   readonly documentGeneration: number
   readonly peers: Map<string, PeerSession>
+  readonly restoredSequences?: ReadonlyMap<string, number>
   readonly acceptedPublications: Map<string, SequencedDocumentPublication>
   readonly persistenceQueue: DocumentPersistenceQueue
   bootstrapCheckpointSeed?: DocumentBootstrapCheckpoint
@@ -607,7 +611,8 @@ const getOrCreateRoom = async (
       const bootstrapCheckpoint =
         await documentPersistenceClient.readCheckpoint(
           fileId,
-          controller.signal
+          controller.signal,
+          { restorePublicationSequences: true }
         )
 
       controller.signal.throwIfAborted()
@@ -645,6 +650,7 @@ const getOrCreateRoom = async (
         fileId,
         peers: new Map(),
         acceptedPublications: new Map(),
+        restoredSequences: bootstrapCheckpoint.publicationSequences,
         pendingPublications: [],
         persistenceQueue,
         bootstrapCheckpointSeed: bootstrapCheckpoint,
@@ -1175,6 +1181,24 @@ const consumeFrameCredit = (
 }
 
 const httpServer = createHttpServer((request, response) => {
+  if (request.url?.startsWith('/api/document-assets?')) {
+    const directory = resolve(
+      process.env.DOCUMENT_BACKEND_DATA_DIR?.trim() || '.app-data/documents'
+    )
+
+    void serveDocumentAsset(request, response, allowedOrigin, directory).catch(
+      () => {
+        if (!response.headersSent) {
+          response.writeHead(500)
+        }
+
+        response.end()
+      }
+    )
+
+    return
+  }
+
   if (request.method === 'GET' && request.url === '/health') {
     response.writeHead(200, { 'content-type': 'application/json' })
     response.end(
@@ -1832,8 +1856,10 @@ webSocketServer.on('connection', (socket) => {
         )
       }
 
-      const accepted = publications.map(({ publicationId }) =>
-        room.acceptedPublications.get(publicationId)
+      const accepted = publications.map(
+        ({ publicationId }) =>
+          room.acceptedPublications.get(publicationId) ??
+          room.restoredSequences?.get(publicationId)
       )
       const acceptedCount = accepted.filter(Boolean).length
 
@@ -1847,7 +1873,40 @@ webSocketServer.on('connection', (socket) => {
       }
 
       if (acceptedCount === publications.length) {
-        accepted.forEach((entry, index) => {
+        const sequences: number[] = []
+
+        for (const [index, entry] of accepted.entries()) {
+          if (typeof entry === 'number') {
+            // A prior room owns the receipt. Only the materializer can verify
+            // its canonical content. Never relay or reapply a durable retry.
+            const batch = createPublicationVerificationBatch(
+              room.fileId,
+              room.documentGeneration,
+              entry,
+              publications[index]
+            )
+
+            try {
+              const receipt = await documentPersistenceClient.sendBatch(batch)
+
+              if (receipt.durableSequence !== entry) {
+                throw new Error('Unexpected durable publication sequence')
+              }
+            } catch (error) {
+              throw new SocketServerFailure(
+                error instanceof PublicationVerificationError
+                  ? 'acknowledgement-failed'
+                  : 'transport-failed',
+                '[collaboration] durable publication verification failed',
+                error,
+                publications[index].publicationId
+              )
+            }
+
+            sequences.push(entry)
+            continue
+          }
+
           if (
             !entry ||
             entry.encodedPayloadDigest !==
@@ -1860,9 +1919,11 @@ webSocketServer.on('connection', (socket) => {
               publications[index]?.publicationId
             )
           }
-        })
 
-        return accepted.map((entry) => entry?.sequence as number)
+          sequences.push(entry.sequence)
+        }
+
+        return sequences
       }
 
       const firstSequence = room.headSequence + 1

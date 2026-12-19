@@ -42,8 +42,9 @@ it('projects applied fields immediately and never repeats an equal commit or a c
     const read = vi.spyOn(core, 'getElementComputedData')
 
     core.updateLocalComputedData([{ elementId: a, values: { x: 135, y: 170 } }])
-    expect(projection.get(a)).toMatchObject({ x: 135, y: 170 })
     expect(read).not.toHaveBeenCalled()
+    expect(projection.get(a)).toMatchObject({ x: 135, y: 170 })
+    expect(read).toHaveBeenCalledTimes(1)
     commands.move([{ id: a, x: 135, y: 170 }])
     expect(notify).toHaveBeenCalledTimes(1)
     core.patchLocalComputedData([
@@ -178,8 +179,10 @@ it('hydrates from SceneTree identities and publishes derived shape fields in one
     expect(element).not.toHaveBeenCalledWith(
       reopened.core.getCurrentWorkspaceId()
     )
-    const shapes = computed.mock.calls.filter(([rows]) =>
-      rows.some(({ values }) => 'shapeOutline' in values)
+    const shapes = computed.mock.calls.filter(
+      ([rows]) =>
+        !('fields' in rows) &&
+        rows.some(({ values }) => 'shapeOutline' in values)
     )
 
     expect(shapes).toHaveLength(1)
@@ -304,8 +307,10 @@ it('consumes heterogeneous applied positions, dimensions and patch values withou
       text: ''
     })
     expect(projection.get(b)).toMatchObject({ x: 520, width: 100 })
-    expect(read).not.toHaveBeenCalled()
-    expect(metadata).not.toHaveBeenCalled()
+    expect(read.mock.calls.map(([id]) => id)).toEqual([a, b])
+    expect(read.mock.calls.every(([, keys]) => !!keys?.length)).toBe(true)
+    expect(metadata).toHaveBeenCalledWith(a)
+    expect(metadata).toHaveBeenCalledWith(b)
   } finally {
     vi.restoreAllMocks()
     await session.dispose()

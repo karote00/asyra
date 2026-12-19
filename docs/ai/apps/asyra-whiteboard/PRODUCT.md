@@ -194,13 +194,14 @@ slots and their aliases. `board-data` owns Whiteboard fields such as kind,
 appearance, text, endpoints and waypoints. Flat command values describe an
 edit. They do not define a second property store.
 
-SceneTree owns membership, hierarchy and computed fields. `SceneNodes` reads
-the receiving Core's live elements. Use `element.computed.get('x')` for an
-individual value. This reads a single field without allocating a record.
-A synchronous borrowed view expires with the element. A reader needing a
-snapshot requests only declared board fields. Never retain a second table of
-element values, world poses, sibling order or IDs in the App. Use the Preset
-hierarchy subscription for membership notifications and Render's region order
+SceneTree owns membership, hierarchy and computed fields. Board geometry
+reads individual values with `core.getElementComputedReader(id)?.get('x')`
+and requests declared board fields from `core.getElementComputedData`
+when a command needs a snapshot. Read authored drag origins through
+`core.readElementPropertyValues`. Keep local geometry readers scoped to a
+single operation. Never retain a second table of element values, world
+poses, sibling order or IDs in the App. Use the Preset hierarchy for
+membership, `core.subscribeToAppliedChanges` for changes and Render's region order
 for picking. During a gesture, nested connection geometry may need a workspace
 pose before the next Render flush. Compose it from the applied parent chain.
 
@@ -212,8 +213,10 @@ derived geometry even if the arrow's own input fields did not change.
 Do not feed derived fields back into input processing.
 
 Verify every independent applied row before translating spatial indexes.
-Reuse the Preset selection only for an exact ordered match. An identical
-count or prefix is insufficient. Reuse a collective range only across one
+Reuse the Preset selection only for an exact forward or reversed match.
+The order token, selection, workspace and geometry revision must still
+agree. An identical count or prefix is insufficient. Reuse a collective
+range only across one
 verified translation with unchanged selection and no rerouting. Full-board
 fit can reuse one content extent for the current geometry revision. A
 selected-only fit always uses the selected subtrees.
@@ -527,9 +530,8 @@ which objects a frame captures and converts their poses to frame coordinates.
 Copy, delete, group scaling, preview restoration and fit-to-selection share
 one traversal over Core metadata and child pages.
 
-The board reads SceneTree IDs in insertion order when opening a document.
-It reads sibling order from Core only when picking needs to rank competing
-hits. Structural changes invalidate affected parents. Applied event batches
+The board enumerates the Preset property `flattenedElementIds` when opening a document.
+It reads sibling order from Core when ranking competing frame candidates. Structural changes invalidate affected parents. Applied event batches
 supply effective input fields for previews, cancellation, API edits, history
 and remote changes. Movement cancellation restores the initial presentation
 when still current. An intervening revision requires Core to project the

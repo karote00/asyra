@@ -1,13 +1,13 @@
 import {
   prepareDocumentPublication,
   readDocumentPublicationSlices
-} from '../../collaboration/document-publication'
+} from '@asyra/collaboration/document/document-publication'
 import type { SharedPublication } from '@asyra/factory'
 import { describe, expect, it, vi } from 'vitest'
 import { EventTypes } from '@asyra/reactive-events'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { createDocumentCollaborationPublicationSource } from '../../collaboration/factory-adapter'
-import { isSharedPublication } from '../../collaboration/protocol'
+import { isSharedPublication } from '@asyra/collaboration/document/protocol'
 import * as aiDrawingPerformance from '../performance/ai-drawing-performance-profile'
 
 const createPublication = (

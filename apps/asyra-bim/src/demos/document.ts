@@ -1,12 +1,41 @@
 import { EntityTypes, IDTypes, id, type CoreRawData } from '@asyra/utils'
 import { MemberKeys, type Member } from '../domain/member.js'
 import { serializeStoredDocument } from '../persistence/document.js'
+import { taipei101 } from './taipei.js'
 import { landmarkGroups } from './hierarchy.js'
 
 /** Build a detached document; loading owns validation, replacement and history reset. */
 export function landmarkDocument(
   members: readonly Member[],
   landmark: 'taipei' | 'bridge'
+): string {
+  return buildDocument(members, landmarkGroups(members, landmark))
+}
+
+// Keep the hierarchy under each tower, with distinct member and property IDs.
+export function multi101Document(): string {
+  const tower = taipei101()
+  const groups = landmarkGroups(tower, 'taipei')
+  const members: Member[] = []
+  const paths: string[][] = []
+
+  for (const [index, offset] of [-480, -240, 0, 240, 480].entries()) {
+    tower.forEach((member, i) => {
+      const [x, y, z] = member.position
+
+      members.push({ ...member, position: [x + offset, y, z] })
+      const [root, ...children] = groups[i]
+
+      paths.push([root + ' - ' + (index + 1), ...children])
+    })
+  }
+
+  return buildDocument(members, paths)
+}
+
+function buildDocument(
+  members: readonly Member[],
+  paths: readonly (readonly string[])[]
 ): string {
   const workspace = id(IDTypes.WORKSPACE)
   const elements: Record<
@@ -45,7 +74,6 @@ export function landmarkDocument(
 
   const properties: Record<string, unknown> = {}
   const groups = new Map<string, string>()
-  const paths = landmarkGroups(members, landmark)
 
   members.forEach(({ name, ...data }, index) => {
     let parent = workspace

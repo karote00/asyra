@@ -42,12 +42,14 @@ class Computed<T extends ComputedAttrs>
     } as T
   }
 
-  private ensureKey(key: string) {
-    if (key in this.data) {
-      return
-    }
+  get<K extends keyof T>(key: K): T[K]
+  get<K extends keyof T>(key: K, optional: true): T[K] | undefined
+  get<K extends keyof T>(key: K, optional = false): T[K] | undefined {
+    const value = this.data[key]
 
-    ;(this.data as unknown as Record<string, unknown>)[key] = undefined
+    // Computed fields can be introduced by the first presentation update.
+    // Preserve Setter's missing-key error for an ordinary read.
+    return value !== undefined || optional ? value : super.get(key)
   }
 
   setup(
@@ -92,16 +94,26 @@ class Computed<T extends ComputedAttrs>
     this.applyValue(key, data, undefined, options)
   }
 
+  hasField(key: string) {
+    return key in this.data
+  }
+
   applyValue<K extends keyof T>(
     key: K,
     data: T[K],
     field?: PreparedField,
     options?: EVENT_OPTIONS
   ) {
-    this.ensureKey(key as string)
+    if (!this.hasChangeListeners) {
+      this.data[key] = data
+
+      return
+    }
+
     const before = this.data[key]
 
     this.data[key] = data
+
     // An earlier listener may have replaced this value since admission.
     // Reuse the decision only while the exact transition still holds.
     const admitted =
@@ -155,6 +167,20 @@ class Computed<T extends ComputedAttrs>
 
     return result
   }
+}
+
+// Dynamic presentation fields need an absent before image on their first
+// write. A custom getter owns its own missing-field and validation semantics.
+export function readComputedField(
+  component: IComputed<ComputedAttrs>,
+  key: string
+) {
+  const name = key as keyof ComputedAttrs
+
+  return component instanceof Computed &&
+    component.get === Computed.prototype.get
+    ? component.get(name, true)
+    : component.get(name)
 }
 
 export default Computed

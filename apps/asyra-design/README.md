@@ -90,7 +90,17 @@ yarn collaboration:server
 yarn start
 ```
 
-Opening the same `fileId` in two windows joins the same document. Socket
+Design, Whiteboard and BIM use the optional document session in
+`@asyra/collaboration`. The Design project hosts the reference socket and
+backend. A document transaction has one publication identity, even when the
+transport splits its payload across frames. See the
+[document service guide](../../docs/public/build/collaboration.md).
+
+Opening the same `fileId` in two windows joins the same document. Design
+adds a leading `~` to storage keys beginning with `whiteboard-`, `bim-`
+or `~` so that opening and resetting a Design file cannot target the other
+editors' keys. Keep the public URL unchanged. Check existing keys with
+those prefixes before sharing a reference backend across editors. Socket
 acceptance, peer apply, and backend durability remain separate observable
 states. Without `.env`, the frontend uses its built-in local origin and starts
 in local-only mode: Canvas, local actions, Undo, and Redo remain available,

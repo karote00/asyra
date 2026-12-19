@@ -63,7 +63,13 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   const result = await page.evaluate(() => {
     const r = window.modelStudio
     const ids = [...r.model.rows.keys()]
-    const before = window.renderCounters.uiFlushes
+    r.actions.selectMany(ids)
+    const notices: unknown[] = []
+    const unsubscribe = r.core.onUIPropertyChange(
+      'model.inspector.position-0',
+      (value) => notices.push(value)
+    )
+    notices.length = 0
     const update = r.core.updateElementProperties.bind(r.core)
     let canonicalCalls = 0
     const payloadFields: string[][] = []
@@ -78,11 +84,11 @@ test('a shared property edit publishes one batch and rejects invalid input befor
     r.actions.editMany(
       ids.map((id) => ({ id, values: { position: [1, 2, 3] as const } }))
     )
-    const notifications = window.renderCounters.uiFlushes - before
+    const notifications = notices.slice()
     const batchCalls = canonicalCalls
 
     canonicalCalls = 0
-    const writes = window.renderCounters.uiFlushes
+    const writes = notices.length
     let rejected = false
 
     try {
@@ -95,6 +101,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
     }
 
     r.core.updateElementProperties = update
+    unsubscribe()
 
     return {
       notifications,
@@ -102,12 +109,12 @@ test('a shared property edit publishes one batch and rejects invalid input befor
       payloadFields,
       invalidCalls: canonicalCalls,
       rejected,
-      invalidPublications: window.renderCounters.uiFlushes - writes
+      invalidPublications: notices.length - writes
     }
   })
 
   expect(result).toEqual({
-    notifications: 1,
+    notifications: [1],
     batchCalls: 1,
     payloadFields: Array.from({ length: 3 }, () => ['x', 'y', 'z']),
     invalidCalls: 0,

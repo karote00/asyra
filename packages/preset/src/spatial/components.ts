@@ -10,6 +10,7 @@ import {
 import type { ComponentDefinition } from '@asyra/core'
 import {
   RenderMesh,
+  type FieldUpdateBatch,
   type RenderGraphics,
   type EngineNeutralRenderStrategy
 } from '@asyra/render'
@@ -65,10 +66,33 @@ export function updateSpatialCoordinate(
   state.mesh.update({ [SpatialCoordinateKeys[key]]: value })
 }
 
+// A spatial graphic owns one mesh for its lifetime. Verify the exact order
+// even if a caller edits the supplied array between samples.
+const meshOrders = new WeakMap<
+  readonly RenderGraphics[],
+  { order: readonly RenderGraphics[]; targets: RenderMesh[] }
+>()
+
 export function updateSpatialCoordinateRows(
   graphics: readonly RenderGraphics[],
-  rows: readonly { changes: readonly { key: string; after: unknown }[] }[]
+  rows: readonly { changes: readonly { key: string; after: unknown }[] }[],
+  batch?: FieldUpdateBatch
 ) {
+  const cached = batch && meshOrders.get(graphics)
+
+  if (
+    cached &&
+    cached.order.length === graphics.length &&
+    cached.order.every((g, i) => graphics[i] === g)
+  ) {
+    return RenderMesh.updateCoordinates(
+      cached.targets,
+      rows,
+      SpatialCoordinateKeys,
+      batch
+    )
+  }
+
   const targets: RenderMesh[] = []
 
   for (const graphic of graphics) {
@@ -81,7 +105,16 @@ export function updateSpatialCoordinateRows(
     targets.push(state.mesh)
   }
 
-  return RenderMesh.updateCoordinates(targets, rows, SpatialCoordinateKeys)
+  if (batch) {
+    meshOrders.set(graphics, { order: graphics.slice(), targets })
+  }
+
+  return RenderMesh.updateCoordinates(
+    targets,
+    rows,
+    SpatialCoordinateKeys,
+    batch
+  )
 }
 
 export function updateSpatialCoordinates(

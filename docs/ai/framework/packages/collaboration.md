@@ -74,8 +74,8 @@ outcome, retains no replay copy, and reconnect observes only future Factory
 publications. A failed active send reports `send-failed` and never
 retroactively rolls back an already committed local Factory transaction.
 
-An app that requires disconnected editing or restart recovery must compose its
-own publication outbox outside this package. That owner may durably retain the
+Apps requiring restart recovery can compose the optional document session
+or provide their own outbox. That owner may durably retain the
 same immutable Factory publication before live delivery, retransmit the same
 publication identity, and remove it after app-defined socket acceptance.
 Materialized document snapshots, private History, reconnect cadence,
@@ -229,13 +229,16 @@ real transport adapters own serialization and receive-side isolation. Loading
 the Collaboration package does not activate or load the Factory runtime.
 App-supplied publication-source composition remains explicit.
 
-## Asyra Design Integration
+## Optional document session
 
-Asyra Design supplies a real WebSocket Provider, socket sequencer, App-owned
-IndexedDB recovery outbox, and materializing backend. `fileId` is its public
-URL identity and maps to document/room identity. The App owns supported Scene
-Tree/Props delivery validation and applies each accepted publication through
-one Factory remote transaction.
+Design, Whiteboard and BIM compose `@asyra/collaboration/document/session`
+through Core. This entry requires Core. It provides the WebSocket provider,
+ordered codec, IndexedDB outbox, replay and recovery. The root transport
+stays independent. Each App owns its identity, lifecycle, schema and asset
+checks. The reference service in Design consumes only pure wire modules and
+the detached document reducer. The document adapter subscribes at outer
+settlement, preserves slice order, drops unrelated channels and applies an
+accepted publication through one remote Core transaction.
 
 The repository server has no authentication or permission database. It reads
 and writes checkpoints through the configured App backend, sequences accepted
@@ -244,10 +247,11 @@ three-second ordered batch. The public frontend deployment does not deploy
 those services; it remains locally editable and reports the disconnected
 transition once.
 
-This App composition does not move persistence policy into the generic
-package: Collaboration still transports the existing `SharedPublication` and
-Awareness only. Checkpoint/tail handshake, outbox recovery, sequencing,
-batching, and durability are Asyra Design boundaries.
+The root transport forwards `SharedPublication` and Awareness. The optional
+session handles checkpoint and tail handoff, outbox recovery and client
+ordering. The reference server sequences accepted edits and controls batch
+durability. A transport acknowledgement and a backend checkpoint are different
+observations.
 
 Target authority:
 `../../apps/asyra-design/specs/socket-authoritative-document-session.md`.
@@ -266,11 +270,5 @@ Executable example:
 Product contract:
 `../plans/completed/canonical-projection-and-collaboration-contract-realignment-plan.md`.
 
-Active Inspector:
-`../plans/canonical-projection-and-collaboration-contract-flow-inspector.html`
-with executable data in
-`../plans/canonical-projection-and-collaboration-contract-flow-inspector.data.cjs`.
-
-The completed network-collaboration transport plan and its Inspector are
-historical implementation evidence only; they are not current Provider contract
-authority.
+Current integration checks and scenario ownership are recorded in
+[Editor behavior and document lifecycle](../plans/editor-document-lifecycle.md).

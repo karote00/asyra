@@ -46,6 +46,7 @@
         "dist/**"
       ],
       "dependsOn": [
+        "@asyra/collaboration#build:collaboration",
         "@asyra/core#build:core",
         "@asyra/design-system#build:design-system",
         "@asyra/preset#build:preset",
@@ -187,7 +188,8 @@
       ],
       "dependsOn": [
         "@asyra/factory#build:factory",
-        "@asyra/utils#build:utils"
+        "@asyra/utils#build:utils",
+        "@asyra/core#build:core"
       ]
     },
     "@asyra/core#build:core": {

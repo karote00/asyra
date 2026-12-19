@@ -94,7 +94,7 @@ describe('canonical board hierarchy', () => {
 })
 
 describe('hierarchy geometry invalidation', () => {
-  it('updates only a moved subtree and its connected geometry', async () => {
+  it('composes only requested descendants of a moved subtree', async () => {
     const session = createSession()
 
     try {
@@ -108,6 +108,19 @@ describe('hierarchy geometry invalidation', () => {
       session.commands.update([unrelated], { fill: '#ff0000' })
       expect(session.projection.worldBuilds).toBe(before)
       session.commands.move([{ id: group, x: 200, y: 200 }])
+      expect(session.projection.worldBuilds).toBe(before)
+      expect(session.projection.worldNodes.get(a)).toMatchObject({
+        x: 200,
+        y: 200
+      })
+      expect(session.projection.worldNodes.get(b)).toMatchObject({
+        x: 450,
+        y: 200
+      })
+      expect(session.projection.worldNodes.get(unrelated)).toMatchObject({
+        x: 800,
+        y: 100
+      })
       expect(session.projection.worldBuilds - before).toBe(2)
       session.commands.update([group], { rotation: Math.PI / 2 })
       expect(session.projection.worldNodes.get(b)?.x).toBeCloseTo(200)

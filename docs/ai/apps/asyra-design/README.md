@@ -16,7 +16,7 @@ This folder is the app-level implementation context for **Asyra Design**.
 10. `specs/*`
 11. `modules/*`
 12. `features/*`
-13. `bdd-features/*`
+13. `apps/asyra-design/e2e/*`
 14. `prd/*`
 15. `epics/*`
 16. `golden-paths/*`
@@ -42,7 +42,7 @@ When docs overlap, follow this order:
 2. `specs/*` (product semantic and inspector contracts)
 3. `modules/*` (app contracts and boundaries)
 4. `features/*` (feature behavior contracts)
-5. `bdd-features/*` (behavior expectations)
+5. `apps/asyra-design/e2e/*` (behavior expectations)
 6. `prd/*` (product-level requirements)
 7. `epics/*` (capability grouping and scope)
 8. `golden-paths/*` (project-approved implementation playbooks)

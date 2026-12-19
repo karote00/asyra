@@ -80,6 +80,7 @@ it('settles all fields before ordered replay observers and reuses one applied ow
   const { factory, batches, publications } = setup()
   const seen: string[] = []
   const reads: unknown[] = []
+  const projected: string[] = []
   const groups: number[] = []
   const contexts: Set<unknown>[] = []
   const sub = subscribeToEvents((e) => {
@@ -89,6 +90,18 @@ it('settles all fields before ordered replay observers and reuses one applied ow
     }
   })
   const applied = subscribeToAppliedEventBatches((events) => {
+    for (const e of events) {
+      if (
+        'payload' in e &&
+        (e.type === EventTypes.UPDATE_PROPERTY ||
+          (e.type === EventTypes.UPDATE_TRANSACTION &&
+            'eventName' in e &&
+            e.eventName === EventTypes.UPDATE_PROPERTY))
+      ) {
+        projected.push((e.payload as { id: string }).id)
+      }
+    }
+
     const writes = events.filter(
       (e) =>
         e.type === EventTypes.UPDATE_TRANSACTION &&
@@ -110,6 +123,7 @@ it('settles all fields before ordered replay observers and reuses one applied ow
     expect(seen).toEqual([...ids].reverse().concat(ids))
     expect(new Set(reads.slice(0, 128))).toEqual(new Set([0]))
     expect(new Set(reads.slice(128))).toEqual(new Set([1]))
+    expect(projected).toEqual(seen)
     expect(groups).toEqual([64, 64])
     expect(contexts.map((values) => values.size)).toEqual([1, 1])
     const [undo, redo] = contexts.map((values) => [...values][0])

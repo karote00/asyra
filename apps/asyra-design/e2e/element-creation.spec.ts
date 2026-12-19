@@ -61,7 +61,7 @@ const getCreateProjectionSnapshot = async (
 
 /**
  * E2E Tests for Element Creation
- * Based on: .project/bdd-features/element-creation.feature
+ * Based on: e2e/element-creation.feature
  *
  * Feature: Element Creation
  *   As a user

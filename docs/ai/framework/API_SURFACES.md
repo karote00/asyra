@@ -664,7 +664,10 @@ See `packages/collaboration.md` and
 
 `@asyra/factory`
 
-- default `factory` singleton, `Factory` class
+- default `factory` singleton, `Factory` class and `FactoryOptions`
+- `new Factory({ undoHistoryLimit: 50 })` sets the instance-local maximum
+  number of retained undoable actions. The default is 50. The value must be
+  a positive safe integer. Capacity does not affect shared delivery.
 - Factory instance transaction runtime:
   - `startTransaction()`
   - `updateTransaction(event)`

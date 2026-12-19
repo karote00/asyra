@@ -8,7 +8,7 @@ import {
 } from '@asyra/reactive-events'
 import type { UpdatePropertyChange } from '@asyra/utils'
 import elementPropertyRegistry from '../registries/property-definition.js'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PropsManager } from '../manager/props-manager.js'
 import { createPropertyComponentFromConfig } from '../registries/declarative-property-type.js'
 import {
@@ -872,6 +872,25 @@ describe('Owner-local property intentions', () => {
 
     return manager
   }
+
+  it('resolves a registered configuration once per type for one read batch', () => {
+    const manager = setup()
+    const get = vi.spyOn(propertyComponentRegistry, 'getConfigDefinition')
+
+    try {
+      const roots = Array.from({ length: 32 }, () => target('a'))
+      const views = manager.readPropertyTargets(roots)
+
+      expect(
+        views.every((view) => view.effective.color === source().color)
+      ).toBe(true)
+      expect(get.mock.calls.map(([key]) => key)).toEqual([collectionType, type])
+      manager.readPropertyTargets([target('a')])
+      expect(get).toHaveBeenCalledTimes(4)
+    } finally {
+      get.mockRestore()
+    }
+  })
 
   it('reads canonical owner fields without serializing a property or copying its values', () => {
     const manager = setup()

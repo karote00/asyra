@@ -8,7 +8,7 @@ import {
 
 /**
  * E2E Tests for Tool Switching
- * Based on: .project/bdd-features/tool-switching.feature
+ * Based on: e2e/tool-switching.feature
  *
  * Feature: Tool Switching
  *   As a user

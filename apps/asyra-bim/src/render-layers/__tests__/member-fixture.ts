@@ -8,19 +8,30 @@ import { vi } from 'vitest'
 import { defaultMember, MemberKeys, type Member } from '../../domain/member.js'
 import { MemberGeometry } from '../member-geometry.js'
 import { createMemberRenderStrategy } from '../member-strategy.js'
+import { fillFields, fillValue, type FillFields } from '../../domain/fill.js'
 
 export function memberFixture() {
   const members = new Map<string, Member>()
   const graphics = new Map<string, RenderGraphics>()
-  const field = vi.fn((id: string, key: keyof Member | 'x' | 'y' | 'z') => {
-    const value = members.get(id)
+  const field = vi.fn(
+    (id: string, key: keyof Member | 'x' | 'y' | 'z' | keyof FillFields) => {
+      const value = members.get(id)
 
-    if (key === 'x' || key === 'y' || key === 'z') {
-      return value?.position[coordinateKeys.indexOf(key)]
+      if (key === 'x' || key === 'y' || key === 'z') {
+        return value?.position[coordinateKeys.indexOf(key)]
+      }
+
+      if (key === 'fillColor') {
+        return value?.fill.color
+      }
+
+      if (key === 'fillOpacity') {
+        return value?.fill.opacity
+      }
+
+      return value?.[key]
     }
-
-    return value?.[key]
-  })
+  )
   const dependencies = {
     render: { getElementById: (id: string) => graphics.get(id) },
     sceneTree: {
@@ -58,11 +69,12 @@ export function memberFixture() {
       depth: 0,
       children: []
     })
-    const { position, ...other } = member
+    const { position, fill, ...other } = member
 
     strategy(graphic, {
       ...other,
       ...positionFields(position),
+      ...fillFields(fill),
       id,
       type: MemberKeys.component,
       visible: true
@@ -71,7 +83,9 @@ export function memberFixture() {
     return graphic
   }
 
-  type Presented = Omit<Member, 'position'> & MemberCoordinates
+  type Presented = Omit<Member, 'position' | 'fill'> &
+    MemberCoordinates &
+    FillFields
 
   const update = <K extends keyof Presented>(
     id: string,
@@ -85,14 +99,22 @@ export function memberFixture() {
       throw new Error('Missing fixture member')
     }
 
-    const { position, ...other } = member
-    const data: Presented = { ...other, ...positionFields(position) }
+    const { position, fill, ...other } = member
+    const data: Presented = {
+      ...other,
+      ...positionFields(position),
+      ...fillFields(fill)
+    }
     const before = data[key]
 
     data[key] = after
-    const { x, y, z, ...fields } = data
+    const { x, y, z, fillColor, fillOpacity, ...fields } = data
 
-    members.set(id, { ...fields, position: [x, y, z] })
+    members.set(id, {
+      ...fields,
+      fill: fillValue(fillColor, fillOpacity),
+      position: [x, y, z]
+    })
     strategy.updateProperty?.(graphic, key, before as never, after as never)
   }
 

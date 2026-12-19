@@ -218,6 +218,32 @@ test('records full Taipei area selection and real movement without substituting 
     info.outputPath('selection.json'),
     JSON.stringify({ manifest, identity, canvas, ...selected }, null, 2)
   )
+  const history = await page.evaluateHandle(async (ids) => {
+    const { elementApis } = await import('../src/testing/runtime-access')
+    const { historyApis } = await import('../src/common-apis/history')
+    const positions = () =>
+      JSON.stringify(ids.map((id) => elementApis.getElementPosition(id)))
+    const before = positions()
+    return async () => {
+      const moved = positions()
+      const timed = async (fn: () => Promise<void>) => {
+        const start = performance.now()
+        await fn()
+        await new Promise(requestAnimationFrame)
+        return performance.now() - start
+      }
+      const undoMs = await timed(() => historyApis.undo())
+      const restored = positions() === before
+      const redoMs = await timed(() => historyApis.redo())
+      return {
+        undoMs,
+        redoMs,
+        restored,
+        repeated: positions() === moved,
+        changed: before !== moved
+      }
+    }
+  }, selected.ids)
   const trace = await page.context().newCDPSession(page)
   const countWork = process.env.DESIGN_DRAG_WORK === '1'
   const profile = process.env.DESIGN_DRAG_STAGES === '1'
@@ -233,7 +259,9 @@ test('records full Taipei area selection and real movement without substituting 
     transferMode: 'ReturnAsStream'
   })
   await page.mouse.move(selected.point.x, selected.point.y)
+  const down = performance.now()
   await page.mouse.down()
+  const downMs = performance.now() - down
   const result = await page.evaluate(
     async ({ selected, profile, countWork }) => {
       const {
@@ -269,7 +297,9 @@ test('records full Taipei area selection and real movement without substituting 
       }
 
       core.updateLocalComputedData = (updates) => {
-        previews.push(updates.length)
+        previews.push(
+          'columns' in updates ? updates.elementIds.length : updates.length
+        )
 
         return preview(updates)
       }
@@ -573,4 +603,15 @@ test('records full Taipei area selection and real movement without substituting 
       })
     )
     .toBe(1)
+  const replay = await history.evaluate((run) => run())
+  await history.dispose()
+  await writeFile(
+    info.outputPath('history.json'),
+    JSON.stringify({ downMs, ...replay })
+  )
+  expect(replay).toMatchObject({
+    changed: true,
+    restored: true,
+    repeated: true
+  })
 })

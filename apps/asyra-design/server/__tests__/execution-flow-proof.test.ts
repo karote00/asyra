@@ -5249,7 +5249,7 @@ it('execution proof admits complete per-target material corrections from the pub
 
 it('execution proof preserves exact shared property relationships in publication', async () => {
   const { prepareDocumentPublication, readDocumentPublicationSlices } =
-    await import('../../src/collaboration/document-publication')
+    await import('@asyra/collaboration/document/document-publication')
   const { EventTypes } = await import('@asyra/core/contracts')
   const { SharedDataChannelNames, PROPS_ACTIONS } = await import('@asyra/utils')
   const source = {

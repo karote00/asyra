@@ -7,7 +7,7 @@ import {
   type ProfileLoft
 } from '../geometry/profile-loft.js'
 import { notchedSection } from '../geometry/notched-prism.js'
-import { admitFill, solidFill, type SolidFill } from './fill.js'
+import { admitFill, solidFill, fillKeys, type SolidFill } from './fill.js'
 import {
   admitWallOpenings,
   assertDimension,
@@ -416,4 +416,4 @@ export const MemberBoundsFields = [
   ...coordinateKeys,
   'rotation'
 ] as const
-export const MemberSpatialFields = [...MemberBoundsFields, 'fill'] as const
+export const MemberSpatialFields = [...MemberBoundsFields, ...fillKeys] as const

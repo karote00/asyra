@@ -1,4 +1,13 @@
+import { publicationAssets } from '../collaboration/publication-assets'
+import {
+  needsRecovery,
+  retrySaving
+} from '@asyra/collaboration/document/recovery'
 import { createGeometryImport } from '../persistence/geometry-import'
+import type {
+  CollaborationDebugHandle,
+  CollaborationSessionState
+} from '@asyra/collaboration/document/session'
 import { registerInspectorProperties } from './inspector-properties'
 import {
   PREVIEW_PROPERTY,
@@ -45,6 +54,7 @@ export function createSession(
     validateDocument?: boolean
     initializeDocument?: boolean
     storageLocation?: SaveLocation
+    socket?: { fileId: string; actorId: string; endpoint: string }
     actorId?: string
     assets?: Assets
     readOnly?: boolean
@@ -130,8 +140,10 @@ export function createSession(
     )
   )
   const storageLocation = options.storageLocation ?? 'device'
+  let socket: CollaborationDebugHandle | undefined
+  let stopObserving: (() => void) | undefined
   const saveStatus = observableValue<SaveState>({
-    phase: options.journal ? 'opening' : 'temporary'
+    phase: options.journal || options.socket ? 'opening' : 'temporary'
   })
   const saveQueue = options.journal
     ? createSaveQueue(options.journal, (state) => {
@@ -170,17 +182,20 @@ export function createSession(
     }
   }
 
-  const release = core.subscribeToSharedPublication((p) => {
-    projectTitle(p)
-    options.onPublication?.(p)
-    if (saveQueue) {
-      const document = documentPublication(p)
+  const release = core.subscribeToSharedPublication(
+    (p) => {
+      projectTitle(p)
+      options.onPublication?.(p)
+      if (saveQueue) {
+        const document = documentPublication(p)
 
-      if (document) {
-        saveQueue.append(document)
+        if (document) {
+          saveQueue.append(document)
+        }
       }
-    }
-  })
+    },
+    { scope: 'transaction' }
+  )
 
   core.registerRuntimeCleanup('board-session', async () => {
     try {
@@ -190,6 +205,7 @@ export function createSession(
         await options.journal?.close()
       } finally {
         release()
+        stopObserving?.()
         projection.dispose()
         saveStatus.dispose()
         title.dispose()
@@ -248,7 +264,21 @@ export function createSession(
     storageLocation,
     title,
 
-    retrySaving: () => saveQueue?.retry(),
+    retrySaving() {
+      if (!socket) {
+        return saveQueue?.retry()
+      }
+
+      if (needsRecovery(socket.getSessionState())) {
+        return retrySaving({
+          session: socket,
+
+          reopen: () => window.location.reload()
+        })
+      }
+
+      return socket.reconnect()
+    },
 
     async applyPublication(publication: SharedPublication, own = false) {
       if (disposed) {
@@ -276,6 +306,66 @@ export function createSession(
       }
 
       starting ??= (async () => {
+        if (options.socket) {
+          const { documentAssets } =
+            await import('../collaboration/document-assets')
+          const images =
+            options.assets && documentAssets(options.socket, options.assets)
+          const { createCollaborationDocumentSession } =
+            await import('@asyra/collaboration/document/session')
+
+          const update = (state: CollaborationSessionState) => {
+            if (needsRecovery(state)) {
+              saveStatus.set({
+                phase: 'error',
+                error:
+                  state.notification?.message ?? 'Document requires recovery'
+              })
+            } else if (state.sendBlocked) {
+              saveStatus.set({
+                phase: 'error',
+                error:
+                  'An image could not be uploaded. Retry saving to send the pending changes.'
+              })
+            } else if (state.connection === 'disconnected') {
+              saveStatus.set({
+                phase: 'saving',
+                error: 'Offline. Changes are waiting for the server.'
+              })
+            } else {
+              saveStatus.set({
+                phase: state.sync === 'synced' ? 'saved' : 'saving'
+              })
+            }
+          }
+
+          core.registerCollaborationSession(
+            createCollaborationDocumentSession({
+              ...options.socket,
+              runtime: core,
+              beforeSend: images?.beforeSend,
+              beforeReceive: images?.beforeReceive,
+
+              async validateCheckpoint(document) {
+                await images?.prepareCheckpoint(document as CoreRawData)
+                nodes.document(document as CoreRawData)
+              },
+
+              beforeApply({ slices }) {
+                nodes.changes(core, slices)
+              },
+
+              afterApply: refreshTitle,
+
+              onActive(handle) {
+                socket = handle
+                stopObserving = handle.onSessionStateChange(update)
+                update(handle.getSessionState())
+              }
+            })
+          )
+        }
+
         if (options.validateDocument && initialDocument) {
           const diagnostics = core.preflightLoad(initialDocument)
 
@@ -292,33 +382,7 @@ export function createSession(
         const ids = initialDocument ? referencedAssets(initialDocument) : []
 
         for (const record of options.records ?? []) {
-          for (const slice of record.slices) {
-            for (const batch of slice.batches) {
-              for (const delivery of batch.deliveries) {
-                const payload = delivery.payload as {
-                  key?: string
-                  after?: unknown
-                  data?: { assetId?: unknown }[]
-                }
-
-                if (
-                  payload.key === 'assetId' &&
-                  typeof payload.after === 'string' &&
-                  payload.after
-                ) {
-                  ids.push(payload.after)
-                }
-
-                if (Array.isArray(payload.data)) {
-                  for (const data of payload.data) {
-                    if (typeof data.assetId === 'string' && data.assetId) {
-                      ids.push(data.assetId)
-                    }
-                  }
-                }
-              }
-            }
-          }
+          ids.push(...publicationAssets(record))
         }
 
         if (ids.length && !options.assets) {

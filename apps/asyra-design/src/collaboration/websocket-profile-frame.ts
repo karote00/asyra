@@ -1,5 +1,5 @@
-import { decodeCompactBinary } from './compact-binary'
-import { decodeCompactJson } from './compact-json'
+import { decodeCompactBinary } from '@asyra/collaboration/document/compact-binary'
+import { decodeCompactJson } from '@asyra/collaboration/document/compact-json'
 
 export interface ProfiledWebSocketFrame {
   readonly value: unknown

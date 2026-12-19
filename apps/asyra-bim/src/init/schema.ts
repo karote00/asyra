@@ -1,52 +1,16 @@
 import type { Core } from '@asyra/core'
-import type { PropertySchema } from '@asyra/utils'
 import {
   MemberKeys,
   memberPropertyFields,
-  memberPropertyAdmission,
-  isMemberCoordinate,
-  defaultMember,
-  type MemberPropertyField
+  defaultMember
 } from '../domain/member.js'
 import {
   MemberPropertyOwners,
-  coordinateKeys,
   ownerValues
 } from '../domain/member-properties.js'
+import { memberPropertySchemas } from '../domain/member-property-schema.js'
 
-export const memberPropertySchemas = Object.fromEntries(
-  memberPropertyFields.map((key) => [
-    key,
-    {
-      type: MemberPropertyOwners[key].type,
-      fields:
-        key === 'position'
-          ? coordinateKeys.map((axis, i) => ({
-              key: axis,
-              kind: 'number',
-              defaultValue: defaultMember.position[i],
-              validate: isMemberCoordinate
-            }))
-          : [
-              {
-                key,
-                kind: MemberPropertyOwners[key].kind,
-                defaultValue: defaultMember[key],
-
-                validate(value: unknown) {
-                  try {
-                    memberPropertyAdmission[key](value)
-
-                    return true
-                  } catch {
-                    return false
-                  }
-                }
-              }
-            ]
-    }
-  ])
-) as Record<MemberPropertyField, PropertySchema>
+export { memberPropertySchemas }
 
 export function registerMemberSchema(core: Core): void {
   core.defineComponent({

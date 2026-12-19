@@ -61,15 +61,15 @@ export const subscribeToSharedDeliveryBatch = (
 ) => factory.subscribeToSharedDeliveryBatch(subscriber)
 
 export const subscribeToSharedPublication = (
-  subscriber: Parameters<Factory['subscribeToSharedPublication']>[0]
-) => factory.subscribeToSharedPublication(subscriber)
+  ...args: Parameters<Factory['subscribeToSharedPublication']>
+) => factory.subscribeToSharedPublication(...args)
 
 export const getActiveStagedDeliveryController = () =>
   factory.getActiveStagedDeliveryController()
 
 export default factory
 export { Factory }
-export type { FactoryTransactionOwner } from './factory.js'
+export type { FactoryOptions, FactoryTransactionOwner } from './factory.js'
 export {
   LocalSharedDataChannel,
   SharedDataChannelRegistry,

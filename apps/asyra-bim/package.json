@@ -27,6 +27,7 @@
     "verify:catalog": "node scripts/verify-creation.mjs"
   },
   "dependencies": {
+    "@asyra/collaboration": "workspace:*",
     "@asyra/core": "workspace:*",
     "@asyra/design-system": "workspace:*",
     "@asyra/preset": "workspace:*",

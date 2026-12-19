@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
-import { DocumentPersistenceError } from './document-persistence-error'
+import { DocumentPersistenceError } from '@asyra/collaboration/document/document-persistence-error'
 import {
   persistenceSpan,
   persistenceDetail,
   type DocumentPersistenceObservation
-} from './document-persistence-observation'
+} from '@asyra/collaboration/document/document-persistence-observation'
 import { Buffer } from 'node:buffer'
-import { readDocumentPublicationSlices } from '../src/collaboration/document-publication'
-import { decodePublicationFramePublication } from '../src/collaboration/protocol'
-import type { CanonicalChange } from '../src/collaboration/app-protocol-types'
+import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
+import { decodePublicationFramePublication } from '@asyra/collaboration/document/protocol'
+import type { CanonicalChange } from '@asyra/collaboration/document/app-protocol-types'
 
 export const DOCUMENT_PERSISTENCE_PROTOCOL_VERSION = 1
 
@@ -22,6 +22,8 @@ export interface SequencedDocumentPublication {
 }
 
 export interface DocumentPersistenceBatch {
+  /** A room retry may verify an existing receipt but must never append. */
+  readonly verifyGeneration?: number
   readonly protocolVersion: number
   readonly batchId: string
   readonly documentId: string
@@ -107,6 +109,8 @@ const parsePersistenceBatch = (input: unknown): DocumentPersistenceBatch => {
   if (
     !isRecord(input) ||
     input.protocolVersion !== DOCUMENT_PERSISTENCE_PROTOCOL_VERSION ||
+    (input.verifyGeneration !== undefined &&
+      !isNonNegativeSafeInteger(input.verifyGeneration)) ||
     !isNonBlankString(input.batchId) ||
     !isNonBlankString(input.documentId) ||
     !isNonNegativeSafeInteger(input.expectedDurableSequence) ||
@@ -177,6 +181,9 @@ const parsePersistenceBatch = (input: unknown): DocumentPersistenceBatch => {
 
   return Object.freeze({
     protocolVersion,
+    ...(input.verifyGeneration !== undefined
+      ? { verifyGeneration: Number(input.verifyGeneration) }
+      : {}),
     batchId,
     documentId,
     expectedDurableSequence,
@@ -376,6 +383,17 @@ export const createDocumentMaterializationService = <Document>({
           current,
           prepared
         )
+
+        if (
+          batch.verifyGeneration !== undefined &&
+          (current.documentGeneration !== batch.verifyGeneration ||
+            !publicationRetry)
+        ) {
+          throw new DocumentPersistenceError(
+            'durable-conflict',
+            '[document-materializer] publication has no receipt in this generation'
+          )
+        }
 
         if (existingBatch || publicationRetry) {
           if (current.durableSequence < batch.lastSequence) {

@@ -25,6 +25,8 @@ import type {
 } from '../domain/model'
 import type { Tool, ViewState } from '../controllers/board'
 
+const clickTolerance = 2
+
 export interface InteractionState {
   [key: string]: unknown
   segment: SegmentDrag | null
@@ -368,7 +370,7 @@ export function createInteractionOperations(
           false
         )
 
-        if (updates.length) {
+        if ('fields' in updates || updates.length) {
           session.interactionCommands.preview(updates)
         }
       } else {
@@ -549,7 +551,7 @@ export function createInteractionOperations(
         initialSelection: view.get('selected'),
         additive: shift,
         revision: session.projection.revision,
-        targets: movementTargets(session.core, session.projection, ids),
+        targets: [],
         points: [start],
         camera: view.get('camera')
       }
@@ -692,6 +694,22 @@ export function createInteractionOperations(
       ) {
         const active = interaction.gesture
 
+        if (!active.targets.length) {
+          if (
+            Math.hypot(p.x - active.start.x, p.y - active.start.y) <=
+            clickTolerance
+          ) {
+            return
+          }
+
+          active.targets = movementTargets(
+            session.core,
+            session.projection,
+            active.ids
+          )
+          active.revision = session.projection.revision
+        }
+
         const updates = movementPreview(
           session.projection,
           active.targets,
@@ -701,7 +719,7 @@ export function createInteractionOperations(
           active.revision !== session.projection.revision
         )
 
-        if (updates.length) {
+        if ('fields' in updates || updates.length) {
           active.previewed = true
           session.interactionCommands.preview(updates)
         }
@@ -819,7 +837,9 @@ export function createInteractionOperations(
 
       if (g.tool === 'select') {
         const commit =
-          !session.readOnly && g.ids.length && Math.hypot(dx, dy) > 2
+          !session.readOnly &&
+          g.ids.length &&
+          Math.hypot(dx, dy) > clickTolerance
         const keepPreview =
           commit &&
           g.previewed &&
@@ -833,7 +853,9 @@ export function createInteractionOperations(
         if (commit) {
           const { updates, returned } = movementCommit(
             session.projection,
-            g.targets,
+            g.targets.length
+              ? g.targets
+              : movementTargets(session.core, session.projection, g.ids),
             g.start,
             keepPreview ? g.latest : undefined,
             g.revision,
@@ -854,9 +876,9 @@ export function createInteractionOperations(
 
             throw error
           }
-        } else if (!g.ids.length && Math.hypot(dx, dy) > 2) {
+        } else if (!g.ids.length && Math.hypot(dx, dy) > clickTolerance) {
           marquee(g, p)
-        } else if (g.targetId && Math.hypot(dx, dy) <= 2) {
+        } else if (g.targetId && Math.hypot(dx, dy) <= clickTolerance) {
           if (!g.additive) {
             select([g.targetId])
           } else if (!g.ids.length) {
@@ -864,7 +886,7 @@ export function createInteractionOperations(
           }
         }
 
-        if (Math.hypot(dx, dy) > 2) {
+        if (Math.hypot(dx, dy) > clickTolerance) {
           editTarget = undefined
         }
 

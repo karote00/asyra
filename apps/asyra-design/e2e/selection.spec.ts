@@ -16,7 +16,7 @@ import {
 
 /**
  * E2E Tests for Element Selection
- * Based on: .project/bdd-features/selection.feature
+ * Based on: e2e/selection.feature
  *
  * Feature: Element Selection
  *   As a user

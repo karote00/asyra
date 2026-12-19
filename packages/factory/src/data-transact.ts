@@ -105,7 +105,8 @@ interface PreparedReplayStep {
   readonly restorationEvents?: AllEvent[]
   readonly shared?: HistorySharedReplayDirective
 }
-interface DataTransactCallbacks {
+interface DataTransactOptions {
+  undoHistoryLimit?: number
   canReplayEventBatch?: (eventType: string) => boolean
   onCommitCapture?: (payload: TransactionStatusPayload) => void
   onStatus?: (payload: TransactionStatusPayload) => void
@@ -116,6 +117,7 @@ interface DataTransactCallbacks {
   ) => boolean | { handled: boolean; applied: boolean }
   onSharedDeliveryBatch?: (batch: SharedDeliveryBatch) => void
   onSharedPublication?: (publication: SharedPublication) => boolean
+  onCommittedPublications?: (publications: readonly SharedPublication[]) => void
 }
 import type {
   AllEvent,
@@ -182,6 +184,7 @@ const LOCAL_ONLY_COMPUTED_EVENT_TYPES = new Set<string>([
 
 const MAX_CANONICAL_REPLAY_OWNER_BATCH_ITEMS = 32
 const DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS = 512
+const DEFAULT_UNDO_HISTORY_LIMIT = 50
 
 const isReplayEvent = (value: unknown): value is AllEvent =>
   typeof value === 'object' &&
@@ -258,6 +261,8 @@ class DataTransact {
   private enrollingHistoryGroup: PendingHistoryGroup | undefined
 
   private notifyingHistoryGroup = false
+
+  readonly undoHistoryLimit: number
 
   private undoStack: FactoryHistoryEntry[] = []
 
@@ -405,6 +410,10 @@ class DataTransact {
     publication: SharedPublication
   ) => boolean
 
+  private readonly onCommittedPublications?: (
+    publications: readonly SharedPublication[]
+  ) => void
+
   private readonly sharedDataChannelRegistry: Pick<
     SharedDataChannelRegistry,
     'pushBatchToSharedChannel'
@@ -415,19 +424,27 @@ class DataTransact {
       SharedDataChannelRegistry,
       'pushBatchToSharedChannel'
     >,
-    callbacks?: DataTransactCallbacks
+    options?: DataTransactOptions
   ) {
+    const { undoHistoryLimit = DEFAULT_UNDO_HISTORY_LIMIT } = options ?? {}
+
+    if (!Number.isSafeInteger(undoHistoryLimit) || undoHistoryLimit < 1) {
+      throw new RangeError('undoHistoryLimit must be a positive safe integer')
+    }
+
+    this.undoHistoryLimit = undoHistoryLimit
     this.sharedDataChannelRegistry =
       sharedDataChannelRegistry ?? new SharedDataChannelRegistry()
-    this.onCommitCapture = callbacks?.onCommitCapture
-    this.onStatus = callbacks?.onStatus
-    this.onUserActionCompleted = callbacks
-      ? callbacks.onUserActionCompleted
+    this.onCommitCapture = options?.onCommitCapture
+    this.onStatus = options?.onStatus
+    this.onUserActionCompleted = options
+      ? options.onUserActionCompleted
       : localEvents.userActionCompleted
-    this.onReplayEvent = callbacks?.onReplayEvent
-    this.canReplayEventBatch = callbacks?.canReplayEventBatch
-    this.onSharedDeliveryBatch = callbacks?.onSharedDeliveryBatch
-    this.onSharedPublication = callbacks?.onSharedPublication
+    this.onReplayEvent = options?.onReplayEvent
+    this.canReplayEventBatch = options?.canReplayEventBatch
+    this.onSharedDeliveryBatch = options?.onSharedDeliveryBatch
+    this.onSharedPublication = options?.onSharedPublication
+    this.onCommittedPublications = options?.onCommittedPublications
   }
 
   isTransactionBoundaryIdle(): boolean {
@@ -588,6 +605,19 @@ class DataTransact {
     }
   }
 
+  // Only new actions consume capacity. Replay moves an existing entry between stacks.
+  private recordUndoAction(history: FactoryHistoryEntry) {
+    const displaced =
+      this.undoStack.length === this.undoHistoryLimit
+        ? this.undoStack.shift()
+        : undefined
+
+    this.undoStack.push(history)
+    this.redoStack = []
+
+    return displaced
+  }
+
   endHistoryGroup(handle: HistoryGroupHandle): HistoryGroupStatus {
     this.assertHistoryGroupBoundaryIdle()
     const group = this.requireHistoryGroup(handle)
@@ -596,8 +626,7 @@ class DataTransact {
     group.members = []
     group.status = { ...group.status, state: 'closed' }
     if (group.status.memberCount > 0) {
-      this.undoStack.push(history)
-      this.redoStack = []
+      this.recordUndoAction(history)
       this.actionId += 1
       this.onUserActionCompleted?.({
         actionId: this.actionId,
@@ -3031,6 +3060,10 @@ class DataTransact {
       for (const publication of publications) {
         this.onSharedPublication?.(publication)
       }
+
+      if (publications.length) {
+        this.onCommittedPublications?.(publications)
+      }
     } finally {
       this.sharedEvidenceNotificationDepth -= 1
     }
@@ -3253,7 +3286,15 @@ class DataTransact {
     try {
       return this.events.runInTransactionReplayMode(mode, () => {
         this.events.applyEventBatchToSynchronousOwners(events, scope)
-        this.events.publishEventsToObservers(events)
+        // The exclusive field owner already projected its actual setter
+        // results through updateTransactionBatch, including an empty diff.
+        // Notify observers of every replay occurrence without applying the
+        // requested values to a second (potentially different) scene.
+        if (scope === 'atomic') {
+          this.events.publishCommittedEventsToObservers(events)
+        } else {
+          this.events.publishEventsToObservers(events)
+        }
 
         return {
           applied: this.events.isTransactionReplayApplied(),
@@ -4189,8 +4230,8 @@ class DataTransact {
       }
     }
 
-    this.undoStack.push(history)
-    this.redoStack = []
+    // Settlement can still reject this action after observers see the new depth.
+    const displaced = this.recordUndoAction(history)
 
     return {
       complete: () => {
@@ -4208,6 +4249,10 @@ class DataTransact {
         }
 
         this.undoStack.pop()
+        if (displaced) {
+          this.undoStack.unshift(displaced)
+        }
+
         this.redoStack = previousRedoStack
       }
     }

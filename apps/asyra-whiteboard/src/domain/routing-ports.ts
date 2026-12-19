@@ -19,9 +19,11 @@ function lead(
     return point
   }
 
-  const local = inversePoint(target, point)
-  const u = target.width ? local.x / target.width : 0.5,
-    v = target.height ? local.y / target.height : 0.5
+  const { x, y, rotation, width, height } = target
+  const pose = { x, y, rotation, width, height }
+  const local = inversePoint(pose, point)
+  const u = width ? local.x / width : 0.5,
+    v = height ? local.y / height : 0.5
   const distances = [u, 1 - u, v, 1 - v]
   const side = distances.indexOf(Math.min(...distances))
   const normal = [
@@ -35,12 +37,12 @@ function lead(
     throw new Error('Missing connection direction')
   }
 
-  const c = Math.cos(target.rotation),
-    s = Math.sin(target.rotation)
+  const c = Math.cos(rotation),
+    s = Math.sin(rotation)
   const dx = normal.x * c - normal.y * s,
     dy = normal.x * s + normal.y * c
   const box = expandBounds(
-    worldBounds(target),
+    worldBounds(pose),
     clearance + target.borderWidth / 2
   )
   const tx =

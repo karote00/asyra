@@ -1,16 +1,23 @@
+import { memberPropertySchemas } from '../domain/member-property-schema.js'
 import type { CoreRawData } from '@asyra/utils'
 import { MemberKeys, memberPropertyFields } from '../domain/member.js'
 import {
   MemberPropertyOwners,
   ownerValues,
-  positionTuple,
-  coordinateKeys
+  memberValue
 } from '../domain/member-properties.js'
 
-/** Split validated stored members once at load; runtime owner IDs never enter the file. */
-export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
-  const props: Record<string, unknown> = { ...core.props }
+/** Sample/import sources may have no authored IDs yet. Live files carry all slots. */
+export function toRuntimeMemberProperties(
+  core: CoreRawData,
+  propertyOwners?: Readonly<Record<string, unknown>>
+): CoreRawData {
+  const props: Record<string, unknown> = Object.assign(
+    Object.create(null),
+    core.props
+  )
   const elements: Record<string, unknown> = { ...core.sceneTree.elements }
+  let members = 0
 
   for (const [elementId, element] of Object.entries(core.sceneTree.elements)) {
     if (element.type !== MemberKeys.component) {
@@ -25,12 +32,37 @@ export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
 
     const property = props[propertyId] as Record<string, unknown>
     const relations: Record<string, string> = {}
+    const stored = propertyOwners?.[propertyId]
+
+    members++
+    if (
+      propertyOwners &&
+      (!Object.hasOwn(propertyOwners, propertyId) ||
+        !stored ||
+        typeof stored !== 'object' ||
+        Array.isArray(stored) ||
+        Object.keys(stored).length !== memberPropertyFields.length)
+    ) {
+      throw new Error('Invalid stored member slots')
+    }
 
     for (const key of memberPropertyFields) {
       const owner = MemberPropertyOwners[key]
       let ownerId = propertyId
 
-      if (key !== 'geometry') {
+      if (stored) {
+        const id = (stored as Record<string, unknown>)[owner.slot]
+
+        if (
+          typeof id !== 'string' ||
+          !id.trim() ||
+          (key === 'geometry' ? id !== propertyId : Object.hasOwn(props, id))
+        ) {
+          throw new Error('Invalid stored member property identity')
+        }
+
+        ownerId = id
+      } else if (key !== 'geometry') {
         let suffix = 0
 
         ownerId = `${propertyId}:${key}`
@@ -50,6 +82,10 @@ export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
     elements[elementId] = { ...element, props: relations }
   }
 
+  if (propertyOwners && Object.keys(propertyOwners).length !== members) {
+    throw new Error('Orphan stored member slots')
+  }
+
   return {
     ...core,
     props,
@@ -58,13 +94,22 @@ export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
 }
 
 /** Join detached owners only for durable output, preserving element and stored property identities. */
-export function toStoredMemberProperties(core: CoreRawData): CoreRawData {
-  const props: Record<string, unknown> = { ...core.props }
-  const elements: Record<string, unknown> = { ...core.sceneTree.elements }
+export function toStoredMemberProperties(
+  core: CoreRawData,
+  indexGeometry?: (geometry: unknown) => unknown,
+  propertyOwners?: Record<string, unknown>
+): CoreRawData {
+  // Each valid stored property has one member owner. Emit the compact
+  // document directly instead of copying every runtime slot and deleting it.
+  const props: Record<string, unknown> = Object.create(null)
+  const elements: Record<string, unknown> = Object.create(null)
   const owned = new Set<string>()
 
-  for (const [elementId, element] of Object.entries(core.sceneTree.elements)) {
+  for (const elementId of Object.keys(core.sceneTree.elements)) {
+    const element = core.sceneTree.elements[elementId]
+
     if (element.type !== MemberKeys.component) {
+      elements[elementId] = element
       continue
     }
 
@@ -86,6 +131,7 @@ export function toStoredMemberProperties(core: CoreRawData): CoreRawData {
 
     for (const key of memberPropertyFields) {
       const owner = MemberPropertyOwners[key]
+      const { fields } = memberPropertySchemas[key]
       const ownerId = relations[owner.slot]
       const property = (typeof ownerId === 'string'
         ? core.props[ownerId]
@@ -97,20 +143,25 @@ export function toStoredMemberProperties(core: CoreRawData): CoreRawData {
         property.id !== ownerId ||
         property.type !== owner.type ||
         owned.has(ownerId) ||
-        Object.keys(property).length !== (key === 'position' ? 5 : 3) ||
-        !(key === 'position'
-          ? coordinateKeys.every((axis) => Object.hasOwn(property, axis))
-          : Object.hasOwn(property, key))
+        Object.keys(property).length !== fields.length + 2 ||
+        !fields.every((field) => Object.hasOwn(property, field.key))
       ) {
         throw new Error('Invalid runtime member property ownership')
       }
 
       owned.add(ownerId)
-      data[key] = key === 'position' ? positionTuple(property) : property[key]
-      Reflect.deleteProperty(props, ownerId)
+      if (key === 'geometry' && indexGeometry) {
+        data[key] = indexGeometry(property.geometry)
+      } else {
+        data[key] = memberValue(key, property)
+      }
     }
 
     props[propertyId] = data
+    if (propertyOwners) {
+      propertyOwners[propertyId] = relations
+    }
+
     elements[elementId] = {
       ...element,
       props: { [MemberKeys.storedSlot]: propertyId }

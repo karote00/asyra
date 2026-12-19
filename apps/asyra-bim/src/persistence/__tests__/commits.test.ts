@@ -1,72 +1,60 @@
 import { it, expect, vi } from 'vitest'
-import type { Core } from '@asyra/core'
+import type { Core, SharedPublication } from '@asyra/core'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { observeDocumentCommits } from '../commits.js'
 
-it('saves a document transaction once at commit and retires cancelled and selection-only actions', () => {
-  let publish!: Parameters<Core['subscribeToSharedPublication']>[0]
-  let status!: Parameters<Core['subscribeToTransactionStatus']>[0]
-  const releasePublication = vi.fn()
-  const releaseStatus = vi.fn()
-  const core = {
-    subscribeToSharedPublication: (fn: typeof publish) => {
-      publish = fn
+it('consumes committed document windows once without inferring commit from status events', () => {
+  const stop = vi.fn()
+  const subscribe = vi.fn(() => stop)
+  const core = { subscribeToSharedPublication: subscribe } as unknown as Core
+  const save = vi.fn(),
+    rejected = vi.fn()
+  const release = observeDocumentCommits(core, save, rejected)
 
-      return releasePublication
-    },
+  expect(subscribe).toHaveBeenCalledWith(expect.any(Function), {
+    scope: 'transaction'
+  })
+  const send = (
+    subscribe.mock.calls[0] as unknown as [(item: SharedPublication) => void]
+  )[0]
 
-    subscribeToTransactionStatus: (fn: typeof status) => {
-      status = fn
+  const update = (channel: string, eventName = 'updateProperty') =>
+    send({
+      transactionId: 1,
+      publicationId: 'test',
+      artifactId: 'source',
+      origin: 'action',
+      mode: 'atomic',
+      slices: [
+        {
+          sliceId: 'slice',
+          orderedIds: ['change'],
+          batches: [
+            {
+              channel,
+              batchId: 'batch',
+              deliveries: [
+                {
+                  deliveryId: 'change',
+                  orderedIds: ['p'],
+                  eventName,
+                  payload: { id: 'p', key: 'x', before: 1, after: 2 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
 
-      return releaseStatus
-    }
-  } as unknown as Core
-  const save = vi.fn()
-  const release = observeDocumentCommits(core, save)
-
-  const changed = (
-    transactionId: number,
-    channel: string = SharedDataChannelNames.PROPS
-  ) =>
-    publish({
-      transactionId,
-      slices: [{ batches: [{ channel }] }]
-    } as never)
-
-  const finish = (transactionId: number, state = 'committed') =>
-    status({ transactionId, status: state } as never)
-
-  for (let i = 0; i < 24; i++) {
-    changed(1)
-  }
-
+  update(SharedDataChannelNames.SELECTION)
   expect(save).not.toHaveBeenCalled()
-  finish(1)
-  finish(1)
-  expect(save).toHaveBeenCalledTimes(1)
-  changed(2)
-  finish(2, 'rolled-back')
-  finish(2)
-  changed(3, SharedDataChannelNames.SELECTION)
-  finish(3)
-  expect(save).toHaveBeenCalledTimes(1)
-  changed(4)
-  finish(4)
-  changed(5)
-  finish(5)
-  expect(save).toHaveBeenCalledTimes(3)
-  finish(7)
-  changed(7)
-  expect(save).toHaveBeenCalledTimes(4)
-  changed(7)
-  expect(save).toHaveBeenCalledTimes(4)
-  finish(8, 'rolled-back')
-  changed(8)
-  expect(save).toHaveBeenCalledTimes(4)
-  changed(6)
+  update(SharedDataChannelNames.PROPS)
+  expect(save).toHaveBeenCalledOnce()
+  expect(save.mock.calls[0][0].publicationId).toBe('test')
+  update(SharedDataChannelNames.PROPS, 'unsupported')
+  expect(rejected).toHaveBeenCalledOnce()
+  expect(save).toHaveBeenCalledOnce()
   release()
-  finish(6)
-  expect(save).toHaveBeenCalledTimes(4)
-  expect(releasePublication).toHaveBeenCalledOnce()
-  expect(releaseStatus).toHaveBeenCalledOnce()
+  expect(stop).toHaveBeenCalledOnce()
 })

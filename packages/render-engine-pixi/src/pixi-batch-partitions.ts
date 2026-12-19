@@ -1,5 +1,5 @@
 import { PartitionPositions, restoreBlock } from './partition-positions.js'
-import type { ObjectPositionRow } from '@asyra/render-engine'
+import type { PositionBatch, ObjectPositionRow } from '@asyra/render-engine'
 import { Container, Graphics, Mesh } from 'pixi.js'
 
 const PARTITION_CHILD_LIMIT = 128
@@ -17,7 +17,7 @@ export class PixiBatchPartitions {
 
   setPositions(
     objects: readonly Container[],
-    rows: readonly ObjectPositionRow[]
+    rows: readonly ObjectPositionRow[] | PositionBatch
   ) {
     this.positions.set(objects, rows, objects.length >= PARTITION_CHILD_LIMIT)
   }

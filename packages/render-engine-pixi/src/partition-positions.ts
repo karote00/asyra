@@ -1,4 +1,4 @@
-import type { ObjectPositionRow } from '@asyra/render-engine'
+import type { PositionBatch, ObjectPositionRow } from '@asyra/render-engine'
 import type { Container } from 'pixi.js'
 
 interface Group {
@@ -29,7 +29,18 @@ function matches(
   return true
 }
 
-function setPosition(object: Container, row: ObjectPositionRow) {
+function setPosition(
+  object: Container,
+  rows: readonly ObjectPositionRow[] | PositionBatch,
+  index: number
+) {
+  if ('x' in rows) {
+    object.position.set(rows.x[index], rows.y[index])
+
+    return
+  }
+
+  const row = rows[index]
   const fields = row.changes
   const axis = fields[0].key === 'x' ? 0 : 1
 
@@ -44,7 +55,7 @@ function setPosition(object: Container, row: ObjectPositionRow) {
 function translate(
   { block, indices }: Group,
   objects: readonly Container[],
-  rows: readonly ObjectPositionRow[]
+  rows: readonly ObjectPositionRow[] | PositionBatch
 ) {
   let dx = 0,
     dy = 0
@@ -52,10 +63,18 @@ function translate(
   for (let i = 0; i < indices.length; i++) {
     const index = indices[i]
     const child = objects[index]
-    const fields = rows[index].changes
-    const axis = fields[0].key === 'x' ? 0 : 1
-    const x = fields[axis].after as number
-    const y = fields[1 - axis].after as number
+    let x: number, y: number
+
+    if ('x' in rows) {
+      x = rows.x[index]
+      y = rows.y[index]
+    } else {
+      const fields = rows[index].changes
+      const axis = fields[0].key === 'x' ? 0 : 1
+
+      x = fields[axis].after as number
+      y = fields[1 - axis].after as number
+    }
 
     if (i === 0) {
       dx = x - child.x
@@ -106,13 +125,13 @@ export class PartitionPositions {
 
   set(
     objects: readonly Container[],
-    rows: readonly ObjectPositionRow[],
+    rows: readonly ObjectPositionRow[] | PositionBatch,
     group: boolean
   ) {
     if (!group) {
       for (let i = 0; i < objects.length; i++) {
         this.restore(objects[i])
-        setPosition(objects[i], rows[i])
+        setPosition(objects[i], rows, i)
       }
 
       return
@@ -128,13 +147,13 @@ export class PartitionPositions {
       if (!translate(candidate, objects, rows)) {
         restoreBlock(candidate.block)
         for (const i of candidate.indices) {
-          setPosition(objects[i], rows[i])
+          setPosition(objects[i], rows, i)
         }
       }
     }
 
     for (const i of direct) {
-      setPosition(objects[i], rows[i])
+      setPosition(objects[i], rows, i)
     }
   }
 

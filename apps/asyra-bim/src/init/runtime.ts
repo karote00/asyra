@@ -45,7 +45,20 @@ import { registerMemberSchema } from './schema.js'
 import { MemberKeys } from '../domain/member.js'
 import { MemberGeometry } from '../render-layers/member-geometry.js'
 import { createMemberCommands } from '../common-apis/members.js'
-import { createDocumentStorage } from '../persistence/document.js'
+import {
+  browserDocumentStorage,
+  type DocumentStorage
+} from '../persistence/browser-storage.js'
+import { createDocumentStorage } from '../persistence/document-storage.js'
+import {
+  needsRecovery,
+  retrySaving
+} from '@asyra/collaboration/document/recovery'
+import type { SharedPublication } from '@asyra/core'
+import type {
+  CollaborationDebugHandle,
+  CollaborationSessionState
+} from '@asyra/collaboration/document/session'
 
 import { ViewKeys } from './view-keys.js'
 import { registerModelUI } from '../derived-state/ui.js'
@@ -70,9 +83,10 @@ const empty = (): CoreRawData =>
 
 export async function startModel(
   host: HTMLElement,
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null = window.localStorage,
+  storage: DocumentStorage | null = browserDocumentStorage(),
   initialDocument?: string,
-  replaceDocument?: (value: string) => Promise<void>
+  replaceDocument?: (value: string) => Promise<void>,
+  socket?: { fileId: string; actorId: string; endpoint: string }
 ) {
   if (active) {
     throw new Error('Dispose the previous model session first')
@@ -127,8 +141,7 @@ export async function startModel(
       ids:
         core.getSelection(ViewKeys.selection)?.getSelectedIds() ??
         emptySelection,
-      memberCount: core.getUIProperty<string[]>(ViewKeys.movementTargets)
-        ?.length,
+      members: core.getUIProperty<string[]>(ViewKeys.movementTargets),
       hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
     }),
     invalidate
@@ -144,14 +157,25 @@ export async function startModel(
 
   let starting: Promise<void> | undefined
   let documents: ReturnType<typeof createDocumentStorage> | undefined
+  let remote: CollaborationDebugHandle | undefined
   let loading = false
 
-  const autosave = () => {
+  const autosave = (publication?: SharedPublication | Error) => {
     if (loading || !documents || !storage) {
       return
     }
 
-    void documents.save().catch((error) => {
+    let write: Promise<void>
+
+    if (publication instanceof Error) {
+      write = documents.fail(publication)
+    } else if (publication) {
+      write = documents.append(publication)
+    } else {
+      write = documents.save()
+    }
+
+    void write.catch((error) => {
       if (!disposed) {
         core.setUIProperty(
           ViewKeys.saveError,
@@ -190,7 +214,11 @@ export async function startModel(
     registerMemberSchema(core)
     core.registerRenderStrategy(
       MemberKeys.component,
-      createMemberRenderStrategy(model, feedback.markBounds)
+      createMemberRenderStrategy(
+        model,
+        feedback.markBounds,
+        feedback.markPositions
+      )
     )
     core.registerRenderStrategy(
       MemberKeys.group,
@@ -261,7 +289,12 @@ export async function startModel(
         return
       }
 
-      core.selectByChannel(ViewKeys.selection, accepted, { undoable: false })
+      // The inspector needs the new selection during the gesture. Publication
+      // to document subscribers still waits for outer transaction settlement.
+      core.selectByChannel(ViewKeys.selection, accepted, {
+        undoable: false,
+        sharedDelivery: 'immediate'
+      })
     }
 
     releases.push(
@@ -305,18 +338,52 @@ export async function startModel(
     model.hierarchy.listeners.add(retireHover)
     releases.push(() => model.hierarchy.listeners.delete(retireHover))
 
-    releases.push(
-      observeDocumentCommits(core, () => {
-        if (disposed || loading) {
-          return
-        }
+    const commit = (publication: SharedPublication | Error) => {
+      if (disposed || loading) {
+        return
+      }
 
-        revision++
-        core.setUIProperty(ViewKeys.revision, revision)
-        core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
-        autosave()
-      })
-    )
+      revision++
+      core.setUIProperty(ViewKeys.revision, revision)
+      core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
+      autosave(publication)
+    }
+
+    if (socket) {
+      const { createCollaborationDocumentSession } =
+        await import('@asyra/collaboration/document/session')
+
+      const update = (state: CollaborationSessionState) => {
+        const failed =
+          needsRecovery(state) || state.connection === 'disconnected'
+        const saved =
+          !failed && state.sync === 'synced' && state.connection === 'connected'
+
+        core.setUIProperty(ViewKeys.saved, saved)
+        core.setUIProperty(ViewKeys.dirty, !saved)
+        core.setUIProperty(
+          ViewKeys.saveError,
+          failed
+            ? (state.notification?.message ?? 'Document sync unavailable')
+            : ''
+        )
+      }
+
+      core.registerCollaborationSession(
+        createCollaborationDocumentSession({
+          ...socket,
+          runtime: core,
+
+          onActive(handle) {
+            remote = handle
+            releases.push(handle.onSessionStateChange(update))
+            update(handle.getSessionState())
+          }
+        })
+      )
+    } else {
+      releases.push(observeDocumentCommits(core, commit, commit))
+    }
 
     const fit = (id?: string | readonly string[]) => {
       navigation.endNavigation()
@@ -501,7 +568,32 @@ export async function startModel(
         hierarchyCommands,
         gesture,
         navigation,
-        documentStorage,
+        documentStorage: socket
+          ? {
+              ...documentStorage,
+
+              async save() {
+                if (!remote) {
+                  throw new Error('The document session is not ready')
+                }
+
+                if (needsRecovery(remote.getSessionState())) {
+                  return retrySaving({
+                    session: remote,
+
+                    reopen: () => window.location.reload()
+                  })
+                }
+
+                if (remote.getStatus() !== 'connected') {
+                  await remote.reconnect()
+                }
+
+                await remote.whenIdle()
+                await remote.confirmPersistence()
+              }
+            }
+          : documentStorage,
         feedback,
         selectionIds,
         select,
@@ -516,10 +608,17 @@ export async function startModel(
         async reopen() {
           await gesture.finishGesture()
           commands.endEdit()
-          await documentStorage.settled()
+          if (remote) {
+            await remote.whenIdle()
+            await remote.disconnect()
+            await remote.reconnect()
+
+            return
+          }
+
           loading = true
           try {
-            documentStorage.reopen()
+            await documentStorage.reopen()
           } finally {
             loading = false
           }
@@ -569,20 +668,33 @@ export async function startModel(
     })
     await starting
     model.hierarchy.reset()
-    core.setUIProperty(ViewKeys.ready, true)
-    core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
       loadInitial(initialDocument)
-    } else if (storage?.getItem(MemberKeys.storage)) {
+    } else if (socket) {
+      fit()
+    } else if (storage) {
+      loading = true
       try {
-        await feature.api.reopen()
+        if (!(await documentStorage.restore()) && storage.append) {
+          await documentStorage.save()
+        }
       } catch (error) {
+        // A damaged checkpoint must not receive changes from the empty session.
+        // Saving a new checkpoint explicitly recovers the write queue.
+        await documentStorage
+          .fail(error instanceof Error ? error : new Error(String(error)))
+          .catch(() => undefined)
         core.setUIProperty(
           ViewKeys.saveError,
           `Could not restore - ${String(error)}`
         )
+      } finally {
+        loading = false
       }
     }
+
+    core.setUIProperty(ViewKeys.ready, true)
+    core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
 
     const observer = new ResizeObserver(() => {
       if (!disposed) {

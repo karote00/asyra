@@ -159,7 +159,9 @@ for (const scenario of [
     const driver = await createDragInput(page, point)
 
     await page.mouse.move(point.x, point.y)
+    const down = performance.now()
     await page.mouse.down()
+    const downMs = performance.now() - down
     const result = await page.evaluate(
       async ({ driver, point, profile, owners, utilsUrl, ownersUrl }) => {
         const r = window.modelStudio
@@ -463,6 +465,7 @@ for (const scenario of [
       JSON.stringify(
         {
           ...result,
+          downMs,
           presentation,
           ...(panels
             ? { panels, mainThreadMs: dragMainThreadWork(events) }

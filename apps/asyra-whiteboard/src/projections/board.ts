@@ -1,4 +1,4 @@
-import { SceneNodes } from './scene-nodes'
+import { boardReaders, type BoardReaders } from './board-fields'
 import { ConnectionIndex } from './board-translation'
 import { observeBoard, type AppliedFields } from './board-events'
 import { LabelViewport } from './label-viewport'
@@ -24,9 +24,9 @@ import {
 export class BoardGeometry {
   readonly frameIds = new Set<string>()
 
-  readonly nodes: SceneNodes
+  readonly nodes: BoardReaders['nodes']
 
-  readonly worldNodes: SceneNodes
+  readonly worldNodes: BoardReaders['worldNodes']
 
   readonly paths = new Map<string, ShapePath>()
 
@@ -92,8 +92,10 @@ export class BoardGeometry {
     ) => import('../domain/extensions').NodeDefinition | undefined = () =>
       undefined
   ) {
-    this.nodes = new SceneNodes(core, false)
-    this.worldNodes = new SceneNodes(core, true)
+    const readers = boardReaders(core)
+
+    this.nodes = readers.nodes
+    this.worldNodes = readers.worldNodes
     this.connections = new ConnectionIndex(this.worldNodes)
     this.labelViewport = new LabelViewport(core)
   }
@@ -266,6 +268,9 @@ export class BoardGeometry {
     return [...result]
   }
 
+  // A live complement is exact only when disjoint and of the expected size.
+  private stationary?: Set<string>
+
   translate(moved: ReadonlySet<string>, dx: number, dy: number) {
     this.revision++
     this.selectionShift = undefined
@@ -276,13 +281,25 @@ export class BoardGeometry {
       let stationary: Set<string> | undefined
 
       if (moved.size > count - moved.size) {
-        stationary = new Set()
-        if (moved.size !== count) {
-          for (const id of this.nodes.keys()) {
-            if (!moved.has(id)) {
-              stationary.add(id)
+        const previous = this.stationary
+
+        if (
+          previous &&
+          previous.size === count - moved.size &&
+          [...previous].every((id) => this.nodes.has(id) && !moved.has(id))
+        ) {
+          stationary = previous
+        } else {
+          stationary = new Set()
+          if (moved.size !== count) {
+            for (const id of this.nodes.keys()) {
+              if (!moved.has(id)) {
+                stationary.add(id)
+              }
             }
           }
+
+          this.stationary = stationary
         }
 
         this.labelViewport.translate(dx, dy)
@@ -292,7 +309,7 @@ export class BoardGeometry {
       this.refreshArrows(arrows, new Set())
       if (this.labelViewport.hasLabels) {
         for (const id of stationary ?? moved) {
-          if (!arrows.has(id)) {
+          if (!arrows.has(id) && this.labelViewport.isTracked(id)) {
             this.trackLabel(id)
           }
         }
@@ -335,7 +352,9 @@ export class BoardGeometry {
   private trackLabel(id: string) {
     const layout = this.getTextLayout(id)
 
-    this.labelViewport.track(id, this.worldNodes.read(id), layout)
+    if (layout?.text || this.labelViewport.isTracked(id)) {
+      this.labelViewport.track(id, this.worldNodes.read(id), layout)
+    }
   }
 
   refresh(ids: readonly string[], fields = new Map<string, AppliedFields>()) {
@@ -349,6 +368,7 @@ export class BoardGeometry {
     const obstacles = new Set<string>()
 
     if (ids.length) {
+      this.stationary = undefined
       this.revision++
       this.selectionShift = undefined
     }
@@ -507,16 +527,30 @@ export class BoardGeometry {
         continue
       }
 
-      const resolved = arrowEndpoints(
-        node,
-        this.worldNodes.lookup,
-        this.definition
-      )
+      // Anchor placement and terminal clearance share the same two
+      // world poses. A later route must read the then-current parents.
+      const { start, end, borderWidth, x, y, rotation } = node
+      const source = start ? this.worldNodes.read(start.targetId) : undefined
+      const target =
+        end && end.targetId !== start?.targetId
+          ? this.worldNodes.read(end.targetId)
+          : source
+      const anchors = {
+        get(key: string) {
+          if (key === start?.targetId) {
+            return source
+          }
+
+          return key === end?.targetId ? target : undefined
+        }
+      }
+      const pose = { x, y, rotation }
+      const resolved = arrowEndpoints(node, anchors, this.definition)
 
       this.geometry.set(id, resolved)
       const route = routeConnection(
-        node,
-        this.worldNodes.lookup,
+        { start, end, borderWidth },
+        anchors,
         resolved,
         (bounds) => this.connections.query(bounds),
         node.waypoints.map((point) => transformRouteWaypoint(node, point)),
@@ -525,7 +559,7 @@ export class BoardGeometry {
 
       this.connections.record(node, route)
 
-      const points = route.points.map((point) => inversePoint(node, point))
+      const points = route.points.map((point) => inversePoint(pose, point))
 
       this.geometryBuilds++
       this.prepareArrowText(id, points, node)
@@ -553,7 +587,7 @@ export class BoardGeometry {
   dispose() {
     this.selectionShift = undefined
     this.fitted = undefined
-    this.subscription?.unsubscribe()
+    this.subscription?.()
     this.labelViewport.dispose()
     this.listeners.clear()
 

@@ -7,7 +7,7 @@ import {
   IndexedDbPublicationOutboxStorage,
   type PendingDocumentPublication,
   type PublicationOutboxStorage
-} from '../../collaboration/publication-outbox'
+} from '@asyra/collaboration/document/publication-outbox'
 
 const createPublication = (
   publicationId: string,
@@ -78,6 +78,30 @@ describe('document publication recovery outbox', () => {
 
   beforeEach(() => {
     factory = new IDBFactory()
+  })
+
+  it('keeps the in-flight record recoverable but only completes its append after storage commits', async () => {
+    const storage = createStorage(factory, 'unfinished-write')
+    const outbox = new DocumentPublicationOutbox({ fileId: 'prefix', storage })
+
+    await outbox.initialize()
+    await outbox.append(createPublication('first', 1))
+    const order: string[] = []
+    const put = storage.put.bind(storage)
+
+    storage.put = vi.fn(async (record) => {
+      expect(outbox.getState().pendingCount).toBe(2)
+      expect(
+        (await storage.load('prefix')).map((row) => row.publicationId)
+      ).toEqual(['first'])
+      await put(record)
+      order.push('committed')
+    })
+    const second = await outbox.append(createPublication('second', 2))
+
+    order.push(second.publicationId)
+    expect(order).toEqual(['committed', 'second'])
+    expect(outbox.getLastAppendOrder()).toBe(second.appendOrder)
   })
 
   it('persists missing predecessors before successors and resumes the complete prefix after reopen', async () => {

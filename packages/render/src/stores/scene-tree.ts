@@ -267,13 +267,24 @@ class ComputedDataMirror {
 
   // Only retain the resolved order. Changes, field ownership and strategy
   // availability remain live admission checks on every submission.
-  private ordered?: { ids: string[]; entries: ComputedDataMirrorEntry[] }
+  private ordered?: {
+    ids: string[]
+    entries: ComputedDataMirrorEntry[]
+    batchOrder?: object
+  }
 
   orderedEntries(rows: readonly { id: string }[]) {
     const previous = this.ordered
 
     if (!previous || rows.length !== previous.ids.length) {
       return
+    }
+
+    if (
+      previous.batchOrder &&
+      previous.batchOrder === this.sceneTree.getAppliedFieldBatch?.(rows)?.order
+    ) {
+      return previous.entries
     }
 
     for (let i = 0; i < rows.length; i++) {
@@ -289,7 +300,11 @@ class ComputedDataMirror {
     rows: readonly { id: string }[],
     entries: ComputedDataMirrorEntry[]
   ) {
-    this.ordered = { ids: rows.map((row) => row.id), entries }
+    this.ordered = {
+      ids: rows.map((row) => row.id),
+      entries,
+      batchOrder: this.sceneTree.getAppliedFieldBatch?.(rows)?.order
+    }
   }
 
   private childIdsBySnapshot = new WeakMap<unknown[], Set<string>>()
@@ -1908,6 +1923,11 @@ class RenderSceneTree {
     }
   }
 
+  private readonly batchEntries = new WeakMap<
+    object,
+    { entries: ComputedDataMirrorEntry[]; type: string }
+  >()
+
   private applyFieldRows(
     rows: readonly Pick<UpdateElementBatchChange, 'id' | 'changes'>[],
     batch: { hits: number }
@@ -1938,61 +1958,89 @@ class RenderSceneTree {
 
     const entries: ComputedDataMirrorEntry[] = ordered ?? []
     const width = first.changes.length
+    const numeric = this.sceneTree.getAppliedFieldBatch?.(rows)
+    const admitted = numeric && this.batchEntries.get(numeric.order)
 
-    for (let i = 0; i < rows.length; i++) {
-      const { id, changes } = rows[i]
-      const entry =
-        i === 0
-          ? head
-          : (ordered?.[i] ?? this.computedDataMirror.get(id, batch))
+    if (
+      numeric &&
+      admitted &&
+      admitted.entries === ordered &&
+      admitted.type === type
+    ) {
+      const [a, b] = numeric.keys,
+        [beforeA, beforeB] = numeric.before
 
-      if (ordered && i !== 0) {
-        batch.hits++
-      }
-
-      if (!entry || changes.length !== width || entry.lastAdmission === batch) {
-        return false
-      }
-
-      entry.lastAdmission = batch
-      const computed = entry.computedDataSnapshot
-      const rendered = entry.renderDataSnapshot
-
-      if (
-        rendered.type !== type ||
-        rendered.id !== id ||
-        (hasOwn(computed, 'id') ? computed.id : entry.rawDataSnapshot.id) !==
-          id ||
-        (hasOwn(computed, 'type')
-          ? computed.type
-          : entry.rawDataSnapshot.type) !== type
-      ) {
-        return false
-      }
-
-      for (let j = 0; j < width; j++) {
-        const { owner, key, before, after } = changes[j]
+      batch.hits += rows.length - 1
+      for (let i = 0; i < rows.length; i++) {
+        const computed = entries[i].computedDataSnapshot
 
         if (
-          owner !== 'computed' ||
-          key !== first.changes[j].key ||
-          key === 'id' ||
-          key === 'type' ||
-          !hasOwn(computed, key) ||
-          !hasOwn(rendered, key) ||
-          !Object.is(computed[key], before) ||
-          (width === 1
-            ? isDataEqual(before, after)
-            : typeof before !== 'number' ||
-              !Number.isFinite(after) ||
-              Object.is(before, after))
+          !Object.is(computed[a], beforeA[i]) ||
+          !Object.is(computed[b], beforeB[i])
         ) {
           return false
         }
       }
+    } else {
+      for (let i = 0; i < rows.length; i++) {
+        const { id, changes } = rows[i]
+        const entry =
+          i === 0
+            ? head
+            : (ordered?.[i] ?? this.computedDataMirror.get(id, batch))
 
-      if (!ordered) {
-        entries.push(entry)
+        if (ordered && i !== 0) {
+          batch.hits++
+        }
+
+        if (
+          !entry ||
+          changes.length !== width ||
+          entry.lastAdmission === batch
+        ) {
+          return false
+        }
+
+        entry.lastAdmission = batch
+        const computed = entry.computedDataSnapshot
+        const rendered = entry.renderDataSnapshot
+
+        if (
+          rendered.type !== type ||
+          rendered.id !== id ||
+          (hasOwn(computed, 'id') ? computed.id : entry.rawDataSnapshot.id) !==
+            id ||
+          (hasOwn(computed, 'type')
+            ? computed.type
+            : entry.rawDataSnapshot.type) !== type
+        ) {
+          return false
+        }
+
+        for (let j = 0; j < width; j++) {
+          const { owner, key, before, after } = changes[j]
+
+          if (
+            owner !== 'computed' ||
+            key !== first.changes[j].key ||
+            key === 'id' ||
+            key === 'type' ||
+            !hasOwn(computed, key) ||
+            !hasOwn(rendered, key) ||
+            !Object.is(computed[key], before) ||
+            (width === 1
+              ? isDataEqual(before, after)
+              : typeof before !== 'number' ||
+                !Number.isFinite(after) ||
+                Object.is(before, after))
+          ) {
+            return false
+          }
+        }
+
+        if (!ordered) {
+          entries.push(entry)
+        }
       }
     }
 
@@ -2000,29 +2048,58 @@ class RenderSceneTree {
       this.computedDataMirror.rememberOrder(rows, entries)
     }
 
-    if (!this.renderer.updateElementFieldRows(rows, update)) {
+    if (numeric && (admitted?.entries !== entries || admitted.type !== type)) {
+      this.batchEntries.set(numeric.order, { entries, type })
+    }
+
+    const accepted = numeric
+      ? this.renderer.updateElementFieldRows(rows, update, {
+          keys: numeric.keys,
+          after: numeric.after,
+          order: numeric.order
+        })
+      : this.renderer.updateElementFieldRows(rows, update)
+
+    if (!accepted) {
       return false
     }
 
     let dirtyElements = this.pendingElementUpdates.size ? 0 : rows.length
 
-    for (let i = 0; i < rows.length; i++) {
-      const entry = entries[i]
-      const rendered = entry.renderDataSnapshot as unknown as Record<
-        string,
-        DataTypes
-      >
+    if (numeric && !this.pendingElementUpdates.size) {
+      const [a, b] = numeric.keys,
+        [nextA, nextB] = numeric.after
 
-      for (const { key, after } of rows[i].changes) {
-        entry.computedDataSnapshot[key] = after
-        rendered[key] = after
+      for (let i = 0; i < rows.length; i++) {
+        const entry = entries[i],
+          computed = entry.computedDataSnapshot
+        const rendered = entry.renderDataSnapshot as unknown as Record<
+          string,
+          DataTypes
+        >
+
+        computed[a] = rendered[a] = nextA[i]
+        computed[b] = rendered[b] = nextB[i]
       }
+    } else {
+      for (let i = 0; i < rows.length; i++) {
+        const entry = entries[i]
+        const rendered = entry.renderDataSnapshot as unknown as Record<
+          string,
+          DataTypes
+        >
 
-      if (
-        this.pendingElementUpdates.size &&
-        !this.pendingElementUpdates.has(rows[i].id)
-      ) {
-        dirtyElements++
+        for (const { key, after } of rows[i].changes) {
+          entry.computedDataSnapshot[key] = after
+          rendered[key] = after
+        }
+
+        if (
+          this.pendingElementUpdates.size &&
+          !this.pendingElementUpdates.has(rows[i].id)
+        ) {
+          dirtyElements++
+        }
       }
     }
 

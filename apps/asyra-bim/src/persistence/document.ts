@@ -1,11 +1,14 @@
 import { migrateLegacyTransform } from './legacy-transform.js'
+import type { SharedPublication } from '@asyra/core'
+import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
+import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'
 import { IdentityDeformation } from '../geometry/affine.js'
 import {
   toRuntimeMemberProperties,
   toStoredMemberProperties
 } from './member-properties.js'
 import { solidFill } from '../domain/fill.js'
-import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
 import {
   MemberKeys,
@@ -24,14 +27,65 @@ import type { MemberGeometry } from '../render-layers/member-geometry.js'
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
 
-/** Compact detached publication snapshots without changing canonical member data. */
+// Each detached capture owns its table. Equal values from unrelated
+// objects share an entry, while repeated references only need one key.
+function createGeometryTable() {
+  const geometryTable: unknown[] = []
+  const indices = new Map<string, number>()
+  const references = new WeakMap<object, number>()
+
+  function indexGeometry(geometry: unknown): unknown {
+    if (!record(geometry)) {
+      return geometry
+    }
+
+    const existing = references.get(geometry)
+
+    if (existing !== undefined) {
+      return existing
+    }
+
+    const key = JSON.stringify(geometry)
+    let index = indices.get(key)
+
+    if (index === undefined) {
+      index = geometryTable.length
+      indices.set(key, index)
+      geometryTable.push(geometry)
+    }
+
+    references.set(geometry, index)
+
+    return index
+  }
+
+  return {
+    indexGeometry,
+
+    encode: (core: CoreRawData, propertyOwners?: Record<string, unknown>) =>
+      JSON.stringify({
+        version: MemberKeys.version,
+        geometryTable,
+        core,
+        propertyOwners
+      })
+  }
+}
+
+/** Join and index isolated owners once. The input remains a reusable Core snapshot. */
 export function serializeDocument(core: CoreRawData): string {
-  return serializeStoredDocument(toStoredMemberProperties(core))
+  const table = createGeometryTable()
+
+  const propertyOwners: Record<string, unknown> = Object.create(null)
+
+  return table.encode(
+    toStoredMemberProperties(core, table.indexGeometry, propertyOwners),
+    propertyOwners
+  )
 }
 
 export function serializeStoredDocument(core: CoreRawData): string {
-  const geometryTable: unknown[] = []
-  const indices = new Map<string, number>()
+  const table = createGeometryTable()
   const props = Object.fromEntries(
     Object.entries(core.props ?? {}).map(([id, raw]) => {
       const property = raw as unknown as Record<string, unknown>
@@ -43,35 +97,28 @@ export function serializeStoredDocument(core: CoreRawData): string {
         return [id, raw]
       }
 
-      const key = JSON.stringify(property.geometry)
-      let index = indices.get(key)
-
-      if (index === undefined) {
-        index = geometryTable.length
-        indices.set(key, index)
-        geometryTable.push(property.geometry)
-      }
-
-      return [id, { ...property, geometry: index }]
+      return [
+        id,
+        { ...property, geometry: table.indexGeometry(property.geometry) }
+      ]
     })
   )
 
-  return JSON.stringify({
-    version: MemberKeys.version,
-    geometryTable,
-    core: { ...core, props }
-  })
+  return table.encode({ ...core, props })
 }
 
 export function admitDocument(
   serialized: string,
-  model: MemberGeometry
+  model: MemberGeometry,
+  tail: readonly SharedPublication[] = []
 ): {
   core: CoreRawData
   prepared: Map<string, PreparedMember>
 } {
   if (serialized.length > ModelLimits.documentCharacters) {
-    throw new Error('Document exceeds 20 MB')
+    throw new Error(
+      `Document exceeds ${ModelLimits.documentCharacters} characters`
+    )
   }
 
   const envelope: unknown = JSON.parse(serialized)
@@ -218,18 +265,47 @@ export function admitDocument(
     }
   }
 
-  const properties = raw.props
-  const entries = Object.entries(raw.sceneTree.elements)
+  if (
+    envelope.propertyOwners !== undefined &&
+    !record(envelope.propertyOwners)
+  ) {
+    throw new Error('Invalid stored member slots')
+  }
+
+  let restored: CoreRawData | undefined
+  let properties = raw.props
+  let elements = raw.sceneTree.elements
+
+  if (tail.length) {
+    const checkpoint = toRuntimeMemberProperties(
+      raw as unknown as CoreRawData,
+      envelope.propertyOwners
+    )
+
+    // Materialize on a detached graph once, before disturbing the live model.
+    // The same reducer and validated operation order are used by the server.
+    restored = applyCanonicalChangesToDocument(
+      checkpoint as unknown as AppDocumentData,
+      tail.flatMap((publication) =>
+        readDocumentPublicationSlices(publication).flat()
+      )
+    ) as unknown as CoreRawData
+    const final = toStoredMemberProperties(restored)
+
+    properties = final.props
+    elements = final.sceneTree.elements
+  }
+
+  const entries = Object.entries(elements)
 
   if (entries.length > ModelLimits.members * 2 + 1) {
-    throw new Error('Model exceeds 10000 members')
+    throw new Error(`Model exceeds ${ModelLimits.members} members`)
   }
 
   const workspaces = new Set(raw.sceneTree.workspaceList)
   const prepared = new Map<string, PreparedMember>(),
     used = new Set<string>()
 
-  const elements = raw.sceneTree.elements
   const groups = new Set(
     entries
       .filter(([, e]) => record(e) && e.type === MemberKeys.group)
@@ -237,7 +313,7 @@ export function admitDocument(
   )
 
   if (entries.length - groups.size - 1 > ModelLimits.members) {
-    throw new Error('Model exceeds 10000 members')
+    throw new Error(`Model exceeds ${ModelLimits.members} members`)
   }
 
   for (const [id, element] of entries) {
@@ -340,90 +416,12 @@ export function admitDocument(
   }
 
   return {
-    core: toRuntimeMemberProperties(raw as unknown as CoreRawData),
+    core:
+      restored ??
+      toRuntimeMemberProperties(
+        raw as unknown as CoreRawData,
+        envelope.propertyOwners
+      ),
     prepared
-  }
-}
-
-export function createDocumentStorage(
-  core: Core,
-  model: MemberGeometry,
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
-  alive: () => boolean,
-  revision: () => number,
-  acknowledge: (revision: number) => void,
-  afterLoad: () => void
-) {
-  let queue: Promise<void> = Promise.resolve()
-
-  const preflight = (serialized: string) => {
-    if (!alive()) {
-      throw new Error('Document session is closed')
-    }
-
-    const admitted = admitDocument(serialized, model)
-    const diagnostics = core.preflightLoad(admitted.core)
-
-    if (diagnostics.length) {
-      throw new Error(diagnostics.map((d) => d.message).join('; '))
-    }
-
-    return admitted
-  }
-
-  return {
-    preflight,
-
-    save(): Promise<void> {
-      if (!alive()) {
-        return Promise.reject(new Error('Document session is closed'))
-      }
-
-      if (!storage) {
-        return Promise.reject(new Error('Local storage is disabled'))
-      }
-
-      const captured = revision()
-      // Core captures synchronously in this calling turn; serialize writes, not captures.
-      const snapshot = core.save().then(serializeDocument)
-
-      void snapshot.catch(() => undefined)
-      const write = queue
-        .catch(() => undefined)
-        .then(async () => {
-          storage.setItem(MemberKeys.storage, await snapshot)
-          if (alive()) {
-            acknowledge(captured)
-          }
-        })
-
-      queue = write
-
-      return write
-    },
-
-    settled: () => queue.catch(() => undefined),
-
-    reopen(): void {
-      const serialized = storage?.getItem(MemberKeys.storage)
-
-      if (!serialized) {
-        throw new Error('No saved model on this browser')
-      }
-
-      this.load(serialized, true)
-    },
-
-    load(serialized: string, alreadyStored = false): void {
-      const admitted = preflight(serialized)
-
-      model.reset()
-      core.load(admitted.core)
-      model.hierarchy.reset()
-      afterLoad()
-      if (alreadyStored) {
-        acknowledge(revision())
-      }
-    }
   }
 }

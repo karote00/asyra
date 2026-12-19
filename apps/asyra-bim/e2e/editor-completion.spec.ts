@@ -1,3 +1,4 @@
+import { readStoredModel } from './stored-model.js'
 import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
@@ -166,11 +167,9 @@ for (const interruption of [
   test(`creation interruption ${interruption} settles before the next edit`, async ({
     page
   }) => {
-    const savedDocument = await page.evaluate(async () => {
-      await window.modelStudio.actions.save()
-
-      return localStorage.getItem('building-model.document.v1') ?? ''
-    })
+    await page.evaluate(() => window.modelStudio.actions.save())
+    const savedDocument = await readStoredModel(page)
+    if (!savedDocument) throw new Error('Missing saved model')
 
     await page.click('#create-box')
     const b = await page.locator('#viewport').boundingBox()

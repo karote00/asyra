@@ -24,7 +24,7 @@ export function studioShell() {
         <span class="mx-1 h-5 border-l border-line"></span>
         <div role="group" aria-label="BIM components" class="flex items-center gap-1">${ComponentTools.map((entry) => tool(`component-${entry.kind}`, `Create ${entry.label.toLowerCase()}`, entry.icon, entry.kind === 'beam' ? 'Mod+B' : '')).join('')}</div>
       </div>
-      <div class="ml-auto flex items-center gap-1">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}<span class="mx-1 h-5 border-l border-line"></span><button id="taipei" class="h-8 border-transparent px-2 text-xs">Taipei 101</button><button id="bridge" class="h-8 border-transparent px-2 text-xs">Danjiang Bridge</button>${tool('help', 'Navigation help', 'help', '?')}</div>
+      <div class="ml-auto flex flex-wrap items-center gap-1">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}<span class="mx-1 h-5 border-l border-line"></span><button id="taipei" class="h-8 border-transparent px-2 text-xs">Taipei 101</button><button id="multi-101" class="h-8 border-transparent px-2 text-xs">multi-101</button><button id="bridge" class="h-8 border-transparent px-2 text-xs">Danjiang Bridge</button>${tool('help', 'Navigation help', 'help', '?')}</div>
     </nav>
     <nav aria-label="Workspace panels" class="flex shrink-0 border-b border-line p-1 lg:hidden">
       <button id="pane-scene" class="flex flex-1 items-center justify-center gap-2 border-0 py-2 text-xs aria-[current=true]:bg-selected aria-[current=true]:text-accent" aria-label="Scene panel">${icon('tree')}Scene</button>

@@ -1,3 +1,4 @@
+import { modelReader } from './stored-model.js'
 import { test, expect as baseExpect } from './render-test.js'
 import { SpatialFieldKeys, SpatialCoordinateKeys } from '@asyra/preset/spatial'
 import { createColumn } from './member-input.js'
@@ -12,8 +13,9 @@ test('computed-only values and record patches update presentation without author
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   await createColumn(page)
-  const evidence = await page.evaluate(
-    async (keys) => {
+  const read = await modelReader(page)
+  const evidence = await read.evaluate(
+    async (storedModel, keys) => {
       const r = window.modelStudio
       const [id, initialRow] = [...r.model.rows][0]
       // Keep the oracle's field references; the presentation row now updates in place.
@@ -30,7 +32,8 @@ test('computed-only values and record patches update presentation without author
       await r.actions.save()
       const sibling = r.model.rows.get(siblingId)
       const authored = JSON.stringify(r.core.save())
-      const stored = localStorage.getItem('building-model.document.v1')
+      const stored = await storedModel()
+      if (!stored) throw new Error('Missing saved model')
       const history = r.core.getUndoHistoryDepth()
       let publications = 0
       const release = r.core.subscribeToSharedPublication(() => {
@@ -38,7 +41,14 @@ test('computed-only values and record patches update presentation without author
       })
       const renderUpdates = window.renderCounters.elementUpdates
       const builds = r.model.preparation.builds
-      const notices = window.renderCounters.uiFlushes
+      // A local computed sample does not end an authored transaction.
+      // Observe the actual inspector subscription, including duplicate delivery.
+      const notices: unknown[] = []
+      const unsubscribe = r.core.onUIPropertyChange(
+        'model.inspector.position-0',
+        (value) => notices.push(value)
+      )
+      notices.length = 0
       const rotation = [0, Math.sin(0.15), 0, Math.cos(0.15)]
       const scale = [2, 1, 0.5]
       const graphic = r.core.getPresetDependencies().render.getElementById(id)
@@ -63,7 +73,7 @@ test('computed-only values and record patches update presentation without author
           sameShape: transformed?.shape === original.shape,
           renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
           builds: r.model.preparation.builds - builds,
-          notifications: window.renderCounters.uiFlushes - notices,
+          notifications: notices.slice(),
           engineScale: mesh.getEngineProperties()[keys.scale],
           enginePosition: [keys.x, keys.y, keys.z].map(
             (key) => mesh.getEngineProperties()[key]
@@ -76,14 +86,13 @@ test('computed-only values and record patches update presentation without author
         ])
         const noOp =
           same === r.model.rows.get(id) &&
-          window.renderCounters.uiFlushes - notices === pose.notifications
+          notices.length === pose.notifications.length
 
         r.core.patchLocalComputedData([
           {
             elementId: id,
             patch: {
-              values: { x: 3 },
-              records: { fill: { set: { color: '#ff3300' } } }
+              values: { x: 3, fillColor: '#ff3300' }
             }
           }
         ])
@@ -140,8 +149,7 @@ test('computed-only values and record patches update presentation without author
           )?.value,
           siblingStable: sibling === r.model.rows.get(siblingId),
           authoredStable: authored === JSON.stringify(r.core.save()),
-          storedStable:
-            stored === localStorage.getItem('building-model.document.v1'),
+          storedStable: stored === (await storedModel()),
           historyStable: history === r.core.getUndoHistoryDepth(),
           publications
         }
@@ -160,12 +168,14 @@ test('computed-only values and record patches update presentation without author
           original: original.member
         }
       } finally {
+        unsubscribe()
         release()
       }
     },
     { ...SpatialFieldKeys, ...SpatialCoordinateKeys }
   )
 
+  await read.dispose()
   expect(evidence.pose.position).toEqual([2, 1, 0])
   expect(evidence.pose.rotation).toEqual([0, Math.sin(0.15), 0, Math.cos(0.15)])
   expect(evidence.pose.scale).toEqual([2, 1, 0.5])
@@ -174,7 +184,7 @@ test('computed-only values and record patches update presentation without author
     sameShape: true,
     renderUpdates: 1,
     builds: 0,
-    notifications: 1,
+    notifications: [2],
     engineScale: [2, 1, 0.5],
     enginePosition: [2, 1, 0]
   })

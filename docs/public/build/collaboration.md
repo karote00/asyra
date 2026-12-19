@@ -102,6 +102,54 @@ retains no replay copy. Reconnect receives future live publications only. A
 send failure does not roll back an already committed local transaction; an app
 that needs offline recovery must own a durable outbox.
 
+## Use the reference document session
+
+For checkpoint loading and offline editing, install the Core peer and
+register a session on the configured Core instance before startup.
+
+```ts
+import { createCollaborationDocumentSession } from '@asyra/collaboration/document/session'
+
+core.registerCollaborationSession(createCollaborationDocumentSession({
+  runtime: core,
+  fileId,
+  actorId: crypto.randomUUID(),
+  endpoint,
+  onActive(handle) {
+    showSyncState(handle.getSessionState())
+    handle.onSessionStateChange(showSyncState)
+  }
+}))
+```
+
+Use the same file identity for collaborators and a unique actor per open
+editor. The session persists one outgoing publication for each committed
+document transaction. Ordering survives multiple Factory windows and
+multiple socket frames. Pending edits leave the local outbox after source
+acceptance. Call `handle.confirmPersistence()` when a command must wait for
+durable backend persistence. Undo and Redo are new document transactions.
+Local history retention never truncates the server document.
+
+The repository hosts the two services in `apps/asyra-design`. Start
+`yarn document:backend` and `yarn collaboration:server` there, configuring
+`DOCUMENT_PERSISTENCE_BACKEND_URL` and a matching `APP_URL` for the client.
+Use a separate socket listener for each allowed browser origin. Set
+`VITE_COLLABORATION_WS_URL` in the App environment and open `/?fileId=example`.
+Whiteboard prefixes the supplied key with `whiteboard-` and BIM with
+`bim-`. Design keeps ordinary keys unchanged. For a Design key beginning
+with `whiteboard-`, `bim-` or `~`, its session and Reset both add a leading
+`~` in storage. For example, Design URL key `bim-example` uses
+`~bim-example` while BIM URL key `example` uses `bim-example`. Public URL
+keys remain unchanged. Review any existing records with reserved prefixes
+before enabling shared storage. No existing record is moved automatically.
+
+The reference service permits edits by anyone with access. An origin check
+does not authenticate an actor. A deployment must authorize the document,
+presence and image routes. Whiteboard's separate token-based room links
+remain available for an editable or view-only room. Host implementations
+can replace the provider or use Core's transaction-scoped subscription for
+other persistence policies. Do not attach a second document writer.
+
 ## Validate
 
 Test FIFO order, duplicate publication identity policy, disconnected behavior,

@@ -152,7 +152,7 @@ product integration work, not automatically supplied by using Framework APIs.
 `src/common-apis/history.ts` invokes the supported Undo/Redo route. Factory owns
 history; views do not mirror depths or derive success from display text.
 
-For configured collaboration, `src/collaboration/document-publication.ts` and
+For configured collaboration, `packages/collaboration/src/document/document-publication.ts` and
 `publication-processor.ts` validate/translate accepted publications and apply them
 through Core's canonical state-application boundary. The document-session lifecycle
 owns ordered delivery and acknowledgement; its recovery outbox retains unaccepted
@@ -323,7 +323,7 @@ the existing Render object.
   importing or interpreting `@asyra/collaboration`.
 - `src/collaboration/factory-adapter.ts` filters Core's neutral publication
   source to the registered Scene Tree and Props document channels.
-- `src/collaboration/operations.ts` owns app route/payload validation and turns
+- `packages/collaboration/src/document/operations.ts` owns app route/payload validation and turns
   one accepted remote publication into canonical slices, then submits those
   slices through Core's remote-apply facade. Core owns the Factory remote
   transaction and replay mode. Within that publication, adjacent
@@ -336,22 +336,22 @@ the existing Render object.
   Accepted or transformed `MOVE_ELEMENTS` and `CHANGE_SUBTREE` publications are
   revalidated before one remote transaction; Collaboration remains
   transport-only.
-- `src/collaboration/protocol.ts` is the one typed browser/server
-  wire boundary; it and `app-protocol-types.ts` are App-owned and import no
-  framework package. The browser provider and reference server validate
+- `packages/collaboration/src/document/protocol.ts` is the one typed browser/server
+  wire boundary. Its data contracts have no editor runtime dependency. The browser provider and reference server validate
   untrusted messages against that App protocol before their respective
   handoffs.
 - The frontend collaboration adapter is the only bridge to the framework: it
   subscribes through Core, converts publications to the App wire contract, and
   submits decoded canonical slices through Core's remote-apply facade. The
-  socket server and document backend import no `@asyra/*` package and never
-  construct or call Core, Factory, or Collaboration.
+  socket server and backend use pure document modules only. Neither service
+  constructs a Core, Factory, or browser Collaboration session.
 - Factory owns shared-publication timing and batching. A synchronous immediate
   delivery action is one ordered source boundary; default progressive delivery
   groups consecutive source boundaries into bounded publication windows of at
   most 512 distinct work items. An explicit
   `batchPublications: false` sequence preserves per-slice publication
-  settlement, and neither mode splits the local undo commit.
+  settlement. The document subscriber consumes the ordered slices once at
+  successful outer settlement. Each local action retains its Undo grouping.
 - `@asyra/collaboration` and the WebSocket Provider preserve publications and
   live connection order only. They own no app dedupe, permission, conflict,
   persistence, recovery, or reconnect-replay policy.
