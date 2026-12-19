@@ -473,12 +473,15 @@ export const createPreparedMaterialApplication = (
         members.set(id, structuredClone(value))
       }
 
-      sources.set(rootId, { signal, members })
       if (!stop) {
+        // Subscribe before storing the first capture. The event bus can
+        // synchronously replay the load that established this document.
         const subscription = subscribeToFileLoadComplete(() => sources.clear())
 
         stop = () => subscription.unsubscribe()
       }
+
+      sources.set(rootId, { signal, members })
     },
 
     releaseFor,
