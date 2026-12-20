@@ -7,5 +7,8 @@ import { initInputSystemSubscribe } from './subscribe.js'
 initInputSystemSubscribe()
 
 export { InputSystem, InputSystemRegistry, InputEventCombo, keyMap }
+export type { CustomInput } from './event-mappings.js'
 export { requestInputAttachment } from './subscribe.js'
 export default inputSystem
+export type { GestureRule } from './gesture-rules.js'
+export type { GestureOptions } from './gesture-recognizer.js'

@@ -789,3 +789,55 @@ describe('feature transaction lifecycle', () => {
     expect(order).toEqual(['first:start', 'first:end', 'second', 'third'])
   })
 })
+
+it('cancels a pending start using its rollback policy and ignores late aborts after release', async () => {
+  const manager = new SessionManager()
+  const onEnd = vi.fn()
+  const onCancel = vi.fn()
+  const first = new AbortController()
+  const second = new AbortController()
+
+  manager.registerSession(
+    'drag',
+    'feature',
+    1,
+    true,
+    SessionCancelPolicies.ROLLBACK,
+    {
+      onStart: () => ({}),
+
+      onEnd,
+      onCancel
+    }
+  )
+
+  const begin = (owner: AbortController) =>
+    manager.handleSessionInput(
+      'drag',
+      'start',
+      () => snapshot,
+      'drag.start',
+      owner.signal
+    )
+
+  try {
+    const started = begin(first)
+
+    first.abort()
+    await started
+    await manager.handleUpdate('drag', snapshot)
+    expect(manager.getActiveSession('drag')).toBeUndefined()
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onEnd).not.toHaveBeenCalled()
+    await begin(second)
+    await manager.handleEnd('drag', snapshot)
+    await manager.handleStart('drag', snapshot)
+    second.abort()
+    await manager.handleUpdate('drag', snapshot)
+    expect(manager.getActiveSession('drag')).toBeDefined()
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onEnd).toHaveBeenCalledOnce()
+  } finally {
+    await manager.cancelActiveSessions(snapshot)
+  }
+})

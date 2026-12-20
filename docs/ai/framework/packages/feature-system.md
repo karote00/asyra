@@ -196,3 +196,11 @@ end and cancellation. State the priority and exclusivity for competing inputs.
 Keep registration and orchestration in the Feature and mutation in the owning
 API. Exercise competing Features, cancellation, cleanup and the intended
 [history boundary](../rules/data-flow-and-transactions.md) through the public path.
+
+## Gesture input
+
+Recognized gesture phases capture their input snapshot at admission so a tap
+can deliver distinct start and end states in one turn. An interrupted contact
+cancels only its own session through the existing cancellation policy. A late
+abort cannot cancel a replacement session. Immediate execution keeps its
+existing overlap policy.
