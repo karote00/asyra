@@ -90,6 +90,12 @@ export class PreparedComputedBatch {
     type: typeof EventTypes.UPDATE_COMPUTED_DATA
   })[] = []
 
+  private ids: string[] = []
+
+  get admittedIds(): readonly string[] {
+    return this.ids
+  }
+
   private readonly targets: ElementInstanceTypes[] = []
 
   translation: readonly [number, number] | undefined
@@ -132,24 +138,7 @@ export class PreparedComputedBatch {
       }
 
       this.targets.push(target)
-      const row: UpdateElementBatchChange = {
-        action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
-        eventName: EventTypes.UPDATE_COMPUTED_DATA,
-        id,
-        changes: this.keys.map((key) => ({
-          owner: 'computed',
-          key,
-          before: 0,
-          after: 0
-        }))
-      }
-
-      this.rows.push(row)
-      this.events.push({
-        projectionOwner: owner,
-        type: EventTypes.UPDATE_COMPUTED_DATA,
-        payload: row
-      })
+      this.ids.push(id)
     }
   }
 
@@ -161,7 +150,7 @@ export class PreparedComputedBatch {
       this.busy ||
       members !== this.members ||
       this.revision !== members.revision ||
-      this.rows.length !== elementIds.length
+      this.ids.length !== elementIds.length
     ) {
       return false
     }
@@ -176,11 +165,11 @@ export class PreparedComputedBatch {
       return false
     }
 
-    const last = this.rows.length - 1
-    const reverse = this.rows[0].id !== elementIds[0]
+    const last = this.ids.length - 1
+    const reverse = this.ids[0] !== elementIds[0]
 
     for (let i = 0; i <= last; i++) {
-      if (elementIds[i] !== this.rows[reverse ? last - i : i].id) {
+      if (elementIds[i] !== this.ids[reverse ? last - i : i]) {
         return false
       }
     }
@@ -192,6 +181,7 @@ export class PreparedComputedBatch {
     }
 
     if (reverse) {
+      this.ids = this.ids.slice().reverse()
       this.targets.reverse()
       this.rows.reverse()
       this.events.reverse()
@@ -234,7 +224,7 @@ export class PreparedComputedBatch {
       db = 0,
       rigid = true,
       unchanged = false
-    const n = this.rows.length
+    const n = this.ids.length
 
     for (let i = 0; i < n; i++) {
       const target = this.targets[i],
@@ -271,12 +261,10 @@ export class PreparedComputedBatch {
         return false
       }
 
-      const changes = this.rows[i].changes
-
-      oldA[i] = changes[0].before = x0
-      oldB[i] = changes[1].before = y0
-      newA[i] = changes[0].after = x
-      newB[i] = changes[1].after = y
+      oldA[i] = x0
+      oldB[i] = y0
+      newA[i] = x
+      newB[i] = y
       if (i === 0) {
         da = x - x0
         db = y - y0
@@ -293,11 +281,43 @@ export class PreparedComputedBatch {
       return true
     }
 
+    // Only an admitted, changed sample needs event storage. Seed it with the
+    // actual fields, then retain each row for subsequent synchronous dispatch.
+    const initialize = !this.rows.length
+
+    if (initialize) {
+      for (let i = 0; i < n; i++) {
+        const row: UpdateElementBatchChange = {
+          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+          eventName: EventTypes.UPDATE_COMPUTED_DATA,
+          id: this.ids[i],
+          changes: [
+            { owner: 'computed', key: a, before: oldA[i], after: newA[i] },
+            { owner: 'computed', key: b, before: oldB[i], after: newB[i] }
+          ]
+        }
+
+        this.rows.push(row)
+        this.events.push({
+          projectionOwner: this.owner,
+          type: EventTypes.UPDATE_COMPUTED_DATA,
+          payload: row
+        })
+      }
+    }
+
     this.translation = rigid ? [da, db] : undefined
     try {
       for (let i = 0; i < n; i++) {
         const target = this.targets[i]
         const changes = this.rows[i].changes
+
+        if (!initialize) {
+          changes[0].before = oldA[i]
+          changes[1].before = oldB[i]
+          changes[0].after = newA[i]
+          changes[1].after = newB[i]
+        }
 
         if (options) {
           this.events[i].options = options

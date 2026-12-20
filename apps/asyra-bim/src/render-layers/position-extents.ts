@@ -20,6 +20,9 @@ export function preparePositionExtents(
   b: number
 ) {
   const n = members.length
+  // SceneTree can replay the complete batch in reverse occurrence order.
+  // Check every label and keep the bounds and group indices in sample order.
+  const reverse = !!order && n > 1 && graphics[0].label !== members[0]
   const groups = new Map<string, GroupExtents>()
   const lowA = new Float64Array(n),
     highA = new Float64Array(n)
@@ -27,7 +30,7 @@ export function preparePositionExtents(
     highB = new Float64Array(n)
 
   for (let i = 0; i < n; i++) {
-    if (graphics[i].label !== members[i]) {
+    if (graphics[i].label !== members[reverse ? n - i - 1 : i]) {
       return
     }
 
@@ -55,7 +58,7 @@ export function preparePositionExtents(
     if (!lookup) {
       lookup = new Map()
       for (let i = 0; i < n; i++) {
-        lookup.set(members[i], i)
+        lookup.set(members[i], reverse ? n - i - 1 : i)
       }
     }
 

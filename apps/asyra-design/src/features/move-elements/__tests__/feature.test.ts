@@ -162,6 +162,20 @@ describe('move canvas hierarchy target handoff', () => {
     expect(mocks.selectElements).not.toHaveBeenCalled()
   })
 
+  it('stops projecting bounds once containment is proven without dropping later targets', () => {
+    mocks.getSelectedIds.mockReturnValue(['a', 'b', 'c'])
+    const pressed = { ...startSnapshot, mouseDragStart: { x: 110, y: 110 } }
+
+    moveElementsSession.onStart?.(pressed as never)
+    expect(mocks.getElementClientBounds.mock.calls.flat()).toEqual(['a'])
+    expect(mocks.targets).toHaveBeenCalledWith(['a', 'b', 'c'])
+
+    mocks.getElementClientBounds.mockClear()
+    mocks.getElementClientBounds.mockReturnValueOnce(null)
+    moveElementsSession.onStart?.(pressed as never)
+    expect(mocks.getElementClientBounds.mock.calls.flat()).toEqual(['a', 'b'])
+  })
+
   it('drags a multi-selection from the gap inside its projected selection box', () => {
     const snapshot = {
       ...startSnapshot,

@@ -88,11 +88,13 @@ export function prepareAtomicFieldReplay(
     const shared = source.changes[
       undo ? entries.length - i - 1 : i
     ] as UpdatePropertyChange
+    const replay = undo ? swap(canonical) : canonical
     const event = undo
-      ? ({ type: entry.event.type, payload: swap(canonical) } as AllEvent)
+      ? ({ type: entry.event.type, payload: replay } as AllEvent)
       : entry.event
+    const channelSource = shared === canonical ? replay : shared
     const payload = toSharedChannelPayload(
-      undo ? swap(shared) : shared,
+      undo && shared !== canonical ? swap(shared) : channelSource,
       options,
       projections
     )

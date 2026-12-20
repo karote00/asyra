@@ -100,7 +100,7 @@ const cloneArrayWithEnumerableProperties = <T>(
   return clone
 }
 
-const setOwn = (record: object, key: string, value: unknown): void => {
+const setOwn = (record: object, key: PropertyKey, value: unknown): void => {
   Object.defineProperty(record, key, {
     configurable: true,
     enumerable: true,
@@ -109,15 +109,33 @@ const setOwn = (record: object, key: string, value: unknown): void => {
   })
 }
 
+// Allocate writable slots independently of the first sample's value type.
+// Object.assign streams enumerable fields (including symbols) directly into
+// the writer. Only the plain record is retained by the renderer.
+const fieldWriter: ProxyHandler<object> = {
+  set(target, key, value) {
+    if (!hasOwn(target, key)) {
+      setOwn(target, key, undefined)
+    }
+
+    return Reflect.set(target, key, value)
+  }
+}
+
+function retainFields(...sources: object[]): Record<string, DataTypes> {
+  const fields: Record<string, DataTypes> = {}
+
+  Object.assign(new Proxy(fields, fieldWriter), ...sources)
+
+  return fields
+}
+
 const composeCompleteRenderData = (
   elementId: string,
   rawDataSnapshot: Record<string, unknown>,
   computedDataSnapshot: Record<string, DataTypes>
 ): RenderElementData | null => {
-  const renderDataSnapshot = {
-    ...rawDataSnapshot,
-    ...computedDataSnapshot
-  }
+  const renderDataSnapshot = retainFields(rawDataSnapshot, computedDataSnapshot)
 
   if (
     renderDataSnapshot.id !== elementId ||
@@ -287,13 +305,26 @@ class ComputedDataMirror {
       return previous.entries
     }
 
+    const last = rows.length - 1
+    const reverse = rows.length > 0 && previous.ids[0] !== rows[0].id
+
     for (let i = 0; i < rows.length; i++) {
-      if (previous.ids[i] !== rows[i].id) {
+      if (previous.ids[reverse ? last - i : i] !== rows[i].id) {
         return
       }
     }
 
-    return previous.entries
+    // A reversal is a new submission order. Never mutate the retained order
+    // or reuse its field admission, even if every element is still present.
+    if (!reverse) {
+      return previous.entries
+    }
+
+    const reversed = previous.entries.slice().reverse()
+
+    this.rememberOrder(rows, reversed)
+
+    return reversed
   }
 
   rememberOrder(
@@ -368,9 +399,7 @@ class ComputedDataMirror {
     }
 
     const rawDataSnapshot = { ...rawData }
-    const computedDataSnapshot = {
-      ...computedData
-    } as Record<string, DataTypes>
+    const computedDataSnapshot = retainFields(computedData)
     const renderDataSnapshot = composeCompleteRenderData(
       elementId,
       rawDataSnapshot,
@@ -576,7 +605,7 @@ class ComputedDataMirror {
       return false
     }
 
-    const computedDataSnapshot = { ...entry.computedDataSnapshot }
+    const computedDataSnapshot = retainFields(entry.computedDataSnapshot)
     let changeCount = 0
 
     for (const [key, change] of Object.entries(patch.values ?? {})) {

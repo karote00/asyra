@@ -75,6 +75,31 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
+it('shares frozen replay evidence within adjacent fields of one owner only', () => {
+  manager.cleanChanges()
+  for (const [i, id] of ['a', 'a', 'b', 'a'].entries()) {
+    manager.updatePropertyById(id, 'position', [i + 1, 0, 0])
+  }
+
+  const events = manager.prepareTransactionEvents()
+  const evidence = events.map((event) => event.canonicalEvidence)
+
+  expect(evidence.map((item) => item?.orderedIds)).toEqual([
+    ['a'],
+    ['a'],
+    ['b'],
+    ['a']
+  ])
+  expect(evidence[1]).toBe(evidence[0])
+  expect(evidence[2]).not.toBe(evidence[1])
+  expect(evidence[3]).not.toBe(evidence[0])
+  expect(Object.isFrozen(evidence[0])).toBe(true)
+  expect(Object.isFrozen(evidence[0]?.orderedIds)).toBe(true)
+  expect(manager.prepareTransactionEvents()[0].canonicalEvidence).not.toBe(
+    evidence[0]
+  )
+})
+
 it('resolves one field contract per type for the complete prepared batch', () => {
   const Component = getPropertyComponent(type)
   const schema = propertySchemaRegistry.get(type)

@@ -239,21 +239,17 @@ const classifyPropertyComponentBatch = (
   }
 
   const changes: CanonicalChange[] = []
-  let updates = new Map<string, Record<string, unknown>>()
+  let updates: { propertyId: string; values: Record<string, unknown> }[] = []
+  const byId = new Map<string, Record<string, unknown>>()
 
   const flush = (): void => {
-    if (updates.size === 0) {
+    if (!updates.length) {
       return
     }
 
-    changes.push({
-      kind: 'property-components',
-      updates: [...updates].map(([propertyId, values]) => ({
-        propertyId,
-        values
-      }))
-    })
-    updates = new Map()
+    changes.push({ kind: 'property-components', updates })
+    updates = []
+    byId.clear()
   }
 
   for (const delivery of batch.deliveries) {
@@ -311,10 +307,17 @@ const classifyPropertyComponentBatch = (
         ]
       })
     } else {
-      const values = updates.get(payload.id) ?? {}
+      const last = updates.at(-1)
+      let values =
+        last?.propertyId === payload.id ? last.values : byId.get(payload.id)
+
+      if (!values) {
+        values = {}
+        byId.set(payload.id, values)
+        updates.push({ propertyId: payload.id, values })
+      }
 
       values[payload.key] = payload.after
-      updates.set(payload.id, values)
     }
   }
 

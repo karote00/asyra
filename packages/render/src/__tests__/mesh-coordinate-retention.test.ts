@@ -64,7 +64,20 @@ it('retains admitted samples without scattered scalar writes and isolates edits,
     accepted = true
     expect(submit(7, [right, left])).toBe(true)
     expect(left.getEngineProperties()).toMatchObject({ u: 8, v: 10 })
+    write.mockClear()
     expect(submit(20)).toBe(true)
+    expect(write).not.toHaveBeenCalled()
+    expect(
+      RenderMesh.updateCoordinates(
+        [right, left],
+        [{ changes: [] }, { changes: [] }],
+        { x: 'u', z: 'w' },
+        { ...pair, keys: ['z', 'x'] }
+      )
+    ).toBe(true)
+    expect(left.getEngineProperties()).toMatchObject({ u: 23, v: 22, w: 21 })
+    expect(submit(20)).toBe(true)
+    expect(right.getEngineProperties()).toMatchObject({ u: 21, v: 23, w: 20 })
     left.unbindRuntime()
     expect(submit(30)).toBe(false)
     expect(left.getEngineProperties()).toMatchObject({ u: 20, v: 22 })

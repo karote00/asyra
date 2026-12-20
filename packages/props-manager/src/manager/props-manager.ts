@@ -7474,7 +7474,7 @@ class PropsManager {
   }
 
   private prepareCanonicalPropertyBatch(): PropsChange[] {
-    if (this.changes.length < 2) {
+    if (this.changes.length < 2 || this.changes.every(isUpdatePropertyChange)) {
       return this.changes
     }
 
@@ -7619,12 +7619,25 @@ class PropsManager {
     // Field replay often has no per-write policy. Share one immutable default
     // within this batch so projection can group the fields by reference.
     let defaultFieldOptions: EVENT_OPTIONS | undefined
+    let previousField:
+      PreparedPropsTransactionEvent['canonicalEvidence'] | undefined
 
     return this.prepareCanonicalPropertyBatch().map((change) => {
       const changeOptions = change.options ?? options
       const field = isUpdatePropertyChange(change)
 
-      const orderedIds = field ? [change.id] : change.data.map(({ id }) => id)
+      // Adjacent fields on the same owner have identical immutable evidence.
+      // Never retain a previous owner across a structural operation.
+      const canonicalEvidence =
+        field && previousField?.orderedIds[0] === change.id
+          ? previousField
+          : Object.freeze({
+              orderedIds: Object.freeze(
+                field ? [change.id] : change.data.map(({ id }) => id)
+              )
+            })
+
+      previousField = field ? canonicalEvidence : undefined
 
       return {
         type: EventTypes.UPDATE_TRANSACTION,
@@ -7639,9 +7652,7 @@ class PropsManager {
                 ...changeOptions,
                 shared: changeOptions?.shared ?? SharedDataChannelNames.PROPS
               },
-        canonicalEvidence: Object.freeze({
-          orderedIds: Object.freeze(orderedIds)
-        })
+        canonicalEvidence
       }
     })
   }

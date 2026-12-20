@@ -131,10 +131,16 @@ export function boardReaders(core: Core) {
     return node
   }
 
-  function read(id: string, world: boolean) {
+  function reader(id: string) {
     const meta = core.getElementComputedReader(id)
 
-    if (!isBoardElement(meta)) {
+    return isBoardElement(meta) ? meta : undefined
+  }
+
+  function read(id: string, world: boolean) {
+    const meta = reader(id)
+
+    if (!meta) {
       return
     }
 
@@ -171,8 +177,10 @@ export function boardReaders(core: Core) {
 
       has: (id: string) => isBoardElement(core.getElementMetadata(id)),
 
+      reader,
+
       isRootShape(id: string, workspace: string) {
-        const meta = core.getElementMetadata(id)
+        const meta = reader(id)
 
         return meta?.type === BOARD_COMPONENT && meta.parentId === workspace
       },

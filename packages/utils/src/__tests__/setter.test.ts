@@ -3,6 +3,30 @@ import { Setter } from '../setter.js'
 import type { ComputedAttrs } from '../sceneTree/instanceTypes.js'
 import { EntityTypes } from '../sceneTree/index.js'
 
+const deep = vi.hoisted(() => ({ clone: vi.fn(), compare: vi.fn() }))
+
+vi.mock('lodash', async (load) => {
+  const actual = await load<typeof import('lodash')>()
+  const original = (actual as { default?: typeof actual }).default ?? actual
+  const monitored = {
+    ...original,
+
+    cloneDeep: (value: unknown) => {
+      deep.clone(value)
+
+      return original.cloneDeep(value)
+    },
+
+    isEqual: (a: unknown, b: unknown) => {
+      deep.compare(a, b)
+
+      return original.isEqual(a, b)
+    }
+  }
+
+  return { ...monitored, default: monitored }
+})
+
 // Mock data structure representing an element with required ComputedAttrs
 interface MockElementData extends ComputedAttrs {
   children: string[]
@@ -11,6 +35,33 @@ interface MockElementData extends ComputedAttrs {
 
 describe('Setter - Change Tracking System', () => {
   describe('get/set operations', () => {
+    it('keeps numeric changes scalar and preserves structural snapshots and equality', () => {
+      const record = vi.fn()
+      const setter = new Setter<MockElementData>(record)
+
+      setter.data = {
+        id: 'one',
+        x: 0,
+        children: []
+      } as unknown as MockElementData
+      deep.clone.mockClear()
+      deep.compare.mockClear()
+      for (const value of [-0, 2.5, Number.NaN, Number.NaN, 0]) {
+        setter.set('x', value)
+      }
+
+      expect(record).toHaveBeenCalledTimes(3)
+      expect(deep.clone).not.toHaveBeenCalled()
+      expect(deep.compare).not.toHaveBeenCalled()
+      const names = ['two']
+
+      setter.set('children', names)
+      names.push('three')
+      expect(record.mock.calls[3][0].after).toEqual(['two'])
+      expect(deep.clone).toHaveBeenCalledTimes(2)
+      expect(deep.compare).toHaveBeenCalledOnce()
+    })
+
     it('should demonstrate how element properties are accessed safely', () => {
       // Demonstrates: Safe property access with validation
       const changeCallback = vi.fn()

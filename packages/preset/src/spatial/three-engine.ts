@@ -845,12 +845,18 @@ export class ThreeEngine implements RenderEngine {
     return this.driver
   }
 
-  private owned(handle: RenderEngineObjectHandle): ObjectRecord {
+  private requireRecord(handle: RenderEngineObjectHandle): ObjectRecord {
     const record = this.objects.get(handle)
 
     if (!record) {
       throw new Error('Foreign or destroyed object handle')
     }
+
+    return record
+  }
+
+  private owned(handle: RenderEngineObjectHandle): ObjectRecord {
+    const record = this.requireRecord(handle)
 
     this.readPlacement(record)
 
@@ -969,7 +975,9 @@ export class ThreeEngine implements RenderEngine {
         handles,
         rows,
         (handle) => {
-          const record = this.owned(handle)
+          // Eligibility inspects topology only. The instance slots still own
+          // the latest coordinates, including axes omitted by this batch.
+          const record = this.requireRecord(handle)
 
           return (
             record.spatial?.kind === 'mesh' &&

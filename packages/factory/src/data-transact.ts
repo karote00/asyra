@@ -1244,7 +1244,16 @@ class DataTransact {
       event.options?.undoable !== false
     const rollbackable =
       origin === 'remote' || event.options?.rollbackable !== false
-    const shared = event.options?.shared
+    // Atomic replay already owns the shared batch. Resolve the local journal
+    // policy before comparing it with the previous entry in the same batch.
+    const replayField =
+      this.applyingFieldBatch &&
+      source === 'replay' &&
+      newType === EventTypes.UPDATE_PROPERTY &&
+      !deliveryEvidence?.sharedRecords &&
+      'before' in newPayload &&
+      'after' in newPayload
+    const shared = replayField ? undefined : event.options?.shared
     const sharedDelivery = event.options?.sharedDelivery ?? 'transaction-end'
     const history = event.options?.history
     // Share the resolved policy only within this admission. Frontier promotion
@@ -1311,22 +1320,7 @@ class DataTransact {
             shared: undefined
           }
 
-    // Atomic replay has its own ordered delivery evidence and restoration.
-    // Count actual owner writes, without constructing a second shared batch.
-    if (
-      this.applyingFieldBatch &&
-      source === 'replay' &&
-      newType === EventTypes.UPDATE_PROPERTY &&
-      !deliveryEvidence?.sharedRecords &&
-      'before' in newPayload &&
-      'after' in newPayload
-    ) {
-      journalEntry.options = { ...options, shared: undefined }
-
-      return journalEntry
-    }
-
-    const sharedChannelName = event.options?.shared
+    const sharedChannelName = shared
 
     if (sharedChannelName) {
       const sharedOptions =
@@ -3313,18 +3307,28 @@ class DataTransact {
       return
     }
 
-    const sliceIds = new Set<string>()
+    let sliceId: string | undefined
 
-    step.shared.records.forEach(({ readinessKey }) => {
+    for (const { readinessKey } of step.shared.records) {
       const states =
         this.historyReplaySharedState?.batchStatesByReadinessKey.get(
           readinessKey
-        ) ?? []
+        )
 
-      states.forEach(({ batch }) => sliceIds.add(batch.sliceId))
-    })
+      if (!states) {
+        continue
+      }
 
-    return sliceIds.size === 1 ? [...sliceIds][0] : undefined
+      for (const { batch } of states) {
+        if (sliceId !== undefined && sliceId !== batch.sliceId) {
+          return
+        }
+
+        sliceId = batch.sliceId
+      }
+    }
+
+    return sliceId
   }
 
   private *replaySteps(
@@ -4680,6 +4684,16 @@ class DataTransact {
 
       const batchId = this.nextDeliveryBatchId()
       let replayRecordOccurrence = 0
+      const replaySharedOptions = Object.freeze({
+        undoable: false,
+        rollbackable: true,
+        sharedDelivery: sourceBatch.sharedDelivery
+      })
+      // Only the replay policy is shared. Source-specific options are still
+      // merged by the channel owner for each forward and inverse payload.
+      const projections: SharedOptionProjections = new Map([
+        [replaySharedOptions, replaySharedOptions]
+      ])
       const replayRecords = sourceDeliveries.flatMap((sourceDelivery) => {
         const sourceRecord = sourceDelivery.record
         const replayEvents =
@@ -4722,14 +4736,10 @@ class DataTransact {
             deliveredOrderedIds.add(sourceDelivery.deliveryId)
           }
 
-          const replaySharedOptions = {
-            undoable: false,
-            rollbackable: true,
-            sharedDelivery: sourceBatch.sharedDelivery
-          }
           const payload = toSharedChannelPayload(
             (event as AllEvent & { payload: TransactionPayload }).payload,
-            replaySharedOptions
+            replaySharedOptions,
+            projections
           )
           const inverseEvents = (
             direction === 'forward'
@@ -4749,7 +4759,8 @@ class DataTransact {
                       payload: TransactionPayload
                     }
                   ).payload,
-                  replaySharedOptions
+                  replaySharedOptions,
+                  projections
                 )
               }) as AllEvent
           )

@@ -26,7 +26,7 @@ export type SpatialPick =
 export class SpatialQueries {
   constructor(
     private readonly engine: RenderEngine,
-    private readonly nodes: () => readonly RenderNode[],
+    private readonly nodes: (visualId: string) => readonly RenderNode[],
     private readonly resolve: (
       handle: RenderEngineObjectHandle
     ) => RenderNode | null,
@@ -40,7 +40,7 @@ export class SpatialQueries {
   }
 
   private handle(id: string): RenderEngineObjectHandle {
-    const nodes = this.nodes().filter(
+    const nodes = this.nodes(id).filter(
       (node) =>
         node.projectionIdentity?.visualId === id && node.getEngineHandle()
     )

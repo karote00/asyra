@@ -587,6 +587,65 @@ describe('SceneTree local computed projection', () => {
     ).toThrow(/unique/)
   })
 
+  it('does not allocate delivery rows for an unchanged sample and admits the first fractional values in order', () => {
+    createElement('idle')
+    const input = {
+      elementIds: ['idle'],
+      fields: ['x', 'y'].map((key) => ({ key, values: new Float64Array([0]) }))
+    }
+
+    sceneTree.updateLocalComputedData(input)
+    const owner = sceneTree as unknown as { preparedBatch: { rows: unknown[] } }
+
+    expect(owner.preparedBatch.rows).toHaveLength(0)
+    input.fields[0].values[0] = 1.25
+    input.fields[1].values[0] = 2.5
+    sceneTree.updateLocalComputedData(input)
+    expect(owner.preparedBatch.rows).toMatchObject([
+      {
+        id: 'idle',
+        changes: [
+          { key: 'x', before: 0, after: 1.25 },
+          { key: 'y', before: 0, after: 2.5 }
+        ]
+      }
+    ])
+  })
+
+  it('borrows proven owner uniqueness in either direction without trusting a changed suffix', () => {
+    const ids = ['a', 'b', 'c']
+    const components = ids.map(
+      (id) => createElement(id).save().props?.[PropertyTypes.POSITION] as string
+    )
+    const changes = components.flatMap((id, i) =>
+      ['x', 'y'].map((key) => ({ id, key, before: 0, after: i + 1 }))
+    )
+
+    sceneTree.projectLocalComputedDataFromChanges(changes)
+    const back = changes
+      .slice()
+      .reverse()
+      .map((c) => ({ ...c, before: c.after, after: 0 }))
+    const additions = vi.spyOn(Set.prototype, 'add')
+    let owners: unknown[] = []
+
+    try {
+      sceneTree.projectLocalComputedDataFromChanges(back)
+      sceneTree.projectLocalComputedDataFromChanges(changes)
+      owners = additions.mock.calls.flat().filter((id) => ids.includes(id))
+    } finally {
+      additions.mockRestore()
+    }
+
+    expect(owners).toEqual([])
+    sceneTree.projectLocalComputedDataFromChanges([
+      ...back.slice(0, 4),
+      ...back.slice(0, 2)
+    ])
+    expect(sceneTree.getElementById('a')?.computed.get('x')).toBe(1)
+    expect(sceneTree.getElementById('c')?.computed.get('x')).toBe(0)
+  })
+
   const batchCases = createComputedBatchCases(createElement)
 
   it(

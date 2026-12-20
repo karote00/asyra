@@ -18,11 +18,14 @@ export interface MovementTarget {
   readonly presented: Point
 }
 
-export function assertMovable(model: MemberGeometry, elementId: string) {
+function assertUnlocked(model: MemberGeometry, elementId: string) {
   if (model.hierarchy.isLocked(elementId)) {
     throw new Error('The element or its parent is locked')
   }
+}
 
+export function assertMovable(model: MemberGeometry, elementId: string) {
+  assertUnlocked(model, elementId)
   if (!model.rows.has(elementId)) {
     throw new Error('Member is no longer available')
   }
@@ -44,9 +47,15 @@ export function movementTargets(
   for (let i = 0; i < ids.length; i++) {
     const elementId = ids[i]
 
-    assertMovable(model, elementId)
+    assertUnlocked(model, elementId)
+    const row = model.rows.get(elementId)
+
+    if (!row) {
+      throw new Error('Member is no longer available')
+    }
+
     const authored: Point = [x[i], y[i], z[i]]
-    const presented = model.rows.get(elementId)?.member.position
+    const presented = row.member.position
 
     if (!presented) {
       throw new Error('Missing movement position')

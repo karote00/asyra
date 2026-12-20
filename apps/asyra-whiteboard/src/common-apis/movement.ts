@@ -39,7 +39,7 @@ export function movementTargets(
     const id = ids[i]
     const x = xs[i],
       y = ys[i]
-    const node = board.nodes.read(id)
+    const node = board.nodes.reader(id)
 
     if (!node || typeof x !== 'number' || typeof y !== 'number') {
       throw new Error('Missing move target position')
@@ -56,8 +56,12 @@ export function movementTargets(
       sine = Math.sin(angle)
     }
 
-    const shownX = node.x,
-      shownY = node.y
+    const shownX = node.get('x'),
+      shownY = node.get('y')
+
+    if (typeof shownX !== 'number' || typeof shownY !== 'number') {
+      throw new Error('Missing presented position')
+    }
 
     targets.push({
       id,

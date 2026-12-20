@@ -32,6 +32,10 @@ export async function measureDragHistory({
   const timings = {}
 
   async function check(name, apply, moved, depth) {
+    if (window.profileStage === name) {
+      await window.startReleaseProfile()
+    }
+
     phases?.start(name)
     const start = performance.now()
 
@@ -39,6 +43,10 @@ export async function measureDragHistory({
     timings[name + 'SettledMs'] = performance.now() - start
     await window.next()
     timings[name + 'Ms'] = performance.now() - start
+    if (window.profileStage === name) {
+      timings.cpu = await window.endReleaseProfile()
+    }
+
     checkSelection(name)
     if (core.getUndoHistoryDepth() !== history + depth) {
       throw new Error(name + ' changed the expected history')

@@ -1,6 +1,45 @@
 import { expect, it, vi } from 'vitest'
+import { movementTargets } from '../../common-apis/movement'
 import { createBoardController } from '../../controllers/board'
 import { createSession } from '../../init/session'
+
+it('samples movement and admits root commits without building geometry views', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const { core, projection, commands } = session
+
+  try {
+    const a = commands.create('rectangle', { x: 20, y: 20 })
+    const b = commands.create('rectangle', { x: 120, y: 30 })
+    const read = vi.spyOn(projection.nodes, 'read')
+    const targets = movementTargets(core, projection, [b, a])
+
+    expect(targets.map((t) => t.x)).toEqual([120, 20])
+    expect(read).not.toHaveBeenCalled()
+    const submit = vi.spyOn(core, 'updateElementProperties')
+
+    commands.move([
+      { id: a, x: 35 },
+      { id: b, y: 45 }
+    ])
+    expect(core.getElementComputedData(a, ['x', 'y'])).toEqual({ x: 35, y: 20 })
+    expect(core.getElementComputedData(b, ['x', 'y'])).toEqual({
+      x: 120,
+      y: 45
+    })
+    // Independent displacements may require fresh geometry after submission.
+    expect(submit).toHaveBeenCalledOnce()
+    expect(
+      read.mock.invocationCallOrder.every(
+        (n) => n > submit.mock.invocationCallOrder[0]
+      )
+    ).toBe(true)
+  } finally {
+    vi.restoreAllMocks()
+    await session.dispose()
+  }
+})
 
 it('reuses drag targets, skips identical samples and sends only changed local axes', async () => {
   const session = createSession()
