@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { it, expect } from 'vitest'
 import { Core } from '@asyra/core'
 import { Factory } from '@asyra/factory'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   getFeatureRegistry,
   unregisterFeature as unregisterFeatureDirect

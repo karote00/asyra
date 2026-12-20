@@ -1,5 +1,5 @@
 import continuation from './fixtures/recorded-101/continuation-contracts-20261106.json'
-// @vitest-environment jsdom
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { createAiToolContract } from '@asyra/ai-agent-runtime'
 import { createLocalDesignTools } from '../local-design-tools'

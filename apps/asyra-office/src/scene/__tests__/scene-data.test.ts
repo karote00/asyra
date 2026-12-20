@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { isDeepStrictEqual } from 'node:util'
 import { packScene } from '../../../server/prepare-scene'

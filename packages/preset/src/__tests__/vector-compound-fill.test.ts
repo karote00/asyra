@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { RenderGraphics, RenderMesh } from '@asyra/render'
 import { createDefaultFill } from '@asyra/utils'
 import { describe, expect, it, vi } from 'vitest'

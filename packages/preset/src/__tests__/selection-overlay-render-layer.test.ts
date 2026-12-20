@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { EntityTypes, setElementGeometryLocalBounds } from '@asyra/utils'
 import { RenderGraphics, type RenderLayerRegistration } from '@asyra/core'

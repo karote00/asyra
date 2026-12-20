@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { SceneTreeRawData } from '@asyra/utils'
 import { EntityTypes } from '@asyra/utils'

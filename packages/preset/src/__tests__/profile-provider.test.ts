@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPixiRenderEngine } from '@asyra/render-engine-pixi'
 import { PresetProfiles, PRESET_APPLY_ERROR_CODES } from '../constants.js'

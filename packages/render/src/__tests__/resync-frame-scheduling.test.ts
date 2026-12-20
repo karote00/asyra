@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import sceneTree from '@asyra/scene-tree'
 import render from '../render.js'

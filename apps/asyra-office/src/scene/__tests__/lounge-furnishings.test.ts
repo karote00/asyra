@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { addLoungeFurnishings } from '../lounge-furnishings'
 import { placeParts, type AssetPart } from '../../assets/catalog'

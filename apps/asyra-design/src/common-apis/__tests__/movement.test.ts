@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { PropertyTypes } from '@asyra/utils'
 import { movementApis } from '../movement'

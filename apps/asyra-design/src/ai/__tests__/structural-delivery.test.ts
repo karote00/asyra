@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { redactAiValue } from '@asyra/ai-agent-runtime'
 import { requiredRecord, requiredString } from '../../__tests__/assert-result'
 import { createAiToolContract } from '@asyra/ai-agent-runtime'

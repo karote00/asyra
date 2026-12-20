@@ -1,5 +1,5 @@
 import { createAiToolContract } from '@asyra/ai-agent-runtime'
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, expect, it, vi } from 'vitest'
 import { createLocalOperationTools } from '../../../server/local-operation-tools'
 import { prepareOperationBatch } from '../../../server/local-operation-batch'

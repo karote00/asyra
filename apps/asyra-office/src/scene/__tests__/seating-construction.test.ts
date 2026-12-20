@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import * as furnishings from '../../assets/furnishings'
 import * as tableware from '../../assets/discussion-tableware'

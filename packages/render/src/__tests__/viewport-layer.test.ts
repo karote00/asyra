@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { RenderLayer } from '../layers/scene/index.js'
 import { ViewportLayer } from '../layers/viewport/index.js'

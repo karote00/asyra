@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { tree, createTreeVariants } from '../vegetation'
 import * as geometry from '../geometry'

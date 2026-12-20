@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { tube } from '../geometry'
 import { bench, teaChair } from '../furnishings'

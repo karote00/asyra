@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core from '@asyra/core'
 import { expect, it } from 'vitest'
 import { registerSpatialMesh, SPATIAL_MESH_COMPONENT } from '../spatial.js'

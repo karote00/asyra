@@ -21,11 +21,23 @@ open for owner review.
   the slow cases for repeated setup or redundant assertions. Preserve
   distinct integration paths, interrupted input, geometry, work counts,
   lifetimes, adverse cases and product deadlines.
-- No product or Framework runtime changes, new packages, browser startup
+- No product or Framework runtime changes beyond the approved Design debug
+  entry boundary below. No new packages, browser startup
   in source CI, weaker process supervision, blanket exclusions, full local
   CI, new hardware budgets, new releases or merge. Stop a migration when
   equivalent evidence is missing. Keep the original check active and
   record its remaining dependency. Do not build mock production mechanisms.
+
+### Design development entry
+
+The owner clarified that browser development must keep the Core handle
+while test imports must not publish it. The existing import touches window
+before 39 files can run in Node. Move only this development assignment
+to standalone browser bootstrap. Verify the original failure, a simulated
+DOM import with no assignment, Node imports, the development handle and
+the absence of production exposure. Verify the generated Design entry
+in an isolated candidate. Synchronizing the committed distribution stays
+with CLI release. Preserve SDK isolation and production behavior.
 
 ### Implementation and failure boundaries
 
@@ -68,3 +80,55 @@ open for owner review.
   acceptance across its sixteen dimensions. Use the existing security,
   local E2E and delivery checks for the clean candidate. Check the exact
   PR head and report remote status separately from local evidence.
+
+### Reviewed placement and evidence
+
+The #470 source group resolved 411 **files** to jsdom. Of these, 230
+inherited a workspace default, 134 came from configuration or command
+selection and 47 carried an explicit directive. Inspect the assertion
+before selecting the environment. A functional test may still observe
+a DOM integration.
+
+| Owner         | Verified in Node | Kept in jsdom |
+| ------------- | ---------------: | ------------: |
+| Design        |              102 |            41 |
+| Fieldscope    |                0 |             3 |
+| Office        |               58 |             6 |
+| Sim           |                7 |            15 |
+| Whiteboard    |                7 |            53 |
+| Starter       |                0 |             6 |
+| Core          |               20 |            10 |
+| Design System |                0 |             3 |
+| Input System  |                0 |             6 |
+| Preset        |               33 |            13 |
+| Render        |               26 |             2 |
+| Total         |              253 |           158 |
+
+- 384 functional files cover commands and state (145), rendering data
+  (61), scene geometry (58), owner integration (53), startup and lifecycle
+  (26), input and focus (17), mounted subscriptions (14), and browser
+  APIs or storage (10). Keep the actual handoffs. The remaining DOM tests
+  include event dispatch, canvas creation, DOM parsing and focus.
+- Eight isolated presentation candidates cover App, ElementIcon,
+  GroupDisclosure, element properties, workbench, project controls,
+  ColorPicker and IconButton. Nineteen files mix presentation with
+  behavior. Separate the Whiteboard count's accessible output from its
+  subscription and work-count test. Verify ColorPicker with and without
+  alpha, IconButton disclosure and Input at minimum through four browser
+  play functions. Keep source assertions active, including mixed tests
+  where no automated equivalent covers the original handoff. Further
+  extraction depends on a maintained browser gate for the same observations.
+  None of these files as a whole requires replacement with an E2E journey.
+- Pair the 4,084 migrated cases by title and outcome. Office keeps the
+  two complete-scene observations with the existing scene fixture and
+  separate asset tests. Design still needs DOMRect, DOMParser or browser
+  startup in four of the 39 files previously blocked by the debug import.
+  No new Framework runtime contract is needed.
+- Local diagnostics for the first 211 files totaled 167.20 s in jsdom and
+  128.83 s in Node across six owner runs. The separate 1,400-case Design
+  API delivery audit spent about 182 s in cases in either environment.
+  Keep distinct registration, mutation and schema checks. The environment
+  change cannot remove that work. In the isolated CI runner, eight Render
+  files with 56 identical results ran in 6.33 s at one slot and 2.36 s at
+  four slots after tool preparation. Compare whole-job results on the PR.
+  These samples are observations, never time limits.

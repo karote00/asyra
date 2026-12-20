@@ -23,6 +23,12 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 }))
 
 import DataContexts from '../data-change'
+import core from '../core'
+
+it('imports the Design Core without exposing a browser debug handle', () => {
+  expect(core).toBeDefined()
+  expect(Object.hasOwn(window, '__Core__')).toBe(false)
+})
 
 describe('App data-change context', () => {
   beforeEach(() => {

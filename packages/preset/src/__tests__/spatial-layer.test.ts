@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RenderContainer, RenderMesh } from '@asyra/render'
 import { SPATIAL_PROPERTY } from '../spatial-contract.js'

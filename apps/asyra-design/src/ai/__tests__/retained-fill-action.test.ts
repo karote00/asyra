@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredString } from '../../__tests__/assert-result'
 import { createAiToolContract } from '@asyra/ai-agent-runtime'
 import { operationInputIssue } from '@asyra/ai-agent-runtime/schema'

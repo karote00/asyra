@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import architecture from '../../../../../assets/asyra-office/models/architecture/architecture-model-spec.json'
 import type { AssetPart } from '../../assets/catalog'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { refineRasterEdges } from '../spatial/raster-edges.js'
 import {
   Box3,

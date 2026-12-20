@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { createDesignAttachmentAction } from '../../src/ai/inspection'
 import { createConversationResults } from '@asyra/ai-agent-runtime'

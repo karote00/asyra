@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredRecord } from '../../__tests__/assert-result'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { RenderGraphics } from '../types/render-object.js'
 import {

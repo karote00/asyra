@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { SystemContextSnapshot } from '@asyra/utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import core from '../../../contexts'

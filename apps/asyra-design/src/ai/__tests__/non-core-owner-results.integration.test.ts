@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredArray, requiredRecord } from '../../__tests__/assert-result'
 import factory from '@asyra/factory'
 import props from '@asyra/props-manager'

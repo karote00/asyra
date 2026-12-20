@@ -1,3 +1,4 @@
+import { expect, fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 
 import Input from './Input.js'
@@ -25,5 +26,25 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   args: {
     value: 20
+  }
+}
+
+export const AtMinimum: Story = {
+  args: {
+    type: 'number',
+    'aria-label': 'Size',
+    value: 1,
+    min: 1,
+    stepControls: true,
+    onChange: fn()
+  },
+
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'Decrease Size' })
+    ).toBeDisabled()
+    await expect(
+      canvas.getByRole('button', { name: 'Increase Size' })
+    ).toBeEnabled()
   }
 }

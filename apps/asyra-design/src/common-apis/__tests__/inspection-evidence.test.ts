@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 const observed = vi.hoisted(() => ({
   channels: new Map<string, (change?: unknown) => void>(),

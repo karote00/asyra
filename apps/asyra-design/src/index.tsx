@@ -4,12 +4,17 @@ import './index.css'
 import '@asyra/design-system/index.css'
 
 import App from './app'
+import core from './contexts'
 import {
   isAiDrawingPerformanceProfileRequested,
   installAiDrawingPerformanceProfile
 } from './init/performance/ai-drawing-performance-profile'
 import { installRuntimeDiagnosticService } from './init/diagnostics/runtime-diagnostic-service'
 import { startApp as startAppRuntime } from './startup'
+
+if (import.meta.env.DEV) {
+  window.__Core__ = core
+}
 
 const performanceProfileRequested = isAiDrawingPerformanceProfileRequested(
   window.location.search

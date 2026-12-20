@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createRenderImageFillStyle } from '../index.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'

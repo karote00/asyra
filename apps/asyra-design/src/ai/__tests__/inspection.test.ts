@@ -1,3 +1,4 @@
+// @vitest-environment node
 const core = vi.hoisted(() => ({
   getElementData: vi.fn(),
   getCurrentWorkspaceId: vi.fn(() => 'sheet-a'),

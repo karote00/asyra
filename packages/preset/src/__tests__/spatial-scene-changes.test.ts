@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { EventTypes, type AllEvent } from '@asyra/reactive-events'
 import {

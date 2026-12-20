@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core from '@asyra/core'
 import { afterEach } from 'vitest'
 import { describe, it, expect, vi } from 'vitest'

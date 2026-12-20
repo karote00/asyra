@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { mutationReceipt } from '../../common-apis/mutation-receipt'
 import { AiExecutionError } from '@asyra/ai-agent-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'

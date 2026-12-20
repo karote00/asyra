@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import {
   AI_CONTEXT_SELECTED_ELEMENT_LIMIT,

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import captureSequence from '../../test-data/ai-drawing/fixtures/inspection-recovery-20261109.json'
 import type { AiActionBatch } from '@asyra/ai-agent-runtime'

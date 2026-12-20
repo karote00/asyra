@@ -1,3 +1,4 @@
+// @vitest-environment node
 import runtimeCore, { BaseSelection } from '@asyra/core'
 import { PropertyTypes, type RegistrationNodeMetadata } from '@asyra/utils'
 import { describe, expect, it, vi } from 'vitest'

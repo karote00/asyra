@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { createLocalToolHost } from '../local-tool-host'
 import { createLocalImageTools } from '../local-image-tools'

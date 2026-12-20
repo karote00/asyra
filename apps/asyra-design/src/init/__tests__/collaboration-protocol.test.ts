@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { SharedPublication } from '@asyra/factory'
 import { Buffer } from 'node:buffer'
 import { describe, expect, it, vi } from 'vitest'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { frameNightLight } from '../frame-night-light'
 import { pantryNightLight } from '../pantry-night-light'

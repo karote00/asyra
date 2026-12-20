@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EntityTypes, type ElementRawData } from '@asyra/utils'
 import { hierarchyApis, selectionApis } from '../../common-apis'

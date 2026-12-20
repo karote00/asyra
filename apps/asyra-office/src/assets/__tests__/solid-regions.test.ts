@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { box, emptyMesh, append } from '../geometry'
 import { subtractSolids } from '../solid-subtraction'

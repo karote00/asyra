@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeAll, expect, it } from 'vitest'
 import { composeOfficeSeating } from '../office-seating'
 import type { AssetPart } from '../../assets/catalog'

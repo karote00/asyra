@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { Factory } from '@asyra/factory'
 import { InputSystem } from '@asyra/input-system'
 import { PropsManager } from '@asyra/props-manager'

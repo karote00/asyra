@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest'
 import render from '../render.js'
 import { RenderSelection } from '../stores/selection.js'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { SessionCancelPolicies } from '@asyra/utils'
 import type { MoveHierarchyResult } from '@asyra/utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

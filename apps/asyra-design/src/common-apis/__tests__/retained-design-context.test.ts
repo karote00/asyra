@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredString } from '../../__tests__/assert-result'
 import {
   createAiInvoker,

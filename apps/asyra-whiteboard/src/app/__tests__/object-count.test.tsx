@@ -5,6 +5,26 @@ import { createSession } from '../../init/session'
 import { createBoardController } from '../../controllers/board'
 import { ObjectCount } from '../object-count'
 
+it('exposes one screen-reader status without navigation controls', async () => {
+  const session = createSession()
+  const container = document.createElement('div')
+  const root = createRoot(container)
+
+  try {
+    await act(async () => root.render(<ObjectCount session={session} />))
+    expect(container.querySelectorAll('button, nav, dialog')).toHaveLength(0)
+    expect(container.querySelectorAll('[role="status"]')).toHaveLength(1)
+    const status = container.querySelector('[role="status"]')
+
+    expect(status?.getAttribute('aria-label')).toBe('Board objects')
+    expect(status?.getAttribute('aria-live')).toBe('polite')
+    expect(status?.classList.contains('sr-only')).toBe(true)
+  } finally {
+    await act(async () => root.unmount())
+    await session.dispose()
+  }
+})
+
 it('announces object count without navigation controls or selected-object reads', async () => {
   const session = createSession()
   const controller = createBoardController(session)
@@ -28,7 +48,6 @@ it('announces object count without navigation controls or selected-object reads'
 
     getNode.mockClear()
     await act(async () => root.render(<ObjectCount session={session} />))
-    expect(container.querySelectorAll('button, nav, dialog')).toHaveLength(0)
     expect(getNode).not.toHaveBeenCalled()
     getNode.mockClear()
     await act(async () => controller.select([a]))
@@ -36,8 +55,6 @@ it('announces object count without navigation controls or selected-object reads'
     expect(getNode).toHaveBeenCalledTimes(selectionReads)
     const status = container.querySelector('[role="status"]')
 
-    expect(status?.getAttribute('aria-label')).toBe('Board objects')
-    expect(status?.classList.contains('sr-only')).toBe(true)
     expect(status?.textContent).toBe('2 objects')
     await act(async () => {
       session.commands.remove([a, b])

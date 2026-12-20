@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { AiExecutionError } from '@asyra/ai-agent-runtime'
 import { expect, it, vi } from 'vitest'
 vi.mock('../../contexts', () => ({ default: {} }))

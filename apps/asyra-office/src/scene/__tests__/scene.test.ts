@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core from '@asyra/core'
 import { afterEach } from 'vitest'
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
@@ -269,6 +270,38 @@ it('keeps rotated wall-cap ends flush while overhanging across thickness only', 
   expect(extent('left-wall-cap', 1)).toBeCloseTo(extent('left-wall', 1), 8)
   expect(extent('left-wall-cap', 0)).toBeGreaterThan(extent('left-wall', 0))
 })
+it('uses independent cover and frame parts instead of tubes painted over the street', () => {
+  const scene = referenceScene
+  const assembly = scene.assemblies.find((a) => a.id === 'manhole')
+
+  expect(assembly?.parts).toEqual(['frame', 'cover'])
+  expect(scene.assemblies.some((a) => a.id.startsWith('cover-ring-'))).toBe(
+    false
+  )
+})
+
+it('publishes the catalog canopy without scene-specific density or size multipliers', () => {
+  const scene = referenceScene
+  let offset = 0
+  const leaves = scene.assemblies.flatMap((assembly) => {
+    const parts = scene.parts.slice(offset, offset + assembly.parts.length)
+
+    offset += assembly.parts.length
+
+    return /^tree-[0-5]$/.test(assembly.id)
+      ? parts.filter((part) => part.instances)
+      : []
+  })
+
+  expect(
+    scene.assemblies.filter((a) => /^tree-[0-5]$/.test(a.id))
+  ).toHaveLength(6)
+  expect(leaves.flatMap((p) => p.instances ?? [])).toHaveLength(6 * 3264)
+  for (const instance of leaves.flatMap((p) => p.instances ?? [])) {
+    expect(instance.scale).toBeLessThanOrEqual(2.2)
+  }
+})
+
 it('keeps road markings clear of the cover', () => {
   const scene = referenceScene
   const cover = requiredSpecValue(

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { mutationReceipt } from '../../common-apis/mutation-receipt'
 import { describe, expect, it, vi } from 'vitest'
 import { AiActionNames, createAiActions, type AiActionApis } from '../actions'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { pantryShelfPlant, pantryShelfSucculent } from '../pantry-shelf-plant'
 import { meshBounds } from '../../scene/room-furnishing-helpers'

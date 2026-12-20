@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { groupMeshes } from './fixtures/landmark-instance-probe.js'
 import type { SpatialDescriptor } from '../spatial-contract.js'

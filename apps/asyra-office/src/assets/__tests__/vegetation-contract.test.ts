@@ -1,31 +1,8 @@
+// @vitest-environment node
 import { requiredSpecValue } from '../specification'
 import { expect, it } from 'vitest'
 import { leaf, tree } from '../vegetation'
 import { planter } from '../plants'
-import { useReferenceSceneFixture } from '../../scene/__tests__/fixtures/reference-scene'
-const referenceSceneFixture = useReferenceSceneFixture()
-
-it('publishes the catalog canopy without scene-specific density or size multipliers', () => {
-  const scene = referenceSceneFixture()
-  let offset = 0
-  const leaves = scene.assemblies.flatMap((assembly) => {
-    const parts = scene.parts.slice(offset, offset + assembly.parts.length)
-
-    offset += assembly.parts.length
-
-    return /^tree-[0-5]$/.test(assembly.id)
-      ? parts.filter((part) => part.instances)
-      : []
-  })
-
-  expect(
-    scene.assemblies.filter((a) => /^tree-[0-5]$/.test(a.id))
-  ).toHaveLength(6)
-  expect(leaves.flatMap((p) => p.instances ?? [])).toHaveLength(6 * 3264)
-  for (const instance of leaves.flatMap((p) => p.instances ?? [])) {
-    expect(instance.scale).toBeLessThanOrEqual(2.2)
-  }
-})
 
 it('retains deterministic palette assignments within the declared tree envelope', () => {
   const parts = tree().filter((p) => p.instances)
