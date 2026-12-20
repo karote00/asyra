@@ -32,9 +32,11 @@ const updateKeyState = (raw: RawInputEvent) => {
   core.setSystemProperty(PresetSystemPropertyKeys.KEY_META, nextKeyState.meta)
 }
 
+export const canReplayHistory = () => !core.isInUndoRedo()
+
 const updateHistoryShortcutState = (raw: RawInputEvent) => {
   updateKeyState(raw)
-  if (core.isInUndoRedo()) {
+  if (!canReplayHistory()) {
     return false
   }
 
@@ -146,6 +148,13 @@ const updateMouseState = (mouseState: MouseSnapshot) => {
   )
 }
 
+// A cancelled contact has no release point. Retire the same flags that
+// the drag-end mapping normally clears, without committing a click.
+const clearInterruptedDrag = () => {
+  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DOWN, false)
+  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DRAGGING, false)
+}
+
 export const keyCombinations = {
   [InputSystemEvents.INPUT_DRAG_START]: [
     {
@@ -155,6 +164,9 @@ export const keyCombinations = {
       callback: (raw: RawInputEvent) => {
         const { clientX, clientY, button } = workspacePointer(raw)
 
+        raw.pointer.signal?.addEventListener('abort', clearInterruptedDrag, {
+          once: true
+        })
         updateMouseState({
           dragStart: { x: clientX, y: clientY },
           position: { x: clientX, y: clientY },

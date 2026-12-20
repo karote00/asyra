@@ -54,6 +54,12 @@ managers and queue runners reject with `FeatureRuntimeClosedError`
 App/Core lifetime guard; disposal is not a code sandbox. Ordinary load and
 cancel do not invoke this separate lifecycle automatically.
 
+Recognized gesture phases capture their input snapshot at admission so a tap
+can deliver distinct start and end states in one turn. An interrupted contact
+cancels only its own session through the existing cancellation policy. A late
+abort cannot cancel a replacement session. Immediate execution keeps its
+existing overlap policy. See the [input guide](input-system.md#map-gestures-to-existing-events).
+
 ## Relationships
 
 Input System and UI adapters provide intent. Factory owns the transaction

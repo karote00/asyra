@@ -123,3 +123,57 @@ test('wheel scrolling over properties stays native and read-only canvases still 
   })
   await expect(zoom).toContainText('150%')
 })
+
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true })
+
+  test('two contacts translate and scale without changing the selection', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
+    await page.mouse.move(300, 240)
+    await page.mouse.down()
+    await page.mouse.move(480, 360)
+    await page.mouse.up()
+    const handle = page.getByRole('button', {
+      name: 'Resize top left',
+      exact: true
+    })
+    const before = await handle.boundingBox()
+
+    if (!before) {
+      throw new Error('Missing selected shape')
+    }
+
+    const session = await page.context().newCDPSession(page)
+
+    const pair = (x: number, r: number) => [
+      { id: 1, x: x - r, y: 400 },
+      { id: 2, x: x + r, y: 400 }
+    ]
+
+    try {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: pair(600, 50)
+      })
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: pair(630, 75)
+      })
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: []
+      })
+      await expect(
+        page.getByRole('navigation', { name: 'Zoom controls' })
+      ).toContainText('150%')
+      await expect
+        .poll(async () => (await handle.boundingBox())?.x)
+        .toBeCloseTo(630 + (before.x + 10 - 600) * 1.5 - 10, 0)
+    } finally {
+      await session.detach()
+    }
+  })
+})

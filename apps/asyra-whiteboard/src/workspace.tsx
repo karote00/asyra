@@ -10,6 +10,7 @@ import { createSession } from './init/session'
 import { waitForCore } from './init/core-context'
 import { createBoardController } from './controllers/board'
 import { registerBoardPointer } from './features/pointer'
+import { boardGestures } from './config/navigation'
 import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
 import { fitViewport } from './app/viewport'
@@ -67,6 +68,7 @@ export async function mountWorkspace(
   let closing: Promise<void> | undefined
   let releaseShortcuts: (() => void) | undefined
   let releasePointer: (() => void) | undefined
+  let releaseGestures: (() => void) | undefined
   let releaseNavigation: (() => void) | undefined
   const surface = container.ownerDocument.createElement('div')
   const overlay = container.ownerDocument.createElement('div')
@@ -84,6 +86,7 @@ export async function mountWorkspace(
       options.signal?.removeEventListener('abort', abort)
       resize?.disconnect()
       releaseShortcuts?.()
+      releaseGestures?.()
       releaseNavigation?.()
       releasePointer?.()
       await Promise.resolve()
@@ -141,6 +144,9 @@ export async function mountWorkspace(
       session.core,
       runtime.controller,
       frame
+    )
+    releaseGestures = session.core.registerInputKeyCombinations(
+      boardGestures(frame, runtime.controller)
     )
     releaseNavigation = registerBoardNavigation(
       session.core,

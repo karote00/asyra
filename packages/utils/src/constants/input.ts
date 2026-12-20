@@ -35,7 +35,20 @@ export const InputFieldsList = [
 export const InputType = {
   KEYBOARD: 'keyboard',
   POINTER: 'pointer',
+  GESTURE: 'gesture',
   WHEEL: 'wheel'
 } as const
 
 export type InputType = string
+
+export const GestureKey = {
+  TAP: 'tap',
+  DRAG: 'drag',
+  PAN: 'pan',
+  PINCH: 'pinch',
+  ROTATE: 'rotate',
+  SWIPE: 'swipe',
+  LONG_PRESS: 'longPress'
+} as const
+
+export type GestureKey = (typeof GestureKey)[keyof typeof GestureKey]

@@ -235,3 +235,12 @@ The App only downloads original image URLs selected by the model, with the exist
 public-network, MIME, size and decoding checks. Failure codes identify the rejected
 stage and explicitly direct continued research. A successfully imported image must
 still fit the user's request; unsuitable content is not a reason to end the task.
+
+## Canvas gestures
+
+Tap or drag with touch or pen. Two fingers pan and pinch around the current
+center. Open Gestures on the standalone toolbar to change the three-finger
+swipes and long press. Choose Undo, Redo, Zoom to fit or Off. The App rebuilds
+rules from saved action IDs. Restore defaults returns left swipe to Undo, right
+swipe to Redo and long press to Off. See `src/config/gestures.ts` and
+`src/config/gesture-commands.ts` for the App mappings.
