@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { part, placeParts } from '../catalog'
 import { box } from '../geometry'

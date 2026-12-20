@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { AiToolStoreEntry } from '@asyra/ai-agent-runtime'
 import { expect, it, vi } from 'vitest'
 vi.mock('../../src/contexts', () => ({ default: {} }))

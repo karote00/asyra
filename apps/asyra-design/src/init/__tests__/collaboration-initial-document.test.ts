@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { EntityTypes } from '@asyra/utils'
 import { describe, expect, it } from 'vitest'
 import {

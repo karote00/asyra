@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { createBasicApiActions } from '../basic-api-actions'
 import { basicApiContracts } from '../basic-api-catalog'

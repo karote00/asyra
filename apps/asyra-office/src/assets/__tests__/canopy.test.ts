@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { tree } from '../vegetation'
 import type { AssetPart } from '../catalog'

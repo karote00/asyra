@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import core from '@asyra/core'
 import { installVisualStorageFeatures } from '../../features/storage-visuals'

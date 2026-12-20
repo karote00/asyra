@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { wallClock } from '../clock'
 it('builds the retained clock recipe with rim, dial and hands before scene admission', () => {

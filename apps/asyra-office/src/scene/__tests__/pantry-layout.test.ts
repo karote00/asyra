@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
 import { beforeAll, expect, it } from 'vitest'
 import { meshBounds } from '../room-furnishing-helpers'

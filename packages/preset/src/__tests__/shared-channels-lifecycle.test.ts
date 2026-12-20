@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
 import core, * as coreFacade from '@asyra/core'
 import { SharedDataChannelNames } from '@asyra/utils'

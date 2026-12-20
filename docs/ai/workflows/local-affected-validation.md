@@ -139,6 +139,17 @@ reason, required inputs, dependencies, tool profile and expected results.
 A group can batch several file checks. It cannot substitute a directory,
 workspace script, filtered suite or another test for a declared leaf.
 
+Within a group, consecutive independent Vitest files may run concurrently.
+The group prepares each verified tool and build once. Each file still gets
+its own private tree, permissions, process, registration checks and report.
+The limit is the lower of four slots, the available CPU count and one slot
+per 3 GiB of total or constrained memory, with a minimum of one. A dependency
+on pending work ends a batch. Builds, supervised tests, broker fixtures and
+other runners are barriers. The first failure stops admission. Active files
+finish cleanup before the group can exit. Reports retain plan order.
+See [test ownership](../framework/rules/test-layering.md) for environment
+selection.
+
 ### Reusing results on a PR update
 
 The comparison against the target establishes obligations. Successful

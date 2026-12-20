@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeAll, expect, it } from 'vitest'
 import type { AssetPart } from '../../assets/catalog'
 import { createReferenceScene } from '../reference-scene'

@@ -19,7 +19,7 @@ import { createRetainedFillAction } from '../../src/ai/retained-fill-action'
 import mutationDelivery from './fixtures/recorded-101/mutation-delivery-20261106.json'
 import continuation from './fixtures/recorded-101/continuation-contracts-20261106.json'
 import templateForwarding from './fixtures/recorded-101/template-forwarding-20261105.json'
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, expect, it, vi } from 'vitest'
 import {
   createAiToolContract,

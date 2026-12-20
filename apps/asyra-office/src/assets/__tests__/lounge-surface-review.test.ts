@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { blenderUpholstery } from '../blender-upholstery'
 import { loungeRug } from '../lounge-accessories'

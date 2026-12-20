@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import furniture from '../../../../../assets/asyra-office/models/furniture/furniture-model-spec.json'
 import { blenderUpholstery } from '../blender-upholstery'

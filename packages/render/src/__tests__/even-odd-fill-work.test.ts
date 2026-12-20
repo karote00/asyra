@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHash } from 'node:crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createDefaultFill, FillKinds, type FillAttrs } from '@asyra/utils'

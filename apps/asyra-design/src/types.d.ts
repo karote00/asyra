@@ -6,7 +6,7 @@ import type { AiDrawingPerformanceProfile } from './init/performance/ai-drawing-
 // For local debug
 declare global {
   interface Window {
-    __Core__: typeof core
+    __Core__?: typeof core
     __CanvasPipelineDebugger__?: CanvasPipelineDebugger
     __Collaboration__?: CollaborationDebugHandle
     __AiDrawingPerformance__?: AiDrawingPerformanceProfile

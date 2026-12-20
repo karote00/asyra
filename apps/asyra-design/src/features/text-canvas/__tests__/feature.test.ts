@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { TextSizing } from '@asyra/preset'
 import { beforeEach, expect, it, vi } from 'vitest'
 interface FixtureDefinition {

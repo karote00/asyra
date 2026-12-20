@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { Render, RenderContainer, RenderGraphics } from '@asyra/render'
 import type { RenderEngine } from '@asyra/render-engine'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'

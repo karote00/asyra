@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { SystemPropertyKeys } from '../../constants'
 import { createAiContextProvider } from '../context'
 import { afterEach, expect, it, vi } from 'vitest'

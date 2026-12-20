@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredSpecValue } from '../specification'
 import { expect, it } from 'vitest'
 import { shelfBotanical } from '../shelf-botanical'

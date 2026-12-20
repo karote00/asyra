@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import type { RenderEngineDrawOperation } from '@asyra/render-engine'

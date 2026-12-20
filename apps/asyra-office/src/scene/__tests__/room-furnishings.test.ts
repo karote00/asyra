@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
 import { requiredSpecValue } from '../../assets/specification'
 import { beforeAll, expect, it } from 'vitest'

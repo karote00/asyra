@@ -9,7 +9,7 @@ import { setImmediate } from 'node:timers/promises'
 import { workflowInputScopes } from '../design-workflow-discovery'
 import * as workflowOwner from '../design-workflow-discovery'
 import { readCompleteInformation } from './tool-contract-assertions'
-// @vitest-environment jsdom
+// @vitest-environment node
 import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import * as nativeSchemaOwner from '@asyra/ai-agent-runtime/schema'
 import { basicApiContracts } from '../../src/ai/basic-api-catalog'

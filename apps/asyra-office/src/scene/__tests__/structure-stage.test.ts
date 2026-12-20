@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
 import { describe, expect, it } from 'vitest'
 import { createReferenceScene } from '../reference-scene'

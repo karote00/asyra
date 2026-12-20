@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { MutationRecoveryError } from '@asyra/utils'
 import { describe, expect, it, vi } from 'vitest'
 import { Factory } from '@asyra/factory'

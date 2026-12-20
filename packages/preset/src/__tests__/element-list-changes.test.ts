@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { EventTypes, type AllEvent } from '@asyra/reactive-events'
 import { elementListChanges } from '../subscriptions/element-list-changes.js'

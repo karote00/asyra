@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import * as puppets from '../puppets'
 import spec from '../../../../../assets/asyra-office/models/animals-cat-dog/animals-model-spec.json'

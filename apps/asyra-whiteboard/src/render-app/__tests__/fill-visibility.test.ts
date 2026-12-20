@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import type { RenderGraphics } from '@asyra/core'
 import { prepareShape } from '../../domain/shape-path'

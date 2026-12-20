@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderStrategyRegistry } from '../registries/render-strategy.js'
 import type { RenderStrategy } from '../types/render-strategy.js'

@@ -138,7 +138,7 @@ export async function localSource(options, inputs) {
     for (const group of plan.groups) {
       console.log('Running ' + group.id)
       groups.push(
-        executeGroup(plan, group.id, {
+        await executeGroup(plan, group.id, {
           parent,
           source: source.bytes,
           cache: path.resolve('.yarn/cache')

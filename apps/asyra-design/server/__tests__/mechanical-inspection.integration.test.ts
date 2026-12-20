@@ -2,7 +2,7 @@ import { serializeToolPayload } from '@asyra/ai-agent-runtime/node'
 import { createRetainedFillAction } from '../../src/ai/retained-fill-action'
 import { createRetainedDesignContext } from '../../src/common-apis/retained-design-context'
 import { observeDesignChanges } from '../../src/common-apis/design-review'
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, expect, it, vi } from 'vitest'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { Group } from '@asyra/scene-tree'

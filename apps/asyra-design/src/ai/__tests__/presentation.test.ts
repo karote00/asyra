@@ -1,3 +1,4 @@
+// @vitest-environment node
 import recordedEvents from '../../../server/__tests__/fixtures/recorded-101/activity-events-20261017.json'
 import recordedStarts from '../../../server/__tests__/fixtures/recorded-101/activity-starts-20261017.json'
 import type { AiRuntimeProgressUpdate } from '@asyra/ai-agent-runtime'

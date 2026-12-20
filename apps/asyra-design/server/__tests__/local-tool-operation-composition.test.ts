@@ -1,3 +1,4 @@
+// @vitest-environment node
 import recordedInputRejection from './fixtures/recorded-101/input-rejection-20261112.json'
 import { createLocalKnowledgeTools } from '../local-knowledge'
 import { readCompleteInformation } from './tool-contract-assertions'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredRecord } from '../../__tests__/assert-result'
 import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
 import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'

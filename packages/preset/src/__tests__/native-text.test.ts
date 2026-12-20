@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core from '@asyra/core'
 import { createDefaultFill, PropertyTypes } from '@asyra/utils'
 import { RenderGraphics } from '@asyra/render'

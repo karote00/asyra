@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { append, emptyMesh } from '../geometry'
 import { throwPillow } from '../pillow'

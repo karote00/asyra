@@ -169,6 +169,9 @@ requirements in the shared computation rule above.
 
 ## Test Placement Standards
 
+Choose the owner and environment using [test layering](rules/test-layering.md).
+Keep presentation checks separate from business rules across all workspaces.
+
 For oversized files, test necessity, incorrect oracles and environment-sensitive
 timeouts, follow [file and test maintainability](rules/file-and-test-maintainability.md).
 

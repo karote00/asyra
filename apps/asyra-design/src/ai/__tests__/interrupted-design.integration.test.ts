@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createDesignReviewAction } from '../review-action'
 import { createLocalDesignWorkflow } from '../../../server/local-design-workflow'
 import { createLocalDesignTools } from '../../../server/local-design-tools'

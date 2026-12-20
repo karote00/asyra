@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import core from '@asyra/core'
 import {

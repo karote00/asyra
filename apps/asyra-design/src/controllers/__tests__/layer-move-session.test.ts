@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { InputSystemEvents } from '../../constants'
 import type { ValidLayerDropIntent } from '../layer-drop-intent'

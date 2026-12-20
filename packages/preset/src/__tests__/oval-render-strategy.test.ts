@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { RenderGraphics } from '@asyra/render'
 import { createDefaultFill, getElementGeometryLocalBounds } from '@asyra/utils'

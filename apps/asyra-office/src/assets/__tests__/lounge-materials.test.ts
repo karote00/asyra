@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { srgb, type LinearSampler } from '../material-atlas'
 import { expect, it } from 'vitest'
 import { requiredSpecValue } from '../specification'

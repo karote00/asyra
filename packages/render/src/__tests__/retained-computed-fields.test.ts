@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
 import { RenderStrategyRegistry } from '../registries/render-strategy.js'
 import { applyComputedFieldChanges } from '../stores/computed-field-changes.js'

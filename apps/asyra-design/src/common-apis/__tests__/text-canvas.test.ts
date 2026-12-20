@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredArray, requiredRecord } from '../../__tests__/assert-result'
 import type core from '../../contexts'
 import { DEFAULT_TEXT_DATA, TextSizing } from '@asyra/preset'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredSpecValue } from '../specification'
 import pantry from '../../../../../assets/asyra-office/models/pantry/pantry-model-spec.json'
 import { expect, it } from 'vitest'

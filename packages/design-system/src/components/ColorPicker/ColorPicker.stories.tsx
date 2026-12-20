@@ -1,3 +1,4 @@
+import { expect, fireEvent, fn, within } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { useState } from 'react'
 import ColorPicker from './ColorPicker.js'
@@ -36,3 +37,26 @@ export const Default: Story = {
     )
   }
 }
+
+function alphaVisibility(showAlpha: boolean): Story {
+  return {
+    args: {
+      color: '#ffffff',
+      showAlpha,
+      formatDefinitions: [],
+      'data-testid': 'color',
+      onChange: fn()
+    },
+
+    play: async ({ canvas, canvasElement }) => {
+      const page = within(canvasElement.ownerDocument.body)
+
+      await fireEvent.pointerDown(canvas.getByTestId('color-trigger'))
+      await expect(await page.findByTestId('color-hue')).toBeInTheDocument()
+      await expect(page.queryByTestId('color-alpha') !== null).toBe(showAlpha)
+    }
+  }
+}
+
+export const WithAlpha: Story = alphaVisibility(true)
+export const WithoutAlpha: Story = alphaVisibility(false)

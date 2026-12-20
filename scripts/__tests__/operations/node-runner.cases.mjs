@@ -48,7 +48,7 @@ test('a child-free Node worker sees one exact Sim case and reads all three files
     assert.throws(() => verifyNode(op, attempt))
   }
 })
-test('a Node worker cannot publish a failed, skipped, empty or substituted test as passed', (t) => {
+test('a Node worker cannot publish a failed, skipped, empty or substituted test as passed', async (t) => {
   const parent = testFolder(t)
   const file = 'scripts/__tests__/fixtures/summary.mjs'
   const id = 'test:' + file
@@ -98,7 +98,7 @@ test('a Node worker cannot publish a failed, skipped, empty or substituted test 
     )
   }
 
-  assert.equal(run(valid).reports[0].status, 'passed')
+  assert.equal((await run(valid)).reports[0].status, 'passed')
   for (const body of [
     "test('expected', () => { throw Error('assertion failed') })",
     '',
@@ -107,7 +107,7 @@ test('a Node worker cannot publish a failed, skipped, empty or substituted test 
     "test.todo('expected')",
     valid + "\ntest('extra', () => {})"
   ]) {
-    assert.throws(() => run(body), body)
+    await assert.rejects(() => run(body), body)
   }
 })
 test('a wrapped process never starts and a caught file denial cannot become a green result', () => {

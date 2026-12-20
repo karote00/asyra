@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyPreset } from '../preset.js'
 import { PresetProfiles } from '../constants.js'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
 import { buildSpatialMeshes } from '../reference-scene'
 import { pantryNightLight } from '../../assets/pantry-night-light'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { validateDesignContextQuery } from '../../common-apis/design-context'
 import recordedQuery from '../../../server/__tests__/fixtures/recorded-101/context-query-20261019.json'
 import { describe, expect, it, vi } from 'vitest'

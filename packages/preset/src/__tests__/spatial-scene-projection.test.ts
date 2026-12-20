@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core from '@asyra/core'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { expect, it } from 'vitest'

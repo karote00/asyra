@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { prepareArrowPresentation } from '../../domain/arrow-label'
 import { it, expect, vi } from 'vitest'
 import { createBoardStrategy } from '../strategy'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredSpecValue } from '../specification'
 import { expect, it } from 'vitest'
 import { box } from '../geometry'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import type { AiMutationExecutor } from '@asyra/ai-agent-runtime'
 vi.mock('../../common-apis/design-organization', () => ({

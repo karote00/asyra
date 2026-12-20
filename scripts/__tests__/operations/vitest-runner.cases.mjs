@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+import { runCommands } from '../../ci/execution/test-scheduling.mjs'
 import { compileTypes } from '../../ci/execution/compiler.mjs'
 import test from 'node:test'
 import path from 'node:path'
@@ -11,7 +13,7 @@ import { toolStore } from '../../ci/execution/installation.mjs'
 import { buildStore } from '../../ci/execution/build-store.mjs'
 import { runVitest, verifyVitest } from '../../ci/execution/vitest.mjs'
 
-test('one exact Vitest file proves its cases and rejects hidden work even with a caught exception', (t) => {
+test('one exact Vitest file proves its cases and rejects hidden work even with a caught exception', async (t) => {
   const inventory = workingSource()
   const graph = sourceOperations(inventory)
   const registry = resourceIndex({ ...inventory, platform: process.platform })
@@ -62,7 +64,33 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   const entry = request(file)
 
   assert.ok(entry.item.operation.tools.includes('vite'))
-  const report = runVitest(entry)
+  const configs = [
+    'apps/asyra-whiteboard/src/init/__tests__/environment.test.ts',
+    'apps/asyra-sim/src/init/__tests__/app-environment.test.ts'
+  ]
+  const targets = configs.map(request)
+
+  const pending = () =>
+    readdirSync(parent).filter((name) => name.startsWith('task-'))
+
+  const isolated = [entry, ...targets].map((target) => ({
+    runner: target.item.operation.runner,
+    items: [target.item],
+    target
+  }))
+  const overlap = []
+  const results = await runCommands(isolated, 2, ({ target }) => {
+    const running = runVitest(target)
+
+    overlap.push(pending().length)
+
+    return running
+  })
+
+  assert.deepEqual(overlap, [1, 2, 1])
+  assert.deepEqual(pending(), [])
+  assert.notEqual(results[0].pid, results[1].pid)
+  const [report] = results
 
   assert.equal(report.observed.finished.length, 1)
   assert.equal(report.observed.fsModuleCache, false)
@@ -103,12 +131,9 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     assert.throws(() => verifyVitest(entry.item, copy))
   }
 
-  for (const config of [
-    'apps/asyra-whiteboard/src/init/__tests__/environment.test.ts',
-    'apps/asyra-sim/src/init/__tests__/app-environment.test.ts'
-  ]) {
-    const target = request(config)
-    const result = runVitest(target)
+  for (const [index, config] of configs.entries()) {
+    const result = results[index + 1]
+    const target = targets[index]
 
     assert.ok(
       result.observed.nativeModules.some((name) =>
@@ -148,7 +173,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
 
   const body = inventory.read(file)
 
-  assert.throws(
+  await assert.rejects(
     () =>
       simulate(
         body +
@@ -157,12 +182,14 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     /Denied test effect/
   )
   assert.equal(
-    simulate(
-      "import {it} from 'vitest'\nglobalThis.document={}\nit('changes globals',()=>{})"
+    (
+      await simulate(
+        "import {it} from 'vitest'\nglobalThis.document={}\nit('changes globals',()=>{})"
+      )
     ).observed.environment,
     'node'
   )
-  const rows = simulate(
+  const rows = await simulate(
     "import {it} from 'vitest'\nconst rows=[1,2,3]\nit.each(rows)('accept %s',()=>{})"
   )
 
@@ -176,7 +203,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     domain +
     '\nfor(const kind of kinds){it(demo + kind,()=>{})}}'
 
-  const nested = simulate(
+  const nested = await simulate(
     generated("new Set(demo === 'first' ? [1,1,2] : [3])")
   )
 
@@ -189,10 +216,13 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     'new Set()',
     '{size: 2, *[Symbol.iterator](){yield 1; yield 2}}'
   ]) {
-    assert.throws(() => simulate(generated(invalid)), /Invalid case parameters/)
+    await assert.rejects(
+      () => simulate(generated(invalid)),
+      /Invalid case parameters/
+    )
   }
 
-  const parameterized = runVitest(
+  const parameterized = await runVitest(
     request('packages/ai-agent-runtime/src/__tests__/recipe-admission.test.ts')
   )
 
@@ -200,7 +230,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   const images = request(
     'apps/asyra-design/server/__tests__/ai-domain-prompt.test.ts'
   )
-  const loaded = runVitest(images)
+  const loaded = await runVitest(images)
 
   assert.ok(
     loaded.observed.nativeModules.some((file) => file.startsWith('@img/sharp-'))
@@ -222,12 +252,12 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   assert.deepEqual(records.item.operation.scratch, [
     'packages/ai-agent-runtime/tmp'
   ])
-  assert.ok(runVitest(records).observed.finished.length)
+  assert.ok((await runVitest(records)).observed.finished.length)
   const forbidden = structuredClone(records.item)
 
   forbidden.operation.scratch = ['packages/ai-agent-runtime/src']
-  assert.throws(() => runVitest({ ...records, item: forbidden }))
-  const dom = runVitest(
+  await assert.rejects(() => runVitest({ ...records, item: forbidden }))
+  const dom = await runVitest(
     request(
       'packages/design-system/src/components/Input/__tests__/Input.test.tsx'
     )

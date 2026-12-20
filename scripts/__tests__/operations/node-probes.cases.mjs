@@ -210,7 +210,7 @@ test('Pages runs only the approved publication decision and package root check o
   assert.equal(store.effects.filter((r) => r.action === 'install').length, 1)
 })
 
-test('Node dispatch delivers approved probes and verifies the original broker record again on reuse', (t) => {
+test('Node dispatch delivers approved probes and verifies the original broker record again on reuse', async (t) => {
   const parent = testFolder(t)
   const inventory = workingSource()
   const graph = sourceOperations(inventory)
@@ -261,8 +261,10 @@ test('Node dispatch delivers approved probes and verifies the original broker re
   const first = plan(1)
 
   assert.deepEqual(first.required, ids)
-  const result = first.groups.map((g) =>
-    executeGroup(first, g.id, { parent, source: source.bytes })
+  const result = await Promise.all(
+    first.groups.map((g) =>
+      executeGroup(first, g.id, { parent, source: source.bytes })
+    )
   )
 
   const validate = (p, r, originals) =>

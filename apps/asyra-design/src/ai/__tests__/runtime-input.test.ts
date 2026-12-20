@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { executeBatchActions } from '@asyra/preset/batch-actions'
 import * as coreEvents from '@asyra/core'
 import { toolSemantics, toolResultObject } from '../tool-contract'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import core, { type PropertyTypeDefinition } from '@asyra/core'
 import {
   PropertyTypes,

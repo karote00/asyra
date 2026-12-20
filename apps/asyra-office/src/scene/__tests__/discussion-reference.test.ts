@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { useReferenceSceneFixture } from './fixtures/reference-scene'
 import { beforeAll, beforeEach, afterEach, expect, it } from 'vitest'
 import { clearImmediate, setImmediate } from 'node:timers'

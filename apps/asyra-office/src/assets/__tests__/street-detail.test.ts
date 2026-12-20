@@ -1,16 +1,6 @@
+// @vitest-environment node
 import { expect, it } from 'vitest'
-import { useReferenceSceneFixture } from '../../scene/__tests__/fixtures/reference-scene'
-const referenceSceneFixture = useReferenceSceneFixture()
 
-it('uses independent cover and frame parts instead of tubes painted over the street', () => {
-  const scene = referenceSceneFixture()
-  const assembly = scene.assemblies.find((a) => a.id === 'manhole')
-
-  expect(assembly?.parts).toEqual(['frame', 'cover'])
-  expect(scene.assemblies.some((a) => a.id.startsWith('cover-ring-'))).toBe(
-    false
-  )
-})
 it('preserves the four millimetre removable cover gap and nondegenerate radial relief', async () => {
   const { manhole } = await import('../manhole')
   const [frame, cover] = manhole()

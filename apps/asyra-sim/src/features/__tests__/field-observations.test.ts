@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import core from '@asyra/core'
 import { installModelComponents } from '../../init/components'

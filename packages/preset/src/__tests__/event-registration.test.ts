@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { PresetEventDefinitions } from '../events/index.js'
 import { registerEvents } from '../events/register-events.js'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { EntityTypes, type ElementRawData } from '@asyra/utils'
 import { describe, expect, it } from 'vitest'
 import { deriveLayerMoveSource } from '../layer-move-source'

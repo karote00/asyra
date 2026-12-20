@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { PropsManager } from '@asyra/props-manager'
 import { Render, RenderContainer, RenderGraphics } from '@asyra/render'

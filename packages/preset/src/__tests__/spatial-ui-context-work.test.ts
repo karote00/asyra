@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, it, vi } from 'vitest'
 import { BaseSelection } from '@asyra/core'
 import { UIContext } from '@asyra/ui-context'

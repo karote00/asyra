@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 import { beforeAll, expect, it, vi } from 'vitest'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { Group } from '@asyra/scene-tree'

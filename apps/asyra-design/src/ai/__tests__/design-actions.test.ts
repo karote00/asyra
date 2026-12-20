@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { requiredRecord } from '../../__tests__/assert-result'
 import { deliverPreparedDesign } from '../prepared-design'
 import recoveryFixture from '../../../server/__tests__/fixtures/recorded-101/pattern-budget-recovery-20261023.json'

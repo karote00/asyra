@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { AiActionBatch, AiProvider } from '@asyra/ai-agent-runtime'
 import { createAiAgentRuntime } from '@asyra/ai-agent-runtime'
 import { MouseButton, SystemMode } from '@asyra/utils'
