@@ -191,7 +191,18 @@ for the exact base, repository, policy and platform can supply entries.
 A fork, an uncertain request history or a rerun cannot use this index.
 Existing same-request inputs take precedence.
 
-Only prerequisite builds and matching installation trees qualify. Workers
+The exact tip can additionally identify one verified parser index. This
+reference is never inherited from older generations. Authenticate the original
+request, attempt, index digest, scope and locked parser profile. Each syntax
+record requires the same path and blob. Recheck raw control bytes by object
+ID. Always recompute dependency edges, work selection and required results.
+A missing index triggers fresh parsing. A job shares one main lookup between
+planning and material selection. The collector checks actual material use
+independently. The planning log reports exclusive phase milliseconds and
+counts, including Git access, hydration, syntax, graph compilation, selection,
+serialization and lookups. Unmeasured overhead remains in the elapsed total.
+
+For worker execution only prerequisite builds and matching installation trees qualify. Workers
 validate the producing attempt, archive checksum and unpacked tree. Missing,
 expired or damaged optional archives leave their cold steps in place.
 Real command failures still fail the job. Collection reopens the checkpoint,
@@ -199,6 +210,13 @@ checks the producer and verifies the original report against the current
 operation. A changed proof during collection fails verification. The signed
 plan always describes the full cold execution. Count actual work using
 the worker reports, restored products and installation effects.
+
+An installation used solely by prerequisite builds goes into the producer's
+builders artifact. Direct consumers and mixed-use profiles share the assets
+artifact. Restore by the recorded partition even when the consumer's group
+changes. A worker with all inputs available defers Corepack. If restoration
+misses, initialize it once before the first cold install. Audits and real Yarn
+probes still require setup even when all archive inputs are available.
 
 ## Independent source checks
 

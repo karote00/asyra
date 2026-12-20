@@ -7,7 +7,29 @@ import { packTree, openTree } from './archives.mjs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 
 const bulkSize = 1024 * 1024
-export const buckets = ['objects', 'bulk', 'products', 'assets']
+export const buckets = ['objects', 'bulk', 'products', 'assets', 'builders']
+
+// A consumer restoring every prerequisite needs none of these environments.
+export function prerequisiteTools(plan, id) {
+  const group = plan.groups.find((g) => g.id === id)
+  const prepare = new Set(plan.prepare)
+  const direct = new Set()
+  const builders = new Set()
+
+  for (const name of group.operations) {
+    const target = prepare.has(name) ? builders : direct
+
+    for (const key of plan.operations[name].tools) {
+      target.add(key)
+    }
+  }
+
+  for (const key of direct) {
+    builders.delete(key)
+  }
+
+  return builders
+}
 
 export function bucket(item) {
   if (item.kind === 'objects') {
@@ -16,7 +38,11 @@ export function bucket(item) {
 
   assert.ok(['installation', 'build'].includes(item.kind))
 
-  return item.kind === 'build' ? 'products' : 'assets'
+  if (item.kind === 'build') {
+    return 'products'
+  }
+
+  return item.buildOnly ? 'builders' : 'assets'
 }
 
 export function payload(attempt, group, item) {
@@ -137,7 +163,7 @@ export function workerAssets(
   group,
   selected,
   remote,
-  { objectBytes = 8 * 1024 * 1024 } = {}
+  { objectBytes = 8 * 1024 * 1024, builders = new Set() } = {}
 ) {
   assert.ok(
     Number.isSafeInteger(objectBytes) &&
@@ -197,17 +223,15 @@ export function workerAssets(
   function save({ path: src, ...record }) {
     assert.ok(isDigest(record.key))
     const kind = record.id ? 'build' : 'installation'
-    const checksum = packTree(
-      src,
-      destination({ kind, key: record.key }, '.zip')
-    )
+    const item = { ...record, kind, group }
 
-    saved.push({
-      ...record,
-      kind,
-      group,
-      checksum
-    })
+    if (kind === 'installation' && builders.has(item.key)) {
+      item.buildOnly = true
+    }
+
+    const checksum = packTree(src, destination(item, '.zip'))
+
+    saved.push({ ...item, checksum })
   }
 
   function restore(row, parent = dir) {

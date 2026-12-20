@@ -6,7 +6,8 @@ import { gitCandidate } from './trees.mjs'
 export async function planSources(input) {
   validateCandidate(input.identity)
   const collect = input.collect ?? gitCandidate(input)
-  const state = revision({ collect })
+  const { measure = (_, fn) => fn() } = input
+  const state = measure('revision', () => revision({ collect }))
   const scheduled = ['daily', 'weekly'].includes(input.identity.event)
 
   if (!state.effective.length && !input.full && !scheduled) {
@@ -18,10 +19,15 @@ export async function planSources(input) {
   const { compiler } = await load(configured)
   const provider = compiler(configured)
 
-  const result = resolvePlan({ ...configured, ...provider }, state)
+  const compile = (snapshot) =>
+    measure('compile', () => provider.compile(snapshot))
+
+  const result = measure('resolve', () =>
+    resolvePlan({ ...configured, ...provider, compile }, state)
+  )
 
   if (input.saveIndex) {
-    await input.saveIndex(provider.save())
+    await measure('storeSyntax', () => input.saveIndex(provider.save()))
   }
 
   return result

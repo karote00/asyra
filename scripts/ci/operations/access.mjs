@@ -36,39 +36,10 @@ export function accessContracts(
     ...documentationSelectors(files, read, providers, prefetch),
     ...toolingSelectors(files, providers, json),
 
-    evaluationReferences: () => {
-      const file = 'scripts/agent-evals/catalog.mjs'
-      const syntax = ts.createSourceFile(
-        file,
-        read(file),
-        ts.ScriptTarget.Latest,
-        true
-      )
-      const list = syntax.statements
-        .filter(ts.isVariableStatement)
-        .flatMap((node) => node.declarationList.declarations)
-        .find((entry) => entry.name.getText(syntax) === 'cases')?.initializer
+    evaluationReferences: (id) => {
+      evaluations ??= evaluationReferences(read)
 
-      if (!list || !ts.isArrayLiteralExpression(list)) {
-        throw new Error('Missing evaluation cases')
-      }
-
-      return list.elements.flatMap((entry) => {
-        const refs = entry.properties?.find(
-          (p) => p.name?.getText(syntax) === 'references'
-        )?.initializer
-
-        if (
-          !refs ||
-          !ts.isArrayLiteralExpression(refs) ||
-          !refs.elements.length ||
-          !refs.elements.every(ts.isStringLiteral)
-        ) {
-          throw new Error('Expected explicit evaluation references')
-        }
-
-        return refs.elements.map((value) => value.text)
-      })
+      return id ? (evaluations.get(id) ?? []) : [...evaluations.values()].flat()
     },
 
     homeImages: () =>
@@ -213,6 +184,7 @@ export function accessContracts(
           safe(file)
       )
   }
+  let evaluations
   const selections = new Map()
 
   function expand(name) {
@@ -222,12 +194,19 @@ export function accessContracts(
 
     const key = name.slice(1)
 
-    if (!Object.hasOwn(selectors, key)) {
+    const [selector, argument, ...extra] = key.split(':')
+
+    if (
+      !Object.hasOwn(selectors, selector) ||
+      extra.length ||
+      (argument !== undefined &&
+        (selector !== 'evaluationReferences' || !argument))
+    ) {
       throw new Error('Unknown input declaration - ' + key)
     }
 
     if (!selections.has(key)) {
-      const items = selectors[key]()
+      const items = selectors[selector](argument)
 
       if (
         !items.length ||
@@ -301,4 +280,54 @@ export function accessContracts(
   }
 
   return declarations
+}
+
+function evaluationReferences(read) {
+  const file = 'scripts/agent-evals/catalog.mjs'
+  const syntax = ts.createSourceFile(
+    file,
+    read(file),
+    ts.ScriptTarget.Latest,
+    true
+  )
+  const list = syntax.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((node) => node.declarationList.declarations)
+    .find((entry) => entry.name.getText(syntax) === 'cases')?.initializer
+
+  if (!list || !ts.isArrayLiteralExpression(list)) {
+    throw new Error('Missing evaluation cases')
+  }
+
+  const byId = new Map()
+
+  for (const entry of list.elements) {
+    const id = entry.properties?.find(
+      (p) => p.name?.getText(syntax) === 'id'
+    )?.initializer
+
+    if (!id || !ts.isStringLiteral(id) || byId.has(id.text)) {
+      throw new Error('Invalid evaluation id')
+    }
+
+    const refs = entry.properties?.find(
+      (p) => p.name?.getText(syntax) === 'references'
+    )?.initializer
+
+    if (
+      !refs ||
+      !ts.isArrayLiteralExpression(refs) ||
+      !refs.elements.length ||
+      !refs.elements.every(ts.isStringLiteral)
+    ) {
+      throw new Error('Expected explicit evaluation references')
+    }
+
+    byId.set(
+      id.text,
+      refs.elements.map((value) => value.text)
+    )
+  }
+
+  return byId
 }

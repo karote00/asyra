@@ -4,6 +4,7 @@ import { scheduledEvent } from '../planning/events.mjs'
 import {
   runtimeInfo,
   planJob,
+  planningTimers,
   receivedPlan,
   runWorker,
   verifyJobs
@@ -26,7 +27,10 @@ fs.mkdirSync(dir, { recursive: true })
 const step = process.argv[2]
 
 if (step === 'plan') {
-  const plan = await planJob(dir, { identity })
+  const timers = planningTimers()
+  const plan = await planJob(dir, { identity, measure: timers.measure })
+
+  console.log(JSON.stringify({ planning: timers.report() }))
 
   assert.ok(plan.execute.length && plan.groups.length)
 } else {

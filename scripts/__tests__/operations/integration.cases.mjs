@@ -321,3 +321,157 @@ test('merge, squash and multi-commit rebase consume each verified span once and 
     )
   )
 })
+
+test('a verified tip shares syntax across requests without granting results or reading the checkpoint twice', async () => {
+  const { mainSource, syntaxPointer } =
+    await import('../../ci/hosted/main-materials.mjs')
+  const { syntaxIndex } = await import('../../ci/planning/syntax-index.mjs')
+  const { fileLinks } = await import('../../ci/operations/syntax.mjs')
+  const { tree } = await import('./plan-examples.mjs')
+  const file = 'src/input.ts'
+  const snapshot = tree({ [file]: 'export const x=1' })
+  const initial = syntaxIndex({ identity: source })
+
+  const parse = () => fileLinks(file, snapshot.read(file))
+
+  const expected = initial.forTree(snapshot).syntax(file, parse)
+  const saved = initial.save()
+  const parser = digest('parser')
+  const pointer = syntaxPointer(plan, {
+    ...doc,
+    index: saved.digest,
+    parser: { key: parser }
+  })
+  const next = { ...source, base: b, request: 99 }
+  const push = {
+    ...run,
+    id: 8,
+    event: 'push',
+    head_branch: 'main',
+    path: '.github/workflows/main-integration.yml',
+    head_sha: b
+  }
+  const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
+    (name) => ({ name, run_id: 8, run_attempt: 1, conclusion: 'success' })
+  )
+  const index = inventory(
+    { ...source, run: 8, integration: b },
+    source.tree,
+    [],
+    [],
+    pointer
+  )
+  let reads = 0
+  const remote = {
+    api(route) {
+      if (route.includes('/jobs')) {
+        return { jobs, total_count: 3 }
+      }
+
+      if (route.endsWith('/7')) {
+        return run
+      }
+
+      return { workflow_runs: [push] }
+    },
+
+    json(origin, name, member) {
+      if (member === 'materials.gz') {
+        reads++
+
+        return index
+      }
+
+      assert.equal(origin.id, 7)
+      assert.equal(name, 'source-index-1')
+      assert.equal(member, 'syntax.gz')
+
+      return saved
+    }
+  }
+
+  const open = (
+    patch = {},
+    host = remote,
+    history = { complete: true, records: [] }
+  ) => mainSource(host, { ...next, ...patch }, history, () => source.tree)
+
+  const pool = open()
+  const priorIndex = pool.syntax(parser)
+
+  assert.ok(priorIndex)
+  const fresh = syntaxIndex({ identity: next, priorIndex })
+
+  assert.deepEqual(
+    fresh.forTree(snapshot).syntax(file, () => assert.fail('reparsed')),
+    expected
+  )
+  assert.deepEqual(pool.rows(), [])
+  assert.equal(reads, 1)
+  let edits = 0
+
+  fresh.forTree(tree({ [file]: 'new' })).syntax(file, () => {
+    edits++
+
+    return parse()
+  })
+  assert.equal(edits, 1)
+  assert.equal(open().syntax(digest('changed')), undefined)
+  for (const patch of [
+    { fork: true },
+    { attempt: 2 },
+    { policy: 'other' },
+    { platform: 'other' },
+    { base: c }
+  ]) {
+    assert.equal(open(patch).syntax(parser), undefined)
+  }
+
+  assert.equal(
+    open({}, remote, { complete: true, barrier: true }).syntax(parser),
+    undefined
+  )
+  for (const patch of [
+    { conclusion: 'failure' },
+    { run_attempt: 2 },
+    { head_sha: c }
+  ]) {
+    assert.equal(
+      open(
+        {},
+        {
+          ...remote,
+
+          api: (r) => (r.endsWith('/7') ? { ...run, ...patch } : remote.api(r))
+        }
+      ).syntax(parser),
+      undefined
+    )
+  }
+
+  for (const broken of [
+    () => ({ ...saved, content: {} }),
+    () => {
+      throw Error('expired')
+    }
+  ]) {
+    assert.equal(
+      open(
+        {},
+        {
+          ...remote,
+
+          json: (r, ...args) =>
+            r.id === 7 ? broken() : remote.json(r, ...args)
+        }
+      ).syntax(parser),
+      undefined
+    )
+  }
+
+  assert.equal(
+    inventory({ ...source, integration: c }, ref('another'), [], [], pointer)
+      .syntax,
+    undefined
+  )
+})
