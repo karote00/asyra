@@ -1,7 +1,7 @@
 import type { Core } from '@asyra/core'
 import { InputSystemEvents } from '@asyra/preset'
 import { GestureKey, InputType } from '@asyra/utils'
-import { canReplayHistory } from './key-combinations'
+import { canReplayHistory } from './history-admission'
 
 export const gestureActions = {
   undo: 'Undo',

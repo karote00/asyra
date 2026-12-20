@@ -7,7 +7,7 @@ import {
   PresetDefaults,
   PresetProfiles
 } from '@asyra/preset'
-import { canReplayHistory } from '../key-combinations'
+import { canReplayHistory } from '../history-admission'
 import { designInput } from '../gestures'
 import '../../features/undo-redo'
 

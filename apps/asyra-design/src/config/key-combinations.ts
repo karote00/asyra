@@ -14,6 +14,7 @@ import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
 import { workspacePointer, workspaceRoot } from '../workspace/dom'
 import { InputSystemEvents, PrimaryToolType } from '../constants'
+import { canReplayHistory } from './history-admission'
 import { groupShortcutInputRegistrations } from './group-command-descriptors'
 
 // Helper functions to reduce code duplication
@@ -31,8 +32,6 @@ const updateKeyState = (raw: RawInputEvent) => {
   core.setSystemProperty(PresetSystemPropertyKeys.KEY_ALT, nextKeyState.alt)
   core.setSystemProperty(PresetSystemPropertyKeys.KEY_META, nextKeyState.meta)
 }
-
-export const canReplayHistory = () => !core.isInUndoRedo()
 
 const updateHistoryShortcutState = (raw: RawInputEvent) => {
   updateKeyState(raw)
