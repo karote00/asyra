@@ -55,6 +55,36 @@ const plan = (manifest) =>
     collect: () => ({ base: snapshot(base), current: snapshot(manifest) })
   })
 
+test('build resolution ignores only isolated test commands and retains build hooks, dependencies and export order', () => {
+  const file = {
+    name: 'tool',
+    exports: { node: 'a', default: 'b' },
+    dependencies: { pkg: '1' },
+    scripts: {
+      build: 'vite build',
+      'test:unit': 'node --test',
+      prebuild: 'prepare'
+    }
+  }
+
+  const view = (scripts = {}, more = {}) =>
+    moduleManifest(
+      JSON.stringify({
+        ...file,
+        ...more,
+        scripts: { ...file.scripts, ...scripts }
+      }),
+      true
+    )
+
+  assert.equal(view(), view({ 'test:unit': 'other', test: 'test' }))
+  for (const key of ['build', 'postbuild', 'prebuild', 'testing', 'prepare']) {
+    assert.notEqual(view(), view({ [key]: 'changed' }))
+  }
+
+  assert.notEqual(view(), view({}, { exports: { default: 'b', node: 'a' } }))
+  assert.notEqual(view(), view({}, { dependencies: { pkg: '2' } }))
+})
 test('editing an unrelated package command keeps module consumers valid but expires actual readers of script text', () => {
   const changed = plan({
     ...base,

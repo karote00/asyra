@@ -1,4 +1,5 @@
-import { moduleManifest } from '../operations/module-manifest.mjs'
+import { digest } from '../planning/identity.mjs'
+import { moduleManifest, bundleView } from '../operations/module-manifest.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -56,7 +57,16 @@ export function snapshotReader(entries, read) {
 // Separate filesystem per contract. Only the temporary output directories
 // survive as writable targets under the child permission policy.
 export function isolatedTree({ op, source, parent }, execute) {
-  const cwd = fs.mkdtempSync(path.join(parent, 'task-'))
+  // Bundlers embed paths relative to the task in maps and asset names.
+  // Reserve the directory exclusively, never reopen a previous execution.
+  const cwd =
+    op.runner === 'build'
+      ? path.join(parent, 'build-' + digest(op.id))
+      : fs.mkdtempSync(path.join(parent, 'task-'))
+
+  if (op.runner === 'build') {
+    fs.mkdirSync(cwd)
+  }
 
   const cleanup = () => fs.rmSync(cwd, { recursive: true, force: true })
 
@@ -146,7 +156,9 @@ export function isolatedTree({ op, source, parent }, execute) {
 
       fs.writeFileSync(
         output,
-        op.moduleManifests?.includes(file) ? moduleManifest(bytes) : bytes,
+        op.moduleManifests?.includes(file)
+          ? moduleManifest(bytes, bundleView(op))
+          : bytes,
         {
           flag: 'wx',
           mode:

@@ -9,6 +9,24 @@ import { digest, isDigest } from '../planning/identity.mjs'
 
 import { admit } from './grants.mjs'
 
+// A private worker normally reserves only the stable key. Another store
+// sharing its parent must never open, overwrite or remove that directory.
+function reserve(parent, key) {
+  for (let index = 0; ; index++) {
+    const cwd = path.join(parent, index === 0 ? key : key + '-' + index)
+
+    try {
+      fs.mkdirSync(cwd)
+
+      return cwd
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        throw error
+      }
+    }
+  }
+}
+
 function stage(record, source, cwd, locks) {
   const { project, inputs } = record
   const { dependencies, resolutions } = project
@@ -98,7 +116,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
       return found.resource
     }
 
-    const prior = restore?.(record)
+    const prior = restore?.(record, parent)
 
     if (prior) {
       assert.ok(
@@ -125,7 +143,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
       source.bytes('yarn.lock').toString('utf8'),
       JSON.parse(source.bytes('package.json')).resolutions ?? {}
     )
-    const cwd = fs.mkdtempSync(path.join(parent, 'packages-'))
+    const cwd = reserve(parent, key)
 
     try {
       stage(record, source, cwd, locks)

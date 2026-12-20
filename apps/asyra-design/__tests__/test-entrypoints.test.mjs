@@ -3,9 +3,38 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
-const { scripts } = JSON.parse(
+const manifest = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8')
 )
+const { scripts } = manifest
+
+test('collaboration server entry points build and run the packaged TypeScript server', () => {
+  const compiledServerPath = 'dist/collaboration-server/collaboration-server.js'
+
+  assert.equal(manifest.dependencies.vite, undefined)
+  assert.equal(typeof manifest.devDependencies.vite, 'string')
+  assert.match(
+    manifest.scripts['build:collaboration-server'],
+    /tsc -p tsconfig\.collaboration-server\.json/
+  )
+  assert.doesNotMatch(
+    manifest.scripts['build:collaboration-server'],
+    /build:collaboration|@asyra\/collaboration/
+  )
+  assert.match(
+    manifest.scripts['build:collaboration-server'],
+    /vite build --config vite\.collaboration-server\.config\.ts/
+  )
+  assert.equal(
+    manifest.scripts['collaboration:server'],
+    `npm run build:collaboration-server && node ${compiledServerPath}`
+  )
+  assert.equal(
+    manifest.scripts['collaboration:server:start'],
+    `node ${compiledServerPath}`
+  )
+})
+
 const [preparation, ...suites] = scripts['test:ci'].split(' && ')
 
 assert.equal(preparation, 'npm run build:collaboration-server')

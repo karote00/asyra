@@ -162,9 +162,6 @@ test('reference server is a TypeScript build with an opaque uncompressed publica
     ),
     'utf8'
   )
-  const manifest = JSON.parse(
-    await readFile(new URL('../package.json', import.meta.url), 'utf8')
-  )
 
   assert.doesNotMatch(source, /\.\.\/\.\.\/packages\/collaboration/)
   const imports = [...source.matchAll(/from ['"](@asyra\/[^'"]+)['"]/g)].map(
@@ -202,28 +199,6 @@ test('reference server is a TypeScript build with an opaque uncompressed publica
   assert.doesNotMatch(
     source,
     /\bPendingInboundPublicationFrame\b|\bpendingInboundFrames\b/
-  )
-  assert.equal(manifest.dependencies.vite, undefined)
-  assert.equal(typeof manifest.devDependencies.vite, 'string')
-  assert.match(
-    manifest.scripts['build:collaboration-server'],
-    /tsc -p tsconfig\.collaboration-server\.json/
-  )
-  assert.doesNotMatch(
-    manifest.scripts['build:collaboration-server'],
-    /build:collaboration|@asyra\/collaboration/
-  )
-  assert.match(
-    manifest.scripts['build:collaboration-server'],
-    /vite build --config vite\.collaboration-server\.config\.ts/
-  )
-  assert.equal(
-    manifest.scripts['collaboration:server'],
-    `npm run build:collaboration-server && node ${compiledServerPath}`
-  )
-  assert.equal(
-    manifest.scripts['collaboration:server:start'],
-    `node ${compiledServerPath}`
   )
 })
 

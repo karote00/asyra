@@ -1,3 +1,6 @@
+import { prepareGroup, verifiedWork } from './shared-inputs.mjs'
+import { launchChild } from './vitest-process.mjs'
+import { clock, observeWork, verifyTimings } from './timings.mjs'
 import { runCommands, testConcurrency } from './test-scheduling.mjs'
 import { audit } from './audit.mjs'
 import { supportedNode } from './node-probes.mjs'
@@ -95,12 +98,25 @@ function restoredProducts(plan, group) {
 export async function executeGroup(
   plan,
   id,
-  { parent, source: load, objects, cache, installations, builds }
+  {
+    parent,
+    source: load,
+    prefetch,
+    objects,
+    cache,
+    installations,
+    builds,
+    shared = {}
+  }
 ) {
-  validateCandidate(plan.identity)
-  const group = plan.groups.find((g) => g.id === id)
+  const observation = observeWork()
 
-  assert.ok(group?.operations.length, 'Unknown group')
+  validateCandidate(plan.identity)
+  const original = plan.groups.find((g) => g.id === id)
+
+  assert.ok(original?.operations.length, 'Unknown group')
+  const archive = buildStore(builds)
+  const group = prepareGroup(plan, original, shared, archive, observation)
   const work = commands(plan, group)
   const { all, checkout } = assets(plan)
   const inputs = new Set(
@@ -116,12 +132,14 @@ export async function executeGroup(
     }
   }
 
-  const archive = buildStore(builds)
-
-  for (const id of restoredProducts(plan, group)) {
+  prefetch?.(inputs)
+  for (const id of restoredProducts(plan, original)) {
     const item = plan.operations[id]
 
+    const at = clock()
+
     archive.restore(id, all.get(item.key))
+    observation.product(at, id, 'restore')
   }
 
   const records = []
@@ -159,18 +177,20 @@ export async function executeGroup(
   const prepared = new Map()
 
   for (const key of demanded) {
+    const at = clock()
     const tool = store.prepare(all.get(key))
 
     prepared.set(key, tool)
     if (store.effects.at(-1).action === 'install') {
       installations?.save(tool)
     }
+
+    observation.tool(at, store.effects.at(-1))
   }
 
-  const batches = await runCommands(
-    work,
-    testConcurrency(),
-    async ({ runner, items }) => {
+  const timing = observation.begin(work)
+  const batches = await runCommands(work, testConcurrency(), (task) =>
+    timing.run(task, async ({ runner, items }) => {
       const reports = []
       const [{ operation, key, tools }] = items
 
@@ -199,13 +219,22 @@ export async function executeGroup(
           ? bundle
           : compileTypes
 
-        reports.push(run({ item: items[0], source, parent, tool, archive }))
+        reports.push(
+          await run({
+            item: items[0],
+            source,
+            parent,
+            tool,
+            archive,
+            launch: launchChild
+          })
+        )
       } else {
         reports.push(...fileBatch({ items, source, parent, tool }))
       }
 
       return reports
-    }
+    })
   )
   const reports = batches.flat()
   const launches = work.map(({ runner, items }, index) => ({
@@ -219,6 +248,7 @@ export async function executeGroup(
     plan: digest(plan),
     identity: plan.identity,
     status: 'success',
+    timing: timing.finish(),
     objects: records,
     effects: store.effects,
     restored: archive.effects,
@@ -242,6 +272,7 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
       pid: byId.get(items[0].operation.id).pid
     }))
   )
+  verifyTimings(result)
   unique(result.launches.map((r) => r.pid))
   for (const { pid, ids } of result.launches) {
     for (const id of ids) {
@@ -321,10 +352,9 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
 export function collectGroups(
   plan,
   results,
-  { originals, current, authenticate }
+  { originals, current, authenticate, shared = {} }
 ) {
   assert.deepEqual(current, plan.identity, 'Candidate changed')
-  const groups = new Map(plan.groups.map((g) => [g.id, g]))
 
   assert.deepEqual(
     unique(results.map((r) => r.id)),
@@ -335,7 +365,6 @@ export function collectGroups(
     unique(plan.execute)
   )
   const hash = digest(plan)
-  const materials = assets(plan)
   const consumed = new Set()
 
   for (const result of results) {
@@ -343,21 +372,33 @@ export function collectGroups(
     assert.deepEqual(result.identity, plan.identity)
     assert.equal(result.plan, hash)
     assert.equal(result.status, 'success')
-    checkWork(result, groups.get(result.id), plan, materials, consumed)
+  }
+
+  const { work, originals: proofs } = verifiedWork(
+    plan,
+    results,
+    shared,
+    originals
+  )
+  const materials = assets(work)
+  const groups = new Map(work.groups.map((g) => [g.id, g]))
+
+  for (const result of results) {
+    checkWork(result, groups.get(result.id), work, materials, consumed)
   }
 
   assert.deepEqual(
     consumed,
     unique(
-      plan.resources
+      work.resources
         .filter((r) => ['tools', 'installation', 'build'].includes(r.kind))
         .map((r) => r.key)
     )
   )
 
   return acceptReports(
-    plan,
+    work,
     results.flatMap((r) => r.reports),
-    originals
+    proofs
   )
 }

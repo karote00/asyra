@@ -1,4 +1,4 @@
-import { moduleManifest } from '../operations/module-manifest.mjs'
+import { moduleManifest, bundleView } from '../operations/module-manifest.mjs'
 import { safePath } from './paths.mjs'
 import { posix as path } from 'node:path'
 import { digest, isDigest } from './identity.mjs'
@@ -89,7 +89,10 @@ function semanticIndex(snapshot, folders, input) {
           file,
           entry.mode,
           digest(
-            moduleManifest(input.read?.(snapshot, file) ?? snapshot.read(file))
+            moduleManifest(
+              input.read?.(snapshot, file) ?? snapshot.read(file),
+              bundleView(operation)
+            )
           )
         ]
       }

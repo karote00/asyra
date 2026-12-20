@@ -106,7 +106,14 @@ export function verifyBundle({ operation: op, tools }, { pid, observed }) {
   )
 }
 
-export function bundle({ item, source, parent, tool, archive }) {
+export function bundle({
+  item,
+  source,
+  parent,
+  tool,
+  archive,
+  launch = spawnSync
+}) {
   const { operation: op, key } = item
 
   if (op.tool === 'next') {
@@ -170,7 +177,7 @@ export function bundle({ item, source, parent, tool, archive }) {
       flags.push('--allow-fs-write=' + dir)
     }
 
-    const proc = spawnSync(process.execPath, [...flags, worker], {
+    const pending = launch(process.execPath, [...flags, worker], {
       cwd: root,
       env: {
         ...env,
@@ -186,35 +193,47 @@ export function bundle({ item, source, parent, tool, archive }) {
       maxBuffer: 8 * 1024 * 1024
     })
 
-    if (proc.error) {
-      throw proc.error
+    function complete(proc) {
+      if (proc.error) {
+        throw proc.error
+      }
+
+      assert.equal(proc.status, 0, op.id + ' - ' + proc.stderr.slice(0, 3900))
+      assert.equal(proc.signal, null)
+      const observed = JSON.parse(proc.output[3])
+      const report = {
+        id: op.id,
+        key,
+        pid: proc.pid,
+        status: 'passed',
+        observed
+      }
+
+      observed.writes = fs
+        .readdirSync(dist, { withFileTypes: true, recursive: true })
+        .filter((entry) => {
+          assert.ok(entry.isFile() || entry.isDirectory())
+
+          return entry.isFile()
+        })
+        .map((entry) =>
+          path.relative(dist, path.join(entry.parentPath, entry.name))
+        )
+        .sort()
+
+      const folder = fs.mkdtempSync(path.join(parent, 'bundle-'))
+
+      fs.renameSync(op.server ? path.join(dist, op.server) : dist, folder)
+      archive.finish(item, folder, (summary) => {
+        observed.output = summary
+        verifyBundle(item, report)
+      })
+
+      return report
     }
 
-    assert.equal(proc.status, 0, op.id + ' - ' + proc.stderr.slice(0, 3900))
-    assert.equal(proc.signal, null)
-    const observed = JSON.parse(proc.output[3])
-    const report = { id: op.id, key, pid: proc.pid, status: 'passed', observed }
-
-    observed.writes = fs
-      .readdirSync(dist, { withFileTypes: true, recursive: true })
-      .filter((entry) => {
-        assert.ok(entry.isFile() || entry.isDirectory())
-
-        return entry.isFile()
-      })
-      .map((entry) =>
-        path.relative(dist, path.join(entry.parentPath, entry.name))
-      )
-      .sort()
-
-    const folder = fs.mkdtempSync(path.join(parent, 'bundle-'))
-
-    fs.renameSync(op.server ? path.join(dist, op.server) : dist, folder)
-    archive.finish(item, folder, (summary) => {
-      observed.output = summary
-      verifyBundle(item, report)
-    })
-
-    return report
+    return pending instanceof Promise
+      ? pending.then(complete)
+      : complete(pending)
   })
 }

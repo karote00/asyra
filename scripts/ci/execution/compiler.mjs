@@ -79,7 +79,14 @@ export function verifyCompiler({ operation: op, tools }, { pid, observed }) {
   }
 }
 
-export function compileTypes({ item, source, parent, tool, archive }) {
+export function compileTypes({
+  item,
+  source,
+  parent,
+  tool,
+  archive,
+  launch = spawnSync
+}) {
   const { operation: op, key } = item
 
   assert.ok(op.runner === 'tsc' || (op.runner === 'build' && op.tool === 'tsc'))
@@ -107,7 +114,7 @@ export function compileTypes({ item, source, parent, tool, archive }) {
       )
     }
 
-    const proc = spawnSync(process.execPath, [...flags, harness], {
+    const pending = launch(process.execPath, [...flags, harness], {
       cwd,
       env: { ...env, TZ: 'UTC', LANG: 'C', CI: 'true' },
       input: JSON.stringify(op),
@@ -116,26 +123,38 @@ export function compileTypes({ item, source, parent, tool, archive }) {
       maxBuffer: 8 * 1024 * 1024
     })
 
-    if (proc.error) {
-      throw proc.error
-    }
+    function complete(proc) {
+      if (proc.error) {
+        throw proc.error
+      }
 
-    assert.equal(proc.status, 0, op.id + ' - ' + proc.stderr.slice(0, 1600))
-    assert.equal(proc.signal, null)
-    const observed = JSON.parse(proc.output[3])
+      assert.equal(proc.status, 0, op.id + ' - ' + proc.stderr.slice(0, 1600))
+      assert.equal(proc.signal, null)
+      const observed = JSON.parse(proc.output[3])
 
-    observed.output = null
-    const report = { id: op.id, key, pid: proc.pid, status: 'passed', observed }
+      observed.output = null
+      const report = {
+        id: op.id,
+        key,
+        pid: proc.pid,
+        status: 'passed',
+        observed
+      }
 
-    if (emit) {
-      archive.finish(item, env.OUTPUT, (summary) => {
-        observed.output = summary
+      if (emit) {
+        archive.finish(item, env.OUTPUT, (summary) => {
+          observed.output = summary
+          verifyCompiler(item, report)
+        })
+      } else {
         verifyCompiler(item, report)
-      })
-    } else {
-      verifyCompiler(item, report)
+      }
+
+      return report
     }
 
-    return report
+    return pending instanceof Promise
+      ? pending.then(complete)
+      : complete(pending)
   })
 }

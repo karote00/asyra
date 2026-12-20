@@ -1,3 +1,4 @@
+import { clock } from '../execution/timings.mjs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -39,6 +40,8 @@ export function runtimeInfo(env) {
     head,
     '--',
     '.github/workflows/main.yml',
+    '.github/workflows/main-integration.yml',
+    'scripts/ci/main-integration.mjs',
     'scripts/ci/hosted',
     'scripts/ci/execution',
     'scripts/ci/planning',
@@ -211,6 +214,7 @@ export function receivedPlan(dir, identity, env) {
 }
 
 export async function runWorker(dir, plan, id, adapters = {}) {
+  const started = clock()
   const { executeGroup } = await import('../execution/group.mjs')
   const checkout = plan.resources.find((item) => item.kind === 'checkout')
   const group = plan.groups.find((row) => row.id === id)
@@ -219,34 +223,26 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   const tree = gitSnapshot(new Map(Object.entries(checkout.entries)), {
     hydrate
   })
-  const required = new Set()
 
-  for (const id of group.operations) {
-    const item = plan.operations[id]
-
-    for (const file of item.operation.inputs) {
-      required.add(file)
-    }
-
-    for (const key of item.tools) {
-      for (const file of plan.resources.find((row) => row.key === key).inputs) {
-        required.add(file)
-      }
-    }
-  }
-
-  tree.prefetch(
-    [...required].filter(
-      (file) => !adapters.objects?.has(checkout.entries[file].oid)
-    )
-  )
   // Child permissions and symlinks must not depend on the child's cwd.
-  const parent = fs.mkdtempSync(path.resolve(dir, 'execution-'))
+  assert.match(id, /^g\d+$/)
+  const parent = path.resolve(dir, 'execution')
+
+  fs.mkdirSync(parent)
 
   try {
     const result = await executeGroup(plan, id, {
       ...adapters,
       parent,
+
+      prefetch(files) {
+        tree.prefetch(
+          [...files].filter(
+            (file) => !adapters.objects?.has(checkout.entries[file].oid)
+          )
+        )
+      },
+
       source: tree.bytes
     })
 
@@ -259,6 +255,12 @@ export async function runWorker(dir, plan, id, adapters = {}) {
       JSON.stringify({
         id,
         operations: group.operations.length,
+        workerMs: clock() - started,
+        elapsedMs: result.timing.elapsedMs,
+        preparationMs: result.timing.preparationMs,
+        commandMs: result.timing.commands.reduce((n, row) => n + row.ms, 0),
+        installationMs: result.timing.tools.reduce((n, row) => n + row.ms, 0),
+        restores: result.restored.length,
         objects: result.objects.length,
         bytes: result.objects.reduce((n, obj) => n + obj.bytes, 0),
         processes: result.launches.length,
@@ -272,7 +274,14 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   }
 }
 
-export async function verifyJobs(dir, plan, current, workerStatus, originals) {
+export async function verifyJobs(
+  dir,
+  plan,
+  current,
+  workerStatus,
+  originals,
+  shared
+) {
   verifyWorkerStatus(plan, workerStatus)
   const groups = readGroups(dir, plan)
 
@@ -291,6 +300,7 @@ export async function verifyJobs(dir, plan, current, workerStatus, originals) {
   const accepted = collectGroups(plan, groups, {
     current,
     originals,
+    shared,
 
     authenticate: (row) => groups.includes(row)
   })

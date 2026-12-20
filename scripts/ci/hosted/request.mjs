@@ -1,3 +1,4 @@
+import { mainInputs } from './main-materials.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -106,6 +107,7 @@ export function largeTestGroups(plan) {
 }
 
 async function decide(identity, branch, remote) {
+  let history
   let pool
   let index = null
   const plan = await planJob(root, {
@@ -114,6 +116,7 @@ async function decide(identity, branch, remote) {
     prepare() {
       const prior = remote.prior(identity, branch)
 
+      history = prior.history
       pool = resources(prior.documents, remote)
 
       return {
@@ -133,7 +136,10 @@ async function decide(identity, branch, remote) {
 
   output('yarn', yarnGroups(plan, refs))
   output('large_groups', largeTestGroups(plan))
-  const data = { refs, index }
+  const shared = mainInputs(remote, plan, refs, history)
+  const data = { refs, index, shared }
+
+  console.log('Eligible main materials - ' + Object.keys(shared).length)
 
   fs.writeFileSync(path.join(root, 'resources.json'), JSON.stringify(data), {
     flag: 'wx'
@@ -146,7 +152,14 @@ async function decide(identity, branch, remote) {
   })
 }
 
-async function finalize(plan, identity, prior, remote, index, env) {
+async function finalize(
+  plan,
+  identity,
+  prior,
+  remote,
+  { index, refs, shared },
+  env
+) {
   const proof = proofLookup(identity, prior.history)
 
   for (const id of plan.reused) {
@@ -155,14 +168,54 @@ async function finalize(plan, identity, prior, remote, index, env) {
     assert.deepEqual(proof(item), item.proof, 'Proof changed - ' + id)
   }
 
+  const groups = readGroups(root, plan)
+  const used = new Set(
+    groups.flatMap((group) =>
+      [
+        ...group.restored,
+        ...group.effects.filter((e) => e.action === 'restore')
+      ].map((e) => e.key)
+    )
+  )
+  const actual = [...used].filter((key) => !refs[key])
+  const trusted = actual.length
+    ? mainInputs(remote, plan, refs, prior.history)
+    : {}
+  const runs = new Map()
+
+  for (const key of actual) {
+    const row = trusted[key]
+
+    assert.ok(row && shared[key])
+    assert.deepEqual(row, shared[key])
+    if (!runs.has(row.run)) {
+      runs.set(row.run, remote.api('actions/runs/' + row.run))
+    }
+
+    const producer = runs.get(row.run)
+
+    assert.ok(
+      producer.id === row.run &&
+        producer.event === 'pull_request' &&
+        producer.path === '.github/workflows/main.yml' &&
+        producer.repository.full_name === identity.repo &&
+        producer.head_repository.full_name === identity.repo &&
+        producer.status === 'completed' &&
+        producer.conclusion === 'success' &&
+        producer.run_attempt === row.attempt &&
+        producer.head_sha === row.head
+    )
+    remote.entry(producer, row.name)
+  }
+
   const result = await verifyJobs(
     root,
     plan,
     identity,
     env.WORKERS,
-    prior.originals
+    prior.originals,
+    trusted
   )
-  const groups = readGroups(root, plan)
   const materials = verifyMaterials(groups)
   const evidence = makeReceipt(plan, result, groups, materials)
 
@@ -209,7 +262,14 @@ export async function request(env, step) {
   assert.equal(digest(data), env.RESOURCE_DIGEST)
   if (step === 'worker') {
     const id = env.GROUP_ID
-    const worker = workerAssets(root, id, data.refs, remote)
+    const worker = workerAssets(
+      root,
+      id,
+      { ...data.shared, ...data.refs },
+      remote
+    )
+
+    worker.shared = data.shared
     const result = await runWorker(root, plan, id, worker)
 
     const saved = new Set(result.materials.map(bucket))
@@ -225,9 +285,11 @@ export async function request(env, step) {
   await finalize(
     plan,
     identity,
-    plan.reused.length ? remote.prior(identity, branch) : {},
+    plan.reused.length || Object.keys(data.shared).length
+      ? remote.prior(identity, branch)
+      : {},
     remote,
-    data.index,
+    data,
     env
   )
 }

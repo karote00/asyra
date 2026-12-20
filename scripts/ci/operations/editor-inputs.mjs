@@ -1,3 +1,21 @@
+// The packager reads its own manifest. The editor type generator only
+// opens registry sources already bound to the selected App below.
+export function editorRead(file, expression, dir) {
+  if (
+    file === 'scripts/sdk-editor-package.mjs' &&
+    expression === "path.join(root, 'package.json')"
+  ) {
+    return [dir + '/package.json']
+  }
+
+  if (
+    file === dir + '/build-inputs/sdk-types.mjs' &&
+    expression === "path.join(app, 'src', folder, registry + '.ts')"
+  ) {
+    return []
+  }
+}
+
 // Follow the App selected by the SDK workspace dependency. Bind generated
 // declarations and runtime exports independently of the compiler report.
 export function editorInputs({

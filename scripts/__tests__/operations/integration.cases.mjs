@@ -1,3 +1,4 @@
+import { inventory, mainInputs } from '../../ci/hosted/main-materials.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { identity, ref } from './plan-examples.mjs'
@@ -68,6 +69,112 @@ const claim = {
   platform: source.platform,
   producer: source.producer
 }
+
+test('main reuse binds the exact push, checkout and policy and declines missing or superseded material', () => {
+  const producer = {
+    ...run,
+    event: 'push',
+    head_branch: 'main',
+    path: '.github/workflows/main-integration.yml',
+    head_sha: b
+  }
+  const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
+    (name) => ({ name, run_id: 7, run_attempt: 1, conclusion: 'success' })
+  )
+  const tool = {
+    kind: 'tools',
+    key: digest('tool'),
+    project: { dependencies: { tool: '1' } }
+  }
+  const item = {
+    kind: 'installation',
+    key: tool.key,
+    identity: digest(tool),
+    repo: source.repo
+  }
+  const info = { ...source, integration: b }
+  const index = inventory(
+    info,
+    source.tree,
+    [item],
+    [item, { ...item, key: digest('old'), age: 31 }]
+  )
+
+  assert.equal(index.rows.length, 1)
+  const remote = {
+    api: (route) =>
+      route.includes('/jobs')
+        ? { jobs, total_count: jobs.length }
+        : { workflow_runs: [producer] },
+
+    json: () => index
+  }
+  const next = {
+    identity: { ...source, base: b, request: 55 },
+    prepare: [],
+    resources: [tool]
+  }
+
+  const check = (changes = {}, patch = {}, refs = {}, history = {}) =>
+    mainInputs(
+      { ...remote, ...patch },
+      { ...next, identity: { ...next.identity, ...changes } },
+      refs,
+      { complete: true, records: [], ...history },
+      () => source.tree
+    )
+
+  assert.deepEqual(check(), { [tool.key]: index.rows[0] })
+  for (const delta of [
+    { attempt: 2 },
+    { fork: true },
+    { base: a },
+    { platform: 'different' },
+    { policy: 'different' },
+    { repo: 'other/project' }
+  ]) {
+    assert.deepEqual(check(delta), {})
+  }
+
+  assert.deepEqual(
+    check(
+      {},
+      {
+        json: () => {
+          throw new Error('expired')
+        }
+      }
+    ),
+    {}
+  )
+  assert.deepEqual(
+    check(
+      {},
+      {
+        api: () => ({ workflow_runs: [{ ...producer, conclusion: 'failure' }] })
+      }
+    ),
+    {}
+  )
+  assert.deepEqual(check({}, {}, { [tool.key]: item }), {})
+  assert.deepEqual(check({}, {}, {}, { barrier: true }), {})
+  assert.deepEqual(
+    mainInputs(remote, next, {}, { complete: true, records: [] }, () =>
+      ref('wrong')
+    ),
+    {}
+  )
+  assert.deepEqual(
+    mainInputs(
+      remote,
+      { ...next, resources: [{ ...tool, project: {} }] },
+      {},
+      { complete: true, records: [] },
+      () => source.tree
+    ),
+    {}
+  )
+})
 
 const verified = () => matchingSource(claim, pull, [run], () => ({ doc, plan }))
 

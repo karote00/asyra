@@ -230,6 +230,42 @@ test('two workers on consecutive pushes fetch only required objects and authenti
     ]
   })
   const two = workerAssets(second, 'g1', select, remote)
+  const main = { ...select[tool.key], repo: 'owner/repo' }
+  const origin = { ...run, event: 'pull_request', status: 'completed' }
+
+  const shared = (row, changes = {}, extra = {}) =>
+    workerAssets(
+      second,
+      'g1',
+      { [tool.key]: row },
+      {
+        ...remote,
+
+        api: () => ({ ...origin, ...changes }),
+
+        ...extra
+      }
+    )
+
+  for (const patch of [
+    { conclusion: 'failure' },
+    { run_attempt: 2 },
+    { status: 'queued' },
+    { event: 'push' }
+  ]) {
+    assert.equal(shared(main, patch).installations.restore(tool), null)
+  }
+
+  for (const file of [
+    () => {
+      throw Error('expired')
+    },
+    (_run, _name, _entry, dest) => fs.writeFileSync(dest, 'corrupted')
+  ]) {
+    assert.equal(shared(main, {}, { file }).installations.restore(tool), null)
+    assert.equal(fs.existsSync(path.join(second, tool.key)), false)
+    assert.equal(fs.existsSync(path.join(second, tool.key + '.zip')), false)
+  }
 
   assert.equal(two.objects.has(oids[2]), false)
   assert.deepEqual(two.objects.get(oids[0]), files[0])

@@ -1,3 +1,4 @@
+import { manifestReaders } from './build-readers.mjs'
 import { editorInputs } from './editor-inputs.mjs'
 import { createHash } from 'node:crypto'
 import { isBuiltin } from 'node:module'
@@ -119,6 +120,7 @@ export function buildInputs(
       }
     }
 
+    const imports = new Map()
     const external = new Set()
     const issues = new Set()
 
@@ -134,6 +136,11 @@ export function buildInputs(
       }
 
       sources.add(target)
+      if (!imports.has(via)) {
+        imports.set(via, new Set())
+      }
+
+      imports.get(via).add(target)
     }
 
     const editor =
@@ -319,9 +326,17 @@ export function buildInputs(
       throw new Error('Missing editor input - ' + dir)
     }
 
-    const importedManifests = [...sources].filter((file) =>
-      file.endsWith('/package.json')
-    )
+    // Code bundled for later execution does not run during a build.
+    // Follow the actual config/plugin closure separately from program inputs.
+    const importedManifests = manifestReaders({
+      sources,
+      inputs,
+      imports,
+      tool,
+      parse,
+      bindings,
+      dir
+    })
 
     return { inputs, needs, external, editor, importedManifests }
   }

@@ -1,3 +1,4 @@
+import { restoredInputs } from '../execution/shared-inputs.mjs'
 import assert from 'node:assert/strict'
 import {
   digest,
@@ -19,12 +20,24 @@ export function makeReceipt(plan, record, groups, materials) {
     plan.groups.map((g) => g.id)
   )
   const stamp = digest(plan)
+  const hits = new Set()
   const reports = groups.flatMap((group) => {
     assert.equal(group.status, 'success')
     assert.equal(group.plan, stamp)
     assert.deepEqual(group.identity, plan.identity)
+    const restored = restoredInputs(plan, group).map((r) => r.id)
+
+    for (const id of restored) {
+      assert.ok(
+        plan.prepare.includes(id) &&
+          plan.operations[id].operation.runner === 'build' &&
+          !hits.has(id)
+      )
+      hits.add(id)
+    }
+
     exact(
-      group.reports.map((r) => r.id),
+      [...group.reports.map((r) => r.id), ...restored],
       plan.groups.find((g) => g.id === group.id).operations
     )
 
@@ -38,11 +51,11 @@ export function makeReceipt(plan, record, groups, materials) {
   )
   exact(
     reports.map((r) => r.id),
-    plan.execute
+    plan.execute.filter((id) => !hits.has(id))
   )
   exact(
     record.outcomes.filter((o) => !o.original).map((o) => o.id),
-    plan.reused
+    [...plan.reused, ...hits]
   )
   for (const row of record.outcomes) {
     assert.equal(row.key, plan.operations[row.id].key)
@@ -146,6 +159,7 @@ export function collectPrior(target, runs, read) {
   const accepted = new Set()
   const documents = []
   const seen = new Set()
+  let barrier = false
   const ordered = target.fork
     ? []
     : runs
@@ -154,6 +168,7 @@ export function collectPrior(target, runs, read) {
 
   for (const run of ordered) {
     if (run.id > target.run || seen.has(run.id)) {
+      barrier = true
       break
     }
 
@@ -191,9 +206,11 @@ export function collectPrior(target, runs, read) {
       accepted.add(record)
       records.push(record)
       if (run.run_attempt > 1) {
+        barrier = true
         break
       }
     } catch {
+      barrier = true
       break
     }
   }
@@ -223,6 +240,7 @@ export function collectPrior(target, runs, read) {
     documents,
     history: {
       complete: true,
+      barrier,
       records,
 
       authenticate: (r) => accepted.has(r)
