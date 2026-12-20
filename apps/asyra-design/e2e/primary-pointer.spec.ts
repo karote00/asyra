@@ -13,6 +13,17 @@ import {
 
 test.use({ hasTouch: true })
 
+const touchEvents = {
+  start: 'touchStart',
+  move: 'touchMove',
+  end: 'touchEnd'
+} as const
+const penEvents = {
+  start: 'mousePressed',
+  move: 'mouseMoved',
+  end: 'mouseReleased'
+} as const
+
 async function contact(
   session: CDPSession,
   device: 'touch' | 'pen',
@@ -22,23 +33,15 @@ async function contact(
 ) {
   if (device === 'touch') {
     await session.send('Input.dispatchTouchEvent', {
-      type:
-        phase === 'start'
-          ? 'touchStart'
-          : phase === 'end'
-            ? 'touchEnd'
-            : 'touchMove',
+      type: touchEvents[phase],
       touchPoints: phase === 'end' ? [] : [{ x, y }]
     })
+
     return
   }
+
   await session.send('Input.dispatchMouseEvent', {
-    type:
-      phase === 'start'
-        ? 'mousePressed'
-        : phase === 'end'
-          ? 'mouseReleased'
-          : 'mouseMoved',
+    type: penEvents[phase],
     pointerType: 'pen',
     x,
     y,
@@ -58,12 +61,18 @@ for (const device of ['touch', 'pen'] as const) {
       await createRectangle(page, 0.4, 0.4)
       const before = await getSelectedElementRect(page)
       const center = await getSelectedElementClientCenter(page)
-      if (!before || !center) throw new Error('Expected a selected rectangle')
+
+      if (!before || !center) {
+        throw new Error('Expected a selected rectangle')
+      }
+
       const x = Math.round(center.x),
         y = Math.round(center.y)
+
       await clickCanvas(page, 0.8, 0.8)
       await expect.poll(() => getSelectedElementRect(page)).toBeNull()
       const session = await page.context().newCDPSession(page)
+
       try {
         await contact(session, device, 'start', x, y)
         await contact(session, device, 'end', x, y)
@@ -72,10 +81,12 @@ for (const device of ['touch', 'pen'] as const) {
           .poll(async () => (await getTransactionSnapshot(page)).isIdle)
           .toBe(true)
         const { undoCount } = await getTransactionSnapshot(page)
+
         await contact(session, device, 'start', x, y)
         for (const dx of [16, 32, 64]) {
           await contact(session, device, 'move', x + dx, y)
         }
+
         await expect
           .poll(async () => (await getSelectedElementClientCenter(page))?.x)
           .toBeCloseTo(center.x + 64, 0)
@@ -100,20 +111,28 @@ test('touch cancellation closes the transaction and clears drag state before ano
   await resetCanvas(page)
   await createRectangle(page, 0.4, 0.4)
   const center = await getSelectedElementClientCenter(page)
-  if (!center) throw new Error('Expected a selected rectangle')
+
+  if (!center) {
+    throw new Error('Expected a selected rectangle')
+  }
+
   const session = await page.context().newCDPSession(page)
+
   const state = () =>
     page.evaluate(async () => {
       const { core } = await import('../src/testing/runtime-access')
       const { mouseDown, mouseDragging } = core.getSystemContextSnapshot()
+
       return {
         mouseDown,
         mouseDragging,
         idle: core.isTransactionBoundaryIdle()
       }
     })
+
   try {
     const { x, y } = center
+
     await contact(session, 'touch', 'start', x, y)
     await contact(session, 'touch', 'move', x + 40, y)
     await expect

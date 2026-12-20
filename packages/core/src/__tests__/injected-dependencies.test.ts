@@ -499,6 +499,7 @@ it('cancels the admitted pointer session without fabricating a release', async (
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_DOWN],
+
       callback: (raw) => {
         raw.detail = { point: { x: 1, y: 2 } }
       }
