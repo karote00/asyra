@@ -6,9 +6,8 @@ export function ObjectCount({
 }: {
   session: ReturnType<typeof createSession>
 }) {
-  const ids = useSyncExternalStore(
-    session.projection.subscribeIds,
-    session.projection.getIds
+  const count = useSyncExternalStore(session.projection.subscribeIds, () =>
+    session.core.getCanonicalElementCount()
   )
 
   return (
@@ -18,7 +17,7 @@ export function ObjectCount({
       aria-live="polite"
       className="sr-only"
     >
-      {ids.length} objects
+      {count} objects
     </span>
   )
 }

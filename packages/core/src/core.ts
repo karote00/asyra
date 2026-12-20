@@ -1,4 +1,5 @@
 import type {
+  EVENT_OPTIONS,
   SceneTreeRawData,
   CoreRawData,
   PropertySchema,
@@ -15,6 +16,7 @@ import inputSystem, {
   type InputEventCombo
 } from '@asyra/input-system'
 import sceneTree, {
+  connectPropertyProjection,
   componentRegistry,
   SceneTree,
   type Group
@@ -65,6 +67,10 @@ import {
   type LoadHook
 } from '@asyra/persistence'
 import {
+  EventTypes,
+  type AllEvent,
+  type SceneTreeChangedEvent,
+  subscribeToAppliedEventBatches,
   type EventDefinition,
   type EventRegistration,
   eventRegistry,
@@ -487,6 +493,10 @@ class Core implements CoreAPIs {
       this.ensureUIPropertyNode(key, config.registration)
       this.defineRegistrationRelations(source, config.registration)
     }) as UIContextAPIs['registerUIProperty']
+    this.registerRuntimeCleanup(
+      'scene-tree:property-projection',
+      connectPropertyProjection(deps.props, deps.sceneTree)
+    )
     this.runtimeFacade = this.lifetime.facade(this)
 
     return this.runtimeFacade
@@ -797,6 +807,25 @@ class Core implements CoreAPIs {
     return token
   }
 
+  /** Sample numeric values through the registered property component. */
+  readElementPropertyValues(
+    elementIds: readonly string[],
+    slot: string,
+    keys: readonly string[]
+  ) {
+    return this.deps.sceneTree.readElementPropertyValues(elementIds, slot, keys)
+  }
+
+  /** Read one live field without creating a record of unrelated fields. */
+  getElementComputedReader(elementId: string) {
+    return this.deps.sceneTree.getElementComputedReader(
+      elementId,
+      this.canReadComputed
+    )
+  }
+
+  private readonly canReadComputed = () => this.lifetime.isUsable()
+
   getElementMetadata(elementId: string) {
     const element = this.deps.sceneTree.getElementById(elementId)
 
@@ -909,7 +938,10 @@ class Core implements CoreAPIs {
     return [...elementIds]
   }
 
-  projectLocalComputedDataForElements(elementIds: readonly string[]): void {
+  projectLocalComputedDataForElements(
+    elementIds: readonly string[],
+    ...context: [options?: EVENT_OPTIONS]
+  ): void {
     const propertyIds = new Set<string>()
 
     elementIds.forEach((elementId) => {
@@ -934,9 +966,10 @@ class Core implements CoreAPIs {
         propertyIds.add(propertyId)
       })
     })
-    this.deps.sceneTree.projectLocalComputedDataFromPropertyIds([
-      ...propertyIds
-    ])
+    this.deps.sceneTree.projectLocalComputedDataFromPropertyIds(
+      [...propertyIds],
+      ...context
+    )
   }
 
   updateElementData(
@@ -1115,6 +1148,65 @@ class Core implements CoreAPIs {
     return this.deps.render.getElementById(elementId) !== undefined
   }
 
+  /** Observe the scene synchronously after application. Consume changes in
+   * the callback. Use committed publications for retained document data. */
+  subscribeToAppliedChanges(
+    subscriber: (
+      events: readonly AllEvent[],
+      summary?: {
+        readonly order: object
+        readonly keys: readonly string[]
+        readonly translation?: readonly [number, number]
+      }
+    ) => void
+  ): () => void {
+    const scene = this.deps.sceneTree
+    const subscription = subscribeToAppliedEventBatches(
+      (events) => {
+        if (!this.lifetime.isUsable()) {
+          return
+        }
+
+        const batch = scene.getAppliedFieldBatch(events)
+
+        if (batch) {
+          const { order, keys, translation } = batch
+
+          subscriber(events, {
+            order,
+            keys: [...keys],
+            translation: translation && [translation[0], translation[1]]
+          })
+
+          return
+        }
+
+        const own = events.filter((event) => {
+          if (event.type === EventTypes.SCENE_TREE_CHANGED) {
+            return (
+              (event as SceneTreeChangedEvent).payload.projectionOwner ===
+              scene.projectionOwner
+            )
+          }
+
+          return (
+            (event.type === EventTypes.UPDATE_COMPUTED_DATA ||
+              event.type === EventTypes.UPDATE_COMPUTED_DATA_PATCH) &&
+            'projectionOwner' in event &&
+            event.projectionOwner === scene.projectionOwner
+          )
+        })
+
+        if (own.length) {
+          subscriber(own)
+        }
+      },
+      { synchronous: true }
+    )
+
+    return this.lifetime.cleanup(() => subscription.unsubscribe())
+  }
+
   subscribeToFrameComplete(subscriber: () => void): () => void {
     return this.lifetime.cleanup(
       this.deps.render.subscribeToFrameComplete(() => {
@@ -1134,14 +1226,15 @@ class Core implements CoreAPIs {
   }
 
   subscribeToSharedPublication(
-    subscriber: (publication: SharedPublication) => void
+    subscriber: (publication: SharedPublication) => void,
+    options?: Parameters<Factory['subscribeToSharedPublication']>[1]
   ): () => void {
     return this.lifetime.cleanup(
       this.deps.factory.subscribeToSharedPublication((publication) => {
         if (this.lifetime.isUsable()) {
           subscriber(publication)
         }
-      })
+      }, options)
     )
   }
 
@@ -1228,8 +1321,8 @@ class Core implements CoreAPIs {
 
       load: (data) => this.runtimeFacade.load(data),
 
-      subscribeToSharedPublication: (subscriber) =>
-        this.runtimeFacade.subscribeToSharedPublication(subscriber)
+      subscribeToSharedPublication: (subscriber, options) =>
+        this.runtimeFacade.subscribeToSharedPublication(subscriber, options)
     }
 
     return Object.freeze(bridge)
@@ -2701,6 +2794,11 @@ class Core implements CoreAPIs {
 
     if (Object.keys(systemContextData).length > 0) {
       data.systemContext = systemContextData
+    }
+
+    // Only a hook can mutate or retain the input independently of the caller.
+    if (!this.saveHooks.length) {
+      return cloneSerializationSnapshot(data)
     }
 
     data = cloneSerializationSnapshot(data)

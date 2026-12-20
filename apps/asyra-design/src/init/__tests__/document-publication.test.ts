@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type {
   CanonicalChange,
   SharedPublication
-} from '../../collaboration/app-protocol-types'
-import { applyCanonicalChangesToDocument } from '../../../server/document-canonical-reducer'
-import { createFormalInitialDocument } from '../../collaboration/initial-document'
+} from '@asyra/collaboration/document/app-protocol-types'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import {
   prepareDocumentPublication,
   readDocumentPublicationSlices
-} from '../../collaboration/document-publication'
-import { createPublicationProcessor } from '../../collaboration/publication-processor'
+} from '@asyra/collaboration/document/document-publication'
+import { createPublicationProcessor } from '@asyra/collaboration/document/publication-processor'
 
 const required = <T>(value: T | undefined): T => {
   if (value === undefined) {
@@ -402,7 +402,7 @@ it('accepts finite signed zero coordinates supported by the binary transport', (
 
 it('prepares element changes without transporting local execution options', async () => {
   const { prepareDocumentPublication, readDocumentPublicationSlices } =
-    await import('../../collaboration/document-publication')
+    await import('@asyra/collaboration/document/document-publication')
   const input = publication(false)
   const slice = required(input.slices[0])
   const source = required(slice.batches[0])

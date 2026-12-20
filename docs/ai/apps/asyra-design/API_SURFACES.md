@@ -208,8 +208,8 @@ Completed plan:
   encoded-byte digest, queues, and relays original opaque publication bytes
   without an admission document, product-payload decode, decoded deep equality,
   or re-encode. The backend decodes once for ordered atomic materialization
-- the socket server and backend use only App-owned wire/document/Agent
-  protocols and import no `@asyra/*` package. The frontend adapter alone
+- the services consume the pure document protocol and App-owned Agent
+  contracts without importing an editor runtime. The frontend adapter alone
   observes Core publications/events and submits decoded remote slices through
   the Core facade
 - a receiving client routes the decoded trusted publication into its recorded
@@ -364,7 +364,7 @@ Semantic authority:
   same-entity-ID policy
 - the app supplies `{ fileId }` as opaque provider connection metadata; the
   WebSocket adapter forwards it unchanged and reports `connected` or `failed`
-- `src/collaboration/protocol.ts` is the app-owned wire
+- `packages/collaboration/src/document/protocol.ts` is the shared wire
   contract shared by the browser provider and reference server; it owns message
   discriminants, named request/server message variants composed into the
   public client/server unions, and runtime parsing of untrusted JSON. Binary
@@ -540,9 +540,8 @@ Unregistered scalar conveniences such as `setElementVisible`, `addFill`,
     deterministic composition creation
   - omitted `width`/`height` remain absent from the creation payload so component/property initial data owns the initial dimensions
   - create-tool sessions use `sharedDelivery: 'immediate'` for the initial undoable ADD_ELEMENT so Contents and render projection become visible before pointer-up without splitting the undo commit
-  - each applied create geometry update uses `sharedDelivery: 'immediate'`;
-    pointer-up writes only a 100×100 click reset or a newer final pointer
-    geometry, and the outer create session remains one undo commit
+  - create sizing previews use computed data. Pointer-up commits the final
+    parent-local geometry or resets a click to 100×100.
 - `createVectorElementFromSinglePoint(pointId: string, position: PositionData, mutationOptions?: EVENT_OPTIONS): MutationReceipt<string | null>`
 - `deleteElement(elementId: string, options?: { undoable: boolean }): boolean`
   - delegates every existing non-workspace identity to the public canonical
@@ -1150,7 +1149,7 @@ registered feature API. `common-apis/text-canvas` retains a transient input draf
 session and commits through Core creation/property APIs inside one transaction.
 The Canvas editor subscribes only while active and derives placement through
 `elementLocalToWorkspace` and `workspaceToCanvas`. See `specs/editable-text.md`
-and `bdd-features/text-canvas.feature` for lifecycle and accepted behavior.
+and `apps/asyra-design/e2e/text-canvas.feature` for lifecycle and accepted behavior.
 
 ### Native discovery entry
 

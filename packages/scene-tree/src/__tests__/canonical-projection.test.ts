@@ -10,7 +10,7 @@ import { SCENE_TREE_ACTIONS } from '@asyra/utils'
 import sceneTree from '../sceneTree.js'
 
 describe('canonical Scene Tree projection boundary', () => {
-  it('projects each completed raw mutation before the next API while UI waits for the outer end', () => {
+  it('delivers each local mutation once before the next call, without replay at the outer end', () => {
     sceneTree.reset()
     sceneTree.init()
     sceneTree.cleanChanges()
@@ -22,7 +22,7 @@ describe('canonical Scene Tree projection boundary', () => {
 
     const id = workspace.get('id')
     const applied: unknown[] = []
-    const committed: unknown[] = []
+    const local: unknown[] = []
     const immediate = subscribeToAppliedEventBatches((events) => {
       for (const event of events) {
         if (event.type === EventTypes.SCENE_TREE_CHANGED) {
@@ -30,10 +30,10 @@ describe('canonical Scene Tree projection boundary', () => {
         }
       }
     })
-    const deferred = subscribeToEventBatches((events) => {
+    const localObserver = subscribeToEventBatches((events) => {
       for (const event of events) {
         if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-          committed.push(event)
+          local.push(event)
         }
       }
     })
@@ -57,14 +57,14 @@ describe('canonical Scene Tree projection boundary', () => {
         runTransaction(() => {
           rename('First name')
           expect(applied).toHaveLength(1)
-          expect(committed).toHaveLength(0)
+          expect(local).toEqual(applied)
           rename('Second name')
           expect(applied).toHaveLength(2)
-          expect(committed).toHaveLength(0)
+          expect(local).toEqual(applied)
         })
       )
       expect(applied).toHaveLength(2)
-      expect(committed).toHaveLength(2)
+      expect(local).toEqual(applied)
       expect(applied[0]).toMatchObject({
         payload: {
           changes: [{ action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA }]
@@ -72,10 +72,10 @@ describe('canonical Scene Tree projection boundary', () => {
       })
     } finally {
       immediate.unsubscribe()
-      deferred.unsubscribe()
+      localObserver.unsubscribe()
     }
   })
-  it('uses effective transaction delivery options when the change payload has no options', () => {
+  it('preserves effective options on local changes without payload options', () => {
     sceneTree.reset()
     sceneTree.init()
     sceneTree.cleanChanges()
@@ -110,7 +110,10 @@ describe('canonical Scene Tree projection boundary', () => {
             id: workspace.get('id'),
             changes: [{ key: 'name', before: 'Before', after: 'After' }]
           })
-          sceneTree.commitSceneTreeTransaction({ sharedDelivery: 'immediate' })
+          sceneTree.commitSceneTreeTransaction({ undoable: false })
+          expect(seen[0]).toMatchObject({
+            payload: { changes: [{ options: { undoable: false } }] }
+          })
           expect(seen).toHaveLength(1)
         })
       )

@@ -1,5 +1,5 @@
 import { retainHead } from './connector-motion'
-import type { BoardProjection } from '../projections/board'
+import type { BoardGeometry } from '../projections/board'
 import { renderBorder } from './curved-border'
 import { VECTOR_RENDER_STRATEGY } from '@asyra/preset'
 import { dottedPoints } from '../domain/outline'
@@ -132,9 +132,7 @@ function strokePolyline(
   })
 }
 
-type BoardView = Pick<BoardProjection, 'arrowPresentations'> & {
-  translation: Pick<BoardProjection['translation'], 'observe'>
-}
+type BoardView = Pick<BoardGeometry, 'arrowPresentations'>
 type Strategy = EngineNeutralRenderStrategy<BoardRenderValues>
 type RenderData = Parameters<Strategy>[1]
 
@@ -149,13 +147,16 @@ export const createBoardStrategy = (
 
   const arrows = new WeakMap<RenderGraphics, RenderData>()
 
-  const draw = (g: RenderGraphics, data: RenderData, routeOnly = false) => {
+  const draw = (
+    g: RenderGraphics,
+    data: RenderData,
+    routeOnly = false,
+    points = data.resolvedPoints ?? data.points
+  ) => {
     if (!routeOnly) {
       if (data.kind === 'arrow') {
         arrows.set(g, data)
       }
-
-      projection?.translation.observe(g)
 
       if (g.batched !== true) {
         g.batched = true
@@ -190,7 +191,7 @@ export const createBoardStrategy = (
 
     setElementGeometryLocalBounds(
       g as Parameters<typeof setElementGeometryLocalBounds>[0],
-      contentLocalBounds(data, labelLayout)
+      contentLocalBounds(data, labelLayout, points)
     )
     if (!routeOnly) {
       g.hitArea = {
@@ -204,8 +205,6 @@ export const createBoardStrategy = (
 
     g.clear()
     if (data.kind === 'draw' || data.kind === 'arrow') {
-      const points = data.resolvedPoints ?? data.points
-
       if (data.kind === 'draw') {
         strokePolyline(g, points, data)
       } else if (
@@ -298,7 +297,7 @@ export const createBoardStrategy = (
       const data = arrows.get(g)
 
       if (data) {
-        draw(g, { ...data, resolvedPoints: after as Point[] }, true)
+        draw(g, data, true, (after as Point[]) ?? data.points)
       }
     } else if (
       (key === 'x' || key === 'y' || key === 'rotation') &&

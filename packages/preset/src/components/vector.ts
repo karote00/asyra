@@ -697,8 +697,8 @@ const vectorPositionBatch: NonNullable<
     }
   },
 
-  updateMany(graphics, rows) {
-    if (RenderGraphics.updatePositions(graphics, rows)) {
+  updateMany(graphics, rows, batch) {
+    if (RenderGraphics.updatePositions(graphics, rows, batch)) {
       return true
     }
 

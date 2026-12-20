@@ -98,7 +98,7 @@ Update app docs when contracts change:
 - startup/module ownership -> `modules/*` or `ARCHITECTURE.md`
 - source-module mapping update -> `modules/source-coverage.md`
 - state ownership or key usage changes -> `modules/state-contracts.md`
-- behavior-level acceptance -> `bdd-features/*`
+- behavior-level acceptance -> [App scenarios and test mapping](rules/testing-contracts.md)
 - requirement-level intent -> `prd/*`
 - capability scope -> `epics/*`
 - implementation execution slices -> `task-breakdowns/*`

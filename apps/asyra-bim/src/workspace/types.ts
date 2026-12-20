@@ -16,7 +16,7 @@ export type {
   ElementView
 }
 export type MemberEdit = Partial<Member & MemberCoordinates>
-export type Demo = 'taipei' | 'bridge'
+export type Demo = 'taipei' | 'bridge' | 'multi-101'
 export type Theme = 'light' | 'dark'
 export interface Presentation {
   hideUI?: boolean

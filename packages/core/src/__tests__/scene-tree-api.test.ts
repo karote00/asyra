@@ -419,6 +419,38 @@ describe('createSceneTreeAPIs hierarchy facade', () => {
     expect(snapshot?.fills).not.toBe(source.fills)
   })
 
+  it('detaches scalar selections without invoking graph serialization and deep copies nested fields', () => {
+    const requests = createRequests()
+    const apis = createSceneTreeAPIs(requests)
+    const source = {
+      magnitude: 8,
+      label: 'test',
+      enabled: false,
+      unit: null,
+      optional: undefined
+    }
+
+    vi.mocked(requests.getElementComputedData).mockReturnValue(source)
+    const clone = vi.spyOn(globalThis, 'structuredClone')
+
+    try {
+      const copy = apis.getElementComputedData('element-1', Object.keys(source))
+
+      expect(copy).toStrictEqual(source)
+      expect(copy).not.toBe(source)
+      expect(clone).not.toHaveBeenCalled()
+      const nested = { value: { amount: 1 } }
+
+      vi.mocked(requests.getElementComputedData).mockReturnValue(nested)
+      const next = apis.getElementComputedData('element-1', ['value'])
+
+      expect(next?.value).not.toBe(nested.value)
+      expect(clone).toHaveBeenCalledOnce()
+    } finally {
+      clone.mockRestore()
+    }
+  })
+
   it('selects detached fields without traversing omitted nested geometry', () => {
     const geometryRead = vi.fn(() => {
       throw new Error('Omitted geometry was traversed')
@@ -562,6 +594,29 @@ describe('createSceneTreeAPIs local computed facade', () => {
     expect(requests.patchLocalComputedData).toHaveBeenCalledOnce()
     expect(requests.patchLocalComputedData.mock.calls[0]).toEqual([patches])
     expect(requests.patchLocalComputedData.mock.calls[0]?.[0]).toBe(patches)
+  })
+
+  it('forwards local preview options for values and patches', () => {
+    const requests = createRequests()
+    const apis = createSceneTreeAPIs(requests)
+    const options = { source: 'preview', undoable: false }
+    const values = [{ elementId: 'shape', values: { x: 5 } }]
+    const patches = [{ elementId: 'shape', patch: { values: { width: 12 } } }]
+
+    apis.updateLocalComputedData(values, options)
+    apis.patchLocalComputedData(patches, options)
+    apis.projectLocalComputedDataFromPropertyIds(['position'], options)
+    expect(
+      requests.projectLocalComputedDataFromPropertyIds
+    ).toHaveBeenCalledWith(['position'], options)
+    expect(requests.updateLocalComputedData).toHaveBeenCalledWith(
+      values,
+      options
+    )
+    expect(requests.patchLocalComputedData).toHaveBeenCalledWith(
+      patches,
+      options
+    )
   })
 
   it('keeps empty local computed batches inert', () => {

@@ -115,6 +115,12 @@ describe('Factory batch regression contracts', () => {
       publications.push(publication)
     )
 
+    const documents: SharedPublication[] = []
+    const stop = factory.subscribeToSharedPublication(
+      (publication) => documents.push(publication),
+      { scope: 'transaction' }
+    )
+
     const createImmediateOwnerBatch = (start: number) => {
       const orderedIds = Array.from(
         { length: 32 },
@@ -156,9 +162,15 @@ describe('Factory batch regression contracts', () => {
       await Promise.resolve()
     }
 
+    expect(documents).toEqual([])
     factory.endTransaction()
 
     expect(publicationWorkItemCounts()).toEqual([512, 512, 256])
+    expect(documents).toHaveLength(1)
+    expect(documents[0].slices).toEqual(publications.flatMap((p) => p.slices))
+    expect(new Set(documents[0].slices.map((s) => s.sliceId)).size).toBe(
+      documents[0].slices.length
+    )
 
     publications.length = 0
     let renderYieldCount = 0
@@ -172,6 +184,18 @@ describe('Factory batch regression contracts', () => {
 
     expect(renderYieldCount).toBe(2)
     expect(publicationWorkItemCounts()).toEqual([512, 512, 256])
+    expect(documents).toHaveLength(2)
+    expect(documents[1].publicationId).not.toBe(documents[0].publicationId)
+    expect(documents[1].slices).toEqual(publications.flatMap((p) => p.slices))
+    factory.startTransaction()
+    factory.updateTransactionBatch([createImmediateOwnerBatch(2000)])
+    factory.endTransaction({ outcome: 'rollback' })
+    expect(documents).toHaveLength(2)
+    stop()
+    factory.startTransaction()
+    factory.updateTransactionBatch([createImmediateOwnerBatch(2032)])
+    factory.endTransaction()
+    expect(documents).toHaveLength(2)
   })
 
   it('keeps the render item budget independent from publication windows', async () => {
@@ -254,13 +278,14 @@ describe('Factory batch regression contracts', () => {
     )
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(settledBatches).toEqual([
       {
         publicationCount: 0,
         replayedIds: ['element-f', 'element-e', 'element-d', 'element-c']
       },
       {
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: [
           'element-f',
           'element-e',
@@ -361,6 +386,7 @@ describe('Factory batch regression contracts', () => {
     expect(factory.getUndoHistoryDepth()).toBe(1)
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(undoSlices).toEqual([
       {
         historyDepth: 1,
@@ -369,7 +395,7 @@ describe('Factory batch regression contracts', () => {
       },
       {
         historyDepth: 1,
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: ['element-d', 'element-c', 'element-b', 'element-a']
       }
     ])
@@ -395,6 +421,7 @@ describe('Factory batch regression contracts', () => {
     expect(factory.getUndoHistoryDepth()).toBe(0)
     factory.endTransaction()
 
+    expect(publications.length).toBeGreaterThan(0)
     expect(redoSlices).toEqual([
       {
         historyDepth: 0,
@@ -403,7 +430,7 @@ describe('Factory batch regression contracts', () => {
       },
       {
         historyDepth: 0,
-        publicationCount: 1,
+        publicationCount: 0,
         replayedIds: ['element-a', 'element-b', 'element-c', 'element-d']
       }
     ])
@@ -1137,6 +1164,11 @@ describe('Factory batch regression contracts', () => {
     factory.subscribeToSharedPublication((publication) =>
       publications.push(publication)
     )
+    const documents: SharedPublication[] = []
+    const release = factory.subscribeToSharedPublication(
+      (publication) => documents.push(publication),
+      { scope: 'transaction' }
+    )
     const orderedIds = ['element-a', 'element-b', 'element-c']
 
     factory.startTransaction()
@@ -1161,8 +1193,16 @@ describe('Factory batch regression contracts', () => {
       }))
     })
     orderedIds.forEach((_, index) => handle?.deliverSlice(`slice-${index}`))
+    expect(documents).toEqual([])
     factory.endTransaction()
 
+    expect(documents).toHaveLength(1)
+    expect(documents[0]?.slices).toEqual(
+      publications.flatMap((item) => item.slices)
+    )
+    expect(documents[0]?.publicationId).toBe(publications[0]?.publicationId)
+    expect(documents[0]?.mode).toBe('progressive')
+    release()
     expect(publications.map(({ slices }) => slices[0]?.sliceId)).toEqual([
       'slice-0',
       'slice-1',

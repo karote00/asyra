@@ -19,15 +19,18 @@ test('effective extents edit the same canonical resized solid and survive histor
   await page.mouse.down()
   await page.mouse.move(box.x + 370, box.y + 330, { steps: 8 })
   const input = page.locator('[name="extent-0"]')
-  const measured = await page.evaluate(() => {
-    const row = [...window.modelStudio.model.rows.values()][0]
-
-    return row.bounds.max[0] - row.bounds.min[0]
+  const measured = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    const r = window.modelStudio
+    const [id, row] = [...r.model.rows][0]
+    return {
+      id,
+      extent: row.bounds.max[0] - row.bounds.min[0],
+      active: r.core.getUIProperty('model.selected-ids'),
+      hierarchy: r.model.hierarchy.rows.has(id)
+    }
   })
 
-  await expect(input).toHaveValue(String(Number(measured.toPrecision(12))))
-  await page.mouse.up()
-  const before = Number(await input.inputValue())
   const evidencePath = info.outputPath('resize-ui-context.json')
 
   await writeFile(
@@ -51,6 +54,13 @@ test('effective extents edit the same canonical resized solid and survive histor
     path: evidencePath,
     contentType: 'application/json'
   })
+  expect(measured.hierarchy).toBe(true)
+  expect(measured.active).toEqual([measured.id])
+  await expect(input).toHaveValue(
+    String(Number(measured.extent.toPrecision(12)))
+  )
+  await page.mouse.up()
+  const before = Number(await input.inputValue())
 
   expect(before).toBeCloseTo(
     await page.evaluate(() => {

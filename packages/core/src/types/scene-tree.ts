@@ -19,7 +19,8 @@ import {
 import type {
   CanonicalElementRemoval,
   LocalComputedDataPatchUpdate,
-  LocalComputedDataUpdate
+  LocalComputedDataUpdate,
+  ComputedUpdateBatch
 } from '@asyra/scene-tree'
 
 export const ComputedFieldSelectionLimits = Object.freeze({
@@ -96,12 +97,17 @@ export interface SceneTreeRawAPIs {
     preparedRestore: PreparedSceneTreeRestore,
     options?: EVENT_OPTIONS
   ) => RemoveSubtreeResult
-  updateLocalComputedData: (updates: readonly LocalComputedDataUpdate[]) => void
+  updateLocalComputedData: (
+    updates: readonly LocalComputedDataUpdate[] | ComputedUpdateBatch,
+    options?: EVENT_OPTIONS
+  ) => void
   patchLocalComputedData: (
-    updates: readonly LocalComputedDataPatchUpdate[]
+    updates: readonly LocalComputedDataPatchUpdate[],
+    options?: EVENT_OPTIONS
   ) => void
   projectLocalComputedDataFromPropertyIds: (
-    propertyIds: readonly string[]
+    propertyIds: readonly string[],
+    options?: EVENT_OPTIONS
   ) => void
   getAllElementsBounds: () => Bounds | null
   isContainerType: (type: string) => boolean

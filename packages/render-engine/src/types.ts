@@ -375,6 +375,12 @@ export type RenderEngineInteractionListener = (
   event: RenderEngineInteractionEvent
 ) => void
 
+/** Absolute coordinates borrowed for one synchronous engine call. */
+export interface PositionBatch {
+  readonly x: Float64Array
+  readonly y: Float64Array
+}
+
 export interface ObjectPositionRow {
   readonly changes: readonly { readonly key: string; readonly after: unknown }[]
 }
@@ -387,12 +393,14 @@ export interface RenderEngine {
   /** Accept only finite X/Y pairs, in either order. False leaves the entire batch untouched. */
   updateObjectPositions?(
     handles: readonly RenderEngineObjectHandle[],
-    rows: readonly ObjectPositionRow[]
+    rows: readonly ObjectPositionRow[],
+    positions?: PositionBatch
   ): boolean
   /** Optional synchronous handoff. A refusal leaves every object untouched. */
   updateMeshCoordinates?(
     handles: readonly RenderEngineObjectHandle[],
-    rows: readonly MeshCoordinateRow[]
+    rows: readonly MeshCoordinateRow[],
+    values?: readonly [Float64Array, Float64Array]
   ): boolean
   readonly name: string
   readonly capabilities: ReadonlySet<RenderEngineCapability>

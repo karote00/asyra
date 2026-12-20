@@ -1,5 +1,5 @@
-import { DocumentPersistenceError } from './document-persistence-error'
-import { DocumentPublicationValidationError } from '../src/collaboration/document-publication'
+import { DocumentPersistenceError } from '@asyra/collaboration/document/document-persistence-error'
+import { DocumentPublicationValidationError } from '@asyra/collaboration/document/document-publication'
 import { createAiExecutionProfiler } from '@asyra/ai-agent-runtime'
 import { createExecutionRecordSink } from '@asyra/ai-agent-runtime/node'
 import { Buffer } from 'node:buffer'
@@ -11,8 +11,8 @@ import {
 import { resolve } from 'node:path'
 import process from 'node:process'
 import type { AddressInfo } from 'node:net'
-import type { AppDocumentData } from '../src/collaboration/app-protocol-types'
-import { applyCanonicalChangesToDocument } from './document-canonical-reducer'
+import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
 import { createFileDocumentMaterializationStore } from './document-backend-store'
 import { createDocumentMaterializationService } from './document-materializer'
 
@@ -168,6 +168,9 @@ export const createDocumentBackendServer = ({
         const record = await store.readCheckpoint(route.documentId)
 
         sendJson(response, 200, {
+          ...(request.headers['x-document-publication-sequences'] === '1'
+            ? { publicationSequences: record.publicationSequences }
+            : {}),
           checkpoint: record.document,
           durableSequence: record.durableSequence,
           documentGeneration: record.documentGeneration

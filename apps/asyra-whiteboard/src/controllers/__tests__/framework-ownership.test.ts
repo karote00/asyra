@@ -237,8 +237,10 @@ it('observes remote membership removal without an echoed local publication', asy
   const publications: import('@asyra/core').SharedPublication[] = []
   const session = createSession({
     onPublication: (value) => {
-      if (documentPublication(value)) {
-        publications.push(value)
+      const publication = documentPublication(value)
+
+      if (publication) {
+        publications.push(publication)
       }
     }
   })
@@ -262,6 +264,7 @@ it('observes remote membership removal without an echoed local publication', asy
     const count = publications.length
 
     await session.applyPublication(removal)
+    expect(session.projection.get(id)).toBeUndefined()
     expect(controller.get('selected')).toEqual([])
     expect(publications).toHaveLength(count)
   } finally {

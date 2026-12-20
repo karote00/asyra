@@ -4,9 +4,11 @@ import { strokeApis } from '../common-apis/strokes'
 import { getActiveCollaborationHandle } from '../collaboration/session-observation'
 import type { CollaborationDebugHandle } from '../collaboration/lifecycle'
 import { createDocumentCollaborationPublicationSource } from '../collaboration/factory-adapter'
-import { readDocumentPublicationSlices } from '../collaboration/document-publication'
+import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
+export { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
+export { createPublicationProcessor } from '@asyra/collaboration/document/publication-processor'
 import core from '../contexts'
-export { getSessionManager } from '@asyra/core'
+export { getSessionManager, subscribeToEventBatches } from '@asyra/core'
 import {
   getActiveAiDrawingPerformanceProfile,
   type AiDrawingPerformanceProfile

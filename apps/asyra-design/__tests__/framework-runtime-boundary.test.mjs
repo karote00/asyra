@@ -5,6 +5,7 @@ import { builtinModules } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { backendDocumentEntries } from './collaboration-modules.mjs'
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(testDirectory, '..')
@@ -172,6 +173,7 @@ test('Asyra Design declares the browser-like test environment used by Vitest', (
 })
 
 const independentBackendEntries = new Set([
+  ...backendDocumentEntries,
   '@asyra/preset/group-bounds',
   '@asyra/ai-agent-runtime',
   '@asyra/ai-agent-runtime/node',

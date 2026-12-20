@@ -7,7 +7,7 @@ import {
   encodeCollaborationControlMessage,
   decodeCollaborationControlMessage,
   parseCollaborationServerMessage
-} from '../../src/collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 
 it('measures exact saved checkpoint bootstrap encoding and decoding', () => {
   const started = performance.now()

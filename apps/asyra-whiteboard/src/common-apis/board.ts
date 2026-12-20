@@ -9,12 +9,17 @@ import {
 } from '@asyra/preset'
 import { EntityTypes } from '@asyra/utils'
 import { inversePoint, transformPoint } from '../domain/geometry'
-import type { BoardProjection } from '../projections/board'
-import { runTransaction, type Core } from '@asyra/core'
+import type { BoardGeometry } from '../projections/board'
+import {
+  runTransaction,
+  type Core,
+  type ComputedUpdateBatch
+} from '@asyra/core'
 import {
   BOARD_COMPONENT,
   BOARD_FRAME,
   DEFAULT_VALUES,
+  VALIDATORS,
   createValues,
   validatePatch,
   validateTitle,
@@ -47,29 +52,31 @@ export interface BoardCommands extends Record<string, unknown> {
   create(kind: NodeKind, patch?: Partial<BoardValues>): string
   update(ids: readonly string[], patch: Partial<BoardValues>): void
   setFillVisibility(ids: readonly string[], visible: boolean): void
-  move(updates: readonly { id: string; x: number; y: number }[]): void
+  move(updates: readonly { id: string; x?: number; y?: number }[]): void
   remove(ids: readonly string[]): void
   select(ids: readonly string[]): readonly string[]
   selectResult(edit: () => readonly string[]): readonly string[]
   preview(
-    updates: readonly {
-      id: string
-      values: Partial<
-        Pick<
-          BoardValues,
-          | 'x'
-          | 'y'
-          | 'width'
-          | 'height'
-          | 'rotation'
-          | 'labelPosition'
-          | 'points'
-          | 'waypoints'
-          | 'start'
-          | 'end'
-        >
-      >
-    }[]
+    updates:
+      | readonly {
+          id: string
+          values: Partial<
+            Pick<
+              BoardValues,
+              | 'x'
+              | 'y'
+              | 'width'
+              | 'height'
+              | 'rotation'
+              | 'labelPosition'
+              | 'points'
+              | 'waypoints'
+              | 'start'
+              | 'end'
+            >
+          >
+        }[]
+      | ComputedUpdateBatch
   ): void
   restorePreview(ids: readonly string[]): void
   copy(ids: readonly string[]): ClipboardNode[]
@@ -79,7 +86,7 @@ export interface BoardCommands extends Record<string, unknown> {
 export function createBoardCommands(
   core: Core,
   writable: () => boolean,
-  projection: BoardProjection,
+  projection: BoardGeometry,
   hasAsset: (id: string) => boolean = () => false,
   nodeRegistry: NodeRegistry = createNodeRegistry()
 ): BoardCommands {
@@ -106,7 +113,7 @@ export function createBoardCommands(
         continue
       }
 
-      const target = projection.get(endpoint.targetId)
+      const target = projection.nodes.read(endpoint.targetId)
 
       if (
         values.kind !== 'arrow' ||
@@ -120,24 +127,30 @@ export function createBoardCommands(
   }
 
   function select(ids: readonly string[], undoable = false) {
-    if (ids.some((id) => !core.getElementMetadata(id))) {
-      throw new Error('Unknown board object')
-    }
-
+    // Explicitly selected containers cover their children. Whiteboard also
+    // supports independent frame children, so do not auto-group a complete
+    // selection of siblings.
     const requested = new Set(ids)
-    const selected = [...requested].filter((id) => {
-      let parent = projection.get(id)?.parentId
+    const workspace = core.getCurrentWorkspaceId()
+    const selected: string[] = []
 
-      while (parent) {
-        if (requested.has(parent)) {
-          return false
-        }
+    for (const id of requested) {
+      const element = core.getElementMetadata(id)
 
-        parent = projection.get(parent)?.parentId
+      if (!element) {
+        throw new Error('Unknown board object')
       }
 
-      return true
-    })
+      let parent = element.parentId
+
+      while (parent && parent !== workspace && !requested.has(parent)) {
+        parent = core.getElementMetadata(parent)?.parentId ?? ''
+      }
+
+      if (!requested.has(parent)) {
+        selected.push(id)
+      }
+    }
 
     core.selectElements(selected, {
       undoable,
@@ -149,7 +162,7 @@ export function createBoardCommands(
   }
 
   function existing(ids: readonly string[]) {
-    if (ids.some((id) => !projection.get(id))) {
+    if (ids.some((id) => !projection.nodes.has(id))) {
       throw new Error('Unknown board object')
     }
   }
@@ -168,7 +181,7 @@ export function createBoardCommands(
           !forbidden.has(node.id) &&
           containsNode(node, values)
       )
-    const first = projection.sortForPicking(frames.map((node) => node.id))[0]
+    const first = projection.nodes.topCandidate(frames.map((node) => node.id))
 
     return first ? projection.worldNodes.get(first) : undefined
   }
@@ -294,11 +307,11 @@ export function createBoardCommands(
     order(ids, direction) {
       admit()
       existing(ids)
-      const parentId = projection.get(ids[0] ?? '')?.parentId
+      const parentId = projection.nodes.read(ids[0] ?? '')?.parentId
 
       if (
         !parentId ||
-        ids.some((id) => projection.get(id)?.parentId !== parentId)
+        ids.some((id) => projection.nodes.read(id)?.parentId !== parentId)
       ) {
         throw new Error('Reorder objects in the same container')
       }
@@ -348,57 +361,70 @@ export function createBoardCommands(
 
     preview(updates) {
       admit()
-      // A pure position batch cannot resize a group or change a binding.
-      // Keep Core's plural projection and validate every row before dispatch.
-      const positionsOnly = updates.every(
-        ({ values }) =>
-          values.x !== undefined &&
-          values.y !== undefined &&
-          Object.keys(values).length === 2
-      )
-      const keys = new Set(['x', 'y'])
-      const fields = new Map<string, Set<string>>()
-      const preview = new Map<string, Partial<BoardValues>>()
-      const planned = positionsOnly
-        ? updates
-        : updates.flatMap(({ id, values }) =>
-            planTransform(core, projection, id, values)
-          )
-      const batch = planned.map(({ id, values }) => {
-        if (positionsOnly) {
-          if (!projection.get(id)) {
-            throw new Error('Unknown board object')
+      if ('fields' in updates) {
+        for (const { key, values } of updates.fields) {
+          if (key !== 'x' && key !== 'y') {
+            throw new Error('Invalid movement field')
           }
 
-          validatePatch(values)
-        } else {
-          admitBindings({ ...projection.get(id), ...values }, id)
+          const validate = VALIDATORS[key]
+
+          for (const value of values) {
+            if (!validate(value)) {
+              throw new Error('Invalid board field: ' + key)
+            }
+          }
         }
 
-        fields.set(id, positionsOnly ? keys : new Set(Object.keys(values)))
-        preview.set(id, values)
+        core.updateLocalComputedData(updates)
 
-        return { elementId: id, values }
+        return
+      }
+
+      // A pure position batch cannot resize a group or change a binding.
+      // Keep Core's plural projection and validate every row before dispatch.
+      const positionsOnly = updates.every(({ values }) => {
+        let found = false
+
+        for (const key in values) {
+          if (key !== 'x' && key !== 'y') {
+            return false
+          }
+
+          if (!VALIDATORS[key](values[key])) {
+            throw new Error('Invalid board field: ' + key)
+          }
+
+          found = true
+        }
+
+        return found
       })
+      // Core validates element identity and uniqueness for the whole batch
+      // before applying any row. Only the board can validate bindings.
+      const batch = positionsOnly
+        ? updates.map(({ id, values }) => ({ elementId: id, values }))
+        : updates.flatMap(({ id, values }) => {
+            validatePatch(values)
+            const node = projection.get(id)
+
+            return planTransform(core, projection, id, values, node).map(
+              (update) => {
+                const source =
+                  update.id === id ? node : projection.get(update.id)
+
+                admitBindings({ ...source, ...update.values }, update.id)
+
+                return { elementId: update.id, values: update.values }
+              }
+            )
+          })
 
       core.updateLocalComputedData(batch)
-      projection.refresh([...preview.keys()], fields, preview)
     },
 
     restorePreview(ids) {
-      ids = [...subtreeIds(core, ids)]
-      const properties = ids.flatMap((id) =>
-        Object.values(core.getElementData(id)?.props ?? {}).filter(
-          (value): value is string => typeof value === 'string'
-        )
-      )
-
-      core.projectLocalComputedDataFromPropertyIds(properties)
-      const fields = new Map(
-        ids.map((id) => [id, new Set(Object.keys(DEFAULT_VALUES))])
-      )
-
-      projection.refresh(ids, fields)
+      core.projectLocalComputedDataForElements([...subtreeIds(core, ids)])
     },
 
     copy(ids) {
@@ -685,48 +711,66 @@ export function createBoardCommands(
         throw new Error('Object kind is immutable')
       }
 
-      existing(ids)
-      ids.forEach((id) =>
-        admitBindings({ ...projection.get(id), ...patch }, id)
+      const transformOnly = Object.keys(patch).every((key) =>
+        ['x', 'y', 'width', 'height', 'rotation'].includes(key)
       )
-      ids.forEach((id) => admitImage({ ...projection.get(id), ...patch }))
-      ids.forEach((id) =>
-        nodeRegistry.validate({ ...projection.get(id), ...patch })
-      )
-      if (
-        ids.some(
-          (id) => core.getElementMetadata(id)?.type === EntityTypes.GROUP
-        ) &&
-        Object.keys(patch).some(
-          (key) => !['x', 'y', 'width', 'height', 'rotation'].includes(key)
-        )
-      ) {
-        throw new Error('Groups expose transform properties only')
-      }
+      const batch = ids
+        .flatMap((id) => {
+          const node = projection.get(id)
 
-      runTransaction(
-        () =>
-          core.updateElementProperties(
-            ids
-              .flatMap((id) => planTransform(core, projection, id, patch))
-              .map(({ id, values }) => ({ elementId: id, values }))
-          ),
-        { failureKind: 'handler-error' }
-      )
+          if (!node) {
+            throw new Error('Unknown board object')
+          }
+
+          if (node.kind === 'group' && !transformOnly) {
+            throw new Error('Groups expose transform properties only')
+          }
+
+          const next = { ...node, ...patch }
+
+          admitBindings(next, id)
+          admitImage(next)
+          nodeRegistry.validate(next)
+
+          return planTransform(core, projection, id, patch, node)
+        })
+        .map(({ id, values }) => ({ elementId: id, values }))
+
+      runTransaction(() => core.updateElementProperties(batch), {
+        failureKind: 'handler-error'
+      })
     },
 
     move(updates) {
       admit()
-      updates.forEach(({ x, y }) => validatePatch({ x, y }))
+      if (!updates.length) {
+        return
+      }
+
+      for (const { x, y } of updates) {
+        if (
+          (x === undefined && y === undefined) ||
+          (x !== undefined && !VALIDATORS.x(x)) ||
+          (y !== undefined && !VALIDATORS.y(y))
+        ) {
+          throw new Error('Invalid board position')
+        }
+      }
+
       const workspaceId = core.getCurrentWorkspaceId()
 
       if (
         !projection.frameIds.size &&
-        updates.every(({ id }) => projection.get(id)?.parentId === workspaceId)
+        updates.every(
+          ({ id }) => projection.nodes.read(id)?.parentId === workspaceId
+        )
       ) {
         const batch = updates.map(({ id, x, y }) => ({
           elementId: id,
-          values: { x, y }
+          values: {
+            ...(x !== undefined && { x }),
+            ...(y !== undefined && { y })
+          }
         }))
 
         runTransaction(() => core.updateElementProperties(batch), {
@@ -736,13 +780,15 @@ export function createBoardCommands(
         return
       }
 
-      const planned = updates.map(({ id, x, y }) => {
+      const planned = updates.map(({ id, x: nextX, y: nextY }) => {
         const node = projection.get(id)
 
         if (!node) {
           throw new Error('Missing object')
         }
 
+        const x = nextX ?? node.x,
+          y = nextY ?? node.y
         const parent = projection.worldNodes.get(node.parentId)
         const pose = parent
           ? {

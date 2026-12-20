@@ -1,4 +1,5 @@
 import type { MemberPropertyField, Member } from './member.js'
+import { fillFields, fillValue, admitFill } from './fill.js'
 
 /** Runtime ownership follows independent edit semantics, not the stored envelope. */
 export const MemberPropertyOwners = {
@@ -48,7 +49,32 @@ export const positionTuple = (
   fields.z as number
 ]
 
-export const ownerValues = (key: MemberPropertyField, value: unknown) =>
-  key === 'position'
-    ? positionFields(value as Member['position'])
-    : { [key]: value }
+export function ownerValues(
+  key: MemberPropertyField,
+  value: unknown
+): Record<string, unknown> {
+  if (key === 'position') {
+    return positionFields(value as Member['position'])
+  }
+
+  if (key === 'fill') {
+    return { ...fillFields(admitFill(value)) }
+  }
+
+  return { [key]: value }
+}
+
+export function memberValue(
+  key: MemberPropertyField,
+  fields: Readonly<Record<string, unknown>>
+) {
+  if (key === 'position') {
+    return positionTuple(fields)
+  }
+
+  if (key === 'fill') {
+    return fillValue(fields.fillColor, fields.fillOpacity)
+  }
+
+  return fields[key]
+}

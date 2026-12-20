@@ -47,7 +47,9 @@ test(
         writes: number[] = []
 
       core.updateLocalComputedData = (updates) => {
-        previews.push(updates.length)
+        previews.push(
+          'fields' in updates ? updates.elementIds.length : updates.length
+        )
 
         return preview(updates)
       }

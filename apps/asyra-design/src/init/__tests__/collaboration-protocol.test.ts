@@ -6,7 +6,7 @@ import {
   decodeCompactBinary,
   encodeCompactBinary,
   prepareCompactBinaryEncoding
-} from '../../collaboration/compact-binary'
+} from '@asyra/collaboration/document/compact-binary'
 import {
   CollaborationMessageTypes,
   PUBLICATION_FRAME_INBOUND_WINDOW_BYTES,
@@ -21,12 +21,12 @@ import {
   parseCollaborationServerMessage,
   type CollaborationRequestMessage,
   type CollaborationServerMessage
-} from '../../collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import {
   PublicationCodecWorkerRuntime,
   type PublicationCodecWorkerRequest,
   type PublicationCodecWorkerResponse
-} from '../../collaboration/publication-codec-worker'
+} from '@asyra/collaboration/document/publication-codec-worker'
 import { decodeProfiledWebSocketFrame } from '../../collaboration/websocket-profile-frame'
 
 interface PublicationFixtureOptions {

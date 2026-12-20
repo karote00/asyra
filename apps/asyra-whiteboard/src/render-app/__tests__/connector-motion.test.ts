@@ -9,8 +9,7 @@ it('retains the arrowhead across direct route updates and drops it on style chan
   const g = new RenderGraphics()
   const arrowPresentations = new Map()
   const strategy = createBoardStrategy(undefined, undefined, {
-    arrowPresentations,
-    translation: { observe: vi.fn() }
+    arrowPresentations
   })
   const data = {
     ...createValues('arrow'),

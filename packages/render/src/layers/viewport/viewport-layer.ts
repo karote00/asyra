@@ -33,6 +33,10 @@ export class ViewportLayer {
     return this.layer
   }
 
+  get bindingRevision() {
+    return this.renderLayer.getAllElements().revision
+  }
+
   getElementById(elementId: string): SceneElement | undefined {
     return this.renderLayer.getElementById(elementId)
   }

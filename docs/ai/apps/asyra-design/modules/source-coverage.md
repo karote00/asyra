@@ -27,7 +27,7 @@ Purpose: keep app docs aligned with implemented source modules.
 - Feature runtime behavior
 
   - `src/features/*`
-  - docs: `features/*`, `bdd-features/*`, `prd/*`
+  - docs: `features/*`, `apps/asyra-design/e2e/*`, `prd/*`
 
 - Canvas overlay render layers
 
@@ -70,4 +70,4 @@ If any placeholder area becomes runtime behavior, add a dedicated module/feature
 - Canvas text authoring
 
   - `src/features/text-canvas/*`, `src/common-apis/text-canvas.ts`, `src/common-apis/text-layout.ts`, `src/render-app/text-canvas-editor.tsx`
-  - docs: `specs/editable-text.md`, `bdd-features/text-canvas.feature`, `bdd-features/text-properties.feature`
+  - docs: `specs/editable-text.md`, `apps/asyra-design/e2e/text-canvas.feature`, `apps/asyra-design/e2e/text-properties.feature`

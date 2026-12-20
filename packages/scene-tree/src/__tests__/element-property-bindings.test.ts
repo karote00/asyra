@@ -189,6 +189,30 @@ describe('Canonical element property binding mutation', () => {
     expect(scene.save()).toEqual(before)
   })
 
+  it('passes binding context to the resulting computed write', () => {
+    const { scene, request } = fixture()
+    const changes = vi.fn()
+    const off = scene.getElementById('a')?.computed.on(changes)
+    const options = { undoable: false, source: 'binding' }
+
+    try {
+      const prepared = scene.prepareElementPropertyBindingMutation([request()])
+
+      runWithTransactionOwner(transactionOwner(), () =>
+        scene.applyPreparedElementMutation(prepared, options)
+      )
+      expect(changes).toHaveBeenCalledWith(
+        expect.objectContaining({
+          key: 'opacity',
+          after: 0.4,
+          options: expect.objectContaining(options)
+        })
+      )
+    } finally {
+      off?.()
+    }
+  })
+
   it('rebinds one owner, preserves another owner and publishes exact field evidence', () => {
     const { scene, apply } = fixture()
     const publish = vi.fn()

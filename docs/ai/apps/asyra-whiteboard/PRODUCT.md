@@ -186,6 +186,43 @@ silently discard content. Extension migrations are explicit load paths. Decide
 whether custom DOM-rendered nodes are supportable in P0; do not advertise them
 based only on Design's field-based node extension.
 
+## Property composition and presentation
+
+Follow the [App composition guide](../../../public/start/custom-composition.md#compose-property-owners-before-adding-app-fields).
+Both `board-node` and `board-frame` use the Preset position and dimension
+slots and their aliases. `board-data` owns Whiteboard fields such as kind,
+appearance, text, endpoints and waypoints. Flat command values describe an
+edit. They do not define a second property store.
+
+SceneTree owns membership, hierarchy and computed fields. Board geometry
+reads individual values with `core.getElementComputedReader(id)?.get('x')`
+and requests declared board fields from `core.getElementComputedData`
+when a command needs a snapshot. Read authored drag origins through
+`core.readElementPropertyValues`. Keep local geometry readers scoped to a
+single operation. Never retain a second table of element values, world
+poses, sibling order or IDs in the App. Use the Preset hierarchy for
+membership, `core.subscribeToAppliedChanges` for changes and Render's region order
+for picking. During a gesture, nested connection geometry may need a workspace
+pose before the next Render flush. Compose it from the applied parent chain.
+
+`BoardGeometry` consumes applied field names to invalidate only affected
+shapes, label placement, link dependencies and obstacle or route indexes.
+Computed owns prepared label layouts, shape outlines and local arrow points.
+An arrow can change when only an obstacle moves. Notify readers of affected
+derived geometry even if the arrow's own input fields did not change.
+Do not feed derived fields back into input processing.
+
+Verify every independent applied row before translating spatial indexes.
+Reuse the Preset selection only for an exact forward or reversed match.
+The order token, selection, workspace and geometry revision must still
+agree. An identical count or prefix is insufficient. Reuse a collective
+range only across one
+verified translation with unchanged selection and no rerouting. Full-board
+fit can reuse one content extent for the current geometry revision. A
+selected-only fit always uses the selected subtrees.
+Dragging uses the authored position and the initial presented pose. Keep
+cancel, replay, computed-only samples and axes that return to origin covered.
+
 ## Document and asset ownership
 
 Scene Tree and Props remain canonical. Define one versioned whiteboard envelope
@@ -193,6 +230,12 @@ with document identity, schema version, element records, bindings and asset
 references. Reuse existing primitive contracts when semantically equivalent.
 Do not freeze wire keys before owner review; no Design document compatibility
 or tldraw import is implied. Unsupported formats are rejected explicitly.
+
+The version 1 import boundary splits original single-slot geometry before
+Core preflight and translates its journal records in order. Reject partial
+geometry, duplicate owners and identity collisions. New saves and live
+deliveries use canonical property slots. Do not run import logic on drag,
+Undo or Redo.
 
 Load validates the envelope, required registrations and assets before canonical
 application. Framework field fallback remains its own contract; App admission
@@ -319,7 +362,7 @@ The App uses a single-line editable title without an uneditable subtitle.
 Sharing exposes edit/view links through a dismissible, keyboard-operable popup
 with copy/open actions and explicit progress, failure and retry. Text editing uses
 a transparent native textarea directly on the element or arrow label, following
-its retained world transform, rotation and camera. Double-click, Enter or Edit
+its current world transform, rotation and camera. Double-click, Enter or Edit
 text opens it without a popup. Enter inserts a newline; Cmd/Ctrl+Enter or a click
 outside accepts before the next action, and Escape discards the draft. IME and
 native text shortcuts remain local; interruption during composition cannot drop
@@ -329,9 +372,9 @@ the panel. Inspector sections
 omit visible Position, Appearance, Stroke and Text headings because their fields
 already identify those controls; section names remain accessible to assistive
 technology. Field labels, save status and actionable errors remain visible.
-Text drafts live outside document transactions. The projection prepares the draft
-label and arrow gap once per changed text/typography/geometry; camera updates reuse
-them without scene reads or rerouting. Only engine-painted text is suppressed
+Text drafts live outside document transactions. Whiteboard prepares the draft
+label and arrow gap once per change to text, typography or geometry. Camera
+updates reuse them without measuring text or rerouting. Only engine-painted text is suppressed
 while native input is active; shape fill/stroke and connector geometry stay visible.
 Completion validates current text and permission and commits one ordinary history
 entry. Cancel and unchanged drafts create no document edit. Conflicting, removed
@@ -487,10 +530,30 @@ which objects a frame captures and converts their poses to frame coordinates.
 Copy, delete, group scaling, preview restoration and fit-to-selection share
 one traversal over Core metadata and child pages.
 
-React subscribes to individual field values. During a Feature gesture the
-committed batch has not yet reached preset observers. The board projection
-passes changed geometry keys and retained selection rows to the same UI
-Context aggregates for preview and cancellation. A group anywhere in the selection
+The board enumerates the Preset property `flattenedElementIds` when opening a document.
+It reads sibling order from Core when ranking competing frame candidates. Structural changes invalidate affected parents. Applied event batches
+supply effective input fields for previews, cancellation, API edits, history
+and remote changes. Movement cancellation restores the initial presentation
+when still current. An intervening revision requires Core to project the
+latest canonical properties. Derived
+outlines, text layouts and routed points do not feed back as authored edits.
+Shared publications still drive persistence and collaboration.
+
+Every moved element receives its own position. For an exact common translation
+of workspace leaves, only the spatial indexes can shift as a unit. Repair
+stationary entries and check both vacated and occupied bounds against route
+influences. Reuse a translated path only while its bindings and obstacle
+relationships allow it. Routing uses stroke-aware world bounds before paint,
+independent of the render picking index.
+
+For a paired Chrome measurement, run `MEASURE_HISTORY=1 node scripts/drag-performance.mjs except-one 40000 1000 120 1 32`
+from the app directory and repeat with `SHAPES_ONLY=1`. The control replaces
+arrows with rectangles at the same positions. Compare frame intervals, release
+and history independently. Use `all` for the full selection and `connections`
+for moving sources with stationary targets.
+
+React subscribes to individual field values. Preset live computed UI updates
+selection aggregates during a Feature gesture and on cancellation. A group anywhere in the selection
 limits the panel to transforms regardless of selection order. In style-editable
 selections containing an arrow, hide fill color, visibility and fill opacity.
 Keep overall opacity with stroke controls. This affects only the panel. Text drafts,

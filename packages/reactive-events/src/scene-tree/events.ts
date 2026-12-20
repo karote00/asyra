@@ -91,6 +91,8 @@ export interface ChangeSubtreeEvent {
 }
 
 export interface UpdateComputedDataEvent {
+  readonly projectionOwner?: symbol
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: {
     id: string
@@ -115,6 +117,8 @@ export interface UpdateElementDataEvent {
 }
 
 export interface UpdateComputedDataBatchEvent {
+  readonly projectionOwner?: symbol
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: Pick<
     UpdateElementBatchChange,
@@ -123,6 +127,8 @@ export interface UpdateComputedDataBatchEvent {
 }
 
 export interface UpdateComputedDataPatchEvent {
+  readonly projectionOwner?: symbol
+  options?: EVENT_OPTIONS
   type: EventTypes
   payload: {
     id: string

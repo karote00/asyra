@@ -30,7 +30,7 @@ App `.env` is missing, create it from `.env.example`; preserve an existing file.
 `APP_URL` is the single server and browser-verification origin.
 
 ```sh
-yarn turbo run build:preset --filter=@asyra/preset
+yarn turbo run build:preset build:collaboration --filter=@asyra/preset --filter=@asyra/collaboration
 yarn workspace @asyra/asyra-bim dev
 ```
 
@@ -55,11 +55,26 @@ Enter or blur applies one valid field in one transaction; Escape discards its
 unfinished draft. Fill uses the shared Design System ColorPicker with a color plane, hue, opacity
 and HEX/RGB/HSL formats. A continuous drag is one Undo action. Duplicate
 and delete use Mod+D and Delete, without redundant property-panel buttons.
-Each completed edit, Undo/Redo or demo load captures a snapshot immediately and
-writes in order, with no debounce or Save button. The top status dot reflects
-acknowledged local saving. Failed writes retain the last good document and expose
-an error with retry. Reopen explicitly restores the last successful local save.
+Every committed edit, Undo or Redo appends one ordered document increment
+to IndexedDB. A new file, import or explicit save writes a checkpoint.
+Reopen validates the checkpoint and complete tail before replacing the live
+model. Failed writes block further acknowledgements until a successful save.
+When another tab advances the same document, this tab cannot append or
+replace its checkpoint. Export any unsaved edits before reopening the saved
+model. Reopen loads the latest stored revision and resumes automatic saving.
 Loading a demo replaces the current members in one undoable action.
+
+## Shared documents
+
+Set `VITE_COLLABORATION_WS_URL` to the reference socket URL and open
+`/?fileId=example` in two windows. Configure the socket's `APP_URL` to match
+the browser origin. The service uses the key `bim-example`. The socket
+session owns saving and offline recovery for this file. If local retention
+fails, keep the tab open and retry saving when storage becomes available.
+The editor reopens once recovery data is durable. Opening a local
+file leaves the shared session. Embedded hosts retain their storage choice.
+The public reference server has no authentication. See the
+[document service guide](../../docs/public/build/collaboration.md).
 
 ## Verification
 
@@ -105,8 +120,8 @@ update baselines to conceal a failed geometry or rendering contract.
 
 The model uses finite double-precision metres. Round shapes use chord-error
 control, lofts use a conservative interpolation bound, and the renderer retains
-its antialiasing and resolution cap. Maximum admission is 10000 members and
-2000000 triangles; these limits reject excessive input, not lower fidelity.
+its antialiasing and resolution cap. Admission allows up to 50,000 members, 2,000,000 triangles and
+40,000,000 serialized characters. Exceeding any budget rejects the input.
 The performance proof uses a 1000-member normal-command workload, affected-ID and
 coordinate-read counts, and zero geometry work on camera updates. It is not a
 claim about untested hardware or arbitrarily large projects.
@@ -121,7 +136,16 @@ without editing an arbitrary member's properties. These transient interactions d
 not trigger autosave. Permanent selection tests include a 1000-member feedback
 latency budget in local Chrome software WebGL, not a cross-device FPS guarantee.
 
-The declared-capacity browser test covers 10,000 members, automatic persistence,
+Open **multi-101** next to Taipei 101 for five independently editable towers
+with 45,625 members. The browser test in `e2e/multi-101.spec.ts` exercises
+40,000 individual members with 5,625 stationary peers and, separately,
+the five complete tower groups. It checks the preview, a single history
+entry, Undo, Redo and reopening the saved model. Browser documents use IndexedDB
+for every size. The App acknowledges a save after the transaction commits.
+Embedded documents use their configured storage slot. A missing slot starts
+empty. The browser adapter does not import files from local storage.
+
+The standard capacity browser test covers 10,000 members, automatic persistence,
 reopening, and actual draw/upload counts during camera frames. The default browser
 uses SwiftShader. Run `MODEL_HARDWARE_RENDER=1 yarn workspace
 @asyra/asyra-bim test:e2e e2e/capacity.spec.ts` to use the browser's default graphics

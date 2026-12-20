@@ -186,3 +186,33 @@ it('keeps a click inside a hollow shape distinct from a marquee drag', async () 
     await close()
   }
 })
+
+it('retires a cancelled area gesture before the next toggle or replacement', async () => {
+  const { session, controller, drag, close } = await board()
+
+  try {
+    const first = session.commands.create('rectangle', {
+      x: 100,
+      y: 100,
+      width: 50,
+      height: 50
+    })
+    const second = session.commands.create('rectangle', {
+      x: 300,
+      y: 100,
+      width: 50,
+      height: 50
+    })
+
+    controller.select([second])
+    await controller.begin({ x: 50, y: 50 }, true)
+    await controller.move({ x: 170, y: 170 }, true)
+    expect(controller.get('selected')).toEqual([second, first])
+    await controller.cancel()
+    controller.select([first])
+    expect(await drag(250, 50, 370, 170, true)).toEqual([first, second])
+    expect(await drag(250, 50, 370, 170)).toEqual([second])
+  } finally {
+    await close()
+  }
+})

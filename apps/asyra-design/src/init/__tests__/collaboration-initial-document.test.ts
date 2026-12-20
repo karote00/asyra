@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FORMAL_WORKSPACE_ID,
   createFormalInitialDocument
-} from '../../collaboration/initial-document'
+} from '@asyra/collaboration/document/initial-document'
 
 describe('formal socket document at sequence zero', () => {
   it('gives every Actor the same canonical workspace root', () => {

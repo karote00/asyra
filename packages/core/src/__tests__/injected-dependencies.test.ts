@@ -1,4 +1,5 @@
 import {
+  publishLocalComputedDataEvents,
   subscribeToSwitchInputSystemWatchedElement,
   renderPointerHover,
   renderPointerCaptureStart,
@@ -436,5 +437,45 @@ it('detaches the keyboard host before a destroyed canvas leaves its shadow root'
   } finally {
     host.remove()
     inputSystem.dispose()
+  }
+})
+
+it('delivers applied updates for the owning editor only and releases subscriptions', () => {
+  const a = compose()
+  const b = compose()
+  const first = vi.fn()
+  const second = vi.fn()
+  const stopA = a.core.subscribeToAppliedChanges(first)
+  const stopB = b.core.subscribeToAppliedChanges(second)
+
+  const event = (core: Core, after: number) => ({
+    type: EventTypes.UPDATE_COMPUTED_DATA,
+    projectionOwner: core.getPresetDependencies().sceneTree.projectionOwner,
+    payload: {
+      id: 'same-id',
+      key: 'x',
+      owner: 'computed' as const,
+      before: 0,
+      after
+    }
+  })
+
+  try {
+    const a1 = event(a.core, 1)
+    const a2 = event(a.core, 2)
+    const b1 = event(b.core, 3)
+
+    publishLocalComputedDataEvents([a1, b1, a2])
+    expect(first.mock.calls).toEqual([[[a1, a2]]])
+    expect(second.mock.calls).toEqual([[[b1]]])
+    stopA()
+    publishLocalComputedDataEvents([a1, b1])
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(2)
+  } finally {
+    stopA()
+    stopB()
+    a.inputSystem.dispose()
+    b.inputSystem.dispose()
   }
 })

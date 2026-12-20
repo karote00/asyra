@@ -113,7 +113,11 @@ describe('optional collaboration composition', () => {
     expect(turbo.tasks?.['@asyra/collaboration#build:collaboration']).toEqual({
       cache: false,
       outputs: ['dist/**'],
-      dependsOn: ['@asyra/factory#build:factory', '@asyra/utils#build:utils']
+      dependsOn: [
+        '@asyra/factory#build:factory',
+        '@asyra/utils#build:utils',
+        '@asyra/core#build:core'
+      ]
     })
   })
 

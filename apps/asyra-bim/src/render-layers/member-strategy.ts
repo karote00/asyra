@@ -1,7 +1,14 @@
-import type { CoordinateChanges } from './selection-feedback.js'
-import { coordinateKeys, positionTuple } from '../domain/member-properties.js'
+import type {
+  CoordinateChanges,
+  createSelectionFeedback
+} from './selection-feedback.js'
+import { coordinateKeys, memberValue } from '../domain/member-properties.js'
 import { renderScale } from '../geometry/scale.js'
-import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
+import type {
+  FieldUpdateBatch,
+  EngineNeutralRenderStrategy,
+  RenderGraphics
+} from '@asyra/core'
 import {
   presentSpatialMesh,
   updateSpatialMesh,
@@ -11,6 +18,7 @@ import {
 } from '@asyra/preset/spatial'
 import {
   admitMember,
+  MemberSpatialFields,
   memberPropertyFields,
   type Member
 } from '../domain/member.js'
@@ -24,17 +32,15 @@ export function createMemberRenderStrategy(
     linear?: ReturnType<MemberGeometry['linearBoundsFor']>,
     axis?: number | CoordinateChanges,
     coordinate?: number
-  ) => void = () => undefined
+  ) => void = () => undefined,
+  markPositions?: ReturnType<typeof createSelectionFeedback>['markPositions']
 ): EngineNeutralRenderStrategy {
   const strategy: EngineNeutralRenderStrategy = (graphic, data) => {
     const values = data as unknown as Record<string, unknown>
     const member = admitMember({
       name: data.name,
       ...Object.fromEntries(
-        memberPropertyFields.map((key) => [
-          key,
-          key === 'position' ? positionTuple(values) : values[key]
-        ])
+        memberPropertyFields.map((key) => [key, memberValue(key, values)])
       )
     })
     const prepared = model.prepareGraphic(graphic, data.id)
@@ -64,10 +70,18 @@ export function createMemberRenderStrategy(
 
       updateMany(
         graphics: readonly RenderGraphics[],
-        rows: readonly { changes: CoordinateChanges }[]
+        rows: readonly { changes: CoordinateChanges }[],
+        sample?: FieldUpdateBatch
       ) {
-        if (!updateSpatialCoordinateRows(graphics, rows)) {
+        if (!updateSpatialCoordinateRows(graphics, rows, sample)) {
           return false
+        }
+
+        if (
+          sample &&
+          markPositions?.(graphics, sample.keys, sample.after, sample.order)
+        ) {
+          return true
         }
 
         for (let i = 0; i < graphics.length; i++) {
@@ -88,17 +102,12 @@ export function createMemberRenderStrategy(
         markBounds(graphic.label, model.linearBoundsFor(graphic), changes)
       }
     },
-    directPropertyKeys: [
-      ...memberPropertyFields.filter((key) => key !== 'position'),
-      ...coordinateKeys,
-      'name',
-      'lock'
-    ],
+    directPropertyKeys: [...MemberSpatialFields, 'role', 'name', 'lock'],
 
     updateProperty(
       graphic: RenderGraphics,
       key: string,
-      before: unknown,
+      _before: unknown,
       after: unknown
     ) {
       if (key === 'x' || key === 'y' || key === 'z') {
@@ -113,18 +122,12 @@ export function createMemberRenderStrategy(
         model.prepareGraphic(graphic, graphic.label)
         updateSpatialMesh(graphic, { rotation: after as Member['rotation'] })
         markBounds(graphic.label)
-      } else if (key === 'fill') {
-        const previous = before as Member['fill'],
-          next = after as Member['fill']
-
+      } else if (key === 'fillColor') {
         updateSpatialMesh(graphic, {
-          ...(previous.color === next.color
-            ? {}
-            : { color: parseInt(next.color.slice(1), 16) }),
-          ...(previous.opacity === next.opacity
-            ? {}
-            : { opacity: next.opacity })
+          color: parseInt((after as string).slice(1), 16)
         })
+      } else if (key === 'fillOpacity') {
+        updateSpatialMesh(graphic, { opacity: after as number })
       } else if (key === 'geometry' || key === 'scale') {
         const { shape, shapeChanged } = model.prepareGraphic(
           graphic,

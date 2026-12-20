@@ -2,14 +2,14 @@ import { createDocumentPersistenceQueue } from '../document-persistence-queue'
 import { Buffer } from 'node:buffer'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createDocumentBackendServer } from '../document-backend'
-import { createFormalInitialDocument } from '../../src/collaboration/initial-document'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import {
   CollaborationMessageTypes,
   decodePublicationFramePublication,
   encodePublicationMessageFrames
-} from '../../src/collaboration/protocol'
-import { prepareDocumentPublication } from '../../src/collaboration/document-publication'
-import type { AppDocumentData } from '../../src/collaboration/app-protocol-types'
+} from '@asyra/collaboration/document/protocol'
+import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
+import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'
 import type {
   DocumentMaterializationStore,
   MaterializedDocumentRecord
@@ -208,8 +208,8 @@ it('rejects changed operation content reusing a durable publication identity', a
 const rewritePublication = (
   input: ReturnType<typeof batch>,
   transform: (
-    publication: import('../../src/collaboration/app-protocol-types').SharedPublication
-  ) => import('../../src/collaboration/app-protocol-types').SharedPublication
+    publication: import('@asyra/collaboration/document/app-protocol-types').SharedPublication
+  ) => import('@asyra/collaboration/document/app-protocol-types').SharedPublication
 ) => {
   const entry = required(input.entries[0])
   const decoded = decodePublicationFramePublication(

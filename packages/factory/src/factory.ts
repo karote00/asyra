@@ -41,6 +41,8 @@ import type {
 
 export interface FactoryOptions {
   bridgeToReactiveEvents?: boolean
+  /** Maximum retained local actions, counting each sealed group once. Defaults to 50. */
+  undoHistoryLimit?: number
 }
 
 export interface FactoryTransactionOwner extends TransactionOwner {
@@ -80,6 +82,9 @@ class FactoryRegistrations {
 
   readonly sharedPublicationSubscribers = new Set<SharedPublicationSubscriber>()
 
+  readonly transactionPublicationSubscribers =
+    new Set<SharedPublicationSubscriber>()
+
   transactionReplayHandlers = new Map<string, TransactionReplayHandler>()
 
   resettingRuntime = false
@@ -115,7 +120,8 @@ class Factory {
   stageRuntime() {
     const previous = this.transact
     const factory = new Factory({
-      bridgeToReactiveEvents: this.bridgeToReactiveEvents
+      bridgeToReactiveEvents: this.bridgeToReactiveEvents,
+      undoHistoryLimit: previous.undoHistoryLimit
     })
 
     return {
@@ -142,6 +148,8 @@ class Factory {
   constructor(options: FactoryOptions = {}) {
     this.bridgeToReactiveEvents = options.bridgeToReactiveEvents === true
     this.transact = new DataTransact(this.registrations.sharedDataChannels, {
+      undoHistoryLimit: options.undoHistoryLimit,
+
       canReplayEventBatch: (eventType) =>
         !this.registrations.transactionReplayHandlers.has(eventType),
 
@@ -160,7 +168,30 @@ class Factory {
       onSharedDeliveryBatch: (batch) => this.emitSharedDeliveryBatch(batch),
 
       onSharedPublication: (publication) =>
-        this.emitSharedPublication(publication)
+        this.emitSharedPublication(publication),
+
+      onCommittedPublications: (windows) => {
+        const subscribers = this.registrations.transactionPublicationSubscribers
+        const first = windows[0]
+
+        if (!first || !subscribers.size) {
+          return
+        }
+
+        // Windows belong to the same outer settlement. Retain the first
+        // identity for retry and reuse the original slices without copying
+        // payloads or traversing property records.
+        this.emitSharedPublication(
+          windows.length === 1
+            ? first
+            : {
+                ...first,
+                mode: 'progressive',
+                slices: windows.flatMap((window) => window.slices)
+              },
+          subscribers
+        )
+      }
     })
     this.transactionOwner = {
       startTransaction: () => this.startTransaction(),
@@ -203,9 +234,12 @@ class Factory {
     )
   }
 
-  private emitSharedPublication(publication: SharedPublication): boolean {
+  private emitSharedPublication(
+    publication: SharedPublication,
+    listeners = this.registrations.sharedPublicationSubscribers
+  ): boolean {
     return measureBrowserDragPhase('factory:notify-shared-publication', () => {
-      const subscribers = [...this.registrations.sharedPublicationSubscribers]
+      const subscribers = [...listeners]
       let handedOff = false
 
       subscribers.forEach((subscriber) => {
@@ -287,31 +321,22 @@ class Factory {
   }
 
   updateTransactionBatch(events: readonly UpdateTransactionEvent[]) {
-    return this.transact.updateBatch(events)
+    return this.transact.recordAppliedBatch(events)
   }
 
   endTransaction(options?: EndTransactionOptions) {
-    this.transact.end(options)
+    return this.transact.end(options)
   }
 
   runRemoteTransaction<T>(mutate: () => T): T {
     this.transact.start('remote')
-    const reactiveBoundaryOwner = this.createRemoteReactiveBoundaryOwner()
+    const owner = this.createRemoteReactiveBoundaryOwner()
 
-    return this.events.runWithTransactionOwner(reactiveBoundaryOwner, () =>
+    owner.endTransaction = (options) => this.transact.end(options)
+
+    return this.events.runWithTransactionOwner(owner, () =>
       this.events.runTransaction(
-        () => {
-          try {
-            const result = this.runSynchronousRemoteMutation(mutate)
-
-            this.transact.end()
-
-            return result
-          } catch (error) {
-            this.rollbackRemoteTransaction(error)
-            throw error
-          }
-        },
+        () => this.runSynchronousRemoteMutation(mutate),
         { failureKind: 'handler-error' }
       )
     )
@@ -353,7 +378,11 @@ class Factory {
         }
       }
 
-      this.transact.end()
+      const committed = this.transact.end()
+
+      if (committed?.length) {
+        this.events.publishCommittedEventsToObservers(committed)
+      }
     } catch (error) {
       this.rollbackRemoteTransaction(error)
       throw error
@@ -454,6 +483,7 @@ class Factory {
       this.registrations.commitCaptureSubscribers.clear()
       this.registrations.sharedDeliveryBatchSubscribers.clear()
       this.registrations.sharedPublicationSubscribers.clear()
+      this.registrations.transactionPublicationSubscribers.clear()
       this.registrations.sharedDataChannels.clear()
       this.bindTransactionEvents(localEvents)
     } finally {
@@ -610,12 +640,18 @@ class Factory {
   }
 
   subscribeToSharedPublication(
-    subscriber: SharedPublicationSubscriber
+    subscriber: SharedPublicationSubscriber,
+    options?: { readonly scope: 'transaction' | 'window' }
   ): () => void {
-    this.registrations.sharedPublicationSubscribers.add(subscriber)
+    const listeners =
+      options?.scope === 'transaction'
+        ? this.registrations.transactionPublicationSubscribers
+        : this.registrations.sharedPublicationSubscribers
+
+    listeners.add(subscriber)
 
     return () => {
-      this.registrations.sharedPublicationSubscribers.delete(subscriber)
+      listeners.delete(subscriber)
     }
   }
 }

@@ -1,3 +1,4 @@
+import { readStoredModel } from './stored-model.js'
 import { test, expect } from '@playwright/test'
 
 for (const operation of ['shortcut', 'toolbar', 'reopen', 'import', 'reload']) {
@@ -11,9 +12,7 @@ for (const operation of ['shortcut', 'toolbar', 'reopen', 'import', 'reload']) {
       .getByRole('button', { name: 'Create component', exact: true })
       .click()
     await expect(page.locator('#saved')).toHaveText('Saved')
-    const serialized = await page.evaluate(() =>
-      localStorage.getItem('building-model.document.v1')
-    )
+    const serialized = await readStoredModel(page)
 
     if (!serialized) {
       throw new Error('Missing saved model')
@@ -35,11 +34,7 @@ for (const operation of ['shortcut', 'toolbar', 'reopen', 'import', 'reload']) {
       r.actions.zoom(3)
       await r.actions.save()
     })
-    expect(
-      await page.evaluate(() =>
-        localStorage.getItem('building-model.document.v1')
-      )
-    ).toBe(serialized)
+    expect(await readStoredModel(page)).toBe(serialized)
     if (operation === 'shortcut') {
       await page.locator('#viewport').focus()
       await page.keyboard.press('Meta+1')

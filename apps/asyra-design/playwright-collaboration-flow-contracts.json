@@ -310,7 +310,7 @@
           "id": "collaboration.ab8b0d66129c",
           "stepId": "apply-remote-publication",
           "testFile": "apps/asyra-design/e2e/collaboration.spec.ts",
-          "testName": "rolls back a visible publication through peer compensation and durable reload",
+          "testName": "rejects staged edits without peer publication and verifies durable reload",
           "projectName": "chromium",
           "minimumParticipants": 2,
           "implementationPaths": [
@@ -333,7 +333,7 @@
           "id": "collaboration.2c9f508bc240",
           "stepId": "forward-live-publication",
           "testFile": "apps/asyra-design/e2e/collaboration.spec.ts",
-          "testName": "mouse-down create and drag frames reach peer canonical state before pointer-up",
+          "testName": "keeps create and drag previews local until pointer release",
           "projectName": "chromium",
           "minimumParticipants": 2,
           "implementationPaths": [
@@ -345,7 +345,7 @@
           "id": "collaboration.5d672d94c3ba",
           "stepId": "forward-live-publication",
           "testFile": "apps/asyra-design/e2e/collaboration.spec.ts",
-          "testName": "pen drag-to-add publishes real topology and curve frames before pointer-up",
+          "testName": "pen drag-to-add commits topology and curve frames together on release",
           "projectName": "chromium",
           "minimumParticipants": 2,
           "implementationPaths": [

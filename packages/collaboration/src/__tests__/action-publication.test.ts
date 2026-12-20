@@ -1,6 +1,7 @@
 import {
   Factory,
   LocalSharedDataChannel,
+  type SharedDeliveryBatch,
   type SharedPublication,
   type SharedPublicationSubscriber
 } from '@asyra/factory'
@@ -130,44 +131,61 @@ describe('Collaboration publication handoff', () => {
     await instance.dispose()
   })
 
-  it('forwards Factory compensation as an ordinary second publication', async () => {
+  it('keeps rollback compensation local and sends only the next committed action', async () => {
     const { factory, instance, sendPublication, update } =
       createFactoryHarness()
+    const local: SharedDeliveryBatch[] = []
+    const stop = factory.subscribeToSharedDeliveryBatch((batch) =>
+      local.push(batch)
+    )
 
-    await instance.start()
+    try {
+      await instance.start()
 
-    factory.startTransaction()
-    update('element-a', 1, { rollbackable: true })
-    factory.getActiveStagedDeliveryController()?.setDeliverySequence({
-      mode: 'atomic',
-      batchPublications: false,
-      slices: []
-    })
-    await instance.whenIdle()
-    factory.endTransaction({ outcome: 'rollback' })
-    await instance.whenIdle()
-
-    expect(sendPublication).toHaveBeenCalledTimes(2)
-    const forward = sendPublication.mock.calls[0]?.[0]
-    const compensation = sendPublication.mock.calls[1]?.[0]
-
-    expect(compensation).toMatchObject({
-      origin: 'rollback-compensation',
-      compensatesPublicationId: forward?.publicationId
-    })
-    expect(deliveriesOf(compensation as SharedPublication)).toEqual([
-      expect.objectContaining({
-        compensatesDeliveryId: deliveriesOf(forward as SharedPublication)[0]
-          ?.deliveryId,
-        payload: expect.objectContaining({
-          id: 'element-a',
-          before: 1,
-          after: 0
-        })
+      factory.startTransaction()
+      update('element-a', 1, { rollbackable: true })
+      factory.getActiveStagedDeliveryController()?.setDeliverySequence({
+        mode: 'atomic',
+        batchPublications: false,
+        slices: []
       })
-    ])
+      await instance.whenIdle()
+      expect(sendPublication).not.toHaveBeenCalled()
+      factory.endTransaction({ outcome: 'rollback' })
+      await instance.whenIdle()
 
-    await instance.dispose()
+      expect(sendPublication).not.toHaveBeenCalled()
+      expect(local).toHaveLength(2)
+      const [forward, compensation] = local
+
+      expect(forward).toMatchObject({
+        kind: 'forward',
+        deliveries: [{ payload: { id: 'element-a', before: 0, after: 1 } }]
+      })
+      expect(compensation).toMatchObject({
+        origin: 'rollback-compensation',
+        compensatesBatchId: forward.batchId,
+        deliveries: [
+          {
+            compensatesDeliveryId: forward.deliveries[0].deliveryId,
+            payload: { id: 'element-a', before: 1, after: 0 }
+          }
+        ]
+      })
+
+      factory.startTransaction()
+      update('element-b', 1)
+      factory.endTransaction()
+      await instance.whenIdle()
+
+      expect(sendPublication).toHaveBeenCalledTimes(1)
+      expect(deliveriesOf(sendPublication.mock.calls[0][0])).toMatchObject([
+        { payload: { id: 'element-b', before: 0, after: 1 } }
+      ])
+    } finally {
+      stop()
+      await instance.dispose()
+    }
   })
 
   it('does not deduplicate repeated equal publications', async () => {

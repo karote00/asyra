@@ -1,6 +1,15 @@
+import { publicationAssets } from '../collaboration/publication-assets'
+import {
+  needsRecovery,
+  retrySaving
+} from '@asyra/collaboration/document/recovery'
+import { createGeometryImport } from '../persistence/geometry-import'
+import type {
+  CollaborationDebugHandle,
+  CollaborationSessionState
+} from '@asyra/collaboration/document/session'
 import { registerInspectorProperties } from './inspector-properties'
 import {
-  TRANSLATION_PROPERTY,
   PREVIEW_PROPERTY,
   PAN_PROPERTY,
   DRAFT_PROPERTY,
@@ -10,7 +19,7 @@ import type { ViewState } from '../controllers/board'
 import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
 import { EventTypes } from '@asyra/core/contracts'
 import { admittedChanges } from '../collaboration/apply'
-import { idCounter } from '@asyra/utils'
+import { idCounter, SharedDataChannelNames } from '@asyra/utils'
 import { referencedAssets, type Assets } from '../assets/store'
 import { observableValue } from '../projections/value'
 import {
@@ -24,7 +33,7 @@ import {
   type SaveState
 } from '../persistence/save-state'
 import { createBoardStrategy } from '../render-app/strategy'
-import { BoardProjection } from '../projections/board'
+import { BoardGeometry } from '../projections/board'
 import {
   getSessionManager,
   undoWithRenderPolicy,
@@ -33,13 +42,8 @@ import {
 } from '@asyra/core'
 import { applyPreset, PresetDefaults } from '@asyra/preset'
 import type { CoreRawData } from '@asyra/utils'
-import {
-  BOARD_COMPONENT,
-  BOARD_FRAME,
-  BOARD_PROPERTY,
-  DEFAULT_VALUES,
-  propertySchema
-} from '../domain/model'
+import { BOARD_COMPONENT, BOARD_FRAME } from '../domain/model'
+import { registerBoardProperties } from './board-properties'
 import { createBoardCommands } from '../common-apis/board'
 import { registerBoardFeatures } from '../features/commands'
 import { getCore, retireCore } from './core-context'
@@ -50,6 +54,7 @@ export function createSession(
     validateDocument?: boolean
     initializeDocument?: boolean
     storageLocation?: SaveLocation
+    socket?: { fileId: string; actorId: string; endpoint: string }
     actorId?: string
     assets?: Assets
     readOnly?: boolean
@@ -62,8 +67,12 @@ export function createSession(
 ) {
   const nodes = createNodeRegistry(options.nodes)
 
-  if (options.document) {
-    nodes.document(options.document)
+  const geometryImport = createGeometryImport()
+  const initialDocument =
+    options.document && geometryImport.checkpoint(options.document)
+
+  if (initialDocument) {
+    nodes.document(initialDocument)
   }
 
   const core = getCore()
@@ -73,7 +82,6 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
-    liveComputedUI: true,
     pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,
@@ -84,38 +92,23 @@ export function createSession(
       PresetDefaults.UI_CONTEXT
     ]
   })
-  const projection = new BoardProjection(core, nodes.geometry)
+  const projection = new BoardGeometry(core, nodes.geometry)
 
-  core.defineSystemProperty<{ x: number; y: number } | null>(
-    TRANSLATION_PROPERTY,
-    null
-  )
   core.defineSystemProperty(PAN_PROPERTY, false)
   core.defineUIProperty<ViewState['draft']>(DRAFT_PROPERTY, {
     defaultValue: null
   })
   core.defineUIProperty(STATUS_PROPERTY, { defaultValue: 'Ready' })
   core.defineSystemProperty<ViewState['preview']>(PREVIEW_PROPERTY, null)
-  core.definePropertyComponent({
-    type: BOARD_PROPERTY,
-    defaults: { ...DEFAULT_VALUES },
-    persistKeys: Object.keys(DEFAULT_VALUES),
-    valueKeys: Object.keys(DEFAULT_VALUES)
-  })
+  const properties = registerBoardProperties(core)
+
   for (const type of [BOARD_COMPONENT, BOARD_FRAME]) {
     core.defineComponent({
       type,
       idPrefix: type === BOARD_FRAME ? 'frame' : 'node',
       namePrefix: 'Object',
       isContainer: type === BOARD_FRAME,
-      properties: [
-        {
-          name: BOARD_PROPERTY,
-          type: BOARD_PROPERTY,
-          alias: Object.keys(DEFAULT_VALUES),
-          ...(type === BOARD_COMPONENT ? { schema: propertySchema() } : {})
-        }
-      ]
+      properties
     })
     core.registerRenderStrategy(
       type,
@@ -128,7 +121,7 @@ export function createSession(
     name: 'board-document',
 
     load: async () =>
-      options.document ??
+      initialDocument ??
       ({
         version: '1.0.0',
         sceneTree: { workspace: '', workspaceList: [], elements: {} },
@@ -147,8 +140,10 @@ export function createSession(
     )
   )
   const storageLocation = options.storageLocation ?? 'device'
+  let socket: CollaborationDebugHandle | undefined
+  let stopObserving: (() => void) | undefined
   const saveStatus = observableValue<SaveState>({
-    phase: options.journal ? 'opening' : 'temporary'
+    phase: options.journal || options.socket ? 'opening' : 'temporary'
   })
   const saveQueue = options.journal
     ? createSaveQueue(options.journal, (state) => {
@@ -160,7 +155,7 @@ export function createSession(
 
   function refreshTitle() {
     const id = core.getCurrentWorkspaceId()
-    const name = id ? core.getElementData(id)?.name : undefined
+    const name = id ? core.getElementMetadata(id)?.name : undefined
 
     if (typeof name === 'string') {
       title.set(name)
@@ -172,12 +167,14 @@ export function createSession(
 
     if (
       p.slices.some((slice) =>
-        slice.batches.some((batch) =>
-          batch.deliveries.some(
-            (delivery) =>
-              delivery.eventName === EventTypes.UPDATE_ELEMENT_DATA &&
-              (delivery.payload as { id?: string }).id === id
-          )
+        slice.batches.some(
+          (batch) =>
+            batch.channel === SharedDataChannelNames.SCENE_TREE &&
+            batch.deliveries.some(
+              (delivery) =>
+                delivery.eventName === EventTypes.UPDATE_ELEMENT_DATA &&
+                (delivery.payload as { id?: string }).id === id
+            )
         )
       )
     ) {
@@ -185,16 +182,20 @@ export function createSession(
     }
   }
 
-  const release = core.subscribeToSharedPublication((p) => {
-    projectTitle(p)
-    projection.publication(p)
-    options.onPublication?.(p)
-    const document = documentPublication(p)
+  const release = core.subscribeToSharedPublication(
+    (p) => {
+      projectTitle(p)
+      options.onPublication?.(p)
+      if (saveQueue) {
+        const document = documentPublication(p)
 
-    if (document) {
-      saveQueue?.append(document)
-    }
-  })
+        if (document) {
+          saveQueue.append(document)
+        }
+      }
+    },
+    { scope: 'transaction' }
+  )
 
   core.registerRuntimeCleanup('board-session', async () => {
     try {
@@ -204,6 +205,7 @@ export function createSession(
         await options.journal?.close()
       } finally {
         release()
+        stopObserving?.()
         projection.dispose()
         saveStatus.dispose()
         title.dispose()
@@ -262,7 +264,21 @@ export function createSession(
     storageLocation,
     title,
 
-    retrySaving: () => saveQueue?.retry(),
+    retrySaving() {
+      if (!socket) {
+        return saveQueue?.retry()
+      }
+
+      if (needsRecovery(socket.getSessionState())) {
+        return retrySaving({
+          session: socket,
+
+          reopen: () => window.location.reload()
+        })
+      }
+
+      return socket.reconnect()
+    },
 
     async applyPublication(publication: SharedPublication, own = false) {
       if (disposed) {
@@ -282,7 +298,6 @@ export function createSession(
       }
 
       projectTitle(publication)
-      projection.publication(publication)
     },
 
     start(container: HTMLElement) {
@@ -291,8 +306,68 @@ export function createSession(
       }
 
       starting ??= (async () => {
-        if (options.validateDocument && options.document) {
-          const diagnostics = core.preflightLoad(options.document)
+        if (options.socket) {
+          const { documentAssets } =
+            await import('../collaboration/document-assets')
+          const images =
+            options.assets && documentAssets(options.socket, options.assets)
+          const { createCollaborationDocumentSession } =
+            await import('@asyra/collaboration/document/session')
+
+          const update = (state: CollaborationSessionState) => {
+            if (needsRecovery(state)) {
+              saveStatus.set({
+                phase: 'error',
+                error:
+                  state.notification?.message ?? 'Document requires recovery'
+              })
+            } else if (state.sendBlocked) {
+              saveStatus.set({
+                phase: 'error',
+                error:
+                  'An image could not be uploaded. Retry saving to send the pending changes.'
+              })
+            } else if (state.connection === 'disconnected') {
+              saveStatus.set({
+                phase: 'saving',
+                error: 'Offline. Changes are waiting for the server.'
+              })
+            } else {
+              saveStatus.set({
+                phase: state.sync === 'synced' ? 'saved' : 'saving'
+              })
+            }
+          }
+
+          core.registerCollaborationSession(
+            createCollaborationDocumentSession({
+              ...options.socket,
+              runtime: core,
+              beforeSend: images?.beforeSend,
+              beforeReceive: images?.beforeReceive,
+
+              async validateCheckpoint(document) {
+                await images?.prepareCheckpoint(document as CoreRawData)
+                nodes.document(document as CoreRawData)
+              },
+
+              beforeApply({ slices }) {
+                nodes.changes(core, slices)
+              },
+
+              afterApply: refreshTitle,
+
+              onActive(handle) {
+                socket = handle
+                stopObserving = handle.onSessionStateChange(update)
+                update(handle.getSessionState())
+              }
+            })
+          )
+        }
+
+        if (options.validateDocument && initialDocument) {
+          const diagnostics = core.preflightLoad(initialDocument)
 
           if (diagnostics.length) {
             throw new Error(
@@ -304,36 +379,10 @@ export function createSession(
           }
         }
 
-        const ids = options.document ? referencedAssets(options.document) : []
+        const ids = initialDocument ? referencedAssets(initialDocument) : []
 
         for (const record of options.records ?? []) {
-          for (const slice of record.slices) {
-            for (const batch of slice.batches) {
-              for (const delivery of batch.deliveries) {
-                const payload = delivery.payload as {
-                  key?: string
-                  after?: unknown
-                  data?: { assetId?: unknown }[]
-                }
-
-                if (
-                  payload.key === 'assetId' &&
-                  typeof payload.after === 'string' &&
-                  payload.after
-                ) {
-                  ids.push(payload.after)
-                }
-
-                if (Array.isArray(payload.data)) {
-                  for (const data of payload.data) {
-                    if (typeof data.assetId === 'string' && data.assetId) {
-                      ids.push(data.assetId)
-                    }
-                  }
-                }
-              }
-            }
-          }
+          ids.push(...publicationAssets(record))
         }
 
         if (ids.length && !options.assets) {
@@ -350,7 +399,9 @@ export function createSession(
       })().then(async () => {
         idCounter.setNamespace(options.actorId ?? crypto.randomUUID())
         for (const record of options.records ?? []) {
-          const slices = publicationChanges(record)
+          const slices = publicationChanges(record).map((slice) =>
+            slice.map(geometryImport.change)
+          )
 
           nodes.changes(core, slices)
           await core.applyRemoteCanonicalChangeSlices({
@@ -363,7 +414,7 @@ export function createSession(
         refreshTitle()
         if (
           options.journal &&
-          (!options.document || options.initializeDocument)
+          (!initialDocument || options.initializeDocument)
         ) {
           await options.journal.initialize(await core.save())
         }

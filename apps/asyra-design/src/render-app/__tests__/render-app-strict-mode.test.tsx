@@ -37,6 +37,10 @@ const collaborationHandle = {
 
   getStatus: () => 'connected' as const,
 
+  hasRemoteEditors: () => false,
+
+  observeSharedDelivery: () => () => undefined,
+
   onStatusChange: (_subscriber: (status: ProviderStatus) => void) => () =>
     undefined,
 

@@ -100,7 +100,7 @@ const requiredAt = <T>(values: readonly T[], index: number): T => {
 }
 
 describe('Factory action-level shared publication', () => {
-  it.each(['commit', 'rollback', 'published-rollback'] as const)(
+  it.each(['commit', 'rollback', 'unbatched-rollback'] as const)(
     'preserves dependent deferred-before-immediate writes through %s and replay',
     async (settlement) => {
       const { factory, publications, projected } = createHarness()
@@ -123,7 +123,7 @@ describe('Factory action-level shared publication', () => {
         sharedDelivery: 'immediate'
       })
 
-      if (settlement === 'published-rollback') {
+      if (settlement === 'unbatched-rollback') {
         handle?.setDeliverySequence({
           mode: 'atomic',
           batchPublications: false,
@@ -139,9 +139,7 @@ describe('Factory action-level shared publication', () => {
       if (settlement !== 'commit') {
         await Promise.resolve()
         factory.endTransaction({ outcome: 'rollback' })
-        expect(values()).toEqual(
-          settlement === 'published-rollback' ? [1, 2, 3, 4, 3, 2, 1, 0] : []
-        )
+        expect(values()).toEqual([])
         expect(
           projected.map((value) => (value as { after: number }).after)
         ).toEqual([1, 2, 3, 4, 3, 2, 1, 0])
@@ -260,7 +258,7 @@ describe('Factory action-level shared publication', () => {
     }
   })
 
-  it('exposes one minimal ordered transport hierarchy with only actual rollback links', () => {
+  it('exposes one minimal ordered transport hierarchy without local rollback links', () => {
     interface TransportDelivery {
       readonly deliveryId: string
       readonly eventName: string
@@ -372,17 +370,11 @@ describe('Factory action-level shared publication', () => {
     handle?.deliverSlice('slice-a')
     handle?.deliverSlice('slice-b')
 
+    expect(publications).toEqual([])
+    factory.endTransaction()
     const forwardPublications = publications.slice().map(asTransportPublication)
 
     expect(forwardPublications).toHaveLength(1)
-
-    factory.endTransaction({ outcome: 'rollback' })
-
-    const compensationPublications = publications
-      .slice(forwardPublications.length)
-      .map(asTransportPublication)
-
-    expect(compensationPublications).toHaveLength(1)
 
     forwardPublications.forEach((publication, publicationIndex) =>
       expectTransportShape(publication, 'forward', publicationIndex)
@@ -403,31 +395,7 @@ describe('Factory action-level shared publication', () => {
       )
     ).toEqual(['1:0:forward', '1:1:forward'])
 
-    compensationPublications.forEach((publication, publicationIndex) =>
-      expectTransportShape(publication, 'compensation', publicationIndex)
-    )
-
-    expect(
-      compensationPublications.map(
-        ({ compensatesPublicationId }) => compensatesPublicationId
-      )
-    ).toEqual(
-      forwardPublications.map(({ publicationId }) => publicationId).reverse()
-    )
-    expect(
-      compensationPublications.flatMap(({ slices }) =>
-        slices.map(({ orderedIds }) => orderedIds)
-      )
-    ).toEqual([['element-b'], ['element-a']])
-    expect(
-      compensationPublications.flatMap(({ slices }) =>
-        slices.flatMap(({ batches }) =>
-          batches.flatMap(({ deliveries }) =>
-            deliveries.map(({ compensatesDeliveryId }) => compensatesDeliveryId)
-          )
-        )
-      )
-    ).toEqual(['1:1:forward', '1:0:forward'])
+    expect(publications).toHaveLength(1)
   })
 
   it('emits detached settlement spans for channel delivery and publication', () => {
@@ -580,7 +548,7 @@ describe('Factory action-level shared publication', () => {
     }).toEqual(settlementCounts)
   })
 
-  it('delivers configured progressive slices from one canonical batch without resending at commit', () => {
+  it('presents configured slices locally but publishes only after history commits', () => {
     const { factory, projectedBatches, publications } = createHarness()
 
     factory.startTransaction()
@@ -615,7 +583,7 @@ describe('Factory action-level shared publication', () => {
         batch.map((change) => (change as { id: string }).id)
       )
     ).toEqual([['element-a', 'element-b'], ['element-c']])
-    expect(publications).toHaveLength(1)
+    expect(publications).toHaveLength(0)
 
     factory.endTransaction()
 
@@ -1170,7 +1138,7 @@ describe('Factory action-level shared publication', () => {
   })
 
   it('preserves reverse progressive slice semantics for rollback compensation', () => {
-    const { factory, publications } = createHarness()
+    const { factory, deliveryBatches, publications } = createHarness()
     const phaseNames: string[] = []
 
     factory.registerTransactionReplayHandler(
@@ -1203,30 +1171,16 @@ describe('Factory action-level shared publication', () => {
       unsubscribe()
     }
 
-    expect(publications.map(({ origin }) => origin)).toEqual([
-      'action',
-      'rollback-compensation'
-    ])
-    const compensations = publications.slice(1)
-
+    expect(publications).toEqual([])
     expect(
-      compensations.every((publication) => publication.mode === 'progressive')
-    ).toBe(true)
-    expect(
-      compensations.flatMap(({ slices }) =>
-        slices.map(({ orderedIds }) => orderedIds)
-      )
-    ).toEqual([['element-b'], ['element-a']])
-    expect(
-      compensations.map(
-        ({ compensatesPublicationId }) => compensatesPublicationId
-      )
+      deliveryBatches.slice(2).map((batch) => batch.compensatesBatchId)
     ).toEqual(
-      publications
-        .slice(0, 1)
-        .map(({ publicationId }) => publicationId)
+      deliveryBatches
+        .slice(0, 2)
+        .map((batch) => batch.batchId)
         .reverse()
     )
+    expect(deliveryBatches).toHaveLength(4)
     expect(phaseNames).not.toContain('factory:index-compensation-records')
   })
 
@@ -1323,7 +1277,7 @@ describe('Factory action-level shared publication', () => {
     ).toEqual([['composition-a'], ['composition-b'], ['ordinary-immediate']])
   })
 
-  it('compensates mixed progressive slices and later immediate delivery in reverse publication order', async () => {
+  it('compensates mixed progressive slices and later immediate delivery in reverse delivery order', async () => {
     const { factory, publications, deliveryBatches } = createHarness()
 
     factory.registerTransactionReplayHandler(
@@ -1383,35 +1337,17 @@ describe('Factory action-level shared publication', () => {
       }
     ])
 
-    const forwardPublicationCount = publications.length
-
+    expect(publications).toEqual([])
     factory.endTransaction({ outcome: 'rollback' })
-
-    const compensations = publications.slice(forwardPublicationCount)
-
-    expect(compensations).toHaveLength(1)
+    expect(publications).toEqual([])
     expect(
-      compensations.every(
-        (publication) => publication.origin === 'rollback-compensation'
-      )
-    ).toBe(true)
-    expect(
-      compensations.map(
-        ({ compensatesPublicationId }) => compensatesPublicationId
-      )
+      deliveryBatches.slice(3).map((batch) => batch.compensatesBatchId)
     ).toEqual(
-      publications
-        .slice(0, forwardPublicationCount)
-        .map(({ publicationId }) => publicationId)
+      deliveryBatches
+        .slice(0, 3)
+        .map((batch) => batch.batchId)
         .reverse()
     )
-    expect(
-      compensations.flatMap((publication) =>
-        publicationBatches(publication).map(({ deliveries }) =>
-          deliveries.map(({ payload }) => (payload as { id: string }).id)
-        )
-      )
-    ).toEqual([['composition-b'], ['composition-a']])
     expect(
       (factory.transact as unknown as { undoStack: unknown[] }).undoStack
     ).toEqual([])
@@ -1802,7 +1738,7 @@ describe('Factory action-level shared publication', () => {
     expect(rollbackPublications).toEqual([])
   })
 
-  it('keeps reserved compensation identities local and publishes only actual acknowledged correlations', async () => {
+  it('keeps compensation identities local across subscriber replacement', async () => {
     const factory = new Factory()
 
     factory.registerSharedDataChannel(
@@ -1835,14 +1771,10 @@ describe('Factory action-level shared publication', () => {
     })
     await Promise.resolve()
 
-    expect(acknowledgedPublications).toHaveLength(1)
-    const forwardPublication = requiredAt(acknowledgedPublications, 0)
+    expect(acknowledgedPublications).toEqual([])
     const forwardBatch = deliveredForwardBatches[0]
     const forwardDelivery = forwardBatch?.deliveries[0]
 
-    expect
-      .soft(Object.keys(forwardPublication))
-      .not.toContain('compensationPublicationId')
     expect.soft(forwardBatch?.compensationBatchId).toEqual(expect.any(String))
     expect
       .soft(forwardDelivery?.compensationDeliveryIds)
@@ -1856,7 +1788,6 @@ describe('Factory action-level shared publication', () => {
     ])
     await Promise.resolve()
     expect(deliveredForwardBatches).toHaveLength(2)
-    const unacknowledgedBatchId = deliveredForwardBatches[1]?.batchId
 
     const rollbackPublications: SharedPublication[] = []
 
@@ -1865,37 +1796,7 @@ describe('Factory action-level shared publication', () => {
     )
     factory.endTransaction({ outcome: 'rollback' })
 
-    expect.soft(rollbackPublications).toHaveLength(1)
-    const compensationPublication = rollbackPublications[0]
-    const compensationBatch = compensationPublication
-      ? publicationBatches(compensationPublication)[0]
-      : undefined
-    const compensationDelivery = compensationBatch?.deliveries[0]
-
-    expect
-      .soft(compensationPublication?.publicationId)
-      .toBe(`${forwardPublication.publicationId}:compensation`)
-    expect
-      .soft(compensationPublication?.compensatesPublicationId)
-      .toBe(forwardPublication.publicationId)
-    expect
-      .soft(
-        compensationPublication
-          ? publicationBatches(compensationPublication)
-          : []
-      )
-      .toHaveLength(1)
-    expect
-      .soft(compensationBatch?.batchId)
-      .toBe(forwardBatch?.compensationBatchId)
-    expect.soft(compensationBatch?.batchId).not.toBe(unacknowledgedBatchId)
-    expect
-      .soft(compensationDelivery?.deliveryId)
-      .toBe(forwardDelivery?.compensationDeliveryIds?.[0])
-    expect
-      .soft(compensationDelivery?.compensatesDeliveryId)
-      .toBe(forwardDelivery?.deliveryId)
-
+    expect(rollbackPublications).toEqual([])
     const commitHarness = createHarness()
 
     commitHarness.factory.startTransaction()
@@ -1910,8 +1811,8 @@ describe('Factory action-level shared publication', () => {
     expect(commitHarness.publications).toHaveLength(1)
   })
 
-  it('publishes one linked compensation batch when an immediate action rolls back after flush', async () => {
-    const { factory, publications } = createHarness()
+  it('links local rollback batches without a transport handoff', async () => {
+    const { factory, deliveryBatches, publications } = createHarness()
 
     factory.startTransaction()
     const handle = update(factory, 'element-a', 1, {
@@ -1926,41 +1827,27 @@ describe('Factory action-level shared publication', () => {
     update(factory, 'element-b', 2, { sharedDelivery: 'immediate' })
     await Promise.resolve()
 
-    expect(publications).toHaveLength(1)
-    const forwardPublicationId = publications[0]?.publicationId
-    const forwardArtifactId = publications[0]?.artifactId
-    const forwardBatchIds = publicationBatches(requiredAt(publications, 0)).map(
-      (batch) => batch.batchId
-    )
-
+    expect(publications).toEqual([])
     factory.endTransaction({ outcome: 'rollback' })
-
-    expect(publications).toHaveLength(2)
-    expect(publications[1]).toMatchObject({
-      publicationId: `${forwardPublicationId}:compensation`,
-      artifactId: forwardArtifactId,
-      transactionId: 1,
-      origin: 'rollback-compensation',
-      compensatesPublicationId: forwardPublicationId
-    })
-    expect(publicationDeliveries(requiredAt(publications, 1))).toEqual([
-      expect.objectContaining({
-        compensatesDeliveryId: '1:1:forward'
-      }),
-      expect.objectContaining({
-        compensatesDeliveryId: '1:0:forward'
-      })
+    expect(publications).toEqual([])
+    expect(deliveryBatches.map((batch) => batch.kind)).toEqual([
+      'forward',
+      'forward',
+      'compensation',
+      'compensation'
     ])
-    expect(publicationBatches(requiredAt(publications, 1))).toHaveLength(2)
     expect(
-      publicationBatches(requiredAt(publications, 1)).map(
-        (batch) => batch.batchId
-      )
-    ).not.toEqual(forwardBatchIds)
+      deliveryBatches.slice(2).map((batch) => batch.compensatesBatchId)
+    ).toEqual(
+      deliveryBatches
+        .slice(0, 2)
+        .map((batch) => batch.batchId)
+        .reverse()
+    )
   })
-
   it('compensates one atomic forward batch as one reversed batch with its own sequence', async () => {
-    const { factory, projectedBatches, publications } = createHarness()
+    const { factory, deliveryBatches, projectedBatches, publications } =
+      createHarness()
 
     factory.startTransaction()
     const handle = factory.updateTransactionBatch([
@@ -1976,11 +1863,7 @@ describe('Factory action-level shared publication', () => {
     await Promise.resolve()
 
     expect(projectedBatches).toHaveLength(1)
-    expect(publications).toHaveLength(1)
-    expect(publicationBatches(requiredAt(publications, 0))).toHaveLength(1)
-    const forwardPublication = requiredAt(publications, 0)
-    const forwardBatch = publicationBatches(forwardPublication)[0]
-
+    expect(publications).toEqual([])
     factory.endTransaction({ outcome: 'rollback' })
 
     expect(projectedBatches).toHaveLength(2)
@@ -1992,29 +1875,15 @@ describe('Factory action-level shared publication', () => {
       ['element-a', 'element-b'],
       ['element-b', 'element-a']
     ])
-    expect(publications).toHaveLength(2)
-    expect(publicationBatches(requiredAt(publications, 1))).toHaveLength(1)
-    const compensationBatch = requiredAt(
-      publicationBatches(requiredAt(publications, 1)),
-      0
+    expect(publications).toEqual([])
+    expect(deliveryBatches).toHaveLength(2)
+    expect(deliveryBatches[1]?.compensatesBatchId).toBe(
+      deliveryBatches[0]?.batchId
     )
-
-    expect(compensationBatch?.batchId).not.toBe(forwardBatch?.batchId)
-    expect(publications[1]).toMatchObject({
-      mode: 'progressive',
-      compensatesPublicationId: forwardPublication.publicationId
-    })
-    expect(publications[1]?.slices).toEqual([
-      expect.objectContaining({
-        orderedIds: compensationBatch?.deliveries.map(
-          ({ deliveryId }) => deliveryId
-        )
-      })
-    ])
   })
 
-  it('schedules one immediate publication task for one element batch', () => {
-    const { factory } = createHarness()
+  it('seals one local handoff without publishing an open element batch', () => {
+    const { factory, publications } = createHarness()
     const scheduled: (() => void)[] = []
 
     vi.stubGlobal('queueMicrotask', (callback: () => void) => {
@@ -2031,6 +1900,8 @@ describe('Factory action-level shared publication', () => {
         )
       )
       expect(scheduled).toHaveLength(1)
+      scheduled[0]?.()
+      expect(publications).toEqual([])
       factory.endTransaction({ outcome: 'rollback' })
     } finally {
       vi.unstubAllGlobals()
@@ -2171,7 +2042,7 @@ describe('Factory action-level shared publication', () => {
     factory.transact.reset()
   })
 
-  it('compensates every flushed progressive publication in global reverse order when the action rolls back', async () => {
+  it('restores multiple local handoffs in reverse order without publishing cancelled work', async () => {
     const { factory, projected, publications } = createHarness()
 
     factory.startTransaction()
@@ -2188,56 +2059,9 @@ describe('Factory action-level shared publication', () => {
     update(factory, 'element-b', 2, { sharedDelivery: 'immediate' })
     await Promise.resolve()
 
-    expect(publications).toEqual([
-      expect.objectContaining({
-        origin: 'action'
-      }),
-      expect.objectContaining({
-        origin: 'action'
-      })
-    ])
-    expect(publications.map(publicationDeliveries)).toEqual([
-      [expect.objectContaining({ deliveryId: '1:0:forward' })],
-      [expect.objectContaining({ deliveryId: '1:1:forward' })]
-    ])
-
+    expect(publications).toEqual([])
     factory.endTransaction({ outcome: 'rollback' })
-
-    expect(publications).toHaveLength(4)
-    expect(publications[2]).toMatchObject({
-      publicationId: `${publications[1]?.publicationId}:compensation`,
-      transactionId: 1,
-      origin: 'rollback-compensation',
-      compensatesPublicationId: publications[1]?.publicationId
-    })
-    expect(publicationDeliveries(requiredAt(publications, 2))).toEqual([
-      expect.objectContaining({
-        deliveryId: '1:1:compensation:0',
-        compensatesDeliveryId: '1:1:forward',
-        payload: expect.objectContaining({
-          id: 'element-b',
-          before: 2,
-          after: 1
-        })
-      })
-    ])
-    expect(publications[3]).toMatchObject({
-      publicationId: `${publications[0]?.publicationId}:compensation`,
-      transactionId: 1,
-      origin: 'rollback-compensation',
-      compensatesPublicationId: publications[0]?.publicationId
-    })
-    expect(publicationDeliveries(requiredAt(publications, 3))).toEqual([
-      expect.objectContaining({
-        deliveryId: '1:0:compensation:0',
-        compensatesDeliveryId: '1:0:forward',
-        payload: expect.objectContaining({
-          id: 'element-a',
-          before: 1,
-          after: 0
-        })
-      })
-    ])
+    expect(publications).toEqual([])
     expect(
       projected.map((change) => {
         const payload = change as { id: string; after: number }
@@ -2245,16 +2069,6 @@ describe('Factory action-level shared publication', () => {
         return `${payload.id}:${payload.after}`
       })
     ).toEqual(['element-a:1', 'element-b:2', 'element-b:1', 'element-a:0'])
-    expect(
-      publications
-        .slice(2)
-        .map(({ compensatesPublicationId }) => compensatesPublicationId)
-    ).toEqual(
-      publications
-        .slice(0, 2)
-        .map(({ publicationId }) => publicationId)
-        .reverse()
-    )
     expect(
       (factory.transact as unknown as { undoStack: unknown[] }).undoStack
     ).toEqual([])
@@ -2264,7 +2078,7 @@ describe('Factory action-level shared publication', () => {
 
     factory.undo()
     factory.redo()
-    expect(publications).toHaveLength(4)
+    expect(publications).toHaveLength(0)
   })
 
   it('creates no publication or history record for a zero-mutation action', async () => {
@@ -2758,7 +2572,7 @@ describe('Factory action-level shared publication', () => {
     expect(publications.every(({ origin }) => origin === 'undo')).toBe(true)
   })
 
-  it('compensates published no-op history siblings and retries without restoring unchanged local state', async () => {
+  it('restores local no-op history siblings and retries without restoring unchanged local state', async () => {
     const { factory, publications } = createHarness()
     const local = new Map([
       ['first', 1],
@@ -2826,22 +2640,7 @@ describe('Factory action-level shared publication', () => {
     expect([...local]).toEqual(priorLocal)
     expect([...delivered]).toEqual(priorDelivered)
     expect(restored).toEqual(['second'])
-    expect(publications.map(({ origin }) => origin)).toEqual([
-      'undo',
-      'undo',
-      'rollback-compensation',
-      'rollback-compensation'
-    ])
-    const forward = publications.filter(({ origin }) => origin === 'undo')
-    const compensations = publications.filter(
-      ({ origin }) => origin === 'rollback-compensation'
-    )
-
-    expect(
-      compensations.map(
-        ({ compensatesPublicationId }) => compensatesPublicationId
-      )
-    ).toEqual(forward.map(({ publicationId }) => publicationId).reverse())
+    expect(publications).toEqual([])
     expect(factory.getUndoHistoryDepth()).toBe(1)
 
     fail = false

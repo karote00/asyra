@@ -27,9 +27,17 @@ counterexamples in `e2e/rectangle-handoff.spec.ts`, using the real App runtime.
 An ordinary failure must retain input/tool/identity observations so a missing
 mutation is distinguishable from an incomplete display update.
 
-Behavior coverage source-of-truth:
+Behavior coverage:
 
-- `docs/ai/apps/asyra-design/bdd-features/README.md`
+- Keep App scenarios with their tests in the owning project. The
+  [behavior index](../bdd-features/README.md) lists the App-owned contracts.
+  Each scenario needs a distinct executable primary test. Put its runner,
+  repository path and complete title above the scenario or its tags.
+  Keep additional cases for parameter rows, negative cases and integration.
+- Each Gherkin scenario needs a distinct runnable test. Extra tests can
+  cover additional cases. For [Undo and Redo](../../../../../apps/asyra-design/e2e/undo-redo.feature),
+  a unique tag connects each scenario to a Playwright registration. Missing
+  or duplicate bindings fail collection. Review assertions when steps change.
 
 ## Test Suite Partitioning Contract
 

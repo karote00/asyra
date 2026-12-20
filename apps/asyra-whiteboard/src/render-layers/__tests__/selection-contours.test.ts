@@ -242,3 +242,66 @@ it('shows the transformed bounds of one ellipse as well as its real contour', as
     await session.dispose()
   }
 })
+
+it('reuses a verified selection translation and invalidates on changed membership or skipped samples', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const { commands, projection, core } = session
+  const canvas: OverlayCanvas = {
+    clear: vi.fn(),
+    line: vi.fn(),
+    polyline: vi.fn(),
+    polygon: vi.fn(),
+    circle: vi.fn(),
+    bezierCurve: vi.fn()
+  }
+
+  try {
+    const rectangle = (x: number) =>
+      commands.create('rectangle', { x, y: 100, width: 50, height: 60 })
+
+    const a = rectangle(100),
+      b = rectangle(200),
+      c = rectangle(300)
+
+    commands.select([a, b])
+    const draw = createSelectionUpdate(core, projection)
+
+    const range = () =>
+      vi.mocked(canvas.polyline).mock.calls.at(-1)?.[0].slice(0, 2)
+
+    draw(canvas)
+    const boxes = vi.spyOn(bounds, 'worldBounds')
+
+    const move = (id: string, x: number) => ({ id, values: { x } })
+
+    commands.preview([move(a, 110), move(b, 210)])
+    draw(canvas)
+    expect(range()).toEqual([
+      { x: 110, y: 100 },
+      { x: 260, y: 100 }
+    ])
+    expect(boxes).not.toHaveBeenCalled()
+
+    // Equal length and an equal prefix are insufficient proof of membership.
+    commands.preview([move(a, 120), move(c, 310)])
+    draw(canvas)
+    expect(range()).toEqual([
+      { x: 120, y: 100 },
+      { x: 260, y: 100 }
+    ])
+    expect(boxes).toHaveBeenCalledTimes(2)
+    commands.preview([move(a, 130), move(b, 220)])
+    commands.preview([move(a, 140), move(b, 230)])
+    draw(canvas)
+    expect(range()).toEqual([
+      { x: 140, y: 100 },
+      { x: 280, y: 100 }
+    ])
+    expect(boxes).toHaveBeenCalledTimes(4)
+  } finally {
+    vi.restoreAllMocks()
+    await session.dispose()
+  }
+})

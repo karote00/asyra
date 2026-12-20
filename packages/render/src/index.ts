@@ -44,6 +44,7 @@ export type {
   EvenOddFillResult
 } from './fills/even-odd-fill.js'
 export type {
+  FieldUpdateBatch,
   EngineNeutralRenderStrategy,
   RenderStrategy,
   RenderStrategyCapabilities,

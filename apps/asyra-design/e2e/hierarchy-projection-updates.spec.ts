@@ -275,10 +275,8 @@ test('reparented Groups keep live child geometry, style, order, visibility, hist
 
   for (let index = 0; index < count; index++) {
     await page.evaluate(async (index) => {
-      const { core, testRuntimeState } =
+      const { core, testRuntimeState, createPublicationProcessor } =
         await import('../src/testing/runtime-access')
-      const { createPublicationProcessor } =
-        await import('../src/collaboration/publication-processor')
       const review =
         testRuntimeState.get<ProjectionReviewState>('projection-review')
 
@@ -415,8 +413,14 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
       event.type === EventTypes.UPDATE_COMPUTED_DATA ||
       event.type === EventTypes.UPDATE_COMPUTED_DATA_PATCH
 
-    const committedSubscription = subscribeToEventBatches((events) => {
+    const projected: string[][] = []
+    const observer = subscribeToEventBatches((events) => {
       if (events.some(isProjectionEvent)) {
+        projected.push(events.map((event) => event.type))
+      }
+      if (
+        events.some((event) => event.type === EventTypes.UPDATE_TRANSACTION)
+      ) {
         committed++
       }
     })
@@ -434,6 +438,7 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
     })
     let group = ''
     let beforeCommit = -1
+    let projectedInside = -1
     let finalInside: ReturnType<typeof read> = []
 
     try {
@@ -442,10 +447,11 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
         core.deps.render.flushFrame()
         finalInside = read()
         beforeCommit = committed
+        projectedInside = projected.length
       })
     } finally {
       appliedSubscription.unsubscribe()
-      committedSubscription.unsubscribe()
+      observer.unsubscribe()
     }
 
     const captured = core.deps.render.captureElementSnapshot(group)
@@ -475,6 +481,8 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
     return {
       initial,
       batches,
+      projected,
+      projectedInside,
       beforeCommit,
       committed,
       finalInside,
@@ -519,6 +527,8 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
     ['sceneTreeChanged'],
     ['updateComputedData', 'updateComputedData']
   ])
+  expect(result.projectedInside).toBe(3)
+  expect(result.projected).toEqual(result.batches.map((batch) => batch.types))
   expect(result.beforeCommit).toBe(0)
   expect(result.committed).toBe(1)
   expect(result.handlesPreserved).toBe(true)

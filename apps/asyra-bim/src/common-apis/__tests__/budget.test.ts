@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
 import { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { createMemberCommands } from '../members.js'
+import { ModelLimits } from '../../geometry/prepare.js'
 import { defaultMember } from '../../domain/member.js'
 
 it('rejects member count before geometry work or canonical mutation', () => {
@@ -16,7 +17,9 @@ it('rejects member count before geometry work or canonical mutation', () => {
   const commands = createMemberCommands(core, model)
 
   expect(() =>
-    commands.add(Array.from({ length: 10001 }, () => defaultMember))
-  ).toThrow(/10000/)
+    commands.add(
+      Array.from({ length: ModelLimits.members + 1 }, () => defaultMember)
+    )
+  ).toThrow(String(ModelLimits.members))
   expect(model.preparation.prepare).not.toHaveBeenCalled()
 })

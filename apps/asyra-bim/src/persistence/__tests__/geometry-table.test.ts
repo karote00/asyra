@@ -59,6 +59,53 @@ const source = () => {
 const model = () =>
   ({ preparation: new GeometryPreparation() }) as MemberGeometry
 
+it('retains every authored property ID so incremental updates still address the same component', () => {
+  const raw = toRuntimeMemberProperties(source())
+  const element = raw.sceneTree.elements.a
+
+  for (const [slot, oldId] of Object.entries(element.props ?? {})) {
+    const id = 'authored-' + slot
+
+    raw.props[id] = { ...raw.props[oldId], id }
+    Reflect.deleteProperty(raw.props, oldId)
+    element.props = { ...element.props, [slot]: id }
+  }
+
+  const encoded = serializeDocument(raw)
+
+  expect(admitDocument(encoded, model()).core).toEqual(raw)
+})
+
+it('indexes shared geometry once per capture and never reuses an index across snapshots', () => {
+  const raw = toRuntimeMemberProperties(source())
+  let reads = 0
+  const geometry = {
+    ...defaultMember.geometry,
+
+    get kind() {
+      reads++
+
+      return defaultMember.geometry.kind
+    }
+  }
+
+  for (const id of ['pa', 'pb']) {
+    Object.assign(raw.props[id], { geometry })
+  }
+
+  const saved = JSON.parse(serializeDocument(raw))
+
+  // One key and one serialized table entry, independent of the reference count.
+  expect(reads).toBe(2)
+  expect(saved.geometryTable).toEqual([defaultMember.geometry])
+  expect(saved.core.props.pa.geometry).toBe(0)
+  expect(saved.core.props.pb.geometry).toBe(0)
+  Object.assign(geometry, { height: 4 })
+  expect(JSON.parse(serializeDocument(raw)).geometryTable[0].height).toBe(4)
+  expect(reads).toBe(4)
+  expect(raw.props.pa).toHaveProperty('geometry', geometry)
+})
+
 it('separates every runtime field owner while preserving the stored graph and identities', () => {
   const encoded = serializeStoredDocument(source())
   const loaded = admitDocument(encoded, model()).core
@@ -84,6 +131,10 @@ it('separates every runtime field owner while preserving the stored graph and id
         ]
       ) {
         expect(keys.sort()).toEqual(['x', 'y', 'z'])
+      } else if (
+        propertyId === loaded.sceneTree.elements[id].props?.memberFill
+      ) {
+        expect(keys.sort()).toEqual(['fillColor', 'fillOpacity'])
       } else {
         expect(keys).toHaveLength(1)
       }
@@ -93,12 +144,46 @@ it('separates every runtime field owner while preserving the stored graph and id
 
     expect(fields.sort()).toEqual(
       memberPropertyFields
-        .flatMap((field) => (field === 'position' ? ['x', 'y', 'z'] : [field]))
+        .flatMap(
+          (field) =>
+            (
+              ({
+                position: ['x', 'y', 'z'],
+                fill: ['fillColor', 'fillOpacity']
+              }) as Record<string, string[]>
+            )[field] ?? [field]
+        )
         .sort()
     )
   }
 
-  expect(JSON.parse(serializeDocument(loaded))).toEqual(JSON.parse(encoded))
+  const { propertyOwners, ...stored } = JSON.parse(serializeDocument(loaded))
+
+  expect(stored).toEqual(JSON.parse(encoded))
+  expect(propertyOwners).toEqual({
+    pa: loaded.sceneTree.elements.a.props,
+    pb: loaded.sceneTree.elements.b.props
+  })
+})
+
+it('rejects duplicate, missing and orphaned property identities on load', () => {
+  const encoded = serializeDocument(toRuntimeMemberProperties(source()))
+
+  for (const fault of ['duplicate', 'missing', 'orphan']) {
+    const data = JSON.parse(encoded)
+
+    if (fault === 'duplicate') {
+      data.propertyOwners.pa.memberPosition = data.propertyOwners.pb.memberFill
+    } else if (fault === 'missing') {
+      delete data.propertyOwners.pa
+    } else {
+      data.propertyOwners.orphan = data.propertyOwners.pa
+    }
+
+    expect(() => admitDocument(JSON.stringify(data), model())).toThrow(
+      /stored member/
+    )
+  }
 })
 
 it('allocates independent position owners without colliding with stored IDs or mutating either graph', () => {

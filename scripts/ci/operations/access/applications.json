@@ -9,6 +9,24 @@
     "scratch": ["tmp"]
   },
   "apps/asyra-design/__tests__/collaboration-server.test.mjs": {
+    "reads": {
+      "new URL(url)": [
+        "packages/collaboration/src/document/app-protocol-types.ts",
+        "packages/collaboration/src/document/compact-binary.ts",
+        "packages/collaboration/src/document/compact-json.ts",
+        "packages/collaboration/src/document/document-canonical-reducer.ts",
+        "packages/collaboration/src/document/document-persistence-error.ts",
+        "packages/collaboration/src/document/document-persistence-observation.ts",
+        "packages/collaboration/src/document/document-publication.ts",
+        "packages/collaboration/src/document/initial-document.ts",
+        "packages/collaboration/src/document/operations.ts",
+        "packages/collaboration/src/document/protocol.ts",
+        "packages/collaboration/src/document/wire-values.ts"
+      ],
+      "new URL(\n      import.meta.resolve('@asyra/collaboration/document/websocket-provider')\n    )": [
+        "packages/collaboration/src/document/websocket-provider.ts"
+      ]
+    },
     "runtime": {
       "read": {
         "storedPath": "scratch"

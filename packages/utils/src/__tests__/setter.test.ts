@@ -192,3 +192,23 @@ describe('Setter - Change Tracking System', () => {
     })
   })
 })
+
+it('honors late listeners, removal and registration during active delivery', () => {
+  const setter = new Setter<MockElementData>(() => undefined)
+  const change = { id: 'late', key: 'x', before: 0, after: 1 }
+  const calls: number[] = []
+
+  setter.emitChange(change)
+
+  const second = () => calls.push(2)
+
+  const stop = setter.on(() => {
+    calls.push(1)
+    stop()
+    setter.on(second)
+  })
+
+  setter.emitChange(change)
+  setter.emitChange(change)
+  expect(calls).toEqual([1, 2, 2])
+})

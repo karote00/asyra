@@ -165,20 +165,14 @@ describe('Factory flow proof', () => {
     it('delivery', () => {
       expect(cancelled.beforeClose).toEqual({
         projectionCount: 1,
-        publicationCount: 1
+        publicationCount: 0
       })
       expect(cancelled.projected).toHaveLength(2)
       expect(cancelled.projected[1]).toMatchObject({
         before: { value: 1 },
         after: { value: 0 }
       })
-      expect(cancelled.publications.map((value) => value.origin)).toEqual([
-        'action',
-        'rollback-compensation'
-      ])
-      expect(cancelled.publications[1]?.compensatesPublicationId).toBe(
-        cancelled.publications[0]?.publicationId
-      )
+      expect(cancelled.publications).toEqual([])
     })
   })
 })
@@ -265,6 +259,11 @@ describe('Factory flow proof history group', () => {
     const publications: SharedPublication[] = []
 
     factory.subscribeToSharedPublication((value) => publications.push(value))
+    const locallyDelivered: string[] = []
+
+    factory.subscribeToSharedDeliveryBatch((batch) =>
+      locallyDelivered.push(batch.channel)
+    )
     factory.startTransaction()
     for (const [index, channel] of channels.entries()) {
       const handle = factory.updateTransaction({
@@ -284,20 +283,11 @@ describe('Factory flow proof history group', () => {
     }
 
     await Promise.resolve()
-    expect(publications).toHaveLength(1)
-    expect(
-      publications[0]?.slices.map(({ batches }) =>
-        batches.map(({ channel }) => channel)
-      )
-    ).toEqual([channels])
+    expect(publications).toEqual([])
+    expect(locallyDelivered).toEqual(channels)
     factory.endTransaction({ outcome: 'rollback' })
-    expect(publications).toHaveLength(2)
-    expect(publications[1]?.origin).toBe('rollback-compensation')
-    expect(
-      publications[1]?.slices.map(({ batches }) =>
-        batches.map(({ channel }) => channel)
-      )
-    ).toEqual([[...channels].reverse()])
+    expect(locallyDelivered).toEqual([...channels, ...[...channels].reverse()])
+    expect(publications).toEqual([])
     expect(factory.getUndoHistoryDepth()).toBe(0)
     factory.transact.reset()
   })

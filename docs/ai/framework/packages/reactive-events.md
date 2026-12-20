@@ -111,17 +111,19 @@ Provide typed cross-package event communication.
 
 `publishLocalSceneTreeChanges` publishes the owner's completed change batch
 under the existing `SCENE_TREE_CHANGED` event identity, with an instance-local
-`projectionOwner` symbol for consumer isolation. Applied subscribers see
-it immediately; ordinary observers wait for the outer commit by default.
-Explicit immediate Scene Tree preview uses a scoped local projection queue:
-flush earlier same-instance projection events with the new preview, preserve
-order, and omit those identities from commit delivery. Other scopes, command
-events and ordinary computed events stay deferred. Scope queues retain event
-references only and are cleared at transaction end/rollback; each preview visits
-only its scope, not the whole pending event list. It has no shared
-channel, persistence or Undo ownership and is not a mutation command. Scene Tree
-publishes only accepted canonical changes; rejected preparations never enter
-this route. Replay and rollback publish from the same Scene Tree owner.
+`projectionOwner` symbol for consumer isolation. Every applied, typed and ordinary
+projection listener consumes current changes synchronously. Computed batches
+expire on dispatch, including during a long gesture. A new subscriber reads
+current state from Scene Tree and receives subsequent changes only. There is
+no transaction queue for presentation and no replay of the last preview.
+
+Canonical submissions use `updateTransactionBatch`. The active transaction
+owner holds reversible occurrences and returns accepted batches at successful
+outer settlement. The event bus then notifies committed observers in original
+order. An owner closing an inner boundary or rolling back returns undefined.
+Without an owner the caller has no journal and events are delivered directly.
+Local property projection uses the originating manager as dispatch context.
+That object never enters saved data or the transport payload.
 
 During synchronous replay, a canonical owner can pass a complete owner-issued
 restoration batch to `acknowledgeTransactionReplayApplied`. The batch describes

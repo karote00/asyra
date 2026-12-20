@@ -12,9 +12,8 @@ separate ephemeral Awareness.
 
 ## Does not own
 
-Canonical documents, CRDT state, app payload validation, authorization,
-conflict policy, durable outbox, reconnect history, backend storage, or
-presence-as-document behavior.
+Canonical document ownership, CRDT state, App schema admission, authorization,
+conflict policy and backend storage remain product responsibilities.
 
 ## Compose when
 
@@ -57,7 +56,15 @@ separate ephemeral presence flow.
 Any provider implementing the public contract can replace the memory provider.
 Apps can inject owned or borrowed Provider/Awareness resources. When disabled,
 ordinary local transactions, load/save, rendering, and AI continue without a
-Collaboration runtime. Offline recovery requires an app-owned outbox.
+Collaboration runtime. Offline recovery requires an outbox.
+
+The optional `@asyra/collaboration/document/session` entry provides an
+IndexedDB outbox and WebSocket session for Apps that install the Core peer.
+The document adapter in `@asyra/collaboration/document/factory-adapter`
+works at transaction scope. A reference service can use
+`@asyra/collaboration/document/protocol` and
+`@asyra/collaboration/document/document-canonical-reducer` without a browser
+or an editor runtime.
 
 ## Support, migration, and deprecation
 

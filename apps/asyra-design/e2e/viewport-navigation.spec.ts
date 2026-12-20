@@ -10,7 +10,7 @@ import {
 
 /**
  * E2E Tests for Viewport Navigation
- * Based on: .project/bdd-features/viewport-navigation.feature
+ * Based on: e2e/viewport-navigation.feature
  */
 
 test.describe('Viewport Navigation', () => {

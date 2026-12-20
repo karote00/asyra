@@ -26,6 +26,21 @@ parameter and stored in IndexedDB. Add `readonly=1` to inspect a board without
 editing. JSON import creates a new local board identity. PNG exports use the
 renderer overview API with a maximum dimension of 1024 pixels.
 
+## Reference document service
+
+Set `VITE_COLLABORATION_WS_URL` and open `/?fileId=example` for the shared
+document session. Start the reference socket with this App's `APP_URL`.
+The document key is `whiteboard-example`. Images upload by content digest
+before the transaction is sent. Peers load and validate the bytes before
+applying the change. Keep the socket's asset directory with the document data.
+If an upload fails, use **Retry saving** to send the pending changes in
+order without losing Undo history. For a local storage error, keep the tab
+open and retry once storage is available. The board reopens after recovery
+data has been written successfully.
+The public reference service has no authentication. The existing token-based
+edit and view links use the separate room service. Local boards keep their
+IndexedDB journal. See the [document service guide](../../docs/public/build/collaboration.md).
+
 ## Verification
 
 ```sh

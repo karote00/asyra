@@ -13,9 +13,18 @@ export interface DirectFieldRow {
   readonly changes: readonly DirectFieldChange[]
 }
 
+// Optional for a uniform update. Values are absolute and valid only during
+// the strategy call. Order identifies the same verified element sequence.
+export interface FieldUpdateBatch {
+  readonly keys: readonly [string, string]
+  readonly after: readonly [Float64Array, Float64Array]
+  readonly order: object
+}
+
 export type DirectFieldRowsUpdate = (
   graphics: readonly RenderGraphics[],
-  rows: readonly DirectFieldRow[]
+  rows: readonly DirectFieldRow[],
+  batch?: FieldUpdateBatch
 ) => boolean
 
 export interface RenderStrategyCapabilities {

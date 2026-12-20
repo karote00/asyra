@@ -5,6 +5,7 @@ import {
 } from '../../types.js'
 import {
   DataTypes,
+  MembershipMap,
   getElementGeometryLocalBounds,
   isFiniteNumber,
   measureBrowserDragPhase
@@ -16,7 +17,7 @@ import { RenderContainer, RenderGraphics } from '../../types/render-object.js'
 export class RenderLayer {
   private currentWorkspace: RenderContainer
 
-  private _elements: Map<string, SceneElement> = new Map()
+  private _elements = new MembershipMap<string, SceneElement>()
 
   constructor(private readonly strategies = renderStrategyRegistry) {
     this.currentWorkspace = new RenderContainer()

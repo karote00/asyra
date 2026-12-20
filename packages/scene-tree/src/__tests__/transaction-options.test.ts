@@ -32,7 +32,9 @@ const addElementFixture = (
   updateComputedData: ReturnType<typeof vi.fn>
 } => {
   const element = {
-    computed: { data: computedSnapshot },
+    computed: {
+      get: (key: string) => computedSnapshot[key]
+    },
     get: vi.fn((key: string) => {
       if (key === 'id') {
         return id
@@ -178,6 +180,7 @@ describe('SceneTree canonical transactions and local computed projection', () =>
       [
         expect.objectContaining({
           type: EventTypes.UPDATE_COMPUTED_DATA,
+          projectionOwner: sceneTree.projectionOwner,
           payload: expect.objectContaining({
             id: 'element-second',
             changes: [
@@ -192,6 +195,7 @@ describe('SceneTree canonical transactions and local computed projection', () =>
         }),
         expect.objectContaining({
           type: EventTypes.UPDATE_COMPUTED_DATA,
+          projectionOwner: sceneTree.projectionOwner,
           payload: expect.objectContaining({
             id: 'element-first',
             changes: [
@@ -408,6 +412,7 @@ describe('SceneTree canonical transactions and local computed projection', () =>
       [
         {
           type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
+          projectionOwner: sceneTree.projectionOwner,
           payload: {
             id: 'element-1',
             patch: {

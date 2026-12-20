@@ -58,7 +58,7 @@ separate environment settings because they identify a separate service.
 
 ```text
 local app mutation
--> Factory immediate or transaction-end SharedPublication window
+-> successful Factory settlement and ordered SharedPublication windows
 -> app channel filter (Scene Tree and Props)
 -> Collaboration serial FIFO handoff
 -> WebSocket Provider worker binary encoding
@@ -76,8 +76,10 @@ local app mutation
 -> distinct peer-applied receipt
 ```
 
-One Factory publication window remains one provider request, one receiving app
-callback, and one remote Factory transaction. Each recorded source slice
+One successful outer document transaction produces one provider request, one
+receiving callback and one remote Factory transaction. The document subscriber
+uses transaction scope. Default subscribers still see ordered windows and
+local observers may receive immediate data before settlement. Each recorded source slice
 becomes one ordered Core canonical request, and Factory keeps one rollback
 journal open while the scheduler yields between those requests. The binary
 codec may split a large publication into ordered wire frames, but wire frames
@@ -89,14 +91,13 @@ repeated app intent and are forwarded in order.
 reference a local History artifact, and Collaboration never receives the
 source action's before/after, inverse, Undo, Redo, or rollback evidence.
 
-Factory-produced undo, redo, and rollback compensation publications use the
-same route. Collaboration does not require feature-specific transport flags;
-the mutation owner decides `sharedDelivery` when it creates the canonical
-change.
+Factory forwards Undo and Redo after their history transitions. Local rollback
+is invisible to peers. The mutation owner uses `sharedDelivery` to select
+local channel timing only.
 
 ## App-Owned Processing
 
-`src/collaboration/operations.ts` owns the current document contract:
+`packages/collaboration/src/document/operations.ts` owns the current document contract:
 
 - supported canonical Scene Tree add/remove/raw-element-data/move-elements/
   change-subtree routes;
@@ -183,8 +184,8 @@ generic Collaboration for a state vector or semantic publication history.
 `collaboration-server.ts` owns one file-scoped room, sequencer, pending tail,
 and persistence queue plus one session record per accepted socket. It:
 
-- imports only App-owned protocol/infrastructure modules and no `@asyra/*`
-  package; the frontend adapter is the sole Core/Factory-facing boundary;
+- imports pure document protocol modules and its own service infrastructure.
+  The frontend adapter is the sole Core and Factory runtime boundary.
 - accepts the App-owned document session identity carried by the wire protocol;
 - prevents two simultaneous connections from claiming the same actor in one
   file; each accepted socket owns its reservation until its own cleanup, and a
@@ -208,8 +209,8 @@ and persistence queue plus one session record per accepted socket. It:
 - retains the not-yet-durable ordered tail needed by reconnect bootstrap.
 
 The document backend follows the same dependency rule. It materializes the
-App-owned canonical document protocol and persists checkpoints, but it neither
-imports framework contracts nor calls a framework runtime.
+shared canonical document protocol and persists checkpoints without a
+Core, Factory or browser runtime.
 
 If a peer disconnects, its old Peer queue receives no later live frames.
 Reconnect creates a new Peer session and recovers through the latest backend
@@ -220,25 +221,38 @@ is still connected. `removePeer(...)` clears it when that socket disconnects.
 It is not the accepted App recovery mechanism and never retains the
 disconnected browser's local actions.
 
-The active production flow adds a separate App-owned IndexedDB outbox before
-this live transport boundary:
+The shared document session in `@asyra/collaboration` uses two ordered
+queues. Each Factory publication enters the IndexedDB outbox immediately
+and reserves a place in the delivery queue.
 
 ```text
-Factory SharedPublication
--> App durable unaccepted-publication outbox
--> current live Provider/server path when connected
--> remove outbox entry only after matching source acceptance
+Local writes     append A -> append B -> remove A after acceptance -> remove B
+Delivery         await A write -> send A -> await acceptance -> send retained B
 ```
 
-The default outbox database name is `collaboration-publications`; a composed
-App may provide another name without changing the Collaboration transport
-contract.
+Delivery may advance only through the corresponding completed append.
+For example, a persistence request between A and B confirms the prefix
+through A even if B has already reached IndexedDB. Local retention can
+finish while the connection is still waiting for A. The session's idle
+barrier also waits for delivery. Reconnect includes edits made while the
+replacement checkpoint was being validated.
 
-The outbox stores only immutable local publications and file-local append
-order. It stores no Core snapshot, private History, remote publication,
-Selection, Awareness, or Render/UI projection. Generic
-`@asyra/collaboration`, the Peer queue, and the backend checkpoint remain three
-different owners.
+The default database is `collaboration-publications`. The normal outbox
+records immutable local publications, document generation and file-local
+append order. Failed preparation or storage can additionally retain a
+recovery document. The outbox excludes private History, remote changes,
+Selection, Awareness and Render/UI projections.
+
+When the last peer leaves a durable room, a later room restores the
+publication ID to sequence index from the same checkpoint. The reference
+socket service requests that index only when creating the room. The normal
+browser bootstrap does not carry it. A retry for a restored ID uses the
+materializer's read-only verification of the generation, original sequence
+and canonical content. A match returns the original sequence without
+broadcasting or applying the edit again. A conflict leaves the publication
+available for recovery. Deploy the matching reference backend and socket
+service together. A proxy between them must forward the
+`x-document-publication-sequences` request header.
 
 Socket failure leaves local editing available. Connection starts at `none` and
 never returns to it. Only `none -> connected` is silent;
@@ -335,10 +349,9 @@ document-session contract.
    same required ordinary `fileId` URL in two windows. Both windows use the same
    authoritative document-session flow.
 4. Verify create, delete, drag, drag-to-create, vector edits, undo, and redo.
-   For every canonical live drag, verify the peer receives effective frames
-   before pointer-up and the origin records one undo action. This includes Pen
-   drag-to-add topology/curve handles, non-Pen vector anchors/handles, canvas
-   gradient handles/stops, and fill/stroke/gradient-stop color pickers.
+   During a held drag, verify that peers retain their previous document.
+   After release, check convergence and one undo action. Include Pen topology,
+   vector handles, canvas gradients and color pickers.
 5. Perform a local action, Undo, and Redo. Reload the originating browser and
    verify socket bootstrap restores the backend checkpoint plus pending tail
    without creating a duplicate collaboration publication.

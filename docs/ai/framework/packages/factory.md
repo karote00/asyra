@@ -57,6 +57,16 @@ infrastructure.
 - Shared option projection is reused within one `updateBatch` admission and its
   inverse evidence. Mutable per-entry delivery options remain independent; a
   later batch re-reads caller options rather than retaining an identity cache.
+- A batch of reversible built-in property fields with one shared policy and
+  one ordered target per field resolves the inverter policy once. Each
+  transaction-end occurrence stays in the ordinary journal. Only an explicit
+  immediate replacement stage can coalesce History. Publication uses retained
+  forward fields. Reading delivery evidence, rolling back or replaying History
+  materializes the corresponding inverse from those same values. Custom
+  inverters and explicit shared record mappings retain full admission checks.
+- Atomic settlement reuses the ordered record references from delivery for
+  publication. Progressive sequences additionally index records by slice.
+  A failed channel append compensates only completed deliveries.
 - each journal entry is recorded before attempting an immediate shared
   projection, so a failed append cannot remove the canonical mutation from
   rollback coverage
@@ -219,12 +229,12 @@ infrastructure.
   effective immediate delivery and the same synchronous source slice. It cannot
   overtake deferred prerequisites. Undo/Redo and compensation retain that effective
   delivery evidence; pure deferred transactions remain commit-only.
-- `sharedDelivery: 'immediate'` completes local shared-channel delivery and
-  optional collaboration publication during the active transaction
+- `sharedDelivery: 'immediate'` completes local channel delivery during an
+  open action. All outbound document windows wait for successful settlement.
 - delivery timing is independent from `undoable`; non-undoable shared changes
   also default to transaction-end unless immediate delivery is explicit
 - separate state-owner handoffs in the same synchronous immediate enqueue
-  window share one source slice. The existing publication microtask or transaction
+  window share one source slice. The existing handoff microtask or transaction
   settlement closes that boundary; an await starts a new boundary. Channel batches
   retain their original order. Undo, Redo and rollback compensation reuse that
   source boundary rather than treating internal owner handoffs as independent
@@ -243,15 +253,12 @@ infrastructure.
   flush; it retains the same ordered records and acknowledgement path
 - a pointer session may expose multiple immediate source boundaries while all
   of its undoable journal entries remain one outer undo commit
-- already-published immediate entries are excluded from the transaction-end
-  batch; Factory never restores and replays final state solely to publish it
+- transmit only after successful history settlement. Reuse local delivery
+  evidence without applying the document again.
 - publication preserves repeated semantic changes such as A -> B -> C -> B and
   does not deduplicate app-authored pipeline steps
-- rollback discards pending transaction-end changes and immediate changes that
-  have not reached their publication microtask
-- rollback after immediate publication emits one ordered reverse compensation
-  publication, linked to the forward delivery ids and produced by the same
-  inverse primitive
+- rollback discards all prepared publications and compensates delivered local
+  channel changes in reverse order. No network compensation is necessary.
 - a committed local undo publishes inverse shared replay at transaction-end;
   redo publishes the forward replay; only channels actually delivered by the
   original committed action remain eligible
@@ -273,6 +280,11 @@ infrastructure.
 - shared channels transport detached committed payloads only; they do not own
   canonical Scene Tree state, Render snapshots, or an independent revision
   authority
+- `subscribeToSharedPublication(listener, { scope: 'transaction' })` delivers
+  one publication at successful outer settlement. It retains the first
+  publication ID and reuses all ordered slice objects. One subscriber can
+  receive these transactions while another receives the default windows.
+  Undo and Redo settle independently. Rollback never produces a submission.
 - `subscribeToSharedPublication(...)` observes each owner-issued minimal
   `SharedPublication` window produced from eligible immediate or
   transaction-end source boundaries. Its exact transport hierarchy is publication
@@ -335,6 +347,16 @@ infrastructure.
   framework runtime bundle.
 - Each `Factory` instance owns its transaction history and shared-channel
   registry, validators, inverters, and status subscriptions.
+- `new Factory()` retains the latest 50 local undoable actions. Set
+  `undoHistoryLimit` to a positive safe integer at construction to change this
+  instance's capacity. Staging a replacement runtime preserves the limit.
+  Reset clears history and keeps the configured capacity.
+- A nested transaction or a non-empty sealed history group costs one entry.
+  Replay moves that entry between Undo and Redo. A new undoable action clears
+  Redo and displaces the oldest entry at capacity. Failed settlement restores
+  the prior stacks. Remote edits and non-undoable writes consume no entries.
+  Capacity counts actions, independent of their byte size and publication count.
+  See the [executable scenarios](../../../../packages/factory/bdd-features/undo-history.feature).
 - Creating or importing a `Factory` does not create collaboration transport.
 - Preset/default local projections use `LocalSharedDataChannel`; the channel
   delivers changes to observers and does not retain a second document history.

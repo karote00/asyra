@@ -1,3 +1,4 @@
+import type { DocumentStorage } from '../persistence/browser-storage.js'
 import { groupSelectionRelations } from '@asyra/preset'
 import { bindToolBar } from './tool-bar.js'
 import type { ElementViewMap, InspectorLayout } from '../derived-state/ui.js'
@@ -15,12 +16,13 @@ import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
-import { landmarkDocument } from '../demos/document.js'
+import type { Demo } from '../workspace/types.js'
+import { landmarkDocument, multi101Document } from '../demos/document.js'
 import { MemberKeys } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 interface EmbeddedStudio {
-  storage: Pick<Storage, 'getItem' | 'setItem'> | null
+  storage: DocumentStorage | null
   toggleTheme(): void
   replace: (value: string, status: string) => Promise<void>
 }
@@ -48,13 +50,20 @@ export async function mountStudio(
     return found
   }
 
+  const endpoint = import.meta.env.VITE_COLLABORATION_WS_URL?.trim()
+  const fileId = new URL(location.href).searchParams.get('fileId')?.trim()
+  const socket =
+    !embedded && initialDocument === undefined && endpoint && fileId
+      ? { fileId: 'bim-' + fileId, actorId: crypto.randomUUID(), endpoint }
+      : undefined
   const runtime = await startModel(
     element('viewport'),
-    embedded?.storage,
+    socket ? null : embedded?.storage,
     initialDocument,
     async (value) => {
       await replaceDocument(value, 'Model file opened')
-    }
+    },
+    socket
   )
   const { apis, actions } = runtime
   const releases: (() => void)[] = []
@@ -832,12 +841,26 @@ export async function mountStudio(
 
     switching = true
     await studio.dispose()
+    if (socket) {
+      const url = new URL(location.href)
+
+      url.searchParams.delete('fileId')
+      history.replaceState(null, '', url)
+    }
+
     const next = await mountStudio(root, document)
 
     next.runtime.status(status)
   }
 
-  const loadDemo = (id: 'taipei' | 'bridge') => {
+  const loadDemo = (id: Demo) => {
+    if (id === 'multi-101') {
+      return replaceDocument(
+        multi101Document(),
+        'multi-101 - five Taipei 101 towers'
+      )
+    }
+
     if (id === 'taipei') {
       return replaceDocument(
         landmarkDocument(taipei101(), id),
@@ -859,6 +882,11 @@ export async function mountStudio(
     'taipei',
     () => loadDemo('taipei'),
     'Taipei 101 - public-source reconstruction'
+  )
+  click(
+    'multi-101',
+    () => loadDemo('multi-101'),
+    'multi-101 - five Taipei 101 towers'
   )
   click(
     'bridge',

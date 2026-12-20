@@ -1,8 +1,8 @@
 import { requiredRecord } from '../../__tests__/assert-result'
-import { prepareDocumentPublication } from '../../collaboration/document-publication'
-import { applyCanonicalChangesToDocument } from '../../../server/document-canonical-reducer'
-import { createFormalInitialDocument } from '../../collaboration/initial-document'
-import type { CanonicalChange } from '../../collaboration/app-protocol-types'
+import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
+import type { CanonicalChange } from '@asyra/collaboration/document/app-protocol-types'
 import { Buffer } from 'node:buffer'
 import type {
   SharedPublication,
@@ -25,15 +25,15 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   applyDocumentSessionBootstrapTail,
   decodeDocumentPublication
-} from '../../collaboration/operations'
+} from '@asyra/collaboration/document/operations'
 import {
   createPublicationProcessor,
   type DecideRemotePublication
-} from '../../collaboration/publication-processor'
+} from '@asyra/collaboration/document/publication-processor'
 import {
   CollaborationMessageTypes,
   encodePublicationMessageFrames
-} from '../../collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import {
   createDocumentMaterializationService,
   type DocumentMaterializationStore,

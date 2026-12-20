@@ -1,3 +1,4 @@
+import { modelReader } from './stored-model.js'
 import { test, expect as baseExpect } from '@playwright/test'
 import { createColumn } from './member-input.js'
 
@@ -11,7 +12,8 @@ test('all member owners stay independent through duplication, deletion, Undo and
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   await createColumn(page)
-  const evidence = await page.evaluate(async () => {
+  const read = await modelReader(page)
+  const evidence = await read.evaluate(async (storedModel) => {
     const r = window.modelStudio
     const [id, original] = [...r.model.rows][0]
 
@@ -58,7 +60,7 @@ test('all member owners stay independent through duplication, deletion, Undo and
     const after = ownerIds()
 
     await r.actions.save()
-    const encoded = localStorage.getItem('building-model.document.v1')
+    const encoded = await storedModel()
 
     if (!encoded) {
       throw new Error('Missing durable document')
@@ -83,6 +85,7 @@ test('all member owners stay independent through duplication, deletion, Undo and
     }
   })
 
+  await read.dispose()
   expect(evidence.unchangedOriginal && evidence.removed).toBe(true)
   expect(evidence.before).toHaveLength(12)
   expect(new Set(evidence.before).size).toBe(12)

@@ -8,6 +8,24 @@ import { rotationFromDegrees } from '../../domain/rotation.js'
 import { GeometryPreparation } from '../../geometry/prepare.js'
 import { createPropertyCommands } from '../property-edits.js'
 
+it('sends only the edited Fill field without reading or replacing the other field', () => {
+  const readElementPropertyTargets = vi.fn()
+  const editMany = vi.fn()
+  const api = createPropertyCommands(
+    { readElementPropertyTargets } as unknown as Core,
+    { rows: new Map([['a', {}]]) } as unknown as MemberGeometry,
+    { editMany }
+  )
+
+  api.editField(['a'], { property: 'fill', key: 'opacity' }, '42')
+  api.editField(['a'], { property: 'fill', key: 'color' }, 'abcdef')
+  expect(readElementPropertyTargets).not.toHaveBeenCalled()
+  expect(editMany.mock.calls).toEqual([
+    [[{ id: 'a', values: { fillOpacity: 0.42 } }]],
+    [[{ id: 'a', values: { fillColor: '#abcdef' } }]]
+  ])
+})
+
 it.each([0, 1, 2])(
   'an extent edit preserves the rotated fixed corner on axis %i',
   (axis) => {

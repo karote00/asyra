@@ -69,6 +69,63 @@ to add `Object.freeze`, defensive copies or whole-element snapshots. Explicit
 serialization and external transport encoding remain boundary operations and
 must not be introduced into the interactive change path.
 
+### Required edit and presentation lifecycle
+
+Use both diagrams when designing or reviewing a Feature, Preset, App or SDK
+integration. These are the required contracts for the
+[transaction and presentation refactor](plans/presentation-lifecycle.md).
+They supersede earlier examples of pre-commit shared delivery. The plan tracks
+implementation and verification separately.
+
+```mermaid
+flowchart TD
+    A[Feature or API] --> B{Operation}
+    B -->|Ordinary edit| C[Property Component]
+    B -->|Drag preview| D[Local Computed Data]
+    B -->|Animation playback| D
+    C -->|Resolve changed fields| D
+    D -->|Effective value changed| E[Local computed change]
+    E --> F[Render]
+    E --> G[UI Context]
+    E --> H[Other local observers]
+    I[Edit mode drag end] --> J[Compare final edited fields to authored base]
+    J -->|Actual changes only| C
+    C --> K[Factory transaction journal]
+    K --> L[Successful outer commit]
+    L --> M[History transition if applicable]
+    M --> N[Shared publication]
+    L --> O[Persistence]
+```
+
+The arrows describe ownership. The transaction surrounds the action. It may
+span a session without recording its presentation samples. Undo and Redo
+settle their own history transition before publishing. A non-undoable change
+still needs a successful commit. Render and UI consume a local difference
+once and release it. Neither a peer joining nor a render slice authorizes a
+document write. Reverting a preview is another local difference.
+
+### Edit mode and animation mode
+
+```mermaid
+flowchart LR
+    A{Mode} -->|edit_mode| B[Edit changes]
+    B --> C[Property Component]
+    A -->|animation_mode| D[Evaluate local timeline]
+    D --> E[Computed Data]
+    A -->|Edit during playback| F[Pause animation]
+    F --> G[Keyframe edited fields at current time]
+    G --> D
+    C --> E
+    E --> H[Render and UI Context]
+```
+
+The modes are mutually exclusive. Playback, seeking and pausing are local
+to each client. A resize in animation mode pauses playback and creates
+keyframes for changed values without writing element base properties.
+Authored tracks have their own owner. No frame, playhead or playback state
+enters document publication. This diagram constrains integrations without
+requiring a timeline implementation.
+
 ### Authored state and computed presentation are separate boundaries
 
 Canonical Props preserve the editor's authored values. Local computed data
@@ -101,6 +158,67 @@ that resolution from the global property change stream or infer presentation
 updates from the active tool. Computed-only changes produce no canonical Props
 write, document history entry, shared document publication or durable snapshot.
 These ownership rules apply equally to 2D and 3D.
+
+#### Component reads and applied batches
+
+Resolve `const reader = core.getElementComputedReader(id)` once per
+operation. Read individual presented values with `reader?.get(key)`.
+Scene Tree resolves one active element and calls its component getter on
+every read. The captured type and parent identify the element at acquisition.
+Acquire a new reader after hierarchy changes. Removal, replacement and Core
+retirement prevent the old reader from exposing a different element.
+Inside the component owner, use `element.computed.get(key)`. Only the
+component manages its storage. Treat returned object values as read-only.
+Use `core.getElementComputedData(id, fields)` for a record containing
+the requested fields. Sample authored numeric origins from a named
+property slot with `core.readElementPropertyValues(ids, slot, keys)`.
+A computed preview may differ from its authored origin.
+
+`core.updateLocalComputedData` accepts ordinary update rows or a
+`ComputedUpdateBatch` of ordered unique active element IDs and distinct
+fields. Each field supplies a key and a finite `Float64Array` of absolute
+samples in the same order. Scene Tree validates the request before writing.
+Sparse updates, single fields and heterogeneous values follow the ordinary
+field path. The reusable two-field path handles independent elements with
+uniform changes. It preserves custom getters, setters and listener options.
+Component validation applies to every field. A mutating getter invalidates
+admission. Membership, element identity, order and key changes invalidate
+the corresponding bindings. Reuse caller buffers only after return.
+
+```mermaid
+flowchart LR
+  G[Gesture] --> C[Core local computed updates]
+  C --> T[Scene Tree admission]
+  T --> F[Element and Component field operations]
+  F --> E[Applied changes]
+  E --> U[Preset UI Context]
+  E --> R[Preset RenderSceneTree]
+  E --> A[App derived geometry]
+  R --> B[Renderer strategy and target bindings]
+  B --> H[Render engine handles and coordinates]
+  H --> N[Engine adapter]
+  D[Authored edit or replay] --> P[Validated property components]
+  P --> T
+  P --> J[Undo commit]
+  J --> S[Shared publication and persistence]
+```
+
+Use `core.subscribeToAppliedChanges` for synchronous scene-derived work in
+an App. A callback belongs to its Core. Consume its read-only events and
+optional order, keys and translation summary during the callback only.
+Release the subscription on teardown. Never retain scratch data or treat
+an order token as a selection version. Ordinary event subscribers receive
+durable events in source order. Local samples never fill a replay slot.
+Atomic history replay projects the complete property batch before ordered
+observer delivery.
+
+RenderSceneTree maintains retained render state. It checks the supplied
+changes against that state and hands verified rows to a registered strategy.
+The renderer owns handle order, lifetime and updates to retained coordinates.
+An engine may accept a whole submission or decline without partial writes.
+Native partitioning and mesh slots remain engine details. Engine adapters
+have no access to event delivery internals. The App must not create a
+parallel scene hierarchy for rendering or selection.
 
 For an App that consumes computed presentation, verify a supported local computed
 update with unchanged Props: rendered output and relevant bounds/picking/feedback
@@ -379,7 +497,9 @@ interprets Collaboration, Provider, wire, recovery, or policy types.
 ```text
 Local canonical state-owner mutation
 -> Factory sharedDelivery boundary
--> immediate publication, or outer commit then transaction-end publication
+-> local channel application according to source dependencies
+-> successful outer commit and history transition
+-> ordered document publications
 -> Collaboration FIFO publication handoff
 -> optional Provider send and acknowledgement
 -> no retained collaboration history

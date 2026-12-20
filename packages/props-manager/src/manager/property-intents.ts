@@ -10,6 +10,7 @@ import {
 } from '@asyra/utils'
 import * as lodashModule from 'lodash'
 import {
+  getPropertyComponentRegistrationRevision,
   getPropertyComponentConfigDefinition,
   resolvePropertyComponentConfigRoles
 } from '../registries/property-component.js'
@@ -115,16 +116,27 @@ const requireCapability = (raw: Raw) => {
 // Only the mutation owner needs detached field values.
 const createTargetAccess = (
   read: (propertyId: string) => Raw,
-  project: (value: unknown) => unknown
+  project: (value: unknown) => unknown,
+  configFor = (raw: Raw) => requireCapability(raw).config
 ) => {
+  // Reuse only the immutable definition resolved by this access scope.
+  const persisted = new WeakMap<object, readonly string[]>()
+
   const fields = (
     raw: Raw,
     basis = raw.inheritance ? read(raw.inheritance.sourceId) : raw
   ): Record<string, unknown> => {
-    const { config } = requireCapability(raw)
+    const config = configFor(raw)
     const result: Record<string, unknown> = {}
 
-    for (const key of resolvePropertyComponentConfigRoles(config).persistKeys) {
+    let keys = config.persistKeys ?? persisted.get(config)
+
+    if (!keys) {
+      keys = resolvePropertyComponentConfigRoles(config).persistKeys
+      persisted.set(config, keys)
+    }
+
+    for (const key of keys) {
       const value =
         raw.inheritance && own(raw.inheritance.overrides, key)
           ? raw.inheritance.overrides[key]
@@ -182,7 +194,7 @@ const createTargetAccess = (
     const chain: { parent: Raw; key: string; logicalId: string }[] = []
 
     for (const step of target.path) {
-      const relation = requireCapability(raw).config.children
+      const relation = configFor(raw).children
 
       if (
         !relation ||
@@ -313,6 +325,28 @@ export const readPropertyTargets = (
   manager: PropsManager,
   targets: readonly PropertyTarget[]
 ): readonly PropertyTargetView[] => {
+  // Registry reads return defensive copies. The type and registration
+  // revision identify the same definition throughout a synchronous read.
+  const configs = new Map<
+    string,
+    { revision: number; config: ReturnType<typeof requireCapability>['config'] }
+  >()
+
+  function configFor(raw: Raw) {
+    const revision = getPropertyComponentRegistrationRevision(raw.type)
+    const cached = configs.get(raw.type)
+
+    if (cached?.revision === revision) {
+      return cached.config
+    }
+
+    const { config } = requireCapability(raw)
+
+    configs.set(raw.type, { config, revision })
+
+    return config
+  }
+
   const read = (propertyId: string): Raw => {
     const component = manager.getPropertyById(propertyId)
 
@@ -323,12 +357,22 @@ export const readPropertyTargets = (
     // Resolve logical slots from the canonical owner before applying child bindings.
     const raw = (component as unknown as { data: Raw }).data
 
-    requireCapability(raw)
+    if (!getPropertySchema(raw.type)) {
+      return fail(
+        `Property "${raw.id}" has no declarative intention capability`
+      )
+    }
+
+    configFor(raw)
 
     return raw
   }
 
-  const { locate, fields } = createTargetAccess(read, (value) => value)
+  const { locate, fields } = createTargetAccess(
+    read,
+    (value) => value,
+    configFor
+  )
 
   return targets.map((target) => {
     const { raw } = locate(target)
@@ -342,7 +386,7 @@ export const readPropertyTargets = (
       mode = 'source-backed'
     }
 
-    const relation = requireCapability(raw).config.children
+    const relation = configFor(raw).children
     const basis = raw.inheritance ? read(raw.inheritance.sourceId) : raw
     let members: unknown = []
 

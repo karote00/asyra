@@ -24,11 +24,25 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   })
   const archive = buildStore()
 
-  function request(file) {
-    const operation = graph.operation(
-      file.startsWith('build:') ? file : 'test:' + file
-    )
+  const built = new Set()
 
+  function request(file) {
+    const operation = graph.operation('test:' + file)
+
+    for (const id of graph.order(operation.needs)) {
+      if (!built.has(id)) {
+        const dependency = graph.operation(id)
+
+        assert.equal(dependency.tool, 'tsc')
+        compileTypes(prepare(dependency))
+        built.add(id)
+      }
+    }
+
+    return prepare(operation)
+  }
+
+  function prepare(operation) {
     inventory.select(operation)
     const [{ material }] = registry.resources(operation)
 
@@ -183,8 +197,6 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   )
 
   assert.ok(parameterized.observed.finished.length > 30)
-  compileTypes(request('build:packages/utils'))
-  compileTypes(request('build:packages/ai-agent-runtime'))
   const images = request(
     'apps/asyra-design/server/__tests__/ai-domain-prompt.test.ts'
   )

@@ -146,8 +146,8 @@ semantics remain outside these interface tests.
 
 ## Canvas authoring session
 
-The standalone Canvas task follows `bdd-features/text-canvas.feature`; completed
-property controls follow `bdd-features/text-properties.feature`. This does not
+The standalone Canvas task follows `apps/asyra-design/e2e/text-canvas.feature`; completed
+property controls follow `apps/asyra-design/e2e/text-properties.feature`. This does not
 activate or close the broader text-authoring plan.
 
 - `features/text-canvas` owns tool gestures, double-click entry, finish/cancel,

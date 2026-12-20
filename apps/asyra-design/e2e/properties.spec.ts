@@ -15,7 +15,7 @@ import {
 
 /**
  * E2E Tests for Property Management
- * Based on: .project/bdd-features/properties.feature
+ * Based on: e2e/properties.feature
  *
  * Feature: Property Management
  *   As a user

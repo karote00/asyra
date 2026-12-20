@@ -1,3 +1,4 @@
+import { readStoredModel } from './stored-model.js'
 import { createColumn } from './member-input.js'
 import { test, expect } from './render-test.js'
 
@@ -126,9 +127,7 @@ for (const tool of ['box', 'cylinder']) {
   }) => {
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
-    const before = await page.evaluate(() =>
-      localStorage.getItem('building-model.document.v1')
-    )
+    const before = await readStoredModel(page)
 
     await page.click(`#create-${tool}`)
     const bounds = await page.locator('#viewport').boundingBox()
@@ -150,12 +149,12 @@ for (const tool of ['box', 'cylinder']) {
       canonical: window.modelStudio.core.getCanonicalElementCount(),
       projected: window.modelStudio.model.rows.size,
       history: window.modelStudio.core.getUndoHistoryDepth(),
-      selected: window.modelStudio.core.getUIProperty('model.selected-ids'),
-      stored: localStorage.getItem('building-model.document.v1')
+      selected: window.modelStudio.core.getUIProperty('model.selected-ids')
     }))
 
     expect(result).toMatchObject({ canonical: 1, projected: 1, history: 1 })
-    expect(result.stored).not.toBe(before)
+    await expect(page.locator('#saved')).toHaveText('Saved')
+    expect(await readStoredModel(page)).not.toBe(before)
     await page.evaluate(() => window.modelStudio.actions.undo())
     expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(
       0

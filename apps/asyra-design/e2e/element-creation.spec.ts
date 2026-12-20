@@ -61,7 +61,7 @@ const getCreateProjectionSnapshot = async (
 
 /**
  * E2E Tests for Element Creation
- * Based on: .project/bdd-features/element-creation.feature
+ * Based on: e2e/element-creation.feature
  *
  * Feature: Element Creation
  *   As a user
@@ -97,6 +97,15 @@ test.describe('Element Creation', () => {
       await page.mouse.move(start.x, start.y)
       await page.mouse.down()
 
+      const publications = () =>
+        page.evaluate(async () => {
+          const { readTestCapture } =
+            await import('../src/testing/runtime-access')
+
+          return readTestCapture('create-preview-publications')
+        })
+      let held = true
+
       try {
         const createdRow = getContentsPanel(page).locator(
           '[data-layer-element="true"]'
@@ -127,12 +136,7 @@ test.describe('Element Creation', () => {
         await page.screenshot({
           path: testInfo.outputPath(`${label}-pointer-down.png`)
         })
-        await page.evaluate(async () => {
-          const { clearTestCapture } =
-            await import('../src/testing/runtime-access')
-
-          clearTestCapture('create-preview-publications')
-        })
+        expect(await publications()).toEqual([])
 
         await page.mouse.move(end.x, end.y, { steps: 2 })
 
@@ -153,24 +157,13 @@ test.describe('Element Creation', () => {
         expect(await getElementCount(page)).toBe(initialCount + 1)
         await expect(createdRow).toBeVisible()
         expect(await hasSelectedElement(page)).toBe(true)
-        await expect
-          .poll(() =>
-            page.evaluate(async () => {
-              const { readTestCapture } =
-                await import('../src/testing/runtime-access')
-
-              return readTestCapture('create-preview-publications').length
-            })
-          )
-          .toBeGreaterThan(0)
-        const previewPublications = await page.evaluate(async () => {
-          const { readTestCapture } =
-            await import('../src/testing/runtime-access')
-
-          return readTestCapture('create-preview-publications')
+        expect(await publications()).toEqual([])
+        await page.screenshot({
+          path: testInfo.outputPath(`${label}-hold-drag.png`)
         })
-
-        expect(previewPublications).toContainEqual(
+        await page.mouse.up()
+        held = false
+        await expect.poll(publications).toContainEqual(
           expect.objectContaining({
             slices: expect.arrayContaining([
               expect.objectContaining({
@@ -197,11 +190,8 @@ test.describe('Element Creation', () => {
             ])
           })
         )
-        await page.screenshot({
-          path: testInfo.outputPath(`${label}-hold-drag.png`)
-        })
       } finally {
-        await page.mouse.up()
+        if (held) await page.mouse.up()
         await page.evaluate(async () => {
           const { stopTestCapture } =
             await import('../src/testing/runtime-access')

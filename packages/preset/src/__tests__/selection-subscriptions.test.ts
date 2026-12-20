@@ -152,7 +152,7 @@ describe('Preset Selection Subscriptions', () => {
     }
   })
 
-  it('projects one immediate canonical Props batch through the Scene Tree owner', () => {
+  it('does not project an applied field twice and still projects structural changes', () => {
     const observers = new Map<string, TestDataChannelObserver>()
     const core = {
       getSelection: () => undefined,
@@ -216,6 +216,14 @@ describe('Preset Selection Subscriptions', () => {
 
     expect(observers.get('preset.sceneTree.props')).toBeDefined()
     deliverObserverChanges(observers.get('preset.sceneTree.props'), changes)
+    expect(projectLocalComputedDataFromPropertyIds).not.toHaveBeenCalled()
+    deliverObserverChanges(observers.get('preset.sceneTree.props'), [
+      {
+        action: PROPS_ACTIONS.ADD_PROPERTY,
+        eventName: EventTypes.ADD_PROPERTY,
+        data: [{ id: 'fill-1' }, { id: 'gradient-stop-1' }, { id: 'fill-1' }]
+      }
+    ])
     expect(projectLocalComputedDataFromPropertyIds).toHaveBeenCalledOnce()
     expect(projectLocalComputedDataFromPropertyIds).toHaveBeenCalledWith([
       'fill-1',
@@ -3190,6 +3198,15 @@ describe('Preset Selection Subscriptions', () => {
       }),
 
       computed: {
+        data: {
+          id: 'group-1',
+          type: EntityTypes.GROUP,
+          x: 100,
+          y: 50,
+          width: 20,
+          height: 20
+        },
+
         get: (key: string) =>
           ({ x: 100, y: 50, width: 20, height: 20 })[
             key as 'x' | 'y' | 'width' | 'height'
@@ -3214,6 +3231,8 @@ describe('Preset Selection Subscriptions', () => {
             key === 'type' ? EntityTypes.RECTANGLE : undefined,
 
           computed: {
+            data: { x: index, y: 0, width: 1, height: 1 },
+
             get: (key: string) =>
               ({ x: index, y: 0, width: 1, height: 1 })[
                 key as 'x' | 'y' | 'width' | 'height'
@@ -3259,14 +3278,18 @@ describe('Preset Selection Subscriptions', () => {
     const selection = selections.get(SelectionChannels.ELEMENT)
 
     expect(selection).toBeDefined()
-    selection?.select(['group-1'])
-    const recompute = vi.spyOn(uiContext, 'recomputeSelectionProperties')
+    propertyRegistry.register('elementDataMap', { defaultValue: {} })
+    propertyRegistry.register('elementSelection', { defaultValue: new Set() })
+    uiContext.set('elementDataMap', { 'group-1': group.save() })
     const disposeObservers = registerDefaultDataChannelObservers(
       core,
       dependencies,
       undefined,
       { uiContext: true }
     )
+
+    selection?.select(['group-1'])
+    const recompute = vi.spyOn(uiContext, 'recomputeSelectionProperties')
 
     try {
       observers.get('preset.uiContext.selection')?.onChange?.({

@@ -58,7 +58,7 @@ Use this file to quickly map a user request to app docs and source owners.
 
   - `modules/input-mapping.md`
   - `features/*` touched by shortcut
-  - `bdd-features/*` related behavior file
+  - `apps/asyra-design/e2e/*` related behavior file
 
 - startup/init wiring issues
 

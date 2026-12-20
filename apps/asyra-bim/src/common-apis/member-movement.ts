@@ -1,8 +1,11 @@
-import type { Core } from '@asyra/core'
+import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import type { Point } from '../geometry/solids.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
-import type { MemberCoordinates } from '../domain/member-properties.js'
-import { readMemberSource } from './member-source.js'
+import {
+  coordinateKeys,
+  MemberPropertyOwners,
+  type MemberCoordinates
+} from '../domain/member-properties.js'
 
 export interface MemberPositionUpdate {
   readonly elementId: string
@@ -32,14 +35,20 @@ export function movementTargets(
   ids: readonly string[]
 ): MovementTarget[] {
   const targets: MovementTarget[] = []
-  const source = readMemberSource(core, ids, ['position'])
+  const [x, y, z] = core.readElementPropertyValues(
+    ids,
+    MemberPropertyOwners.position.slot,
+    coordinateKeys
+  )
 
-  for (const elementId of ids) {
+  for (let i = 0; i < ids.length; i++) {
+    const elementId = ids[i]
+
     assertMovable(model, elementId)
-    const authored = source.get(elementId)?.position
+    const authored: Point = [x[i], y[i], z[i]]
     const presented = model.rows.get(elementId)?.member.position
 
-    if (!authored || !presented) {
+    if (!presented) {
       throw new Error('Missing movement position')
     }
 
@@ -98,4 +107,53 @@ export function positionChanges(
   }
 
   return updates
+}
+
+/** A drag owns a stable target order. Reuse the buffers only for the two
+ * axes that actually moved. Release still compares every axis to the origin. */
+export function previewPositions(
+  targets: readonly MovementTarget[],
+  start: Point,
+  previous: Point,
+  end: Point,
+  batch?: ComputedUpdateBatch
+) {
+  const axes = coordinateKeys
+    .map((_, i) => i)
+    .filter((i) => end[i] !== previous[i])
+
+  if (!targets.length || axes.length !== 2) {
+    return positionChanges(targets, start, previous, end)
+  }
+
+  const [a, b] = axes
+
+  if (
+    !batch ||
+    batch.fields[0].key !== coordinateKeys[a] ||
+    batch.fields[1].key !== coordinateKeys[b]
+  ) {
+    batch = {
+      elementIds: targets.map((t) => t.elementId),
+      fields: [
+        { key: coordinateKeys[a], values: new Float64Array(targets.length) },
+        { key: coordinateKeys[b], values: new Float64Array(targets.length) }
+      ]
+    }
+  }
+
+  for (let j = 0; j < axes.length; j++) {
+    const axis = axes[j],
+      delta = end[axis] - start[axis],
+      values = batch.fields[j].values
+
+    for (let i = 0; i < targets.length; i++) {
+      const target = targets[i]
+
+      values[i] =
+        delta === 0 ? target.presented[axis] : target.authored[axis] + delta
+    }
+  }
+
+  return batch
 }

@@ -3,6 +3,9 @@ import {
   EventTypes,
   getTransactionReplayMode,
   subscribeToSynchronousEvent,
+  subscribeToSynchronousEventBatch,
+  updateTransactionBatch,
+  type AllEvent,
   subscribeToEndTransaction,
   type AddPropertyEvent,
   type RemovePropertyEvent,
@@ -30,6 +33,37 @@ const isUpdatePropertyChangePayload = (
   'key' in payload &&
   typeof payload.key === 'string' &&
   'after' in payload
+
+function settlePropertyReplay() {
+  const changes = propsManager.prepareTransactionEvents()
+
+  propsManager.cleanChanges()
+  if (changes.length) {
+    const restoration: AllEvent[] = []
+
+    for (let i = changes.length - 1; i >= 0; i--) {
+      const { payload } = changes[i]
+
+      if (!('before' in payload && 'after' in payload)) {
+        throw new Error('Unexpected structural change during field replay')
+      }
+
+      restoration.push({
+        type: EventTypes.UPDATE_PROPERTY,
+        payload: {
+          ...payload,
+          before: payload.after,
+          after: payload.before
+        }
+      } as AllEvent)
+    }
+
+    acknowledgeTransactionReplayApplied(restoration)
+    updateTransactionBatch(changes, propsManager)
+  }
+
+  return changes.length > 0
+}
 
 export const initPropXSubscribes = () => {
   subscribeToSynchronousEvent<AddPropertyEvent>(
@@ -117,6 +151,39 @@ export const initPropXSubscribes = () => {
 
       return applied
     }
+  )
+
+  subscribeToSynchronousEventBatch<UpdatePropertyEvent>(
+    EventTypes.UPDATE_PROPERTY,
+    (events) => {
+      if (!getTransactionReplayMode() || propsManager.changes.length) {
+        throw new Error('Property replay requires a clean owner')
+      }
+
+      let applied = false
+
+      // Run the registered setters in occurrence order. A setter can report
+      // a write before throwing. Only completed writes belong to restoration.
+      try {
+        for (const { payload, options } of events) {
+          if (!isUpdatePropertyChangePayload(payload) || 'layer' in payload) {
+            throw new Error('Expected a field replay')
+          }
+
+          propsManager.updatePropertyById(
+            payload.id,
+            payload.key,
+            payload.after,
+            options
+          )
+        }
+      } finally {
+        applied = settlePropertyReplay()
+      }
+
+      return applied
+    },
+    'atomic'
   )
 
   subscribeToSynchronousEvent<UpdatePropertyEvent>(

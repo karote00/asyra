@@ -189,6 +189,42 @@ declared apply boundary instead of rebuilding them per element or consumer.
 Keep all-or-nothing admission and real rollback; bulk performance cannot justify
 applying an invalid prefix.
 
+## Compose property owners before adding App fields
+
+With the 2D Preset, start from the closest registered component definition.
+Asyra Design composes existing property declarations. Whiteboard uses the
+same geometry and adds its own text, binding and appearance fields. After
+applying the Preset with basic shapes, a component with different paint
+semantics can reuse just the existing geometry slots:
+
+```ts
+import { RECTANGLE_COMPONENT_DEFINITION } from '@asyra/preset'
+import { PropertyTypes } from '@asyra/utils'
+
+const geometry = RECTANGLE_COMPONENT_DEFINITION.properties.filter(
+  ({ type }) =>
+    type === PropertyTypes.POSITION || type === PropertyTypes.DIMENSION
+)
+
+core.defineComponent({
+  type: 'app:card',
+  idPrefix: 'card',
+  namePrefix: 'Card',
+  properties: [...geometry, { name: 'review', type: 'app:review-state' }]
+})
+```
+
+Register the [review property](../build/custom-schema.md) first. Reuse the
+whole property list when all of it applies. Keep the declared aliases. A
+flat edit such as `{ x: 30, width: 180 }` in an element update reaches
+`position` and `dimension` through those relations. Core and Scene resolve
+the bindings and Props Manager validates the owning components. Do not
+persist these fields in the review component, maintain a second lookup
+table, split live writes by property ID or subscribe to Props to copy
+values into computed data. Custom render strategies and domain validation
+remain App responsibilities. Test the saved slots, computed detail, Undo,
+Redo and restore from a checkpoint whenever the declarations change.
+
 ## Keep authored data separate from computed presentation
 
 Canonical Props are the values authored by editor tools. Local computed data is
@@ -235,6 +271,26 @@ composition owner. These are integration requirements, not a claim that a
 complete animation scheduler or generic modifier stack is already available.
 The same boundary applies to 2D and 3D. A plain editor needs no animation UI or
 timer, but its presentation consumers must preserve this extension boundary.
+
+### Drag from a stable base
+
+Read the effective authored position once per gesture with
+`core.readElementPropertyTargets` using `propertyName: PropertyTypes.POSITION`
+and `path: []`. Capture the presented axes separately from computed data
+or an up-to-date applied projection. They may differ during animation.
+Convert the total pointer displacement since press to parent space. For
+each changed axis, send the resulting absolute coordinate through
+`updateLocalComputedData`. A repeated sample should do no work. Returning
+an axis to its starting point restores its initial presentation. On
+release commit authored values through `updateElementProperties` inside
+the Feature transaction. Preserve unrelated axes. On cancellation restore
+the displaced presentation, accounting for intervening canonical edits.
+
+For example, an authored X of 100 with a presented X of 160 moves to
+110 for a displacement of 10. Replaying the sample still gives 110.
+Cancelling restores 160 and leaves the authored 100 intact. Animation
+evaluation can likewise use the base plus an offset at a given time,
+independent of the previously rendered frame.
 
 ## Let transactions define completed actions
 

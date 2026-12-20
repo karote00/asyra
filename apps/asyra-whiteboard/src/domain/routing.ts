@@ -33,7 +33,7 @@ export interface ConnectionRoute {
 
 export function routeConnection(
   node: Pick<BoardNode, 'start' | 'end' | 'borderWidth'>,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   endpoints: readonly [Point, Point],
   query: (bounds: Rect) => readonly ConnectionObstacle[],
   waypoints: readonly RouteWaypoint[] = [],

@@ -274,6 +274,8 @@ export function createAssets(repository: AssetRepository) {
     has: api.has,
     get: api.get,
 
+    read: (id: string) => own(async () => (await repository.get(id))?.blob),
+
     add: (blob: Blob) => own(() => api.add(blob)),
 
     prepare: (ids: readonly string[]) => own(() => api.prepare(ids)),

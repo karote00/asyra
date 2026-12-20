@@ -180,14 +180,14 @@ const data = {
       title: 'Forward live canonical publication',
       ownerPackage: '@asyra/asyra-design',
       purpose:
-        'Forward committed document-channel publications while preserving immediate gesture frames and canonical order.',
+        'Forward committed document-channel publications in canonical order after successful outer settlement.',
       inputs: [
         'Factory SharedPublication subscription',
         'Scene-tree and props channel slices, ordered batches and deliveries'
       ],
       outputs: ['artifact:forward-live-publication-outcome'],
       conditions: [
-        'Retain document-channel deliveries and their order; skip empty output. Atomic multi-slice publications collapse to one transport slice. Immediate gesture publications reach peers before pointer-up; local-only computed projections cannot enter shared transport.'
+        'Retain document-channel deliveries and their order; skip empty output. Atomic multi-slice publications collapse to one transport slice. Gestures remain local until commit. Cancelled work and computed projections cannot enter shared transport.'
       ],
       bypasses: [
         'A publication with no document-channel deliveries is not forwarded. Computed projection events are rejected.'
@@ -301,7 +301,7 @@ const data = {
       terminal: true,
       title: 'Forward live canonical publication outcome',
       description:
-        'Forward committed document-channel publications while preserving immediate gesture frames and canonical order.'
+        'Forward committed document-channel publications in canonical order after successful outer settlement.'
     }
   ],
   invariants: [],

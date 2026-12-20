@@ -19,33 +19,9 @@ import {
   type UpdateElementDataChange,
   type HierarchyMove
 } from '@asyra/utils'
-import {
-  BOARD_PROPERTY,
-  validatePatch,
-  validateTitle,
-  VALIDATORS
-} from '../domain/model'
+import { validatePatch, validateTitle, VALIDATORS } from '../domain/model'
 
-export function documentPublication(
-  publication: SharedPublication
-): SharedPublication | null {
-  const slices = publication.slices
-    .map((slice) => ({
-      ...slice,
-      batches: slice.batches.filter(
-        (b) =>
-          b.channel === SharedDataChannelNames.PROPS ||
-          b.channel === SharedDataChannelNames.SCENE_TREE
-      )
-    }))
-    .filter((slice) => slice.batches.length)
-
-  if (!slices.length) {
-    return null
-  }
-
-  return { ...publication, slices }
-}
+export { selectDocumentPublication as documentPublication } from '@asyra/collaboration/document/factory-adapter'
 
 export function publicationChanges(
   publication: SharedPublication
@@ -121,16 +97,6 @@ export function publicationChanges(
 
             for (const component of payload.data as PropertyComponentRawData[]) {
               admitProperty(component)
-              if (component.type === BOARD_PROPERTY) {
-                const { id, type, ...fields } = component
-
-                if (typeof id !== 'string' || !type) {
-                  throw new Error('Invalid property identity')
-                }
-
-                validatePatch(fields)
-              }
-
               pending.push(component)
             }
           } else if (delivery.eventName === EventTypes.UPDATE_PROPERTY) {

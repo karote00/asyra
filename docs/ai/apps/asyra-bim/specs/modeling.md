@@ -204,7 +204,10 @@ separate camera path. These existing contracts resolve the workflow composition;
 no Framework mutation or new geometry backend is required.
 
 Commands admit all member inputs, prepare their local meshes before the single
-transaction, and reject a document above 10000 members or 2000000 triangles.
+transaction, and reject a document above 50,000 members, 2,000,000 triangles or
+40,000,000 serialized characters. The multi-101 demo creates five independent
+Taipei 101 hierarchies with distinct member IDs. Exercise 40,000 selected leaves
+with stationary siblings separately from moving the five group roots.
 Preparation has no canonical side effects. The projection owns a per-member
 shape receipt keyed by the admitted geometry parameters; preparation can reuse
 that receipt for unchanged geometry. A successful edit hands its prepared receipt
@@ -534,7 +537,13 @@ member values. Export and autosave share this serialization owner. Admission
 validates references and the expanded document budget before Core load, and
 preserves v1/v2 migration in that existing load-only boundary. No live mutable
 document copy or new persistence queue is introduced. Both detailed models must
-save and reopen inside the browser's real storage quota.
+save and reopen inside the browser's real storage quota. The default browser
+adapter uses one IndexedDB record per document slot for all file sizes.
+Startup reads the slot once before exposing readiness. Explicit reopen
+reports an absent model. Saving acknowledges the captured revision only
+after the transaction completes. A rejected write preserves the last
+committed record and does not block the next save. Injected storage owns
+its capacity and error policy.
 
 Historical detail-refinement evidence, not current-source acceptance: M3 Max /
 ANGLE Metal at 1440x960, DPR 1 (App buffer
@@ -799,11 +808,11 @@ The runtime has six independent property owners, defined by one App registry:
 
 | Field | Owned value | Runtime relation |
 | --- | --- | --- |
-| position | Three-number position vector | memberPosition |
+| position | Independent x, y and z fields | memberPosition |
 | rotation | Rotation quaternion | memberRotation |
 | scale | Three independent signed scale factors | memberScale |
 | geometry | Parametric geometry definition | memberGeometry |
-| fill | Solid color and opacity | memberFill |
+| fill | Independent fillColor and fillOpacity fields | memberFill |
 | role | Semantic classification | memberRole |
 
 Every member has six distinct property instances; duplication creates independent
@@ -832,11 +841,16 @@ rotation and scale. Genuinely sheared rest shapes, or local offsets that cannot
 be absorbed within the position contract, remain explicit `affine-solid` geometry
 with preserved source parameters, fixed linear transform and offset. Ordinary
 resize creates no affine geometry or shear. Unknown fields and versions reject.
-The geometry
-owner preserves the stored property ID; generated runtime owner IDs are
-collision-safe and never enter the stored file. Save rejects missing, shared,
+The geometry owner preserves the stored property ID. A runtime checkpoint
+records the original slot IDs in `propertyOwners` for subsequent canonical
+replay. Compact samples without an owner table receive collision-safe IDs
+on admission. Save rejects missing, shared,
 misidentified, incorrectly typed or orphan owners and unexpected fields/relations.
-A complete durable snapshot at action commit is separate from in-gesture work.
+Ordinary commits append a single ordered publication. An explicit save or
+file import atomically replaces the IndexedDB checkpoint and clears its tail.
+The file-scoped socket mode delegates to the same session as the 2D Apps.
+Local selection can immediately expose dimensions during an open gesture.
+Selection and computed frames never become document updates.
 Permanent owner-isolation tests measure before that commit boundary and cover
 every field, resize, mixed edits, no-ops, invalid-input atomicity, duplication,
 deletion, Undo/Redo and reopening.

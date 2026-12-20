@@ -110,6 +110,33 @@ const createBatchId = (
 ): string =>
   `document-persistence:${encodeURIComponent(documentId)}:${firstSequence}-${lastSequence}`
 
+/** Use the original sequence even if the original batch included other edits. */
+export const createPublicationVerificationBatch = (
+  documentId: string,
+  verifyGeneration: number,
+  sequence: number,
+  publication: Pick<
+    PendingDocumentPublication,
+    'publicationId' | 'encodedPublicationFrames'
+  >
+): DocumentPersistenceBatch => ({
+  protocolVersion: DOCUMENT_PERSISTENCE_PROTOCOL_VERSION,
+  verifyGeneration,
+  documentId,
+  batchId: createBatchId(documentId, sequence, sequence),
+  expectedDurableSequence: sequence - 1,
+  firstSequence: sequence,
+  lastSequence: sequence,
+  entries: [
+    {
+      documentId,
+      sequence,
+      publicationId: publication.publicationId,
+      encodedPublicationFrames: publication.encodedPublicationFrames
+    }
+  ]
+})
+
 export const createDocumentPersistenceQueue = ({
   documentId,
   sendBatch,

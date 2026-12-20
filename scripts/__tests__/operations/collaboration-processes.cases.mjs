@@ -75,7 +75,8 @@ test('collaboration uses a single scoped server bundle, an independent type chec
       )
       const report = verifyNode(operation, result, tool)
 
-      assert.equal(report.cases.length, 31)
+      // The compiled protocol boundary check reads modules without starting a server.
+      assert.equal(report.cases.length, 32)
       assert.equal(report.launches.filter((r) => r.probe).length, 31)
       const tamper = structuredClone(result)
 

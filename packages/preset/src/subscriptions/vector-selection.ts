@@ -193,64 +193,70 @@ export const registerVectorSelectionProjection = (
     pending = true
     refreshSelection()
   })
-  const geometrySubscription = subscribeToAppliedEventBatches((events) => {
-    if (!selectedElementIds.size) {
-      return
-    }
-
-    const affectsSelection = (id: string): boolean => {
-      for (const selectedId of selectedElementIds) {
-        let currentId: string | undefined = selectedId
-
-        while (currentId) {
-          if (currentId === id) {
-            return true
-          }
-
-          const parentId: unknown = deps.sceneTree
-            .getElementById(currentId)
-            ?.get('parentId')
-
-          currentId = typeof parentId === 'string' ? parentId : undefined
-        }
+  const geometrySubscription = subscribeToAppliedEventBatches(
+    (events) => {
+      if (!selectedElementIds.size) {
+        return
       }
 
-      return false
-    }
+      const affectsSelection = (id: string): boolean => {
+        for (const selectedId of selectedElementIds) {
+          let currentId: string | undefined = selectedId
 
-    if (
-      events.some((event) => {
-        if (!('payload' in event) || !isRecord(event.payload)) {
-          return false
-        }
+          while (currentId) {
+            if (currentId === id) {
+              return true
+            }
 
-        if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-          return (
-            'payload' in event &&
-            event.payload.projectionOwner === deps.sceneTree.projectionOwner
-          )
-        }
+            const parentId: unknown = deps.sceneTree
+              .getElementById(currentId)
+              ?.get('parentId')
 
-        if (
-          (event.type === EventTypes.UPDATE_COMPUTED_DATA ||
-            event.type === EventTypes.UPDATE_COMPUTED_DATA_PATCH) &&
-          'payload' in event
-        ) {
-          return (
-            typeof event.payload.id === 'string' &&
-            affectsSelection(event.payload.id)
-          )
+            currentId = typeof parentId === 'string' ? parentId : undefined
+          }
         }
 
         return false
-      })
-    ) {
-      pending = true
-      if (deps.render.app === null) {
-        refresh()
       }
-    }
-  })
+
+      if (
+        events.some((event) => {
+          if (!('payload' in event) || !isRecord(event.payload)) {
+            return false
+          }
+
+          if (event.type === EventTypes.SCENE_TREE_CHANGED) {
+            return (
+              'payload' in event &&
+              event.payload.projectionOwner === deps.sceneTree.projectionOwner
+            )
+          }
+
+          if (
+            (event.type === EventTypes.UPDATE_COMPUTED_DATA ||
+              event.type === EventTypes.UPDATE_COMPUTED_DATA_PATCH) &&
+            'payload' in event
+          ) {
+            return (
+              (!('projectionOwner' in event) ||
+                event.projectionOwner === undefined ||
+                event.projectionOwner === deps.sceneTree.projectionOwner) &&
+              typeof event.payload.id === 'string' &&
+              affectsSelection(event.payload.id)
+            )
+          }
+
+          return false
+        })
+      ) {
+        pending = true
+        if (deps.render.app === null) {
+          refresh()
+        }
+      }
+    },
+    { synchronous: true }
+  )
 
   refresh()
 

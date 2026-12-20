@@ -30,7 +30,7 @@ export class Setter<T extends InstanceDataType> {
 
   private onCanonicalWrite?: () => void
 
-  private listeners = new Set<(data: SetterChangeRecord) => void>()
+  private listeners?: Set<(data: SetterChangeRecord) => void>
 
   constructor(
     addChangeCallback: (data: SetterChangeRecord) => void,
@@ -41,15 +41,23 @@ export class Setter<T extends InstanceDataType> {
   }
 
   on(listener: (data: SetterChangeRecord) => void): () => void {
-    this.listeners.add(listener)
+    const listeners = (this.listeners ??= new Set())
+
+    listeners.add(listener)
 
     return () => {
-      this.listeners.delete(listener)
+      listeners.delete(listener)
     }
   }
 
+  protected get hasChangeListeners(): boolean {
+    return (
+      !!this.listeners?.size || this.emitChange !== Setter.prototype.emitChange
+    )
+  }
+
   emitChange(change: SetterChangeRecord): void {
-    this.listeners.forEach((listener) => listener(change))
+    this.listeners?.forEach((listener) => listener(change))
   }
 
   get<K extends keyof T>(key: K): T[K] {
@@ -78,7 +86,7 @@ export class Setter<T extends InstanceDataType> {
         }
 
         this.addChangeCallback(change)
-        this.listeners.forEach((listener) => listener(change))
+        this.listeners?.forEach((listener) => listener(change))
       }
     }
   }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { installTriangleDepth } from './triangle-depth.js'
+import { SlotCoordinates } from './slot-coordinates.js'
 import { SlotBounds } from './slot-bounds.js'
 import type { SpatialDescriptor } from './spatial-contract.js'
 type MeshData = Extract<SpatialDescriptor, { kind: 'mesh' }>
@@ -21,6 +22,7 @@ interface Batch {
   pendingSlots: number[]
   capacity: number
   extent: number
+  coordinates: SlotCoordinates
   bounds: SlotBounds
 }
 interface Placement {
@@ -150,6 +152,7 @@ export class MeshBatches {
           pendingSlots: [],
           capacity: 1,
           extent: 0,
+          coordinates: new SlotCoordinates(1),
           bounds: new SlotBounds()
         }
         this.groups.set(key, batch)
@@ -204,6 +207,8 @@ export class MeshBatches {
     shown: boolean,
     translated = false
   ): void {
+    this.revision++
+    placement.batch.coordinates.reset(placement.slot)
     const elements = matrix.elements
     const previous = placement.matrix.elements
     const changed =
@@ -348,6 +353,7 @@ export class MeshBatches {
     old.removeFromParent()
     old.dispose()
     batch.mesh = next
+    batch.coordinates = new SlotCoordinates(batch.capacity, batch.coordinates)
     batch.bounds.grow(batch.capacity)
     ;(batch.host?.object ?? this.scene).add(next)
   }
@@ -362,6 +368,8 @@ export class MeshBatches {
     const { batch, slot } = placement
 
     batch.host?.direction?.(slot)
+    this.revision++
+    batch.coordinates.reset(slot)
     this.placements.delete(handle)
     batch.slots.delete(handle)
     batch.handles.delete(slot)
@@ -382,6 +390,64 @@ export class MeshBatches {
     batch.pendingSlots.push(slot)
     batch.bounds.set(slot, this.empty)
     this.dirty.add(batch)
+  }
+
+  private revision = 0
+
+  takeTranslation(handle: object) {
+    const p = this.placements.get(handle)
+
+    return p?.batch.coordinates.take(p.slot, p.matrix)
+  }
+
+  /** Bind handles to actual instance slots. Geometry, visibility, reallocation
+   * and ordinary pose writes retire all previous admission evidence. */
+  bindCoordinates(handles: readonly object[]) {
+    const groups = new Map<Batch, { indices: number[]; slots: number[] }>()
+    const revision = this.revision
+
+    for (let i = 0; i < handles.length; i++) {
+      const p = this.placements.get(handles[i])
+
+      if (!p?.shown || !p.linearBounds) {
+        return
+      }
+
+      const { batch, slot } = p
+      let group = groups.get(batch)
+
+      if (!group) {
+        group = { indices: [], slots: [] }
+        groups.set(batch, group)
+      }
+
+      group.indices.push(i)
+      group.slots.push(slot)
+      batch.coordinates.bind(slot, p.linearBounds)
+    }
+
+    return (a: number, b: number, x: Float64Array, y: Float64Array) => {
+      if (this.revision !== revision) {
+        return false
+      }
+
+      for (const [batch, { indices, slots }] of groups) {
+        batch.coordinates.write(
+          indices,
+          slots,
+          a,
+          b,
+          x,
+          y,
+          batch.mesh.instanceMatrix.array as Float32Array,
+          batch.bounds,
+          batch.pendingSlots
+        )
+        this.dirty.add(batch)
+      }
+
+      return true
+    }
   }
 
   has(handle: object) {

@@ -40,8 +40,8 @@ Observation records and UI guesses cannot change runtime state.
 Implementation entries:
 
 - `apps/asyra-design/src/collaboration/lifecycle.ts`
-- `apps/asyra-design/src/collaboration/publication-outbox.ts`
-- `apps/asyra-design/src/collaboration/websocket-provider.ts`
+- `packages/collaboration/src/document/publication-outbox.ts`
+- `packages/collaboration/src/document/websocket-provider.ts`
 
 ## publish-history-members
 
@@ -79,18 +79,18 @@ Observation records and UI guesses cannot change runtime state.
 
 Implementation entries:
 
-- `apps/asyra-design/src/collaboration/operations.ts`
+- `packages/collaboration/src/document/operations.ts`
 - `apps/asyra-design/src/collaboration/lifecycle.ts`
 
 ## forward-live-publication
 
-Forward committed document-channel publications while preserving immediate gesture frames and canonical order.
+Forward committed document-channel publications in canonical order after successful outer settlement.
 
 Owner: `@asyra/asyra-design`.
 
 Inputs: Factory SharedPublication subscription; Scene-tree and props channel slices, ordered batches and deliveries.
 
-Retain document-channel deliveries and their order; skip empty output. Atomic multi-slice publications collapse to one transport slice. Immediate gesture publications reach peers before pointer-up; local-only computed projections cannot enter shared transport.
+Retain document-channel deliveries and their order; skip empty output. Atomic multi-slice publications collapse to one transport slice. Gestures remain local until commit. Cancelled work and computed projections cannot enter shared transport.
 
 Bypass/rejection: A publication with no document-channel deliveries is not forwarded. Computed projection events are rejected.
 

@@ -41,6 +41,8 @@ const setup = (
       y: 0,
       z: 0,
       ...member,
+      fillColor: member.fill.color,
+      fillOpacity: member.fill.opacity,
       id: ids[index]
     })) as never[]
   }
@@ -177,8 +179,8 @@ it('registers UI definitions without subscribing to the App model or constructin
     uiContext.registry.getRegistration('model.inspector-fields')
   ).toBeUndefined()
   expect(
-    uiContext.registry.getRegistration(ViewKeys.inspectorFill)?.triggers?.key
-  ).toBe('fill')
+    uiContext.registry.getRegistration(ViewKeys.inspectorFill)?.triggers?.keys
+  ).toEqual(['fillColor', 'fillOpacity'])
 })
 
 it('excludes covered children from independent dimension controls', () => {

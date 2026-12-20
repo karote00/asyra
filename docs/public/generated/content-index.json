@@ -453,7 +453,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "1f3e2f26542725c3ce2d91b0ccf52db069b555245bdd4a7ee4fc6867f1f4a1d0",
+      "contentSha256": "0518136af8e6cd874b30163225ddd285d5f051af7db88f72a54fc0f1c08d4e19",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -478,7 +478,15 @@
         },
         {
           "depth": 2,
+          "title": "Compose property owners before adding App fields"
+        },
+        {
+          "depth": 2,
           "title": "Keep authored data separate from computed presentation"
+        },
+        {
+          "depth": 3,
+          "title": "Drag from a stable base"
         },
         {
           "depth": 2,
@@ -609,7 +617,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 7757
+      "wordCount": 8086
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -965,7 +973,7 @@
       "wordCount": 374
     },
     {
-      "contentSha256": "3eca920e7bcd70b1599c366e517a0805b755477687639c403eeab03fe94ba5e1",
+      "contentSha256": "16eba1a9cf21ff1bf497ec4a74eb60fb2c4e70b90dd07179eca6ed786ba92dcd",
       "description": "Register app-owned component meaning, property defaults, and validation through public Core APIs.",
       "headings": [
         {
@@ -1027,7 +1035,7 @@
       "path": "build/custom-schema.md",
       "section": "Extend",
       "title": "Build a custom component and schema",
-      "wordCount": 491
+      "wordCount": 541
     },
     {
       "contentSha256": "534159086d0cbc88dcfb71667dc2596db02fa4c577f449bcd9385a3e6ae48b62",
@@ -1287,7 +1295,7 @@
       "wordCount": 471
     },
     {
-      "contentSha256": "1186b98542d1e962add2968b9d471df34d14e67da641dadfa3731601ea13c887",
+      "contentSha256": "003217f8d9f1999d30fb17eafe426998d5854b702cb1314f97523fb443fe1a98",
       "description": "Connect deterministic collaboration actors while the app owns transport, authorization, presence, and backend policy.",
       "headings": [
         {
@@ -1324,6 +1332,10 @@
         },
         {
           "depth": 2,
+          "title": "Use the reference document session"
+        },
+        {
+          "depth": 2,
           "title": "Validate"
         },
         {
@@ -1348,7 +1360,7 @@
       "path": "build/collaboration.md",
       "section": "Extend",
       "title": "Build opt-in collaboration",
-      "wordCount": 525
+      "wordCount": 812
     },
     {
       "contentSha256": "af1464433583ca7b90db7b84785ee4d16097faccebbb81cc7d09e7b0ba999131",
@@ -2145,7 +2157,7 @@
       "wordCount": 1359
     },
     {
-      "contentSha256": "d89bff16e1372b77541c570df2d78a8ec84f4159d0e20f3919e77bc44b621cd5",
+      "contentSha256": "d5c02cd500a886596e0c5514f5e12cdef59ad1bfb106e416490c9358d3c0c61a",
       "description": "Optional deterministic replication adapters with app-owned network and service policy.",
       "headings": [
         {
@@ -2201,7 +2213,7 @@
       "path": "reference/packages/collaboration.md",
       "section": "Reference",
       "title": "@asyra/collaboration",
-      "wordCount": 399
+      "wordCount": 438
     },
     {
       "contentSha256": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
@@ -2334,7 +2346,7 @@
       "wordCount": 408
     },
     {
-      "contentSha256": "958b1caaeb52d970434f3c872262c4a59cb9777ed85183b1317c384215b94f56",
+      "contentSha256": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
       "description": "Canonical transactions, rollback, history replay, and shared change publication.",
       "headings": [
         {
@@ -2390,7 +2402,7 @@
       "path": "reference/packages/factory.md",
       "section": "Reference",
       "title": "@asyra/factory",
-      "wordCount": 476
+      "wordCount": 584
     },
     {
       "contentSha256": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",

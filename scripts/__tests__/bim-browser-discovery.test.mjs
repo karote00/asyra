@@ -146,6 +146,7 @@ test('BIM hardware scheduling covers every measured frame budget', () => {
     'creation-performance',
     'landmark-edit-performance',
     'landmark-performance',
+    'multi-101',
     'multi-drag-performance'
   )
   proofs.sort()

@@ -363,9 +363,7 @@ export async function mountEmbedded(
       const candidates = session.core.getElementIdsInBounds(bounds)
       const result = []
 
-      for (const id of session.projection
-        .sortForPicking(candidates)
-        .reverse()) {
+      for (const id of candidates) {
         const node = session.projection.worldNodes.get(id)
 
         if (

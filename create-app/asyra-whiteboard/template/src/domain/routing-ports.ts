@@ -173,9 +173,6 @@ export function routeTerminals(
   }
 
   const preferred = lead(point, anchor, nodes, radius + CLEARANCE)
-  const hard = lead(point, anchor, nodes, radius)
-  const length = Math.hypot(preferred.x - point.x, preferred.y - point.y)
-  const minimum = Math.hypot(hard.x - point.x, hard.y - point.y)
   let available = Infinity
 
   for (const obstacle of obstacles) {
@@ -186,6 +183,16 @@ export function routeTerminals(
       )
     }
   }
+
+  // No obstacle reaches the preferred lead. Only a constrained exit needs
+  // a second boundary intersection to find its minimum length.
+  if (available === Infinity) {
+    return [{ endpoint: point, point: preferred }]
+  }
+
+  const hard = lead(point, anchor, nodes, radius)
+  const length = Math.hypot(preferred.x - point.x, preferred.y - point.y)
+  const minimum = Math.hypot(hard.x - point.x, hard.y - point.y)
 
   if (available <= minimum + EPSILON) {
     return []

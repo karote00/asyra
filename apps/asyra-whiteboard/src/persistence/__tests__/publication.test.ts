@@ -4,6 +4,52 @@ import { createSession } from '../../init/session'
 import { DEFAULT_VALUES } from '../../domain/model'
 import { documentPublication, publicationChanges } from '../publication'
 describe('canonical journal replay', () => {
+  it('retains only document delivery IDs when a slice also carries selection', async () => {
+    const records: SharedPublication[] = []
+    const session = createSession({ onPublication: (p) => records.push(p) })
+
+    try {
+      await session.start(document.createElement('div'))
+      session.commands.create('note', { text: 'Keep' })
+      const source = records.find((p) => documentPublication(p))
+      const slice = source?.slices[0]
+      const batch = slice?.batches[0]
+      const entry = batch?.deliveries[0]
+
+      if (!source || !slice || !batch || !entry) {
+        throw new Error('Expected a document delivery for the new note')
+      }
+
+      const mixed = {
+        ...slice,
+        orderedIds: [...slice.orderedIds, 'local-selection'],
+        batches: [
+          ...slice.batches,
+          {
+            ...batch,
+            batchId: 'selection-batch',
+            channel: 'selection',
+            deliveries: [
+              {
+                ...entry,
+                deliveryId: 'local-selection',
+                orderedIds: ['local-selection']
+              }
+            ]
+          }
+        ]
+      }
+
+      const documentOnly = documentPublication({ ...source, slices: [mixed] })
+
+      expect(documentOnly?.slices[0]?.orderedIds).toEqual(slice.orderedIds)
+      expect(documentOnly?.slices[0]?.batches).toEqual(slice.batches)
+      expect(mixed.orderedIds).toContain('local-selection')
+    } finally {
+      await session.dispose()
+    }
+  })
+
   it('replays create, style, delete and Undo without generating local history or outbound echoes', async () => {
     const records: SharedPublication[] = []
     let session = createSession({

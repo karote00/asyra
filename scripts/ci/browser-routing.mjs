@@ -194,6 +194,18 @@ export function browserPlanner({
         continue
       }
 
+      const schedule = testCadence.browser[owner]
+
+      if (schedule?.runner === 'workspace' && schedule.manual.includes(file)) {
+        decisions.push({
+          owner,
+          input,
+          reason: 'explicit-environment',
+          files: [proof]
+        })
+        continue
+      }
+
       if (owner === design && !catalog.include(file, proof, input, focus)) {
         continue
       }

@@ -4,16 +4,16 @@ import {
   CollaborationMessageTypes,
   encodePublicationMessageFrames,
   decodePublicationFramePublication
-} from '../../src/collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import { prepareDesign } from '../design-preparation'
 import { designPreparationExamples } from '../design-preparation-examples'
 import { deliverPreparedDesign } from '../../src/ai/prepared-design'
-import { applyCanonicalChangesToDocument } from '../document-canonical-reducer'
-import { readDocumentPublicationSlices } from '../../src/collaboration/document-publication'
+import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
+import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
 import type {
   SharedPublication,
   AppDocumentData
-} from '../../src/collaboration/app-protocol-types'
+} from '@asyra/collaboration/document/app-protocol-types'
 
 it('replays prepared sibling creation, Undo and Redo into the exact durable property graph', async () => {
   vi.stubGlobal('window', {})

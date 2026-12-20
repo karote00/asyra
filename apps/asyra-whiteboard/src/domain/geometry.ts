@@ -5,8 +5,9 @@ export function transformPoint(
   node: Pick<BoardNode, 'x' | 'y' | 'rotation'>,
   p: Pick<Point, 'x' | 'y'>
 ): Point {
-  const c = Math.cos(node.rotation)
-  const s = Math.sin(node.rotation)
+  const angle = node.rotation
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
 
   return { x: node.x + p.x * c - p.y * s, y: node.y + p.x * s + p.y * c }
 }
@@ -17,8 +18,9 @@ export function inversePoint(
 ): Point {
   const x = p.x - node.x
   const y = p.y - node.y
-  const c = Math.cos(node.rotation)
-  const s = Math.sin(node.rotation)
+  const angle = node.rotation
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
 
   return { x: x * c + y * s, y: -x * s + y * c }
 }
@@ -30,7 +32,7 @@ type Geometry = (
 export function resolveAnchor(
   anchor: Anchor | null,
   fallback: Point,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   toward?: Point,
   geometry?: Geometry
 ): Point {
@@ -59,11 +61,13 @@ export function resolveAnchor(
 
 export function arrowEndpoints(
   node: BoardNode,
-  nodes: ReadonlyMap<string, BoardNode>,
+  nodes: Pick<ReadonlyMap<string, BoardNode>, 'get'>,
   geometry?: Geometry
 ): readonly [Point, Point] {
-  const first = node.points[0] ?? { x: 0, y: 0 }
-  const last = node.points.at(-1) ?? { x: node.width, y: node.height }
+  const { points, start, end, x, y, rotation } = node
+  const pose = { x, y, rotation }
+  const first = points[0] ?? { x: 0, y: 0 }
+  const last = points.at(-1) ?? { x: node.width, y: node.height }
 
   const authored = (anchor: Anchor | null, point: Point) => {
     const target = anchor && nodes.get(anchor.targetId)
@@ -73,22 +77,22 @@ export function arrowEndpoints(
           x: target.width * anchor.u,
           y: target.height * anchor.v
         })
-      : transformPoint(node, point)
+      : transformPoint(pose, point)
   }
 
   return [
     resolveAnchor(
-      node.start,
-      transformPoint(node, first),
+      start,
+      transformPoint(pose, first),
       nodes,
-      authored(node.end, last),
+      start?.u === 0.5 && start.v === 0.5 ? authored(end, last) : undefined,
       geometry
     ),
     resolveAnchor(
-      node.end,
-      transformPoint(node, last),
+      end,
+      transformPoint(pose, last),
       nodes,
-      authored(node.start, first),
+      end?.u === 0.5 && end.v === 0.5 ? authored(start, first) : undefined,
       geometry
     )
   ]

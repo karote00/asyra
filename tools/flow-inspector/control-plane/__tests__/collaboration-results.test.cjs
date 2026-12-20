@@ -59,6 +59,8 @@ test('the collaboration configuration inventory has exactly one declared case pe
       maxBuffer: 4 * 1024 * 1024,
       env: {
         ...process.env,
+        // Include the optional high-detail suite when listing the full contract.
+        RUN_HIGH_DETAIL_AI_CRDT: '1',
         PLAYWRIGHT_JSON_OUTPUT_NAME: '',
         PLAYWRIGHT_JSON_OUTPUT_FILE: ''
       }
@@ -506,7 +508,7 @@ const collaborationOwnerRoutes = [
   ],
   [
     'forward-live-publication',
-    'mouse-down create and drag frames reach peer canonical state before pointer-up',
+    'keeps create and drag previews local until pointer release',
     'apps/asyra-design/src/collaboration/factory-adapter.ts',
     {
       from: 'if (deliveries.length === 0) return',
@@ -699,7 +701,7 @@ test(
   }
 )
 
-test('collaboration command finalizes once and preserves original failure and termination exits', () => {
+test('collaboration command runs once with its own report and preserves original failure and termination exits', () => {
   const { spawnSync } = require('node:child_process')
 
   fs.mkdirSync(path.join(root, 'tmp/flow-inspector'), { recursive: true })
@@ -714,8 +716,7 @@ test('collaboration command finalizes once and preserves original failure and te
     `#!/bin/bash
 if [ "$1" = tools/flow-inspector/control-plane/playwright-results.cjs ]; then
   echo "$2|$3" >> "$SHELL_OBSERVATION_LOG"
-  if [ "$2" = begin ]; then echo '{"id":"original-run"}' > "$3.context.json"; fi
-  exit 0
+  exit 1
 fi
 exec '${process.execPath}' "$@"
 `,
@@ -747,7 +748,8 @@ exit 42
         env: {
           ...process.env,
           PATH: bin + path.delimiter + process.env.PATH,
-          FLOW_CI_REPORT: path.relative(root, report),
+          E2E_REPORT: path.relative(root, report),
+          FLOW_OBSERVATION_ID: '',
           SHELL_OBSERVATION_LOG: log,
           SHELL_OBSERVATION_MODE: mode
         }
@@ -756,9 +758,7 @@ exit 42
 
     assert.equal(result.status, code, result.stdout + result.stderr)
     assert.deepEqual(fs.readFileSync(log, 'utf8').trim().split('\n'), [
-      'begin|' + report,
-      'runner|' + report + '|original-run',
-      'complete|' + report
+      'runner|' + report + '|'
     ])
   }
 })

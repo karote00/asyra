@@ -25,9 +25,9 @@ it('translates position and Fill detail without model reads, geometry work or si
   update.mockClear()
   strategy.updateProperty?.(
     a,
-    'fill',
-    defaultMember.fill as never,
-    { ...defaultMember.fill, color: '#123456' } as never
+    'fillColor',
+    defaultMember.fill.color as never,
+    '#123456' as never
   )
   expect(update).toHaveBeenCalledExactlyOnceWith({
     [SpatialFieldKeys.color]: 0x123456

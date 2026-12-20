@@ -3,22 +3,19 @@ import {
   EventTypes,
   renderSceneTreeStore as defaultRenderSceneTree,
   subscribeToSynchronousEvent,
-  subscribeToFileLoadComplete,
   type DataChannelObserverRegistration,
   type SelectElementsEvent,
   type SelectVectorPointsEvent,
   type SelectVectorSegmentsEvent
 } from '@asyra/core'
 import {
-  EntityTypes,
   type EVENT_OPTIONS,
+  PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
   SharedDataChannelNames,
   type AddRemoveElementChange,
   type AddRemoveElementEntry,
   type AddRemoveElementsChange,
-  type ComputedAttrs,
-  type GroupRawData,
   type MoveElementsChange,
   type PropsChange,
   emitDiagnosticCounter,
@@ -30,11 +27,9 @@ import {
   type UpdateElementChange,
   type UpdateElementDataChange,
   type UpdateElementPropertyBindingsChange,
-  type UpdateElementPatchChange,
-  type WorkspaceRawData
+  type UpdateElementPatchChange
 } from '@asyra/utils'
 import type {
-  AllEvent,
   FileLoadCompleteEvent,
   UpdateComputedDataBatchEvent,
   UpdateComputedDataEvent,
@@ -42,40 +37,32 @@ import type {
 } from '@asyra/reactive-events'
 import {
   getTransactionReplayMode,
-  subscribeToEventBatches,
+  getTransactionOwner,
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
 import { createPlanarUIProjection } from './planar-ui-source.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
-import {
-  createSpatialSceneReader as createAppliedSceneReader,
-  spatialSceneChanges as readSceneChanges
-} from './spatial-scene-changes.js'
+import { createSpatialSceneReader as createAppliedSceneReader } from './spatial-scene-changes.js'
 import type {
   PresetCoreAPIs,
   PresetDependencies,
   PresetProfile
 } from '../types.js'
 import { createCleanupReporter } from '../cleanup-reporter.js'
-import { deriveGroupBounds, type GroupBounds } from '../components/group.js'
 import {
   SelectionActions,
   SelectionChannels,
   SelectionEventNames,
   type SelectionChannel
 } from '../selection/channels.js'
-
-const ELEMENT_DATA_MAP_COMPUTED_KEYS = new Set([
-  'name',
-  'type',
-  'visible',
-  'lock'
-])
-
-const shouldUpdateElementDataMapForComputedKey = (key: string): boolean =>
-  ELEMENT_DATA_MAP_COMPUTED_KEYS.has(key)
-
+import { elementListChanges } from './element-list-changes.js'
+import {
+  syncHierarchyUIContext,
+  type ProjectedHierarchyPreparation,
+  projectUIContextSceneTreeBatch,
+  isElementListKey
+} from './hierarchy-projection.js'
 const RENDER_PROJECTION_OUTCOMES = new Set([
   'applied',
   'resynced',
@@ -98,83 +85,6 @@ const recordRenderProjectionOutcome = (outcome: unknown) => {
   return outcome
 }
 
-const getMatchingPropertiesForSceneTreeChange = (
-  change: SceneTreeChange,
-  propertyRegistry: PresetDependencies['uiContext']['registry']
-): string[] => {
-  if (change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA) {
-    const rawChange = change as UpdateElementDataChange
-
-    return Array.from(
-      new Set(
-        rawChange.changes.flatMap(({ key, before, after }) =>
-          propertyRegistry.getMatchingProperties({
-            action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
-            eventName: rawChange.eventName,
-            id: rawChange.id,
-            key,
-            before,
-            after,
-            options: rawChange.options
-          } as unknown as SceneTreeChange)
-        )
-      )
-    )
-  }
-
-  if (
-    change.action !== SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH &&
-    change.action !== SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH
-  ) {
-    return propertyRegistry.getMatchingProperties(change)
-  }
-
-  if (change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH) {
-    const patchChange = change as UpdateElementPatchChange
-    const changedKeys = [
-      ...Object.keys(patchChange.patch.values ?? {}),
-      ...Object.keys(patchChange.patch.records ?? {})
-    ]
-
-    return Array.from(
-      new Set(
-        changedKeys.flatMap((key) =>
-          propertyRegistry.getMatchingProperties({
-            action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
-            eventName: patchChange.eventName,
-            id: patchChange.id,
-            owner: 'computed',
-            key,
-            before: null,
-            after: null,
-            options: patchChange.options
-          })
-        )
-      )
-    )
-  }
-
-  const batchChange = change as UpdateElementBatchChange
-
-  return Array.from(
-    new Set(
-      batchChange.changes.flatMap(({ owner, key, before, after }) =>
-        propertyRegistry.getMatchingProperties({
-          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
-          eventName: batchChange.eventName,
-          id: batchChange.id,
-          owner,
-          key,
-          before,
-          after,
-          options: batchChange.options
-        })
-      )
-    )
-  )
-}
-
-// Render observers keep render-internal stores in sync with shared channel changes.
 const updateRenderSceneTree = (
   change: SceneTreeChange,
   renderSceneTreeStore: typeof defaultRenderSceneTree
@@ -347,6 +257,7 @@ const toLocalComputedSceneTreeChange = (
     return {
       action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH,
       eventName: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
+      ...(event.options && { options: event.options }),
       id: payload.id,
       patch: payload.patch
     } as UpdateElementPatchChange
@@ -360,6 +271,7 @@ const toLocalComputedSceneTreeChange = (
     return {
       action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
       eventName: EventTypes.UPDATE_COMPUTED_DATA,
+      ...(event.options && { options: event.options }),
       id: payload.id,
       changes: payload.changes
     } as UpdateElementBatchChange
@@ -372,6 +284,7 @@ const toLocalComputedSceneTreeChange = (
   return {
     action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
     eventName: EventTypes.UPDATE_COMPUTED_DATA,
+    ...(event.options && { options: event.options }),
     id: payload.id,
     owner: payload.owner,
     key: payload.key,
@@ -397,26 +310,6 @@ const isLocalComputedSceneTreeChange = (change: SceneTreeChange): boolean =>
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA ||
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH ||
   change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH
-
-const toLocalComputedProjectionEvent = (
-  event: AllEvent
-):
-  | UpdateComputedDataEvent
-  | UpdateComputedDataBatchEvent
-  | UpdateComputedDataPatchEvent
-  | undefined => {
-  if (
-    event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
-    event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
-  ) {
-    return
-  }
-
-  return event as
-    | UpdateComputedDataEvent
-    | UpdateComputedDataBatchEvent
-    | UpdateComputedDataPatchEvent
-}
 
 const updateRenderSceneTreeBatch = (
   changes: readonly SceneTreeChange[],
@@ -486,136 +379,6 @@ const getSelectedIds = (
   return selection ? selection.getSelectedIds() : new Set<string>()
 }
 
-interface LayoutComputedReader {
-  get: (key: string) => unknown
-}
-
-const readElementLayoutBounds = (
-  deps: PresetDependencies,
-  elementId: string,
-  visitedIds: Set<string>
-): GroupBounds | null => {
-  if (visitedIds.has(elementId)) {
-    return null
-  }
-
-  const element = deps.sceneTree.getElementById(elementId)
-  const computed = (element as { computed?: LayoutComputedReader } | undefined)
-    ?.computed
-
-  if (!element || !computed) {
-    return null
-  }
-
-  const x = computed.get('x')
-  const y = computed.get('y')
-
-  if (
-    typeof x !== 'number' ||
-    !Number.isFinite(x) ||
-    typeof y !== 'number' ||
-    !Number.isFinite(y)
-  ) {
-    return null
-  }
-
-  if (element.get('type') !== EntityTypes.GROUP) {
-    const width = computed.get('width')
-    const height = computed.get('height')
-
-    if (
-      typeof width !== 'number' ||
-      !Number.isFinite(width) ||
-      typeof height !== 'number' ||
-      !Number.isFinite(height)
-    ) {
-      return null
-    }
-
-    return { x, y, width, height }
-  }
-
-  const children = (element.save() as GroupRawData).children
-
-  if (
-    !Array.isArray(children) ||
-    children.some((childId) => typeof childId !== 'string')
-  ) {
-    return null
-  }
-
-  if (children.length === 0) {
-    return { x, y, width: 0, height: 0 }
-  }
-
-  const nextVisitedIds = new Set(visitedIds)
-
-  nextVisitedIds.add(elementId)
-  const childBounds: GroupBounds[] = []
-
-  for (const childId of children) {
-    const bounds = readElementLayoutBounds(deps, childId, nextVisitedIds)
-
-    if (!bounds) {
-      return null
-    }
-
-    childBounds.push(bounds)
-  }
-
-  const contentBounds = deriveGroupBounds(childBounds)
-
-  return {
-    x: x + contentBounds.x,
-    y: y + contentBounds.y,
-    width: contentBounds.width,
-    height: contentBounds.height
-  }
-}
-
-// Build ui-context aggregate compute input from current selection + scene-tree data.
-const buildSelectionContext = (
-  deps: PresetDependencies,
-  selectedIds: Set<string>
-) => {
-  const elements = [...selectedIds].reduce((acc, elementId) => {
-    const element = deps.sceneTree.getElementById(elementId)
-
-    if (!element) {
-      return acc
-    }
-
-    const elementData = element.getAllComputedData() as ComputedAttrs
-
-    if (element.get('type') !== EntityTypes.GROUP) {
-      acc.push(elementData)
-
-      return acc
-    }
-
-    const currentBounds = readElementLayoutBounds(
-      deps,
-      elementId,
-      new Set<string>()
-    )
-
-    if (currentBounds) {
-      acc.push({
-        ...elementData,
-        ...currentBounds
-      })
-    }
-
-    return acc
-  }, [] as ComputedAttrs[])
-
-  return {
-    selectedIds,
-    elements
-  }
-}
-
-// Sync selection-related ui-context properties and run aggregate recompute (x/y/width/...).
 const syncElementSelectionAndDerived = (
   core: PresetCoreAPIs,
   deps: PresetDependencies,
@@ -624,13 +387,7 @@ const syncElementSelectionAndDerived = (
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
   deps.uiContext.set('elementSelection', selectedIds)
-  if (lifetime.computedProjection) {
-    lifetime.computedProjection.select(selectedIds)
-  } else {
-    deps.uiContext.recomputeSelectionProperties(
-      buildSelectionContext(deps, selectedIds)
-    )
-  }
+  lifetime.computedProjection?.select(selectedIds)
 }
 
 const syncSelectionOnElementRemovals = (
@@ -684,1360 +441,20 @@ const syncVectorSelections = (
 }
 
 // Published UI lookup map keyed by element id (used by element row rendering).
-const getElementDataMap = (
-  deps: PresetDependencies
-): Record<string, Record<string, unknown>> => {
-  const dataMap: Record<string, Record<string, unknown>> = {}
-
-  deps.sceneTree.getAllElements().forEach((element, elementId) => {
-    if (element.get('type') === EntityTypes.WORKSPACE) {
-      return
-    }
-
-    dataMap[elementId] = element.save() as unknown as Record<string, unknown>
-  })
-
-  return dataMap
-}
-
-const syncHierarchyUIContext = (
-  deps: PresetDependencies,
-  lifetime: UIContextSyncLifetime
-): void => {
-  const map = getElementDataMap(deps)
-  const flattenedIds: string[] = []
-  const parents = new Map<string, string | undefined>()
-  const children = new Map<string, string[]>()
-  const subtreeSizes = new Map<string, number>()
-  const workspace = deps.sceneTree.currentWorkspace?.save() as
-    WorkspaceRawData | undefined
-
-  const visit = (elementId: string, parentId: string): void => {
-    const row = map[elementId]
-
-    if (!row || parents.has(elementId)) {
-      throw new Error('Invalid loaded UI hierarchy')
-    }
-
-    const start = flattenedIds.length
-    const childIds = Array.isArray(row.children)
-      ? ([...row.children] as string[])
-      : []
-
-    flattenedIds.push(elementId)
-    parents.set(elementId, parentId)
-    if (childIds.length) {
-      children.set(elementId, childIds)
-    }
-
-    childIds.forEach((childId) => visit(childId, elementId))
-    subtreeSizes.set(elementId, flattenedIds.length - start)
-  }
-
-  if (workspace) {
-    children.set(workspace.id, [...workspace.children])
-    workspace.children.forEach((id) => visit(id, workspace.id))
-  }
-
-  deps.uiContext.set('flattenedElementIds', flattenedIds)
-  deps.uiContext.set('elementDataMap', map)
-  lifetime.hierarchy = {
-    map: deps.uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? map,
-    flattenedIds:
-      deps.uiContext.get<string[]>('flattenedElementIds') ?? flattenedIds,
-    parents,
-    children,
-    subtreeSizes
-  }
-}
-
-type ProjectedElementData = Record<string, unknown>
-type ProjectedElementDataMap = Record<string, ProjectedElementData>
-
-const PROJECTED_ELEMENT_MAP_BUCKET_COUNT = 256
-const PROJECTED_ELEMENT_DELETED = Symbol('projected-element-deleted')
-
-type ProjectedElementBucketValue =
-  ProjectedElementData | typeof PROJECTED_ELEMENT_DELETED
-
-interface ProjectedElementDataMapBacking {
-  readonly base: ProjectedElementDataMap
-  readonly buckets: readonly (
-    ReadonlyMap<string, ProjectedElementBucketValue> | undefined
-  )[]
-  readonly orderedKeys: readonly string[]
-}
-
-interface ProjectedElementDataMapMutation {
-  readonly value: ProjectedElementDataMap
-  commit(orderedKeys: readonly string[]): ProjectedElementDataMap
-}
-
-const projectedElementDataMapBackingByView = new WeakMap<
-  ProjectedElementDataMap,
-  ProjectedElementDataMapBacking
->()
-
-const getProjectedElementBucketIndex = (elementId: string): number => {
-  let hash = 0
-
-  for (let index = 0; index < elementId.length; index += 1) {
-    hash = (hash * 31 + elementId.charCodeAt(index)) >>> 0
-  }
-
-  return hash % PROJECTED_ELEMENT_MAP_BUCKET_COUNT
-}
-
-const getProjectedElementFromBacking = (
-  backing: ProjectedElementDataMapBacking,
-  elementId: string
-): ProjectedElementData | undefined => {
-  const bucket = backing.buckets[getProjectedElementBucketIndex(elementId)]
-
-  if (bucket?.has(elementId)) {
-    const value = bucket.get(elementId)
-
-    return value === PROJECTED_ELEMENT_DELETED ? undefined : value
-  }
-
-  return backing.base[elementId]
-}
-
-const listProjectedElementBackingKeys = (
-  backing: ProjectedElementDataMapBacking,
-  staged?: ReadonlyMap<string, ProjectedElementBucketValue>
-): string[] => {
-  const keys = new Set<string>()
-
-  backing.orderedKeys.forEach((elementId) => {
-    if (getProjectedElementFromBacking(backing, elementId) !== undefined) {
-      keys.add(elementId)
-    }
-  })
-  Object.keys(backing.base).forEach((elementId) => {
-    if (getProjectedElementFromBacking(backing, elementId) !== undefined) {
-      keys.add(elementId)
-    }
-  })
-  backing.buckets.forEach((bucket) => {
-    bucket?.forEach((value, elementId) => {
-      if (value === PROJECTED_ELEMENT_DELETED) {
-        keys.delete(elementId)
-      } else {
-        keys.add(elementId)
-      }
-    })
-  })
-  staged?.forEach((value, elementId) => {
-    if (value === PROJECTED_ELEMENT_DELETED) {
-      keys.delete(elementId)
-    } else {
-      keys.add(elementId)
-    }
-  })
-
-  return [...keys]
-}
-
-const createProjectedElementDataMapView = (
-  backing: ProjectedElementDataMapBacking
-): ProjectedElementDataMap => {
-  const target: ProjectedElementDataMap = {}
-  const view = new Proxy(target, {
-    get: (_target, property, receiver) => {
-      if (typeof property === 'string') {
-        const value = getProjectedElementFromBacking(backing, property)
-
-        if (value !== undefined) {
-          return value
-        }
-      }
-
-      return Reflect.get(target, property, receiver)
-    },
-
-    has: (_target, property) =>
-      typeof property === 'string'
-        ? getProjectedElementFromBacking(backing, property) !== undefined
-        : Reflect.has(target, property),
-
-    ownKeys: () => listProjectedElementBackingKeys(backing),
-
-    getOwnPropertyDescriptor: (_target, property) => {
-      if (typeof property !== 'string') {
-        return Reflect.getOwnPropertyDescriptor(target, property)
-      }
-
-      const value = getProjectedElementFromBacking(backing, property)
-
-      return value === undefined
-        ? undefined
-        : {
-            configurable: true,
-            enumerable: true,
-            value,
-            writable: false
-          }
-    },
-
-    set: () => false,
-
-    deleteProperty: () => false
-  })
-
-  projectedElementDataMapBackingByView.set(view, backing)
-
-  return view
-}
-
-const createProjectedElementDataMapMutation = (
-  current: ProjectedElementDataMap,
-  currentOrderedKeys: readonly string[]
-): ProjectedElementDataMapMutation => {
-  const backing = projectedElementDataMapBackingByView.get(current) ?? {
-    base: current,
-    buckets: new Array(PROJECTED_ELEMENT_MAP_BUCKET_COUNT),
-    orderedKeys: currentOrderedKeys
-  }
-  const staged = new Map<string, ProjectedElementBucketValue>()
-
-  const read = (elementId: string): ProjectedElementData | undefined => {
-    if (staged.has(elementId)) {
-      const value = staged.get(elementId)
-
-      return value === PROJECTED_ELEMENT_DELETED ? undefined : value
-    }
-
-    return getProjectedElementFromBacking(backing, elementId)
-  }
-
-  const target: ProjectedElementDataMap = {}
-  const value = new Proxy(target, {
-    get: (_target, property, receiver) => {
-      if (typeof property === 'string') {
-        const projected = read(property)
-
-        if (projected !== undefined) {
-          return projected
-        }
-      }
-
-      return Reflect.get(target, property, receiver)
-    },
-
-    set: (_target, property, nextValue) => {
-      if (typeof property !== 'string') {
-        return false
-      }
-
-      staged.set(property, nextValue as ProjectedElementData)
-
-      return true
-    },
-
-    deleteProperty: (_target, property) => {
-      if (typeof property !== 'string') {
-        return false
-      }
-
-      staged.set(property, PROJECTED_ELEMENT_DELETED)
-
-      return true
-    },
-
-    has: (_target, property) =>
-      typeof property === 'string'
-        ? read(property) !== undefined
-        : Reflect.has(target, property),
-
-    ownKeys: () => listProjectedElementBackingKeys(backing, staged),
-
-    getOwnPropertyDescriptor: (_target, property) => {
-      if (typeof property !== 'string') {
-        return Reflect.getOwnPropertyDescriptor(target, property)
-      }
-
-      const projected = read(property)
-
-      return projected === undefined
-        ? undefined
-        : {
-            configurable: true,
-            enumerable: true,
-            value: projected,
-            writable: true
-          }
-    }
-  })
-
-  return {
-    value,
-
-    commit: (orderedKeys) => {
-      const buckets = [...backing.buckets]
-      const mutableBuckets = new Map<
-        number,
-        Map<string, ProjectedElementBucketValue>
-      >()
-
-      staged.forEach((stagedValue, elementId) => {
-        const bucketIndex = getProjectedElementBucketIndex(elementId)
-        let bucket = mutableBuckets.get(bucketIndex)
-
-        if (!bucket) {
-          bucket = new Map(buckets[bucketIndex])
-          mutableBuckets.set(bucketIndex, bucket)
-          buckets[bucketIndex] = bucket
-        }
-
-        bucket.set(elementId, stagedValue)
-      })
-
-      return createProjectedElementDataMapView({
-        base: backing.base,
-        buckets,
-        orderedKeys
-      })
-    }
-  }
-}
-
-const cloneProjectedElementData = (
-  value: unknown
-): ProjectedElementData | null => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null
-  }
-
-  const data = { ...(value as ProjectedElementData) }
-
-  if (Array.isArray(data.children)) {
-    data.children = [...data.children]
-  }
-
-  return data
-}
-
-const getProjectedParentId = (
-  data: ProjectedElementData | undefined
-): string | undefined =>
-  typeof data?.parentId === 'string' && data.parentId.length > 0
-    ? data.parentId
-    : undefined
-
-const isProjectedHierarchyKey = (key: string): boolean =>
-  key === 'parentId' || key === 'children'
-
-const sceneTreeChangeUpdatesProjectedHierarchy = (
-  change: SceneTreeChange
-): boolean => {
-  switch (change.action) {
-    case SCENE_TREE_ACTIONS.ADD_ELEMENT:
-    case SCENE_TREE_ACTIONS.ADD_ELEMENTS:
-    case SCENE_TREE_ACTIONS.REMOVE_ELEMENT:
-    case SCENE_TREE_ACTIONS.REMOVE_ELEMENTS:
-    case SCENE_TREE_ACTIONS.MOVE_ELEMENTS:
-    case SCENE_TREE_ACTIONS.REMOVE_SUBTREE:
-    case SCENE_TREE_ACTIONS.RESTORE_SUBTREE:
-      return true
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA:
-      return isProjectedHierarchyKey((change as UpdateElementChange).key)
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA:
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH:
-      return (change as UpdateElementBatchChange).changes.some(({ key }) =>
-        isProjectedHierarchyKey(key)
-      )
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH:
-      return Object.keys(
-        (change as UpdateElementPatchChange).patch.values ?? {}
-      ).some(isProjectedHierarchyKey)
-    default:
-      return false
-  }
-}
-
-interface ProjectedHierarchyPreparation {
-  map: ProjectedElementDataMap
-  flattenedIds: readonly string[]
-  parents: Map<string, string | undefined>
-  children: Map<string, string[]>
-  subtreeSizes: Map<string, number>
-}
-
-// A terminal ancestry proof is local to this publication, never a second tree.
-const planProjectedTailAdditions = (
-  changes: readonly SceneTreeChange[],
-  prepared: ProjectedHierarchyPreparation | undefined
-): string[] | undefined => {
-  if (
-    !prepared ||
-    prepared.flattenedIds.length === 0 ||
-    changes.some(
-      (change) =>
-        change.action !== SCENE_TREE_ACTIONS.ADD_ELEMENT &&
-        change.action !== SCENE_TREE_ACTIONS.ADD_ELEMENTS
-    )
-  ) {
-    return
-  }
-
-  const tail: string[] = []
-  const terminalIds = new Set<string>()
-  let current: string | undefined =
-    prepared.flattenedIds[prepared.flattenedIds.length - 1]
-
-  while (current) {
-    if (terminalIds.has(current)) {
-      return
-    }
-
-    emitDiagnosticCounter('ui-context-hierarchy-tail-visit')
-    terminalIds.add(current)
-    tail.push(current)
-    current = prepared.parents.get(current)
-  }
-
-  tail.reverse()
-  const appended: string[] = []
-  const addedIds = new Set<string>()
-  const childCounts = new Map<string, number>()
-
-  for (const change of changes) {
-    let entries: readonly {
-      data: AddRemoveElementEntry['data'] & { children?: unknown }
-      parentId?: string
-      index?: number
-    }[]
-
-    if (change.action === SCENE_TREE_ACTIONS.ADD_ELEMENTS) {
-      entries = (change as AddRemoveElementsChange).entries
-    } else if (change.action === SCENE_TREE_ACTIONS.ADD_ELEMENT) {
-      entries = [change as AddRemoveElementChange]
-    } else {
-      return
-    }
-
-    for (const { data, parentId, index } of entries) {
-      const id = data.id
-      const parent = typeof parentId === 'string' ? parentId : data.parentId
-
-      if (
-        !id ||
-        !parent ||
-        prepared.parents.has(id) ||
-        prepared.children.has(id) ||
-        addedIds.has(id) ||
-        !terminalIds.has(parent) ||
-        (data.children !== undefined &&
-          (!Array.isArray(data.children) || data.children.length !== 0))
-      ) {
-        return
-      }
-
-      const childCount =
-        childCounts.get(parent) ?? prepared.children.get(parent)?.length ?? 0
-
-      if (index !== undefined && index !== childCount) {
-        return
-      }
-
-      if (
-        change.action === SCENE_TREE_ACTIONS.ADD_ELEMENTS &&
-        index === undefined
-      ) {
-        return
-      }
-
-      while (tail[tail.length - 1] !== parent) {
-        const previous = tail.pop()
-
-        if (previous === undefined) {
-          return
-        }
-
-        terminalIds.delete(previous)
-      }
-
-      tail.push(id)
-      terminalIds.add(id)
-      addedIds.add(id)
-      appended.push(id)
-      childCounts.set(parent, childCount + 1)
-      emitDiagnosticCounter('ui-context-hierarchy-append-entry')
-    }
-  }
-
-  return appended.length ? appended : undefined
-}
-
-// List metadata has a different dependency set from selected computed fields.
-const isElementListKey = (key: string) =>
-  isProjectedHierarchyKey(key) || shouldUpdateElementDataMapForComputedKey(key)
-
-const updatesElementList = (change: SceneTreeChange): boolean => {
-  switch (change.action) {
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA:
-      return isElementListKey((change as UpdateElementChange).key)
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA:
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH:
-      return (change as UpdateElementBatchChange).changes.some(({ key }) =>
-        isElementListKey(key)
-      )
-    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH:
-      return Object.keys(
-        (change as UpdateElementPatchChange).patch.values ?? {}
-      ).some(isElementListKey)
-    default:
-      return true
-  }
-}
-
-const projectUIContextSceneTreeBatch = (
-  changes: readonly SceneTreeChange[],
-  deps: PresetDependencies,
-  lifetime: UIContextSyncLifetime
-): void => {
-  if (changes.length === 0) {
-    return
-  }
-
-  measureBrowserDragPhase('ui-context:project-scene-tree-batch', () => {
-    const updatesHierarchy = changes.some(
-      sceneTreeChangeUpdatesProjectedHierarchy
-    )
-    const current =
-      deps.uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? {}
-    const currentFlattenedIds =
-      deps.uiContext.get<string[]>('flattenedElementIds') ?? []
-    const retained = lifetime.hierarchy
-    const reusable =
-      retained?.map === current && retained.flattenedIds === currentFlattenedIds
-        ? retained
-        : undefined
-
-    // Re-entrant publication or failure must never consume an in-progress index.
-    lifetime.hierarchy = undefined
-    const tailAdditions = planProjectedTailAdditions(changes, reusable)
-    const subtreeSizes = reusable?.subtreeSizes ?? new Map<string, number>()
-    const mutation = createProjectedElementDataMapMutation(
-      current,
-      currentFlattenedIds
-    )
-    const next = mutation.value
-    let mapChanged = false
-    const childrenByParent = reusable?.children ?? new Map<string, string[]>()
-    const parentIds = reusable?.parents ?? new Map<string, string | undefined>()
-    const missingIds = new Set<string>()
-    let membershipRowReads = 0
-    const dirtyParentIds = new Set<string>()
-    const changedElementIds = new Set<string>()
-
-    const ensureMutableMap = (): ProjectedElementDataMap => {
-      mapChanged = true
-
-      return next
-    }
-
-    if (updatesHierarchy && !reusable) {
-      emitDiagnosticCounter('ui-context-membership-prepare')
-      currentFlattenedIds.forEach((elementId) => {
-        membershipRowReads++
-        const row = current[elementId]
-
-        if (!row) {
-          missingIds.add(elementId)
-
-          return
-        }
-
-        const parentId = getProjectedParentId(row)
-
-        parentIds.set(elementId, parentId)
-        if (!parentId) {
-          return
-        }
-
-        const children = childrenByParent.get(parentId) ?? []
-
-        children.push(elementId)
-        childrenByParent.set(parentId, children)
-      })
-    }
-
-    const removeMembership = (
-      parentId: string | undefined,
-      elementId: string
-    ): void => {
-      if (!parentId) {
-        return
-      }
-
-      const children = childrenByParent.get(parentId)
-
-      if (!children) {
-        return
-      }
-
-      const index = children.indexOf(elementId)
-
-      if (index >= 0) {
-        children.splice(index, 1)
-        dirtyParentIds.add(parentId)
-      }
-    }
-
-    const insertMembership = (
-      parentId: string | undefined,
-      elementId: string,
-      requestedIndex?: number
-    ): void => {
-      if (!parentId) {
-        return
-      }
-
-      emitDiagnosticCounter('ui-context-membership-add-scalar')
-      const children = childrenByParent.get(parentId) ?? []
-
-      if (tailAdditions) {
-        children.push(elementId)
-        childrenByParent.set(parentId, children)
-        dirtyParentIds.add(parentId)
-
-        return
-      }
-
-      const existingIndex = children.indexOf(elementId)
-
-      if (existingIndex >= 0) {
-        children.splice(existingIndex, 1)
-      }
-
-      const index =
-        Number.isInteger(requestedIndex) && (requestedIndex as number) >= 0
-          ? Math.min(requestedIndex as number, children.length)
-          : children.length
-
-      children.splice(index, 0, elementId)
-      childrenByParent.set(parentId, children)
-      dirtyParentIds.add(parentId)
-    }
-
-    const insertMembershipBatch = (
-      entries: readonly {
-        parentId: string
-        elementId: string
-        index: number
-      }[]
-    ): void => {
-      if (entries.length === 0) {
-        return
-      }
-
-      emitDiagnosticCounter('ui-context-membership-add-batch')
-      emitDiagnosticCounter(
-        'ui-context-membership-add-batch-entry',
-        entries.length
-      )
-      const entriesByParent = new Map<
-        string,
-        {
-          elementId: string
-          index: number
-        }[]
-      >()
-
-      entries.forEach(({ parentId, elementId, index }) => {
-        const parentEntries = entriesByParent.get(parentId) ?? []
-
-        parentEntries.push({ elementId, index })
-        entriesByParent.set(parentId, parentEntries)
-      })
-
-      entriesByParent.forEach((parentEntries, parentId) => {
-        if (tailAdditions) {
-          const children = childrenByParent.get(parentId) ?? []
-
-          parentEntries.forEach(({ elementId }) => children.push(elementId))
-          childrenByParent.set(parentId, children)
-          dirtyParentIds.add(parentId)
-
-          return
-        }
-
-        const insertedIds = new Set(
-          parentEntries.map(({ elementId }) => elementId)
-        )
-        const retainedChildren = (childrenByParent.get(parentId) ?? []).filter(
-          (childId) => !insertedIds.has(childId)
-        )
-        const insertionByIndex = new Map(
-          parentEntries.map(
-            ({ elementId, index }) => [index, elementId] as const
-          )
-        )
-        const children: string[] = []
-        let retainedIndex = 0
-        const childCount = retainedChildren.length + insertionByIndex.size
-
-        for (let index = 0; index < childCount; index += 1) {
-          const insertedId = insertionByIndex.get(index)
-
-          if (insertedId) {
-            children.push(insertedId)
-          } else {
-            const retainedId = retainedChildren[retainedIndex]
-
-            if (retainedId) {
-              children.push(retainedId)
-              retainedIndex += 1
-            }
-          }
-        }
-
-        childrenByParent.set(parentId, children)
-        dirtyParentIds.add(parentId)
-      })
-    }
-
-    const removeMembershipBatch = (
-      entries: readonly {
-        parentId: string
-        elementId: string
-      }[]
-    ): void => {
-      const removedIdsByParent = new Map<string, Set<string>>()
-
-      entries.forEach(({ parentId, elementId }) => {
-        const removedIds = removedIdsByParent.get(parentId) ?? new Set<string>()
-
-        removedIds.add(elementId)
-        removedIdsByParent.set(parentId, removedIds)
-      })
-      removedIdsByParent.forEach((removedIds, parentId) => {
-        const children = childrenByParent.get(parentId)
-
-        if (!children) {
-          return
-        }
-
-        const retainedChildren = children.filter(
-          (childId) => !removedIds.has(childId)
-        )
-
-        if (retainedChildren.length !== children.length) {
-          childrenByParent.set(parentId, retainedChildren)
-          dirtyParentIds.add(parentId)
-        }
-      })
-    }
-
-    const setProjectedValue = (
-      elementId: string,
-      key: string,
-      value: unknown
-    ): void => {
-      const currentData = next[elementId]
-
-      if (!currentData) {
-        return
-      }
-
-      if (
-        !isProjectedHierarchyKey(key) &&
-        !shouldUpdateElementDataMapForComputedKey(key)
-      ) {
-        return
-      }
-
-      if (key === 'parentId') {
-        const beforeParentId = getProjectedParentId(currentData)
-        const afterParentId =
-          typeof value === 'string' && value.length > 0 ? value : undefined
-
-        removeMembership(beforeParentId, elementId)
-        insertMembership(afterParentId, elementId)
-      } else if (key === 'children' && Array.isArray(value)) {
-        childrenByParent.set(
-          elementId,
-          value.filter(
-            (childId): childId is string =>
-              typeof childId === 'string' && childId.length > 0
-          )
-        )
-        dirtyParentIds.add(elementId)
-      }
-
-      ensureMutableMap()[elementId] = {
-        ...currentData,
-        [key]: Array.isArray(value) ? [...value] : value
-      }
-      changedElementIds.add(elementId)
-    }
-
-    const pendingScalarAdditionMemberships: {
-      parentId: string
-      elementId: string
-      index: number
-    }[] = []
-
-    const flushScalarAdditionMemberships = (): void => {
-      if (pendingScalarAdditionMemberships.length === 0) {
-        return
-      }
-
-      insertMembershipBatch(pendingScalarAdditionMemberships)
-      pendingScalarAdditionMemberships.length = 0
-    }
-
-    changes.forEach((change) => {
-      if (change.action !== SCENE_TREE_ACTIONS.ADD_ELEMENT) {
-        flushScalarAdditionMemberships()
-      }
-
-      switch (change.action) {
-        case SCENE_TREE_ACTIONS.ADD_ELEMENT: {
-          const { data, parentId, index } = change as AddRemoveElementChange
-          const elementData = cloneProjectedElementData(data)
-          const elementId =
-            typeof elementData?.id === 'string' ? elementData.id : undefined
-
-          if (!elementData || !elementId) {
-            return
-          }
-
-          const projectedParentId =
-            typeof parentId === 'string'
-              ? parentId
-              : getProjectedParentId(elementData)
-
-          if (projectedParentId) {
-            elementData.parentId = projectedParentId
-          }
-
-          ensureMutableMap()[elementId] = elementData
-          changedElementIds.add(elementId)
-          if (Array.isArray(elementData.children)) {
-            childrenByParent.set(
-              elementId,
-              elementData.children.filter(
-                (childId): childId is string =>
-                  typeof childId === 'string' && childId.length > 0
-              )
-            )
-            dirtyParentIds.add(elementId)
-          }
-
-          if (
-            projectedParentId &&
-            Number.isInteger(index) &&
-            (index as number) >= 0
-          ) {
-            pendingScalarAdditionMemberships.push({
-              parentId: projectedParentId,
-              elementId,
-              index: index as number
-            })
-          } else {
-            if (tailAdditions) {
-              flushScalarAdditionMemberships()
-            }
-
-            insertMembership(projectedParentId, elementId, index)
-          }
-
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.ADD_ELEMENTS: {
-          const { entries } = change as AddRemoveElementsChange
-          const membershipEntries: {
-            parentId: string
-            elementId: string
-            index: number
-          }[] = []
-
-          entries.forEach(({ data, parentId, index }) => {
-            const elementData = cloneProjectedElementData(data)
-            const elementId =
-              typeof elementData?.id === 'string' ? elementData.id : undefined
-
-            if (!elementData || !elementId) {
-              return
-            }
-
-            elementData.parentId = parentId
-            ensureMutableMap()[elementId] = elementData
-            changedElementIds.add(elementId)
-            if (Array.isArray(elementData.children)) {
-              childrenByParent.set(
-                elementId,
-                elementData.children.filter(
-                  (childId): childId is string =>
-                    typeof childId === 'string' && childId.length > 0
-                )
-              )
-              dirtyParentIds.add(elementId)
-            }
-
-            membershipEntries.push({ parentId, elementId, index })
-          })
-          insertMembershipBatch(membershipEntries)
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.REMOVE_ELEMENT: {
-          const { data, parentId } = change as AddRemoveElementChange
-          const elementId = data.id
-
-          removeMembership(
-            typeof parentId === 'string'
-              ? parentId
-              : getProjectedParentId(next[elementId]),
-            elementId
-          )
-          Reflect.deleteProperty(ensureMutableMap(), elementId)
-          changedElementIds.add(elementId)
-          childrenByParent.delete(elementId)
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.REMOVE_ELEMENTS: {
-          const { entries } = change as AddRemoveElementsChange
-
-          removeMembershipBatch(
-            entries.map(({ data, parentId }) => ({
-              parentId,
-              elementId: data.id
-            }))
-          )
-          entries.forEach(({ data }) => {
-            Reflect.deleteProperty(ensureMutableMap(), data.id)
-            changedElementIds.add(data.id)
-            childrenByParent.delete(data.id)
-          })
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.MOVE_ELEMENTS: {
-          const { moves } = change as MoveElementsChange
-          const movedIds = new Set(moves.map(({ elementId }) => elementId))
-          const affectedParentIds = new Set<string>()
-
-          moves.forEach(({ before, after }) => {
-            affectedParentIds.add(before.parentId)
-            affectedParentIds.add(after.parentId)
-          })
-          affectedParentIds.forEach((parentId) => {
-            const children = childrenByParent.get(parentId)
-
-            if (!children) {
-              return
-            }
-
-            const retainedChildren = children.filter(
-              (childId) => !movedIds.has(childId)
-            )
-
-            if (retainedChildren.length !== children.length) {
-              childrenByParent.set(parentId, retainedChildren)
-              dirtyParentIds.add(parentId)
-            }
-          })
-          moves
-            .slice()
-            .sort(
-              (left, right) =>
-                left.after.parentId.localeCompare(right.after.parentId) ||
-                left.after.index - right.after.index
-            )
-            .forEach(({ elementId, after }) => {
-              insertMembership(after.parentId, elementId, after.index)
-            })
-          moves.forEach(({ elementId, after }) => {
-            const elementData = next[elementId]
-
-            if (elementData) {
-              ensureMutableMap()[elementId] = {
-                ...elementData,
-                parentId: after.parentId
-              }
-              changedElementIds.add(elementId)
-            }
-          })
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.REMOVE_SUBTREE:
-        case SCENE_TREE_ACTIONS.RESTORE_SUBTREE: {
-          const subtree = change as SubtreeChange
-
-          if (change.action === SCENE_TREE_ACTIONS.REMOVE_SUBTREE) {
-            subtree.removed.forEach(({ elementId, parentId }) => {
-              removeMembership(parentId, elementId)
-              Reflect.deleteProperty(ensureMutableMap(), elementId)
-              changedElementIds.add(elementId)
-              childrenByParent.delete(elementId)
-            })
-            const root = subtree.removed.find(
-              ({ elementId }) => elementId === subtree.elementId
-            )
-
-            if (root) {
-              childrenByParent.set(root.parentId, [
-                ...subtree.rootParentChildrenAfter
-              ])
-              dirtyParentIds.add(root.parentId)
-            }
-
-            break
-          }
-
-          subtree.removed.forEach(({ data, elementId }) => {
-            const elementData = cloneProjectedElementData(data)
-
-            if (!elementData) {
-              return
-            }
-
-            ensureMutableMap()[elementId] = elementData
-            changedElementIds.add(elementId)
-            if (Array.isArray(elementData.children)) {
-              childrenByParent.set(elementId, [...elementData.children])
-              dirtyParentIds.add(elementId)
-            }
-          })
-          subtree.removed.forEach(({ elementId, parentId, index }) => {
-            insertMembership(parentId, elementId, index)
-            const elementData = next[elementId]
-
-            if (elementData) {
-              ensureMutableMap()[elementId] = {
-                ...elementData,
-                parentId
-              }
-              changedElementIds.add(elementId)
-            }
-          })
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_PROPERTY_BINDINGS: {
-          const { id, changes: bindings } =
-            change as UpdateElementPropertyBindingsChange
-          const current = next[id]
-
-          if (!current) {
-            break
-          }
-
-          const props: Record<string, unknown> = { ...(current.props ?? {}) }
-
-          bindings.forEach(({ key, after }) => {
-            props[key] = after
-          })
-          ensureMutableMap()[id] = { ...current, props }
-          changedElementIds.add(id)
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA: {
-          const { id, changes: updates } = change as UpdateElementDataChange
-
-          updates.forEach(({ key, after }) => {
-            setProjectedValue(id, key, after)
-          })
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA: {
-          const { id, key, after } = change as UpdateElementChange
-
-          setProjectedValue(id, key, after)
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH: {
-          const { id, changes: updates } = change as UpdateElementBatchChange
-
-          updates.forEach(({ key, after }) => {
-            setProjectedValue(id, key, after)
-          })
-          break
-        }
-
-        case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH: {
-          const { id, patch } = change as UpdateElementPatchChange
-
-          Object.entries(patch.values ?? {}).forEach(([key, value]) => {
-            setProjectedValue(id, key, value.after)
-          })
-          break
-        }
-      }
-    })
-    flushScalarAdditionMemberships()
-
-    dirtyParentIds.forEach((parentId) => {
-      const parent = next[parentId]
-
-      if (!parent) {
-        return
-      }
-
-      ensureMutableMap()[parentId] = {
-        ...parent,
-        children: [...(childrenByParent.get(parentId) ?? [])]
-      }
-      changedElementIds.add(parentId)
-    })
-
-    let nextFlattenedIds = currentFlattenedIds
-    let completeHierarchy = Boolean(reusable)
-
-    if (updatesHierarchy) {
-      completeHierarchy = true
-      changedElementIds.forEach((elementId) => {
-        membershipRowReads++
-        const row = next[elementId]
-
-        if (row) {
-          parentIds.set(elementId, getProjectedParentId(row))
-        } else {
-          parentIds.delete(elementId)
-          subtreeSizes.delete(elementId)
-          missingIds.add(elementId)
-        }
-      })
-
-      const hasProjectedRow = (elementId: string): boolean => {
-        if (parentIds.has(elementId)) {
-          return true
-        }
-
-        if (missingIds.has(elementId)) {
-          return false
-        }
-
-        membershipRowReads++
-        const row = next[elementId]
-
-        if (!row) {
-          missingIds.add(elementId)
-
-          return false
-        }
-
-        parentIds.set(elementId, getProjectedParentId(row))
-
-        return true
-      }
-
-      if (tailAdditions) {
-        emitDiagnosticCounter(
-          'ui-context-flattened-identity-copy',
-          currentFlattenedIds.length
-        )
-        nextFlattenedIds = currentFlattenedIds.concat(tailAdditions)
-        for (const id of tailAdditions) {
-          subtreeSizes.set(id, 1)
-          let parent = parentIds.get(id)
-
-          while (parent && parentIds.has(parent)) {
-            subtreeSizes.set(parent, (subtreeSizes.get(parent) ?? 1) + 1)
-            parent = parentIds.get(parent)
-          }
-        }
-      } else {
-        const rootParentIds: string[] = []
-        const rootParentIdSet = new Set<string>()
-        const changedSubtrees = new Set<string>()
-
-        for (const id of dirtyParentIds) {
-          let currentId: string | undefined = id
-
-          while (currentId && !changedSubtrees.has(currentId)) {
-            changedSubtrees.add(currentId)
-            currentId = parentIds.get(currentId)
-          }
-        }
-
-        if (reusable) {
-          for (const parent of childrenByParent.keys()) {
-            if (!parentIds.has(parent)) {
-              rootParentIds.push(parent)
-            }
-          }
-        } else {
-          const currentFlattenedIdSet = new Set(currentFlattenedIds)
-          const orderedCandidates = [
-            ...currentFlattenedIds,
-            ...[...changedElementIds].filter(
-              (id) => !currentFlattenedIdSet.has(id)
-            )
-          ]
-
-          orderedCandidates.forEach((elementId) => {
-            emitDiagnosticCounter('ui-context-hierarchy-root-candidate')
-            if (!hasProjectedRow(elementId)) {
-              return
-            }
-
-            const parentId = parentIds.get(elementId)
-
-            if (
-              parentId &&
-              !rootParentIdSet.has(parentId) &&
-              !hasProjectedRow(parentId)
-            ) {
-              rootParentIdSet.add(parentId)
-              rootParentIds.push(parentId)
-            }
-          })
-        }
-
-        let oldPositions: Map<string, number> | undefined
-        const flattenedElementIds: string[] = []
-        const visited = new Set<string>()
-        let collectedCount = 0
-
-        const collectProjectedChildren = (
-          elementId: string,
-          parentId: string
-        ): void => {
-          if (
-            !visited.has(elementId) &&
-            reusable &&
-            !changedSubtrees.has(elementId) &&
-            subtreeSizes.has(elementId) &&
-            parentIds.get(elementId) === parentId
-          ) {
-            oldPositions ??= new Map(
-              currentFlattenedIds.map((id, index) => [id, index])
-            )
-            const start = oldPositions.get(elementId)
-            const size = subtreeSizes.get(elementId) ?? 0
-
-            if (
-              start !== undefined &&
-              size > 0 &&
-              start + size <= currentFlattenedIds.length
-            ) {
-              visited.add(elementId)
-              for (let index = start; index < start + size; index++) {
-                flattenedElementIds.push(currentFlattenedIds[index])
-              }
-
-              collectedCount += size
-              emitDiagnosticCounter('ui-context-flattened-subtree-copy', size)
-
-              return
-            }
-          }
-
-          emitDiagnosticCounter('ui-context-hierarchy-node-visit')
-          if (visited.has(elementId) || !hasProjectedRow(elementId)) {
-            completeHierarchy = false
-
-            return
-          }
-
-          if (parentIds.get(elementId) !== parentId) {
-            completeHierarchy = false
-          }
-
-          visited.add(elementId)
-          collectedCount++
-          const start = flattenedElementIds.length
-
-          flattenedElementIds.push(elementId)
-          ;(childrenByParent.get(elementId) ?? []).forEach((childId) =>
-            collectProjectedChildren(childId, elementId)
-          )
-          subtreeSizes.set(elementId, flattenedElementIds.length - start)
-        }
-
-        rootParentIds.forEach((parentId) => {
-          ;(childrenByParent.get(parentId) ?? []).forEach((childId) =>
-            collectProjectedChildren(childId, parentId)
-          )
-        })
-        if (collectedCount !== parentIds.size) {
-          completeHierarchy = false
-        }
-
-        nextFlattenedIds = flattenedElementIds
-      }
-
-      emitDiagnosticCounter('ui-context-sync-flattened-ids')
-      emitDiagnosticCounter(
-        'ui-context-flattened-identity-output',
-        nextFlattenedIds.length
-      )
-    }
-
-    emitDiagnosticCounter('ui-context-membership-row-read', membershipRowReads)
-    let projected = current
-
-    if (mapChanged) {
-      emitDiagnosticCounter(
-        'ui-context-sync-element-data-map-entry',
-        changedElementIds.size
-      )
-      const subject =
-        deps.uiContext.getSubject<ProjectedElementDataMap>('elementDataMap')
-
-      projected = mutation.commit(nextFlattenedIds)
-      if (subject) {
-        subject.next(projected)
-      } else {
-        deps.uiContext.set('elementDataMap', projected)
-      }
-    }
-
-    if (updatesHierarchy) {
-      deps.uiContext.set('flattenedElementIds', nextFlattenedIds)
-    }
-
-    const publishedFlattenedIds = deps.uiContext.get<string[]>(
-      'flattenedElementIds'
-    )
-
-    if (
-      completeHierarchy &&
-      !lifetime.disposed &&
-      deps.uiContext.get('elementDataMap') === projected &&
-      // The registry preserves the old array when the new order is value-equal.
-      (publishedFlattenedIds === nextFlattenedIds ||
-        publishedFlattenedIds === currentFlattenedIds)
-    ) {
-      lifetime.hierarchy = {
-        map: projected,
-        flattenedIds: publishedFlattenedIds,
-        parents: parentIds,
-        children: childrenByParent,
-        subtreeSizes
-      }
-    }
-  })
-}
-
 interface PendingUIContextSync {
   elementSelectionAndDerived: boolean
-  dirtyPropertyKeys: Set<string>
   removedElementIds: Set<string>
   sceneTreeChanges: SceneTreeChange[]
 }
 
 const createPendingUIContextSync = (): PendingUIContextSync => ({
   elementSelectionAndDerived: false,
-  dirtyPropertyKeys: new Set(),
   removedElementIds: new Set(),
   sceneTreeChanges: []
 })
 
 interface UIContextSyncLifetime {
   profile: PresetProfile
-  liveComputedUI?: boolean
   computedProjection?: ReturnType<
     PresetDependencies['uiContext']['createComputedProjection']
   >
@@ -2060,7 +477,6 @@ const resetPendingUIContextSync = (lifetime: UIContextSyncLifetime): void => {
 
 const hasPendingUIContextSync = (lifetime: UIContextSyncLifetime): boolean =>
   lifetime.pending.elementSelectionAndDerived ||
-  lifetime.pending.dirtyPropertyKeys.size > 0 ||
   lifetime.pending.removedElementIds.size > 0 ||
   lifetime.pending.sceneTreeChanges.length > 0
 
@@ -2084,7 +500,7 @@ const flushPendingUIContextSync = (
 
     projectUIContextSceneTreeBatch(
       lifetime.profile === PresetProfiles['3D']
-        ? pending.sceneTreeChanges.filter(updatesElementList)
+        ? elementListChanges(pending.sceneTreeChanges, isElementListKey)
         : pending.sceneTreeChanges,
       deps,
       lifetime
@@ -2104,19 +520,6 @@ const flushPendingUIContextSync = (
 
     if (lifetime.computedProjection && !pending.elementSelectionAndDerived) {
       lifetime.computedProjection.apply(pending.sceneTreeChanges)
-    }
-
-    if (pending.dirtyPropertyKeys.size > 0) {
-      emitDiagnosticCounter(
-        'ui-context-recompute-property-key-count',
-        pending.dirtyPropertyKeys.size
-      )
-      const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
-
-      deps.uiContext.recomputeProperties(
-        [...pending.dirtyPropertyKeys],
-        buildSelectionContext(deps, selectedIds)
-      )
     }
   })
 }
@@ -2162,19 +565,9 @@ const updateVectorEditingSelection = (
 // Scene-tree channel updates affect list/map mirrors, and may trigger aggregate recompute.
 const handleUIContextSceneTreeChange = (
   change: SceneTreeChange,
-  core: PresetCoreAPIs,
-  deps: PresetDependencies,
   lifetime: UIContextSyncLifetime
 ): void => {
   lifetime.pending.sceneTreeChanges.push(change)
-  const updatedPropertyKeys = lifetime.computedProjection
-    ? []
-    : getMatchingPropertiesForSceneTreeChange(change, deps.uiContext.registry)
-
-  updatedPropertyKeys.forEach((key) => {
-    lifetime.pending.dirtyPropertyKeys.add(key)
-  })
-
   let removedIds: readonly string[] = []
 
   if (change.action === SCENE_TREE_ACTIONS.REMOVE_ELEMENT) {
@@ -2253,7 +646,6 @@ export interface PresetDataChannelObserverOptions {
   readonly selection?: boolean
   readonly vectorEditing?: boolean
   readonly uiContext?: boolean
-  readonly liveComputedUI?: boolean
   readonly profile?: PresetProfile
 }
 
@@ -2281,12 +673,11 @@ export const registerDefaultDataChannelObservers = (
   const profile = options.profile ?? PresetProfiles['2D']
   const uiContextSyncLifetime = createUIContextSyncLifetime(profile)
 
-  uiContextSyncLifetime.liveComputedUI =
-    profile === PresetProfiles['2D'] && options.liveComputedUI === true
-  if (uiContextEnabled && profile === PresetProfiles['3D']) {
-    uiContextSyncLifetime.computedProjection = createSpatialUIProjection(deps)
-  } else if (uiContextEnabled && uiContextSyncLifetime.liveComputedUI) {
-    uiContextSyncLifetime.computedProjection = createPlanarUIProjection(deps)
+  if (uiContextEnabled) {
+    uiContextSyncLifetime.computedProjection =
+      profile === PresetProfiles['3D']
+        ? createSpatialUIProjection(deps)
+        : createPlanarUIProjection(deps)
   }
 
   let disposed = false
@@ -2347,6 +738,7 @@ export const registerDefaultDataChannelObservers = (
     cleanupReporter.report()
   }
 
+  // Scene Tree already applied ordinary fields from its own property manager.
   const canonicalPropertyDataChannelObserver = defineDataChannelObserver({
     name: 'preset.sceneTree.props',
     channel: SharedDataChannelNames.PROPS,
@@ -2369,6 +761,13 @@ export const registerDefaultDataChannelObservers = (
       }
 
       changes.forEach((change) => {
+        if (
+          change.action === PROPS_ACTIONS.UPDATE_PROPERTY &&
+          change.eventName === EventTypes.UPDATE_PROPERTY
+        ) {
+          return
+        }
+
         if ('id' in change) {
           appendPropertyId(change.id)
 
@@ -2413,8 +812,7 @@ export const registerDefaultDataChannelObservers = (
       registerObserver(canonicalPropertyDataChannelObserver)
     }
 
-    // Render and immediate UI share the same event dispatch. A deferred
-    // subscriber reads its own committed batch at the transaction boundary.
+    // Share the adapted batch only within one applied dispatch.
     const appliedReader = () => {
       const reader = createAppliedSceneReader(deps.sceneTree)
 
@@ -2427,140 +825,131 @@ export const registerDefaultDataChannelObservers = (
       const localSceneChangesFromEvents = appliedReader()
 
       eventSubscriptions.push(
-        subscribeToAppliedEventBatches((events) => {
-          if (!disposed) {
-            const changes = localSceneChangesFromEvents(events)
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (!disposed) {
+              const numeric = deps.sceneTree.getAppliedFieldBatch?.(events)
 
-            if (
-              changes.length > 1 &&
-              changes.every(
-                (change) =>
-                  change.action ===
-                  SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
-              ) &&
-              renderSceneTreeStore.tryUpdateFieldRows?.(
-                changes as UpdateElementBatchChange[]
-              )
-            ) {
-              emitDiagnosticCounter(
-                'render-projection-outcome-applied',
-                changes.length
-              )
-              emitDiagnosticCounter('render-projection-field-submission', 1)
+              const changes =
+                numeric?.rows ?? localSceneChangesFromEvents(events)
 
-              return
+              if (
+                changes.length > 1 &&
+                (numeric ||
+                  changes.every(
+                    (change) =>
+                      change.action ===
+                      SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH
+                  )) &&
+                renderSceneTreeStore.tryUpdateFieldRows?.(
+                  changes as UpdateElementBatchChange[]
+                )
+              ) {
+                emitDiagnosticCounter(
+                  'render-projection-outcome-applied',
+                  changes.length
+                )
+                emitDiagnosticCounter('render-projection-field-submission', 1)
+
+                return
+              }
+
+              updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
             }
-
-            updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
-          }
-        })
+          },
+          { synchronous: true }
+        )
       )
       cleanupReporter.report()
     }
 
-    if (uiContextEnabled) {
-      const localSceneChangesFromEvents =
-        profile === PresetProfiles['3D']
-          ? appliedReader()
-          : (events: readonly AllEvent[]) =>
-              readSceneChanges(events, deps.sceneTree.projectionOwner)
-      const subscribe =
-        profile === PresetProfiles['3D']
-          ? subscribeToAppliedEventBatches
-          : subscribeToEventBatches
+    if (uiContextSyncLifetime.computedProjection) {
+      const read = appliedReader()
+      const projection = uiContextSyncLifetime.computedProjection
+      // Unrelated editors may overlap. Only wait for an owner whose
+      // accepted changes reached this projection.
+      const boundaries = new Map<
+        ReturnType<typeof getTransactionOwner>,
+        boolean
+      >()
 
-      const live = uiContextSyncLifetime.liveComputedUI
+      eventSubscriptions.push(
+        subscribeToSynchronousEvent(EventTypes.START_TRANSACTION, () => {
+          boundaries.set(getTransactionOwner(), false)
+        }),
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (disposed) {
+              return
+            }
 
-      const apply = (changes: readonly SceneTreeChange[]) => {
-        if (disposed || !changes.length) {
-          return
-        }
+            const numeric = deps.sceneTree.getAppliedFieldBatch?.(events)
 
-        for (const change of changes) {
-          handleUIContextSceneTreeChange(
-            change,
-            core,
-            deps,
-            uiContextSyncLifetime
-          )
-        }
+            const changes = numeric?.rows ?? read(events)
 
-        flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
-      }
+            if (!changes.length) {
+              return
+            }
 
-      // The event bus retains the same events until commit. Only mark replay
-      // fields for that boundary. Gesture fields still project on application.
-      const replayFields = live ? new WeakSet<AllEvent>() : undefined
+            const owner = getTransactionOwner()
 
-      if (replayFields) {
-        // Consume derived field updates on application. Canonical structure,
-        // list metadata and selection keep their normal delivery boundary.
-        const readApplied = appliedReader()
+            if (boundaries.has(owner)) {
+              boundaries.set(owner, true)
+            }
 
-        eventSubscriptions.push(
-          subscribeToAppliedEventBatches((events) => {
-            const mode = getTransactionReplayMode()
+            if (numeric || changes.every(isLocalComputedSceneTreeChange)) {
+              const listChanges =
+                numeric && !numeric.keys.some(isElementListKey)
+                  ? []
+                  : elementListChanges(changes, isElementListKey)
 
-            if (mode === 'undo' || mode === 'redo') {
-              for (const event of events) {
-                if (toLocalComputedProjectionEvent(event)) {
-                  replayFields.add(event)
+              if (listChanges.length) {
+                projectUIContextSceneTreeBatch(
+                  listChanges,
+                  deps,
+                  uiContextSyncLifetime
+                )
+              }
+
+              const mode = getTransactionReplayMode()
+
+              const replay = mode === 'undo' || mode === 'redo'
+
+              if (numeric) {
+                projection.invalidateUpdateBatch(numeric.rows, numeric.keys)
+                if (!replay) {
+                  projection.flush()
                 }
+              } else if (replay) {
+                projection.invalidate(changes)
+              } else {
+                projection.apply(changes)
               }
 
               return
             }
 
-            const changes = readApplied(events)
-            const fields = changes.every(isLocalComputedSceneTreeChange)
-              ? changes
-              : changes.filter(isLocalComputedSceneTreeChange)
-
-            if (uiContextSyncLifetime.computedProjection) {
-              uiContextSyncLifetime.computedProjection.apply(fields)
-            } else {
-              apply(fields)
-            }
-          })
-        )
-      }
-
-      eventSubscriptions.push(
-        subscribe((events) => {
-          if (disposed) {
-            return
-          }
-
-          if (!replayFields) {
-            apply(localSceneChangesFromEvents(events))
-
-            return
-          }
-
-          // Keep committed list changes without replaying the gesture's fields.
-          const remaining = events.filter((event) => {
-            const computed = toLocalComputedProjectionEvent(event)
-
-            if (!computed || replayFields.delete(event)) {
-              return true
+            for (const change of changes) {
+              handleUIContextSceneTreeChange(change, uiContextSyncLifetime)
             }
 
-            const { payload } = computed
-
-            if ('changes' in payload) {
-              return payload.changes.some(({ key }) => isElementListKey(key))
-            }
-
-            if ('patch' in payload) {
-              return Object.keys(payload.patch.values ?? {}).some(
-                isElementListKey
+            if (
+              !boundaries.has(owner) ||
+              changes.some(
+                (change) => change.options?.sharedDelivery === 'immediate'
               )
+            ) {
+              flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
             }
-
-            return isElementListKey(payload.key)
-          })
-
-          apply(localSceneChangesFromEvents(remaining))
+          },
+          { synchronous: true }
+        ),
+        subscribeToSynchronousEvent(EventTypes.END_TRANSACTION, () => {
+          boundaries.delete(getTransactionOwner())
+          if (![...boundaries.values()].some(Boolean)) {
+            flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
+            projection.flush()
+          }
         })
       )
       cleanupReporter.report()
@@ -2587,24 +976,40 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled || vectorEditingEnabled) {
       eventSubscriptions.push(
-        subscribeToFileLoadComplete((event) => {
-          if (
-            event.projectionOwner !== undefined &&
-            event.projectionOwner !== deps.sceneTree.projectionOwner
-          ) {
-            return
-          }
+        subscribeToAppliedEventBatches(
+          (events) => {
+            if (deps.sceneTree.getAppliedFieldBatch?.(events)) {
+              return
+            }
 
-          if (uiContextEnabled) {
-            resetPendingUIContextSync(uiContextSyncLifetime)
-            syncHierarchyUIContext(deps, uiContextSyncLifetime)
-            syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
-          }
+            const event = events.find(
+              (item): item is FileLoadCompleteEvent =>
+                item.type === EventTypes.FILE_LOAD_COMPLETE
+            )
 
-          if (vectorEditingEnabled) {
-            syncVectorSelections(core, deps)
-          }
-        })
+            if (!event) {
+              return
+            }
+
+            if (
+              event.projectionOwner !== undefined &&
+              event.projectionOwner !== deps.sceneTree.projectionOwner
+            ) {
+              return
+            }
+
+            if (uiContextEnabled) {
+              resetPendingUIContextSync(uiContextSyncLifetime)
+              syncHierarchyUIContext(deps, uiContextSyncLifetime)
+              syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
+            }
+
+            if (vectorEditingEnabled) {
+              syncVectorSelections(core, deps)
+            }
+          },
+          { synchronous: true }
+        )
       )
       cleanupReporter.report()
     }
@@ -2730,12 +1135,7 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled) {
       registerObserver(uiContextSelectionDataChannelObserver)
-      if (
-        uiContextSyncLifetime.computedProjection ||
-        uiContextSyncLifetime.liveComputedUI
-      ) {
-        syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
-      }
+      syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
     }
 
     if (vectorEditingEnabled) {

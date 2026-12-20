@@ -91,6 +91,28 @@ const createHarness = (factory = new Factory()) => {
 }
 
 describe('Core transaction and serialization boundary', () => {
+  it('detaches one snapshot when no hook can retain or replace it', async () => {
+    const { core, sceneTree } = createHarness()
+    const ids = ['root']
+
+    sceneTree.save.mockReturnValue({
+      workspace: 'root',
+      workspaceList: ids,
+      elements: {}
+    })
+    const clone = vi.spyOn(globalThis, 'structuredClone')
+
+    try {
+      const promise = core.save()
+
+      expect(clone).toHaveBeenCalledTimes(1)
+      ids.push('late')
+      expect((await promise).sceneTree.workspaceList).toEqual(['root'])
+    } finally {
+      clone.mockRestore()
+    }
+  })
+
   it('does not subscribe to Factory commit capture for persistence', () => {
     const factory = new Factory()
     const subscribe = vi.spyOn(factory, 'subscribeToCommitCapture')

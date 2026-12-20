@@ -144,3 +144,37 @@ it('shares one adaptation in registration order across independent spatial lifet
   second.unsubscribe()
   foreign.unsubscribe()
 })
+
+it('retains local event options on scalar, batch and record scene changes', () => {
+  const options = { source: 'edit', undoable: false }
+  const events = variants.map((payload) => ({
+    type: payload.eventName,
+    payload,
+    options
+  })) as AllEvent[]
+  const changes = spatialSceneChanges(events, owner)
+
+  expect(changes.map((c) => c.options)).toEqual(variants.map(() => options))
+})
+
+it.each(variants)(
+  'isolates $action across editors with identical IDs',
+  (payload) => {
+    const first = createSpatialSceneReader({ projectionOwner: owner })
+    const second = createSpatialSceneReader({
+      projectionOwner: Symbol('other')
+    })
+
+    try {
+      const events = [
+        { type: payload.eventName, projectionOwner: owner, payload }
+      ] as AllEvent[]
+
+      expect(first.read(events)).toEqual([payload])
+      expect(second.read(events)).toEqual([])
+    } finally {
+      first.unsubscribe()
+      second.unsubscribe()
+    }
+  }
+)

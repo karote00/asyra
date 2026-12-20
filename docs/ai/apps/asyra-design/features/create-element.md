@@ -34,10 +34,10 @@
   reparent/coordinate/bounds normalization in one transaction
 - immediately project the undoable ADD_ELEMENT so the canvas and Contents panel show it before pointer-up
 - select and immediately project the created element so selection-derived UI is available during the active session
-- before the first mutation, configure `batchPublications: false`; mouse-down,
-  applied drag frames, and a conditional pointer-up correction settle as
-  separate source publications, and Undo/Redo retain those boundaries without
-  splitting the session's one History entry
+- use the default publication grouping. Apply the final geometry through
+  the same local channel timing as creation and selection. Undo removes
+  the complete shape and Redo restores its final bounds. Publish only
+  after successful settlement.
 - store drag-start workspace position and latest applied bounds in session
   state
 
@@ -45,14 +45,8 @@
 
 - while dragging, compute width/height from drag delta
 - handle negative drag by flipping origin
-- convert current workspace drag points through the current selected-parent
-  transform and apply geometry via `elementApis.changeElementGeometry` with
-  `sharedDelivery: 'immediate'`; each applied input update uses the complete
-  canonical shared pipeline without ending the outer session transaction
-- stage every applied geometry sample under the same local
-  `create-element:geometry` `replace-latest` History key; retain the first
-  owner-issued before bundle and only the latest complete after bundle instead
-  of appending the complete pointer path to Undo History
+- transform workspace points into parent space and present current bounds
+  through local computed data. Keep only the latest parent-local rectangle.
 - update only the created child; do not normalize ancestor Group bounds,
   rebase siblings, or append Group changes after drag geometry updates
 - keep selection-overlay projection aligned with the current render-frame geometry, including rapid negative-direction drag updates
@@ -61,9 +55,8 @@
 
 - if drag movement is below threshold, reset the completed element to the
   100×100 click-creation size with `sharedDelivery: 'immediate'`
-- after a significant drag, do not replay geometry that already matches the
-  latest applied bounds; if pointer-up contains a newer final position, apply
-  that final canonical geometry once with `sharedDelivery: 'immediate'`
+- resolve final bounds against the current parent transform and submit them
+  once through the geometry owner, including an unseen release position
 - switch primary tool back to select after creation completes
 
 4. Cancel
@@ -71,23 +64,12 @@
 - cancel policy is `commit-current`
 - Escape, tool switching, or a new conflicting action finalizes the shape at
   the interruption moment and creates one undo entry
-- handler failure or timeout still rolls back and removes the created canonical
-  element; Factory discards an unflushed immediate publication or emits linked
-  compensation for one that was already published
+- failure rolls back the creation locally and discards prepared publications
 
 ## Notes
 
-- intended undo grouping is one create pointer session; mousedown, applied drag
-  updates, and conditional mouseup writes remain in that one undo entry, while
-  the drag geometry itself materializes only one final staged x/y pair rather
-  than the complete pointer path
-- `replace-latest` metadata is local History control only; every immediate drag
-  publication remains ordered and contains no staging metadata
-- one synchronous delivery action produces one publication, one Yjs update,
-  and one provider send; a create pointer session may contain several of these
-  delivery actions
-- canonical create and geometry data never use Awareness or a render preview
-  layer
+- Creation and final geometry form one undoable action. During sizing the
+  author sees the computed bounds. Peers receive committed changes in order.
 - Render supplies identity-safe hit/transform inputs only; canonical parent
   membership comes from the app hierarchy projection and Group geometry
   normalization comes from Preset

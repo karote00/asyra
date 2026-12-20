@@ -1,4 +1,3 @@
-import { projectPreviewProperties } from '../projections/preview-properties'
 import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
 import { canBindArrowTarget } from '../domain/connections'
 import { containsNode, worldBounds } from '../domain/bounds'
@@ -16,6 +15,7 @@ import {
   BOARD_COMPONENT,
   BOARD_FRAME,
   DEFAULT_VALUES,
+  VALIDATORS,
   createValues,
   validatePatch,
   validateTitle,
@@ -48,7 +48,7 @@ export interface BoardCommands extends Record<string, unknown> {
   create(kind: NodeKind, patch?: Partial<BoardValues>): string
   update(ids: readonly string[], patch: Partial<BoardValues>): void
   setFillVisibility(ids: readonly string[], visible: boolean): void
-  move(updates: readonly { id: string; x: number; y: number }[]): void
+  move(updates: readonly { id: string; x?: number; y?: number }[]): void
   remove(ids: readonly string[]): void
   select(ids: readonly string[]): readonly string[]
   selectResult(edit: () => readonly string[]): readonly string[]
@@ -349,43 +349,47 @@ export function createBoardCommands(
 
     preview(updates) {
       admit()
-      const planned = updates.flatMap(({ id, values }) =>
-        planTransform(core, projection, id, values)
-      )
+      // A pure position batch cannot resize a group or change a binding.
+      // Keep Core's plural projection and validate every row before dispatch.
+      const positionsOnly = updates.every(({ values }) => {
+        let found = false
 
-      planned.forEach(({ id, values }) =>
-        admitBindings({ ...projection.get(id), ...values }, id)
-      )
+        for (const key in values) {
+          if (key !== 'x' && key !== 'y') {
+            return false
+          }
 
-      core.updateLocalComputedData(
-        planned.map(({ id, values }) => ({ elementId: id, values }))
-      )
-      const fields = new Map(
-        planned.map(({ id, values }) => [id, new Set(Object.keys(values))])
-      )
+          if (!VALIDATORS[key](values[key])) {
+            throw new Error('Invalid board field: ' + key)
+          }
 
-      projection.refresh(
-        planned.map(({ id }) => id),
-        fields
-      )
-      projectPreviewProperties(core, projection, fields)
+          found = true
+        }
+
+        return found
+      })
+      const planned = positionsOnly
+        ? updates
+        : updates.flatMap(({ id, values }) =>
+            planTransform(core, projection, id, values)
+          )
+      const batch = planned.map(({ id, values }) => {
+        if (positionsOnly) {
+          if (!projection.nodes.has(id)) {
+            throw new Error('Unknown board object')
+          }
+        } else {
+          admitBindings({ ...projection.get(id), ...values }, id)
+        }
+
+        return { elementId: id, values }
+      })
+
+      core.updateLocalComputedData(batch)
     },
 
     restorePreview(ids) {
-      ids = [...subtreeIds(core, ids)]
-      const properties = ids.flatMap((id) =>
-        Object.values(core.getElementData(id)?.props ?? {}).filter(
-          (value): value is string => typeof value === 'string'
-        )
-      )
-
-      core.projectLocalComputedDataFromPropertyIds(properties)
-      const fields = new Map(
-        ids.map((id) => [id, new Set(Object.keys(DEFAULT_VALUES))])
-      )
-
-      projection.refresh(ids, fields)
-      projectPreviewProperties(core, projection, fields)
+      core.projectLocalComputedDataForElements([...subtreeIds(core, ids)])
     },
 
     copy(ids) {
@@ -704,15 +708,50 @@ export function createBoardCommands(
 
     move(updates) {
       admit()
-      updates.forEach(({ x, y }) => validatePatch({ x, y }))
-      existing(updates.map(({ id }) => id))
-      const planned = updates.map(({ id, x, y }) => {
+      if (!updates.length) {
+        return
+      }
+
+      for (const { x, y } of updates) {
+        if (
+          (x === undefined && y === undefined) ||
+          (x !== undefined && !VALIDATORS.x(x)) ||
+          (y !== undefined && !VALIDATORS.y(y))
+        ) {
+          throw new Error('Invalid board position')
+        }
+      }
+
+      const workspaceId = core.getCurrentWorkspaceId()
+
+      if (
+        !projection.frameIds.size &&
+        updates.every(({ id }) => projection.get(id)?.parentId === workspaceId)
+      ) {
+        const batch = updates.map(({ id, x, y }) => ({
+          elementId: id,
+          values: {
+            ...(x !== undefined && { x }),
+            ...(y !== undefined && { y })
+          }
+        }))
+
+        runTransaction(() => core.updateElementProperties(batch), {
+          failureKind: 'handler-error'
+        })
+
+        return
+      }
+
+      const planned = updates.map(({ id, x: nextX, y: nextY }) => {
         const node = projection.get(id)
 
         if (!node) {
           throw new Error('Missing object')
         }
 
+        const x = nextX ?? node.x,
+          y = nextY ?? node.y
         const parent = projection.worldNodes.get(node.parentId)
         const pose = parent
           ? {
@@ -720,11 +759,15 @@ export function createBoardCommands(
               rotation: node.rotation + parent.rotation
             }
           : { x, y, rotation: node.rotation }
-        const frame =
-          node.kind === 'frame' || parent?.kind === 'group'
-            ? parent
-            : frameFor({ ...node, ...pose }, id)
-        const parentId = frame?.id ?? core.getCurrentWorkspaceId()
+        let frame
+
+        if (node.kind === 'frame' || parent?.kind === 'group') {
+          frame = parent
+        } else if (projection.frameIds.size) {
+          frame = frameFor({ ...node, ...pose }, id)
+        }
+
+        const parentId = frame?.id ?? workspaceId
         const values = frame
           ? {
               ...inversePoint(frame, pose),

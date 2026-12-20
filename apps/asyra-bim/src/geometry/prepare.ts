@@ -19,9 +19,9 @@ import {
 import type { Geometry, Member } from '../domain/member.js'
 
 export const ModelLimits = Object.freeze({
-  members: 10000,
+  members: 50000,
   triangles: 2000000,
-  documentCharacters: 20000000
+  documentCharacters: 40000000
 })
 
 export interface PreparedMember<
@@ -252,7 +252,9 @@ export class GeometryPreparation {
 
 export function assertModelSize(count: number, triangles: number): void {
   if (count > ModelLimits.members || triangles > ModelLimits.triangles) {
-    throw new Error('Model exceeds 10000 members or 2000000 triangles')
+    throw new Error(
+      `Model exceeds ${ModelLimits.members} members or ${ModelLimits.triangles} triangles`
+    )
   }
 }
 

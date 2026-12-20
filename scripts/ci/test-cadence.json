@@ -43,7 +43,8 @@
       ],
       "HIERARCHY_PROBE_BROWSER": [
         "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
-        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts"
+        "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts",
+        "packages/render-engine-pixi/src/__tests__/stroke-context-browser.test.ts"
       ],
       "LOCAL_ARTWORK_TESTS": [
         "apps/asyra-framework-site/__tests__/domain-rail-artwork.test.mjs",
@@ -266,6 +267,187 @@
     },
     "routes": [
       {
+        "reason": "editor-history-scenarios",
+        "pattern": "packages/factory/bdd-features/undo-history\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/undo-redo.spec.ts",
+            "e2e/transaction-history-groups.spec.ts"
+          ],
+          "apps/asyra-whiteboard": ["e2e/interaction.spec.ts"],
+          "apps/asyra-sim": ["e2e/__tests__/history-editing.spec.ts"],
+          "apps/asyra-fieldscope": ["e2e/configuration-canvas-history.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/bdd-features/ai-agent-runtime\\.feature",
+        "proofs": {
+          "apps/asyra-design": []
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/ai-conversational-drawing-performance\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/ai-conversation-flow.spec.ts",
+            "e2e/collaboration-ai-agent-video.spec.ts",
+            "e2e/crdt-7076-render.spec.ts"
+          ]
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/ai-conversational-drawing\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/conversational-ai.spec.ts",
+            "e2e/properties.spec.ts"
+          ]
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/delete-element\\.feature",
+        "proofs": {
+          "apps/asyra-design": ["e2e/delete-element.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/document-recovery\\.feature",
+        "proofs": {
+          "apps/asyra-design": []
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/element-creation\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/element-creation.spec.ts",
+            "e2e/group-interaction.spec.ts",
+            "e2e/oval.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/group-context-menu\\.feature",
+        "proofs": {
+          "apps/asyra-design": ["e2e/context-menu.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/group-interactions\\.feature",
+        "proofs": {
+          "apps/asyra-design": ["e2e/scenario-coverage.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/pen-tool\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/pen-tool.spec.ts",
+            "e2e/scenario-coverage.spec.ts"
+          ]
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/properties\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/gradient-fill-handles.spec.ts",
+            "e2e/properties.spec.ts",
+            "e2e/scenario-coverage.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/selection\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/area-selection.spec.ts",
+            "e2e/group-hierarchy.spec.ts",
+            "e2e/selection.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/text-canvas\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/scenario-coverage.spec.ts",
+            "e2e/text-canvas.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/text-properties\\.feature",
+        "proofs": {
+          "apps/asyra-design": ["e2e/text-properties.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/tool-switching\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/oval.spec.ts",
+            "e2e/pen-tool.spec.ts",
+            "e2e/tool-switching.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/undo-redo\\.feature",
+        "proofs": {
+          "apps/asyra-design": ["e2e/undo-redo.spec.ts"]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-design/e2e/viewport-navigation\\.feature",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/scenario-coverage.spec.ts",
+            "e2e/viewport-navigation.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "editor-scenarios",
+        "pattern": "apps/asyra-whiteboard/e2e/editor\\.feature",
+        "proofs": {
+          "apps/asyra-whiteboard": [
+            "e2e/arrow-segments.spec.ts",
+            "e2e/assets.spec.ts",
+            "e2e/collaboration.spec.ts",
+            "e2e/connectors.spec.ts",
+            "e2e/document-session.spec.ts",
+            "e2e/editor-chrome.spec.ts",
+            "e2e/editor.spec.ts",
+            "e2e/fill-visibility.spec.ts",
+            "e2e/fit-zoom.spec.ts",
+            "e2e/interaction-recovery.spec.ts",
+            "e2e/performance.spec.ts"
+          ]
+        }
+      },
+      {
         "reason": "public-api",
         "pattern": "packages/core/src/(core|index)\\.ts",
         "proofs": {
@@ -475,7 +657,7 @@
       },
       {
         "reason": "whiteboard-performance",
-        "pattern": "apps/asyra-whiteboard/scripts/(drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
+        "pattern": "apps/asyra-whiteboard/scripts/(board-fixture|drag-history|drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
         "proofs": {
           "apps/asyra-whiteboard": [
             "e2e/performance.spec.ts",
@@ -487,7 +669,7 @@
       },
       {
         "reason": "whiteboard-sync",
-        "pattern": "apps/asyra-whiteboard/src/(collaboration|server)/.+|apps/asyra-whiteboard/server/rooms\\.ts",
+        "pattern": "apps/asyra-whiteboard/\\.env\\.example|apps/asyra-whiteboard/src/(collaboration|server)/.+|apps/asyra-whiteboard/server/rooms\\.ts",
         "proofs": {
           "apps/asyra-whiteboard": ["e2e/collaboration.spec.ts"]
         }
@@ -1075,6 +1257,7 @@
       "change": "scheduled",
       "localSmoke": "e2e/canvas-session.spec.ts",
       "daily": [
+        "e2e/browser-storage.spec.ts",
         "e2e/canvas-session.spec.ts",
         "e2e/component-creation.spec.ts",
         "e2e/computed-presentation.spec.ts",
@@ -1148,6 +1331,7 @@
         "e2e/landmark-admission.spec.ts",
         "e2e/landmark-edit-performance.spec.ts",
         "e2e/landmark-navigation.spec.ts",
+        "e2e/multi-101.spec.ts",
         "e2e/multi-drag-performance.spec.ts",
         "e2e/renderer-handoff.spec.ts",
         "e2e/source-boundaries.spec.ts",
@@ -1161,6 +1345,7 @@
       ],
       "manual": [
         "e2e/creation-recording.spec.ts",
+        "e2e/document-session.spec.ts",
         "e2e/spatial-sampling.spec.ts",
         "e2e/temporal-sampling.spec.ts"
       ],
@@ -1431,7 +1616,7 @@
       ],
       "weekly": [],
       "hardware": [],
-      "manual": []
+      "manual": ["e2e/document-session.spec.ts"]
     },
     "apps/starter-app": {
       "runner": "workspace",

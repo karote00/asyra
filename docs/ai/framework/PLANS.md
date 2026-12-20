@@ -4,6 +4,10 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
+## Presentation and transaction lifecycle
+
+- [Presentation lifecycle](plans/presentation-lifecycle.md) - PR #457.
+
 ## AI Agent Runtime Ownership Transfer
 
 - [AI Agent Runtime Ownership Transfer](plans/ai-agent-runtime-ownership-transfer-plan.md)
@@ -64,6 +68,11 @@ or unsupported capability claims.
 ## Active Pre-Release Blockers
 
 None.
+
+## Atomic Property Commits and Replay
+
+- [Atomic property commits and replay](plans/atomic-property-replay-plan.md)
+  - Preserve synchronous settlement and ordered observation across plural property writes and history replay.
 
 ## Transaction History Groups
 

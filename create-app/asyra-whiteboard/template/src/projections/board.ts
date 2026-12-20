@@ -1,11 +1,12 @@
+import { ProjectedNodes, ProjectedNode } from './projected-nodes'
+import { ConnectionIndex } from './board-translation'
+import { observeBoard, type AppliedFields } from './board-events'
+import { LabelViewport } from './label-viewport'
 import {
   prepareArrowPresentation,
   type ArrowPresentation
 } from '../domain/arrow-label'
-import { BoundsIndex, expandBounds } from '../domain/bounds-index'
-import { blocksConnection } from '../domain/connections'
-import { worldBounds } from '../domain/bounds'
-import { routeConnection, type ConnectionRoute } from '../domain/routing'
+import { routeConnection } from '../domain/routing'
 import { createRoutingWork } from '../domain/routing-graph'
 import { transformRouteWaypoint } from '../domain/route-waypoints'
 import { prepareShape, type ShapePath } from '../domain/shape-path'
@@ -17,7 +18,7 @@ import {
   inversePoint,
   transformPoint
 } from '../domain/geometry'
-import type { Core, SharedPublication } from '@asyra/core'
+import type { Core } from '@asyra/core'
 import {
   BOARD_COMPONENT,
   BOARD_FRAME,
@@ -27,22 +28,24 @@ import {
   type BoardNode
 } from '../domain/model'
 
+const boardFields = Object.keys(DEFAULT_VALUES)
+
 export class BoardProjection {
   readonly frameIds = new Set<string>()
 
-  readonly nodes = new Map<string, BoardNode>()
+  private readonly rows = new Map<string, ProjectedNode>()
+
+  readonly nodes = new ProjectedNodes(this.rows, false)
 
   readonly paths = new Map<string, ShapePath>()
 
   readonly outlines = new Map<string, readonly Point[]>()
 
-  readonly worldNodes = new Map<string, BoardNode>()
+  readonly worldNodes = new ProjectedNodes(this.rows, true)
 
   private orderByParent = new Map<string, Map<string, number>>()
 
   orderBuilds = 0
-
-  private children = new Map<string, Set<string>>()
 
   worldBuilds = 0
 
@@ -60,9 +63,7 @@ export class BoardProjection {
 
   private ids: readonly string[] = []
 
-  private ownerProperties = new Map<string, string[]>()
-
-  private propertyOwners = new Map<string, string>()
+  private subscription?: ReturnType<typeof observeBoard>
 
   private listeners = new Map<string, Set<() => void>>()
 
@@ -70,23 +71,25 @@ export class BoardProjection {
 
   private dependents = new Map<string, Set<string>>()
 
-  readonly geometry = new Map<string, readonly [Point, Point]>()
+  private readonly connections = new ConnectionIndex(this.worldNodes)
 
-  readonly routes = new Map<string, ConnectionRoute>()
+  readonly geometry = this.connections.geometry
+
+  readonly routes = this.connections.routes
 
   readonly routingWork = createRoutingWork()
 
-  private obstacles = new BoundsIndex()
-
-  private routeBounds = new BoundsIndex()
-
   get routingChecks() {
-    return this.obstacles.checks + this.routeBounds.checks
+    return this.connections.checks
   }
 
   geometryBuilds = 0
 
   reads = 0
+
+  revision = 0
+
+  readonly labelViewport: LabelViewport
 
   constructor(
     private core: Core,
@@ -94,10 +97,12 @@ export class BoardProjection {
       type: string
     ) => import('../domain/extensions').NodeDefinition | undefined = () =>
       undefined
-  ) {}
+  ) {
+    this.labelViewport = new LabelViewport(core)
+  }
 
   getTextLayout(id: string) {
-    return this.nodes.get(id)?.kind === 'arrow'
+    return this.nodes.read(id)?.kind === 'arrow'
       ? this.arrowPresentations.get(id)?.label
       : this.textLayouts.get(id)
   }
@@ -113,7 +118,7 @@ export class BoardProjection {
       this.textDrafts.set(id, text)
     }
 
-    const node = this.nodes.get(id)
+    const node = this.nodes.read(id)
 
     if (!node) {
       return
@@ -131,6 +136,12 @@ export class BoardProjection {
       }
     ])
     this.prepareArrowText(id)
+
+    this.labelViewport.track(
+      id,
+      this.worldNodes.get(id),
+      this.getTextLayout(id)
+    )
   }
 
   private prepareText(node: BoardNode) {
@@ -149,7 +160,7 @@ export class BoardProjection {
     return layout
   }
 
-  private prepareArrowText(id: string) {
+  private prepareArrowText(id: string, points?: Point[]) {
     const node = this.worldNodes.get(id),
       route = this.routes.get(id)
 
@@ -158,7 +169,7 @@ export class BoardProjection {
     }
 
     const presentation = prepareArrowPresentation(
-      route.points.map((p) => inversePoint(node, p)),
+      points ?? route.points.map((p) => inversePoint(node, p)),
       this.textLayouts.get(id),
       node.labelPosition,
       node.borderWidth,
@@ -167,9 +178,8 @@ export class BoardProjection {
 
     this.arrowPresentations.set(id, presentation)
     this.arrowPresentationBuilds++
-    this.core.updateLocalComputedData([
-      { elementId: id, values: { arrowPresentation: presentation } }
-    ])
+
+    return presentation
   }
 
   getIds = () => this.ids
@@ -211,12 +221,7 @@ export class BoardProjection {
         resolveAnchor(source, start, this.worldNodes, end, this.definition),
         resolveAnchor(target, end, this.worldNodes, start, this.definition)
       ],
-      (bounds) =>
-        this.obstacles.query(bounds).flatMap((id) => {
-          const obstacle = this.obstacles.get(id)
-
-          return obstacle ? [{ id, bounds: obstacle }] : []
-        }),
+      (bounds) => this.connections.query(bounds),
       [],
       this.routingWork
     )
@@ -232,6 +237,26 @@ export class BoardProjection {
     return [...result]
   }
 
+  private siblingIndex(parent: string, id: string) {
+    let order = this.orderByParent.get(parent)
+
+    if (!order) {
+      const count = this.core.getElementMetadata(parent)?.childCount
+
+      if (!count) {
+        return 0
+      }
+
+      const { elementIds } = this.core.getElementChildren(parent, 0, count)
+
+      order = new Map(elementIds.map((child, index) => [child, index]))
+      this.orderByParent.set(parent, order)
+      this.orderBuilds++
+    }
+
+    return order.get(id) ?? 0
+  }
+
   sortForPicking(ids: readonly string[]) {
     const paths = new Map<string, number[]>()
 
@@ -242,7 +267,7 @@ export class BoardProjection {
         return cached
       }
 
-      const node = this.nodes.get(id)
+      const node = this.nodes.read(id)
 
       if (!node) {
         return []
@@ -251,10 +276,7 @@ export class BoardProjection {
       const parentPath = this.nodes.has(node.parentId)
         ? path(node.parentId)
         : []
-      const result = [
-        ...parentPath,
-        this.orderByParent.get(node.parentId)?.get(id) ?? 0
-      ]
+      const result = [...parentPath, this.siblingIndex(node.parentId, id)]
 
       paths.set(id, result)
 
@@ -277,21 +299,100 @@ export class BoardProjection {
     })
   }
 
-  refresh(ids: readonly string[], fields = new Map<string, Set<string>>()) {
+  translate(moved: ReadonlyMap<string, ProjectedNode>, dx: number, dy: number) {
+    this.revision++
+    for (const row of moved.values()) {
+      row.translate(dx, dy)
+    }
+
+    this.worldBuilds += moved.size
+    let stationary: Set<string> | undefined
+
+    if (moved.size > this.nodes.size - moved.size) {
+      stationary = new Set()
+      if (moved.size !== this.nodes.size) {
+        for (const id of this.nodes.keys()) {
+          if (!moved.has(id)) {
+            stationary.add(id)
+          }
+        }
+      }
+
+      this.labelViewport.translate(dx, dy)
+    }
+
+    const arrows = this.connections.translate(
+      moved,
+      stationary,
+      dx,
+      dy,
+      this.dependents
+    )
+
+    this.refreshArrows(arrows, new Set())
+    for (const id of stationary ?? moved.keys()) {
+      if (!arrows.has(id)) {
+        this.labelViewport.track(
+          id,
+          this.worldNodes.read(id),
+          this.getTextLayout(id)
+        )
+      }
+    }
+
+    for (const id of arrows) {
+      this.labelViewport.track(
+        id,
+        this.worldNodes.get(id),
+        this.getTextLayout(id)
+      )
+    }
+
+    if (this.listeners.size < moved.size) {
+      for (const [id, callbacks] of this.listeners) {
+        if (moved.has(id) || arrows.has(id)) {
+          callbacks.forEach((fn) => fn())
+        }
+      }
+    } else {
+      for (const id of moved.keys()) {
+        this.listeners.get(id)?.forEach((fn) => fn())
+      }
+
+      for (const id of arrows) {
+        if (!moved.has(id)) {
+          this.listeners.get(id)?.forEach((fn) => fn())
+        }
+      }
+    }
+  }
+
+  refresh(ids: readonly string[], fields = new Map<string, AppliedFields>()) {
+    const preparedRows: {
+      elementId: string
+      values: { shapeOutline?: Point[]; labelLayout?: LabelLayout }
+    }[] = []
     let membership = false
     const arrows = new Set<string>()
     const labels = new Set<string>()
+
+    if (ids.length) {
+      this.revision++
+    }
+
     const poses = new Set<string>()
     const obstacleChanges = new Set<string>()
     const orderedParents = new Set<string>()
 
-    for (const id of new Set(ids)) {
-      this.reads++
-      const data = this.core.getElementData(id)
-      const previous = this.nodes.get(id)
+    for (const id of ids) {
+      const row = this.rows.get(id)
+      const previous = row?.local
       const before = Boolean(previous)
+      const detail = previous && fields.get(id)
+      const data = detail ? undefined : this.core.getElementMetadata(id)
 
-      if (!fields.has(id) || previous?.parentId !== data?.parentId) {
+      this.reads++
+      if (!detail) {
         if (previous) {
           orderedParents.add(previous.parentId)
         }
@@ -302,34 +403,31 @@ export class BoardProjection {
       }
 
       if (
-        data &&
-        [BOARD_COMPONENT, BOARD_FRAME, EntityTypes.GROUP].includes(data.type)
+        detail ||
+        (data &&
+          [BOARD_COMPONENT, BOARD_FRAME, EntityTypes.GROUP].includes(data.type))
       ) {
-        const changedFields = fields.get(id)
-        const selectedFields =
-          previous && changedFields ? [...changedFields] : undefined
-        const values = this.core.getElementComputedData(id, selectedFields)
+        const values = detail
+          ? detail.values
+          : this.core.getElementComputedData(id, boardFields)
+        const records = detail?.records
         const node = {
           id,
-          ...DEFAULT_VALUES,
-          ...previous,
+          ...(detail ? previous : DEFAULT_VALUES),
           ...values,
-          parentId: data.parentId,
-          ...(data.type === EntityTypes.GROUP ? { kind: 'group' } : {})
+          ...(records?.size
+            ? this.core.getElementComputedData(id, [...records])
+            : undefined),
+          parentId: data ? data.parentId : previous?.parentId,
+          ...(data?.type === EntityTypes.GROUP ? { kind: 'group' } : {})
         } as BoardNode
 
-        if (previous?.parentId !== node.parentId) {
-          if (previous) {
-            this.children.get(previous.parentId)?.delete(id)
-          }
-
-          const children = this.children.get(node.parentId) ?? new Set<string>()
-
-          children.add(id)
-          this.children.set(node.parentId, children)
+        if (row) {
+          row.replace(node)
+        } else {
+          this.rows.set(id, new ProjectedNode(node))
         }
 
-        this.nodes.set(id, node)
         if (node.kind === 'frame') {
           this.frameIds.add(id)
         } else {
@@ -369,22 +467,20 @@ export class BoardProjection {
           )
         ) {
           prepared.labelLayout = this.prepareText(node)
+          labels.add(id)
         }
 
         if (
           node.kind === 'arrow' &&
-          (!previous ||
-            prepared.labelLayout ||
-            previous.labelPosition !== node.labelPosition ||
+          previous &&
+          (previous.labelPosition !== node.labelPosition ||
             previous.borderWidth !== node.borderWidth)
         ) {
           labels.add(id)
         }
 
         if (Object.keys(prepared).length) {
-          this.core.updateLocalComputedData([
-            { elementId: id, values: prepared }
-          ])
+          preparedRows.push({ elementId: id, values: prepared })
         }
 
         const geometryChanged =
@@ -396,9 +492,10 @@ export class BoardProjection {
           )
         const bindingChanged =
           !previous ||
-          !changedFields ||
-          ['start', 'end', 'points', 'waypoints'].some((key) =>
-            changedFields.has(key)
+          !detail ||
+          ['start', 'end', 'points', 'waypoints'].some(
+            (key) =>
+              Object.hasOwn(detail.values, key) || detail.records?.has(key)
           )
 
         if (
@@ -447,42 +544,17 @@ export class BoardProjection {
 
           arrows.add(id)
         }
-
-        const properties = Object.values(data.props ?? {}).filter(
-          (value): value is string => typeof value === 'string'
-        )
-
-        this.ownerProperties.set(id, properties)
-        for (const propertyId of properties) {
-          if (typeof propertyId === 'string') {
-            this.propertyOwners.set(propertyId, id)
-          }
-        }
       } else {
-        this.nodes.delete(id)
+        this.rows.delete(id)
+        this.orderByParent.delete(id)
         this.frameIds.delete(id)
-        this.worldNodes.delete(id)
-        this.geometry.delete(id)
-        this.routes.delete(id)
+        this.connections.remove(id)
         this.arrowPresentations.delete(id)
         this.textLayouts.delete(id)
         this.textDrafts.delete(id)
-        this.routeBounds.delete(id)
         obstacleChanges.add(id)
         this.paths.delete(id)
         this.outlines.delete(id)
-        if (previous) {
-          this.children.get(previous.parentId)?.delete(id)
-        }
-
-        this.children.get(id)?.forEach((child) => poses.add(child))
-        this.children.delete(id)
-        for (const propertyId of this.ownerProperties.get(id) ?? []) {
-          this.propertyOwners.delete(propertyId)
-        }
-
-        this.ownerProperties.delete(id)
-
         this.dependents.get(id)?.forEach((arrow) => arrows.add(arrow))
         for (const endpoint of [previous?.start, previous?.end]) {
           if (endpoint) {
@@ -494,27 +566,43 @@ export class BoardProjection {
       membership ||= before !== this.nodes.has(id)
     }
 
-    const addDescendants = (id: string) => {
-      this.children.get(id)?.forEach((child) => {
-        if (!poses.has(child)) {
-          poses.add(child)
-          addDescendants(child)
-        }
-      })
+    for (const parent of orderedParents) {
+      this.orderByParent.delete(parent)
     }
 
+    if (preparedRows.length) {
+      this.core.updateLocalComputedData(preparedRows)
+    }
+
+    // Read children from the accepted hierarchy, including reparenting and
+    // restored subtrees. Leaf moves do not need hierarchy reads.
     for (const id of poses) {
-      addDescendants(id)
+      const node = this.nodes.read(id)
+
+      if (node?.kind !== 'group' && node?.kind !== 'frame') {
+        continue
+      }
+
+      const count = this.core.getElementMetadata(id)?.childCount
+
+      if (count) {
+        for (const child of this.core.getElementChildren(id, 0, count)
+          .elementIds) {
+          poses.add(child)
+        }
+      }
     }
 
     const pending = new Set(poses)
 
     const projectWorld = (id: string): BoardNode | undefined => {
-      const node = this.nodes.get(id)
+      const row = this.rows.get(id)
 
-      if (!node) {
+      if (!row) {
         return undefined
       }
+
+      const node = row.local
 
       if (!pending.has(id)) {
         return this.worldNodes.get(id)
@@ -523,7 +611,7 @@ export class BoardProjection {
       pending.delete(id)
       const parent = pending.has(node.parentId)
         ? projectWorld(node.parentId)
-        : this.worldNodes.get(node.parentId)
+        : this.worldNodes.read(node.parentId)
       const world = parent
         ? {
             ...node,
@@ -532,7 +620,7 @@ export class BoardProjection {
           }
         : node
 
-      this.worldNodes.set(id, world)
+      row.world = parent ? world : undefined
       this.worldBuilds++
       this.dependents.get(id)?.forEach((arrow) => arrows.add(arrow))
       if (node.kind === 'arrow') {
@@ -547,38 +635,42 @@ export class BoardProjection {
     }
 
     for (const id of ids) {
-      const node = this.nodes.get(id),
-        world = this.worldNodes.get(id)
-
-      if (node && world && !poses.has(id)) {
-        this.worldNodes.set(id, {
-          ...node,
-          x: world.x,
-          y: world.y,
-          rotation: world.rotation
-        })
+      if (!poses.has(id)) {
+        this.rows.get(id)?.refreshContent()
       }
     }
 
-    for (const id of new Set([...poses, ...obstacleChanges])) {
-      const before = this.obstacles.get(id)
-      const node = this.worldNodes.get(id)
-      const after =
-        node && blocksConnection(node)
-          ? expandBounds(worldBounds(node), node.borderWidth / 2)
-          : undefined
-
-      if (before) {
-        this.routeBounds.query(before).forEach((arrow) => arrows.add(arrow))
-      }
-
-      if (after) {
-        this.obstacles.set(id, after)
-        this.routeBounds.query(after).forEach((arrow) => arrows.add(arrow))
-      } else {
-        this.obstacles.delete(id)
-      }
+    for (const id of obstacleChanges) {
+      poses.add(id)
     }
+
+    if (poses.size) {
+      this.connections.update(poses, arrows)
+    }
+
+    this.refreshArrows(arrows, labels)
+
+    for (const id of new Set([...ids, ...poses, ...arrows])) {
+      const world = this.worldNodes.read(id)
+
+      if (!world || poses.has(id) || labels.has(id) || arrows.has(id)) {
+        this.labelViewport.track(id, world, this.getTextLayout(id))
+      }
+
+      this.listeners.get(id)?.forEach((fn) => fn())
+    }
+
+    if (membership) {
+      this.ids = [...this.nodes.keys()]
+      this.members.forEach((fn) => fn())
+    }
+  }
+
+  private refreshArrows(arrows: Set<string>, labels: Set<string>) {
+    const arrowUpdates: {
+      elementId: string
+      values: { resolvedPoints: Point[] }
+    }[] = []
 
     for (const id of arrows) {
       const node = this.worldNodes.get(id)
@@ -594,159 +686,74 @@ export class BoardProjection {
         node,
         this.worldNodes,
         resolved,
-        (bounds) =>
-          this.obstacles.query(bounds).flatMap((id) => {
-            const obstacle = this.obstacles.get(id)
-
-            return obstacle ? [{ id, bounds: obstacle }] : []
-          }),
+        (bounds) => this.connections.query(bounds),
         node.waypoints.map((point) => transformRouteWaypoint(node, point)),
         this.routingWork
       )
 
-      this.routes.set(id, route)
-      if (node.start || node.end) {
-        this.routeBounds.set(id, route.influence)
-      } else {
-        this.routeBounds.delete(id)
-      }
+      this.connections.record(node, route)
 
-      const local = this.nodes.get(id)
+      // Subscribers read routes alongside the node. Publish a new snapshot
+      // only when there is an actual reader of this derived revision.
+      if (this.listeners.has(id)) {
+        const row = this.rows.get(id)
 
-      if (local) {
-        this.nodes.set(id, { ...local })
+        if (row) {
+          row.replace({ ...row.local })
+        }
       }
 
       const points = route.points.map((point) => inversePoint(node, point))
 
       this.geometryBuilds++
-      this.core.updateLocalComputedData([
-        {
-          elementId: id,
-          values: {
-            resolvedPoints: points
-          }
-        }
-      ])
+      this.prepareArrowText(id, points)
+      // Core owns the local geometry. The presentation is a derived view
+      // shared by the strategy, selection overlay, fit and hit testing.
+      arrowUpdates.push({ elementId: id, values: { resolvedPoints: points } })
     }
 
-    for (const id of new Set([...arrows, ...labels])) {
-      this.prepareArrowText(id)
-    }
-
-    for (const parent of orderedParents) {
-      const data = this.core.getElementData(parent)
-
-      if (data && 'children' in data && Array.isArray(data.children)) {
-        this.orderByParent.set(
-          parent,
-          new Map(data.children.map((id, index) => [id, index]))
-        )
-        this.orderBuilds++
-      } else {
-        this.orderByParent.delete(parent)
+    for (const id of labels) {
+      if (!arrows.has(id) && this.nodes.read(id)?.kind === 'arrow') {
+        this.prepareArrowText(id)
       }
     }
 
-    for (const id of new Set([...ids, ...poses, ...arrows])) {
-      this.listeners.get(id)?.forEach((fn) => fn())
-    }
-
-    if (membership) {
-      this.ids = [...this.nodes.keys()]
-      this.members.forEach((fn) => fn())
+    if (arrowUpdates.length) {
+      this.core.updateLocalComputedData(arrowUpdates)
     }
   }
 
   initialize() {
-    this.refresh(this.core.getAllElementData().map((item) => item.elementId))
-  }
+    // Preserve SceneTree insertion order across journal replay. Child pages
+    // describe stacking order, which can change without changing membership.
+    const { sceneTree } = this.core.getPresetDependencies()
+    const workspace = this.core.getCurrentWorkspaceId()
+    const ids: string[] = []
 
-  publication(publication: SharedPublication) {
-    const ids = new Set<string>()
-    const fields = new Map<string, Set<string>>()
-    const sceneIds = new Set<string>()
-
-    for (const slice of publication.slices) {
-      for (const batch of slice.batches) {
-        for (const delivery of batch.deliveries) {
-          if (batch.channel === 'sceneTree') {
-            const payload = delivery.payload as {
-              moves?: { elementId: string }[]
-              entries?: { data: { id: string } }[]
-              removed?: { elementId: string }[]
-              data?: { id?: string }
-            }
-
-            for (const move of payload.moves ?? []) {
-              sceneIds.add(move.elementId)
-            }
-
-            for (const entry of payload.entries ?? []) {
-              sceneIds.add(entry.data.id)
-            }
-
-            for (const entry of payload.removed ?? []) {
-              sceneIds.add(entry.elementId)
-            }
-
-            if (payload.data?.id) {
-              sceneIds.add(payload.data.id)
-            }
-          }
-
-          for (const id of delivery.orderedIds) {
-            if (batch.channel === 'sceneTree') {
-              ids.add(id)
-            }
-
-            if (batch.channel === 'props') {
-              const owner = this.propertyOwners.get(id)
-
-              if (owner) {
-                ids.add(owner)
-                const payload = delivery.payload as { key?: string }
-
-                if (typeof payload.key === 'string') {
-                  const keys = fields.get(owner) ?? new Set<string>()
-
-                  keys.add(payload.key)
-                  fields.set(owner, keys)
-                }
-              }
-            }
-          }
-        }
+    for (const id of sceneTree.getAllElements().keys()) {
+      if (id !== workspace) {
+        ids.push(id)
       }
     }
 
-    for (const id of sceneIds) {
-      ids.add(id)
-      fields.delete(id)
-    }
-
-    this.refresh([...ids], fields)
+    this.refresh(ids)
+    this.subscription = observeBoard(this.core, this, this.rows)
   }
 
   dispose() {
+    this.subscription?.unsubscribe()
+    this.labelViewport.dispose()
     this.listeners.clear()
     this.members.clear()
-    this.nodes.clear()
-    this.propertyOwners.clear()
-    this.ownerProperties.clear()
+    this.rows.clear()
+    this.connections.clear()
     this.frameIds.clear()
     this.dependents.clear()
-    this.geometry.clear()
-    this.routes.clear()
     this.arrowPresentations.clear()
     this.textLayouts.clear()
     this.textDrafts.clear()
-    this.obstacles.clear()
-    this.routeBounds.clear()
     this.paths.clear()
     this.outlines.clear()
-    this.worldNodes.clear()
-    this.children.clear()
     this.orderByParent.clear()
   }
 }

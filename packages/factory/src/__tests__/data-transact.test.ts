@@ -3260,6 +3260,9 @@ it('reuses delivered record references and bounds window indexing without droppi
 
   Object.defineProperty(tail, 'orderedIds', { configurable: true, get: read })
   await Promise.resolve()
+  expect(resolve).toHaveBeenCalledTimes(1)
+  expect(published).not.toHaveBeenCalled()
+  transact.end()
   expect(published).toHaveBeenCalledTimes(1)
   const [[publication]] = published.mock.calls
   const deliveries = publication.slices.flatMap((slice) =>
@@ -3269,10 +3272,11 @@ it('reuses delivered record references and bounds window indexing without droppi
   expect(
     deliveries.map(({ payload }) => (payload as { after: number }).after)
   ).toEqual(events.map((_, i) => i + 1))
-  expect(resolve).toHaveBeenCalledTimes(1)
+  // Settlement may inspect an empty deferred queue, but never the delivered records.
+  expect(resolve.mock.calls.filter(([entries]) => entries.length)).toHaveLength(
+    1
+  )
   expect(read).not.toHaveBeenCalled()
-  transact.end()
-  expect(published).toHaveBeenCalledTimes(1)
 })
 
 it('publishes every staged property without expanding reverse records until evidence is read', async () => {
@@ -3315,15 +3319,17 @@ it('publishes every staged property without expanding reverse records until evid
   const batch = received.mock.calls[0][0]
 
   expect(batch.changes).toHaveLength(768)
-  expect(
-    published.mock.calls[0][0].slices[0].batches[0].deliveries
-  ).toHaveLength(768)
+  expect(published).not.toHaveBeenCalled()
   expect(
     owner.journal.filter((entry) => entry.shared.records[0].evidence)
   ).toHaveLength(0)
   const live = owner.journal
 
   transact.end()
+  expect(published).toHaveBeenCalledTimes(1)
+  expect(
+    published.mock.calls[0][0].slices[0].batches[0].deliveries
+  ).toHaveLength(768)
   expect(live).toHaveLength(768)
   expect(live.filter((entry) => entry.shared.records[0].evidence)).toHaveLength(
     0

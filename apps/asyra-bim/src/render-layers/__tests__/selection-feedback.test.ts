@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
-import { MemberGeometry } from '../../render-layers/member-geometry'
+import {
+  MemberGeometry,
+  groupCenter
+} from '../../render-layers/member-geometry'
 import {
   boundsCorners,
   boxEdges,
@@ -220,7 +223,7 @@ it('uses complete leaf coverage for a selection containing a group and a member'
   const feedback = createSelectionFeedback(
     { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
     { hierarchy, readBounds } as unknown as MemberGeometry,
-    () => ({ ids, memberCount: 3, hover: null })
+    () => ({ ids, members: ['a', 'b', 'c'], hover: null })
   )
 
   const flush = () => feedback.registration.update?.()
@@ -243,5 +246,61 @@ it('uses complete leaf coverage for a selection containing a group and a member'
   feedback.markBounds('b', linear, 0, 3)
   flush()
   expect(readBounds).toHaveBeenCalledExactlyOnceWith(ids)
+  feedback.dispose()
+})
+
+it('aggregates only a complete ordered sample without re-reading each selected leaf or its parents', () => {
+  const readBounds = vi.fn(() => ({ min: [0, 0, 0], max: [10, 20, 30] }))
+  const projectSpatialPoint = vi.fn((point: number[]) => ({
+    point: { x: point[0], y: point[1] },
+    depth: 0
+  }))
+  const ids = new Set(['group'])
+  const members = ['a', 'b']
+  const linearBoundsFor = vi.fn(() => ({ min: [-1, 0, -2], max: [1, 1, 3] }))
+  const model = {
+    readBounds,
+    linearBoundsFor,
+    hierarchy: { rows: new Map([['group', { group: true, members }]]) }
+  } as unknown as MemberGeometry
+  const feedback = createSelectionFeedback(
+    { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
+    model,
+    () => ({ ids, members, hover: null })
+  )
+
+  feedback.registration.update?.()
+  projectSpatialPoint.mockClear()
+  const graphics = members.map((label) => ({
+    label
+  })) as import('@asyra/core').RenderGraphics[]
+  const after = [Float64Array.of(6, -5), Float64Array.of(-3, 9)] as const
+
+  const order = {}
+
+  expect(feedback.markPositions(graphics, ['x', 'z'], after, order)).toBe(true)
+  expect(groupCenter(model, 'group', 0)).toBe(0.5)
+  after[0][0] = 20
+  expect(feedback.markPositions(graphics, ['x', 'z'], after, order)).toBe(true)
+  expect(groupCenter(model, 'group', 0)).toBe(7.5)
+  expect(groupCenter(model, 'group', 2)).toBe(3.5)
+  feedback.registration.update?.()
+  expect(readBounds).toHaveBeenCalledTimes(1)
+  expect(linearBoundsFor).toHaveBeenCalledTimes(2)
+  expect(projectSpatialPoint.mock.calls.map(([point]) => point)).toEqual(
+    boundsCorners({ min: [-6, 0, -5], max: [21, 20, 12] })
+  )
+  expect(feedback.markPositions(graphics.slice(1), ['x', 'z'], after)).toBe(
+    false
+  )
+  expect(feedback.markPositions(graphics.reverse(), ['x', 'z'], after)).toBe(
+    false
+  )
+  feedback.refresh()
+  expect(groupCenter(model, 'group', 0)).toBe(5)
+  expect(readBounds).toHaveBeenCalledTimes(2)
+  expect(feedback.markPositions(graphics.reverse(), ['x', 'z'], after)).toBe(
+    false
+  )
   feedback.dispose()
 })

@@ -60,6 +60,9 @@ packages/props-manager/src/
 - add/remove/update paths stay consistent with manager change tracking
 - Factory transaction and History options are passed through unchanged. Props
   Manager does not decide whether a requested History mode is supported.
+- Field records without caller or change options share a frozen default
+  channel policy for one preparation batch. Each new batch owns its own
+  default. Explicit options keep their individual values.
 - When a mutation materializes entirely as stable `UPDATE_PROPERTY` evidence,
   including fields of an existing record component, Props Manager may attach
   the complete before/after candidate and stable event keys derived from the

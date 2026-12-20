@@ -1,5 +1,7 @@
 # Rule: Data Flow and Transactions
 
+Read the [required lifecycle and mode diagrams](../ARCHITECTURE.md#required-edit-and-presentation-lifecycle) before changing any of these paths. They take precedence over older delivery examples during the refactor.
+
 ## Data Flow
 
 - Intent path: Any Input / UI Action / Command -> Feature -> API -> State ->
@@ -49,17 +51,14 @@
   undoable still requires an inverse contract. A documented intentionally
   irreversible commit-safe effect must set both `rollbackable: false` and
   `undoable: false`.
-- A shared change that must complete the shared pipeline before the outer
-  transaction ends opts into `sharedDelivery: 'immediate'`. An undoable
-  immediate change remains part of the current undo commit and is not
-  published again at transaction end.
-- `sharedDelivery` defaults to `'transaction-end'` independently from
-  `undoable`. It selects complete shared-pipeline timing: local shared-channel
-  delivery plus optional collaboration publication.
-- One synchronous immediate delivery action emits at most one ordered shared
-  publication, even when it changes multiple elements or state owners. One
-  outer pointer session may therefore emit mouse-down, drag-update, and
-  conditional mouse-up publications while still producing one undo commit.
+- Local computed data goes directly to Render, UI Context and local observers.
+  Each batch expires during dispatch. The transaction holds canonical changes only.
+- `sharedDelivery` selects timing on the local shared channel. Its default is
+  `transaction-end`. Explicit `immediate` allows structural dependencies such
+  as a newly created layer to appear during an open action. Both modes wait
+  for successful history settlement before any document publication.
+- A source slice preserves local ordering. Sealing a synchronous handoff or
+  reaching a progressive rendering boundary grants no permission to send.
 - Publication batching defaults on. A dependent interaction may explicitly
   configure `batchPublications: false` before its first mutation so each
   immediate or transaction-end source boundary settles separately. Factory
@@ -87,6 +86,18 @@
   rollback contract.
 - State-owner batching must preserve effective `rollbackable`, `shared`, and
   `sharedDelivery` semantics and partition changes whose options differ.
+- An exclusive synchronous owner can opt into the `atomic` scope of
+  `subscribeToSynchronousEventBatch` for a complete, delivered transaction-end
+  batch of reversible numeric property fields. Factory runs Undo in reverse
+  occurrence order and Redo in forward order. After all owner writes finish,
+  event observers receive the original individual events in that order.
+  Reading another affected field from the first event sees its settled value.
+  Individual setters and validation still run in sequence. Restoration uses
+  actual writes, including writes reported before an exception. Shared delivery
+  keeps every recorded occurrence, even for an already satisfied local value.
+  The default `window` scope, extra synchronous owners, custom replay handlers,
+  custom inverses, layered changes and explicit group or progressive boundaries
+  keep their existing dispatch rules.
 - Cross-store mutations must be coordinated through API boundaries that preserve scene-tree, props-manager, selection, and render consistency.
 
 ## Current Local ACID Guarantee Boundary
@@ -191,14 +202,13 @@
   undo/history or normal completion effect, and propagates the delivery error
   after restoration. Any already-delivered prefix from that flush is
   compensated once in reverse order.
-- An immediate shared change discarded before its publication microtask emits
-  no network operation. If rollback occurs after publication, Factory emits
-  one ordered reverse compensation publication linked to the forward
-  deliveries.
-- Optional collaboration consumes each Factory shared publication. One
-  synchronous immediate delivery action or transaction-end batch becomes one
-  transport publication and at most one Provider send; already-published
-  immediate entries are not replayed at the outer transaction end.
+- A failed action or replay restores local deliveries in reverse order. Discard
+  every prepared document publication, including completed progressive windows.
+  Peers see neither the rejected edit nor local compensation.
+- Optional collaboration consumes ordered publications after successful
+  settlement. Preserve channel payload identity, slice boundaries and bounded
+  transport windows. A transport failure cannot undo the committed local edit.
+  The collaboration owner handles retries after accepting the handoff.
 - Transport publication identity is correlation metadata, not a pointer to a
   second local History artifact. Local reversible evidence remains in the
   existing transaction journal and is omitted from the wire payload.

@@ -1,4 +1,3 @@
-import type { AllEvent } from '../constants.js'
 import { UNDO } from '@asyra/utils'
 import type {
   RenderPointerPayload,
@@ -11,7 +10,6 @@ import type {
 } from '@asyra/utils'
 import {
   publishEvent,
-  publishEventsToObservers,
   publishAppliedEventBatch,
   publishCommittedEventsToObservers
 } from '../event-bus.js'
@@ -49,17 +47,11 @@ interface TransactionBoundaryState {
   depth: number
   rollbackOnly: boolean
   rollbackOnlyFailure?: TransactionFailure
-  pendingObserverEvents: AllEvent[]
-  pendingProjectionEvents: Map<symbol, AllEvent[]>
-  deliveredProjectionEvents: WeakSet<AllEvent>
 }
 
 const createTransactionBoundaryState = (): TransactionBoundaryState => ({
   depth: 0,
-  rollbackOnly: false,
-  pendingObserverEvents: [],
-  pendingProjectionEvents: new Map(),
-  deliveredProjectionEvents: new WeakSet()
+  rollbackOnly: false
 })
 
 const ownerBoundaryStates = new WeakMap<
@@ -92,9 +84,6 @@ export const startTransaction = () => {
   if (state.depth === 0) {
     state.rollbackOnly = false
     state.rollbackOnlyFailure = undefined
-    state.pendingObserverEvents = []
-    state.pendingProjectionEvents.clear()
-    state.deliveredProjectionEvents = new WeakSet()
     owner?.startTransaction()
     publishEvent({
       type: EventTypes.START_TRANSACTION
@@ -189,7 +178,8 @@ export const issueDetachedTransactionOwnerBatch = <
 }
 
 export const updateTransactionBatch = (
-  events: readonly UpdateTransactionEvent[]
+  events: readonly UpdateTransactionEvent[],
+  source?: object
 ) => {
   if (events.length === 0) {
     return
@@ -200,51 +190,17 @@ export const updateTransactionBatch = (
   owner?.updateTransactionBatch(events)
   const state = getTransactionBoundaryState(owner)
 
-  if (state.depth > 0) {
-    publishAppliedEventBatch(events)
-    state.pendingObserverEvents.push(...events)
-
-    return
-  }
-
-  publishEventsToObservers(events)
-}
-
-/** Optional scoped preview delivery; ordinary local projections remain deferred. */
-export interface LocalProjectionOptions {
-  readonly scope: symbol
-  readonly immediate?: boolean
-}
-
-/** Local derived values are already applied; each preview/commit observes them once. */
-export const publishLocalProjectionEvents = (
-  events: readonly AllEvent[],
-  options?: LocalProjectionOptions
-): void => {
-  const state = getTransactionBoundaryState(getTransactionOwner())
-
-  if (state.depth > 0) {
-    publishAppliedEventBatch(events)
-    state.pendingObserverEvents.push(...events)
-    if (options) {
-      const pending = state.pendingProjectionEvents.get(options.scope) ?? []
-
-      pending.push(...events)
-      if (options.immediate) {
-        state.pendingProjectionEvents.delete(options.scope)
-        pending.forEach((event) => state.deliveredProjectionEvents.add(event))
-        publishCommittedEventsToObservers(pending)
-      } else {
-        state.pendingProjectionEvents.set(options.scope, pending)
-      }
-    }
-  } else {
-    publishEventsToObservers(events)
+  publishAppliedEventBatch(events, source)
+  if (!owner || !state.depth) {
+    publishCommittedEventsToObservers(events)
   }
 }
 
-export const updateTransaction = (event: UpdateTransactionEvent) => {
-  updateTransactionBatch([event])
+export const updateTransaction = (
+  event: UpdateTransactionEvent,
+  source?: object
+) => {
+  updateTransactionBatch([event], source)
 }
 
 export const endTransaction = (options: EndTransactionOptions = {}) => {
@@ -267,41 +223,21 @@ export const endTransaction = (options: EndTransactionOptions = {}) => {
       : (options.outcome ?? 'commit')
     const failure = state.rollbackOnlyFailure ?? options.failure
     const payload = failure ? { outcome, failure } : { outcome }
-    const pendingObserverEvents = state.pendingObserverEvents.filter(
-      (event) => !state.deliveredProjectionEvents.has(event)
-    )
 
     state.rollbackOnly = false
     state.rollbackOnlyFailure = undefined
-    state.pendingObserverEvents = []
-    state.pendingProjectionEvents.clear()
-    state.deliveredProjectionEvents = new WeakSet()
-
-    let ownerFailed = false
-    let ownerError: unknown
 
     try {
-      owner?.endTransaction(payload)
-    } catch (error) {
-      ownerFailed = true
-      ownerError = error
-    } finally {
-      if (
-        !ownerFailed &&
-        outcome === 'commit' &&
-        pendingObserverEvents.length > 0
-      ) {
-        publishCommittedEventsToObservers(pendingObserverEvents)
-      }
+      const committed = owner?.endTransaction(payload)
 
+      if (outcome === 'commit' && committed?.length) {
+        publishCommittedEventsToObservers(committed)
+      }
+    } finally {
       publishEvent({
         type: EventTypes.END_TRANSACTION,
         payload
       })
-    }
-
-    if (ownerFailed) {
-      throw ownerError
     }
   }
 }

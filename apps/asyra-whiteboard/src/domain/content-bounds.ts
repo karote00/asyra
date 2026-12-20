@@ -21,10 +21,9 @@ export function placedLabel(data: BoardRenderValues) {
 
 export function contentLocalBounds(
   data: BoardRenderValues,
-  labelLayout = placedLabel(data)
+  labelLayout = placedLabel(data),
+  points: readonly Point[] = data.resolvedPoints ?? data.points
 ) {
-  const points = data.resolvedPoints ?? data.points
-
   if ((data.kind === 'arrow' || data.kind === 'draw') && points.length) {
     const bounds = points.reduce(
       (box, p) => ({

@@ -20,6 +20,12 @@ and migration policy. Props Manager owns property definition/value lifecycle and
 schema validation. Scene Tree owns component relations. Core exposes the public
 coordination facade. Preset is not required.
 
+Before defining a new property type, check the existing component relations.
+When using a Preset, [compose the existing property owners](../start/custom-composition.md#compose-property-owners-before-adding-app-fields)
+for shared fields such as position and dimension. Define a new property only
+for a distinct domain contract. An App-specific renderer does not require
+a separate geometry schema.
+
 ## Public APIs
 
 The implementation uses these Core facade methods:

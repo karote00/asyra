@@ -1,22 +1,21 @@
 import { createSelectionView } from '../projections/selection'
-import { CONTOUR_LIMIT } from '../projections/board-translation'
-import type { ArrowPresentation } from '../domain/arrow-label'
 import {
   createOverlayLayerRegistration,
   type OverlayCanvas,
   type Core
 } from '@asyra/core'
-import type { BoardProjection } from '../projections/board'
+import type { BoardGeometry } from '../projections/board'
 import type { Bounds } from '@asyra/utils'
 import { worldBounds } from '../domain/bounds'
 import { transformPoint } from '../domain/geometry'
-import type { BoardNode, Point } from '../domain/model'
-import type { ShapePath } from '../domain/shape-path'
-import type { ConnectionRoute } from '../domain/routing'
+import type { Point } from '../domain/model'
 import { drawShapeContour } from './shape-contour'
 
+// Only the overlay changes detail at this limit. Movement always targets elements.
+const CONTOUR_LIMIT = 256
+
 function multiSelectionBounds(
-  projection: BoardProjection,
+  projection: BoardGeometry,
   ids: readonly string[]
 ) {
   if (ids.length < 2) {
@@ -38,7 +37,7 @@ function multiSelectionBounds(
   }
 
   for (const id of ids) {
-    const node = projection.worldNodes.get(id)
+    const node = projection.worldNodes.read(id)
 
     if (!node) {
       continue
@@ -77,48 +76,20 @@ function multiSelectionBounds(
   return count > 1 ? bounds : undefined
 }
 
-export function createSelectionUpdate(core: Core, projection: BoardProjection) {
+export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
   const selection = createSelectionView(core)
   let revision = -1
   let selected: readonly string[] | undefined
   let camera: Point | undefined
   let zoom: number | undefined
   let bounds: Bounds | undefined
-  const previous = new Map<
-    string,
-    {
-      node?: BoardNode
-      path?: ShapePath
-      route?: ConnectionRoute
-      presentation?: ArrowPresentation
-    }
-  >()
 
   return (canvas: OverlayCanvas) => {
     const ids = selection.getValue()
     const collective = ids.length > CONTOUR_LIMIT
-    const position = core.getViewportPosition()
-    const offset = projection.translation.offset
+    const nextCamera = core.getViewportPosition()
     const nextZoom = core.getViewportScale()
-    const nextCamera = {
-      x: position.x + (offset?.x ?? 0) * nextZoom,
-      y: position.y + (offset?.y ?? 0) * nextZoom
-    }
-    const changed = collective
-      ? selected !== ids || revision !== projection.revision
-      : !selected ||
-        ids.length !== selected.length ||
-        ids.some((id, index) => id !== selected?.[index]) ||
-        ids.some((id) => {
-          const old = previous.get(id)
-
-          return (
-            old?.node !== projection.worldNodes.get(id) ||
-            old?.path !== projection.paths.get(id) ||
-            old?.route !== projection.routes.get(id) ||
-            old?.presentation !== projection.arrowPresentations.get(id)
-          )
-        })
+    const changed = selected !== ids || revision !== projection.revision
 
     if (
       !changed &&
@@ -130,14 +101,31 @@ export function createSelectionUpdate(core: Core, projection: BoardProjection) {
     }
 
     if (changed) {
-      bounds = multiSelectionBounds(projection, ids)
+      const shift = projection.selectionShift
+
+      if (
+        bounds &&
+        selected === ids &&
+        shift &&
+        shift.revision === projection.revision &&
+        shift.revision === revision + 1 &&
+        shift.selection === selection.membership()
+      ) {
+        bounds = {
+          minX: bounds.minX + shift.dx,
+          minY: bounds.minY + shift.dy,
+          maxX: bounds.maxX + shift.dx,
+          maxY: bounds.maxY + shift.dy
+        }
+      } else {
+        bounds = multiSelectionBounds(projection, ids)
+      }
     }
 
     revision = projection.revision
     selected = ids
     camera = { ...nextCamera }
     zoom = nextZoom
-    previous.clear()
     canvas.clear()
 
     const screen = (point: Point): Point => ({
@@ -150,14 +138,7 @@ export function createSelectionUpdate(core: Core, projection: BoardProjection) {
     for (const id of collective ? [] : ids) {
       const node = projection.worldNodes.get(id)
       const path = projection.paths.get(id)
-      const route = projection.routes.get(id)
 
-      previous.set(id, {
-        node,
-        path,
-        route,
-        presentation: projection.arrowPresentations.get(id)
-      })
       if (!node) {
         continue
       }
@@ -214,7 +195,7 @@ export function createSelectionUpdate(core: Core, projection: BoardProjection) {
 /** Replace Preset bounds for the App's custom node schema, in the same layer slot. */
 export const createSelectionContourLayer = (
   core: Core,
-  projection: BoardProjection
+  projection: BoardGeometry
 ) =>
   createOverlayLayerRegistration({
     name: 'selection-overlay-layer',

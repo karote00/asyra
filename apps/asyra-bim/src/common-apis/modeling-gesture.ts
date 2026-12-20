@@ -1,9 +1,10 @@
-import type { Core } from '@asyra/core'
+import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {
   movementTargets,
   positionChanges,
+  previewPositions,
   type MovementTarget
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
@@ -12,6 +13,7 @@ import {
   type CreationTool,
   type ModelTool
 } from '../domain/tools.js'
+import { positionFields } from '../domain/member-properties.js'
 import type { Member } from '../domain/member.js'
 import {
   createResize,
@@ -33,9 +35,11 @@ export interface ModelingState {
   offset: number
   start: Point
   latest: Point
+  preview?: ComputedUpdateBatch
   targets?: readonly MovementTarget[]
   tool?: CreationTool
   created?: string
+  sizing?: Pick<Member, 'position' | 'scale'>
 }
 
 /** Domain interpretation only; Framework session handlers own operation state. */
@@ -201,25 +205,31 @@ export function modelingOperation(
           : resizeMember(g.resize, sizing.extents)
 
         if (g.created) {
-          commands.edit(
-            g.created,
+          const { position, scale } = member
+
+          g.sizing = { position, scale }
+          core.updateLocalComputedData([
             {
-              position: member.position,
-              scale: member.scale
-            },
-            {
-              sharedDelivery: 'immediate',
-              history: { mode: 'replace-latest', key: 'model.create:resize' }
+              elementId: g.created,
+              values: { ...positionFields(position), scale: [...scale] }
             }
-          )
+          ])
         } else {
           g.created = commands.add([member])[0]
           select([g.created])
         }
       } else if (g.targets) {
-        const updates = positionChanges(g.targets, g.start, g.latest, end)
+        const updates = previewPositions(
+          g.targets,
+          g.start,
+          g.latest,
+          end,
+          g.preview
+        )
 
-        if (!updates.length) {
+        if ('fields' in updates) {
+          g.preview = updates
+        } else if (!updates.length) {
           return
         }
 
@@ -231,6 +241,12 @@ export function modelingOperation(
     },
 
     commitGesture(g: ModelingState, release?: { x: number; y: number }) {
+      if (g.created && g.sizing) {
+        commands.edit(g.created, g.sizing)
+
+        return
+      }
+
       if (!g.targets) {
         return
       }

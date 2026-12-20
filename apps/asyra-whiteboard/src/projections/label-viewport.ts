@@ -3,7 +3,7 @@ import type { Rect } from '@asyra/utils'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { worldBounds } from '../domain/bounds'
 import { transformPoint } from '../domain/geometry'
-import type { BoardNode, Point } from '../domain/model'
+import type { BoardNode } from '../domain/model'
 import type { LabelLayout } from '../domain/text-layout'
 
 // Native text resolution follows the viewport scale. Only materialize visible
@@ -30,8 +30,7 @@ export class LabelViewport {
       | 'getViewportPosition'
       | 'getViewportScale'
       | 'updateLocalComputedData'
-    >,
-    private offset: () => Point | undefined = () => undefined
+    >
   ) {}
 
   layer(): RenderLayerRegistration {
@@ -49,9 +48,20 @@ export class LabelViewport {
     }
   }
 
+  isTracked(id: string) {
+    return this.sizes.has(id) || this.visible.has(id)
+  }
+
+  get hasLabels() {
+    return this.sizes.size > 0
+  }
+
   translate(dx: number, dy: number) {
     this.index.translate(dx, dy)
-    this.window = undefined
+    if (this.window) {
+      this.window.x += dx
+      this.window.y += dy
+    }
   }
 
   track(id: string, node?: BoardNode, layout?: LabelLayout) {
@@ -96,10 +106,9 @@ export class LabelViewport {
       return this.present(new Set(this.sizes.keys()))
     }
 
-    const delta = this.offset()
     const view = {
-      x: -position.x / zoom - (delta?.x ?? 0),
-      y: -position.y / zoom - (delta?.y ?? 0),
+      x: -position.x / zoom,
+      y: -position.y / zoom,
       width: canvas.width / zoom,
       height: canvas.height / zoom
     }

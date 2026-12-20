@@ -1,6 +1,6 @@
 // Use a separate diagnostic build with readable function names. Start the
 // sampler after all preview assertions and stop before document verification.
-export async function profileRelease(page) {
+export async function profileRelease(page, output) {
   const session = await page.context().newCDPSession(page)
 
   await session.send('Profiler.enable')
@@ -37,7 +37,37 @@ export async function profileRelease(page) {
       samples.set(name, (samples.get(name) ?? 0) + 1)
     }
 
+    const sources = new Map()
+    const lines = []
+
+    for (const { callFrame, positionTicks } of profile.nodes) {
+      if (!positionTicks?.length || !callFrame.url) {
+        continue
+      }
+
+      const file = output.find((asset) =>
+        callFrame.url.endsWith('/' + asset.fileName)
+      )
+
+      if (!file?.code) {
+        continue
+      }
+
+      if (!sources.has(file)) {
+        sources.set(file, file.code.split('\n'))
+      }
+
+      for (const { line, ticks } of positionTicks) {
+        lines.push({
+          name: callFrame.functionName,
+          ticks,
+          line: sources.get(file)[line - 1]?.trim().slice(0, 120)
+        })
+      }
+    }
+
     return {
+      lines: lines.sort((a, b) => b.ticks - a.ticks).slice(0, 25),
       samples: profile.samples?.length,
       hotspots: [...samples].sort((a, b) => b[1] - a[1]).slice(0, 25)
     }

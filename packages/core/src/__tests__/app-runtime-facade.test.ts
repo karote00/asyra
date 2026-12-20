@@ -357,6 +357,13 @@ describe('Core app runtime facade', () => {
       'property-position',
       'property-dimension'
     ])
+    const options = { undoable: false, source: 'restore' }
+
+    core.projectLocalComputedDataForElements(['element-1'], options)
+    expect(projectLocalComputedDataFromPropertyIds).toHaveBeenLastCalledWith(
+      ['property-position', 'property-dimension'],
+      options
+    )
   })
 
   it('keeps Factory publication, status, delivery, and history access behind Core', () => {
@@ -371,12 +378,18 @@ describe('Core app runtime facade', () => {
     const channelSubscriber = vi.fn()
 
     core.subscribeToSharedPublication(publicationSubscriber)
+    const documentSubscriber = vi.fn()
+
+    core.subscribeToSharedPublication(documentSubscriber, {
+      scope: 'transaction'
+    })
     core.subscribeToTransactionStatus(statusSubscriber)
     core.observeSharedDataChannel('document', channelSubscriber)
 
-    expect(subscribeToSharedPublication).toHaveBeenCalledWith(
-      expect.any(Function)
-    )
+    expect(subscribeToSharedPublication.mock.calls).toEqual([
+      [expect.any(Function), undefined],
+      [expect.any(Function), { scope: 'transaction' }]
+    ])
     expect(subscribeToTransactionStatus).toHaveBeenCalledWith(
       expect.any(Function)
     )
@@ -389,6 +402,8 @@ describe('Core app runtime facade', () => {
       change = Object.freeze({ id: 'change' })
 
     subscribeToSharedPublication.mock.calls[0][0](publication)
+    subscribeToSharedPublication.mock.calls[1][0](publication)
+    expect(documentSubscriber).toHaveBeenCalledExactlyOnceWith(publication)
     subscribeToTransactionStatus.mock.calls[0][0](status)
     observeSharedDataChannel.mock.calls[0][1](change)
     expect(publicationSubscriber).toHaveBeenCalledExactlyOnceWith(publication)

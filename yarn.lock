@@ -84,6 +84,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-bim@workspace:apps/asyra-bim"
   dependencies:
+    "@asyra/collaboration": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/design-system": "workspace:*"
     "@asyra/preset": "workspace:*"
@@ -320,6 +321,7 @@ __metadata:
     "@asyra/collaboration": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
+    "@asyra/reactive-events": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@playwright/test": "npm:^1.62.1"
     "@tailwindcss/vite": "npm:^4.3.3"
@@ -361,12 +363,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/collaboration@workspace:packages/collaboration"
   dependencies:
+    "@asyra/core": "workspace:*"
     "@asyra/factory": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:^5.7.2"
     vite: "npm:8.4.3"
     vitest: "npm:5.1.2"
+  peerDependencies:
+    "@asyra/core": "workspace:^"
+  peerDependenciesMeta:
+    "@asyra/core":
+      optional: true
   languageName: unknown
   linkType: soft
 

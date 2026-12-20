@@ -10,7 +10,11 @@ import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath, URL } from 'node:url'
 import { TextDecoder, TextEncoder } from 'node:util'
 import { existsSync } from 'node:fs'
-import { collaborationModules } from './collaboration-modules.mjs'
+import {
+  backendDocumentEntries,
+  collaborationModules
+} from './collaboration-modules.mjs'
+import ts from 'typescript'
 import { WebSocket } from 'ws'
 
 const appDir = fileURLToPath(new URL('../', import.meta.url))
@@ -123,13 +127,39 @@ after(async () => {
   )
 })
 
+test('compiled document protocols stay independent of both editor runtimes and browser sessions', async () => {
+  const urls = backendDocumentEntries.map((entry) => import.meta.resolve(entry))
+  const allowed = new Set(urls)
+
+  for (const codec of ['compact-binary', 'compact-json', 'operations']) {
+    allowed.add(new URL('./' + codec + '.js', urls[0]).href)
+  }
+
+  const pending = new Set(urls)
+
+  for (const url of pending) {
+    const source = await readFile(new URL(url), 'utf8')
+    const { importedFiles } = ts.preProcessFile(source, true, true)
+
+    for (const { fileName } of importedFiles) {
+      assert.ok(fileName.startsWith('./'), url + ' imports ' + fileName)
+      const dependency = new URL(fileName, url).href
+
+      assert.ok(allowed.has(dependency), url + ' imports ' + fileName)
+      pending.add(dependency)
+    }
+  }
+})
+
 test('reference server is a TypeScript build with an opaque uncompressed publication route', async () => {
   const source = await readFile(
     new URL('../collaboration-server.ts', import.meta.url),
     'utf8'
   )
   const providerSource = await readFile(
-    new URL('../src/collaboration/websocket-provider.ts', import.meta.url),
+    new URL(
+      import.meta.resolve('@asyra/collaboration/document/websocket-provider')
+    ),
     'utf8'
   )
   const manifest = JSON.parse(
@@ -137,10 +167,18 @@ test('reference server is a TypeScript build with an opaque uncompressed publica
   )
 
   assert.doesNotMatch(source, /\.\.\/\.\.\/packages\/collaboration/)
-  assert.doesNotMatch(source, /from ['"]@asyra\//)
+  const imports = [...source.matchAll(/from ['"](@asyra\/[^'"]+)['"]/g)].map(
+    (match) => match[1]
+  )
+
+  assert.deepEqual(imports.sort(), [
+    '@asyra/collaboration/document/initial-document',
+    '@asyra/collaboration/document/protocol',
+    '@asyra/collaboration/document/wire-values'
+  ])
   assert.match(source, /class SocketServerFailure extends Error/)
-  assert.match(source, /from ['"].*collaboration\/protocol['"]/)
-  assert.match(providerSource, /from ['"].*protocol['"]/)
+  assert.match(source, /from ['"]@asyra\/collaboration\/document\/protocol['"]/)
+  assert.match(providerSource, /from ['"]\.\/protocol\.js['"]/)
   assert.doesNotMatch(source, /MemoryHub|MemoryProvider/)
   assert.doesNotMatch(source, /\bdecodePublicationMessageFrames\b/)
   assert.doesNotMatch(source, /\bdecodeDocumentPublication\b/)
@@ -1402,7 +1440,14 @@ test(
           `http://127.0.0.1:${address.port}${request.url}`,
           {
             method: request.method,
-            headers: { 'content-type': 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              ...Object.fromEntries(
+                Object.entries(request.headers).filter(([key]) =>
+                  key.startsWith('x-document-')
+                )
+              )
+            },
             ...(request.method === 'POST'
               ? { body: Buffer.concat(chunks) }
               : {})
@@ -1543,6 +1588,45 @@ test(
         writes,
         2,
         'A retried publication must not be persisted twice'
+      )
+      const socket = reloaded.socket
+      const consumed = responseFor(socket, 'complete-restored-room')
+
+      socket.send(
+        JSON.stringify({
+          type: 'bootstrap-consumed',
+          requestId: 'complete-restored-room',
+          headSequence: 2
+        })
+      )
+      assert.equal((await consumed).ok, true)
+
+      const retryStored = async (requestId, after) => {
+        const result = responseFor(socket, requestId)
+
+        socket.send(
+          createDocumentFrame({
+            requestId,
+            publicationId: 'first-isolated',
+            after
+          }),
+          { binary: true }
+        )
+
+        return result
+      }
+
+      assert.deepEqual(
+        (await retryStored('retry-restored', 1)).acceptedSequences,
+        [1]
+      )
+      const rejected = await retryStored('changed-restored', 9)
+
+      assert.equal(rejected.ok, false)
+      assert.equal(rejected.error.code, 'acknowledgement-failed')
+      assert.deepEqual(
+        JSON.parse(await readFile(storedPath, 'utf8')).record,
+        persisted
       )
       assert.deepEqual(proxyErrors, [])
     } finally {

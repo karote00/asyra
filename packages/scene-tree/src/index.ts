@@ -1,3 +1,4 @@
+export { connectPropertyProjection } from './property-projection.js'
 export { ElementPropertyInputError } from './element-property-input-error.js'
 import { initSceneTreeSubscribes } from './subscribes.js'
 
@@ -16,3 +17,5 @@ export { createDynamicComponent } from './create-dynamic-component.js'
 export { createDynamicPropsClass } from './create-dynamic-props.js'
 export { createElement } from './entity-data.js'
 export type { ComponentRegistration } from './component-registry.js'
+
+export type { ComputedUpdateBatch } from './computed-batch.js'

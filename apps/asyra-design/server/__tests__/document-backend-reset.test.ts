@@ -1,4 +1,4 @@
-import { prepareDocumentPublication } from '../../src/collaboration/document-publication'
+import { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
 import type { SharedPublication } from '@asyra/factory'
 import { Buffer } from 'node:buffer'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -9,11 +9,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 
   return { ...actual, writeFile: vi.fn(actual.writeFile) }
 })
-import { createFormalInitialDocument } from '../../src/collaboration/initial-document'
+import { createFormalInitialDocument } from '@asyra/collaboration/document/initial-document'
 import {
   CollaborationMessageTypes,
   encodePublicationMessageFrames
-} from '../../src/collaboration/protocol'
+} from '@asyra/collaboration/document/protocol'
 import { createFileDocumentMaterializationStore } from '../document-backend-store'
 import { createDocumentBackendServer } from '../document-backend'
 import { createDocumentMaterializationService } from '../document-materializer'
@@ -145,7 +145,8 @@ describe('document backend destructive Reset boundary', () => {
             elements: {
               workspace: {
                 id: 'workspace',
-                type: 'workspace' as never,
+                name: 'Workspace',
+                type: 'workspace',
                 parentId: '',
                 visible: true,
                 lock: false,
@@ -153,7 +154,8 @@ describe('document backend destructive Reset boundary', () => {
               },
               'element-a': {
                 id: 'element-a',
-                type: 'rectangle' as never,
+                name: 'Rectangle',
+                type: 'rectangle',
                 parentId: 'workspace',
                 visible: true,
                 lock: false
@@ -295,7 +297,7 @@ it('keeps the previous cached and on-disk watermark when checkpoint writing fail
 
 it('retains document changes and retry identity across failed writes, Undo, Redo and fresh stores', async () => {
   const { applyCanonicalChangesToDocument } =
-    await import('../document-canonical-reducer')
+    await import('@asyra/collaboration/document/document-canonical-reducer')
   const apply = vi.fn(applyCanonicalChangesToDocument)
 
   const open = () =>
@@ -408,11 +410,53 @@ it('retains document changes and retry identity across failed writes, Undo, Redo
   apply.mockClear()
   await open().materialize(redo)
   expect(apply).not.toHaveBeenCalled()
+
+  const backend = createDocumentBackendServer({ dataDirectory, port: 0 })
+  const address = await backend.listen()
+
+  try {
+    const baseURL = `http://${address.host}:${String(address.port)}`
+    const { createHttpDocumentPersistenceClient } =
+      await import('../document-persistence-client')
+    const client = createHttpDocumentPersistenceClient({ baseURL })
+    const room = await client.readCheckpoint('reload-proof', undefined, {
+      restorePublicationSequences: true
+    })
+
+    expect(room.publicationSequences?.get('publication-3')).toBe(3)
+    expect(await client.readCheckpoint('reload-proof')).not.toHaveProperty(
+      'publicationSequences'
+    )
+
+    const verify = (batch: typeof redo, generation = 0) =>
+      client.sendBatch({ ...batch, verifyGeneration: generation })
+
+    await expect(verify(redo)).resolves.toEqual({ durableSequence: 3 })
+    await expect(
+      verify(makeBatch(3, 'redo', 'Workspace', 'Changed'))
+    ).rejects.toThrow(/409/)
+    await expect(
+      verify(makeBatch(4, 'action', 'Edited', 'Unexpected'))
+    ).rejects.toThrow(/409/)
+    await expect(verify(redo, 1)).rejects.toThrow(/409/)
+    expect((await client.readCheckpoint('reload-proof')).durableSequence).toBe(
+      3
+    )
+    await client.resetCheckpoint('reload-proof')
+    await expect(
+      verify(makeBatch(1, 'action', 'Workspace', 'Edited'))
+    ).rejects.toThrow(/409/)
+    expect((await client.readCheckpoint('reload-proof')).durableSequence).toBe(
+      0
+    )
+  } finally {
+    await backend.close()
+  }
 })
 
 it('migrates old text fills before applying and persisting new property updates', async () => {
   const { applyCanonicalChangesToDocument } =
-    await import('../document-canonical-reducer')
+    await import('@asyra/collaboration/document/document-canonical-reducer')
   const document = createFormalInitialDocument()
 
   document.sceneTree.elements.text = {
@@ -459,7 +503,6 @@ it('migrates old text fills before applying and persisting new property updates'
       document: applyCanonicalChangesToDocument(current.document, [
         {
           kind: 'property-components',
-          records: [],
           updates: [{ propertyId: 'text-fill', values: { opacity: 0.35 } }]
         }
       ])

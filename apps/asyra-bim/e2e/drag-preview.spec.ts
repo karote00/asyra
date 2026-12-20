@@ -1,3 +1,4 @@
+import { readStoredModel } from './stored-model.js'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import {
@@ -14,21 +15,16 @@ test.describe.configure({ timeout: 0 })
 async function savedPositions(page: Page) {
   await expect(page.locator('#saved')).toHaveText('Saved', { timeout: 0 })
 
-  return page.evaluate(() => {
-    const data = localStorage.getItem('building-model.document.v1')
+  const data = await readStoredModel(page)
+  if (!data) throw new Error('Expected a saved model')
 
-    if (!data) {
-      throw new Error('Expected a saved model')
-    }
+  const { props } = JSON.parse(data).core
 
-    const { props } = JSON.parse(data).core
-
-    return Object.fromEntries(
-      Object.entries(props as Record<string, { position?: number[] }>)
-        .filter(([, prop]) => prop.position)
-        .map(([id, prop]) => [id, JSON.stringify(prop.position)])
-    )
-  })
+  return Object.fromEntries(
+    Object.entries(props as Record<string, { position?: number[] }>)
+      .filter(([, prop]) => prop.position)
+      .map(([id, prop]) => [id, JSON.stringify(prop.position)])
+  )
 }
 
 // Run against vite preview with MODEL_DRAG_PREVIEW=1. The production bundle

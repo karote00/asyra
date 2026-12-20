@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import type { SharedPublication } from '@asyra/core/contracts'
 import { test, expect } from '@playwright/test'
 import {
   createTestDocumentURL,
@@ -7,6 +9,7 @@ import {
   createRectangle,
   createVectorPath,
   getElementCount,
+  getUndoHistoryDepth,
   dragOnCanvas,
   dragSelectedElementBy,
   getSelectedElementRect,
@@ -18,10 +21,41 @@ import {
   redo
 } from './test-utils'
 
-/**
- * E2E Tests for Undo/Redo
- * Based on: .project/golden-paths/undoing-an-action.md
- */
+const feature = readFileSync(
+  new URL('./undo-redo.feature', import.meta.url),
+  'utf8'
+)
+// Stable Gherkin tags keep the Playwright titles in the App specification.
+const unbound = new Map<string, string>()
+const lines = feature.split(/\r?\n/)
+
+for (const [index, line] of lines.entries()) {
+  const declaration = line.trim().match(/^Scenario(?: Outline)?:\s*(.+)$/)
+
+  if (!declaration) {
+    continue
+  }
+
+  const tag = lines[index - 1]?.trim().match(/^@([\w-]+)$/)?.[1]
+
+  if (!tag || unbound.has(tag)) {
+    throw new Error('Expected a unique tag above ' + line.trim())
+  }
+
+  unbound.set(tag, declaration[1])
+}
+
+function scenario(tag: string) {
+  const title = unbound.get(tag)
+
+  if (!title) {
+    throw new Error('Unknown or already bound Undo scenario ' + tag)
+  }
+
+  unbound.delete(tag)
+
+  return title
+}
 
 test.describe('Undo/Redo Actions', () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -55,7 +89,7 @@ test.describe('Undo/Redo Actions', () => {
     ).toEqual([])
   })
 
-  test('should undo element creation', async ({ page }) => {
+  test(scenario('undo-create'), async ({ page }) => {
     // Get initial element count
     const initialCount = await getElementCount(page)
 
@@ -78,7 +112,7 @@ test.describe('Undo/Redo Actions', () => {
     }).toPass({ timeout: 2000 })
   })
 
-  test('should redo element creation', async ({ page }) => {
+  test(scenario('redo-create'), async ({ page }) => {
     // Get initial element count
     const initialCount = await getElementCount(page)
 
@@ -101,7 +135,7 @@ test.describe('Undo/Redo Actions', () => {
     }).toPass({ timeout: 2000 })
   })
 
-  test('should undo multiple actions in sequence', async ({ page }) => {
+  test(scenario('multiple-actions'), async ({ page }) => {
     // Create three rectangles
     await createRectangle(page, 0.2, 0.2)
     await createRectangle(page, 0.4, 0.4)
@@ -137,9 +171,7 @@ test.describe('Undo/Redo Actions', () => {
     }).toPass({ timeout: 2000 })
   })
 
-  test('drag-move creates one Undo entry for the complete gesture', async ({
-    page
-  }) => {
+  test(scenario('move-selected'), async ({ page }) => {
     await createRectangle(page, 0.35, 0.35)
 
     const before = await getSelectedElementRect(page)
@@ -149,11 +181,7 @@ test.describe('Undo/Redo Actions', () => {
       return
     }
 
-    const beforeUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const beforeUndoCount = await getUndoHistoryDepth(page)
 
     await dragSelectedElementBy(page, 120, 70, 20)
 
@@ -168,11 +196,7 @@ test.describe('Undo/Redo Actions', () => {
     expect(moved.x).toBeGreaterThan(before.x)
     expect(moved.y).toBeGreaterThan(before.y)
 
-    const afterUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const afterUndoCount = await getUndoHistoryDepth(page)
 
     expect(afterUndoCount).toBe(beforeUndoCount + 1)
 
@@ -199,9 +223,7 @@ test.describe('Undo/Redo Actions', () => {
       .toEqual({ x: Math.round(moved.x), y: Math.round(moved.y) })
   })
 
-  test('Undo interrupts the active drag and preserves Redo through durable reload', async ({
-    page
-  }) => {
+  test(scenario('interrupt-drag'), async ({ page }) => {
     test.setTimeout(0)
     await createRectangle(page, 0.35, 0.35)
     const before = await getSelectedElementRect(page)
@@ -234,7 +256,7 @@ test.describe('Undo/Redo Actions', () => {
         const { core } = await import('../src/testing/runtime-access')
 
         return {
-          undo: core.deps.factory.transact.undoStack.length,
+          undo: core.getUndoHistoryDepth(),
           redo: core.deps.factory.transact.redoStack.length
         }
       })
@@ -293,11 +315,7 @@ test.describe('Undo/Redo Actions', () => {
       return
     }
 
-    const beforeUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const beforeUndoCount = await getUndoHistoryDepth(page)
     const start = await getSelectedElementClientCenter(page)
 
     expect(start).not.toBeNull()
@@ -406,11 +424,7 @@ test.describe('Undo/Redo Actions', () => {
         y: Math.round(interrupted.y)
       })
 
-    const afterUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const afterUndoCount = await getUndoHistoryDepth(page)
 
     expect(afterUndoCount).toBe(beforeUndoCount + 1)
 
@@ -426,9 +440,7 @@ test.describe('Undo/Redo Actions', () => {
       .toEqual({ x: Math.round(before.x), y: Math.round(before.y) })
   })
 
-  test('drag-create keeps immediate canonical updates in one undo commit', async ({
-    page
-  }) => {
+  test(scenario('drag-create'), async ({ page }) => {
     await page.keyboard.press('r')
     await page.waitForTimeout(100)
 
@@ -1088,79 +1100,44 @@ test.describe('Undo/Redo Actions', () => {
         )
       )
       .toBe(true)
-    // Canonical projection precedes the asynchronous shared-publication
-    // observer. Let the final queued drag update finish before taking the
-    // pointer-up replay baseline.
-    await page.waitForTimeout(80)
-    const previewPublications = await page.evaluate(async () => {
-      const { readTestCapture } = await import('../src/testing/runtime-access')
+    const publications = () =>
+      page.evaluate(async () => {
+        const { readTestCapture } =
+          await import('../src/testing/runtime-access')
 
-      return readTestCapture('vector-point-preview-publications')
-    })
-
-    expect(previewPublications.length).toBeGreaterThan(0)
-    expect(previewPublications).toContainEqual(
-      expect.objectContaining({
-        slices: expect.arrayContaining([
-          expect.objectContaining({
-            batches: expect.arrayContaining([
-              expect.objectContaining({
-                channel: 'props',
-                deliveries: expect.arrayContaining([
-                  expect.objectContaining({
-                    eventName: 'updateProperty',
-                    payload: expect.objectContaining({
-                      options: expect.objectContaining({
-                        sharedDelivery: 'immediate'
-                      })
-                    })
-                  })
-                ])
-              })
-            ])
-          })
-        ])
+        return readTestCapture(
+          'vector-point-preview-publications'
+        ) as readonly SharedPublication[]
       })
-    )
+
+    // The point has moved locally. The shared transaction starts delivery
+    // only once the gesture commits, including its final property values.
+    expect(await publications()).toEqual([])
     await page.mouse.up()
-    const committedPublications = await page.evaluate(async () => {
-      const { readTestCapture } = await import('../src/testing/runtime-access')
+    // Progressive batches retain their wire order within one transaction.
+    const committed = await publications()
 
-      return readTestCapture('vector-point-preview-publications')
-    })
-
-    expect(
-      JSON.stringify(committedPublications.slice(previewPublications.length))
-    ).not.toContain('"channel":"props"')
-    expect(committedPublications).toContainEqual(
-      expect.objectContaining({
-        slices: expect.arrayContaining([
-          expect.objectContaining({
-            batches: expect.arrayContaining([
-              expect.objectContaining({
-                channel: 'props',
-                deliveries: expect.arrayContaining([
-                  expect.objectContaining({
-                    eventName: 'updateProperty',
-                    payload: expect.objectContaining({
-                      options: expect.objectContaining({
-                        sharedDelivery: 'immediate'
-                      })
-                    })
-                  })
-                ])
-              })
-            ])
-          })
-        ])
-      })
+    expect(committed.length).toBeGreaterThan(0)
+    expect(new Set(committed.map((item) => item.transactionId)).size).toBe(1)
+    expect(new Set(committed.map((item) => item.publicationId)).size).toBe(
+      committed.length
     )
+    for (const item of committed) {
+      expect(item.origin).toBe('action')
+      expect(item.slices.flatMap((slice) => slice.batches)).toContainEqual(
+        expect.objectContaining({
+          channel: 'props',
+          deliveries: expect.arrayContaining([
+            expect.objectContaining({ eventName: 'updateProperty' })
+          ])
+        })
+      )
+    }
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
       stopTestCapture('vector-point-preview-publications')
     })
-    await page.waitForTimeout(80)
 
     const afterMouseup = await page.evaluate(async ({ vectorId, pointId }) => {
       const core = (await import('../src/testing/runtime-access')).core
@@ -1267,9 +1244,7 @@ test.describe('Undo/Redo Actions', () => {
       })
   })
 
-  test('drag on an unselected target selects it and creates one move Undo entry', async ({
-    page
-  }) => {
+  test(scenario('move-unselected'), async ({ page }) => {
     await createRectangle(page, 0.22, 0.28) // A (selected)
     const aBefore = await getSelectedElementRect(page)
 
@@ -1291,11 +1266,7 @@ test.describe('Undo/Redo Actions', () => {
     await page.waitForTimeout(120)
     expect(await getSelectedElementRect(page)).toBeNull()
 
-    const beforeUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const beforeUndoCount = await getUndoHistoryDepth(page)
 
     const aCenter = await getElementRectClientCenter(page, aBefore)
 
@@ -1316,11 +1287,7 @@ test.describe('Undo/Redo Actions', () => {
     expect(aMoved.x).toBeGreaterThan(aBefore.x)
     expect(aMoved.y).toBeGreaterThan(aBefore.y)
 
-    const afterUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const afterUndoCount = await getUndoHistoryDepth(page)
 
     expect(afterUndoCount).toBe(beforeUndoCount + 1)
 
@@ -1351,4 +1318,8 @@ test.describe('Undo/Redo Actions', () => {
 
     expect(bStillExists).toBe(true)
   })
+
+  if (unbound.size) {
+    throw new Error(`Missing Undo tests for ${[...unbound.keys()].join(', ')}`)
+  }
 })

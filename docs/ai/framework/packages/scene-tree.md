@@ -22,9 +22,11 @@ separate even when unchanged values share references.
 Explicit inspection/export reads use the existing Element/Computed owner.
 The optional field selection on `getAllComputedData(fields?)` and `Computed.save(fields?)` selects
 own enumerable values before materialization, without enumerating omitted keys.
-The default remains a full shallow snapshot. Core validates selections and owns
-the detached deep copy for App consumers; these observations remain local
-projections, not canonical persistence or collaboration records. Do not call
+Selected fields populate one record directly. The default remains a full
+shallow snapshot. Core validates selections and detaches App reads. A plain
+selection of scalar data fields needs only a new record. Nested values and
+accessors retain structured cloning. These observations remain local
+projections outside persistence and collaboration records. Do not call
 these reads to reconstruct values already supplied by computed detail changes.
 
 ## Owns
@@ -89,6 +91,9 @@ composition; it does not assert a complete animation module is implemented.
   private/unit fields. Scene resolves current owner relations, compares against
   the current computed field and publishes computed detail without constructing
   element snapshots. Unrelated computed-only animation fields stay untouched.
+  Each prepared field carries its equality decision into the computed write.
+  A listener that replaces the prior value invalidates that decision, so the
+  setter compares against the actual live value before notifying subscribers.
   Custom derived properties and child-to-root projections retain their own
   value projection semantics; Scene does not interpret their private schemas.
 - Props Manager exposes
@@ -100,12 +105,15 @@ composition; it does not assert a complete animation module is implemented.
   component-to-element reverse relation index. One shared root property is
   updated canonically once, then projects locally to every current
   `ElementPropertyRelation`.
-- `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[]): void`
+- `updateLocalComputedData(updates: readonly LocalComputedDataUpdate[], options?: EVENT_OPTIONS): void`
   and
-  `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[]): void`
+  `patchLocalComputedData(updates: readonly LocalComputedDataPatchUpdate[], options?: EVENT_OPTIONS): void`
   are the only explicit local computed mutation APIs. Both are batch-only; a
-  one-element operation uses a batch of one.
-- `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[]): void`
+  one-element operation uses a batch of one. Value updates retain the last
+  unique ID order until reset or replacement. Matching prefixes reuse the
+  uniqueness check. Every row still resolves the current active element and
+  compares live field values before any writes.
+- `projectLocalComputedDataFromPropertyIds(propertyIds: readonly string[], options?: EVENT_OPTIONS): void`
   is the read-current-canonical projection API. It resolves the complete
   ordered Props ancestor closure, maps those properties through Scene's
   reverse relation index, and replaces affected local computed values without
@@ -131,8 +139,18 @@ composition; it does not assert a complete animation module is implemented.
 - Value updates emit ordinary local `UPDATE_COMPUTED_DATA` event batches.
   Record/value patches emit ordinary local `UPDATE_COMPUTED_DATA_PATCH` event
   batches. Equal values and missing removals are inert.
-- Neither local API accepts `EVENT_OPTIONS`, mutates a property component, or
-  enters a Factory transaction. Computed events are excluded from Undo/Redo
+- Optional `EVENT_OPTIONS` pass through direct value, patch and property-ID
+  projection calls to computed setters, local events and Preset scene changes.
+  Canonical property and binding updates forward their effective context.
+  Adjacent fields with equivalent options can share one projection. Different
+  contexts retain their order. Listeners must treat the options as read-only.
+  Separately initiated derived updates have their own context.
+- No option suppresses transaction delivery. A live consumer may skip its own
+  duplicate work only for values it has applied. A final correction to a
+  position or size must still reach it. A preview does not inherit options
+  supplied later on commit.
+- Local projection does not mutate property components or create a Factory
+  transaction. Computed events are excluded from Undo/Redo
   history, rollback evidence, SharedDataChannel delivery, Collaboration
   publications/CRDT, Scene serialization, and persistence snapshots.
 - Core exposes same-mission `updateLocalComputedData(...)` and

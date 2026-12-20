@@ -60,9 +60,11 @@ export async function exportPng(session: ReturnType<typeof createSession>) {
   }
 
   await settleCooperativeRenderSlice()
-  const snapshot = session.core.captureElementSnapshot(
-    session.core.getCurrentWorkspaceId(),
-    1024
+  const snapshot = session.projection.labelViewport.capture(() =>
+    session.core.captureElementSnapshot(
+      session.core.getCurrentWorkspaceId(),
+      1024
+    )
   )
 
   if (!snapshot.dataUrl) {

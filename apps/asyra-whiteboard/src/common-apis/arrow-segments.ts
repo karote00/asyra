@@ -107,7 +107,6 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
 
     end(drag: SegmentDrag, point: Point) {
       move(drag, point)
-      session.interactionCommands.restorePreview([drag.id])
       if (drag.distance !== 0) {
         session.interactionCommands.update([drag.id], { waypoints: drag.value })
       }

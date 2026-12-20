@@ -342,7 +342,7 @@ export function preparePropertyValueChanges(
           writes[applied][change.key] = change.after
         }
 
-        updateTransactionBatch(events)
+        updateTransactionBatch(events, manager)
       } catch (error) {
         if (
           applied < changes.length ||

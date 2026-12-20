@@ -1,4 +1,4 @@
-import type { AllEvent } from '@asyra/reactive-events'
+import type { AllEvent, UpdateTransactionEvent } from '@asyra/reactive-events'
 import type {
   PropsChange,
   SceneTreeChange,
@@ -29,8 +29,6 @@ export interface JournalSharedRecord {
   change: TransactionPayload
   delivered: boolean
   publicationId?: string
-  compensationPublicationId?: string
-  acknowledgedPublicationId?: string
   batch?: SharedDeliveryBatch
   delivery?: SharedDelivery
   inverseEvents?: readonly AllEvent[]
@@ -47,6 +45,8 @@ interface JournalSharedChange {
 }
 
 export interface TransactionJournalEntry {
+  /** Original public batch on its first journal entry, released at settlement. */
+  appliedBatch?: readonly UpdateTransactionEvent[]
   index: number
   event: AllEvent
   orderedIds: readonly string[]

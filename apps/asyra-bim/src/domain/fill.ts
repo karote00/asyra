@@ -5,6 +5,33 @@ export type SolidFill = Readonly<
   Pick<FillAttrs, 'color' | 'opacity'> & { kind: typeof FillKinds.SOLID }
 >
 
+export const fillKeys = ['fillColor', 'fillOpacity'] as const
+
+export interface FillFields {
+  fillColor: string
+  fillOpacity: number
+}
+
+export const isFillColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+
+export const isFillOpacity = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= 0 &&
+  value <= 1
+
+export const fillFields = (fill: SolidFill): FillFields => ({
+  fillColor: fill.color,
+  fillOpacity: fill.opacity
+})
+
+export const fillValue = (color: unknown, opacity: unknown): SolidFill => ({
+  kind: FillKinds.SOLID,
+  color: color as string,
+  opacity: opacity as number
+})
+
 export function solidFill(color: number): SolidFill {
   if (!Number.isInteger(color) || color < 0 || color > 0xffffff) {
     throw new Error('Fill color must be a 24-bit RGB value')
@@ -27,12 +54,8 @@ export function admitFill(value: unknown): SolidFill {
   if (
     Object.keys(fill).length !== 3 ||
     fill.kind !== FillKinds.SOLID ||
-    typeof fill.color !== 'string' ||
-    !/^#[0-9a-f]{6}$/i.test(fill.color) ||
-    typeof fill.opacity !== 'number' ||
-    !Number.isFinite(fill.opacity) ||
-    fill.opacity < 0 ||
-    fill.opacity > 1
+    !isFillColor(fill.color) ||
+    !isFillOpacity(fill.opacity)
   ) {
     throw new Error('Fill requires a hex RGB color and opacity from 0 to 1')
   }

@@ -19,12 +19,7 @@ import {
   type UpdateElementDataChange,
   type HierarchyMove
 } from '@asyra/utils'
-import {
-  BOARD_PROPERTY,
-  validatePatch,
-  validateTitle,
-  VALIDATORS
-} from '../domain/model'
+import { validatePatch, validateTitle, VALIDATORS } from '../domain/model'
 
 export function documentPublication(
   publication: SharedPublication
@@ -121,16 +116,6 @@ export function publicationChanges(
 
             for (const component of payload.data as PropertyComponentRawData[]) {
               admitProperty(component)
-              if (component.type === BOARD_PROPERTY) {
-                const { id, type, ...fields } = component
-
-                if (typeof id !== 'string' || !type) {
-                  throw new Error('Invalid property identity')
-                }
-
-                validatePatch(fields)
-              }
-
               pending.push(component)
             }
           } else if (delivery.eventName === EventTypes.UPDATE_PROPERTY) {

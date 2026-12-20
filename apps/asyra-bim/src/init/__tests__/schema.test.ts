@@ -8,6 +8,21 @@ import { memberPropertySchemas, registerMemberSchema } from '../schema.js'
 import { defaultMember, memberPropertyFields } from '../../domain/member.js'
 
 describe('member property schema', () => {
+  it('validates independent solid fill values on their single property component', () => {
+    const [color, opacity] = memberPropertySchemas.fill.fields
+
+    expect(color.key).toBe('fillColor')
+    expect(opacity.key).toBe('fillOpacity')
+    expect(color.validate?.('#ffiibb')).toBe(false)
+    expect(color.validate?.('#aaff00')).toBe(true)
+    for (const value of [NaN, Infinity, -1, 1.01, '1']) {
+      expect(opacity.validate?.(value)).toBe(false)
+    }
+
+    for (const value of [0, 0.5, 1]) {
+      expect(opacity.validate?.(value)).toBe(true)
+    }
+  })
   it('validates a position without freezing a duplicate admission result', () => {
     const freeze = vi.spyOn(Object, 'freeze')
     const valid = memberPropertySchemas.position.fields[0].validate?.(1)
@@ -31,7 +46,15 @@ describe('member property schema', () => {
     registerMemberSchema(core)
     expect(properties.map(({ valueKeys }) => valueKeys).sort()).toEqual(
       memberPropertyFields
-        .map((field) => (field === 'position' ? ['x', 'y', 'z'] : [field]))
+        .map(
+          (field) =>
+            (
+              ({
+                position: ['x', 'y', 'z'],
+                fill: ['fillColor', 'fillOpacity']
+              }) as Record<string, string[]>
+            )[field] ?? [field]
+        )
         .sort()
     )
     expect(new Set(properties.map(({ type }) => type)).size).toBe(
@@ -42,7 +65,9 @@ describe('member property schema', () => {
     expect(member?.properties).toHaveLength(memberPropertyFields.length)
     for (const relation of member?.properties ?? []) {
       expect(relation.alias).toHaveLength(
-        relation.name === 'memberPosition' ? 3 : 1
+        ({ memberPosition: 3, memberFill: 2 } as Record<string, number>)[
+          relation.name
+        ] ?? 1
       )
       expect(relation.schema?.fields.map(({ key }) => key)).toEqual(
         relation.alias
@@ -56,7 +81,15 @@ describe('member property schema', () => {
 
     expect(fields.map((field) => field.key).sort()).toEqual(
       memberPropertyFields
-        .flatMap((key) => (key === 'position' ? ['x', 'y', 'z'] : [key]))
+        .flatMap(
+          (key) =>
+            (
+              ({
+                position: ['x', 'y', 'z'],
+                fill: ['fillColor', 'fillOpacity']
+              }) as Record<string, string[]>
+            )[key] ?? [key]
+        )
         .sort()
     )
     expect(

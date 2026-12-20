@@ -30,6 +30,37 @@ const setup = () => {
 }
 
 describe('workspace region query lifetime', () => {
+  it('submits current handle order and values to an independent engine after a permutation', () => {
+    const { workspace, runtime } = setup()
+    const a = workspace.addChild(new RenderGraphics())
+    const b = workspace.addChild(new RenderGraphics())
+    const graphics = [a, b]
+    const after = [new Float64Array([3, 5]), new Float64Array([7, 9])] as const
+    const rows = graphics.map((_, i) => ({
+      changes: [
+        { key: 'x', after: after[0][i] },
+        { key: 'y', after: after[1][i] }
+      ]
+    }))
+    const batch = { order: {}, keys: ['x', 'y'] as const, after }
+    const submitted: unknown[] = []
+
+    runtime.engine.updateObjectPositions = (handles, _rows, positions) => {
+      submitted.push([handles.slice(), positions?.x[0], positions?.y[1]])
+
+      return true
+    }
+
+    expect(RenderGraphics.updatePositions(graphics, rows, batch)).toBe(true)
+    graphics.reverse()
+    expect(RenderGraphics.updatePositions(graphics, rows, batch)).toBe(true)
+    expect(submitted).toEqual([
+      [[a.getEngineHandle(), b.getEngineHandle()], 3, 9],
+      [[b.getEngineHandle(), a.getEngineHandle()], 3, 9]
+    ])
+    expect([a.x, b.x]).toEqual([5, 3])
+  })
+
   it('retains accepted XY rows for reattachment and updates regions without measuring unchanged geometry', () => {
     const { workspace, runtime, queries } = setup()
     const a = workspace.addChild(new RenderGraphics())

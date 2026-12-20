@@ -9,6 +9,7 @@ export {
   getTransactionReplayRestorationEvents,
   getFailedTransactionReplayRestorationEvents,
   publishEvent,
+  publishCommittedEventsToObservers,
   publishEventsToObservers,
   publishEventToObservers,
   runInTransactionReplayMode,

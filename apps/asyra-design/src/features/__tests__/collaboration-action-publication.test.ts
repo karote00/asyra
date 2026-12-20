@@ -59,6 +59,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       unavailableIds: [],
       changed: true
     }))
+    vi.spyOn(movementApis, 'preview').mockImplementation(() => undefined)
     vi.spyOn(movementApis, 'commit').mockImplementation(() => undefined)
     vi.spyOn(selectionApis, 'selectElements').mockImplementation(
       () => undefined
@@ -79,7 +80,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     ).mockImplementation(() => undefined)
   })
 
-  it('delivers mouse-down create and every applied drag geometry through the canonical immediate path', () => {
+  it('keeps creation local and sends sizing samples to computed data', () => {
     const state = createElementSession.onStart?.(createStartSnapshot as never)
 
     expect(elementApis.createElement).toHaveBeenCalledWith(
@@ -103,17 +104,13 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       state as never
     )
 
-    expect(elementApis.changeElementGeometry).toHaveBeenLastCalledWith(
-      'element-created',
-      { x: 0, y: 0, width: 30, height: 40 },
+    expect(movementApis.preview).toHaveBeenCalledWith([
       {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'create-element:geometry'
-        }
+        elementId: 'element-created',
+        values: { x: 0, y: 0, width: 30, height: 40 }
       }
-    )
+    ])
+    expect(elementApis.changeElementGeometry).not.toHaveBeenCalled()
   })
 
   it('requests an immediate 100×100 mouse-up reset when movement stays below threshold', () => {
@@ -145,48 +142,25 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     )
   })
 
-  it('does not replay the same create geometry on mouse up but sends a newer final pointer position', () => {
+  it.each([30, 35])('authors the final creation geometry once at x=%i', (x) => {
     const state = createElementSession.onStart?.(createStartSnapshot as never)
 
     createElementSession.onUpdate?.(
-      {
-        ...createStartSnapshot,
-        mousePosition: { x: 30, y: 40 }
-      } as never,
+      { ...createStartSnapshot, mousePosition: { x: 30, y: 40 } } as never,
       state as never
     )
-
-    vi.mocked(elementApis.changeElementGeometry).mockClear()
     createElementSession.onEnd?.(
-      {
-        ...createStartSnapshot,
-        mousePosition: { x: 30, y: 40 }
-      } as never,
+      { ...createStartSnapshot, mousePosition: { x, y: x + 10 } } as never,
       state as never
     )
-    expect(elementApis.changeElementGeometry).not.toHaveBeenCalled()
-
-    createElementSession.onEnd?.(
-      {
-        ...createStartSnapshot,
-        mousePosition: { x: 35, y: 45 }
-      } as never,
-      state as never
-    )
-    expect(elementApis.changeElementGeometry).toHaveBeenCalledWith(
+    expect(elementApis.changeElementGeometry).toHaveBeenCalledExactlyOnceWith(
       'element-created',
-      { x: 0, y: 0, width: 35, height: 45 },
-      {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'create-element:geometry'
-        }
-      }
+      { x: 0, y: 0, width: x, height: x + 10 },
+      { sharedDelivery: 'immediate' }
     )
   })
 
-  it('delivers multi-element drag positions immediately without a restore-final mouse-up replay', () => {
+  it('previews geometry locally and authors each final position once', () => {
     const state = {
       dragStartWorkspacePos: { x: 0, y: 0 },
       targets: [
@@ -202,8 +176,6 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
         }
       ],
       latest: null,
-      delivery: { immediate: true },
-      published: false,
       startedFromSelectionBounds: true
     }
     const snapshot = {
@@ -219,17 +191,11 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
 
     moveElementsSession.onUpdate?.(snapshot as never, state as never)
 
-    expect(movementApis.commit).toHaveBeenLastCalledWith(target, {
-      sharedDelivery: 'immediate',
-      history: {
-        mode: 'replace-latest',
-        key: 'move-elements:positions'
-      }
-    })
-
-    vi.mocked(movementApis.commit).mockClear()
-    moveElementsSession.onEnd?.(snapshot as never, state as never)
+    expect(movementApis.preview).toHaveBeenCalledWith(target)
     expect(movementApis.commit).not.toHaveBeenCalled()
+    moveElementsSession.onEnd?.(snapshot as never, state as never)
+    expect(movementApis.commit).toHaveBeenCalledExactlyOnceWith(target)
+    expect(movementApis.preview).toHaveBeenCalledOnce()
     expect(elementApis.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
   })
 
@@ -249,8 +215,6 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
         }
       ],
       latest: { x: 5, y: 7 },
-      delivery: { immediate: true },
-      published: true,
       startedFromSelectionBounds: true
     }
 
@@ -264,19 +228,10 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
       state as never
     )
 
-    expect(movementApis.commit).toHaveBeenCalledWith(
-      [
-        { elementId: 'element-a', values: { x: 16, y: 28 } },
-        { elementId: 'element-b', values: { x: 36, y: 48 } }
-      ],
-      {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'move-elements:positions'
-        }
-      }
-    )
+    expect(movementApis.commit).toHaveBeenCalledWith([
+      { elementId: 'element-a', values: { x: 16, y: 28 } },
+      { elementId: 'element-b', values: { x: 36, y: 48 } }
+    ])
     expect(elementApis.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
   })
 })

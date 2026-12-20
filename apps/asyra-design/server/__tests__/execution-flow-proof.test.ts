@@ -5249,7 +5249,7 @@ it('execution proof admits complete per-target material corrections from the pub
 
 it('execution proof preserves exact shared property relationships in publication', async () => {
   const { prepareDocumentPublication, readDocumentPublicationSlices } =
-    await import('../../src/collaboration/document-publication')
+    await import('@asyra/collaboration/document/document-publication')
   const { EventTypes } = await import('@asyra/core/contracts')
   const { SharedDataChannelNames, PROPS_ACTIONS } = await import('@asyra/utils')
   const source = {
@@ -6062,11 +6062,11 @@ it('execution proof keeps material provenance independent of viewport transforms
 
   try {
     owner.capture('source', ['face'], signal)
-    const before = core.save()
+    const before = await core.save()
 
     view.scale.set(0.02, 0.02)
     view.position.set(600, 60)
-    expect(core.save()).toEqual(before)
+    expect(await core.save()).toEqual(before)
     await expect(
       owner.action.execute(input, { signal })
     ).resolves.toMatchObject({
@@ -6077,12 +6077,18 @@ it('execution proof keeps material provenance independent of viewport transforms
       [{ gradient }]
     )
     core.updateElementProperties([{ elementId: 'face', values: { x: 9379 } }])
-    const moved = core.save()
+    const moved = await core.save()
 
     await expect(owner.action.execute(input, { signal })).rejects.toThrow(
       /geometry/
     )
-    expect(core.save()).toEqual(moved)
+    expect(await core.save()).toEqual(moved)
+
+    core.load(before)
+    await expect(owner.action.execute(input, { signal })).rejects.toThrow(
+      /Original material provenance is unavailable/
+    )
+    expect(await core.save()).toEqual(before)
   } finally {
     owner.dispose()
     core.elementLocalToWorkspace = original

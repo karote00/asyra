@@ -4,7 +4,7 @@ import { supportsSizeEdits } from '../common-apis/element/geometry-policy'
 import { scaleElementAroundCenter } from '../common-apis/element/scale'
 import { SelectionTargetUnavailableError } from '../common-apis/selection'
 import { requireMutationReceipt } from './basic-api-results'
-import type { DocumentPersistenceReceipt } from '../collaboration/protocol'
+import type { DocumentPersistenceReceipt } from '@asyra/collaboration/document/protocol'
 import {
   toolResultBoolean,
   toolResultCount,

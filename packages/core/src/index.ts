@@ -150,6 +150,7 @@ export {
   type MeshProjection
 } from '@asyra/render'
 export type {
+  FieldUpdateBatch,
   EngineNeutralRenderStrategy,
   RenderStrategy,
   RenderStrategyGraphic
@@ -317,6 +318,8 @@ type CoreBasicApiKeys =
   | 'registerInputKeyCombinations'
   | 'getElementData'
   | 'getElementLifetimeToken'
+  | 'readElementPropertyValues'
+  | 'getElementComputedReader'
   | 'getElementMetadata'
   | 'getElementChildren'
   | 'getCurrentWorkspaceId'
@@ -348,6 +351,7 @@ type CoreBasicApiKeys =
   | 'workspaceToElementSource'
   | 'getProjectedElementCount'
   | 'hasProjectedElement'
+  | 'subscribeToAppliedChanges'
   | 'subscribeToFrameComplete'
   | 'getUndoHistoryDepth'
   | 'subscribeToSharedPublication'
@@ -534,3 +538,5 @@ export type {
 } from './types/property-intents.js'
 
 export type { PropertyMutationReceipt } from './types/property-mutation-receipt.js'
+
+export type { ComputedUpdateBatch } from '@asyra/scene-tree'
