@@ -23,6 +23,21 @@ function parallel(command) {
   )
 }
 
+// Use only statically known registrations to order a ready wave. Unknown
+// domain sizes still require the full runtime registration check.
+function registrations(operation) {
+  let count = 0
+
+  for (const site of operation.cases ?? []) {
+    count += site.domains.reduce(
+      (n, domain) => n * (domain.size ?? 1),
+      site.size
+    )
+  }
+
+  return count
+}
+
 // Keep test and build waves separate. A pending mount is a barrier even
 // when it is an indirect prerequisite rather than an immediate dependency.
 export async function runCommands(work, limit, run) {
@@ -36,7 +51,7 @@ export async function runCommands(work, limit, run) {
     }
 
     const pending = new Set()
-    const waiting = new Map()
+    const wave = []
     let end = start
 
     while (
@@ -44,12 +59,20 @@ export async function runCommands(work, limit, run) {
       work[end].runner === work[start].runner &&
       parallel(work[end])
     ) {
-      const { id, needs, mounts = [] } = work[end].items[0].operation
+      const operation = work[end].items[0].operation
+      const { id, needs, mounts = [] } = operation
 
       pending.add(id)
-      waiting.set(end++, { id, dependencies: [...needs, ...mounts] })
+      wave.push({
+        index: end++,
+        id,
+        dependencies: [...needs, ...mounts],
+        count: registrations(operation)
+      })
     }
 
+    wave.sort((a, b) => b.count - a.count)
+    const waiting = new Map(wave.map((item) => [item.index, item]))
     const active = new Set()
     let failure
 

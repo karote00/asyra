@@ -8,6 +8,7 @@ import { packTree, openTree } from './archives.mjs'
 import { parserProject, prepareParser } from './parser.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
+import { demand } from '../planning/dispatch.mjs'
 import { planSources } from '../planning/sources.mjs'
 import { probesFor } from '../execution/node-probes.mjs'
 import {
@@ -243,7 +244,12 @@ export async function planJob(dir, options) {
       required: plan.required.length,
       reused: plan.reused.length,
       executions: plan.execute.length,
-      groups: token.groups.length
+      groups: token.groups.length,
+      placement: plan.groups.map((g) => ({
+        id: g.id,
+        operations: g.operations.length,
+        units: demand(g.operations, plan.operations)
+      }))
     })
   )
 
@@ -354,10 +360,11 @@ export async function verifyJobs(
   current,
   workerStatus,
   originals,
-  shared
+  selectShared
 ) {
   verifyWorkerStatus(plan, workerStatus)
   const groups = readGroups(dir, plan)
+  const shared = selectShared?.(groups)
 
   assert.deepEqual(plan.identity, current)
   if (!plan.required.length) {

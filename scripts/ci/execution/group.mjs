@@ -95,6 +95,31 @@ function restoredProducts(plan, group) {
   )
 }
 
+// Restore eligibility affects prefetch only. A missed optional archive can
+// still read every declared input through the checked snapshot reader.
+export function workerInputs(group, operations, resources, available) {
+  const inputs = new Set(
+    group.operations.flatMap((id) => operations[id].operation.inputs)
+  )
+  const prefetch = new Set(inputs)
+  const demanded = new Set(
+    group.operations.flatMap((id) => operations[id].tools)
+  )
+
+  for (const key of demanded) {
+    const cold = !available?.(key)
+
+    for (const file of resources.get(key).inputs) {
+      inputs.add(file)
+      if (cold) {
+        prefetch.add(file)
+      }
+    }
+  }
+
+  return { inputs, prefetch, demanded }
+}
+
 export async function executeGroup(
   plan,
   id,
@@ -119,20 +144,13 @@ export async function executeGroup(
   const group = prepareGroup(plan, original, shared, archive, observation)
   const work = commands(plan, group)
   const { all, checkout } = assets(plan)
-  const inputs = new Set(
-    group.operations.flatMap((key) => plan.operations[key].operation.inputs)
-  )
-  const demanded = new Set(
-    group.operations.flatMap((key) => plan.operations[key].tools)
-  )
+  const {
+    inputs,
+    prefetch: requested,
+    demanded
+  } = workerInputs(group, plan.operations, all, installations?.available)
 
-  for (const key of demanded) {
-    for (const file of all.get(key).inputs) {
-      inputs.add(file)
-    }
-  }
-
-  prefetch?.(inputs)
+  prefetch?.(requested)
   for (const id of restoredProducts(plan, original)) {
     const item = plan.operations[id]
 

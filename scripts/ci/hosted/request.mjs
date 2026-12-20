@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks'
 import {
   mainInputs,
   mainSource,
@@ -22,7 +23,6 @@ import {
   verifyJobs,
   output
 } from './jobs.mjs'
-import { readGroups } from './transfer.mjs'
 import {
   resources,
   workerAssets,
@@ -168,7 +168,9 @@ async function decide(identity, branch, remote) {
     identity,
     keys: plan.execute.map((id) => [id, plan.operations[id].key])
   })
-  console.log(JSON.stringify({ planning: timers.report() }))
+  console.log(
+    JSON.stringify({ planning: timers.report(), transport: remote.metrics })
+  )
 }
 
 async function finalize(
@@ -187,34 +189,40 @@ async function finalize(
     assert.deepEqual(proof(item), item.proof, 'Proof changed - ' + id)
   }
 
-  const groups = readGroups(root, plan)
-  const used = new Set(
-    groups.flatMap((group) =>
-      [
-        ...group.restored,
-        ...group.effects.filter((e) => e.action === 'restore')
-      ].map((e) => e.key)
+  let groups
+
+  function verifyUsed(inputs) {
+    groups = inputs
+    const used = new Set(
+      groups.flatMap((group) =>
+        [
+          ...group.restored,
+          ...group.effects.filter((e) => e.action === 'restore')
+        ].map((e) => e.key)
+      )
     )
-  )
-  const actual = [...used].filter((key) => !refs[key])
-  const trusted = actual.length
-    ? mainInputs(remote, plan, refs, prior.history)
-    : {}
-  const runs = new Map()
+    const actual = [...used].filter((key) => !refs[key])
+    const trusted = actual.length
+      ? mainInputs(remote, plan, refs, prior.history)
+      : {}
+    const runs = new Map()
 
-  for (const key of actual) {
-    const row = trusted[key]
+    for (const key of actual) {
+      const row = trusted[key]
 
-    assert.ok(row && shared[key])
-    assert.deepEqual(row, shared[key])
-    if (!runs.has(row.run)) {
-      runs.set(row.run, remote.api('actions/runs/' + row.run))
+      assert.ok(row && shared[key])
+      assert.deepEqual(row, shared[key])
+      if (!runs.has(row.run)) {
+        runs.set(row.run, remote.api('actions/runs/' + row.run))
+      }
+
+      const producer = runs.get(row.run)
+
+      assertProducer(producer, row, identity)
+      remote.entry(producer, row.name)
     }
 
-    const producer = runs.get(row.run)
-
-    assertProducer(producer, row, identity)
-    remote.entry(producer, row.name)
+    return trusted
   }
 
   const result = await verifyJobs(
@@ -223,7 +231,7 @@ async function finalize(
     identity,
     env.WORKERS,
     prior.originals,
-    trusted
+    verifyUsed
   )
   const materials = verifyMaterials(groups)
   const evidence = makeReceipt(plan, result, groups, materials)
@@ -236,13 +244,14 @@ async function finalize(
     evidence.parser = parser
   }
 
-  remote.confirm(identity)
+  await remote.confirm(identity)
   write('evidence.gz', evidence)
   console.log(
     JSON.stringify({
       stamp: evidence.stamp,
       selection: evidence.selection,
-      verified: result.outcomes.length
+      verified: result.outcomes.length,
+      transport: remote.metrics
     })
   )
 }
@@ -258,7 +267,11 @@ export async function request(env, step) {
   fs.mkdirSync(root, { recursive: true })
   const remote = transport(root, env)
 
-  remote.confirm(identity)
+  const started = performance.now()
+
+  await remote.confirm(identity)
+  const confirmed = performance.now()
+
   if (step === 'plan') {
     await decide(identity, branch, remote)
 
@@ -284,8 +297,16 @@ export async function request(env, step) {
       data.yarn.includes(id)
     )
     worker.shared = data.shared
+    const ready = performance.now()
     const result = await runWorker(root, plan, id, worker)
 
+    console.log(
+      JSON.stringify({
+        admissionMs: Math.round(confirmed - started),
+        bootstrapMs: Math.round(ready - confirmed),
+        transport: remote.metrics
+      })
+    )
     const saved = new Set(result.materials.map(bucket))
 
     for (const name of buckets) {

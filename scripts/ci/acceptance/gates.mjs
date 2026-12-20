@@ -30,7 +30,7 @@ const requirements = [
     'Failure handling',
     'local-inputs local-runner browser-candidate browser-delivery delivery events admission audit-policy node-runner history-reuse record-sync'
   ],
-  ['Work counts', 'dispatch group bootstrap sequence'],
+  ['Work counts', 'dispatch group bootstrap sequence scheduling'],
   [
     'Cross-push reuse',
     'installation group compiler-delivery history-reuse hosted-history vitest-delivery'

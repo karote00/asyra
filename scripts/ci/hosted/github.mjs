@@ -1,5 +1,7 @@
+import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import fs from 'node:fs'
 import path from 'node:path'
 import { checksum } from './archives.mjs'
@@ -91,19 +93,36 @@ export function transport(dir, env) {
 
   fs.mkdirSync(root, { recursive: true })
 
-  const gh = (route, fd) =>
-    execFileSync('gh', ['api', 'repos/' + repo + '/' + route], {
-      env: {
-        PATH: env.PATH,
-        HOME: env.HOME,
-        GH_TOKEN: token,
-        GH_PROMPT_DISABLED: '1'
-      },
+  const metrics = { requests: 0, downloads: 0, downloadBytes: 0, downloadMs: 0 }
+  const cli = {
+    PATH: env.PATH,
+    HOME: env.HOME,
+    GH_TOKEN: token,
+    GH_PROMPT_DISABLED: '1'
+  }
+
+  const gh = (route, fd) => {
+    metrics.requests++
+
+    return execFileSync('gh', ['api', 'repos/' + repo + '/' + route], {
+      env: cli,
       stdio: ['ignore', fd ?? 'pipe', 'pipe'],
       maxBuffer: 32 * 1024 * 1024
     })
+  }
 
   const api = (route) => JSON.parse(gh(route))
+
+  async function live(route) {
+    metrics.requests++
+    const { stdout } = await promisify(execFile)(
+      'gh',
+      ['api', 'repos/' + repo + '/' + route],
+      { env: cli, maxBuffer: 32 * 1024 * 1024 }
+    )
+
+    return JSON.parse(stdout)
+  }
 
   const lists = new Map()
 
@@ -127,7 +146,12 @@ export function transport(dir, env) {
       const fd = fs.openSync(zip, 'wx', 0o600)
 
       try {
+        const start = performance.now()
+
         gh('actions/artifacts/' + asset.id + '/zip', fd)
+        metrics.downloads++
+        metrics.downloadBytes += asset.size_in_bytes
+        metrics.downloadMs += Math.round(performance.now() - start)
       } finally {
         fs.closeSync(fd)
       }
@@ -217,16 +241,19 @@ export function transport(dir, env) {
     return collectPrior(id, runs, receipt)
   }
 
-  function confirm(id) {
-    const pull = api('pulls/' + id.request)
-
-    const target = api('git/ref/heads/main').object.sha
+  async function confirm(id) {
+    // Independent live reads share a round trip, never a prior admission.
+    const [pull, ref, current] = await Promise.all([
+      live('pulls/' + id.request),
+      live('git/ref/heads/main'),
+      live('actions/runs/' + id.run)
+    ])
+    const target = ref.object.sha
 
     assert.ok(
       currentRequest(id, pull, target),
       'Live PR, merge commit or main tip changed during validation'
     )
-    const current = api('actions/runs/' + id.run)
 
     verifyActiveAttempt(id, current, env, () =>
       pageRows(
@@ -237,7 +264,7 @@ export function transport(dir, env) {
     )
   }
 
-  return { api, prior, confirm, receipt, entry, file, json }
+  return { api, prior, confirm, receipt, entry, file, json, metrics }
 }
 
 export function verifyActiveAttempt(id, current, env, list) {

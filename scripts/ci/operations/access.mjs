@@ -228,11 +228,14 @@ export function accessContracts(
     return selections.get(key)
   }
 
-  for (const manifest of files
+  const manifests = files
     .filter((file) =>
       /^scripts\/ci\/operations\/access\/[^/]+\.json$/.test(file)
     )
-    .sort()) {
+    .sort()
+
+  prefetch?.(manifests)
+  for (const manifest of manifests) {
     const group = json(manifest)
 
     for (const [file, rule] of Object.entries(group)) {

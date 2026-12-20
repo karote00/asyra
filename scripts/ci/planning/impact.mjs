@@ -62,13 +62,16 @@ function semanticIndex(snapshot, folders, input) {
   const graph = input.compile(snapshot)
   const ids = new Set(graph.ids())
   const rows = new Map()
+  const manifests = new Map()
+
+  const inspect = (id) => (graph.view ? graph.view(id) : graph.operation(id))
 
   function lookup(id) {
     if (rows.has(id)) {
       return rows.get(id)
     }
 
-    const operation = graph.operation(id)
+    const operation = inspect(id)
     const { inputs, presence, needs } = operation
     const files = inputs.map((file) => {
       const entry = snapshot.entries.get(file)
@@ -85,16 +88,16 @@ function semanticIndex(snapshot, folders, input) {
       }
 
       if (operation.moduleManifests?.includes(file)) {
-        return [
-          file,
-          entry.mode,
-          digest(
-            moduleManifest(
-              input.read?.(snapshot, file) ?? snapshot.read(file),
-              bundleView(operation)
-            )
-          )
-        ]
+        const bundle = bundleView(operation)
+        const key = file + '\0' + bundle
+
+        if (!manifests.has(key)) {
+          const text = input.read?.(snapshot, file) ?? snapshot.read(file)
+
+          manifests.set(key, digest(moduleManifest(text, bundle)))
+        }
+
+        return [file, entry.mode, manifests.get(key)]
       }
 
       return [file, entry.mode, entry.oid]
@@ -159,7 +162,14 @@ function semanticIndex(snapshot, folders, input) {
     return row
   }
 
-  return { graph, ids, lookup }
+  return {
+    graph,
+    ids,
+    lookup,
+    inspect,
+
+    consumes: (file) => graph.consumers(file).length > 0
+  }
 }
 
 // An intact workspace move changes path-based operation IDs. Require a
@@ -286,14 +296,18 @@ export function obligations(input, state) {
 
   const currentIndex = semanticIndex(current, folders, input)
   const initial = !full && input.initial?.(state, currentIndex.graph)
-  const old = full || initial ? null : semanticIndex(base, previous, input)
+  const checkpoint = !full && !initial && input.previous?.(base, currentIndex)
+  const old =
+    full || initial ? null : checkpoint || semanticIndex(base, previous, input)
+
+  input.capture?.(current, currentIndex)
   const reasons = Object.create(null)
 
   if (!full) {
     for (const file of effective) {
       if (
-        !currentIndex.graph.consumers(file).length &&
-        !old?.graph.consumers(file).length &&
+        !currentIndex.consumes(file) &&
+        !old?.consumes(file) &&
         !initial?.removed(file) &&
         !input.disposition?.(file, state)
       ) {
@@ -302,12 +316,12 @@ export function obligations(input, state) {
     }
   }
 
-  if (old) {
+  if (old && !checkpoint) {
     for (const id of old.ids) {
       if (
         (!currentIndex.ids.has(id) ||
-          !currentIndex.graph.operation(id).events.includes(event)) &&
-        old.graph.operation(id).events.includes(event)
+          !currentIndex.inspect(id).events.includes(event)) &&
+        old.inspect(id).events.includes(event)
       ) {
         if (rescheduledSourceTest(id, old, currentIndex, state)) {
           reasons[id] = ['source test schedule transition']

@@ -50,7 +50,7 @@ export function browserBoundary({ policy, discovery }) {
     blocked.has(path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0]))
 }
 
-export function sourceBoundary({ policy, discovery }) {
+export function sourceBoundary({ policy, discovery }, observe) {
   const browser = browserBoundary({ policy, discovery })
   const blocked = new Set([
     ...Object.values(policy.workspaces.manual).flat(),
@@ -62,10 +62,24 @@ export function sourceBoundary({ policy, discovery }) {
     ...policy.repository.ownerOnly
   ])
 
-  return (file) =>
-    browser(file) ||
-    optInSource(file) ||
-    blocked.has(path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0]))
+  // Each snapshot owns both its admission policy and its raw path keys.
+  const decisions = new Map()
+
+  return (file) => {
+    if (!decisions.has(file)) {
+      observe?.(file)
+      decisions.set(
+        file,
+        browser(file) ||
+          optInSource(file) ||
+          blocked.has(
+            path.normalize(file.replaceAll('\\', '/').split(/[?#]/)[0])
+          )
+      )
+    }
+
+    return decisions.get(file)
+  }
 }
 
 export function snapshotBoundary(files, read) {

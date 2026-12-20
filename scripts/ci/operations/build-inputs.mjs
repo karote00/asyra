@@ -62,6 +62,19 @@ export function buildInputs(
     )
   }
 
+  // Batch admitted stylesheet inputs across workspaces before resolving imports.
+  shared.prefetch?.(
+    [...members].flatMap(([owner, paths]) =>
+      paths
+        .filter(
+          (f) =>
+            f.endsWith('.css') &&
+            /^(?:src|public|app|components|workers|lib)\//.test(f)
+        )
+        .map((f) => owner + '/' + f)
+    )
+  )
+
   return function select(ws, tool, project, compiler, args = []) {
     const { dir } = ws
     const sources = new Set()

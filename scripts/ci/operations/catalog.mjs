@@ -10,6 +10,7 @@ import { fileChecks, dependencySubjects } from './file-checks.mjs'
 export function operationIndex({
   files,
   read: load,
+  boundary,
   prepare,
   syntax,
   prefetch
@@ -44,7 +45,7 @@ export function operationIndex({
     isolated: policy.isolatedBrowserProofs,
     journeys: json('scripts/ci/design-journeys.json')
   }
-  const forbidden = sourceBoundary(metadata)
+  const forbidden = boundary ?? sourceBoundary(metadata)
 
   function admitted(file) {
     if (forbidden(file)) {
