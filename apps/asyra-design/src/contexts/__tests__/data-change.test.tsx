@@ -2,6 +2,10 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const initialWindowProperties = vi.hoisted(
+  () => new Set(Object.getOwnPropertyNames(window))
+)
+
 const mocks = vi.hoisted(() => ({
   fileLoadSubscribers: [] as (() => void)[],
   fileLoadUnsubscribe: vi.fn(),
@@ -27,7 +31,13 @@ import core from '../core'
 
 it('imports the Design Core without exposing a browser debug handle', () => {
   expect(core).toBeDefined()
-  expect(Object.hasOwn(window, '__Core__')).toBe(false)
+  const newHandles = Object.getOwnPropertyNames(window).filter(
+    (name) =>
+      /^__[A-Z][A-Za-z0-9_]*__$/.test(name) &&
+      !initialWindowProperties.has(name)
+  )
+
+  expect(newHandles).toEqual([])
 })
 
 describe('App data-change context', () => {

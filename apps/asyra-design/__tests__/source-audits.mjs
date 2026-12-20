@@ -38,19 +38,18 @@ const redundantNamePattern = new RegExp(
   'giu'
 )
 
-const debugHandleNames = [
-  'AiDrawingPerformance',
-  'CanvasPipelineDebugger',
-  'Collaboration',
-  'Core'
-].map((name) => `__${name}__`)
 const hiddenGlobalPattern = /__[A-Z][A-Za-z0-9_]*__/g
-const allowedDefinitionFiles = new Set([
-  'src/collaboration/lifecycle.ts',
-  'src/contexts/core.ts',
-  'src/init/diagnostics/init-canvas-pipeline-debugger.ts',
-  'src/init/performance/ai-drawing-performance-profile.ts',
-  'src/types.d.ts'
+const debugHandleOwners = new Map([
+  ['Core', 'src/index.tsx'],
+  ['Collaboration', 'src/collaboration/lifecycle.ts'],
+  [
+    'CanvasPipelineDebugger',
+    'src/init/diagnostics/init-canvas-pipeline-debugger.ts'
+  ],
+  [
+    'AiDrawingPerformance',
+    'src/init/performance/ai-drawing-performance-profile.ts'
+  ]
 ])
 
 const collectSourceFiles = (directory) =>
@@ -118,12 +117,16 @@ export function assertDebugHandles(accept) {
 
       const source = fs.readFileSync(filePath, 'utf8')
       const names = source.match(hiddenGlobalPattern) ?? []
-      const allowedNames = allowedDefinitionFiles.has(appRelativePath)
-        ? new Set(debugHandleNames)
-        : new Set()
 
       return names
-        .filter((name) => !allowedNames.has(name))
+        .filter((name) => {
+          const owner = debugHandleOwners.get(name.slice(2, -2))
+
+          return (
+            !owner ||
+            (appRelativePath !== owner && appRelativePath !== 'src/types.d.ts')
+          )
+        })
         .map((name) => ({ file: relativePath, name }))
     })
 
