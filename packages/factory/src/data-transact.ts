@@ -4684,16 +4684,14 @@ class DataTransact {
 
       const batchId = this.nextDeliveryBatchId()
       let replayRecordOccurrence = 0
-      const replaySharedOptions = Object.freeze({
+      const replaySharedOptions = {
         undoable: false,
         rollbackable: true,
         sharedDelivery: sourceBatch.sharedDelivery
-      })
-      // Only the replay policy is shared. Source-specific options are still
-      // merged by the channel owner for each forward and inverse payload.
-      const projections: SharedOptionProjections = new Map([
-        [replaySharedOptions, replaySharedOptions]
-      ])
+      }
+      // Let the channel owner project the policy once per source batch.
+      // Overrides on individual payloads remain local to those payloads.
+      const projections: SharedOptionProjections = new Map()
       const replayRecords = sourceDeliveries.flatMap((sourceDelivery) => {
         const sourceRecord = sourceDelivery.record
         const replayEvents =

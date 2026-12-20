@@ -163,7 +163,7 @@ it('replays all occurrences in order even when no consumer reads delivery eviden
   expect(factory.getUndoHistoryDepth()).toBe(1)
 })
 
-it('shares one frozen default projection per source batch and direction on owner replay', () => {
+it('reuses replay projections within a source batch without freezing or sharing across directions', () => {
   const { factory, batches } = harness()
 
   factory.updateTransactionBatch(fields())
@@ -180,8 +180,12 @@ it('shares one frozen default projection per source batch and direction on owner
   for (const values of policies) {
     expect(values).toHaveLength(3)
     expect(new Set(values).size).toBe(1)
-    expect(values[0]).toMatchObject({ undoable: false, rollbackable: true })
-    expect(Object.isFrozen(values[0])).toBe(true)
+    expect(values[0]).toEqual({
+      undoable: false,
+      rollbackable: true,
+      sharedDelivery: 'transaction-end'
+    })
+    expect(Object.isFrozen(values[0])).toBe(false)
   }
 
   expect(policies[0][0]).not.toBe(policies[1][0])

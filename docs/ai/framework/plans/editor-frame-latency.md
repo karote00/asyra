@@ -97,8 +97,8 @@ regression before accepting any iteration.
   interval. Do not count commit twice. Keep hardware timing out of unit CI.
 - Run targeted owner and consumer tests, type and lint checks, App
   scenarios, relevant builds, naming, security audit and delivery checks.
-  Verify the affected local E2E receipt on the exact head before push and
-  draft PR creation. Follow CI and leave the PR open for review.
+  Verify the affected local E2E receipt on the exact head before pushing.
+  Open a ready PR, follow CI and leave the PR open for review.
 
 ### Review on the #457 baseline
 
@@ -226,3 +226,38 @@ wall-clock limits on user hardware.
   still linear. A 60 Hz drag does not guarantee a 16.7 ms press, first
   movement, release or replay. Results do not establish end-to-end
   network performance at 40,000 members.
+
+### Review after the Factory replay correction
+
+The first hosted run caught two internal freezes in history replay. The
+existing detail-change handoff test remains unchanged. The channel now
+projects a plain policy once per source batch and direction, applying
+per-payload overrides independently. The new replay test checks reuse,
+separate directions, transaction-end delivery and the unfrozen contract.
+The focused Factory, Core and Collaboration runs passed 310 cases across
+19 files. No Preset or CI changes were needed for the correction.
+
+All 27 browser trials were repeated against the same baseline and protocol.
+The earlier PR rows describe the initial candidate. These results supersede
+them for the corrected version. Times are median and worst in milliseconds,
+FPS is median and minimum, and slow counts intervals over 25 ms. A dash
+means the measurement is unavailable.
+
+| Workload               |       Press |         First |        Commit |          Next |          Undo |          Redo |         Total |         FPS |         P95 | Slow |
+| ---------------------- | ----------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ----------: | ----------: | ---: |
+| Whiteboard 40,000      |   0.4 / 0.7 | 105.1 / 107.7 | 112.9 / 124.4 | 115.1 / 126.6 | 146.2 / 150.2 | 120.7 / 126.0 | 493.4 / 494.1 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |
+| Whiteboard 39,999      |   0.5 / 0.6 | 116.6 / 120.0 | 114.1 / 115.4 | 116.4 / 117.5 | 147.5 / 154.8 | 122.5 / 126.2 | 507.5 / 509.0 | 59.5 / 59.0 | 16.7 / 16.8 |    3 |
+| Whiteboard 1,000 links |   0.6 / 0.7 |   64.8 / 65.9 |   15.8 / 16.2 |   16.0 / 16.5 |   29.2 / 32.3 |   23.0 / 23.2 | 135.0 / 135.5 | 59.9 / 59.8 | 16.7 / 16.7 |    3 |
+| Design 8,407           | 21.6 / 22.4 |  73.7 / 103.7 |   47.7 / 51.8 |   54.0 / 58.1 | 208.2 / 226.8 | 160.0 / 165.9 | 513.3 / 576.9 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |
+| Design 4,512           | 15.8 / 21.1 |   42.1 / 43.5 |   28.9 / 31.4 |   32.3 / 35.0 | 120.0 / 120.0 |   88.7 / 91.9 | 298.1 / 311.5 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |
+| BIM 40,000             |   2.1 / 2.3 |  99.8 / 105.7 | 142.6 / 150.2 | 144.7 / 152.5 | 167.7 / 171.9 | 149.9 / 150.6 | 559.9 / 564.5 | 60.0 / 60.0 |           - |    - |
+| BIM 5 roots            |   2.7 / 3.0 | 140.5 / 157.2 | 150.6 / 155.9 | 153.1 / 158.3 | 192.6 / 197.8 | 167.6 / 176.0 | 655.6 / 687.1 | 60.0 / 60.0 |           - |    - |
+| BIM 4,512              |   1.4 / 1.6 |   29.9 / 30.6 |   28.1 / 29.5 |   29.1 / 30.5 |   37.3 / 38.6 |   22.6 / 23.2 | 120.1 / 124.5 | 60.0 / 60.0 |           - |    - |
+| BIM cadence            |           - |             - |             - |             - |             - |             - |             - | 60.0 / 60.0 |           - |    - |
+
+Median combined cost fell by 14.4% for Whiteboard 40,000, 19.6% for
+Design 8,407 and 21.4% for BIM 40,000. The 1,000-link case had a smaller
+5.5% combined gain. Its median Undo rose from 25.6 to 29.2 ms and Redo
+from 21.6 to 23.0 ms. Each linked run completed 608,000 refreshes with no
+stale routes. The cadence and large independent selection targets passed.
+Synchronous release and replay still exceed one frame on large documents.
