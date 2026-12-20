@@ -1,10 +1,10 @@
-import type { BoardController } from '../controllers/board'
 import type { Core } from '@asyra/core'
 import { GestureKey, InputType, PointerKey } from '@asyra/utils'
 import type { Point } from '../domain/model'
 
 export const MAX_ZOOM = 8
 
+export const CAMERA_GESTURE_INPUT = 'board-camera-gesture'
 export const NAVIGATION_INPUT = 'board-navigation-input'
 export const NAVIGATION_FEATURE = 'board-navigation'
 
@@ -47,20 +47,20 @@ export function navigationCombinations(
 // Both changes can occur in the same sample. Apply them to the board camera
 // together, without submitting overlapping immediate wheel commands.
 export function boardGestures(
-  scope: HTMLElement,
-  controller: BoardController
+  core: Core,
+  controller: {
+    pan(dx: number, dy: number): void
+    zoom(scale: number, anchor: Point): void
+    get(key: 'zoom'): number
+  }
 ): Parameters<Core['registerInputKeyCombinations']>[0] {
   return {
-    'board-camera-gesture': [
+    [CAMERA_GESTURE_INPUT]: [
       {
         type: InputType.GESTURE,
         keys: [GestureKey.PAN],
 
         callback(raw) {
-          if (!scope.isConnected) {
-            return false
-          }
-
           controller.pan(raw.pointer.deltaX, raw.pointer.deltaY)
         }
       },
@@ -69,11 +69,11 @@ export function boardGestures(
         keys: [GestureKey.PINCH],
 
         callback(raw) {
-          if (!scope.isConnected || !raw.gesture) {
+          const rect = core.getCanvasBounds()
+
+          if (!rect || !raw.gesture) {
             return false
           }
-
-          const rect = scope.getBoundingClientRect()
 
           controller.zoom(controller.get('zoom') * raw.gesture.scale, {
             x: raw.pointer.clientX - rect.left,

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createSession } from '../../init/session'
+import { CAMERA_GESTURE_INPUT } from '../../config/navigation'
 import { createBoardController } from '../board'
 
 it('zooms at the actual viewport center without document work', async () => {
@@ -28,6 +29,23 @@ it('zooms at the actual viewport center without document work', async () => {
     expect(session.projection.worldBuilds).toBe(builds)
     expect(session.core.getUndoHistoryDepth()).toBe(depth)
     await controller.dispose()
+  } finally {
+    await session.dispose()
+  }
+})
+
+it('owns camera gestures until the controller is disposed', async () => {
+  const session = createSession()
+  const controller = createBoardController(session)
+
+  const restore = () =>
+    session.core.setInputGestureBindings(CAMERA_GESTURE_INPUT)
+
+  try {
+    await session.start(document.createElement('div'))
+    expect(restore).not.toThrow()
+    await controller.dispose()
+    expect(restore).toThrow(/Unknown input event/)
   } finally {
     await session.dispose()
   }
