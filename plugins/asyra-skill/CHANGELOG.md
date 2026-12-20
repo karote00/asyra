@@ -1,5 +1,9 @@
 # Asyra Skill releases
 
+## 0.1.33 - Unreleased
+
+- Explain how primary touch and pen input use existing pointer mappings, when the editor owns panning and how interrupted sessions end.
+
 ## 0.1.32 - Unreleased
 
 - Add a software citation and explain how to credit bundled guides under CC BY 4.0.
