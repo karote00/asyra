@@ -238,6 +238,50 @@ function source(file, owner, policy, workspace, imports) {
   return entry(file, owner, runner, daily ? 'daily' : 'weekly', ordinary)
 }
 
+// Source discovery must also validate tests that never run on a PR.
+export function sourceOperation(row) {
+  return row.events.includes('pr') || ['node', 'vitest'].includes(row.runner)
+}
+
+function assignSourceTests(rows, schedules = {}) {
+  if (!schedules || typeof schedules !== 'object' || Array.isArray(schedules)) {
+    throw new Error('Invalid source test schedules')
+  }
+
+  const assigned = new Set()
+
+  for (const [cadence, files] of Object.entries(schedules)) {
+    if (
+      !['change', 'daily', 'weekly'].includes(cadence) ||
+      !Array.isArray(files)
+    ) {
+      throw new Error('Invalid source test cadence - ' + cadence)
+    }
+
+    for (const file of files) {
+      const row = rows.get(file)
+
+      if (!['node', 'vitest'].includes(row?.runner) || assigned.has(file)) {
+        throw new Error('Missing, dedicated or ambiguous source test - ' + file)
+      }
+
+      assigned.add(file)
+      const change = cadence === 'change'
+
+      rows.set(
+        file,
+        entry(
+          file,
+          row.owner,
+          row.runner,
+          change ? null : cadence,
+          change ? ordinary : []
+        )
+      )
+    }
+  }
+}
+
 // Match dedicated entries before asking the source index for imports.
 // Never evaluate test code or read browser sources to assign a runner.
 export function testOwners({
@@ -294,6 +338,8 @@ export function testOwners({
 
     results.set(file, row)
   }
+
+  assignSourceTests(results, policy.sourceTests)
 
   return results
 }

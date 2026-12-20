@@ -49,6 +49,40 @@ test('one tree binds actual test, check, tool and build operations in both direc
 
   const tests = ids.filter((id) => id.startsWith('test:'))
 
+  const prefix = 'test:apps/asyra-design/server/__tests__/api-delivery-'
+  const audit = tests.filter((id) => id.startsWith(prefix))
+  const affected = new Set(
+    graph.consumers('apps/asyra-design/src/common-apis/movement.ts')
+  )
+
+  const selected = (event) =>
+    audit
+      .filter((id) => graph.operation(id).events.includes(event))
+      .map((id) => id.slice(prefix.length))
+      .sort()
+
+  const daily = ['actions', 'faults', 'native', 'recovery'].map(
+    (name) => name + '.integration.test.ts'
+  )
+  const change = [
+    'audit.integration.test.ts',
+    'catalog.test.ts',
+    'schema.test.ts'
+  ]
+
+  assert.deepEqual(selected('pr'), change)
+  assert.deepEqual(selected('daily'), daily)
+  assert.deepEqual(selected('weekly'), daily)
+  assert.equal(audit.length, change.length + daily.length)
+  assert.deepEqual(
+    selected('pr').filter((file) => affected.has(prefix + file)),
+    ['audit.integration.test.ts']
+  )
+  for (const name of daily) {
+    assert.ok(affected.has(prefix + name), name)
+    assert.equal(graph.operation(prefix + name).runner, 'vitest')
+  }
+
   assert.ok(
     !tests.includes('test:scripts/__tests__/release-knowledge.test.mjs')
   )

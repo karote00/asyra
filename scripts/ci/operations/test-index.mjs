@@ -8,7 +8,7 @@ import { posix as path } from 'node:path'
 import { accessContracts } from './access.mjs'
 import { inputGraph } from './inputs.mjs'
 import { workspaceProviders } from './providers.mjs'
-import { testOwners } from './suites.mjs'
+import { sourceOperation, testOwners } from './suites.mjs'
 import { fileLinks } from './syntax.mjs'
 
 const sourceRunners = new Set(['node', 'vitest', 'supervised', 'tsc'])
@@ -213,7 +213,7 @@ export function testIndex({
       continue
     }
 
-    if (!row.events.includes('pr') || !sourceRunners.has(row.runner)) {
+    if (!sourceOperation(row) || !sourceRunners.has(row.runner)) {
       continue
     }
 

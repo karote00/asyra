@@ -40,6 +40,16 @@ result is visible on a canvas.
   Exercise browser-based stories in an explicit browser workflow only.
   Preserve source-only PR checks and supervised processes.
 
+## Primary execution
+
+Give each behavior one primary test and one primary execution trigger
+where possible. Keep different owners or failure modes separate even
+when they import the same module. Separate inexpensive contracts from
+large enumerations and stateful recovery before assigning a cadence.
+Follow the [source test schedules](../../workflows/local-affected-validation.md#source-test-schedules)
+and verify positive and negative selection against actual changes.
+A dependency edge alone does not justify removing coverage.
+
 ## Migration and cost
 
 Before deleting, moving or consolidating a case, identify its failure mode,
