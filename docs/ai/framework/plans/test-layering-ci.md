@@ -81,6 +81,17 @@ with CLI release. Preserve SDK isolation and production behavior.
   local E2E and delivery checks for the clean candidate. Check the exact
   PR head and report remote status separately from local evidence.
 
+### Revised verification order
+
+The isolated runner exposed two direct consumers that the initial
+focused checks missed. Verify the Design handle policy together with its
+import test, including rejection of an unintended global. Run the agent
+guidance contract on the compact entry and its links before routing
+acceptance. Keep the 10 KiB entry budget, the shared rule as the
+authoritative source, and all existing browser and delivery checks.
+Review only these owners and their isolated execution. A direct pass
+cannot replace the full routing result.
+
 ### Reviewed placement and evidence
 
 The #470 source group resolved 411 **files** to jsdom. Of these, 230

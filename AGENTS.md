@@ -108,13 +108,11 @@ CommonJS and JS for distributed code and CLI entry points. Follow runtime needs.
   suites, local CI and unrelated validation require explicit user scope, even for
   review, commit, push or PR requests. This overrides broader workflow defaults.
   Avoid rerunning unrelated branch changes or previously validated work.
-- Follow [test ownership and environments](docs/ai/framework/rules/test-layering.md).
-  Separate business logic, integration, presentation and complete browser
-  journeys. Preserve each assertion and scenario when changing environments.
-- Follow [test and file maintenance](docs/ai/framework/rules/file-and-test-maintainability.md).
-  Split oversized files by responsibility. Use observable completion and no
-  per-case or hook timeouts for functional tests. Preserve fail-fast, CPU, outer
-  hang guards, product deadlines and cleanup. Mock with `instance.method = vi.fn()`.
+- Follow [test layers](docs/ai/framework/rules/test-layering.md) and
+  [maintenance](docs/ai/framework/rules/file-and-test-maintainability.md).
+  Split large files by role. Functional tests require observable completion
+  and no case or hook timeouts. Keep fail-fast, CPU and outer hang guards,
+  product deadlines and cleanup. Mock with `instance.method = vi.fn()`.
 - Apply [visual review](docs/ai/framework/rules/visual-review-microscope.md) for
   rendering claims. Prove reported geometry in source space and inspect details.
 - Only explicit E2E commands and dedicated scheduled browser jobs may run browser
