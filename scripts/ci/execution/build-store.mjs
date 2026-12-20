@@ -42,13 +42,17 @@ export function buildStore({ save, restore: load, authenticate } = {}) {
     return summary
   }
 
-  function restore(id, record) {
+  function restore(id, record, optional = false) {
     check(id)
     assert.ok(
       record.kind === 'build' &&
         [record.digest, record.proof, record.key].every(isDigest)
     )
     const product = load(record)
+
+    if (optional && product === null) {
+      return null
+    }
 
     assert.ok(
       authenticate(product, record) === true &&

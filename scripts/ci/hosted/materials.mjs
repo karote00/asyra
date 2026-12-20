@@ -19,7 +19,7 @@ export function bucket(item) {
   return item.kind === 'build' ? 'products' : 'assets'
 }
 
-function payload(attempt, group, item) {
+export function payload(attempt, group, item) {
   assert.match(group, /^g(?:0|[1-9]\d{0,2})$/)
 
   return 'source-' + bucket(item) + '-' + attempt + '-' + group
@@ -169,6 +169,12 @@ export function workerAssets(
 
     const run = origins.get(entry.run)
 
+    if (entry.repo) {
+      assert.equal(run.repository.full_name, entry.repo)
+      assert.equal(run.status, 'completed')
+      assert.equal(run.event, 'pull_request')
+    }
+
     assert.equal(run.id, entry.run)
     assert.equal(run.head_sha, entry.head)
     assert.equal(run.run_attempt, entry.attempt)
@@ -204,7 +210,7 @@ export function workerAssets(
     })
   }
 
-  function restore(row) {
+  function restore(row, parent = dir) {
     const entry = selected[row.key]
 
     if (!entry) {
@@ -222,19 +228,36 @@ export function workerAssets(
     }
 
     const zip = path.join(dir, key + '.zip')
-    const container = path.resolve(dir, key)
+    const container = path.resolve(parent, key)
     // Node resolves transitive imports from the real node_modules directory.
     // A symlink at the consumer alone cannot restore that search path.
     const folder =
       row.kind === 'build' ? container : path.join(container, 'node_modules')
 
+    // An optional main miss must leave an empty destination for a real
+    // installation. Never delete a destination owned by another operation.
+    assert.ok(!fs.existsSync(zip) && !fs.existsSync(container))
     if (row.kind !== 'build') {
       fs.mkdirSync(container)
     }
 
-    remote.file(from(entry), entry.name, key + '.zip', zip)
-    openTree(zip, folder, checksum, { bytes, members, digest: hash })
-    fs.rmSync(zip)
+    try {
+      remote.file(from(entry), entry.name, key + '.zip', zip)
+      openTree(zip, folder, checksum, { bytes, members, digest: hash })
+    } catch (error) {
+      if (row.kind !== 'build') {
+        fs.rmdirSync(container)
+      }
+
+      if (!entry.repo) {
+        throw error
+      }
+
+      return null
+    } finally {
+      fs.rmSync(zip, { force: true })
+    }
+
     const item = { ...entry, path: folder }
 
     trusted.add(item)

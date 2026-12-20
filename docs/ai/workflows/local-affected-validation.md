@@ -139,16 +139,31 @@ reason, required inputs, dependencies, tool profile and expected results.
 A group can batch several file checks. It cannot substitute a directory,
 workspace script, filtered suite or another test for a declared leaf.
 
-Within a group, consecutive independent Vitest files may run concurrently.
+Within a group, independent Vitest files and independent builds can run
+concurrently in separate waves.
 The group prepares each verified tool and build once. Each file still gets
 its own private tree, permissions, process, registration checks and report.
 The limit is the lower of four slots, the available CPU count and one slot
-per 3 GiB of total or constrained memory, with a minimum of one. A dependency
-on pending work ends a batch. Builds, supervised tests, broker fixtures and
-other runners are barriers. The first failure stops admission. Active files
+per 3 GiB of total or constrained memory, with a minimum of one. A dependent
+build waits for its prerequisites and transitive mounts. Other ready builds
+in that wave can use the free slots. Next.js, supervised tests, broker
+fixtures and other runners are barriers. The first failure stops admission. Active files
 finish cleanup before the group can exit. Reports retain plan order.
 See [test ownership](../framework/rules/test-layering.md) for environment
 selection.
+
+Use each source group artifact's `timing` record to inspect elapsed and
+preparation milliseconds, each installation or restoration, each process
+and its operation IDs. Summed process time includes overlapping work.
+Use the hosted job duration to compare complete runs including transfer.
+No functional pass criterion depends on these observations.
+
+For Vite and editor builds, resolution-only package manifests omit test
+commands. The impact comparison, cache key and isolated tree must use the
+same view. Preserve explicit reads, imported JSON, unknown build reads,
+export order, dependencies, lifecycle hooks and non-test commands. Keep
+script checks with their manifest readers. Exercise compiled products
+when their inputs change.
 
 ### Reusing results on a PR update
 
@@ -165,6 +180,25 @@ Application edits alone can leave it intact. Source bytes must match Git
 object IDs. Restored build outputs must match the producing report and the
 archive inventory. A missing output requires a producer only if a pending
 consumer needs it. A resource cannot certify a passing test.
+
+### Shared inputs from main
+
+Main integration publishes a bounded index of original outputs from
+verified merged trees. Newest first, retain at most 512 entries, 8 MiB of
+row data and 32 checkpoint generations. The index points to the original
+PR artifacts and carries no test results. Only the completed checkpoint
+for the exact base, repository, policy and platform can supply entries.
+A fork, an uncertain request history or a rerun cannot use this index.
+Existing same-request inputs take precedence.
+
+Only prerequisite builds and matching installation trees qualify. Workers
+validate the producing attempt, archive checksum and unpacked tree. Missing,
+expired or damaged optional archives leave their cold steps in place.
+Real command failures still fail the job. Collection reopens the checkpoint,
+checks the producer and verifies the original report against the current
+operation. A changed proof during collection fails verification. The signed
+plan always describes the full cold execution. Count actual work using
+the worker reports, restored products and installation effects.
 
 ## Independent source checks
 

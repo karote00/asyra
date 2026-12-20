@@ -1,3 +1,8 @@
+import {
+  selectMain,
+  originalsForMain
+} from '../../ci/hosted/main-materials.mjs'
+import { makeReceipt } from '../../ci/hosted/receipts.mjs'
 import test from 'node:test'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -137,6 +142,124 @@ for (const [owner, entry] of [
           })
 
         const receipt = accept(results)
+
+        if (step === 0 && owner === 'selection') {
+          const materials = [...outputs.values()].map(
+            ({ key, id, digest: hash, bytes, members }) => ({
+              kind: 'build',
+              key,
+              id,
+              digest: hash,
+              bytes,
+              members,
+              checksum: digest(key),
+              group: 'g0'
+            })
+          )
+
+          for (const {
+            key,
+            digest: hash,
+            bytes,
+            members,
+            identity
+          } of tools.values()) {
+            materials.push({
+              kind: 'installation',
+              key,
+              identity,
+              digest: hash,
+              bytes,
+              members,
+              checksum: digest(key),
+              group: 'g0'
+            })
+          }
+
+          const doc = makeReceipt(plan, receipt, results, materials)
+          const rows = originalsForMain(plan, doc)
+          const next = { ...plan, identity: { ...identity(8), request: 43 } }
+          const shared = selectMain(next, rows, {}, history)
+          const key = plan.operations[upstream].key
+
+          assert.ok(shared[key] && !shared[plan.operations[consumer].key])
+          const failed = {
+            ...history,
+            records: [{ conclusion: 'failure', outcomes: [{ key }] }]
+          }
+
+          assert.equal(selectMain(next, rows, {}, failed)[key], undefined)
+          assert.equal(
+            selectMain(
+              next,
+              rows.map((row) => ({ ...row, key: digest('stale') })),
+              {},
+              history
+            )[key],
+            undefined
+          )
+          for (const tool of tools.keys()) {
+            assert.equal(shared[tool].kind, 'installation')
+          }
+
+          const verify = (results, claims = shared) =>
+            collectGroups(next, results, {
+              shared: claims,
+              current: next.identity,
+
+              authenticate: () => true
+            })
+
+          for (const hit of [true, false]) {
+            const group = await executeGroup(next, next.groups[0].id, {
+              parent,
+              shared,
+              installations,
+              builds: hit
+                ? builds
+                : {
+                    ...builds,
+
+                    restore: () => null
+                  },
+
+              source: (f) => (f === subject ? data : source.bytes(f))
+            })
+            const record = verify([group])
+
+            makeReceipt(next, record, [group], [])
+            assert.deepEqual(
+              group.reports.map((r) => r.id),
+              hit ? [consumer] : [upstream, consumer]
+            )
+            assert.equal(
+              group.timing.products[0].action,
+              hit ? 'restore' : 'miss'
+            )
+            assert.ok(group.effects.every((r) => r.action === 'restore'))
+            assert.equal(
+              record.outcomes.find((o) => o.id === upstream).original,
+              !hit
+            )
+            assert.deepEqual(
+              group.reports.at(-1).observed.output,
+              results[0].reports.at(-1).observed.output
+            )
+            if (hit) {
+              assert.throws(() => verify([group], {}))
+              assert.throws(() =>
+                verify([group], {
+                  ...shared,
+                  [key]: { ...shared[key], proof: digest('substitute') }
+                })
+              )
+              assert.throws(() => verify([{ ...group, restored: [] }]))
+              assert.throws(() =>
+                verify([{ ...group, reports: results[0].reports }])
+              )
+            }
+          }
+        }
 
         if (step === 1) {
           assert.equal(results[0].restored.length, 1)

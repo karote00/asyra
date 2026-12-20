@@ -194,6 +194,9 @@ export function buildDeclarations({
         args,
         server,
         inputs: [...scope.inputs],
+        ...(scope.importedManifests.length
+          ? { importedManifests: scope.importedManifests }
+          : {}),
         needs: [...scope.needs],
         tools: [...new Set(['vite', ...scope.external])],
         outputs: [output + '/' + server + '.js']

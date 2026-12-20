@@ -1,3 +1,10 @@
+import { gzipSync } from 'node:zlib'
+import {
+  checkpoint,
+  originalsForMain,
+  readInventory,
+  inventory
+} from './hosted/main-materials.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -8,6 +15,8 @@ import { verifyReceipt } from './hosted/receipts.mjs'
 import { bootstrap, runtimeInfo, output } from './hosted/jobs.mjs'
 import { pageRows, transport } from './hosted/github.mjs'
 import { planSources } from './planning/sources.mjs'
+
+export { checkpoint }
 
 const git = (...args) => gitBytes(args).toString().trim()
 
@@ -37,37 +46,6 @@ function smoke(plan) {
   )
 }
 
-export function checkpoint(run, jobs, repo) {
-  if (
-    run.path !== workflow ||
-    run.event !== 'push' ||
-    run.head_branch !== 'main' ||
-    run.repository?.full_name !== repo ||
-    run.head_repository?.full_name !== repo ||
-    run.status !== 'completed' ||
-    run.conclusion !== 'success' ||
-    !sha(run.head_sha) ||
-    !jobs.every((j) => j.run_id === run.id && j.run_attempt === run.run_attempt)
-  ) {
-    return false
-  }
-
-  const success = (name) =>
-    jobs.filter((j) => j.name === name && j.conclusion === 'success').length ===
-    1
-
-  const integration = jobs.filter(
-    (j) => j.name.split(' / ')[0] === 'post-merge-integration'
-  )
-
-  return (
-    success('scope') &&
-    success('checkpoint') &&
-    integration.length === 1 &&
-    ['success', 'skipped'].includes(integration[0].conclusion)
-  )
-}
-
 export function pendingCommits(head, successes, command = git) {
   assert.ok(sha(head))
   const lineage = command(
@@ -87,7 +65,7 @@ export function pendingCommits(head, successes, command = git) {
   return lineage.slice(start, cursor).reverse()
 }
 
-export function matchingSource(claim, pull, runs, read) {
+export function matchingSource(claim, pull, runs, read, publish) {
   if (
     !pull?.merged_at ||
     pull.merge_commit_sha !== claim.commit ||
@@ -143,7 +121,11 @@ export function matchingSource(claim, pull, runs, read) {
       assert.equal(plan.operations[row.id].key, row.key)
     }
 
-    return { base: plan.identity.base, apps: smoke(plan) }
+    const apps = smoke(plan)
+
+    publish?.(plan, doc)
+
+    return { base: plan.identity.base, apps }
   } catch {
     return null
   }
@@ -211,7 +193,7 @@ function lastCheckpoint(remote, info) {
       )
 
       if (checkpoint(run, jobs, info.repo)) {
-        return run.head_sha
+        return run
       }
 
       // The transition can start only at the last independently verified
@@ -237,7 +219,7 @@ function lastCheckpoint(remote, info) {
         ) &&
         digest(jobs.map((j) => [j.id, j.name]).sort()) === anchor.jobs
       ) {
-        return run.head_sha
+        return { head_sha: run.head_sha }
       }
     }
 
@@ -247,7 +229,7 @@ function lastCheckpoint(remote, info) {
   }
 }
 
-function lookup(remote, info, commit) {
+function lookup(remote, info, commit, candidates) {
   const pulls = remote
     .api('commits/' + commit + '/pulls')
     .filter((p) => p.merge_commit_sha === commit && p.merged_at)
@@ -277,7 +259,8 @@ function lookup(remote, info, commit) {
     (run) => ({
       doc: remote.receipt(run),
       plan: remote.json(run, 'source-plan-' + run.run_attempt, 'plan.gz')
-    })
+    }),
+    (plan, doc) => candidates.set(commit, originalsForMain(plan, doc))
   )
 }
 
@@ -287,13 +270,16 @@ async function main(env) {
   const info = runtimeInfo(env)
   const dir = 'tmp/integration'
   const remote = transport(dir, env)
-  const cursor = lastCheckpoint(remote, info)
+
+  const previous = lastCheckpoint(remote, info)
+  const cursor = previous.head_sha
+  const candidates = new Map()
   const commits = pendingCommits(info.integration, [cursor])
   let ready = false
   const changes = await selectIntegrations(
     cursor,
     commits,
-    (commit) => lookup(remote, info, commit),
+    (commit) => lookup(remote, info, commit, candidates),
     async (base, head) => {
       const identity = {
         ...info,
@@ -324,6 +310,29 @@ async function main(env) {
     }
   )
   const apps = pendingApps(changes)
+  const fresh = changes
+    .filter((row) => row.source === 'verified')
+    .reverse()
+    .flatMap((row) => candidates.get(row.commit))
+  const older = previous.id
+    ? readInventory(
+        remote,
+        info,
+        previous,
+        git('rev-parse', cursor + '^{tree}')
+      )
+    : []
+  const published = inventory(
+    info,
+    git('rev-parse', info.integration + '^{tree}'),
+    fresh,
+    older
+  )
+
+  fs.writeFileSync(dir + '/materials.gz', gzipSync(JSON.stringify(published)), {
+    flag: 'wx'
+  })
+  console.log('Main material records - ' + published.rows.length)
 
   console.log(JSON.stringify({ cursor, head: info.integration, changes, apps }))
   output('post_merge_apps', apps)

@@ -9,64 +9,88 @@ export function testConcurrency(
   return Math.max(1, Math.min(4, cpus, Math.floor(bytes / (3 * 1024 ** 3))))
 }
 
-function independent(command, pending) {
+function parallel(command) {
   const { runner, items } = command
 
-  if (runner !== 'vitest' || items.length !== 1) {
+  if (items.length !== 1 || items[0].operation.fixture) {
     return false
   }
 
-  const { operation } = items[0]
-
   return (
-    !operation.fixture &&
-    !operation.needs.some((id) => pending.has(id)) &&
-    !operation.mounts?.some((id) => pending.has(id))
+    runner === 'vitest' ||
+    (runner === 'build' &&
+      ['tsc', 'node', 'vite'].includes(items[0].operation.tool))
   )
 }
 
-// The planner supplies topological order. Never cross a dependency or
-// a command that builds, supervises or brokers access to another process.
+// Keep test and build waves separate. A pending mount is a barrier even
+// when it is an indirect prerequisite rather than an immediate dependency.
 export async function runCommands(work, limit, run) {
   assert.ok(Number.isSafeInteger(limit) && limit > 0)
   const results = []
 
   for (let start = 0; start < work.length;) {
-    const pending = new Set()
-    let end = start
-
-    while (limit > 1 && end < work.length && independent(work[end], pending)) {
-      pending.add(work[end].items[0].operation.id)
-      end++
-    }
-
-    if (end - start < 2) {
+    if (limit === 1 || !parallel(work[start])) {
       results.push(await run(work[start++]))
       continue
     }
 
-    // A failed task closes admission immediately. Wait for every borrowed
-    // tree to be released before propagating the first failure to the group.
-    let next = start
+    const pending = new Set()
+    const waiting = new Map()
+    let end = start
+
+    while (
+      end < work.length &&
+      work[end].runner === work[start].runner &&
+      parallel(work[end])
+    ) {
+      const { id, needs, mounts = [] } = work[end].items[0].operation
+
+      pending.add(id)
+      waiting.set(end++, { id, dependencies: [...needs, ...mounts] })
+    }
+
+    const active = new Set()
     let failure
 
-    async function consume() {
-      while (next < end && !failure) {
-        const index = next++
-
-        try {
-          results[index] = await run(work[index])
-        } catch (error) {
-          failure ??= { error }
-        }
+    async function execute(index, id) {
+      try {
+        results[index] = await run(work[index])
+        pending.delete(id)
+      } catch (error) {
+        failure ??= { error }
       }
     }
 
-    await Promise.all(
-      Array.from({ length: Math.min(limit, end - start) }, consume)
-    )
-    if (failure) {
-      throw failure.error
+    while (waiting.size || active.size) {
+      for (const [index, { id, dependencies }] of waiting) {
+        if (failure || active.size === limit) {
+          break
+        }
+
+        if (dependencies.some((dep) => pending.has(dep))) {
+          continue
+        }
+
+        waiting.delete(index)
+        const task = execute(index, id).finally(() => active.delete(task))
+
+        active.add(task)
+      }
+
+      if (!active.size) {
+        if (failure) {
+          throw failure.error
+        }
+
+        assert.fail('Circular command dependencies')
+      }
+
+      await Promise.race(active)
+      if (failure) {
+        await Promise.all(active)
+        throw failure.error
+      }
     }
 
     start = end

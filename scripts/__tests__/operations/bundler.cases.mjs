@@ -1,3 +1,4 @@
+import { launchChild } from '../../ci/execution/vitest-process.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -12,7 +13,7 @@ import { compileTypes } from '../../ci/execution/compiler.mjs'
 import { buildStore } from '../../ci/execution/build-store.mjs'
 import { bundle, verifyBundle } from '../../ci/execution/bundler.mjs'
 
-test('the library builds in isolation, verifies every declaration and rejects a caught extra launch', (t) => {
+test('the library builds in isolation, verifies every declaration and rejects a caught extra launch', async (t) => {
   const inventory = workingSource()
   const graph = operationGraph({
     files: inventory.files,
@@ -81,6 +82,32 @@ test('the library builds in isolation, verifies every declaration and rejects a 
   )
   assert.ok(!products.has(id) && !fs.existsSync(marker))
   const report = bundle(request)
+
+  const second = testFolder(t)
+  const isolated = toolStore({
+    parent: second,
+    source,
+    cache: path.resolve('.yarn/cache')
+  })
+  const fresh = buildStore()
+
+  for (const name of graph.order([id])) {
+    const operation = graph.operation(name)
+    const [{ material }] = registry.resources(operation)
+    const tool = isolated.prepare(material)
+    const run = name === id ? bundle : compileTypes
+    const result = await run({
+      parent: second,
+      source,
+      tool,
+      archive: fresh,
+      launch: launchChild,
+      item: { key: digest(operation), operation, tools: [tool.key] }
+    })
+    const { digest: hash, bytes, members } = products.get(name)
+
+    assert.deepEqual(result.observed.output, { digest: hash, bytes, members })
+  }
 
   assert.deepEqual([...products.keys()], ['build:packages/utils', id])
   for (const file of [

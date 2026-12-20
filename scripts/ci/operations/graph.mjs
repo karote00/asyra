@@ -61,6 +61,12 @@ function safe(file) {
   )
 }
 
+const projectsManifests = (row) => ['tsc', 'node', 'vite'].includes(row.tool)
+
+const resolvesModules = (row) =>
+  ['vitest', 'supervised', 'node'].includes(row.runner) ||
+  projectsManifests(row)
+
 // A producer may satisfy several consumers. Keep it separate from its
 // consuming operations and derive the input union once at compile time.
 export function operationGraph({
@@ -139,7 +145,7 @@ export function operationGraph({
     const calls = new Map()
     const runtime = new Map()
     const raw = new Set(
-      row.tool === 'tsc' ? (row.importedManifests ?? []) : inputs
+      projectsManifests(row) ? (row.importedManifests ?? []) : inputs
     )
     const linked = new Set()
 
@@ -248,12 +254,12 @@ export function operationGraph({
       }
     }
 
-    if (['vitest', 'supervised'].includes(runner) || row.tool === 'tsc') {
+    if (resolvesModules(row)) {
       const manifests = [...inputs].filter(
         (f) =>
           f.endsWith('/package.json') &&
           !raw.has(f) &&
-          (linked.has(f) || row.tool === 'tsc')
+          (linked.has(f) || projectsManifests(row))
       )
 
       if (manifests.length) {
@@ -365,10 +371,7 @@ export function operationGraph({
           throw new Error('Missing producer manifest - ' + manifest)
         }
 
-        if (
-          !inputs.has(manifest) &&
-          (['vitest', 'supervised'].includes(row.runner) || row.tool === 'tsc')
-        ) {
+        if (!inputs.has(manifest) && resolvesModules(row)) {
           row.moduleManifests ??= []
           row.moduleManifests.push(manifest)
         }

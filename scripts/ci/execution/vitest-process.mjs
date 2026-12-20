@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 
 // Collect the same four or five pipes as the synchronous harness. Closing
 // all pipes must precede reading the journal and removing the private tree.
-export function launchVitest(file, args, { input, maxBuffer, ...options }) {
+export function launchChild(file, args, { input, maxBuffer, ...options }) {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, options)
     const buffers = child.stdio.map(() => [])
@@ -28,7 +28,7 @@ export function launchVitest(file, args, { input, maxBuffer, ...options }) {
       stream.on('data', (chunk) => {
         bytes += chunk.length
         if (bytes > maxBuffer) {
-          fail(new Error('Vitest child output exceeded its buffer'))
+          fail(new Error('Isolated child output exceeded its buffer'))
         }
 
         if (!error) {

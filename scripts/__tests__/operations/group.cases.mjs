@@ -270,6 +270,9 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
         (r) => r.effects.push(r.effects[0]),
         (r) => r.objects.pop(),
         (r) => r.launches.pop(),
+        (r) => r.timing.commands.pop(),
+        (r) => (r.timing.commands[0].ms = -1),
+        (r) => (r.timing.elapsedMs = -1),
         (r) => (r.plan = digest('other'))
       ]) {
         const invalid = structuredClone(result)
