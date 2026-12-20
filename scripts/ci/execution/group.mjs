@@ -1,3 +1,4 @@
+import { runCommands, testConcurrency } from './test-scheduling.mjs'
 import { audit } from './audit.mjs'
 import { supportedNode } from './node-probes.mjs'
 import { runVitest } from './vitest.mjs'
@@ -91,7 +92,7 @@ function restoredProducts(plan, group) {
   )
 }
 
-export function executeGroup(
+export async function executeGroup(
   plan,
   id,
   { parent, source: load, objects, cache, installations, builds }
@@ -166,46 +167,52 @@ export function executeGroup(
     }
   }
 
-  const reports = []
-  const launches = []
+  const batches = await runCommands(
+    work,
+    testConcurrency(),
+    async ({ runner, items }) => {
+      const reports = []
+      const [{ operation, key, tools }] = items
 
-  for (const { runner, items } of work) {
-    const [{ operation, key, tools }] = items
+      assert.ok(tools.length <= 1)
+      const tool = prepared.get(tools[0])
 
-    assert.ok(tools.length <= 1)
-    const tool = prepared.get(tools[0])
+      if (runner === 'audit') {
+        reports.push(audit({ item: items[0], source, parent }))
+      } else if (runner === 'node') {
+        const observed = isolatedNode(operation, source, parent, tool, archive)
 
-    if (runner === 'audit') {
-      reports.push(audit({ item: items[0], source, parent }))
-    } else if (runner === 'node') {
-      const observed = isolatedNode(operation, source, parent, tool, archive)
+        verifyNode(operation, observed, tool)
+        reports.push({
+          id: operation.id,
+          key,
+          status: 'passed',
+          pid: observed.pid,
+          observed
+        })
+      } else if (runner === 'vitest' || runner === 'supervised') {
+        reports.push(
+          await runVitest({ item: items[0], source, parent, tool, archive })
+        )
+      } else if (runner === 'tsc' || runner === 'build') {
+        const run = ['node', 'vite', 'next'].includes(operation.tool)
+          ? bundle
+          : compileTypes
 
-      verifyNode(operation, observed, tool)
-      reports.push({
-        id: operation.id,
-        key,
-        status: 'passed',
-        pid: observed.pid,
-        observed
-      })
-    } else if (runner === 'vitest' || runner === 'supervised') {
-      reports.push(runVitest({ item: items[0], source, parent, tool, archive }))
-    } else if (runner === 'tsc' || runner === 'build') {
-      const run = ['node', 'vite', 'next'].includes(operation.tool)
-        ? bundle
-        : compileTypes
+        reports.push(run({ item: items[0], source, parent, tool, archive }))
+      } else {
+        reports.push(...fileBatch({ items, source, parent, tool }))
+      }
 
-      reports.push(run({ item: items[0], source, parent, tool, archive }))
-    } else {
-      reports.push(...fileBatch({ items, source, parent, tool }))
+      return reports
     }
-
-    launches.push({
-      runner,
-      ids: items.map((row) => row.operation.id),
-      pid: reports.at(-1).pid
-    })
-  }
+  )
+  const reports = batches.flat()
+  const launches = work.map(({ runner, items }, index) => ({
+    runner,
+    ids: items.map((row) => row.operation.id),
+    pid: batches[index][0].pid
+  }))
 
   return {
     id,

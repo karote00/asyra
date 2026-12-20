@@ -18,7 +18,7 @@ for (const [owner, entry] of [
   test(
     owner +
       ' restores verified declarations once, never rechecks them and rejects a forged or absent restore',
-    (t) => {
+    async (t) => {
       const inventory = workingSource()
       const parent = testFolder(t)
       const upstream = 'build:packages/utils'
@@ -113,16 +113,18 @@ for (const [owner, entry] of [
           plan.execute,
           [[upstream, consumer], [consumer], [], [upstream, consumer]][step]
         )
-        const results = plan.groups.map(({ id }) =>
-          executeGroup(plan, id, {
-            parent,
+        const results = await Promise.all(
+          plan.groups.map(({ id }) =>
+            executeGroup(plan, id, {
+              parent,
 
-            source: (f) => (f === subject ? data : source.bytes(f)),
+              source: (f) => (f === subject ? data : source.bytes(f)),
 
-            builds,
-            installations,
-            cache: path.resolve('.yarn/cache')
-          })
+              builds,
+              installations,
+              cache: path.resolve('.yarn/cache')
+            })
+          )
         )
 
         const accept = (list, originals = trusted) =>

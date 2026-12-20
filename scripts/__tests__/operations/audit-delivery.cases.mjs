@@ -43,7 +43,7 @@ test('the full workspace dependency set has one advisory owner, independent of p
   assert.ok(!operation.inputs.some((f) => f.includes('/src/')))
 })
 
-test('advisory evidence is reused only for the same dependency inputs and advisory snapshot, without installing anything', (t) => {
+test('advisory evidence is reused only for the same dependency inputs and advisory snapshot, without installing anything', async (t) => {
   const parent = testFolder(t)
   const inventory = workingSource()
   const graph = sourceOperations(inventory)
@@ -117,9 +117,13 @@ if(process.argv.includes('--recursive')||${JSON.stringify(mode)}==='direct'){
   setScanner('indirect')
 
   const execute = (p) =>
-    p.groups.map((g) => executeGroup(p, g.id, { parent, source: source.bytes }))
+    Promise.all(
+      p.groups.map((g) =>
+        executeGroup(p, g.id, { parent, source: source.bytes })
+      )
+    )
 
-  const results = execute(first)
+  const results = await execute(first)
   const report = results[0].reports[0]
 
   assert.equal(report.observed.scans.length, 2)
@@ -164,7 +168,7 @@ if(process.argv.includes('--recursive')||${JSON.stringify(mode)}==='direct'){
 
   for (const mode of ['direct', 'crash']) {
     setScanner(mode)
-    assert.throws(() => verify(first, execute(first)))
+    await assert.rejects(async () => verify(first, await execute(first)))
   }
 })
 

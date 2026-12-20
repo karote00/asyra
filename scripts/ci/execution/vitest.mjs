@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import { spawnSync } from 'node:child_process'
+import { launchVitest } from './vitest-process.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { runtimeReadFlags, toolGrants } from './grants.mjs'
 import { moduleGrants, verifyEffects } from './vitest-effects.mjs'
@@ -69,7 +69,7 @@ export function verifyVitest({ operation: op, tools }, { pid, observed }) {
   verifyRegistration(op.cases, observed)
 }
 
-export function runVitest({ item, source, parent, tool, archive }) {
+export async function runVitest({ item, source, parent, tool, archive }) {
   const { operation: op, key } = item
   const [file, config] = op.roots
 
@@ -87,7 +87,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
   )
   assert.equal(config, op.owner + '/vitest.config.ts')
 
-  return isolatedTree({ op, source, parent }, (area) => {
+  return isolatedTree({ op, source, parent }, async (area) => {
     const { cwd, env } = area
     const root = path.join(cwd, op.owner)
 
@@ -146,7 +146,7 @@ export function runVitest({ item, source, parent, tool, archive }) {
     }
 
     const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
-    const proc = spawnSync(
+    const proc = await launchVitest(
       supervised ? 'python3' : process.execPath,
       [
         ...(supervised ? ['-I', '-B', '-S', wrapper, process.execPath] : []),
@@ -180,14 +180,9 @@ export function runVitest({ item, source, parent, tool, archive }) {
         },
         input: JSON.stringify({ op, flags }),
         stdio: Array(op.fixture ? 5 : 4).fill('pipe'),
-        encoding: 'utf8',
         maxBuffer: 8 * 1024 * 1024
       }
     )
-
-    if (proc.error) {
-      throw proc.error
-    }
 
     const events = fs
       .readFileSync(journal, 'utf8')

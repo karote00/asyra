@@ -105,7 +105,7 @@ test('Sim keeps weekly proofs deferred for ordinary dependency changes and selec
   )
 })
 
-test('exact Sim, FieldScope and direct Vitest executions retain verified case evidence across pushes', (t) => {
+test('exact Sim, FieldScope and direct Vitest executions retain verified case evidence across pushes', async (t) => {
   const inventory = workingSource()
   const parent = testFolder(t)
   const catalog = sourceOperations(inventory)
@@ -177,21 +177,23 @@ test('exact Sim, FieldScope and direct Vitest executions retain verified case ev
       [...plan.execute].sort(),
       [ordinary, [ordinary[0]], []][step].map((f) => 'test:' + f).sort()
     )
-    const results = plan.groups.map(({ id }) =>
-      executeGroup(plan, id, {
-        parent,
+    const results = await Promise.all(
+      plan.groups.map(({ id }) =>
+        executeGroup(plan, id, {
+          parent,
 
-        source: (file) => updates.get(file) ?? source.bytes(file),
+          source: (file) => updates.get(file) ?? source.bytes(file),
 
-        cache: path.resolve('.yarn/cache'),
-        installations: {
-          restore: (r) => installed.get(r.key),
+          cache: path.resolve('.yarn/cache'),
+          installations: {
+            restore: (r) => installed.get(r.key),
 
-          save: (r) => installed.set(r.key, r),
+            save: (r) => installed.set(r.key, r),
 
-          authenticate: (r) => installed.get(r.key) === r
-        }
-      })
+            authenticate: (r) => installed.get(r.key) === r
+          }
+        })
+      )
     )
 
     const accept = (groups, load = (proof) => saved.get(proof.digest)) =>
@@ -261,7 +263,7 @@ test('exact Sim, FieldScope and direct Vitest executions retain verified case ev
   }
 })
 
-test('the simulation proof channel requires an actual final receipt before accepting otherwise passing tests', (t) => {
+test('the simulation proof channel requires an actual final receipt before accepting otherwise passing tests', async (t) => {
   const inventory = workingSource()
   const graph = sourceOperations(inventory)
   const parent = testFolder(t)
@@ -281,7 +283,7 @@ test('the simulation proof channel requires an actual final receipt before accep
 
   // Keep the real supervisor, transfer pipe and progress owner. The fixture
   // substitutes one deterministic query for the scheduled geometry workload.
-  function probe(send) {
+  async function probe(send) {
     const code = [
       "import {it} from 'vitest'",
       "import {supervisedTestProgress} from './heavy-test-progress'",
@@ -304,7 +306,7 @@ test('the simulation proof channel requires an actual final receipt before accep
       key: digest(operation),
       tools: [tool.key]
     }
-    const report = runVitest({
+    const report = await runVitest({
       item,
       parent,
       tool,
@@ -324,11 +326,11 @@ test('the simulation proof channel requires an actual final receipt before accep
     assert.throws(() => verifyVitest(item, forged))
   }
 
-  probe(true)
-  assert.throws(() => probe(false), /RuntimeError/)
+  await probe(true)
+  await assert.rejects(() => probe(false), /RuntimeError/)
 })
 
-test('a typed SDK and its App consume the exact source exports without building or restoring a phantom dist', (t) => {
+test('a typed SDK and its App consume the exact source exports without building or restoring a phantom dist', async (t) => {
   const inventory = workingSource()
   const parent = testFolder(t)
   const graph = sourceOperations(inventory)
@@ -374,7 +376,7 @@ test('a typed SDK and its App consume the exact source exports without building 
     t.diagnostic(id)
     if (testIds.includes(id)) {
       assert.deepEqual(operation.roots[0], id.slice(5))
-      const report = runVitest(request)
+      const report = await runVitest(request)
 
       assert.ok(report.observed.finished.length > 0)
       assert.deepEqual(report.observed.workers.length, 1)

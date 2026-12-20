@@ -58,6 +58,10 @@ export function snapshotReader(entries, read) {
 export function isolatedTree({ op, source, parent }, execute) {
   const cwd = fs.mkdtempSync(path.join(parent, 'task-'))
 
+  const cleanup = () => fs.rmSync(cwd, { recursive: true, force: true })
+
+  let result
+
   try {
     const writable = (op.scratch ?? []).map((dir) => {
       admissible(dir)
@@ -194,8 +198,12 @@ export function isolatedTree({ op, source, parent }, execute) {
       env.TEST_LINK_DIRECTORY = folder
     }
 
-    return execute({ cwd, writable, env })
+    result = execute({ cwd, writable, env })
+
+    return result instanceof Promise ? result.finally(cleanup) : result
   } finally {
-    fs.rmSync(cwd, { recursive: true, force: true })
+    if (!(result instanceof Promise)) {
+      cleanup()
+    }
   }
 }

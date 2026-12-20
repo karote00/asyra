@@ -1,3 +1,10 @@
+import { launchVitest } from '../../ci/execution/vitest-process.mjs'
+import { setImmediate } from 'node:timers/promises'
+import {
+  runCommands,
+  testConcurrency
+} from '../../ci/execution/test-scheduling.mjs'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { operationGraph } from '../../ci/operations/graph.mjs'
@@ -58,4 +65,150 @@ test('one small tooling edit co-locates its independent file checks and Node con
   )
 
   assert.deepEqual(plan.groups, [{ id: 'g0', operations: plan.execute }])
+})
+
+function command(id, runner = 'vitest', extras = {}) {
+  return { runner, items: [{ operation: { id, needs: [], ...extras } }] }
+}
+
+test('isolated files fill the available slots and keep plan order across barriers', async () => {
+  const commands = [
+    command('slow'),
+    command('fast'),
+    command('another'),
+    command('build', 'build'),
+    command('after', 'vitest', { needs: ['build'] }),
+    command('supervisor', 'supervised'),
+    command('fixture', 'vitest', { fixture: 'server' })
+  ]
+  const active = new Set()
+  const started = []
+  const first = Promise.withResolvers()
+  const results = await runCommands(commands, 2, async (command) => {
+    const { id } = command.items[0].operation
+
+    started.push(id)
+    if (started.length > 3) {
+      assert.equal(active.size, 0)
+    }
+
+    active.add(id)
+    assert.ok(active.size <= 2)
+    if (id === 'slow') {
+      await first.promise
+    }
+
+    if (id === 'another') {
+      assert.deepEqual([...active], ['slow', 'another'])
+      first.resolve()
+    }
+
+    active.delete(id)
+
+    return id
+  })
+
+  assert.deepEqual(
+    results,
+    commands.map((c) => c.items[0].operation.id)
+  )
+  assert.deepEqual(started, results)
+  assert.equal(active.size, 0)
+})
+
+test('failed files stop admission and wait for already started work to clean up', async () => {
+  const started = [],
+    finished = []
+  const release = Promise.withResolvers()
+  const failed = runCommands(
+    [
+      command('fail'),
+      command('drain'),
+      command('skip'),
+      command('build', 'build')
+    ],
+    2,
+    async (command) => {
+      const { id } = command.items[0].operation
+
+      started.push(id)
+      try {
+        if (id === 'fail') {
+          throw new Error('rejected file')
+        }
+
+        if (id === 'drain') {
+          await release.promise
+        }
+      } finally {
+        finished.push(id)
+      }
+    }
+  )
+
+  await setImmediate()
+  assert.deepEqual(started, ['fail', 'drain'])
+  release.resolve()
+  await assert.rejects(failed, /rejected file/)
+  assert.deepEqual(finished, started)
+})
+
+test('dependency, CPU and memory limits prevent unsafe test overlap', async () => {
+  assert.equal(testConcurrency(1, 16 * 1024 ** 3), 1)
+  assert.equal(testConcurrency(8, 4 * 1024 ** 3), 1)
+  assert.equal(testConcurrency(16, 64 * 1024 ** 3), 4)
+  assert.equal(testConcurrency(4, 7 * 1024 ** 3), 2)
+  for (const limit of [1, 2]) {
+    let previous = false
+    const commands = [
+      command('one'),
+      command('two', 'vitest', { needs: ['one'] })
+    ]
+    const result = await runCommands(commands, limit, async (c) => {
+      if (c === commands[0]) {
+        await setImmediate()
+        previous = true
+      } else {
+        assert.ok(previous)
+      }
+
+      return c
+    })
+
+    assert.deepEqual(result, commands)
+  }
+})
+
+test('Vitest process delivery drains separate evidence pipes and rejects excess output', async () => {
+  const run = (program, maxBuffer) =>
+    launchVitest(process.execPath, ['-e', program], {
+      input: 'request',
+      maxBuffer,
+      stdio: Array(5).fill('pipe')
+    })
+
+  const result = await run(
+    `
+ const fs=require('node:fs')
+ fs.writeFileSync(3,fs.readFileSync(0))
+ fs.writeFileSync(4,'fixture')
+ process.stdout.write('ready')
+ process.stderr.write('diagnostic')
+ process.exitCode = 3
+ `,
+    128
+  )
+
+  assert.equal(result.status, 3)
+  assert.equal(result.signal, null)
+  assert.deepEqual(result.output.slice(1), [
+    'ready',
+    'diagnostic',
+    'request',
+    'fixture'
+  ])
+  await assert.rejects(
+    () => run("process.stdout.write('oversize')", 4),
+    /exceeded its buffer/
+  )
 })

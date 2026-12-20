@@ -244,7 +244,7 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   const parent = fs.mkdtempSync(path.resolve(dir, 'execution-'))
 
   try {
-    const result = executeGroup(plan, id, {
+    const result = await executeGroup(plan, id, {
       ...adapters,
       parent,
       source: tree.bytes
