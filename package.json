@@ -189,7 +189,7 @@
     "test:production-artifacts": "node scripts/production-artifact-verification.mjs test",
     "test:agent-safety": "node --test scripts/__tests__/agent-safety-hook.test.mjs",
     "agent:eval": "node scripts/agent-evals/cli.mjs",
-    "test:agent-evals": "node --test scripts/agent-evals/__tests__/engine.test.mjs",
+    "test:agent-evals": "node --test scripts/agent-evals/__tests__/*.test.mjs",
     "validate:local": "node scripts/local-validation.mjs",
     "hooks:install": "node scripts/ci/install-hooks.mjs",
     "validate:delivery": "node scripts/ci/delivery.mjs",

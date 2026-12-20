@@ -23,17 +23,22 @@ function decode(record) {
   return copy
 }
 
+const syntaxScope = (identity) => digest([domain(identity), 'source-graph-v6'])
+
 // A producer-authenticated index can substitute immutable parser results.
 // It never supplies an operation outcome or a resolved dependency edge.
-export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
-  const scope = digest([domain(identity), 'source-graph-v6'])
+export function syntaxIndex({ identity, priorIndex, observeSyntax, measure }) {
+  const scope = syntaxScope(identity)
   const saved = priorIndex?.content
+  const priorScope = priorIndex?.sourceRequest
+    ? syntaxScope({ ...identity, request: priorIndex.sourceRequest })
+    : scope
   let previous = {}
   let priorData = {}
 
   if (
     !identity.fork &&
-    saved?.scope === scope &&
+    saved?.scope === priorScope &&
     priorIndex?.authenticate?.(saved) === true &&
     digest(saved) === priorIndex.digest
   ) {
@@ -41,6 +46,7 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
     priorData = saved.data ?? {}
   }
 
+  const hasPrevious = Object.keys(previous).length > 0
   const used = new Map()
   const records = {}
   const data = {}
@@ -94,7 +100,7 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
     }
 
     function prefetch(files) {
-      if (!Object.keys(previous).length) {
+      if (!hasPrevious) {
         snapshot.prefetch?.(files.filter((file) => control(file) === undefined))
       }
     }
@@ -118,7 +124,9 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
 
         parsing = true
         try {
-          row = known ? previous[id] : encode(parse())
+          row = known
+            ? previous[id]
+            : encode(measure ? measure('syntax', parse) : parse())
         } finally {
           parsing = false
         }

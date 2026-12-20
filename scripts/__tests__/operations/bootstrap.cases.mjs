@@ -163,6 +163,34 @@ test('a real cold Git tree and a warm index select the same Sim contract with no
       )
     }
 
+    if (previous) {
+      const reparsed = []
+      const cross = await planSources({
+        identity: { ...id, request: id.request + 1 },
+
+        collect: () => ({ base, current }),
+
+        priorIndex: {
+          ...saved,
+          sourceRequest: id.request,
+
+          authenticate: (value) => value === saved.content
+        },
+
+        observeSyntax: (row) => {
+          if (!row.reused) {
+            reparsed.push(row.file)
+          }
+        }
+      })
+
+      assert.deepEqual(reparsed, [])
+      assert.deepEqual(cross.required, plan.required)
+      assert.deepEqual(cross.operations, plan.operations)
+      assert.deepEqual(cross.groups, plan.groups)
+      assert.deepEqual(cross.resources, plan.resources)
+    }
+
     previous = {
       ...saved,
 

@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks'
 import { clock } from '../execution/timings.mjs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -124,22 +125,89 @@ export function hydrate(oids, git = gitBytes) {
   )
 }
 
+// Synchronous spans are exclusive. Loading modules and other unmeasured
+// controller work are included only in the end-to-end clock.
+export function planningTimers(now = performance.now.bind(performance)) {
+  const start = now()
+  const calls = {}
+  const exclusiveMs = {}
+  let active
+
+  function measure(name, fn) {
+    const previous = active
+    const span = { children: 0 }
+    const from = now()
+
+    active = span
+    try {
+      return fn()
+    } finally {
+      const elapsed = now() - from
+
+      active = previous
+      if (previous) {
+        previous.children += elapsed
+      }
+
+      calls[name] = (calls[name] ?? 0) + 1
+      exclusiveMs[name] = (exclusiveMs[name] ?? 0) + elapsed - span.children
+    }
+  }
+
+  function report() {
+    return {
+      elapsedMs: Math.round(now() - start),
+      exclusiveMs: Object.fromEntries(
+        Object.entries(exclusiveMs).map(([key, v]) => [key, Math.round(v)])
+      ),
+      calls: { ...calls }
+    }
+  }
+
+  return { measure, report }
+}
+
+function enableYarn() {
+  execFileSync('corepack', ['enable'])
+  execFileSync('corepack', ['install'])
+}
+
+export function prepareWorkerTools(store, ready, enable = enableYarn) {
+  return {
+    ...store,
+
+    restore(...args) {
+      const hit = store.restore(...args)
+
+      if (!hit && !ready) {
+        enable()
+        ready = true
+      }
+
+      return hit
+    }
+  }
+}
+
 export async function planJob(dir, options) {
   let runtime
-  const metrics = { fetched: 0, bytes: 0, parsed: 0 }
+  const { measure } = options
+  const metrics = { fetched: 0, bytes: 0, parsed: 0, reused: 0 }
   const plan = await planSources({
     ...options,
-    hydrate,
+
+    git: (...args) => measure('git', () => gitBytes(...args)),
+
+    hydrate: (oids) => measure('hydrate', () => hydrate(oids)),
 
     async load(configured) {
       const prior = configured.parser?.()
 
       if (!prior && configured.identity.event === 'pr') {
-        execFileSync('corepack', ['enable'])
-        execFileSync('corepack', ['install'])
+        measure('corepack', enableYarn)
       }
 
-      runtime = bootstrap(dir, prior)
+      runtime = measure('parser', () => bootstrap(dir, prior))
 
       return import('../planning/compiler.mjs')
     },
@@ -150,12 +218,14 @@ export async function planJob(dir, options) {
     },
 
     observeSyntax({ reused }) {
-      if (!reused) {
+      if (reused) {
+        metrics.reused++
+      } else {
         metrics.parsed++
       }
     }
   })
-  const token = storePlan(dir, plan)
+  const token = measure('storePlan', () => storePlan(dir, plan))
 
   if (runtime) {
     fs.writeFileSync(path.join(dir, 'parser.json'), JSON.stringify(runtime), {
@@ -184,7 +254,11 @@ export function yarnGroups(plan, refs) {
   return plan.groups
     .filter((group) =>
       group.operations.some((id) => {
-        const { operation, tools } = plan.operations[id]
+        const { operation, tools, key } = plan.operations[id]
+
+        if (operation.runner === 'build' && refs[key]?.kind === 'build') {
+          return false
+        }
 
         return (
           operation.runner === 'audit' ||

@@ -1,4 +1,9 @@
-import { mainInputs } from './main-materials.mjs'
+import {
+  mainInputs,
+  mainSource,
+  selectMain,
+  assertProducer
+} from './main-materials.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -9,6 +14,8 @@ import { prEvent } from '../planning/events.mjs'
 import {
   runtimeInfo,
   planJob,
+  planningTimers,
+  prepareWorkerTools,
   yarnGroups,
   receivedPlan,
   runWorker,
@@ -19,6 +26,7 @@ import { readGroups } from './transfer.mjs'
 import {
   resources,
   workerAssets,
+  prerequisiteTools,
   verifyMaterials,
   buckets,
   bucket
@@ -39,52 +47,49 @@ function write(name, body) {
   )
 }
 
-function restoreInputs(prior, remote) {
+function restoreInputs(prior, remote, main, measure) {
   const builder = prior.documents.find((r) => r.doc.index)
 
-  if (!builder) {
-    return {}
+  const profile = parserProject(
+    read('package.json'),
+    fs.readFileSync('yarn.lock', 'utf8')
+  )
+
+  if (builder?.doc.parser?.key !== profile.key) {
+    return { priorIndex: main.syntax(profile.key) }
   }
 
   const { run, doc } = builder
   const artifact = 'source-index-' + run.run_attempt
 
-  const load = () => {
-    const value = remote.json(run, artifact, 'syntax.gz')
+  const load = () =>
+    measure('priorSyntax', () => {
+      const value = remote.json(run, artifact, 'syntax.gz')
 
-    assert.equal(digest(value.content), doc.index)
+      assert.equal(digest(value.content), doc.index)
 
-    return {
-      ...value,
+      return {
+        content: value.content,
+        digest: value.digest,
 
-      authenticate: (content) => content === value.content
-    }
-  }
+        authenticate: (content) => content === value.content
+      }
+    })
 
-  const parser = () => {
-    const profile = parserProject(
-      read('package.json'),
-      fs.readFileSync('yarn.lock', 'utf8')
-    )
+  const parser = () =>
+    measure('priorParser', () => {
+      remote.file(
+        run,
+        'source-plan-' + run.run_attempt,
+        'parser.zip',
+        path.join(root, 'parser.zip')
+      )
 
-    if (doc.parser?.key !== profile.key) {
-      return
-    }
-
-    remote.file(
-      run,
-      'source-plan-' + run.run_attempt,
-      'parser.zip',
-      path.join(root, 'parser.zip')
-    )
-
-    return doc.parser
-  }
+      return doc.parser
+    })
 
   return {
-    get priorIndex() {
-      return load()
-    },
+    priorIndex: load(),
 
     parser
   }
@@ -107,21 +112,28 @@ export function largeTestGroups(plan) {
 }
 
 async function decide(identity, branch, remote) {
+  const timers = planningTimers()
+  const { measure } = timers
   let history
   let pool
+  let main
   let index = null
   const plan = await planJob(root, {
     identity,
+    measure,
 
     prepare() {
-      const prior = remote.prior(identity, branch)
+      const prior = measure('history', () => remote.prior(identity, branch))
 
       history = prior.history
-      pool = resources(prior.documents, remote)
+      main = mainSource(remote, identity, history)
+      pool = measure('priorMaterials', () => resources(prior.documents, remote))
 
       return {
         history: prior.history,
-        ...restoreInputs(prior, remote),
+        ...measure('plannerInputs', () =>
+          restoreInputs(prior, remote, main, measure)
+        ),
         archive: pool.archive,
         verifyArchive: pool.verifyArchive
       }
@@ -134,10 +146,16 @@ async function decide(identity, branch, remote) {
   })
   const refs = pool?.select(plan) ?? {}
 
-  output('yarn', yarnGroups(plan, refs))
   output('large_groups', largeTestGroups(plan))
-  const shared = mainInputs(remote, plan, refs, history)
-  const data = { refs, index, shared }
+  const shared = main
+    ? measure('mainMaterials', () =>
+        selectMain(plan, main.rows(), refs, history)
+      )
+    : {}
+  const yarn = yarnGroups(plan, { ...shared, ...refs })
+
+  output('yarn', yarn)
+  const data = { refs, index, shared, yarn }
 
   console.log('Eligible main materials - ' + Object.keys(shared).length)
 
@@ -150,6 +168,7 @@ async function decide(identity, branch, remote) {
     identity,
     keys: plan.execute.map((id) => [id, plan.operations[id].key])
   })
+  console.log(JSON.stringify({ planning: timers.report() }))
 }
 
 async function finalize(
@@ -194,17 +213,7 @@ async function finalize(
 
     const producer = runs.get(row.run)
 
-    assert.ok(
-      producer.id === row.run &&
-        producer.event === 'pull_request' &&
-        producer.path === '.github/workflows/main.yml' &&
-        producer.repository.full_name === identity.repo &&
-        producer.head_repository.full_name === identity.repo &&
-        producer.status === 'completed' &&
-        producer.conclusion === 'success' &&
-        producer.run_attempt === row.attempt &&
-        producer.head_sha === row.head
-    )
+    assertProducer(producer, row, identity)
     remote.entry(producer, row.name)
   }
 
@@ -266,9 +275,14 @@ export async function request(env, step) {
       root,
       id,
       { ...data.shared, ...data.refs },
-      remote
+      remote,
+      { builders: prerequisiteTools(plan, id) }
     )
 
+    worker.installations = prepareWorkerTools(
+      worker.installations,
+      data.yarn.includes(id)
+    )
     worker.shared = data.shared
     const result = await runWorker(root, plan, id, worker)
 

@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib'
 import {
   checkpoint,
   originalsForMain,
+  syntaxPointer,
   readInventory,
   inventory
 } from './hosted/main-materials.mjs'
@@ -260,7 +261,11 @@ function lookup(remote, info, commit, candidates) {
       doc: remote.receipt(run),
       plan: remote.json(run, 'source-plan-' + run.run_attempt, 'plan.gz')
     }),
-    (plan, doc) => candidates.set(commit, originalsForMain(plan, doc))
+    (plan, doc) =>
+      candidates.set(commit, {
+        rows: originalsForMain(plan, doc),
+        syntax: syntaxPointer(plan, doc)
+      })
   )
 }
 
@@ -313,20 +318,25 @@ async function main(env) {
   const fresh = changes
     .filter((row) => row.source === 'verified')
     .reverse()
-    .flatMap((row) => candidates.get(row.commit))
+    .flatMap((row) => candidates.get(row.commit).rows)
   const older = previous.id
     ? readInventory(
         remote,
         info,
         previous,
         git('rev-parse', cursor + '^{tree}')
-      )
+      ).rows
     : []
   const published = inventory(
     info,
     git('rev-parse', info.integration + '^{tree}'),
     fresh,
-    older
+    older,
+    changes.some(
+      (row) => row.source === 'verified' && row.commit === info.integration
+    )
+      ? candidates.get(info.integration).syntax
+      : undefined
   )
 
   fs.writeFileSync(dir + '/materials.gz', gzipSync(JSON.stringify(published)), {

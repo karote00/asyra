@@ -129,6 +129,13 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.builders == 'true'
+        with:
+          name: source-builders-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/builders/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.execute.outputs.products == 'true'
         with:
           name: source-products-${{ github.run_attempt }}-${{ matrix.id }}

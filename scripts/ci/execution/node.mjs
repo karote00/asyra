@@ -242,7 +242,8 @@ export function verifyNode(op, result, tools) {
   const threads = []
   const probes = []
   const expected = probesFor(op.args[1])
-  const evaluation = expected?.[0] === 'evaluation' ? evaluationProof() : null
+  const evaluation =
+    expected?.[0] === 'evaluation' ? evaluationProof(op.args[1]) : null
   const deadlineThreads = new Set()
   const counts = gitCounts(op.args[1])
   const addons = new Set()

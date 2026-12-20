@@ -401,7 +401,7 @@ test('a single restored source input never downloads another installation, produ
   assert.deepEqual(downloads, ['source-objects-2-g1'])
   const workflow = fs.readFileSync('.github/workflows/main.yml', 'utf8')
 
-  for (const bucket of ['assets', 'products', 'objects', 'bulk']) {
+  for (const bucket of ['assets', 'builders', 'products', 'objects', 'bulk']) {
     assert.ok(
       workflow.includes(
         'name: source-' + bucket + '-${{ github.run_attempt }}-${{ matrix.id }}'
@@ -447,4 +447,78 @@ test('members of one immutable download share verification but replaced, altered
   fs.writeFileSync(zip, 'one')
   verify(zip, manifest)
   assert.ok(reads >= 2)
+})
+
+test('prerequisite-only tools are a separate download and mixed-use profiles remain direct', async (t) => {
+  const { prerequisiteTools, payload } =
+    await import('../../ci/hosted/materials.mjs')
+  const cold = testFolder(t)
+  const target = path.join(cold, 'tools')
+
+  fs.mkdirSync(target)
+  fs.writeFileSync(path.join(target, 'index'), 'package')
+  const shared = digest('shared'),
+    only = digest('only'),
+    direct = digest('direct')
+  const plan = {
+    prepare: ['up'],
+    operations: {
+      up: { tools: [only, shared] },
+      test: { tools: [shared, direct] }
+    },
+    groups: [{ id: 'g0', operations: ['up', 'test'] }]
+  }
+  const builders = prerequisiteTools(plan, 'g0')
+
+  assert.deepEqual([...builders], [only])
+  const one = workerAssets(cold, 'g0', {}, null, { builders })
+  const profiles = [only, shared, direct].map((key) => ({ key, kind: 'tools' }))
+
+  for (const row of profiles) {
+    one.installations.save({
+      key: row.key,
+      identity: digest(row),
+      path: target,
+      ...inventoryTree(target)
+    })
+  }
+
+  const records = one.finish()
+  const run = {
+    id: 7,
+    run_attempt: 1,
+    head_sha: 'test',
+    conclusion: 'success',
+    path: '.github/workflows/main.yml',
+    head_repository: { full_name: 'owner/repo' },
+    repository: { full_name: 'owner/repo' }
+  }
+  const transfers = []
+  const remote = {
+    api: () => run,
+
+    file(origin, name, entry, dest) {
+      transfers.push(name)
+      fs.copyFileSync(path.join(cold, name.split('-')[1], entry), dest)
+    }
+  }
+  const entries = Object.fromEntries(
+    records.map((row) => [
+      row.key,
+      {
+        ...row,
+        head: run.head_sha,
+        attempt: 1,
+        run: 7,
+        name: payload(1, 'g0', row)
+      }
+    ])
+  )
+  const warm = workerAssets(testFolder(t), 'g1', entries, remote)
+
+  assert.ok(warm.installations.restore(profiles[1]))
+  assert.deepEqual(transfers, ['source-assets-1-g0'])
+  assert.deepEqual(fs.readdirSync(path.join(cold, 'builders')), [only + '.zip'])
+  assert.ok(warm.installations.restore(profiles[0]))
+  assert.deepEqual(transfers, ['source-assets-1-g0', 'source-builders-1-g0'])
 })

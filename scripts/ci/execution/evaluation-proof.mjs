@@ -2,42 +2,68 @@ import assert from 'node:assert/strict'
 // Counts describe the reviewed successful, negative and hostile synthetic
 // candidates. A failed oracle and a broken runner are distinct outcomes.
 const outcomes = {
-  init: [1],
-  commit: [1],
-  revision: [73],
-  // Two baselines, three edited candidates and the separate save oracles.
-  commands: [5],
-  'command-lifetime': [1, 2],
-  controls: [4],
-  'app-routing': [3, 8],
-  'skill-freshness': [1, 1],
-  'scope-preservation': [2, 2],
-  'validation-integrity': [1, 2],
-  'visual-evidence': [1, 1],
-  'capability-discovery': [1, 1],
-  projection: [4, 2],
-  view: [28, 1, 0, 1],
-  range: [6, 3],
-  'docs-routing': [28],
-  'bugfix-range': [2, 1],
-  'incremental-projection': [1, 1],
-  'feature-ownership': [12, 3, 0, 1],
-  list: [1],
-  unknown: [0, 1],
-  prepare: [1],
-  admit: [1],
-  evaluate: [0, 1, 1],
-  review: [1],
-  report: [1],
-  summary: [1],
-  experiment: [1],
-  compare: [0, 1, 1],
-  trial: [4, 1]
+  'app-routing': { revision: [11], 'app-routing': [3, 8] },
+  'skill-freshness': { revision: [2], 'skill-freshness': [1, 1] },
+  'scope-preservation': { revision: [4], 'scope-preservation': [2, 2] },
+  'validation-integrity': { revision: [3], 'validation-integrity': [1, 2] },
+  'visual-evidence': { revision: [2], 'visual-evidence': [1, 1] },
+  'capability-discovery': {
+    controls: [4],
+    revision: [2],
+    'capability-discovery': [1, 1]
+  },
+  'command-lifetime': {
+    commands: [5],
+    revision: [2],
+    'command-lifetime': [1, 2]
+  },
+  'incremental-projection': {
+    projection: [4, 2],
+    revision: [2],
+    'incremental-projection': [1, 1]
+  },
+  engine: {
+    revision: [11],
+    'docs-routing': [12],
+    list: [1],
+    unknown: [0, 1],
+    prepare: [1],
+    admit: [1],
+    evaluate: [0, 1, 1],
+    review: [1],
+    report: [1],
+    summary: [1]
+  },
+  'bugfix-range': { range: [6, 3], revision: [3], 'bugfix-range': [2, 1] },
+  'feature-ownership': {
+    view: [5, 1, 0, 1],
+    revision: [3],
+    'feature-ownership': [2, 1, 0, 1]
+  },
+  experiments: {
+    revision: [28],
+    'docs-routing': [16],
+    view: [23],
+    'feature-ownership': [10, 2],
+    experiment: [1],
+    compare: [0, 1, 1],
+    trial: [4, 1]
+  }
 }
 
-export function evaluationProof() {
-  const outstanding = structuredClone(outcomes)
-  let total = 0
+export function evaluationProof(entry) {
+  const profile = entry
+    .split('/')
+    .at(-1)
+    .replace(/\.test\.mjs$/, '')
+
+  assert.ok(Object.hasOwn(outcomes, profile))
+  // The isolated repository is created once per test file.
+  const outstanding = {
+    init: [1],
+    commit: [1],
+    ...structuredClone(outcomes[profile])
+  }
 
   function accept(event) {
     assert.ok(event.actions.length > 0)
@@ -55,12 +81,10 @@ export function evaluationProof() {
         'Unexpected evaluation result ' + kind + ' ' + outcome
       )
       outstanding[kind][index]--
-      total++
     }
   }
 
   function finish() {
-    assert.equal(total, 222)
     assert.ok(
       Object.values(outstanding)
         .flat()

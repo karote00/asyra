@@ -319,10 +319,18 @@ eval improvement scope.
 
 ## Permanent Verification
 
+The source planner assigns each catalog reference to its consuming tests.
+Shared evaluation code selects every dependent suite. Experiment tests use
+both development and holdout references. Each isolated suite must account
+for its own fixture setup and positive, negative and hostile outcomes.
+When adding a case, include a replay test, its reference selection and
+the corresponding process expectations. The following commands run the
+complete evaluator test set.
+
 ```sh
 yarn test:agent-evals
 # Equivalent without an installed worktree dependency state:
-node --test scripts/agent-evals/__tests__/engine.test.mjs
+node --test scripts/agent-evals/__tests__/*.test.mjs
 ```
 
 The suite replays corrected fixtures and rejects faulty candidates, including

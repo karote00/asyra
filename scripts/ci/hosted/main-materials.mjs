@@ -38,7 +38,7 @@ export function checkpoint(run, jobs, repo) {
 }
 
 // Only original outputs from a verified merged receipt can enter the index.
-// No objects, parser state, test results or re-issued proofs are published.
+// Parser provenance is separate from material and outcome records.
 export function originalsForMain(plan, doc) {
   const { repo, head, run, attempt, tree } = plan.identity
   const reports = new Map(doc.reports.map((r) => [r.key, r]))
@@ -97,7 +97,25 @@ function stamp({ repo, policy, platform }, head, tree, run, attempt) {
   return { repo, policy, platform, head, tree, run, attempt }
 }
 
-export function inventory(info, tree, fresh, previous) {
+export function syntaxPointer(plan, doc) {
+  if (!isDigest(doc.index) || !isDigest(doc.parser?.key)) {
+    return
+  }
+
+  const { run, attempt, head, tree, request } = plan.identity
+
+  return {
+    run,
+    attempt,
+    head,
+    tree,
+    request,
+    index: doc.index,
+    parser: doc.parser.key
+  }
+}
+
+export function inventory(info, tree, fresh, previous, syntax) {
   const keys = new Set()
   const rows = []
   let size = 0
@@ -127,6 +145,7 @@ export function inventory(info, tree, fresh, previous) {
 
   return {
     stamp: stamp(info, info.integration, tree, info.run, info.attempt),
+    ...(syntax?.tree === tree ? { syntax } : {}),
     rows
   }
 }
@@ -145,9 +164,9 @@ export function readInventory(remote, info, run, tree) {
     )
     assert.ok(Array.isArray(doc.rows) && doc.rows.length <= 512)
 
-    return doc.rows
+    return doc
   } catch {
-    return []
+    return { rows: [] }
   }
 }
 
@@ -220,54 +239,127 @@ export function selectMain(plan, rows, refs, history) {
 
 // Require the exact base commit and a complete main workflow. A stale or
 // unavailable checkpoint is a cold request. Never search unmerged branches.
-export function mainInputs(
+export function mainSource(
   remote,
-  plan,
-  refs,
+  identity,
   history,
   treeOf = (head) =>
     gitBytes(['rev-parse', head + '^{tree}'])
       .toString()
       .trim()
 ) {
-  const { identity } = plan
+  let snapshot
 
+  function read() {
+    if (snapshot) {
+      return snapshot
+    }
+
+    snapshot = { rows: [] }
+    if (
+      identity.fork ||
+      identity.event !== 'pr' ||
+      identity.attempt !== 1 ||
+      !history?.complete ||
+      history.barrier
+    ) {
+      return snapshot
+    }
+
+    try {
+      const run = remote.api(
+        'actions/workflows/main-integration.yml/runs?branch=main&event=push&head_sha=' +
+          identity.base
+      ).workflow_runs[0]
+
+      assert.equal(run.head_sha, identity.base)
+      const jobs = pageRows(
+        remote.api,
+        'actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
+        'jobs'
+      )
+
+      assert.ok(checkpoint(run, jobs, identity.repo))
+      snapshot = readInventory(remote, identity, run, treeOf(identity.base))
+    } catch {
+      // Optional main inputs must never make an unavailable producer mandatory.
+    }
+
+    return snapshot
+  }
+
+  function syntax(profile) {
+    const { syntax: item, stamp } = read()
+
+    if (!item || item.parser !== profile || item.tree !== stamp.tree) {
+      return
+    }
+
+    try {
+      assert.ok(
+        isDigest(item.index) &&
+          Number.isSafeInteger(item.request) &&
+          item.request > 0
+      )
+      assert.ok(Number.isSafeInteger(item.run) && item.run > 0)
+      const origin = remote.api('actions/runs/' + item.run)
+
+      assertProducer(origin, item, identity)
+      const saved = remote.json(
+        origin,
+        'source-index-' + item.attempt,
+        'syntax.gz'
+      )
+
+      assert.equal(saved.digest, item.index)
+      assert.equal(digest(saved.content), item.index)
+
+      return {
+        ...saved,
+        sourceRequest: item.request,
+
+        authenticate: (content) => content === saved.content
+      }
+    } catch {
+      return undefined
+    }
+  }
+
+  return {
+    rows: () => read().rows,
+
+    syntax
+  }
+}
+
+export function assertProducer(producer, row, identity) {
+  assert.ok(
+    producer.id === row.run &&
+      producer.event === 'pull_request' &&
+      producer.path === '.github/workflows/main.yml' &&
+      producer.repository.full_name === identity.repo &&
+      producer.head_repository.full_name === identity.repo &&
+      producer.status === 'completed' &&
+      producer.conclusion === 'success' &&
+      producer.run_attempt === row.attempt &&
+      producer.head_sha === row.head
+  )
+}
+
+export function mainInputs(remote, plan, refs, history, treeOf) {
   if (
-    identity.fork ||
-    !history ||
-    history.barrier ||
-    identity.attempt !== 1 ||
-    (!plan.prepare.length &&
-      !plan.resources.some(
-        (row) => ['tools', 'installation'].includes(row.kind) && !refs[row.key]
-      ))
+    !plan.prepare.length &&
+    !plan.resources.some(
+      (row) => ['tools', 'installation'].includes(row.kind) && !refs[row.key]
+    )
   ) {
     return {}
   }
 
-  try {
-    const runs = remote.api(
-      'actions/workflows/main-integration.yml/runs?branch=main&event=push&head_sha=' +
-        identity.base
-    ).workflow_runs
-    const run = runs[0]
-
-    assert.equal(run.head_sha, identity.base)
-    const jobs = pageRows(
-      remote.api,
-      'actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
-      'jobs'
-    )
-
-    assert.ok(checkpoint(run, jobs, identity.repo))
-
-    return selectMain(
-      plan,
-      readInventory(remote, identity, run, treeOf(identity.base)),
-      refs,
-      history
-    )
-  } catch {
-    return {}
-  }
+  return selectMain(
+    plan,
+    mainSource(remote, plan.identity, history, treeOf).rows(),
+    refs,
+    history
+  )
 }

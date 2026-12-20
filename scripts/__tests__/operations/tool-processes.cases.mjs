@@ -1,3 +1,8 @@
+import { cases as evaluationCases } from '../../agent-evals/catalog.mjs'
+import {
+  guidedReplays,
+  guidanceVariants
+} from '../../agent-evals/__tests__/guidance-replays.mjs'
 import { evaluationFixture } from '../../ci/execution/evaluation-fixture.mjs'
 import { consumerFixture } from '../../ci/execution/consumer-fixture.mjs'
 import assert from 'node:assert/strict'
@@ -9,9 +14,13 @@ import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import { toolStore } from '../../ci/execution/installation.mjs'
 import { workingSource, testFolder } from './worker-fixture.mjs'
 
-function prepare(t, file) {
-  const inventory = workingSource()
-  const op = sourceOperations(inventory).operation('test:' + file)
+function prepare(
+  t,
+  file,
+  inventory = workingSource(),
+  graph = sourceOperations(inventory)
+) {
+  const op = graph.operation('test:' + file)
   const parent = testFolder(t)
   const source = inventory.select(op)
   const registry = resourceIndex({ ...inventory, platform: process.platform })
@@ -134,21 +143,48 @@ test('consumer probes reject shell expansion, replacement Git options and reposi
 })
 
 test('Agent evaluation preserves real CLI outcomes and isolates its generated candidate tests and oracles', (t) => {
-  const { op, tool, result, report } = prepare(
-    t,
-    'scripts/agent-evals/__tests__/engine.test.mjs'
-  )
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const suites = graph
+    .consumers('scripts/agent-evals/engine.mjs')
+    .filter((id) => id.startsWith('test:scripts/agent-evals/'))
+  const inputs = new Set()
+  let cases = 0
+  let launches = 0
+  let timeouts = 0
+  let commands = 0
 
-  assert.equal(report.cases.length, 43)
-  assert.equal(report.launches.length, 224)
-  assert.equal(
-    result.broker.commands.reduce(
-      (n, c) =>
-        n + c.actions.filter((item) => item.outcome === 'ETIMEDOUT').length,
-      0
-    ),
-    2
-  )
+  for (const id of suites) {
+    const { op, tool, result, report } = prepare(
+      t,
+      id.slice(5),
+      inventory,
+      graph
+    )
+
+    cases += report.cases.length
+    launches += report.launches.length
+    commands += result.broker.commands.length
+    for (const c of result.broker.commands) {
+      timeouts += c.actions.filter(
+        (item) => item.outcome === 'ETIMEDOUT'
+      ).length
+    }
+
+    for (const file of op.inputs) {
+      inputs.add(file)
+    }
+
+    const changed = structuredClone(result)
+
+    changed.broker.commands.find((c) => c.actions.length > 1).actions.pop()
+    assert.throws(() => verifyNode(op, changed, tool))
+  }
+
+  assert.equal(cases, 46)
+  assert.equal(commands, 211)
+  assert.equal(launches, 220 + 4 * suites.length)
+  assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',
     'docs/ai/workflows/agent-task.md',
@@ -158,13 +194,8 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     'docs/ai/apps/README.md',
     '.agents/skills/app-visual-review-sync/SKILL.md'
   ]) {
-    assert.ok(op.inputs.includes(f), f)
+    assert.ok(inputs.has(f), f)
   }
-
-  const changed = structuredClone(result)
-
-  changed.broker.commands.find((c) => c.actions.length > 1).actions.pop()
-  assert.throws(() => verifyNode(op, changed, tool))
 })
 
 test('evaluation cannot redirect the workspace to the repository or expand to other commands', async () => {
@@ -183,4 +214,55 @@ test('evaluation cannot redirect the workspace to the repository or expand to ot
       options
     })
   )
+})
+
+test('an evaluation reference schedules the consuming cases and shared runner edits cover the catalog', () => {
+  const graph = sourceOperations(workingSource())
+
+  const suites = (path) =>
+    graph
+      .consumers(path)
+      .filter((id) => id.startsWith('test:scripts/agent-evals/'))
+      .sort()
+
+  const shared = suites('scripts/agent-evals/engine.mjs')
+  const local = suites('docs/ai/workflows/local-affected-validation.md')
+
+  assert.deepEqual(local, [
+    'test:scripts/agent-evals/__tests__/validation-integrity.test.mjs'
+  ])
+  const registrations = shared.flatMap((id) =>
+    graph.operation(id).cases.map((row) => row.title)
+  )
+
+  for (const { id, references } of evaluationCases) {
+    const title =
+      id +
+      ': real baseline, correction, pending semantic review, and retained report'
+    const owners = shared.filter((key) =>
+      graph.operation(key).cases.some((row) => row.title === title)
+    )
+
+    assert.equal(owners.length, 1, id)
+    for (const ref of references) {
+      assert.ok(suites(ref).includes(owners[0]), id + ' - ' + ref)
+    }
+  }
+
+  for (const id of Object.keys(guidedReplays)) {
+    assert.ok(
+      registrations.includes(id + ': reject a plausible but incorrect handoff')
+    )
+  }
+
+  for (const [id] of guidanceVariants) {
+    assert.ok(
+      registrations.includes(
+        id + ': distinguish equivalent answers from disguised failures'
+      )
+    )
+  }
+
+  assert.ok(shared.length > local.length)
+  assert.deepEqual(suites('scripts/agent-evals/catalog.mjs'), shared)
 })

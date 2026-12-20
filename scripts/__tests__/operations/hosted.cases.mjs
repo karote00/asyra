@@ -436,3 +436,77 @@ test('all source jobs use the same exact hosted Node patch across machines and c
 
   assert.equal(versions.size, 1)
 })
+
+test('planning spans exclude nested work and preserve errors', async () => {
+  const { planningTimers } = await import('../../ci/hosted/jobs.mjs')
+  let now = 0
+  const timers = planningTimers(() => now)
+  const value = timers.measure('resolve', () => {
+    now += 3
+    timers.measure('compile', () => {
+      now += 7
+      timers.measure('syntax', () => {
+        now += 2
+      })
+    })
+    now += 4
+
+    return 11
+  })
+
+  assert.equal(value, 11)
+  assert.throws(
+    () =>
+      timers.measure('resolve', () => {
+        now++
+        throw Error('unavailable')
+      }),
+    /unavailable/
+  )
+  assert.deepEqual(timers.report(), {
+    elapsedMs: 17,
+    exclusiveMs: { resolve: 8, compile: 7, syntax: 2 },
+    calls: { resolve: 2, compile: 1, syntax: 1 }
+  })
+})
+
+test('optional tool hits defer Yarn and multiple misses bootstrap once without hiding setup failure', async () => {
+  const { yarnGroups, prepareWorkerTools } =
+    await import('../../ci/hosted/jobs.mjs')
+  const plan = {
+    groups: [{ id: 'g0', operations: ['build', 'test'] }],
+    operations: {
+      build: { key: 'a', operation: { runner: 'build' }, tools: ['builder'] },
+      test: {
+        operation: { runner: 'node', args: ['--test', 'sample'] },
+        tools: ['consumer']
+      }
+    }
+  }
+  const refs = { consumer: { kind: 'installation' }, a: { kind: 'build' } }
+
+  assert.deepEqual(yarnGroups(plan, refs), [])
+  assert.deepEqual(yarnGroups(plan, { consumer: refs.consumer }), ['g0'])
+  let count = 0
+  const input = { restore: (item) => (item.hit ? item : null) }
+  const prepare = prepareWorkerTools(input, false, () => {
+    count++
+  })
+  const cached = { hit: true }
+
+  assert.equal(prepare.restore(cached), cached)
+  assert.equal(count, 0)
+  assert.equal(prepare.restore({}), null)
+  assert.equal(prepare.restore({}), null)
+  assert.equal(count, 1)
+  prepareWorkerTools(input, true, () => assert.fail('duplicate setup')).restore(
+    {}
+  )
+  assert.throws(
+    () =>
+      prepareWorkerTools(input, false, () => {
+        throw Error('install')
+      }).restore({}),
+    /install/
+  )
+})
