@@ -10677,13 +10677,25 @@ it.each([
 ] as const)(
   'keeps bounded evaluation %s distinct from drawing completion',
   async (mode) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     const controller = new AbortController()
+    const workBudgetMs = 100
+    const reportTimeoutMs = 100
+    const holdMethod = mode === 'startup-timeout' ? 'initialize' : 'turn/start'
+    let signalHeld!: () => void
+    const held = new Promise<void>((resolve) => {
+      signalHeld = resolve
+    })
     let turns = 0
     const server = fakeServer({
       hold: true,
-      holdMethod: mode === 'startup-timeout' ? 'initialize' : 'turn/start',
+      holdMethod,
 
       onRequest(packet) {
+        if (packet.method === holdMethod) {
+          signalHeld()
+        }
+
         if (packet.method === 'turn/start') {
           turns++
           const turnId = turns === 1 ? 'turn-1' : 'report-turn'
@@ -10779,8 +10791,8 @@ it.each([
         ...input,
         metadata: {
           evaluationWindow: {
-            workDeadlineAt: Date.now() + 100,
-            reportTimeoutMs: 100
+            workDeadlineAt: Date.now() + workBudgetMs,
+            reportTimeoutMs
           }
         }
       },
@@ -10810,7 +10822,27 @@ it.each([
         code = 'AI_MODEL_BACKEND_ABORTED'
       }
 
-      await expect(result).rejects.toMatchObject({ code })
+      // Let the provider reach the expected stage before expiring either budget.
+      await Promise.race([held, result])
+      const rejected = expect(result).rejects.toMatchObject({ code })
+
+      if (mode !== 'report-native-tool') {
+        await vi.advanceTimersByTimeAsync(workBudgetMs)
+      }
+
+      if (code === 'AI_MODEL_BACKEND_TIMEOUT') {
+        await vi.advanceTimersByTimeAsync(reportTimeoutMs)
+      }
+
+      await rejected
+    }
+
+    if (mode === 'startup-timeout') {
+      expect(turns).toBe(0)
+    } else if (mode === 'interrupt-timeout') {
+      expect(turns).toBe(1)
+    } else {
+      expect(turns).toBe(2)
     }
 
     expect(executeBatch).not.toHaveBeenCalled()

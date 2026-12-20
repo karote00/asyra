@@ -92,6 +92,18 @@ authoritative source, and all existing browser and delivery checks.
 Review only these owners and their isolated execution. A direct pass
 cannot replace the full routing result.
 
+### Hosted concurrent execution regression
+
+Run 50620816294 reached an existing Design server evaluation deadline
+before sending the first turn. This Node fixture is a direct consumer of
+the new scheduler outside the 411-file environment inventory. Verify the
+same eight modes and expired-start case under a controlled clock. Advance
+work and report deadlines only after the simulated transport receives
+the held request. Assert turn counts and the original result, interruption,
+execution and cleanup checks. Preserve the real provider deadlines and
+admission policy. Run the affected file, check the exact candidate again
+and verify the hosted result.
+
 ### Reviewed placement and evidence
 
 The #470 source group resolved 411 **files** to jsdom. Of these, 230
