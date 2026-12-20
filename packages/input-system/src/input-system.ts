@@ -1,3 +1,4 @@
+import { DirectPointer } from './direct-pointer.js'
 import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
@@ -75,6 +76,8 @@ class InputSystem {
 
   private timers: Map<string, ReturnType<typeof setTimeout>>
 
+  private readonly directPointer = new DirectPointer()
+
   private dragDistance = 0
 
   private _startPos: MouseData | null
@@ -107,7 +110,13 @@ class InputSystem {
     this._startPos = null
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
-    this.registry = new InputSystemRegistry()
+    this.registry = new InputSystemRegistry((enabled) => {
+      if (!enabled && this.directPointer.active) {
+        this.clearPointerState()
+      }
+
+      this.directPointer.setEnabled(enabled)
+    })
     this.shortcuts.attach(this.registry)
   }
 
@@ -194,6 +203,7 @@ class InputSystem {
   }
 
   private addPointerListeners(target: Window | HTMLElement): void {
+    this.directPointer.attach(target)
     this.pointerBindings().forEach((binding) =>
       target.addEventListener(...binding)
     )
@@ -203,7 +213,8 @@ class InputSystem {
     target: Window | HTMLElement,
     attempt = (cleanup: () => void) => cleanup()
   ): void {
-    this.clearPointerState()
+    attempt(() => this.clearPointerState())
+    attempt(() => this.directPointer.detach())
     this.pointerBindings().forEach((binding) =>
       attempt(() => target.removeEventListener(...binding))
     )
@@ -214,7 +225,7 @@ class InputSystem {
       ['keydown', this.browserListener(this.handleKeyDown as EventListener)],
       ['keyup', this.browserListener(this.releaseKey as EventListener), true],
       ['keyup', this.browserListener(this.handleKeyUp as EventListener)],
-      ['blur', this.browserListener(this.cancelKeyboard)],
+      ['blur', this.browserListener(this.handleBlur)],
       ['focus', this.browserListener(this.cancelKeyboard)],
       ['focusin', this.browserListener(this.cancelKeyboard)],
       ['compositionstart', this.browserListener(this.cancelKeyboard)]
@@ -231,6 +242,9 @@ class InputSystem {
         'mousedown',
         this.browserListener(this.handleMouseDown as EventListener)
       ],
+      ['pointerdown', this.browserListener(this.routeContact as EventListener)],
+      ['pointermove', this.browserListener(this.routeContact as EventListener)],
+      ['pointerup', this.browserListener(this.routeContact as EventListener)],
       ['pointercancel', this.browserListener(this.releasePointer)],
       ['lostpointercapture', this.browserListener(this.releasePointer)],
       ['mouseup', this.browserListener(this.handleMouseUp as EventListener)],
@@ -382,7 +396,7 @@ class InputSystem {
     }
   }
 
-  private _isInputActive(event: KeyboardEvent) {
+  private _isInputActive(event: KeyboardEvent | PointerEvent) {
     const origin = (event.composedPath?.()[0] ?? event.target) as HTMLElement
 
     return (
@@ -596,11 +610,53 @@ class InputSystem {
 
   private hiddenKeyboard = () => {
     if (this.browserHost?.document.hidden) {
-      this.cancelKeyboard()
+      this.handleBlur()
+    }
+  }
+
+  private handleBlur = () => {
+    this.clearPointerState()
+    this.cancelKeyboard()
+  }
+
+  private routeContact = (event: PointerEvent) => {
+    if (this.pointerInputBlocked || !this.pointerTarget) {
+      return
+    }
+
+    if (event.type === 'pointerdown') {
+      if (this._startPos || this._isInputActive(event)) {
+        return
+      }
+
+      const signal = this.directPointer.begin(event)
+
+      if (signal && !signal.aborted) {
+        this.press(event, signal)
+      }
+
+      return
+    }
+
+    if (!this.directPointer.owns(event)) {
+      return
+    }
+
+    if (event.type === 'pointermove') {
+      this.move(event)
+    } else {
+      this.directPointer.finish(false)
+      this.handleMouseUp(event)
     }
   }
 
   private handleMouseDown = (event: MouseEvent) => {
+    if (!this.directPointer.active) {
+      this.press(event)
+    }
+  }
+
+  private press(event: MouseEvent, signal?: AbortSignal) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -620,6 +676,7 @@ class InputSystem {
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
         ...this._startPos,
+        ...(signal ? { signal } : {}),
         clickCount: event.detail,
         button
       })
@@ -627,6 +684,10 @@ class InputSystem {
   }
 
   private handleMouseUp = (event: MouseEvent) => {
+    if (this.directPointer.active) {
+      return
+    }
+
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -654,6 +715,12 @@ class InputSystem {
   }
 
   private handleMouseMove = (event: MouseEvent) => {
+    if (!this.directPointer.active) {
+      this.move(event)
+    }
+  }
+
+  private move(event: MouseEvent) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -917,10 +984,24 @@ class InputSystem {
     this.clearPointerState()
   }
 
-  private releasePointer = () => this.clearPointerState()
+  private releasePointer = (event: Event) => {
+    if ('pointerId' in event) {
+      const pointer = event as PointerEvent
+      const owned = this.directPointer.active
+        ? this.directPointer.owns(pointer)
+        : pointer.pointerType === 'mouse'
+
+      if (!owned) {
+        return
+      }
+    }
+
+    this.clearPointerState()
+  }
 
   private clearPointerState() {
     this._startPos = null
+    this.directPointer.finish(true)
 
     for (const key of Array.from(this.activeKeys)) {
       if (this.isPointerKey(key)) {
@@ -954,6 +1035,7 @@ class InputSystem {
   }
 
   private clearTransientState(): void {
+    this.clearPointerState()
     this.listeners.clear()
     if (this.ownsShortcuts) {
       this.shortcuts.api.clearShortcuts()

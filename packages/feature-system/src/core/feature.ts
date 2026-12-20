@@ -171,7 +171,8 @@ function composeFeatureSystem(
           sessionName,
           phase,
           () => createInputSnapshot(systemContext, raw),
-          eventName
+          eventName,
+          raw.pointer?.signal
         )
       )
     }

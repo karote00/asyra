@@ -1065,6 +1065,36 @@
       ]
     }
   ],
+  "apps/asyra-design/e2e/primary-pointer.spec.ts": [
+    {
+      "id": "functional.primary-pointer.touch",
+      "testName": "touch selects and moves a rectangle with a single undo step",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/features/selection/feature.ts",
+        "apps/asyra-design/src/features/move-elements/feature.ts",
+        "apps/asyra-design/src/config/key-combinations.ts"
+      ]
+    },
+    {
+      "id": "functional.primary-pointer.pen",
+      "testName": "pen selects and moves a rectangle with a single undo step",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/features/selection/feature.ts",
+        "apps/asyra-design/src/features/move-elements/feature.ts",
+        "apps/asyra-design/src/config/key-combinations.ts"
+      ]
+    },
+    {
+      "id": "functional.primary-pointer.cancel",
+      "testName": "touch cancellation closes the transaction and clears drag state before another press",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/config/key-combinations.ts"
+      ]
+    }
+  ],
   "apps/asyra-design/e2e/area-selection.spec.ts": [
     {
       "id": "functional.area-selection.hollow-oval",

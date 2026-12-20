@@ -479,3 +479,61 @@ it('delivers applied updates for the owning editor only and releases subscriptio
     b.inputSystem.dispose()
   }
 })
+
+it('cancels the admitted pointer session without fabricating a release', async () => {
+  const { core, inputSystem, systemContext, render } = compose(
+    new SystemContext()
+  )
+  const canvas = document.createElement('canvas')
+  const started = vi.fn().mockReturnValue({})
+  const ended = vi.fn()
+
+  core.defineFeature('drag', 'drag', {
+    priority: 1,
+    exclusive: true,
+    session: { onStart: started, onEnd: ended }
+  })
+  core.initFeatureSystem({ inputSystem, systemContext, render })
+  core.setupInputSystem(canvas)
+  inputSystem.registry.register('drag.start', [
+    {
+      type: InputType.POINTER,
+      keys: [PointerKey.LEFT_MOUSE_DOWN],
+      callback: (raw) => {
+        raw.detail = { point: { x: 1, y: 2 } }
+      }
+    }
+  ])
+  const manager = core.getSessionManager()
+
+  const send = (type: string) =>
+    canvas.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 15,
+        pointerType: 'touch',
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        cancelable: true
+      })
+    )
+
+  try {
+    send('pointerdown')
+    await vi.waitFor(() =>
+      expect(manager.getActiveSession('drag')).toBeDefined()
+    )
+    send('pointercancel')
+    send('lostpointercapture')
+    await vi.waitFor(() =>
+      expect(manager.getActiveSession('drag')).toBeUndefined()
+    )
+    expect(started).toHaveBeenCalledOnce()
+    expect(ended).toHaveBeenCalledOnce()
+    expect(started.mock.calls[0]?.[0]?.detail.point).toEqual({ x: 1, y: 2 })
+    expect(ended.mock.calls[0][0].detail.cancelled).toBe(true)
+    expect(ended.mock.calls[0][0].detail).not.toHaveProperty('point')
+  } finally {
+    await core.resetRuntime()
+  }
+})

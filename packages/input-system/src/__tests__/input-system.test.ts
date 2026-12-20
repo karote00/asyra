@@ -72,7 +72,7 @@ describe('InputSystem', () => {
       expect.any(Function),
       true
     )
-    expect(canvasAddSpy).toHaveBeenCalledTimes(7)
+    expect(canvasAddSpy).toHaveBeenCalledTimes(10)
     ;['mousedown', 'mouseup', 'mousemove', 'dblclick'].forEach((eventName) => {
       expect(canvasAddSpy).toHaveBeenCalledWith(eventName, expect.any(Function))
     })
@@ -102,8 +102,8 @@ describe('InputSystem', () => {
 
     expect(addEventListenerSpy).not.toHaveBeenCalled()
     expect(removeEventListenerSpy).not.toHaveBeenCalled()
-    expect(firstRemoveSpy).toHaveBeenCalledTimes(7)
-    expect(secondAddSpy).toHaveBeenCalledTimes(7)
+    expect(firstRemoveSpy).toHaveBeenCalledTimes(10)
+    expect(secondAddSpy).toHaveBeenCalledTimes(10)
   })
 
   it('switches keyboard and pointer ownership together across documents', () => {
@@ -127,10 +127,10 @@ describe('InputSystem', () => {
 
     inputSystem.switchWatchedElement(second)
 
-    expect(firstRemoveSpy).toHaveBeenCalledTimes(7)
+    expect(firstRemoveSpy).toHaveBeenCalledTimes(10)
     expect(removeEventListenerSpy).toHaveBeenCalledTimes(7)
     expect(nextWindowAdd).toHaveBeenCalledTimes(7)
-    expect(secondAdd).toHaveBeenCalledTimes(7)
+    expect(secondAdd).toHaveBeenCalledTimes(10)
   })
 
   it('keeps browser attachment on reset and removes it on dispose', () => {
@@ -153,7 +153,7 @@ describe('InputSystem', () => {
       expect.any(Function),
       true
     )
-    expect(canvasRemoveSpy).toHaveBeenCalledTimes(7)
+    expect(canvasRemoveSpy).toHaveBeenCalledTimes(10)
   })
 
   it.each(['MetaLeft', 'ControlLeft'])(

@@ -494,6 +494,7 @@
           "apps/asyra-fieldscope": ["e2e/configuration-canvas-history.spec.ts"],
           "apps/asyra-whiteboard": ["e2e/interaction.spec.ts"],
           "apps/asyra-design": [
+            "e2e/primary-pointer.spec.ts",
             "e2e/selection.spec.ts",
             "e2e/transaction-history-groups.spec.ts"
           ]

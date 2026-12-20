@@ -51,6 +51,9 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
 2. Session lifecycle
 
 - `start` opens active session context
+- A pointer start may include a contact signal. Its interruption enters
+  the same interaction queue and applies the admitted session's cancellation
+  policy. An old signal cannot cancel a replacement session.
 - `update` runs while session remains active
 - `end` finalizes session
 - `cancel` aborts active session before conflicting next action

@@ -158,7 +158,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "eb3e000fbb2af2d7f27da7810912002010aa96f5c66bcee2be9c0ede725be4fa",
+        "contract": "5bc5625f796c8e873589b669bdbb8a73e3d3ca5332af996631b06a9fe88a3bf5",
         "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
         "manifest": "2f95d87a74c9d600cb7d5ed649a9baa03b0f4ba8e17960a0509b408d13914341"
       },
@@ -180,8 +180,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "f9805bceeb4ff5bab104c92bf91fbfc97ba327aaf95f53c991d9a0a69a22fb88",
-        "guide": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
+        "contract": "02f0c773fdb15c8f6535f7df3484f93ba747777c4ba1f6bf184975c4aa686c3b",
+        "guide": "0ed7c9adbadc49332e9bc02d1dd77040220c9739e983371c0482d6d7dad2e07b",
         "manifest": "5e1f8c729055b6f7baa180f07be1c7ef3a210ff114463e48402034beb2a319b5"
       },
       "version": "0.6.1"

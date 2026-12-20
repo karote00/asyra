@@ -894,6 +894,9 @@ See `packages/collaboration.md` and
 - default `inputSystem` singleton
 - `InputSystem`, `InputSystemRegistry`, `InputEventCombo`
 - `InputSystem.attachBrowserHost(host: Window, pointerTarget?: Window | HTMLElement): void`
+- Primary touch and pen presses use the left button mappings and supply
+  `RawInputEvent.pointer.signal?: AbortSignal` for interruptions. The session
+  binding forwards this optional signal to `SessionManager.handleSessionInput`.
 - `InputSystem.detachBrowserHost(): void`
 - `InputSystem.switchWatchedElement(element: HTMLElement): void`
 - `InputSystem.reset(): void` clears transient state and preserves attachment

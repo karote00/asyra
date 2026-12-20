@@ -1,8 +1,12 @@
-import { InputType, MapRegistry } from '@asyra/utils'
+import { InputType, MapRegistry, PointerKey } from '@asyra/utils'
 import { InputEventCombo } from './event-mappings.js'
 
 export class InputSystemRegistry {
   private mappings = new MapRegistry<string, InputEventCombo[]>()
+
+  private readonly primaryMappings = new Set<string>()
+
+  constructor(private readonly onPrimaryChange?: (enabled: boolean) => void) {}
 
   /**
    * Register input event combinations for a given event name
@@ -26,6 +30,20 @@ export class InputSystemRegistry {
     this.mappings.register(eventName, combos, {
       duplicateErrorMessage: `Input event "${eventName}" is already registered`
     })
+
+    if (
+      combos.some(
+        (combo) =>
+          combo.type === InputType.POINTER &&
+          (combo.keys.includes(PointerKey.LEFT_MOUSE_DOWN) ||
+            combo.keys.includes(PointerKey.LEFT_MOUSE_UP))
+      )
+    ) {
+      this.primaryMappings.add(eventName)
+      if (this.primaryMappings.size === 1) {
+        this.onPrimaryChange?.(true)
+      }
+    }
   }
 
   /**
@@ -83,6 +101,9 @@ export class InputSystemRegistry {
    */
   unregister(eventName: string): void {
     this.mappings.delete(eventName)
+    if (this.primaryMappings.delete(eventName) && !this.primaryMappings.size) {
+      this.onPrimaryChange?.(false)
+    }
   }
 
   /**
@@ -90,5 +111,7 @@ export class InputSystemRegistry {
    */
   clear(): void {
     this.mappings.clear()
+    this.primaryMappings.clear()
+    this.onPrimaryChange?.(false)
   }
 }

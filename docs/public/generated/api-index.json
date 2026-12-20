@@ -11260,6 +11260,7 @@
             "sharedDelivery",
             "sharedSource",
             "shift",
+            "signal",
             "size",
             "slice",
             "some",

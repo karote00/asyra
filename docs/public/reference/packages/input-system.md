@@ -45,6 +45,25 @@ listeners and clears transient state, timers and input mappings. Every listener
 removal is attempted before cleanup failure is reported. Core uses this explicit
 boundary for complete runtime replacement; ordinary reset/dispose are unchanged.
 
+## Mouse, touch and pen
+
+Register the usual left button combinations for a primary press, drag and
+release. The first finger or pen tip uses the same keys, client coordinates,
+modifiers and drag threshold. Each input instance tracks one contact at a
+time. Mouse hover, click counts, other buttons and wheel keep their native
+behavior. Multi-touch gestures and pen pressure need their own policies.
+
+Attach to a dedicated editor surface. While primary button mappings are
+registered, Input System sets `touch-action: none` there so the browser
+does not turn a drag into a page scroll. Detaching or removing the last
+mapping restores the prior inline value. When watching a Window, the host
+owns the page's touch policy.
+
+The Feature System applies the session's cancellation policy if a contact
+is interrupted. A mapping that maintains its own pressed state can also
+listen to `raw.pointer.signal` on touch or pen press. The signal aborts on
+interruption. A normal release goes through the registered up mapping.
+
 ## Continuous keyboard controls
 
 Use Core's `registerInputKeyCombinations` and retain its unregister callback for
