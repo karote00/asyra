@@ -107,6 +107,12 @@
         ],
         "implementationRefs": [
           "apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-schema.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-catalog.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-actions.integration.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-native.integration.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts",
+          "apps/asyra-design/server/__tests__/api-delivery-recovery.integration.test.ts",
           "apps/asyra-design/server/__tests__/responses-handoff.integration.test.ts",
           "apps/asyra-design/server/__tests__/created-targets.integration.test.ts",
           "apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts",

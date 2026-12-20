@@ -11,6 +11,65 @@ import {
   identity
 } from './plan-examples.mjs'
 
+test('an intact source check proves its schedule transition once and still runs in periodic plans', () => {
+  const file = 'sim.test.mjs'
+  const id = 'test:' + file
+
+  function plan(before, after, event = 'pr', change = {}) {
+    const scheduled = ['daily', 'weekly'].includes(event)
+
+    return planCandidate(
+      example(
+        { 'bridge.ts': after, ...change },
+        {
+          identity: scheduled
+            ? {
+                ...identity(),
+                event,
+                domain: 'scheduled',
+                period: '2026-12-20'
+              }
+            : identity(),
+
+          compile(snapshot) {
+            const events =
+              snapshot.read('bridge.ts') === 'glue' ? before : after
+
+            return operationGraph({
+              files: [...snapshot.entries.keys()],
+              declarations: [
+                operation(id, [file, 'bridge.ts'], {
+                  runner: 'node',
+                  args: ['--test', file],
+                  events: events.split(',')
+                })
+              ]
+            })
+          }
+        }
+      )
+    )
+  }
+
+  const change = 'local,main,pr'
+  const daily = 'daily,weekly'
+  const weekly = 'weekly'
+
+  for (const schedule of [daily, weekly]) {
+    assert.deepEqual(plan(change, schedule).execute, [id])
+    assert.deepEqual(plan(schedule, schedule).execute, [])
+    assert.deepEqual(plan(schedule, schedule, 'weekly').execute, [id])
+    assert.throws(
+      () => plan(change, schedule, 'pr', { [file]: 'replaced' }),
+      /Undeclared retirement/
+    )
+  }
+
+  assert.deepEqual(plan(daily, daily, 'daily').execute, [id])
+  assert.deepEqual(plan(weekly, weekly, 'daily').execute, [])
+  assert.throws(() => plan(change, 'manual'), /Undeclared retirement/)
+})
+
 test('single impact decision takes place before jobs and after literal ignore-only detection', () => {
   let calls = 0
 

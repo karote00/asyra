@@ -186,6 +186,34 @@ execution requirements with the owner. Do not add selection conditions to
 the workflow, workers or collector. Update the independent expectations and
 exercise both the newly selected and excluded cases.
 
+### Source test schedules
+
+Use `sourceTests` in the same policy for an ordinary Node or Vitest file
+with a single primary trigger. Use its exact repository-relative path once.
+The existing inventory resolves the runner, environment and dependencies.
+
+- `change` selects affected local, PR and main validation. Use it for
+  focused contracts that can immediately identify a regression.
+- `daily` selects the complete daily checks and participates once in the
+  weekly rollup. Use it for exhaustive matrices or isolated fault injection.
+- `weekly` selects the weekly run. Reserve it for expensive checks with a
+  justified longer feedback cycle.
+
+The periodic release and full commands use the weekly rollup. Tests outside
+these lists retain their existing assignments. Do not assign a browser,
+supervised, manual or type check to a second runner. Missing, conflicting
+or unsupported entries fail discovery. Run the exact scheduled files
+locally before submitting a scheduling change.
+
+Move an existing test to periodic execution separately from editing its
+body. The transition runs that unchanged check once on the change path.
+The test file, command and operation must match apart from the trigger.
+A removal or rewrite still requires retirement evidence. To split a mixed
+suite, retain focused cases on changes and give the exhaustive contracts
+independent files. Compare titles, actual assertions and results before
+and after. The Design API delivery audit is a worked example in the
+[development plan](../framework/plans/design-contract-test-cadence.md).
+
 ### Routing acceptance
 
 `yarn validate:routing` runs the [sixteen requirements](../framework/plans/completed/ci-routing-infrastructure-plan.md#fixed-acceptance-contract).

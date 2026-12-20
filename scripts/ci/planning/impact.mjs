@@ -206,6 +206,31 @@ function movedToExperiments(operation, state, old, current) {
   )
 }
 
+// Moving an existing source test off changes requires one last verified
+// execution on the transition. A rewritten or missing check still retires.
+function rescheduledSourceTest(id, old, current, state) {
+  if (!id.startsWith('test:') || !current.ids.has(id)) {
+    return false
+  }
+
+  const file = id.slice('test:'.length)
+  const prior = state.base.entries.get(file)
+  const next = state.current.entries.get(file)
+  const before = old.graph.operation(id)
+  const after = current.graph.operation(id)
+
+  return Boolean(
+    prior &&
+    next &&
+    prior.oid === next.oid &&
+    prior.mode === next.mode &&
+    ['node', 'vitest'].includes(after.runner) &&
+    after.events.includes('weekly') &&
+    after.events.every((event) => event === 'weekly' || event === 'daily') &&
+    digest({ ...after, events: before.events }) === digest(before)
+  )
+}
+
 function permitRemoval(id, old, state, current, retired, event) {
   const { operation } = old.lookup(id)
 
@@ -281,7 +306,11 @@ export function obligations(input, state) {
           !currentIndex.graph.operation(id).events.includes(event)) &&
         old.graph.operation(id).events.includes(event)
       ) {
-        permitRemoval(id, old, state, currentIndex, input.retired, event)
+        if (rescheduledSourceTest(id, old, currentIndex, state)) {
+          reasons[id] = ['source test schedule transition']
+        } else {
+          permitRemoval(id, old, state, currentIndex, input.retired, event)
+        }
       }
     }
   }
