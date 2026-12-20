@@ -54,13 +54,23 @@ assert(
   !repeat ||
     (process.env.MEASURE_HISTORY === '1' && process.env.PROFILE_RELEASE !== '1')
 )
-const traceRelease = process.env.PROFILE_RELEASE === '1'
+const profileStage =
+  process.env.PROFILE_DRAG_STAGE ||
+  (process.env.PROFILE_RELEASE === '1' ? 'release' : undefined)
+
+if (profileStage) {
+  assert.ok(['first', 'release', 'undo', 'redo'].includes(profileStage))
+  if (profileStage === 'undo' || profileStage === 'redo') {
+    assert.equal(process.env.MEASURE_HISTORY, '1')
+  }
+}
+
 const { output } = await build({
   configFile: 'vite.build.config.ts',
   logLevel: 'error',
   build: {
     write: false,
-    ...(traceRelease ? { minify: false } : {}),
+    ...(profileStage ? { minify: false } : {}),
     rolldownOptions: { input: 'scripts/drag-workspace.mjs' }
   }
 })
@@ -181,7 +191,10 @@ try {
 
   console.log({ selected })
   assert.equal(selected, selectedCount)
-  if (traceRelease) {
+  if (profileStage) {
+    await page.evaluate((stage) => {
+      window.profileStage = stage
+    }, profileStage)
     await profileRelease(page, output)
   }
 
@@ -243,6 +256,12 @@ try {
       const warmup = Math.min(samples, 10)
       const intervals = [],
         graphs = projection.routingWork.graphBuilds
+      let firstProfile
+
+      if (window.profileStage === 'first') {
+        await window.startReleaseProfile()
+      }
+
       let t = await window.next()
       const origin = { x: 0, y: 0 }
 
@@ -280,6 +299,14 @@ try {
 
         if (firstInput !== undefined) {
           firstMovementMs = performance.now() - firstInput
+        }
+
+        if (
+          window.profileStage === 'first' &&
+          !firstProfile &&
+          firstMovementFrame >= 0
+        ) {
+          firstProfile = await window.endReleaseProfile()
         }
 
         intervals.push(next - t)
@@ -386,7 +413,7 @@ try {
       const xMove = 5 * Math.round(lastX / 5),
         yMove = 5 * Math.round(lastY / 5)
 
-      if (window.startReleaseProfile) {
+      if (window.profileStage === 'release') {
         await window.startReleaseProfile()
       }
 
@@ -413,7 +440,11 @@ try {
       unsubscribe()
       const expected = []
 
-      if (window.endReleaseProfile) {
+      if (firstProfile) {
+        result.cpu = firstProfile
+      }
+
+      if (window.profileStage === 'release') {
         result.cpu = await window.endReleaseProfile()
       }
 

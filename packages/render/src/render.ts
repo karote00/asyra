@@ -928,27 +928,31 @@ class Render {
   private spatialQueries(): SpatialQueries {
     const engine = this.requireEngine()
 
-    const nodes = () => {
-      const result = new Set<import('./types/render-object.js').RenderNode>()
+    const lookup = (visualId: string) => {
+      const matches: RenderNode[] = []
 
-      const visit = (node: import('./types/render-object.js').RenderNode) => {
-        if (result.has(node)) {
-          return
+      for (const node of this.runtime?.spatialCandidates(visualId) ?? []) {
+        let ancestor: RenderNode | null = node
+
+        while (ancestor) {
+          if (
+            ancestor === this.viewport.view ||
+            this.attachedCustomLayers.has(ancestor as RenderContainer)
+          ) {
+            matches.push(node)
+            break
+          }
+
+          ancestor = ancestor.parent
         }
-
-        result.add(node)
-        node.children.forEach(visit)
       }
 
-      visit(this.viewport.view)
-      this.attachedCustomLayers.forEach(visit)
-
-      return [...result]
+      return matches
     }
 
     return new SpatialQueries(
       engine,
-      nodes,
+      lookup,
       (handle) => this.runtime?.getObject(handle) ?? null,
       (point) => {
         if (![point.x, point.y].every(Number.isFinite)) {

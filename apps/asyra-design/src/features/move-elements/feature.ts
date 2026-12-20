@@ -1,6 +1,5 @@
 import {
   type PositionData,
-  type Rect,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail,
   measureBrowserDragPhase
@@ -41,44 +40,38 @@ interface MoveElementsApi {
   [key: string]: unknown
 }
 
-const isPointInsideBounds = (point: PositionData, bounds: Rect): boolean => {
-  return (
-    point.x >= bounds.x &&
-    point.x <= bounds.x + bounds.width &&
-    point.y >= bounds.y &&
-    point.y <= bounds.y + bounds.height
-  )
-}
-
-const getSelectionClientBounds = (elementIds: string[]): Rect | null => {
+const selectionContainsPoint = (
+  elementIds: string[],
+  point: PositionData
+): boolean => {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
 
-  elementIds.forEach((elementId) => {
+  for (const elementId of elementIds) {
     const bounds = elementApis.getElementClientBounds(elementId)
 
     if (!bounds) {
-      return
+      continue
     }
 
     minX = Math.min(minX, bounds.x)
     minY = Math.min(minY, bounds.y)
     maxX = Math.max(maxX, bounds.x + bounds.width)
     maxY = Math.max(maxY, bounds.y + bounds.height)
-  })
-
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
-    return null
+    // Later bounds can only expand the box. Keep the complete target list.
+    if (
+      point.x >= minX &&
+      point.x <= maxX &&
+      point.y >= minY &&
+      point.y <= maxY
+    ) {
+      return true
+    }
   }
 
-  return {
-    x: minX,
-    y: minY,
-    width: maxX - minX,
-    height: maxY - minY
-  }
+  return false
 }
 
 const api: MoveElementsApi = {
@@ -106,12 +99,7 @@ const api: MoveElementsApi = {
     )
 
     if (unlocked.length) {
-      const selectionBounds = getSelectionClientBounds(unlocked)
-
-      if (
-        selectionBounds &&
-        isPointInsideBounds(dragStartClientPos, selectionBounds)
-      ) {
+      if (selectionContainsPoint(unlocked, dragStartClientPos)) {
         return {
           dragStartWorkspacePos,
           targets: movementApis.targets(unlocked),

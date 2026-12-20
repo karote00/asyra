@@ -29,6 +29,39 @@ function fields(
   }))
 }
 
+it('shares the effective replay policy only while the admitted options agree', () => {
+  const transaction = new DataTransact()
+  const owner = transaction as unknown as {
+    journal: TransactionJournalEntry[]
+    applyingFieldBatch: boolean
+    applyingReplayEvent: boolean
+    retainingHistoryReplaySharedEvidence: boolean
+  }
+
+  transaction.start()
+  owner.applyingFieldBatch = true
+  owner.applyingReplayEvent = true
+  owner.retainingHistoryReplaySharedEvidence = true
+  const events = fields(4)
+
+  events[2] = {
+    ...events[2],
+    options: { ...events[2].options, rollbackable: false }
+  }
+  transaction.updateBatch(events)
+  const [first, second, third, last] = owner.journal
+
+  expect(first.options.shared).toBeUndefined()
+  expect(second.options).toBe(first.options)
+  expect(third.options).not.toBe(first.options)
+  expect(third.options.rollbackable).toBe(false)
+  expect(last.options).toEqual(first.options)
+  owner.applyingFieldBatch = false
+  owner.applyingReplayEvent = false
+  owner.retainingHistoryReplaySharedEvidence = false
+  transaction.end()
+})
+
 it('resolves a transaction-end field policy once and publishes without expanding inverse or delivery evidence', () => {
   const batches: SharedDeliveryBatch[] = []
   const publications: SharedPublication[] = []
@@ -128,6 +161,34 @@ it('replays all occurrences in order even when no consumer reads delivery eviden
     Array(3).fill(['same-owner'])
   )
   expect(factory.getUndoHistoryDepth()).toBe(1)
+})
+
+it('reuses replay projections within a source batch without freezing or sharing across directions', () => {
+  const { factory, batches } = harness()
+
+  factory.updateTransactionBatch(fields())
+  factory.endTransaction()
+  factory.undo()
+  factory.redo()
+  const policies = batches
+    .slice(1)
+    .map((batch) =>
+      batch.changes.map((payload) => (payload as { options?: unknown }).options)
+    )
+
+  expect(policies).toHaveLength(2)
+  for (const values of policies) {
+    expect(values).toHaveLength(3)
+    expect(new Set(values).size).toBe(1)
+    expect(values[0]).toEqual({
+      undoable: false,
+      rollbackable: true,
+      sharedDelivery: 'transaction-end'
+    })
+    expect(Object.isFrozen(values[0])).toBe(false)
+  }
+
+  expect(policies[0][0]).not.toBe(policies[1][0])
 })
 
 it('rolls back unobserved fields in reverse without sending a forward change', () => {

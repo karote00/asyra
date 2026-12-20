@@ -290,6 +290,27 @@ it('aggregates only a complete ordered sample without re-reading each selected l
   expect(projectSpatialPoint.mock.calls.map(([point]) => point)).toEqual(
     boundsCorners({ min: [-6, 0, -5], max: [21, 20, 12] })
   )
+  const inverse = graphics.slice().reverse()
+  const reversedValues = [
+    Float64Array.of(8, 13),
+    Float64Array.of(10, 14)
+  ] as const
+
+  expect(feedback.markPositions(inverse, ['z', 'x'], reversedValues, {})).toBe(
+    true
+  )
+  expect(model.groupExtents?.get('group')?.indices).toEqual([1, 0])
+  expect(groupCenter(model, 'group', 0)).toBe(12)
+  expect(groupCenter(model, 'group', 2)).toBe(11)
+  expect(readBounds).toHaveBeenCalledTimes(1)
+  expect(
+    feedback.markPositions(
+      [graphics[1], graphics[1]],
+      ['z', 'x'],
+      reversedValues,
+      {}
+    )
+  ).toBe(false)
   expect(feedback.markPositions(graphics.slice(1), ['x', 'z'], after)).toBe(
     false
   )

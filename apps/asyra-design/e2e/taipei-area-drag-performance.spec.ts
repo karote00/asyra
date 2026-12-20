@@ -603,7 +603,14 @@ test('records full Taipei area selection and real movement without substituting 
       })
     )
     .toBe(1)
+  if (profile) await trace.send('Profiler.start')
   const replay = await history.evaluate((run) => run())
+
+  if (profile) {
+    const { profile: cpu } = await trace.send('Profiler.stop')
+
+    await writeFile(info.outputPath('history-cpu.json'), JSON.stringify(cpu))
+  }
   await history.dispose()
   await writeFile(
     info.outputPath('history.json'),

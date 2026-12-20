@@ -132,12 +132,33 @@ it('converts client coordinates once, maps explicit IDs and preserves overlay pr
   ).toEqual([
     { visualId: 'visual', elementId: 'entity', distance: 2, point: [0, 0, 0] }
   ])
+  const sibling = new RenderMesh({})
+
+  layer.addChild(sibling)
+  const inspect = vi.spyOn(sibling, 'projectionIdentity', 'get')
+
+  expect(render.getSpatialBounds('visual', 'world')).toBeNull()
+  expect(inspect).not.toHaveBeenCalled()
+  mesh.projectionIdentity = { visualId: 'changed' }
+  expect(() => render.getSpatialBounds('visual', 'world')).toThrow()
+  expect(render.getSpatialBounds('changed', 'world')).toBeNull()
+  mesh.projectionIdentity = null
+  expect(() => render.getSpatialBounds('changed', 'world')).toThrow()
+  mesh.projectionIdentity = { visualId: 'visual' }
+  layer.removeChild(mesh)
+  expect(() => render.getSpatialBounds('visual', 'world')).toThrow()
+  layer.addChild(mesh)
+  expect(render.getSpatialBounds('visual', 'world')).toBeNull()
   const duplicate = new RenderMesh({})
 
   duplicate.projectionIdentity = { visualId: 'visual' }
   layer.addChild(duplicate)
   expect(() => render.getSpatialBounds('visual', 'world')).toThrow(/ambiguous/)
+  duplicate.projectionIdentity = { visualId: 'other' }
+  expect(render.getSpatialBounds('visual', 'world')).toBeNull()
+  duplicate.projectionIdentity = { visualId: 'visual' }
   layer.removeChild(mesh)
+  expect(render.getSpatialBounds('visual', 'world')).toBeNull()
   expect(() =>
     render.raycastSpatial({ origin: [0, 0, 1], direction: [0, 0, -1] })
   ).toThrow()

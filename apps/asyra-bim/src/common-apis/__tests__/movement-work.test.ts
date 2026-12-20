@@ -32,6 +32,8 @@ it('reads only the ordered numeric roots once at gesture admission and preserves
     hierarchy: { isLocked: () => false }
   } as unknown as MemberGeometry
 
+  const check = vi.spyOn(model.rows, 'has')
+  const get = vi.spyOn(model.rows, 'get')
   const targets = movementTargets(core, model, ['b', 'a'])
 
   expect(read).toHaveBeenCalledExactlyOnceWith(
@@ -40,6 +42,10 @@ it('reads only the ordered numeric roots once at gesture admission and preserves
     coordinateKeys
   )
   expect(inspect).not.toHaveBeenCalled()
+  expect(check).not.toHaveBeenCalled()
+  expect(get.mock.calls.flat()).toEqual(['b', 'a'])
+  get.mockRestore()
+  check.mockRestore()
   expect(targets).toEqual([
     { elementId: 'b', authored: [1, 2, 3], presented: [1, 90, 3] },
     { elementId: 'a', authored: [4, 5, 6], presented: [4, 5, 6] }

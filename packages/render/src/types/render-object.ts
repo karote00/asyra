@@ -239,6 +239,56 @@ export class RenderObjectRuntime {
     this.regionQueries.delete(root)
   }
 
+  // Bindings can outlive attachment to a visible root. Resolve membership at
+  // query time so detaching or reparenting a subtree never requires reindexing.
+  private readonly spatialById = new Map<string, RenderNode | Set<RenderNode>>()
+
+  /** @internal */
+  updateSpatialIdentity(node: RenderNode, before?: string, after?: string) {
+    if (
+      before === after ||
+      !this.engine.capabilities.has(RenderEngineCapabilities.SPATIAL_QUERIES)
+    ) {
+      return
+    }
+
+    if (before) {
+      const previous = this.spatialById.get(before)
+
+      if (previous === node) {
+        this.spatialById.delete(before)
+      } else if (previous instanceof Set) {
+        previous.delete(node)
+        if (previous.size === 0) {
+          this.spatialById.delete(before)
+        }
+      }
+    }
+
+    if (after) {
+      const current = this.spatialById.get(after)
+
+      if (current instanceof Set) {
+        current.add(node)
+      } else if (!current) {
+        this.spatialById.set(after, node)
+      } else if (current !== node) {
+        this.spatialById.set(after, new Set([current, node]))
+      }
+    }
+  }
+
+  /** @internal */
+  spatialCandidates(id: string): Iterable<RenderNode> {
+    const current = this.spatialById.get(id)
+
+    if (!current) {
+      return []
+    }
+
+    return current instanceof Set ? current : [current]
+  }
+
   private readonly objectByHandle = new Map<
     RenderEngineObjectHandle,
     RenderNode
@@ -992,6 +1042,10 @@ export class RenderNode {
     value: Readonly<{ visualId: string; elementId?: string }> | null
   ) {
     if (value === null) {
+      this.runtime?.updateSpatialIdentity(
+        this,
+        this._projectionIdentity?.visualId
+      )
       this._projectionIdentity = null
 
       return
@@ -1007,6 +1061,11 @@ export class RenderNode {
       throw new Error('Invalid projection identity')
     }
 
+    this.runtime?.updateSpatialIdentity(
+      this,
+      this._projectionIdentity?.visualId,
+      visualId
+    )
     this._projectionIdentity = Object.freeze({ visualId, elementId })
   }
 
@@ -1190,13 +1249,21 @@ export class RenderNode {
     runtime: RenderObjectRuntime,
     handle: RenderEngineObjectHandle
   ): void {
+    const visualId = this._projectionIdentity?.visualId
+
+    this.runtime?.updateSpatialIdentity(this, visualId)
     this.runtime?.invalidateBindings()
     runtime.invalidateBindings()
+    runtime.updateSpatialIdentity(this, undefined, visualId)
     this.runtime = runtime
     this.handle = handle
   }
 
   unbindRuntime(): void {
+    this.runtime?.updateSpatialIdentity(
+      this,
+      this._projectionIdentity?.visualId
+    )
     this.runtime?.invalidateBindings()
     this.runtime = null
     this.handle = null
@@ -1849,7 +1916,7 @@ interface RetainedMeshCoordinates {
 export class RenderMesh extends RenderContainer {
   private coordinateSlot?: { index: number; data: RetainedMeshCoordinates }
 
-  private detachCoordinates() {
+  private detachCoordinates(replacement?: RetainedMeshCoordinates) {
     const slot = this.coordinateSlot
 
     if (!slot) {
@@ -1859,8 +1926,15 @@ export class RenderMesh extends RenderContainer {
     const { index, data } = slot
     const properties = this.meshProperties as Record<string, unknown>
 
-    properties[data.a] = data.first[index]
-    properties[data.b] = data.second[index]
+    // Keep only axes that the accepted replacement will not supply.
+    if (replacement?.a !== data.a && replacement?.b !== data.a) {
+      properties[data.a] = data.first[index]
+    }
+
+    if (replacement?.a !== data.b && replacement?.b !== data.b) {
+      properties[data.b] = data.second[index]
+    }
+
     data.bound = false
     this.coordinateSlot = undefined
   }
@@ -1961,7 +2035,7 @@ export class RenderMesh extends RenderContainer {
         for (let i = 0; i < meshes.length; i++) {
           const mesh = meshes[i]
 
-          mesh.detachCoordinates()
+          mesh.detachCoordinates(data)
           mesh.coordinateSlot = { index: i, data }
         }
 

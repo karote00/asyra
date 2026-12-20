@@ -6402,7 +6402,8 @@ class SceneTree {
     const fields = prepareComputedUpdates(
       changes,
       this.propsManagerOwner,
-      (id) => this.getElementPropertyRelations(id)
+      (id) => this.getElementPropertyRelations(id),
+      this.preparedBatch?.admittedIds
     )
 
     if (fields) {

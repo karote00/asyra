@@ -1,5 +1,5 @@
-// Use a separate diagnostic build with readable function names. Start the
-// sampler after all preview assertions and stop before document verification.
+// Use a separate diagnostic build with readable function names. Profile one gesture
+// or replay stage, excluding document verification.
 export async function profileRelease(page, output) {
   const session = await page.context().newCDPSession(page)
 

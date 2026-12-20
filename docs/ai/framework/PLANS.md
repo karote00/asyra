@@ -6,6 +6,7 @@ This file tracks framework planning topics and points to detailed references.
 
 ## Presentation and transaction lifecycle
 
+- [Editor gesture and history latency](plans/editor-frame-latency.md) - follow-up to #457.
 - [Presentation lifecycle](plans/presentation-lifecycle.md) - PR #457.
 
 ## AI Agent Runtime Ownership Transfer

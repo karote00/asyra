@@ -70,12 +70,19 @@ export class Setter<T extends InstanceDataType> {
 
   set<K extends keyof T>(key: K, value: T[K], options?: EvnetOptions): void {
     if (key in this.data) {
-      const before = cloneDeep(this.data[key])
+      const current = this.data[key]
+      const before = typeof current === 'number' ? current : cloneDeep(current)
 
       this.data[key] = value
-      const after = cloneDeep(value)
+      const after = typeof value === 'number' ? value : cloneDeep(value)
+      // Numeric values are immutable. Preserve SameValueZero for signed zero
+      // and NaN, and the original deep comparison for all other pairs.
+      const equal =
+        typeof before === 'number' && typeof after === 'number'
+          ? before === after || (Number.isNaN(before) && Number.isNaN(after))
+          : isEqual(before, after)
 
-      if (!isEqual(before, after)) {
+      if (!equal) {
         this.onCanonicalWrite?.()
         const change: SetterChangeRecord = {
           id: this.get('id' as keyof T) as string,

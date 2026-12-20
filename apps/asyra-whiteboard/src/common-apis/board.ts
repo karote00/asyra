@@ -762,16 +762,16 @@ export function createBoardCommands(
       if (
         !projection.frameIds.size &&
         updates.every(
-          ({ id }) => projection.nodes.read(id)?.parentId === workspaceId
+          ({ id }) => projection.nodes.reader(id)?.parentId === workspaceId
         )
       ) {
-        const batch = updates.map(({ id, x, y }) => ({
-          elementId: id,
-          values: {
-            ...(x !== undefined && { x }),
-            ...(y !== undefined && { y })
+        const batch = updates.map(({ id, x, y }) => {
+          if (x !== undefined && y !== undefined) {
+            return { elementId: id, values: { x, y } }
           }
-        }))
+
+          return { elementId: id, values: x === undefined ? { y } : { x } }
+        })
 
         runTransaction(() => core.updateElementProperties(batch), {
           failureKind: 'handler-error'

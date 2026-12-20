@@ -20,7 +20,8 @@ export const isDirectProjectionField = (change: Pick<Field, 'key' | 'layer'>) =>
 export function prepareComputedUpdates(
   changes: readonly Field[],
   props: PropsManager,
-  relationsFor: (id: string) => readonly ElementPropertyRelation[]
+  relationsFor: (id: string) => readonly ElementPropertyRelation[],
+  admittedIds?: readonly string[]
 ): ComputedUpdateBatch | readonly LocalComputedDataUpdate[] | undefined {
   if (changes.length < 4 || changes.length % 2) {
     return
@@ -35,7 +36,8 @@ export function prepareComputedUpdates(
 
   const n = changes.length / 2
   const elementIds: string[] = []
-  const owners = new Set<string>()
+  let owners: Set<string> | undefined
+  let reverse = false
   const sources: ReturnType<PropsManager['requireProjectionSource']>[] = []
 
   for (let i = 0; i < n; i++) {
@@ -67,7 +69,22 @@ export function prepareComputedUpdates(
 
     const id = relations[0].ownerElementId
 
-    if (owners.add(id).size !== i + 1) {
+    // A prepared order proves only uniqueness. Resolve every live relation,
+    // source and field again. A changed suffix must include the entire prefix.
+    if (!owners) {
+      if (!i) {
+        reverse = admittedIds?.[0] !== id
+      }
+
+      if (
+        admittedIds?.length !== n ||
+        admittedIds[reverse ? n - 1 - i : i] !== id
+      ) {
+        owners = new Set(elementIds)
+      }
+    }
+
+    if (owners && owners.add(id).size !== i + 1) {
       return
     }
 

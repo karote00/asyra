@@ -15,24 +15,24 @@ interface PositionUpdate {
 export const movementApis = {
   // Resolve only the position owner once for the lifetime of this gesture.
   targets(ids: string[]): MovementTarget[] {
-    const positions = core.readElementPropertyTargets(
-      ids.map((elementId) => ({
-        elementId,
-        propertyName: PropertyTypes.POSITION,
-        path: []
-      }))
+    const [xs, ys] = core.readElementPropertyValues(
+      ids,
+      PropertyTypes.POSITION,
+      ['x', 'y']
     )
 
-    return positions.map(({ effective }, index) => {
-      const elementId = ids[index]
-      const { x, y } = effective
-      const view = core.getElementComputedData(elementId, ['x', 'y'])
+    return ids.map((elementId, index) => {
+      const x = xs[index],
+        y = ys[index]
+      const view = core.getElementComputedReader(elementId)
+      const shownX = view?.get('x'),
+        shownY = view?.get('y')
 
       if (
         typeof x !== 'number' ||
         typeof y !== 'number' ||
-        typeof view?.x !== 'number' ||
-        typeof view.y !== 'number'
+        typeof shownX !== 'number' ||
+        typeof shownY !== 'number'
       ) {
         throw new Error('Missing move target position')
       }
@@ -43,7 +43,7 @@ export const movementApis = {
         elementId,
         authored,
         presented:
-          view.x === x && view.y === y ? authored : { x: view.x, y: view.y }
+          shownX === x && shownY === y ? authored : { x: shownX, y: shownY }
       }
     })
   },

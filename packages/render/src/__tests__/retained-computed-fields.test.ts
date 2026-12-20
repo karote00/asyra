@@ -48,6 +48,34 @@ const fixture = () => {
   return { store, mirror, renderer, scene, element, position, samples }
 }
 
+it('keeps the same retained records through fractional movement and reversal', () => {
+  const { store, mirror, element } = fixture()
+  const entry = mirror.get('member')
+  const fields = [entry.computedDataSnapshot, entry.renderDataSnapshot]
+
+  for (const snapshot of fields) {
+    expect(Object.prototype.hasOwnProperty.call(snapshot, 'x')).toBe(true)
+  }
+
+  for (const [before, after] of [
+    [0, 0.125],
+    [0.125, 0]
+  ]) {
+    expect(
+      store.updateElementBatch('member', [
+        { owner: 'computed', key: 'x', before, after }
+      ])
+    ).toMatchObject({ status: 'applied' })
+    expect(mirror.get('member')).toBe(entry)
+    for (const snapshot of fields) {
+      expect(snapshot.x).toBe(after)
+    }
+  }
+
+  expect(entry.rawDataSnapshot.x).toBe(100)
+  expect(element.getAllComputedData).toHaveBeenCalledOnce()
+})
+
 it('assigns a supplied field into retained storage without rereads or complete record replacement', () => {
   const { store, mirror, scene, element, position } = fixture()
   const entry = mirror.get('member')
@@ -447,6 +475,14 @@ it('dispatches one ordered group across independent elements and retains mismatc
   }))
   const read = vi.spyOn(mirror, 'get')
 
+  expect(store.tryUpdateFieldRows(repeated)).toBe(true)
+  expect(read).not.toHaveBeenCalled()
+  const reversed = [...repeated].reverse().map(({ id, changes }) => ({
+    id,
+    changes: changes.map((c) => ({ ...c, before: c.after, after: c.before }))
+  }))
+
+  expect(store.tryUpdateFieldRows(reversed)).toBe(true)
   expect(store.tryUpdateFieldRows(repeated)).toBe(true)
   expect(read).not.toHaveBeenCalled()
   expect(store.tryUpdateFieldRows(repeated)).toBe(false)

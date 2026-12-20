@@ -1,7 +1,63 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
 import * as THREE from 'three'
+import { SlotCoordinates } from '../spatial/slot-coordinates.js'
 import { setup, box, camera } from './fixtures/spatial-engine.js'
+
+it('preserves pending coordinates across reordering and axis changes until a native read', () => {
+  const { engine, add } = setup(undefined, 1, true)
+
+  try {
+    add(camera)
+    const left = add(box),
+      right = add({ ...box, position: [4, 0, 0] })
+
+    engine.execute({ type: 'flush' })
+    const take = vi.spyOn(SlotCoordinates.prototype, 'take')
+
+    const pair = (x: number, key: string, value: number) => ({
+      changes: [
+        { key: 'x', after: x },
+        { key, after: value }
+      ]
+    })
+
+    expect(
+      engine.updateMeshCoordinates(
+        [left, right],
+        [pair(1, 'y', 2), pair(3, 'y', 4)]
+      )
+    ).toBe(true)
+    const precise = 9.000000000001
+
+    expect(
+      engine.updateMeshCoordinates(
+        [right, left],
+        [pair(5, 'z', 6), pair(precise, 'z', 8)]
+      )
+    ).toBe(true)
+    expect(take).not.toHaveBeenCalled()
+
+    const bounds = (object: typeof left) =>
+      engine.query({ type: 'spatial-bounds', object, space: 'world' })
+
+    expect(bounds(left)).toMatchObject({
+      bounds: { min: [precise - 0.5, 1.5, 7.5] }
+    })
+    engine.execute({
+      type: 'update-object',
+      object: right,
+      properties: { 'spatialV0.x': 12 }
+    })
+    expect(bounds(right)).toMatchObject({
+      bounds: { min: [11.5, 3.5, 5.5] }
+    })
+    expect(take).toHaveBeenCalled()
+  } finally {
+    vi.restoreAllMocks()
+    engine.destroy()
+  }
+})
 
 it('writes addressed instance coordinates without full matrix copies and keeps queries and edits exact', () => {
   const { engine, add, driver } = setup(undefined, 1, true)
