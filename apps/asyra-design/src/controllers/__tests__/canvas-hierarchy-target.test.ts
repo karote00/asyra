@@ -2,6 +2,7 @@
 import { EntityTypes, type ElementRawData } from '@asyra/utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { elementApis, hierarchyApis, selectionApis } from '../../common-apis'
+import * as selectionModule from '../../common-apis/selection'
 import core from '../../contexts'
 import {
   resolveCreateElementParent,
@@ -128,7 +129,7 @@ describe('hierarchy admission work and invalidation', () => {
     vi.spyOn(hierarchyApis, 'getFlattenedElementIds').mockReturnValue(input.ids)
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(input.map)
     vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
-    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
       new Set<string>()
     )
     vi.spyOn(elementApis, 'getRenderElementIdAtClientPos').mockReturnValue(
@@ -175,7 +176,7 @@ describe('hierarchy admission work and invalidation', () => {
     vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
     const ids = new Set(input.ids)
     const read = vi
-      .spyOn(selectionApis, 'selectedElements')
+      .spyOn(selectionModule, 'selectedElements')
       .mockReturnValue(ids)
     const materialize = vi
       .spyOn(selectionApis, 'getSelectedIds')
@@ -228,7 +229,7 @@ describe('hierarchy admission work and invalidation', () => {
       .mockReturnValue(input.map)
 
     vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
-    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
       new Set<string>()
     )
     expect(resolveCurrentCanvasHierarchyTarget('rect-0', snapshot)).toBe(
@@ -253,7 +254,7 @@ describe('hierarchy admission work and invalidation', () => {
       .spyOn(hierarchyApis, 'getWorkspaceId')
       .mockReturnValue('workspace')
     const selection = vi
-      .spyOn(selectionApis, 'selectedElements')
+      .spyOn(selectionModule, 'selectedElements')
       .mockReturnValue(new Set<string>())
 
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
@@ -387,7 +388,7 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
       new Set(['rect-2a'])
     )
 
@@ -399,7 +400,7 @@ describe('canvas hierarchy target resolution', () => {
     ).toBe('rect-2b')
     expect(hierarchyApis.getFlattenedElementIds).toHaveBeenCalledOnce()
     expect(hierarchyApis.getElementDataMap).toHaveBeenCalledOnce()
-    expect(selectionApis.selectedElements).toHaveBeenCalledOnce()
+    expect(selectionModule.selectedElements).toHaveBeenCalledOnce()
   })
 
   it('maps Ctrl to the same parent-scope bypass as Meta', () => {
@@ -407,7 +408,7 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
       new Set(['rect-2a'])
     )
 
@@ -424,7 +425,7 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
       new Set<string>()
     )
     vi.spyOn(elementApis, 'getRenderElementIdAtClientPos').mockReturnValue(

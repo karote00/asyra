@@ -9,6 +9,7 @@ import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
   movementApis,
+  selectedElements,
   selectionApis,
   systemContextApis,
   transactionApis
@@ -85,7 +86,7 @@ function begin(snapshot: SystemContextSnapshot): MoveElementsState | null {
   }
 
   const pointerStart = snapshot.mouseDragStart ?? snapshot.mousePosition
-  const selection = selectionApis.selectedElements()
+  const selection = selectedElements()
   const hovered = snapshot.hoveredElementId
 
   if (
@@ -139,7 +140,7 @@ function applyPoint(state: MoveElementsState, point: PositionData) {
   if (!state.ids) {
     const movable: string[] = []
 
-    for (const id of selectionApis.selectedElements()) {
+    for (const id of selectedElements()) {
       if (!elementApis.isElementLocked(id)) {
         movable.push(id)
       }
@@ -268,7 +269,7 @@ export const moveElementsSession = {
           : null
 
       const nextSelectionIds = hoveredSelectionId ? [hoveredSelectionId] : []
-      const currentSelectionIds = selectionApis.selectedElements()
+      const currentSelectionIds = selectedElements()
 
       if (
         nextSelectionIds.length === currentSelectionIds.size &&

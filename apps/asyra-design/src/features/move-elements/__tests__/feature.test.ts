@@ -77,10 +77,11 @@ vi.mock('../../../common-apis', () => ({
       return mocks.releaseDelivery
     }
   },
+
+  selectedElements: () => new Set(mocks.getSelectedIds()),
+
   selectionApis: {
     getSelectedIds: mocks.getSelectedIds,
-
-    selectedElements: () => new Set(mocks.getSelectedIds()),
 
     selectElements: mocks.selectElements
   },

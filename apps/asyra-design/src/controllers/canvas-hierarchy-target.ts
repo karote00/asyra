@@ -4,7 +4,7 @@ import {
   type PositionData,
   type SystemContextSnapshot
 } from '@asyra/utils'
-import { elementApis, hierarchyApis, selectionApis } from '../common-apis'
+import { elementApis, hierarchyApis, selectedElements } from '../common-apis'
 import core from '../contexts'
 
 export type CanvasHierarchyElementDataMap = Record<
@@ -443,7 +443,7 @@ export const resolveCurrentCanvasHierarchyTarget = (
     {
       ...input,
       hitElementId,
-      selectedElementIds: selectionApis.selectedElements(),
+      selectedElementIds: selectedElements(),
       bypassParentScope: snapshot.keyMeta || snapshot.keyCtrl
     },
     projection
@@ -473,7 +473,7 @@ export const resolveCreateElementParentAtClientPos = (
       hitElementId: elementApis.getRenderElementIdAtClientPos(
         snapshot.mousePosition
       ),
-      selectedElementIds: selectionApis.selectedElements(),
+      selectedElementIds: selectedElements(),
       bypassParentScope: snapshot.keyMeta || snapshot.keyCtrl,
       workspaceId
     },

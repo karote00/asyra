@@ -9,7 +9,7 @@
  */
 
 export { transactionApis } from './transaction'
-export { selectionApis } from './selection'
+export { selectedElements, selectionApis } from './selection'
 export {
   elementApis,
   vectorGeometry,
