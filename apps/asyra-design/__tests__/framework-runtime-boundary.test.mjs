@@ -50,6 +50,7 @@ const runtimePackagesOwnedByCore = [
   'render'
 ]
 
+// Both fs and node:fs refer to a built-in module and need no package declaration.
 const nodeBuiltins = new Set([
   ...builtinModules,
   ...builtinModules.map((moduleName) => `node:${moduleName}`)
