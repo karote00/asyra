@@ -404,3 +404,23 @@ it('applies the swipe time limit and preserves device-specific fallback', () => 
     time.mockRestore()
   }
 })
+
+it('requires a fresh contact session for each swipe, without a cooldown after release', () => {
+  const { send, seen } = setup(rule(SWIPE, { contacts: 2, direction: 'left' }))
+
+  for (let i = 1; i <= 5; i++) {
+    send('pointerdown', 1, 190)
+    send('pointerdown', 2, 200)
+    send('pointermove', 1, 130)
+    send('pointermove', 2, 140)
+    send('pointerup', 2, 140)
+    expect(seen).toHaveLength(i)
+    // Adding a finger while one stays down is still part of the same motion.
+    send('pointerdown', 3, 140)
+    send('pointermove', 3, 30)
+    send('pointermove', 1, 20)
+    send('pointerup', 3, 30)
+    send('pointerup', 1, 20)
+    expect(seen).toHaveLength(i)
+  }
+})

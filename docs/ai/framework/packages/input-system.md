@@ -110,6 +110,9 @@ unmatched and declined events. An embedded surface can explicitly release
 unclaimed input. Continuous pan and zoom keep their original deltas.
 Explicit hardware filters stay independent of the unfiltered swipe.
 Wheel-only bindings preserve touch action and avoid pointer recognition.
+WheelSwipe retains bounded per-instance state. Reported inertia contributes
+no distance and the next direct sample starts a new stroke. Without a
+release signal the boundary is estimated. No cursor movement is required.
 
 `connectMotionSource` accepts completed motion data from an adapter. The
 [connection contract](../../../public/reference/packages/input-system.md#connect-a-motion-source)

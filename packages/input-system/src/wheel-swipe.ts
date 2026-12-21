@@ -2,7 +2,12 @@ import { GestureKey, type ModifierKey } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
 import type { GestureBindings } from './gesture-rules.js'
 
-/** A wheel stream has no contact IDs, release event or reliable momentum flag. */
+// Without reported inertia, infer a new stroke only after a sustained decay.
+// A single smaller sample or a one-pixel fluctuation is common during a flick.
+const decaySamples = 3
+const directGapMs = 80
+
+/** A wheel stream has no contact IDs. Some browsers also omit momentum. */
 export class WheelSwipe {
   private last = -Infinity
 
@@ -18,6 +23,12 @@ export class WheelSwipe {
 
   private accepted = false
 
+  private inertia = false
+
+  private magnitude = 0
+
+  private decay = 0
+
   private controller?: AbortController
 
   cancel() {
@@ -26,6 +37,9 @@ export class WheelSwipe {
     this.controller = undefined
     this.last = -Infinity
     this.fired = false
+    this.inertia = false
+    this.magnitude = 0
+    this.decay = 0
     this.accepted = false
     this.direction = undefined
     controller?.abort()
@@ -40,10 +54,18 @@ export class WheelSwipe {
   ): boolean {
     const now = performance.now()
     const chord = modifiers.join()
+    const { momentum } = event as WheelEvent & { momentum?: boolean }
+    // Direct input can also end without a fling. Allow a shorter gap
+    // between completed strokes only on platforms that separate inertia.
+    const idle =
+      this.fired && momentum === false
+        ? Math.min(options.wheelIdleMs, directGapMs)
+        : options.wheelIdleMs
 
     if (
       event.deltaMode !== 0 ||
-      now - this.last >= options.wheelIdleMs ||
+      now - this.last >= idle ||
+      (this.inertia && !momentum) ||
       chord !== this.modifiers
     ) {
       this.cancel()
@@ -60,6 +82,23 @@ export class WheelSwipe {
     const horizontal = Math.abs(dx) > Math.abs(dy) * 1.5
     const vertical = Math.abs(dy) > Math.abs(dx) * 1.5
 
+    const sameAxis =
+      horizontal === (this.direction === 'left' || this.direction === 'right')
+
+    if (momentum) {
+      // Never accumulate simulated travel. Keep ownership of a claimed
+      // stream, including a partial stroke, until direct input resumes.
+      this.inertia = true
+      this.last = now
+
+      return (
+        !!this.direction &&
+        sameAxis &&
+        (horizontal || vertical) &&
+        (!this.fired || this.accepted)
+      )
+    }
+
     if (!horizontal && !vertical) {
       if (!this.fired) {
         this.cancel()
@@ -71,18 +110,33 @@ export class WheelSwipe {
     const alongX = dx < 0 ? 'left' : 'right'
     const alongY = dy < 0 ? 'up' : 'down'
     const direction = horizontal ? alongX : alongY
+    const magnitude = Math.abs(horizontal ? dx : dy)
 
     if (this.fired) {
-      // A short reversal on the same axis is often the momentum tail.
-      if (
-        horizontal !== (this.direction === 'left' || this.direction === 'right')
-      ) {
+      if (!sameAxis) {
         return false
       }
 
-      this.last = now
+      const renewed =
+        this.decay >= decaySamples &&
+        (momentum === undefined || now - this.last >= directGapMs / 2) &&
+        magnitude >= this.magnitude * 2 &&
+        magnitude >= this.magnitude + 2
 
-      return this.accepted
+      if (!renewed) {
+        if (magnitude < this.magnitude) {
+          this.decay = Math.min(this.decay + 1, decaySamples)
+        } else if (magnitude > this.magnitude + 1) {
+          this.decay = 0
+        }
+
+        this.magnitude = magnitude
+        this.last = now
+
+        return this.accepted
+      }
+
+      this.cancel()
     }
 
     const relevant = bindings.filter(({ combo }) => {
@@ -119,6 +173,7 @@ export class WheelSwipe {
     }
 
     this.fired = true
+    this.magnitude = magnitude
     this.controller = new AbortController()
     this.accepted = dispatch(
       {

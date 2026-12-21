@@ -3,7 +3,7 @@
 ## 0.1.35 - Unreleased
 
 - Explain how to map wheel swipes to existing actions, preserve continuous
-  scrolling and configure the quiet interval between swipes.
+  scrolling and distinguish new strokes from reported or estimated inertia.
 
 ## 0.1.34 - Unreleased
 

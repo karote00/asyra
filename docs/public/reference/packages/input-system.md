@@ -158,7 +158,7 @@ direction for either source. The Input System instance owns recognition.
   `gesture: { device: 'wheel', direction: 'left' }` even when automatic
   wheel recognition is off.
 
-The Input System recognizes a pixel wheel stream as one `SWIPE` trigger.
+Each recognized stroke in a pixel wheel stream produces one `SWIPE` trigger.
 A trackpad and a mouse can send the same stream. Omit `contacts` in this
 rule. The resulting `raw.gesture` reports `device: 'wheel'` and `contacts: 0`
 for unknown contact count. Positive scroll X moves content left and positive
@@ -169,11 +169,21 @@ pixels. Reversing scroll leaves contact and external input unchanged.
   exact configured modifiers qualify, so an unmodified rule ignores Ctrl
   wheel zoom. Line and page units stay on the continuous path.
 - A matching stream claims scrolling from the first qualifying sample.
-  Reversing before the threshold restarts travel. After one trigger,
-  same-axis momentum cannot repeat it. Use
+  Reversing before the threshold restarts travel. The next stroke must
+  cover the full distance again. The cursor can stay in place.
+- When `WheelEvent.momentum` is true, those samples never start or finish
+  a swipe. The next direct sample starts fresh immediately, even if the
+  previous stroke was too short. Contact input tracks actual pointers.
+  A new contact swipe requires all previous pointers to lift.
+- Wheel events do not report finger lift. Without a momentum transition,
+  Input System estimates the boundary from gaps and renewed movement
+  after deceleration. A pause within one motion or two overlapping motions
+  can be ambiguous. Use
   `input.configureGestures({ wheelSwipe: 'normal', swipeDistance: 48, wheelIdleMs: 200 })`
-  to tune the distance and quiet interval. The distance also applies to
-  pointer swipes. The pointer time limit applies only to contacts.
+  to tune the distance and maximum idle interval. For a completed stroke
+  with explicitly direct samples, a gap of 80 ms also resets recognition.
+  The distance and swipe time limit apply to contact and external motion.
+  Only the distance applies to wheel motion.
 - A matching swipe takes precedence over continuous `InputType.WHEEL`.
   If all gesture callbacks decline, the trigger sample and its tail fall
   through. Earlier reserved samples cannot be replayed. Unmatched input

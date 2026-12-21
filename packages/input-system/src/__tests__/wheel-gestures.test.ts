@@ -36,7 +36,7 @@ function setup(...rules: InputEventCombo[]) {
   function send(
     deltaX: number,
     deltaY = 0,
-    extra: WheelEventInit = {},
+    extra: WheelEventInit & { momentum?: boolean } = {},
     origin = target
   ) {
     const event = new WheelEvent('wheel', {
@@ -48,6 +48,10 @@ function setup(...rules: InputEventCombo[]) {
       cancelable: true,
       ...extra
     })
+
+    if ('momentum' in extra) {
+      Object.defineProperty(event, 'momentum', { value: extra.momentum })
+    }
 
     origin.dispatchEvent(event)
 
@@ -304,4 +308,141 @@ it('captures unmatched and vetoed wheel input by default, including after remova
   input.registry.unregister('zoom')
   input.configureGestures({ swipeDistance: 25 })
   expect(send(0, -30)).toBe(true)
+})
+
+it('recognizes repeated strokes at one pointer location before the previous tail becomes idle', () => {
+  vi.useFakeTimers()
+  const { input, received, send } = setup({
+    type: InputType.GESTURE,
+    keys: [GestureKey.SWIPE],
+    gesture: { direction: 'left' }
+  })
+
+  input.configureGestures({ wheelSwipe: 'normal', wheelDefault: 'handled' })
+  for (let i = 1; i <= 5; i++) {
+    for (const delta of [4, 15, 36, 45, 31, 16, 8, 4, 2, 1]) {
+      vi.advanceTimersByTime(16)
+      expect(send(delta)).toBe(true)
+    }
+
+    expect(received).toHaveBeenCalledTimes(i)
+    expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(-55)
+  }
+})
+
+it('counts only fresh travel after a tail, even when the next stroke changes direction', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe(), swipe({ direction: 'right' }))
+
+  for (const delta of [70, 40, 12, 6, 3, 2, 1, -3, -15, -24]) {
+    vi.advanceTimersByTime(11)
+    send(delta)
+  }
+
+  expect(received).toHaveBeenCalledOnce()
+  send(-6)
+  expect(received).toHaveBeenCalledTimes(2)
+  expect(received.mock.lastCall?.[0].gesture.direction).toBe('right')
+  expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(48)
+})
+
+it('keeps continuous motion and uneven momentum together and accepts a fresh impulse', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  for (const delta of [
+    60, 58, 48, 60, 38, 40, 21, 19, 22, 16, 15, 14, 13, 12, 10, 7, 5, 4, 4, 5,
+    3, 2, 1
+  ]) {
+    vi.advanceTimersByTime(16)
+    send(delta)
+  }
+
+  expect(received).toHaveBeenCalledOnce()
+  const signal = received.mock.lastCall?.[0].pointer.signal
+
+  send(69)
+  expect(received).toHaveBeenCalledTimes(2)
+  expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(-69)
+  expect(signal.aborted).toBe(true)
+})
+
+it('does not turn a long noisy tail into a second swipe', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  for (const delta of [98, 63, 21, 9, 4, 3, 2, 1]) {
+    vi.advanceTimersByTime(12)
+    send(delta)
+  }
+
+  for (let i = 0; i < 42; i++) {
+    vi.advanceTimersByTime(10)
+    expect(send(i % 2 ? 1 : 2)).toBe(true)
+  }
+
+  expect(received).toHaveBeenCalledOnce()
+  for (const delta of [90, 63, 45, 20, 102]) {
+    vi.advanceTimersByTime(12)
+    send(delta)
+  }
+
+  expect(received).toHaveBeenCalledTimes(3)
+})
+
+it('uses reported inertia as a release and admits the very next direct sample', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe(), swipe({ direction: 'right' }))
+
+  const direct = (x: number) => send(x, 0, { momentum: false })
+
+  const inertia = (x: number) => send(x, 0, { momentum: true })
+
+  expect(inertia(80)).toBe(false)
+  for (let i = 1; i <= 5; i++) {
+    const sign = i % 2 ? 1 : -1
+
+    direct(3 * sign)
+    expect(received).toHaveBeenCalledTimes(i - 1)
+    direct(45 * sign)
+    expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(-48 * sign)
+    // A change in speed alone is not a release on a source reporting inertia.
+    for (const dx of [36, 14, 3, 1, 65]) {
+      direct(dx * sign)
+    }
+
+    expect(inertia(80 * sign)).toBe(true)
+    expect(inertia(120 * sign)).toBe(true)
+    expect(received).toHaveBeenCalledTimes(i)
+  }
+})
+
+it('never uses an inertial sample to complete partial travel or start a new action', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  send(36, 0, { momentum: false })
+  expect(send(84, 0, { momentum: true })).toBe(true)
+  send(20, 0, { momentum: false })
+  expect(received).not.toHaveBeenCalled()
+  send(28, 0, { momentum: false })
+  expect(received).toHaveBeenCalledOnce()
+  vi.advanceTimersByTime(201)
+  send(100, 0, { momentum: true })
+  expect(received).toHaveBeenCalledOnce()
+})
+
+it('separates direct scroll packets with no inertia when the stream stops briefly', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  for (let i = 1; i <= 5; i++) {
+    for (const x of [8, 44, 35, 35, 25]) {
+      vi.advanceTimersByTime(14)
+      send(x, 0, { momentum: false })
+    }
+
+    expect(received).toHaveBeenCalledTimes(i)
+    vi.advanceTimersByTime(90)
+  }
 })
