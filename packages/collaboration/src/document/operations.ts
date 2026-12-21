@@ -34,10 +34,6 @@ type SharedPublicationSlice = SharedPublication['slices'][number]
 export interface OrganizedRemotePublication {
   readonly sourceSlices: readonly SharedPublicationSlice[]
   readonly batches: readonly SharedPublicationBatch[]
-  readonly deliveries: readonly Readonly<{
-    channel: string
-    delivery: SharedPublicationDelivery
-  }>[]
   readonly sliceByBatch: ReadonlyMap<
     SharedPublicationBatch,
     SharedPublicationSlice
@@ -147,12 +143,10 @@ const splitSceneOperationRuns = (
 export const organizeRemotePublication = (
   publication: SharedPublication
 ): OrganizedRemotePublication => {
+  // Index slice boundaries once. Operation decoders read the original
+  // batch deliveries directly, preserving occurrence order and identity.
   const slices = publication.slices
   const batches: SharedPublicationBatch[] = []
-  const deliveries: {
-    channel: string
-    delivery: SharedPublicationDelivery
-  }[] = []
   const sliceByBatch = new Map<SharedPublicationBatch, SharedPublicationSlice>()
   const batchesBySlice = new Map<
     SharedPublicationSlice,
@@ -186,17 +180,10 @@ export const organizeRemotePublication = (
 
       sliceByBatch.set(batch, slice)
       batches.push(batch)
-
-      for (const delivery of batchDeliveries) {
-        deliveries.push({
-          channel: batch.channel,
-          delivery
-        })
-      }
     }
   }
 
-  if (batches.length === 0 || deliveries.length === 0) {
+  if (batches.length === 0) {
     throw new Error(
       '[collaboration] publication delivery order does not match batch evidence'
     )
@@ -205,7 +192,6 @@ export const organizeRemotePublication = (
   return Object.freeze({
     sourceSlices: slices,
     batches: Object.freeze(batches),
-    deliveries: Object.freeze(deliveries.map((entry) => Object.freeze(entry))),
     sliceByBatch,
     batchesBySlice
   })
@@ -796,13 +782,6 @@ export const organizeSourceSlice = (
   return Object.freeze({
     sourceSlices: Object.freeze([slice]),
     batches: Object.freeze(batches),
-    deliveries: Object.freeze(
-      batches.flatMap((batch) =>
-        batch.deliveries.map((delivery) =>
-          Object.freeze({ channel: batch.channel, delivery })
-        )
-      )
-    ),
     sliceByBatch,
     batchesBySlice
   })

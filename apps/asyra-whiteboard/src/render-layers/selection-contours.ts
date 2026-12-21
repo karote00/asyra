@@ -37,7 +37,7 @@ function multiSelectionBounds(
   }
 
   for (const id of ids) {
-    const node = projection.worldNodes.read(id)
+    const node = projection.selectionNode(id)
 
     if (!node) {
       continue
@@ -136,7 +136,7 @@ export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
     const stroke = { color: 0x157ae7, width: 2, join: 'round' as const }
 
     for (const id of collective ? [] : ids) {
-      const node = projection.worldNodes.get(id)
+      const node = projection.selectionNode(id)
       const path = projection.paths.get(id)
 
       if (!node) {

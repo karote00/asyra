@@ -957,7 +957,7 @@ export class ThreeEngine implements RenderEngine {
   updateMeshCoordinates(
     handles: readonly RenderEngineObjectHandle[],
     rows: readonly MeshCoordinateRow[],
-    values?: readonly [Float64Array, Float64Array]
+    values?: readonly Float64Array[]
   ): boolean {
     this.assertActive()
     if (this.options.readDescriptor || handles.length !== rows.length) {

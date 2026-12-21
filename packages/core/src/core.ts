@@ -1156,7 +1156,7 @@ class Core implements CoreAPIs {
       summary?: {
         readonly order: object
         readonly keys: readonly string[]
-        readonly translation?: readonly [number, number]
+        readonly translation?: readonly number[]
       }
     ) => void
   ): () => void {
@@ -1175,7 +1175,7 @@ class Core implements CoreAPIs {
           subscriber(events, {
             order,
             keys: [...keys],
-            translation: translation && [translation[0], translation[1]]
+            translation: translation && [...translation]
           })
 
           return

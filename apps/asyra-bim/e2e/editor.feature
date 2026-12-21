@@ -131,3 +131,15 @@ Feature: BIM editing and document lifecycle
     Given the model fixture for this operation is ready
     When I rename a member then toggle lock and visibility
     Then history and reload restore the canonical metadata
+
+  # Test: vitest apps/asyra-bim/src/common-apis/__tests__/movement-work.test.ts :: restores only returned presentation axes and writes the remaining release displacement once
+  Scenario: Finish a member movement at a distinct release point
+    Given a presented member differs from its authored position
+    When a final sample restores one axis
+    Then the preview shows both changes and the transaction excludes the restored axis
+
+  # Test: vitest apps/asyra-bim/src/render-layers/__tests__/selection-feedback.test.ts :: shares one group reduction across bounds, the inspector axes and a selection until invalidated
+  Scenario: Reuse valid group bounds
+    Given a group contains two members
+    When selection and inspector read the same geometry
+    Then each member contributes once until the geometry changes

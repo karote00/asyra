@@ -1,131 +1,172 @@
+import { createSelectionView } from '../projections/selection'
+import { frameDrop, type Movement } from './frame-drop'
+import { transformPoint } from '../domain/geometry'
 import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import { PropertyTypes } from '@asyra/utils'
 import type { Point } from '../domain/model'
 import type { BoardGeometry } from '../projections/board'
 
-interface Target {
-  id: string
-  x: number
-  y: number
-  sample?: Point
-  presented?: Point
+interface ParentBasis {
+  parentId: string
   cosine: number
   sine: number
 }
 
-type Targets = Target[] & { batch?: ComputedUpdateBatch }
+interface Targets {
+  elementIds: readonly string[]
+  authored: readonly Float64Array[]
+  presented: readonly Float64Array[]
+  parents: ParentBasis[]
+  selection?: ReadonlySet<string>
+  workspace: string
+  origin?: Point
+  bounds?: { minX: number; minY: number; maxX: number; maxY: number }
+  batch?: ComputedUpdateBatch
+  movement?: Movement
+  drop?: ReturnType<typeof frameDrop>
+}
+
+// Share only the basis of a parent within one admission. Descendant
+// positions remain independent even when they share a transform.
+function parentBases(board: BoardGeometry, workspace: string) {
+  const bases = new Map<string, ParentBasis>()
+  const root = { parentId: workspace, cosine: 1, sine: 0 }
+
+  return (parentId: string, origin?: Point) => {
+    if (parentId === workspace) {
+      return root
+    }
+
+    let basis = bases.get(parentId)
+
+    if (!basis) {
+      const parent = board.worldNodes.read(parentId)
+      const angle = parent?.rotation ?? 0
+
+      basis = { parentId, cosine: Math.cos(angle), sine: Math.sin(angle) }
+      bases.set(parentId, basis)
+      if (parent && origin) {
+        Object.assign(origin, transformPoint(parent, origin))
+      }
+    }
+
+    return basis
+  }
+}
+
+function presentedValue(value: unknown) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Missing presented position')
+  }
+
+  return value
+}
 
 export function movementTargets(
   core: Core,
   board: BoardGeometry,
   ids: readonly string[]
-) {
-  const targets: Targets = []
-  let parentId: string | undefined
-  let cosine = 1,
-    sine = 0
-
-  if (!ids.length) {
-    return targets
-  }
-
-  parentId = core.getCurrentWorkspaceId()
-  const [xs, ys] = core.readElementPropertyValues(ids, PropertyTypes.POSITION, [
+): Targets {
+  const workspace = core.getCurrentWorkspaceId()
+  const selection = createSelectionView(core)
+  const authored = core.readElementPropertyValues(ids, PropertyTypes.POSITION, [
     'x',
     'y'
   ])
+  const presented = authored.slice()
+  const parents: ParentBasis[] = []
+  const basis = parentBases(board, workspace)
+  const [xs, ys] = authored
+  const origin = ids.length ? { x: xs[0], y: ys[0] } : undefined
+  let rootShapes = true
+  let bounds = board.frameIds.size
+    ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+    : undefined
 
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i]
-    const x = xs[i],
-      y = ys[i]
     const node = board.nodes.reader(id)
 
-    if (!node || typeof x !== 'number' || typeof y !== 'number') {
+    if (!node) {
       throw new Error('Missing move target position')
     }
 
-    if (parentId !== node.parentId) {
-      parentId = node.parentId
-      const angle =
-        parentId === core.getCurrentWorkspaceId()
-          ? 0
-          : (board.worldNodes.get(parentId)?.rotation ?? 0)
-
-      cosine = Math.cos(angle)
-      sine = Math.sin(angle)
+    if (rootShapes && !board.nodes.isRootShape(id, workspace, node)) {
+      rootShapes = false
     }
 
-    const shownX = node.get('x'),
-      shownY = node.get('y')
-
-    if (typeof shownX !== 'number' || typeof shownY !== 'number') {
-      throw new Error('Missing presented position')
+    parents.push(basis(node.parentId, i === 0 ? origin : undefined))
+    if (node.parentId !== workspace) {
+      bounds = undefined
     }
 
-    targets.push({
-      id,
-      x,
-      y,
-      cosine,
-      sine,
-      sample: undefined,
-      presented:
-        shownX === x && shownY === y ? undefined : { x: shownX, y: shownY }
-    })
+    if (bounds) {
+      bounds.minX = Math.min(bounds.minX, xs[i])
+      bounds.minY = Math.min(bounds.minY, ys[i])
+      bounds.maxX = Math.max(bounds.maxX, xs[i])
+      bounds.maxY = Math.max(bounds.maxY, ys[i])
+    }
+
+    const shownX = presentedValue(node.get('x')),
+      shownY = presentedValue(node.get('y'))
+
+    if (shownX !== xs[i]) {
+      if (presented[0] === xs) {
+        presented[0] = xs.slice()
+      }
+
+      presented[0][i] = shownX
+    }
+
+    if (shownY !== ys[i]) {
+      if (presented[1] === ys) {
+        presented[1] = ys.slice()
+      }
+
+      presented[1][i] = shownY
+    }
   }
 
-  return targets
-}
+  const membership =
+    selection.getValue() === ids ? selection.membership() : undefined
 
-// Only an independent projection change invalidates the parent transform.
-// Retain the drag origin even if an intervening preview changed the local pose.
-function refreshMovementTarget(board: BoardGeometry, target: Target) {
-  const node = board.get(target.id)
-
-  if (!node) {
-    throw new Error('Unknown board object')
-  }
-
-  const angle = board.worldNodes.get(node.parentId)?.rotation ?? 0
-
-  target.cosine = Math.cos(angle)
-  target.sine = Math.sin(angle)
-
-  return node
-}
-
-function snap(value: number, base: number) {
-  return value === base ? base : Math.round(value / 5) * 5
-}
-
-export function moved(
-  target: Target,
-  dx: number,
-  dy: number,
-  mode: 'preview' | 'commit' | 'nudge' = 'preview'
-): Point {
-  const { cosine, sine } = target
-  const x = target.x + cosine * dx + sine * dy
-  const y = target.y - sine * dx + cosine * dy
-
-  if (mode === 'nudge') {
-    return { x, y }
-  }
-
-  if (mode === 'commit') {
-    return {
-      x: snap(x, target.x),
-      y: snap(y, target.y)
+  if (rootShapes && membership) {
+    board.rootSelection = {
+      selection: membership,
+      workspace,
+      revision: board.revision
     }
   }
 
   return {
-    x: x === target.x && target.presented ? target.presented.x : x,
-    y: y === target.y && target.presented ? target.presented.y : y
+    elementIds: ids.slice(),
+    authored,
+    presented,
+    parents,
+    selection: membership,
+    workspace,
+    origin,
+    bounds
   }
 }
 
+export function moved(targets: Targets, dx: number, dy: number) {
+  const [xs, ys] = targets.authored
+
+  return targets.elementIds.map((id, i) => {
+    const { cosine, sine } = targets.parents[i]
+
+    return {
+      id,
+      x: xs[i] + cosine * dx + sine * dy,
+      y: ys[i] - sine * dx + cosine * dy
+    }
+  })
+}
+
+// Sampled fields describe the change since presentation. The edit list
+// describes the net change since gesture start. A reversal can have both a
+// real preview and an empty edit list.
 export function movementPreview(
   board: BoardGeometry,
   targets: Targets,
@@ -133,157 +174,134 @@ export function movementPreview(
   previous: Point,
   next: Point,
   invalidated: boolean
-) {
-  const updates: { id: string; values: Partial<Point> }[] = []
-
-  if (!invalidated && previous.x === next.x && previous.y === next.y) {
-    return updates
+): ComputedUpdateBatch | [] {
+  if (!invalidated && next.x === previous.x && next.y === previous.y) {
+    return []
   }
 
   const dx = next.x - start.x,
     dy = next.y - start.y
-  const changeX = next.x !== previous.x
-  const changeY = next.y !== previous.y
+  const { elementIds, parents, authored, presented } = targets
+  const batch = (targets.batch ??= {
+    elementIds,
+    fields: ['x', 'y'].map((key) => ({
+      key,
+      values: new Float64Array(elementIds.length)
+    }))
+  })
+  const [xs, ys] = batch.fields
+  const movement = (targets.movement ??= {
+    edits: [],
+    destinations: new Map<string, string>()
+  } as Movement)
+  let accepted = 0
 
-  // Only an unchanged, axis-aligned gesture can supply both absolute lanes.
-  // Partial moves and rotated parents retain independent per-field updates.
-  if (!invalidated && changeX && changeY && targets.length) {
-    const n = targets.length
-    const batch = (targets.batch ??= {
-      elementIds: targets.map((t) => t.id),
-      fields: [
-        { key: 'x', values: new Float64Array(n) },
-        { key: 'y', values: new Float64Array(n) }
-      ]
-    })
-    const [xs, ys] = batch.fields
-
-    for (let i = 0; i < n; i++) {
-      const t = targets[i]
-
-      if (t.sine !== 0 || t.cosine !== 1 || t.presented) {
-        break
-      }
-
-      xs.values[i] = t.x + dx
-      ys.values[i] = t.y + dy
-      t.sample = undefined
-      if (i + 1 === n) {
-        return batch
-      }
-    }
+  movement.destinations.clear()
+  if (invalidated) {
+    targets.drop = undefined
   }
 
-  for (const target of targets) {
-    // Compare in pointer space only when the parent's axes match the canvas.
-    // A single world direction can change both coordinates in a rotated frame.
-    let current: Pick<Point, 'x' | 'y'> | undefined
+  const index =
+    board.frameIds.size && targets.workspace
+      ? (targets.drop ??= frameDrop(
+          board,
+          targets.workspace,
+          targets.selection ?? batch.elementIds,
+          invalidated ? undefined : targets.bounds
+        ))
+      : undefined
+  const drop = index?.intersects(dx, dy) ? index.consider : undefined
+  let changeX = false,
+    changeY = false
 
-    if (invalidated) {
-      current = refreshMovementTarget(board, target)
-    } else if (target.sine !== 0) {
-      current = moved(target, previous.x - start.x, previous.y - start.y)
+  const [originX, originY] = authored
+  const [initialX, initialY] = presented
+  const refresh = invalidated
+    ? parentBases(board, targets.workspace)
+    : undefined
+  const beforeX = !refresh && previous === start ? initialX : xs.values
+  const beforeY = !refresh && previous === start ? initialY : ys.values
+
+  for (let i = 0; i < elementIds.length; i++) {
+    const id = elementIds[i]
+
+    if (refresh) {
+      const current = board.nodes.reader(id)
+
+      if (!current) {
+        throw new Error('Unknown board object')
+      }
+
+      parents[i] = refresh(current.parentId)
+      xs.values[i] = presentedValue(current.get('x'))
+      ys.values[i] = presentedValue(current.get('y'))
     }
 
-    const values = moved(target, dx, dy)
+    const { cosine, sine, parentId } = parents[i]
+    const x = originX[i] + cosine * dx + sine * dy,
+      y = originY[i] - sine * dx + cosine * dy
+    const editX = x !== originX[i],
+      editY = y !== originY[i]
+    const shownX = editX ? x : initialX[i],
+      shownY = editY ? y : initialY[i]
 
-    target.sample = values
-    const sendX = current ? values.x !== current.x : changeX
-    const sendY = current ? values.y !== current.y : changeY
+    if (!changeX) {
+      changeX = shownX !== beforeX[i]
+    }
 
-    if (!sendX && !sendY) {
+    if (!changeY) {
+      changeY = shownY !== beforeY[i]
+    }
+
+    xs.values[i] = shownX
+    ys.values[i] = shownY
+    if (!editX && !editY) {
       continue
     }
 
-    if (sendX && sendY) {
-      updates.push({ id: target.id, values })
+    let edit = movement.edits[accepted]
+
+    if (
+      !edit ||
+      edit.elementId !== id ||
+      editX !== (edit.values.x !== undefined) ||
+      editY !== (edit.values.y !== undefined) ||
+      edit.values.rotation !== undefined
+    ) {
+      const values: Partial<Point> = {}
+
+      if (editX) {
+        values.x = x
+      }
+
+      if (editY) {
+        values.y = y
+      }
+
+      edit = movement.edits[accepted] = { elementId: id, values }
     } else {
-      updates.push({
-        id: target.id,
-        values: sendX ? { x: values.x } : { y: values.y }
-      })
+      if (editX) {
+        edit.values.x = x
+      }
+
+      if (editY) {
+        edit.values.y = y
+      }
     }
+
+    if (drop) {
+      drop(edit, x, y, parentId, movement)
+    }
+
+    accepted++
   }
 
-  return updates
-}
-
-export function movementCommit(
-  board: BoardGeometry,
-  targets: Targets,
-  start: Point,
-  latest: Point | undefined,
-  revision: number | undefined,
-  dx: number,
-  dy: number
-) {
-  const updates: { id: string; x?: number; y?: number }[] = []
-  const returned: { id: string; values: Partial<Point> }[] = []
-
-  const invalidated = revision !== board.revision
-  const matches =
-    !invalidated &&
-    latest &&
-    latest.x - start.x === dx &&
-    latest.y - start.y === dy
-  const fields = targets.batch?.fields
-
-  for (let i = 0; i < targets.length; i++) {
-    const target = targets[i]
-    const { id } = target
-
-    if (invalidated) {
-      refreshMovementTarget(board, target)
-    }
-
-    let values: Point
-
-    if (matches && !target.presented && target.sample) {
-      values = {
-        x: snap(target.sample.x, target.x),
-        y: snap(target.sample.y, target.y)
-      }
-    } else if (matches && !target.presented && fields) {
-      values = {
-        x: snap(fields[0].values[i], target.x),
-        y: snap(fields[1].values[i], target.y)
-      }
-    } else {
-      values = moved(target, dx, dy, 'commit')
-    }
-
-    const both = board.frameIds.size > 0 || invalidated
-    const changeX = both || values.x !== target.x
-    const changeY = both || values.y !== target.y
-
-    if (changeX && changeY) {
-      updates.push({ id, x: values.x, y: values.y })
-    } else if (changeX) {
-      updates.push({ id, x: values.x })
-    } else if (changeY) {
-      updates.push({ id, y: values.y })
-    }
-
-    // As in Design, an axis returning to its authored value won't
-    // produce a publication. Correct only those local preview rows.
-    if (latest && (values.x === target.x || values.y === target.y)) {
-      const previous =
-        target.sample ?? moved(target, latest.x - start.x, latest.y - start.y)
-      const base = target.presented ?? target
-      const restoreX = values.x === target.x && previous.x !== base.x
-      const restoreY = values.y === target.y && previous.y !== base.y
-
-      if (restoreX || restoreY) {
-        returned.push({
-          id,
-          values: {
-            ...(restoreX ? { x: base.x } : {}),
-            ...(restoreY ? { y: base.y } : {})
-          }
-        })
-      }
-    }
+  movement.edits.length = accepted
+  if (!changeX && !changeY) {
+    return []
   }
 
-  return { updates, returned }
+  return changeX && changeY
+    ? batch
+    : { elementIds: batch.elementIds, fields: [changeX ? xs : ys] }
 }

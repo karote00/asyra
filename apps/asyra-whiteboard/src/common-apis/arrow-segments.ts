@@ -1,5 +1,5 @@
 import type { createSession } from '../init/session'
-import type { BoardNode, Point, RouteWaypoint } from '../domain/model'
+import type { BoardNode, Point } from '../domain/model'
 import { admitsSegment, slideSegment } from '../domain/manual-route'
 import { inversePoint } from '../domain/geometry'
 import {
@@ -16,7 +16,7 @@ export interface SegmentDrag {
   origin: Point
   threshold: number
   distance: number
-  value: RouteWaypoint[]
+  commit?: () => void
   manual: boolean
 }
 
@@ -50,11 +50,10 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
       }
     }
 
-    session.interactionCommands.preview([
+    drag.commit = session.interactionCommands.preview([
       { id: drag.id, values: { waypoints } }
     ])
     drag.distance = distance
-    drag.value = waypoints
   }
 
   return {
@@ -98,8 +97,7 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
         index,
         origin: point,
         threshold,
-        distance: 0,
-        value: node.waypoints
+        distance: 0
       }
     },
 
@@ -108,7 +106,7 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
     end(drag: SegmentDrag, point: Point) {
       move(drag, point)
       if (drag.distance !== 0) {
-        session.interactionCommands.update([drag.id], { waypoints: drag.value })
+        drag.commit?.()
       }
     },
 

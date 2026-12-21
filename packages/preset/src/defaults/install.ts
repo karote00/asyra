@@ -85,6 +85,15 @@ export const installPresetDefaults = ({
       createOwnedStateCleanup(core)
     )
     try {
+      // Scene-backed UI derives bounds from the same applied sample. Spatial
+      // profiles install this prerequisite here because they lack 2D shapes.
+      if (
+        profile === PresetProfiles['3D'] &&
+        module.id === PresetDefaults.UI_CONTEXT
+      ) {
+        acquireRenderSceneProjection(context)
+      }
+
       module.install(context)
       installed.push(module.id)
     } catch (cause) {
@@ -95,13 +104,6 @@ export const installPresetDefaults = ({
       )
     }
   })
-
-  if (
-    profile === PresetProfiles['3D'] &&
-    requested.has(PresetDefaults.UI_CONTEXT)
-  ) {
-    acquireRenderSceneProjection(context)
-  }
 
   return Object.freeze([...installed])
 }

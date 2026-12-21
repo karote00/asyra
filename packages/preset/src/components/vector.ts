@@ -677,7 +677,7 @@ const renderVectorGraphic = (
   }
 }
 
-// The registry only groups distinct X and Y fields. Keep the ordinary
+// The registry admits subsets of position fields. Keep the ordinary
 // finite-number semantics for each field and issue one engine position command.
 const vectorPositionBatch: NonNullable<
   EngineNeutralRenderStrategy['directPropertyBatch']
@@ -685,8 +685,8 @@ const vectorPositionBatch: NonNullable<
   keys: ['x', 'y'],
 
   update(graphic, changes) {
-    const x = changes[0].key === 'x' ? changes[0].after : changes[1].after
-    const y = changes[0].key === 'y' ? changes[0].after : changes[1].after
+    const x = changes[0].key === 'x' ? changes[0].after : changes[1]?.after
+    const y = changes[0].key === 'y' ? changes[0].after : changes[1]?.after
 
     if (isFiniteNumber(x) && isFiniteNumber(y)) {
       graphic.position.set(x, y)

@@ -289,6 +289,8 @@ class ComputedDataMirror {
     ids: string[]
     entries: ComputedDataMirrorEntry[]
     batchOrder?: object
+    accepted: Map<string, object>
+    inverse?: ComputedDataMirrorEntry[]
   }
 
   orderedEntries(rows: readonly { id: string }[]) {
@@ -298,11 +300,16 @@ class ComputedDataMirror {
       return
     }
 
-    if (
-      previous.batchOrder &&
-      previous.batchOrder === this.sceneTree.getAppliedFieldBatch?.(rows)?.order
-    ) {
-      return previous.entries
+    const fields = this.sceneTree.getAppliedFieldBatch?.(rows)
+
+    if (previous.batchOrder && fields) {
+      if (previous.batchOrder === fields.order) {
+        return previous.entries
+      }
+
+      if (previous.batchOrder === fields.inverseOrder) {
+        return (previous.inverse ??= previous.entries.slice().reverse())
+      }
     }
 
     const last = rows.length - 1
@@ -327,15 +334,34 @@ class ComputedDataMirror {
     return reversed
   }
 
+  hasInverse(
+    entries: ComputedDataMirrorEntry[],
+    opposite: ComputedDataMirrorEntry[]
+  ) {
+    return (
+      !!this.ordered &&
+      ((this.ordered.entries === entries &&
+        this.ordered.inverse === opposite) ||
+        (this.ordered.entries === opposite && this.ordered.inverse === entries))
+    )
+  }
+
   rememberOrder(
     rows: readonly { id: string }[],
     entries: ComputedDataMirrorEntry[]
   ) {
     this.ordered = {
       ids: rows.map((row) => row.id),
+      accepted: new Map(),
       entries,
       batchOrder: this.sceneTree.getAppliedFieldBatch?.(rows)?.order
     }
+  }
+
+  // Entry replacement retires the whole order. Ordinary writes can also
+  // change a value in place, so those retire its delivery evidence.
+  get acceptedFields() {
+    return this.ordered?.accepted
   }
 
   private childIdsBySnapshot = new WeakMap<unknown[], Set<string>>()
@@ -554,6 +580,7 @@ class ComputedDataMirror {
       return null
     }
 
+    this.acceptedFields?.clear()
     const result = applyComputedFieldChanges(
       elementId,
       entry,
@@ -579,6 +606,7 @@ class ComputedDataMirror {
     }[],
     distinctKeys: boolean
   ): TopLevelApplyResult | null {
+    this.acceptedFields?.clear()
     const result = applyComputedFieldChanges(
       elementId,
       entry,
@@ -1954,7 +1982,11 @@ class RenderSceneTree {
 
   private readonly batchEntries = new WeakMap<
     object,
-    { entries: ComputedDataMirrorEntry[]; type: string }
+    {
+      entries: ComputedDataMirrorEntry[]
+      type: string
+      keys: ReadonlySet<string>
+    }
   >()
 
   private applyFieldRows(
@@ -1975,10 +2007,11 @@ class RenderSceneTree {
       return false
     }
 
+    const signature = first.changes
     const update = resolveFieldRowUpdate(
       this.renderer.strategies,
       type,
-      first.changes
+      signature
     )
 
     if (!update) {
@@ -1986,33 +2019,52 @@ class RenderSceneTree {
     }
 
     const entries: ComputedDataMirrorEntry[] = ordered ?? []
-    const width = first.changes.length
+    const width = signature.length
     const numeric = this.sceneTree.getAppliedFieldBatch?.(rows)
-    const admitted = numeric && this.batchEntries.get(numeric.order)
+    let admitted = numeric && this.batchEntries.get(numeric.order)
+
+    if (numeric && ordered && !admitted) {
+      const opposite = this.batchEntries.get(numeric.inverseOrder)
+
+      if (
+        opposite &&
+        this.computedDataMirror.hasInverse(ordered, opposite.entries)
+      ) {
+        admitted = { ...opposite, entries: ordered }
+        this.batchEntries.set(numeric.order, admitted)
+      }
+    }
 
     if (
       numeric &&
       admitted &&
       admitted.entries === ordered &&
-      admitted.type === type
+      admitted.type === type &&
+      numeric.keys.every((key) => admitted.keys.has(key))
     ) {
-      const [a, b] = numeric.keys,
-        [beforeA, beforeB] = numeric.before
-
       batch.hits += rows.length - 1
-      for (let i = 0; i < rows.length; i++) {
-        const computed = entries[i].computedDataSnapshot
+      const accepted = this.computedDataMirror.acceptedFields
+      const matches = numeric.keys.every(
+        (key, j) =>
+          numeric.prior[j] !== undefined &&
+          accepted?.get(key) === numeric.prior[j]
+      )
 
-        if (
-          !Object.is(computed[a], beforeA[i]) ||
-          !Object.is(computed[b], beforeB[i])
-        ) {
-          return false
+      if (!matches) {
+        for (let i = 0; i < rows.length; i++) {
+          const computed = entries[i].computedDataSnapshot
+
+          for (let j = 0; j < width; j++) {
+            if (!Object.is(computed[numeric.keys[j]], numeric.before[j][i])) {
+              return false
+            }
+          }
         }
       }
     } else {
       for (let i = 0; i < rows.length; i++) {
-        const { id, changes } = rows[i]
+        const { id } = rows[i]
+        const changes = numeric ? signature : rows[i].changes
         const entry =
           i === 0
             ? head
@@ -2047,21 +2099,19 @@ class RenderSceneTree {
         }
 
         for (let j = 0; j < width; j++) {
-          const { owner, key, before, after } = changes[j]
+          const { owner, key } = changes[j]
+          const before = numeric ? numeric.before[j][i] : changes[j].before,
+            after = numeric ? numeric.after[j][i] : changes[j].after
 
           if (
             owner !== 'computed' ||
-            key !== first.changes[j].key ||
+            key !== signature[j].key ||
             key === 'id' ||
             key === 'type' ||
             !hasOwn(computed, key) ||
             !hasOwn(rendered, key) ||
             !Object.is(computed[key], before) ||
-            (width === 1
-              ? isDataEqual(before, after)
-              : typeof before !== 'number' ||
-                !Number.isFinite(after) ||
-                Object.is(before, after))
+            (!numeric && isDataEqual(before, after))
           ) {
             return false
           }
@@ -2077,15 +2127,31 @@ class RenderSceneTree {
       this.computedDataMirror.rememberOrder(rows, entries)
     }
 
-    if (numeric && (admitted?.entries !== entries || admitted.type !== type)) {
-      this.batchEntries.set(numeric.order, { entries, type })
+    if (
+      numeric &&
+      (admitted?.entries !== entries ||
+        admitted.type !== type ||
+        numeric.keys.some((key) => !admitted.keys.has(key)))
+    ) {
+      const prior =
+        admitted?.entries === entries && admitted.type === type
+          ? [...admitted.keys]
+          : []
+
+      this.batchEntries.set(numeric.order, {
+        entries,
+        type,
+        keys: new Set([...prior, ...numeric.keys])
+      })
     }
 
+    const acknowledgements = this.computedDataMirror.acceptedFields
     const accepted = numeric
       ? this.renderer.updateElementFieldRows(rows, update, {
           keys: numeric.keys,
           after: numeric.after,
-          order: numeric.order
+          order: numeric.order,
+          inverseOrder: numeric.inverseOrder
         })
       : this.renderer.updateElementFieldRows(rows, update)
 
@@ -2096,9 +2162,6 @@ class RenderSceneTree {
     let dirtyElements = this.pendingElementUpdates.size ? 0 : rows.length
 
     if (numeric && !this.pendingElementUpdates.size) {
-      const [a, b] = numeric.keys,
-        [nextA, nextB] = numeric.after
-
       for (let i = 0; i < rows.length; i++) {
         const entry = entries[i],
           computed = entry.computedDataSnapshot
@@ -2107,8 +2170,11 @@ class RenderSceneTree {
           DataTypes
         >
 
-        computed[a] = rendered[a] = nextA[i]
-        computed[b] = rendered[b] = nextB[i]
+        for (let j = 0; j < width; j++) {
+          const key = numeric.keys[j]
+
+          computed[key] = rendered[key] = numeric.after[j][i]
+        }
       }
     } else {
       for (let i = 0; i < rows.length; i++) {
@@ -2130,6 +2196,18 @@ class RenderSceneTree {
           dirtyElements++
         }
       }
+    }
+
+    if (
+      numeric &&
+      acknowledgements &&
+      acknowledgements === this.computedDataMirror.acceptedFields
+    ) {
+      for (const key of numeric.keys) {
+        acknowledgements.set(key, numeric.sample)
+      }
+    } else {
+      this.computedDataMirror.acceptedFields?.clear()
     }
 
     // Each admitted row has the same width and a unique identity. Preserve

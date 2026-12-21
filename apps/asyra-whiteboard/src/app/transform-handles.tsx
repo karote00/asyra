@@ -9,7 +9,8 @@ import {
   type ConnectionSide
 } from '../domain/connections'
 import { RESIZE_HANDLES, type ResizeHandle } from '../domain/transform'
-import { useNode, useView } from './hooks'
+import { SELECTED_GROUP_LAYOUTS } from '../init/inspector-properties'
+import { useNode, useView, useProperty } from './hooks'
 
 export function TransformHandles({
   session,
@@ -25,7 +26,9 @@ export function TransformHandles({
     session.projection,
     selected.length === 1 ? (selected[0] ?? '') : ''
   )
-  const node = local ? session.projection.worldNodes.get(local.id) : undefined
+
+  useProperty(session.core, SELECTED_GROUP_LAYOUTS)
+  const node = local ? session.projection.selectionNode(local.id) : undefined
   const camera = useView(controller, 'camera'),
     zoom = useView(controller, 'zoom')
 

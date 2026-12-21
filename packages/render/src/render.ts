@@ -776,7 +776,23 @@ class Render {
     }
 
     if (batch) {
-      const previous = this.fieldGraphics.get(batch.order)
+      let previous = this.fieldGraphics.get(batch.order)
+
+      if (!previous && batch.inverseOrder) {
+        const inverse = this.fieldGraphics.get(batch.inverseOrder)
+
+        if (
+          inverse &&
+          inverse.viewport === this.viewport &&
+          inverse.revision === this.viewport.bindingRevision
+        ) {
+          previous = {
+            ...inverse,
+            graphics: Object.freeze(inverse.graphics.slice().reverse())
+          }
+          this.fieldGraphics.set(batch.order, previous)
+        }
+      }
 
       if (
         previous &&

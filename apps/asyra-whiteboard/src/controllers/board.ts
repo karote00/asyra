@@ -287,14 +287,11 @@ export function createBoardController(
     nudge(dx: number, dy: number) {
       run(() =>
         session.commands.move(
-          movementTargets(
-            session.core,
-            session.projection,
-            get('selected')
-          ).map((target) => ({
-            id: target.id,
-            ...moved(target, dx, dy, 'nudge')
-          }))
+          moved(
+            movementTargets(session.core, session.projection, get('selected')),
+            dx,
+            dy
+          )
         )
       )
     },

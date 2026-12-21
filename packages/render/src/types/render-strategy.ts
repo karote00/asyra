@@ -16,9 +16,10 @@ export interface DirectFieldRow {
 // Optional for a uniform update. Values are absolute and valid only during
 // the strategy call. Order identifies the same verified element sequence.
 export interface FieldUpdateBatch {
-  readonly keys: readonly [string, string]
-  readonly after: readonly [Float64Array, Float64Array]
+  readonly keys: readonly string[]
+  readonly after: readonly Float64Array[]
   readonly order: object
+  readonly inverseOrder?: object
 }
 
 export type DirectFieldRowsUpdate = (
@@ -28,8 +29,7 @@ export type DirectFieldRowsUpdate = (
 ) => boolean
 
 export interface RenderStrategyCapabilities {
-  /** Opt in for an ordered group of distinct direct fields. Singletons,
-   * mixed inputs and repeated keys keep their ordinary dispatch semantics. */
+  /** Opt in for an ordered group of distinct direct fields. Mixed inputs and repeated keys keep their ordinary dispatch semantics. */
   readonly directPropertyBatch?: {
     readonly keys: readonly string[]
     readonly updateMany?: DirectFieldRowsUpdate

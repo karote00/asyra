@@ -1,4 +1,7 @@
-import { movementCommit, movementPreview, movementTargets } from './movement'
+import type { TransformOrigin } from './transforms'
+import { gridSample } from './grid'
+import { applyMovement } from './frame-drop'
+import { movementPreview, movementTargets } from './movement'
 import { createSegmentDrag, type SegmentDrag } from './arrow-segments'
 import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
@@ -40,8 +43,10 @@ export interface InteractionState {
     additive: boolean
     revision?: number
     previewed?: boolean
-    targets: ReturnType<typeof movementTargets>
+    targets?: ReturnType<typeof movementTargets>
     latest?: Point
+    input?: Point
+    scale?: number
     points: Point[]
     camera: Point
     source?: Anchor
@@ -53,22 +58,23 @@ export interface InteractionState {
     points: readonly [Point, Point]
     sample?: HandleSample
   } | null
-  transform: {
-    kind: 'resize' | 'rotate'
-    node: BoardNode
-    local: BoardNode
-    sample?: HandleSample
-    parent: BoardNode | undefined
-    handle: ResizeHandle
-    start: Point
-  } | null
+  transform:
+    | (TransformOrigin & {
+        kind: 'resize' | 'rotate'
+        node: BoardNode
+        sample?: HandleSample
+        parent: BoardNode | undefined
+        handle: ResizeHandle
+        start: Point
+      })
+    | null
 }
 
 interface HandleSample {
   screen: Point
   revision: number
   shift: boolean
-  values: Partial<BoardValues>
+  commit: () => void
 }
 
 export function createInteractionOperations(
@@ -331,7 +337,7 @@ export function createInteractionOperations(
       sample.shift === shift &&
       sample.revision === session.projection.revision
     ) {
-      return sample.values
+      return sample.commit
     }
 
     const id = 'node' in handle ? handle.node.id : handle.id
@@ -343,15 +349,82 @@ export function createInteractionOperations(
       return
     }
 
-    session.interactionCommands.preview([{ id, values }])
+    const commit = session.interactionCommands.preview(
+      [{ id, values }],
+      interaction.transform ?? undefined
+    )
+
+    if (!commit) {
+      return
+    }
+
     handle.sample = {
       screen,
       shift,
       revision: session.projection.revision,
-      values
+      commit
     }
 
-    return values
+    return commit
+  }
+
+  function sampleMovement(
+    active: NonNullable<InteractionState['gesture']>,
+    p: Point
+  ) {
+    const scale = view.get('zoom')
+    const invalidated = active.revision !== session.projection.revision
+
+    if (
+      !invalidated &&
+      active.input?.x === p.x &&
+      active.input.y === p.y &&
+      active.scale === scale
+    ) {
+      return
+    }
+
+    const inside =
+      Math.hypot(p.x - active.start.x, p.y - active.start.y) <= clickTolerance
+
+    if (!active.targets) {
+      if (inside) {
+        return
+      }
+
+      active.targets = movementTargets(
+        session.core,
+        session.projection,
+        active.ids
+      )
+    }
+
+    const next = inside
+      ? active.start
+      : gridSample(
+          p,
+          active.start,
+          active.targets.origin ?? active.start,
+          scale
+        )
+    const updates = movementPreview(
+      session.projection,
+      active.targets,
+      active.start,
+      active.latest ?? active.start,
+      next,
+      invalidated
+    )
+
+    if ('fields' in updates) {
+      active.previewed = true
+      session.interactionCommands.preview(updates)
+    }
+
+    active.input = p
+    active.scale = scale
+    active.latest = next
+    active.revision = session.projection.revision
   }
 
   function restoreMovement(gesture: InteractionState['gesture']) {
@@ -360,7 +433,11 @@ export function createInteractionOperations(
     }
 
     if (gesture.previewed) {
-      if (gesture.latest && gesture.revision === session.projection.revision) {
+      if (
+        gesture.targets &&
+        gesture.latest &&
+        gesture.revision === session.projection.revision
+      ) {
         const updates = movementPreview(
           session.projection,
           gesture.targets,
@@ -551,7 +628,6 @@ export function createInteractionOperations(
         initialSelection: view.get('selected'),
         additive: shift,
         revision: session.projection.revision,
-        targets: [],
         points: [start],
         camera: view.get('camera')
       }
@@ -601,7 +677,6 @@ export function createInteractionOperations(
         ids: [],
         initialSelection: [],
         additive: false,
-        targets: [],
         points: [start],
         camera: view.get('camera'),
         source: { targetId: node.id, u, v }
@@ -632,7 +707,10 @@ export function createInteractionOperations(
       }
 
       const id = view.get('selected')[0] ?? ''
-      const node = session.projection.worldNodes.get(id)
+      const node = session.projection.selectionNode(
+        id,
+        session.projection.worldNodes.get(id)
+      )
       const local = session.projection.get(id)
 
       if (node && local) {
@@ -640,6 +718,10 @@ export function createInteractionOperations(
           kind,
           node,
           local,
+          layout:
+            local.kind === 'group'
+              ? session.projection.groupLayout(id)
+              : undefined,
           parent: session.projection.worldNodes.get(node.parentId),
           handle,
           start: world(screen)
@@ -692,40 +774,7 @@ export function createInteractionOperations(
         interaction.gesture.tool === 'select' &&
         interaction.gesture.ids.length
       ) {
-        const active = interaction.gesture
-
-        if (!active.targets.length) {
-          if (
-            Math.hypot(p.x - active.start.x, p.y - active.start.y) <=
-            clickTolerance
-          ) {
-            return
-          }
-
-          active.targets = movementTargets(
-            session.core,
-            session.projection,
-            active.ids
-          )
-          active.revision = session.projection.revision
-        }
-
-        const updates = movementPreview(
-          session.projection,
-          active.targets,
-          active.start,
-          active.latest ?? active.start,
-          p,
-          active.revision !== session.projection.revision
-        )
-
-        if ('fields' in updates || updates.length) {
-          active.previewed = true
-          session.interactionCommands.preview(updates)
-        }
-
-        active.latest = p
-        active.revision = session.projection.revision
+        sampleMovement(interaction.gesture, p)
       }
 
       if (
@@ -792,26 +841,12 @@ export function createInteractionOperations(
         const id = 'node' in handle ? handle.node.id : handle.id
 
         try {
-          const values = presentHandle(interaction, screen, shift)
+          const commit = presentHandle(interaction, screen, shift)
 
-          if (!values) {
+          if (commit) {
+            commit()
+          } else {
             session.interactionCommands.restorePreview([id])
-
-            return
-          }
-
-          const changes =
-            'local' in handle && handle.node.kind !== 'group'
-              ? Object.fromEntries(
-                  Object.entries(values).filter(
-                    ([key, value]) =>
-                      handle.local[key as keyof BoardValues] !== value
-                  )
-                )
-              : values
-
-          if (Object.keys(changes).length) {
-            session.interactionCommands.update([id], changes)
           }
         } catch (error) {
           session.interactionCommands.restorePreview([id])
@@ -836,47 +871,21 @@ export function createInteractionOperations(
         dy = p.y - g.start.y
 
       if (g.tool === 'select') {
-        const commit =
-          !session.readOnly &&
-          g.ids.length &&
-          Math.hypot(dx, dy) > clickTolerance
-        const keepPreview =
-          commit &&
-          g.previewed &&
-          g.revision === session.projection.revision &&
-          !session.projection.frameIds.size
-
-        if (!keepPreview) {
+        if (!session.readOnly && g.ids.length) {
+          try {
+            sampleMovement(g, p)
+            if (g.targets?.movement) {
+              applyMovement(session.core, g.targets.movement)
+            }
+          } catch (error) {
+            restoreMovement(g)
+            throw error
+          }
+        } else if (g.previewed) {
           restoreMovement(g)
         }
 
-        if (commit) {
-          const { updates, returned } = movementCommit(
-            session.projection,
-            g.targets.length
-              ? g.targets
-              : movementTargets(session.core, session.projection, g.ids),
-            g.start,
-            keepPreview ? g.latest : undefined,
-            g.revision,
-            dx,
-            dy
-          )
-
-          try {
-            if (returned.length) {
-              session.interactionCommands.preview(returned)
-            }
-
-            session.interactionCommands.move(updates)
-          } catch (error) {
-            if (keepPreview) {
-              restoreMovement(g)
-            }
-
-            throw error
-          }
-        } else if (!g.ids.length && Math.hypot(dx, dy) > clickTolerance) {
+        if (!g.ids.length && Math.hypot(dx, dy) > clickTolerance) {
           marquee(g, p)
         } else if (g.targetId && Math.hypot(dx, dy) <= clickTolerance) {
           if (!g.additive) {

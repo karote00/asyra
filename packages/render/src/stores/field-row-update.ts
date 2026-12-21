@@ -5,7 +5,7 @@ import type {
 } from '../types/render-strategy.js'
 
 /** Resolve once for a homogeneous publication. Group callbacks require
- * explicit membership. A single direct field keeps its ordinary callback. */
+ * explicit membership. Use the direct callback for ungrouped single fields. */
 export function resolveFieldRowUpdate(
   registry: RenderStrategyRegistry,
   type: string,
@@ -17,16 +17,16 @@ export function resolveFieldRowUpdate(
     return
   }
 
+  const group = strategy.directPropertyBatch
+
+  if (
+    group?.updateMany &&
+    registry.resolveDirectBatch(type, changes) === group.update
+  ) {
+    return group.updateMany
+  }
+
   if (changes.length !== 1) {
-    const group = strategy.directPropertyBatch
-
-    if (
-      group?.updateMany &&
-      registry.resolveDirectBatch(type, changes) === group.update
-    ) {
-      return group.updateMany
-    }
-
     return
   }
 

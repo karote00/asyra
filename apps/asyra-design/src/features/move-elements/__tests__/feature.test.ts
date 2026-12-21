@@ -331,6 +331,32 @@ describe('move canvas hierarchy target handoff', () => {
     }
   )
 
+  it('presents and commits release-only movement beyond the threshold', () => {
+    const drag = beginMove()
+
+    drag.end(35, 20)
+    expect(mocks.preview).toHaveBeenCalledExactlyOnceWith([
+      { elementId: 'selected', values: { x: 55 } }
+    ])
+    expect(mocks.commit).toHaveBeenCalledExactlyOnceWith([
+      { elementId: 'selected', values: { x: 55 } }
+    ])
+  })
+
+  it('presents a distinct release once and commits the retained net changes', () => {
+    const drag = beginMove()
+
+    drag.update(15, 28)
+    drag.end(10, 29)
+    expect(mocks.preview).toHaveBeenCalledTimes(2)
+    expect(mocks.preview).toHaveBeenLastCalledWith([
+      { elementId: 'selected', values: { x: 30, y: 49 } }
+    ])
+    expect(mocks.commit).toHaveBeenCalledExactlyOnceWith([
+      { elementId: 'selected', values: { y: 49 } }
+    ])
+  })
+
   it('keeps every preview independent of presence', () => {
     const drag = beginMove()
 

@@ -646,7 +646,47 @@ describe('SceneTree local computed projection', () => {
     expect(sceneTree.getElementById('c')?.computed.get('x')).toBe(0)
   })
 
+  it('keeps scalar property projection independent of the current member sequence', () => {
+    const target = createElement('single')
+    const id = target.props.getPropId(PropertyTypes.POSITION)
+
+    if (!id) {
+      throw new Error('Missing registered position')
+    }
+
+    const bulk = vi.spyOn(sceneTree, 'updateLocalComputedData')
+
+    try {
+      sceneTree.projectLocalComputedDataFromChanges([
+        { id, key: 'x', before: 0, after: 4 }
+      ])
+      sceneTree.projectLocalComputedDataFromChanges([
+        { id, key: 'x', before: 4, after: 5 },
+        { id, key: 'y', before: 0, after: 6 }
+      ])
+      expect(target.computed.get('x')).toBe(5)
+      expect(target.computed.get('y')).toBe(6)
+      expect(bulk).not.toHaveBeenCalled()
+    } finally {
+      bulk.mockRestore()
+    }
+  })
+
   const batchCases = createComputedBatchCases(createElement)
+
+  it(
+    'retires evidence after a custom writer and after component swaps',
+    batchCases.replaceWriter
+  )
+
+  it(
+    'retires the previous sample on an independent write or a custom reader',
+    batchCases.refreshFieldEvidence
+  )
+  it(
+    'retains admitted owners across arbitrary field shapes without emitting unchanged keys',
+    batchCases.varyFields
+  )
 
   it(
     'uses the component getter for each field before applying either representation',

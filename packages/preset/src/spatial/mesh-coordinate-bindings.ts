@@ -13,7 +13,7 @@ const axes = ['x', 'y', 'z']
 export class MeshCoordinateBindings {
   private readonly plans = new WeakMap<
     readonly Handle[],
-    { order: Handle[]; write: Binding }
+    { order: readonly Handle[]; write: Binding }
   >()
 
   apply(
@@ -21,89 +21,94 @@ export class MeshCoordinateBindings {
     handles: readonly Handle[],
     rows: readonly MeshCoordinateRow[],
     eligible: (handle: Handle) => boolean,
-    values?: readonly [Float64Array, Float64Array]
+    values?: readonly Float64Array[]
   ) {
-    if (rows[0]?.changes.length !== 2 || handles.length !== rows.length) {
+    const keys = rows[0]?.changes.map((field) => field.key)
+
+    if (
+      !keys?.length ||
+      handles.length !== rows.length ||
+      new Set(keys).size !== keys.length
+    ) {
       return false
     }
 
-    const keyA = rows[0].changes[0].key,
-      keyB = rows[0].changes[1].key
-    const a = axes.indexOf(keyA),
-      b = axes.indexOf(keyB)
+    const dimensions = keys.map((key) => axes.indexOf(key))
 
-    if (a === b || a < 0 || b < 0) {
+    if (dimensions.some((axis) => axis < 0)) {
       return false
     }
 
     if (
       values &&
-      (values[0].length !== rows.length || values[1].length !== rows.length)
+      (values.length !== keys.length ||
+        values.some((field) => field.length !== rows.length))
     ) {
       return false
     }
 
-    const x = values?.[0] ?? new Float64Array(rows.length)
-    const y = values?.[1] ?? new Float64Array(rows.length)
+    const samples = values ?? keys.map(() => new Float64Array(rows.length))
     let plan = this.plans.get(handles)
 
     if (plan && handles.length !== plan.order.length) {
       plan = undefined
     }
 
+    if (
+      plan &&
+      plan.order !== handles &&
+      plan.order.some((handle, i) => handle !== handles[i])
+    ) {
+      plan = undefined
+    }
+
     for (let i = 0; i < rows.length; i++) {
-      if (plan && handles[i] !== plan.order[i]) {
-        plan = undefined
+      if (values) {
+        for (const sample of values) {
+          if (!Number.isFinite(sample[i])) {
+            throw new Error('Invalid mesh coordinate')
+          }
+        }
+
+        continue
       }
 
-      if (values) {
-        if (!Number.isFinite(x[i]) || !Number.isFinite(y[i])) {
-          throw new Error('Invalid mesh coordinate')
-        }
-      } else {
-        const fields = rows[i].changes
+      const fields = rows[i].changes
 
-        if (
-          fields.length !== 2 ||
-          fields[0].key !== keyA ||
-          fields[1].key !== keyB
-        ) {
+      if (fields.length !== keys.length) {
+        return false
+      }
+
+      for (let j = 0; j < keys.length; j++) {
+        if (fields[j].key !== keys[j]) {
           return false
         }
 
-        const left = fields[0].after,
-          right = fields[1].after
+        const value = fields[j].after
 
-        if (
-          typeof left !== 'number' ||
-          !Number.isFinite(left) ||
-          typeof right !== 'number' ||
-          !Number.isFinite(right)
-        ) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
           throw new Error('Invalid mesh coordinate')
         }
 
-        x[i] = left
-        y[i] = right
+        samples[j][i] = value
       }
     }
 
-    if (plan?.write(a, b, x, y)) {
+    if (plan?.write(dimensions, samples)) {
       return true
     }
 
-    if (!handles.every(eligible)) {
-      return false
-    }
-
-    const write = batches.bindCoordinates(handles)
+    const order = Object.isFrozen(handles)
+      ? handles
+      : Object.freeze(handles.slice())
+    const write = batches.bindCoordinates(order, eligible)
 
     if (!write) {
       return false
     }
 
-    this.plans.set(handles, { order: handles.slice(), write })
+    this.plans.set(handles, { order, write })
 
-    return write(a, b, x, y)
+    return write(dimensions, samples)
   }
 }

@@ -66,9 +66,17 @@ test(
       const off = core.subscribeToFrameComplete(() => completed++)
 
       try {
-        const span = await d.measure(d.move)
+        const intervals: number[] = []
+        const span = await d.measure(d.move, intervals)
 
-        return { span, completed, previews, writes, elements: model.rows.size }
+        return {
+          span,
+          intervals,
+          completed,
+          previews,
+          writes,
+          elements: model.rows.size
+        }
       } finally {
         core.updateLocalComputedData = preview
         core.updateElementProperties = update

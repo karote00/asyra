@@ -5,7 +5,11 @@ import {
   type Setter
 } from '@asyra/utils'
 import type { PresetDependencies } from '../types.js'
-import { deriveGroupBounds, type GroupBounds } from '../group-bounds.js'
+import {
+  deriveGroupBounds,
+  transformGroupOffset,
+  type GroupBounds
+} from '../group-bounds.js'
 
 const layoutKeys = ['x', 'y', 'width', 'height'] as const
 const transforms = new Set<string>([
@@ -94,18 +98,22 @@ export function createPlanarUIProjection(deps: PresetDependencies) {
 
         const content = () => (bounds ??= deriveGroupBounds(children))
 
+        // The rectangle is in the group's own basis. Apply the group's
+        // linear transform before adding its parent-local translation.
+        const offset = () => transformGroupOffset(group, content(), false)
+
         // Keep non-layout fields on the original computed container. Root
         // translation consumes the existing child union, even during a drag.
         return Object.create(group, {
           x: {
             enumerable: true,
 
-            get: () => group.x + content().x
+            get: () => group.x + offset().x
           },
           y: {
             enumerable: true,
 
-            get: () => group.y + content().y
+            get: () => group.y + offset().y
           },
           width: {
             enumerable: true,

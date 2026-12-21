@@ -38,6 +38,10 @@ class LiveFields {
     this.#reader = reader
   }
 
+  derived<T>(key: string) {
+    return this.#reader.get(key) as T | undefined
+  }
+
   static {
     for (const key of inputs) {
       Object.defineProperty(this.prototype, key, {
@@ -179,13 +183,15 @@ export function boardReaders(core: Core) {
 
       reader,
 
-      isRootShape(id: string, workspace: string) {
-        const meta = reader(id)
-
+      isRootShape(id: string, workspace: string, meta = reader(id)) {
         return meta?.type === BOARD_COMPONENT && meta.parentId === workspace
       },
 
-      derived<T>(id: string, key: string) {
+      derived<T>(id: string, key: string, node?: BoardNode) {
+        if (node instanceof LiveFields && node.id === id) {
+          return node.derived<T>(key)
+        }
+
         return core.getElementComputedReader(id)?.get(key) as T | undefined
       },
 
@@ -196,6 +202,11 @@ export function boardReaders(core: Core) {
     worldNodes: {
       keys,
       read: readWorld,
+
+      // Cache only references to root readers. Group and transformed child
+      // poses are snapshots and must be read again for each new sample.
+      isLive: (node: BoardNode) => node instanceof LiveFields,
+
       lookup: { get: readWorld },
 
       get: (id: string) => get(id, true),

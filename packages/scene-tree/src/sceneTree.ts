@@ -709,6 +709,12 @@ class SceneTree {
 
   private preparedBatch?: PreparedComputedBatch
 
+  private projectionOrder: import('./property-batch.js').ProjectionOrder = {
+    revision: -1,
+    propertyIds: [],
+    owners: []
+  }
+
   private localUpdateRevision = 0
 
   private uniqueProjectionIds: readonly string[] = []
@@ -6039,24 +6045,22 @@ class SceneTree {
         return
       }
 
-      if (updates.fields.length === 2) {
-        if (!this.preparedBatch?.reuse(this._elements, updates)) {
-          this.preparedBatch = new PreparedComputedBatch(
-            this.projectionOwner,
-            this._elements,
-            updates
-          )
-        }
+      if (!this.preparedBatch?.reuse(this._elements, updates)) {
+        this.preparedBatch = new PreparedComputedBatch(
+          this.projectionOwner,
+          this._elements,
+          updates
+        )
+      }
 
-        if (
-          this.preparedBatch.apply(
-            updates,
-            () => revision === this.localUpdateRevision,
-            options
-          )
-        ) {
-          return
-        }
+      if (
+        this.preparedBatch.apply(
+          updates,
+          () => revision === this.localUpdateRevision,
+          options
+        )
+      ) {
+        return
       }
 
       const { fields, elementIds } = updates
@@ -6403,7 +6407,9 @@ class SceneTree {
       changes,
       this.propsManagerOwner,
       (id) => this.getElementPropertyRelations(id),
-      this.preparedBatch?.admittedIds
+      this.preparedBatch?.admittedIds,
+      this.projectionOrder,
+      this.elementPropertyRelationRevision
     )
 
     if (fields) {
@@ -6827,6 +6833,7 @@ class SceneTree {
 
   dispose() {
     this.uniqueProjectionIds = []
+    this.projectionOrder = { revision: -1, propertyIds: [], owners: [] }
     this.preparedBatch = undefined
     this._elements.clear()
     this.elementPropertyRelationsByComponentId.clear()

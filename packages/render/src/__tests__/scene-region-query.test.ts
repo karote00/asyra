@@ -452,3 +452,30 @@ it('reuses the axis-aligned transform for translations and still applies later r
     sin.mockRestore()
   }
 })
+
+it('composes a partial position with the retained axis without creating a second change', () => {
+  const { workspace, runtime } = setup()
+  const g = workspace.addChild(new RenderGraphics())
+
+  g.y = 91
+  const rows = [{ changes: [{ key: 'x', after: 21 }] }]
+  let submitted: number[] = []
+
+  runtime.engine.updateObjectPositions = (_handles, changes, positions) => {
+    expect(changes).toBe(rows)
+    submitted = positions ? [positions.x[0], positions.y[0]] : []
+
+    return !!positions
+  }
+
+  expect(
+    RenderGraphics.updatePositions([g], rows, {
+      order: {},
+      keys: ['x'],
+      after: [Float64Array.of(21)]
+    })
+  ).toBe(true)
+  expect(submitted).toEqual([21, 91])
+  expect([g.x, g.y]).toEqual(submitted)
+  expect(rows[0].changes).toHaveLength(1)
+})

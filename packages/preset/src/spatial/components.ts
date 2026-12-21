@@ -69,8 +69,8 @@ export function updateSpatialCoordinate(
 // A spatial graphic owns one mesh for its lifetime. Verify the exact order
 // even if a caller edits the supplied array between samples.
 const meshOrders = new WeakMap<
-  readonly RenderGraphics[],
-  { order: readonly RenderGraphics[]; targets: RenderMesh[] }
+  object,
+  { order: readonly RenderGraphics[]; targets: readonly RenderMesh[] }
 >()
 
 export function updateSpatialCoordinateRows(
@@ -78,12 +78,13 @@ export function updateSpatialCoordinateRows(
   rows: readonly { changes: readonly { key: string; after: unknown }[] }[],
   batch?: FieldUpdateBatch
 ) {
-  const cached = batch && meshOrders.get(graphics)
+  const cached = batch && meshOrders.get(batch.order)
 
   if (
     cached &&
     cached.order.length === graphics.length &&
-    cached.order.every((g, i) => graphics[i] === g)
+    (cached.order === graphics ||
+      cached.order.every((g, i) => graphics[i] === g))
   ) {
     return RenderMesh.updateCoordinates(
       cached.targets,
@@ -91,6 +92,31 @@ export function updateSpatialCoordinateRows(
       SpatialCoordinateKeys,
       batch
     )
+  }
+
+  if (batch?.inverseOrder) {
+    const inverse = meshOrders.get(batch.inverseOrder)
+    const n = graphics.length
+
+    if (
+      inverse &&
+      inverse.order.length === n &&
+      inverse.order.every((g, i) => graphics[n - i - 1] === g)
+    ) {
+      const targets = Object.freeze(inverse.targets.slice().reverse())
+
+      meshOrders.set(batch.order, {
+        order: Object.isFrozen(graphics) ? graphics : graphics.slice(),
+        targets
+      })
+
+      return RenderMesh.updateCoordinates(
+        targets,
+        rows,
+        SpatialCoordinateKeys,
+        batch
+      )
+    }
   }
 
   const targets: RenderMesh[] = []
@@ -106,7 +132,10 @@ export function updateSpatialCoordinateRows(
   }
 
   if (batch) {
-    meshOrders.set(graphics, { order: graphics.slice(), targets })
+    meshOrders.set(batch.order, {
+      order: Object.isFrozen(graphics) ? graphics : graphics.slice(),
+      targets: Object.freeze(targets)
+    })
   }
 
   return RenderMesh.updateCoordinates(

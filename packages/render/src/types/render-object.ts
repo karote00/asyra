@@ -1597,7 +1597,8 @@ export class RenderGraphics extends RenderContainer {
       cached.runtime === runtime &&
       cached.revision === runtime.bindingRevision &&
       cached.order.length === graphics.length &&
-      cached.order.every((graphic, index) => graphic === graphics[index])
+      (cached.order === graphics ||
+        cached.order.every((graphic, index) => graphic === graphics[index]))
     const handles: RenderEngineObjectHandle[] = reused ? cached.handles : []
 
     if (!reused) {
@@ -1617,15 +1618,58 @@ export class RenderGraphics extends RenderContainer {
         runtime,
         revision: runtime.bindingRevision,
         handles,
-        order: graphics.slice()
+        order: Object.isFrozen(graphics) ? graphics : graphics.slice()
       })
     }
 
-    const axis = batch?.keys[0] === 'x' ? 0 : 1
+    // The engine consumes complete poses. Missing axes belong to the retained
+    // graphic, never to the change list or the document.
+    const keys = batch?.keys ?? rows[0]?.changes.map((field) => field.key)
+
+    if (
+      !keys?.length ||
+      keys.some((key) => key !== 'x' && key !== 'y') ||
+      new Set(keys).size !== keys.length
+    ) {
+      return false
+    }
+
+    const xi = keys.indexOf('x'),
+      yi = keys.indexOf('y')
     const positions =
-      batch && batch.keys[axis] === 'x' && batch.keys[1 - axis] === 'y'
-        ? { x: batch.after[axis], y: batch.after[1 - axis] }
+      batch || keys.length === 1
+        ? {
+            x: batch?.after[xi] ?? new Float64Array(rows.length),
+            y: batch?.after[yi] ?? new Float64Array(rows.length)
+          }
         : undefined
+
+    if (positions && keys.length === 1) {
+      for (let i = 0; i < graphics.length; i++) {
+        if (xi < 0) {
+          positions.x[i] = graphics[i].x
+        }
+
+        if (yi < 0) {
+          positions.y[i] = graphics[i].y
+        }
+
+        if (!batch) {
+          const changes = rows[i].changes
+
+          if (
+            changes.length !== 1 ||
+            changes[0].key !== keys[0] ||
+            typeof changes[0].after !== 'number'
+          ) {
+            return false
+          }
+
+          positions[keys[0] as 'x' | 'y'][i] = changes[0].after
+        }
+      }
+    }
+
     const accepted = positions
       ? runtime.engine.updateObjectPositions(handles, rows, positions)
       : runtime.engine.updateObjectPositions(handles, rows)
@@ -1907,10 +1951,8 @@ export class RenderGraphics extends RenderContainer {
 
 interface RetainedMeshCoordinates {
   bound: boolean
-  a: string
-  b: string
-  first: Float64Array
-  second: Float64Array
+  keys: string[]
+  values: Float64Array[]
 }
 
 export class RenderMesh extends RenderContainer {
@@ -1927,12 +1969,12 @@ export class RenderMesh extends RenderContainer {
     const properties = this.meshProperties as Record<string, unknown>
 
     // Keep only axes that the accepted replacement will not supply.
-    if (replacement?.a !== data.a && replacement?.b !== data.a) {
-      properties[data.a] = data.first[index]
-    }
+    for (let i = 0; i < data.keys.length; i++) {
+      const key = data.keys[i]
 
-    if (replacement?.a !== data.b && replacement?.b !== data.b) {
-      properties[data.b] = data.second[index]
+      if (!replacement?.keys.includes(key)) {
+        properties[key] = data.values[i][index]
+      }
     }
 
     data.bound = false
@@ -1942,13 +1984,14 @@ export class RenderMesh extends RenderContainer {
   private meshProperties: RenderEngineObjectProperties
 
   private static readonly coordinateBindings = new WeakMap<
-    readonly RenderMesh[],
+    object,
     {
       runtime: RenderObjectRuntime
       revision: number
-      handles: RenderEngineObjectHandle[]
+      handles: readonly RenderEngineObjectHandle[]
       order: readonly RenderMesh[]
-      retained?: RetainedMeshCoordinates
+      reversed: boolean
+      storage: { retained?: RetainedMeshCoordinates }
     }
   >()
 
@@ -1967,9 +2010,9 @@ export class RenderMesh extends RenderContainer {
       return false
     }
 
-    let binding = batch && this.coordinateBindings.get(meshes)
+    let binding = batch && this.coordinateBindings.get(batch.order)
 
-    if (binding) {
+    if (binding && binding.order !== meshes) {
       const order = binding.order
 
       if (order.length !== meshes.length) {
@@ -1981,6 +2024,29 @@ export class RenderMesh extends RenderContainer {
             break
           }
         }
+      }
+    }
+
+    if (!binding && batch?.inverseOrder) {
+      const inverse = this.coordinateBindings.get(batch.inverseOrder)
+      const n = meshes.length
+
+      // An order token is a hint. Validate every identity against the
+      // current attachment before sharing the retained slots.
+      if (
+        inverse &&
+        inverse.runtime === runtime &&
+        inverse.revision === runtime.bindingRevision &&
+        inverse.order.length === n &&
+        inverse.order.every((mesh, i) => meshes[n - 1 - i] === mesh)
+      ) {
+        binding = {
+          ...inverse,
+          order: Object.isFrozen(meshes) ? meshes : meshes.slice(),
+          handles: Object.freeze(inverse.handles.slice().reverse()),
+          reversed: !inverse.reversed
+        }
+        this.coordinateBindings.set(batch.order, binding)
       }
     }
 
@@ -2004,11 +2070,13 @@ export class RenderMesh extends RenderContainer {
       binding = {
         runtime,
         revision: runtime.bindingRevision,
-        handles,
-        order: meshes.slice()
+        handles: Object.freeze(handles),
+        order: Object.isFrozen(meshes) ? meshes : meshes.slice(),
+        storage: {},
+        reversed: false
       }
       if (batch) {
-        this.coordinateBindings.set(meshes, binding)
+        this.coordinateBindings.set(batch.order, binding)
       }
     }
 
@@ -2019,31 +2087,46 @@ export class RenderMesh extends RenderContainer {
     }
 
     if (batch) {
-      const a = keys[batch.keys[0]],
-        b = keys[batch.keys[1]]
-      const [x, y] = batch.after
-      let data = binding.retained
+      const names = batch.keys.map((key) => keys[key])
+      const { storage, reversed } = binding
+      let data = storage.retained
 
-      if (!data?.bound || data.a !== a || data.b !== b) {
+      if (!data?.bound) {
         data = {
           bound: true,
-          a,
-          b,
-          first: new Float64Array(x.length),
-          second: new Float64Array(y.length)
+          keys: names.slice(),
+          values: names.map(() => new Float64Array(meshes.length))
         }
         for (let i = 0; i < meshes.length; i++) {
           const mesh = meshes[i]
 
           mesh.detachCoordinates(data)
-          mesh.coordinateSlot = { index: i, data }
+          mesh.coordinateSlot = {
+            index: reversed ? meshes.length - 1 - i : i,
+            data
+          }
         }
 
-        binding.retained = data
+        storage.retained = data
       }
 
-      data.first.set(x)
-      data.second.set(y)
+      // Keep the original storage order even when the caller changes the
+      // field list or traversal. Never retain caller-owned numeric buffers.
+      for (let j = 0; j < names.length; j++) {
+        const index = data.keys.indexOf(names[j])
+        let field = data.values[index]
+
+        if (index === -1) {
+          field = new Float64Array(meshes.length)
+          data.keys.push(names[j])
+          data.values.push(field)
+        }
+
+        field.set(batch.after[j])
+        if (reversed) {
+          field.reverse()
+        }
+      }
 
       return true
     }
@@ -2076,11 +2159,11 @@ export class RenderMesh extends RenderContainer {
 
     const { index, data } = slot
 
-    return {
-      ...result,
-      [data.a]: data.first[index],
-      [data.b]: data.second[index]
+    for (let i = 0; i < data.keys.length; i++) {
+      ;(result as Record<string, unknown>)[data.keys[i]] = data.values[i][index]
     }
+
+    return result
   }
 
   update(properties: RenderEngineObjectProperties): void {

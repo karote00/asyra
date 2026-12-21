@@ -83,19 +83,20 @@ export class SlotBounds {
   setAxes(
     index: number,
     linear: Float64Array,
-    a: number,
-    b: number,
-    x: number,
-    y: number
+    axes: readonly number[],
+    positions: Float64Array
   ) {
     const n = this.nodes,
       k = index * 6,
       i = this.capacity * 6 + k
 
-    n[i + a] = linear[k + a] + x
-    n[i + b] = linear[k + b] + y
-    n[i + a + 3] = linear[k + a + 3] + x
-    n[i + b + 3] = linear[k + b + 3] + y
+    for (const axis of axes) {
+      const value = positions[3 * index + axis]
+
+      n[i + axis] = linear[k + axis] + value
+      n[i + axis + 3] = linear[k + axis + 3] + value
+    }
+
     this.mark(index)
   }
 

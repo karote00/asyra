@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { preparePositionExtents } from '../position-extents'
 import type { Core } from '@asyra/core'
 import { createMemberPicking } from '../../common-apis/selection.js'
 import {
@@ -354,6 +355,17 @@ it('aggregates only a complete ordered sample without re-reading each selected l
   expect(model.groupExtents?.get('group')?.indices).toEqual([1, 0])
   expect(groupCenter(model, 'group', 0)).toBe(12)
   expect(groupCenter(model, 'group', 2)).toBe(11)
+  expect(linearBoundsFor).toHaveBeenCalledTimes(2)
+  expect(
+    feedback.markPositions(inverse, ['z'], [Float64Array.of(-4, 6)], {})
+  ).toBe(true)
+  expect(groupCenter(model, 'group', 2)).toBe(1.5)
+  expect(groupCenter(model, 'group', 0)).toBe(12)
+  expect(linearBoundsFor).toHaveBeenCalledTimes(2)
+  const rebound = graphics.map((g) => ({ label: g.label })) as typeof graphics
+
+  expect(feedback.markPositions(rebound, ['x', 'z'], after, {})).toBe(true)
+  expect(linearBoundsFor).toHaveBeenCalledTimes(4)
   expect(readBounds).toHaveBeenCalledTimes(1)
   expect(
     feedback.markPositions(
@@ -376,4 +388,88 @@ it('aggregates only a complete ordered sample without re-reading each selected l
     false
   )
   feedback.dispose()
+})
+
+it('shares one group reduction across bounds, the inspector axes and a selection until invalidated', () => {
+  const members = ['a', 'b']
+  const data = new Map(
+    members.map((id, i) => [
+      id,
+      {
+        linearBounds: { min: [-1, 0, -2], max: [1, 1, 3] },
+        member: { position: [i * 10, 0, 0] }
+      }
+    ])
+  )
+  let reads = 0
+  const model = Object.assign(new MemberGeometry({} as Core), {
+    rows: {
+      get(id: string) {
+        if (data.has(id)) {
+          reads++
+        }
+
+        return data.get(id)
+      }
+    },
+    hierarchy: {
+      rows: new Map<string, unknown>([
+        ['g', { group: true, members }],
+        ...members.map((id) => [id, { parentId: 'g' }] as [string, unknown])
+      ])
+    }
+  }) as MemberGeometry
+
+  const axes = () => [0, 1, 2].map((axis) => groupCenter(model, 'g', axis))
+
+  expect(model.readBounds(['g'])).toEqual({ min: [-1, 0, -2], max: [11, 1, 3] })
+  expect(axes()).toEqual([5, 0.5, 0.5])
+  expect(reads).toBe(2)
+  const entry = data.get('a')
+
+  if (!entry) {
+    throw new Error('Missing test member')
+  }
+
+  entry.member.position[0] = -8
+  model.invalidateBounds('a')
+  model.invalidateBounds('a')
+  expect(reads).toBe(2)
+  expect(axes()).toEqual([1, 0.5, 0.5])
+  expect(reads).toBe(4)
+})
+
+it('skips group resolution only for the exact leaf selection', () => {
+  const members = ['a', 'b']
+  const graphics = members.map((label) => ({
+    label
+  })) as import('@asyra/core').RenderGraphics[]
+  const get = vi.fn((id: string) =>
+    id === 'group' ? { group: true, members: ['b'] } : undefined
+  )
+  const model = {
+    hierarchy: { rows: { get } },
+
+    linearBoundsFor: () => ({ min: [-1, -1, -1], max: [1, 1, 1] })
+  } as unknown as MemberGeometry
+  const direct = preparePositionExtents(
+    model,
+    graphics,
+    members,
+    new Set(members),
+    {}
+  )
+
+  expect(direct?.groups.size).toBe(0)
+  expect(get).not.toHaveBeenCalled()
+  const grouped = preparePositionExtents(
+    model,
+    graphics,
+    members,
+    new Set(['a', 'group']),
+    {}
+  )
+
+  expect(grouped?.groups.get('group')?.indices).toEqual([1])
+  expect(get).toHaveBeenCalledWith('group')
 })

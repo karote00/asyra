@@ -3,9 +3,9 @@ import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {
   movementTargets,
-  positionChanges,
   previewPositions,
-  type MovementTarget
+  movementEdits,
+  type MovementTargets
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
 import {
@@ -36,7 +36,9 @@ export interface ModelingState {
   start: Point
   latest: Point
   preview?: ComputedUpdateBatch
-  targets?: readonly MovementTarget[]
+  edits?: Map<number, Float64Array>
+  lastPointer?: { x: number; y: number }
+  targets?: MovementTargets
   tool?: CreationTool
   created?: string
   sizing?: Pick<Member, 'position' | 'scale'>
@@ -74,6 +76,34 @@ export function modelingOperation(
     return end
   }
 
+  function present(g: ModelingState, point: { x: number; y: number }) {
+    if (
+      !g.targets ||
+      (g.lastPointer?.x === point.x && g.lastPointer.y === point.y)
+    ) {
+      return
+    }
+
+    const end = intersect(g, point)
+    const updates = previewPositions(
+      g.targets,
+      g.start,
+      g.latest,
+      end,
+      (g.edits ??= new Map()),
+      g.preview
+    )
+
+    g.lastPointer = { ...point }
+    if (!updates) {
+      return
+    }
+
+    g.preview = updates
+    g.latest = end
+    core.updateLocalComputedData(updates)
+  }
+
   return {
     beginGesture(
       point: { x: number; y: number },
@@ -109,7 +139,8 @@ export function modelingOperation(
           return null
         }
 
-        const ids = state.ids.includes(hitId) ? state.ids : [hitId]
+        const selected = state.ids.includes(hitId)
+        const ids = selected ? state.ids : [hitId]
 
         const anchor =
           plane ??
@@ -133,7 +164,7 @@ export function modelingOperation(
         normal = direction.map((value) => value / length) as unknown as Point
         offset = normal.reduce((sum, value, i) => sum + value * anchor[i], 0)
         targets = movementTargets(core, model, ids)
-        if (!state.ids.includes(hitId)) {
+        if (!selected) {
           select(ids)
         }
       }
@@ -189,9 +220,9 @@ export function modelingOperation(
       point: { x: number; y: number },
       click = false
     ) {
-      const end = intersect(g, point)
-
       if (g.tool) {
+        const end = intersect(g, point)
+
         if (!g.resize) {
           throw new Error('Missing creation source')
         }
@@ -218,25 +249,8 @@ export function modelingOperation(
           g.created = commands.add([member])[0]
           select([g.created])
         }
-      } else if (g.targets) {
-        const updates = previewPositions(
-          g.targets,
-          g.start,
-          g.latest,
-          end,
-          g.preview
-        )
-
-        if ('fields' in updates) {
-          g.preview = updates
-        } else if (!updates.length) {
-          return
-        }
-
-        // Record the attempted point before dispatch so cancellation can
-        // also restore a partially observed update if a consumer throws.
-        g.latest = end
-        core.updateLocalComputedData(updates)
+      } else {
+        present(g, point)
       }
     },
 
@@ -251,34 +265,12 @@ export function modelingOperation(
         return
       }
 
-      const end = release ? intersect(g, release) : g.latest
-
-      // A release-only return to the origin has no authored change for that
-      // axis. Retire its preview without overwriting the original presentation.
       if (release) {
-        const restored: [number, number, number] = [
-          g.latest[0],
-          g.latest[1],
-          g.latest[2]
-        ]
-
-        for (let i = 0; i < 3; i++) {
-          if (end[i] === g.start[i]) {
-            restored[i] = g.start[i]
-          }
-        }
-
-        const reset = positionChanges(g.targets, g.start, g.latest, restored)
-
-        if (reset.length) {
-          core.updateLocalComputedData(reset)
-        }
+        present(g, release)
       }
 
-      const updates = positionChanges(g.targets, g.start, g.start, end)
-
-      if (updates.length) {
-        commands.move(updates)
+      if (g.edits?.size) {
+        commands.move(movementEdits(g.targets, g.edits))
       }
     },
 
@@ -287,9 +279,16 @@ export function modelingOperation(
         return
       }
 
-      const updates = positionChanges(g.targets, g.start, g.latest, g.start)
+      const updates = previewPositions(
+        g.targets,
+        g.start,
+        g.latest,
+        g.start,
+        g.edits ?? new Map(),
+        g.preview
+      )
 
-      if (updates.length) {
+      if (updates) {
         core.updateLocalComputedData(updates)
       }
     }

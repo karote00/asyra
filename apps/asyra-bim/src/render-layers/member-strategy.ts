@@ -77,6 +77,7 @@ export function createMemberRenderStrategy(
           return false
         }
 
+        model.invalidatePositions(graphics)
         if (
           sample &&
           markPositions?.(graphics, sample.keys, sample.after, sample.order)
@@ -98,6 +99,7 @@ export function createMemberRenderStrategy(
       },
 
       update(graphic: RenderGraphics, changes: CoordinateChanges) {
+        model.invalidateBounds(graphic.label)
         updateSpatialCoordinates(graphic, changes)
         markBounds(graphic.label, model.linearBoundsFor(graphic), changes)
       }
@@ -111,6 +113,7 @@ export function createMemberRenderStrategy(
       after: unknown
     ) {
       if (key === 'x' || key === 'y' || key === 'z') {
+        model.invalidateBounds(graphic.label)
         updateSpatialCoordinate(graphic, key, after as number)
         markBounds(
           graphic.label,

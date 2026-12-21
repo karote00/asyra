@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { assert, expect, it, vi } from 'vitest'
 import { zoomFit } from '../../common-apis/viewport'
 import { createSession } from '../../init/session'
 import { BoundsIndex } from '../../domain/bounds-index'
@@ -102,6 +102,69 @@ it('does no obstacle writes without bindings and admits a first preview at the l
     ).toHaveLength(2)
   } finally {
     writes.mockRestore()
+    await session.dispose()
+  }
+})
+
+it('reads a rigid path once on demand and keeps earlier world snapshots stable', async () => {
+  const { session, a, b, commands, projection, connect, box } = await board()
+  const line = connect()
+  const wall = box(1500)
+  const origin = projection.routes.get(line)
+
+  assert.isDefined(origin)
+  const initial = origin.points
+  const read = vi.fn(() => initial)
+
+  Object.defineProperty(origin, 'points', { get: read, configurable: true })
+
+  const move = (x: number, y: number) =>
+    commands.move([
+      { id: a, x: 100 + x, y: 100 + y },
+      { id: b, x: 500 + x, y: 100 + y },
+      { id: line, x: 200 + x, y: 150 + y }
+    ])
+
+  try {
+    const builds = projection.geometryBuilds
+
+    move(12, 42)
+    move(18, 31)
+    expect(projection.geometryBuilds).toBe(builds)
+    expect(read).not.toHaveBeenCalled()
+    const points = [
+      { x: 218, y: 181 },
+      { x: 518, y: 181 }
+    ]
+    const current = new Map(projection.routes).get(line)
+
+    assert.isDefined(current)
+    expect(current.points).toEqual(points)
+    expect(current.midpoint).toEqual({ x: 368, y: 181 })
+    expect(projection.geometry.get(line)).toEqual(points)
+    expect(projection.routes.get(line)).toBe(current)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(initial).toEqual([
+      { x: 200, y: 150 },
+      { x: 500, y: 150 }
+    ])
+    expect(projection.get(wall)?.x).toBe(1500)
+
+    // New members use the current origin. Now a sparse move of the
+    // original members must leave the other world geometry unchanged.
+    const other = commands.create('arrow', { x: 800, y: 500 })
+    const snapshot = projection.routes.get(other)
+
+    box(1800)
+    move(-30, -50)
+    expect(projection.routes.get(other)).toBe(snapshot)
+    expect(projection.geometry.get(line)?.[0]).toEqual({ x: 170, y: 100 })
+    expect(current.points).toEqual(points)
+    await session.undo()
+    expect(projection.routes.get(line)?.points).toEqual(points)
+    await session.redo()
+    expect(projection.routes.get(line)?.points[1]).toEqual({ x: 470, y: 100 })
+  } finally {
     await session.dispose()
   }
 })
@@ -253,10 +316,12 @@ it('takes isolated snapshots from the same root and only composes descendants', 
     const read = vi.spyOn(projection.nodes, 'get')
     const snapshot = vi.spyOn(projection.worldNodes, 'get')
 
-    commands.preview([
-      { id: a, values: { x: 120 } },
-      { id: b, values: { x: 510 } }
-    ])
+    expect(
+      commands.preview([
+        { id: a, values: { x: 120 } },
+        { id: b, values: { x: 510 } }
+      ])
+    ).toBeUndefined()
     expect(read).not.toHaveBeenCalled()
     expect(snapshot).not.toHaveBeenCalled()
     vi.restoreAllMocks()

@@ -1,14 +1,15 @@
 import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
 import { canBindArrowTarget } from '../domain/connections'
 import { containsNode, worldBounds } from '../domain/bounds'
-import { planTransform, subtreeIds } from './transforms'
+import { planTransform, subtreeIds, type TransformOrigin } from './transforms'
 import {
   groupElements,
   moveElementsWithGroupGeometry,
   ungroupElement
 } from '@asyra/preset'
 import { EntityTypes } from '@asyra/utils'
-import { inversePoint, transformPoint } from '../domain/geometry'
+import { applyMovement, frameDrop, type Movement } from './frame-drop'
+import { inversePoint } from '../domain/geometry'
 import type { BoardGeometry } from '../projections/board'
 import {
   runTransaction,
@@ -76,8 +77,9 @@ export interface BoardCommands extends Record<string, unknown> {
             >
           >
         }[]
-      | ComputedUpdateBatch
-  ): void
+      | ComputedUpdateBatch,
+    origin?: TransformOrigin
+  ): (() => void) | undefined
   restorePreview(ids: readonly string[]): void
   copy(ids: readonly string[]): ClipboardNode[]
   paste(nodes: readonly ClipboardNode[]): readonly string[]
@@ -167,20 +169,14 @@ export function createBoardCommands(
     }
   }
 
-  function frameFor(values: BoardValues, id?: string) {
-    const forbidden = id ? subtreeIds(core, [id]) : new Set<string>()
+  function frameFor(values: BoardValues) {
     const frames = [...projection.frameIds]
       .flatMap((id) => {
         const node = projection.worldNodes.get(id)
 
         return node ? [node] : []
       })
-      .filter(
-        (node) =>
-          node.kind === 'frame' &&
-          !forbidden.has(node.id) &&
-          containsNode(node, values)
-      )
+      .filter((node) => node.kind === 'frame' && containsNode(node, values))
     const first = projection.nodes.topCandidate(frames.map((node) => node.id))
 
     return first ? projection.worldNodes.get(first) : undefined
@@ -359,7 +355,7 @@ export function createBoardCommands(
       })
     },
 
-    preview(updates) {
+    preview(updates, origin) {
       admit()
       if ('fields' in updates) {
         for (const { key, values } of updates.fields) {
@@ -381,46 +377,62 @@ export function createBoardCommands(
         return
       }
 
-      // A pure position batch cannot resize a group or change a binding.
-      // Keep Core's plural projection and validate every row before dispatch.
-      const positionsOnly = updates.every(({ values }) => {
-        let found = false
+      const edits: { elementId: string; values: Partial<BoardValues> }[] = []
+      const batch = updates.flatMap(({ id, values }) => {
+        validatePatch(values)
+        const basis = origin?.local.id === id ? origin : undefined
+        const node = basis?.local ?? projection.nodes.read(id)
 
-        for (const key in values) {
-          if (key !== 'x' && key !== 'y') {
-            return false
-          }
-
-          if (!VALIDATORS[key](values[key])) {
-            throw new Error('Invalid board field: ' + key)
-          }
-
-          found = true
+        if (!node) {
+          throw new Error('Missing object')
         }
 
-        return found
-      })
-      // Core validates element identity and uniqueness for the whole batch
-      // before applying any row. Only the board can validate bindings.
-      const batch = positionsOnly
-        ? updates.map(({ id, values }) => ({ elementId: id, values }))
-        : updates.flatMap(({ id, values }) => {
-            validatePatch(values)
-            const node = projection.get(id)
+        // Only bound endpoints, image ownership and extension validation
+        // need more than the submitted fields. Keep ordinary previews sparse.
+        if ('start' in values || 'end' in values) {
+          admitBindings({ kind: node.kind, ...values }, id)
+        }
 
-            return planTransform(core, projection, id, values, node).map(
-              (update) => {
-                const source =
-                  update.id === id ? node : projection.get(update.id)
+        if (node.kind === 'image') {
+          admitImage({ kind: node.kind, assetId: node.assetId })
+        }
 
-                admitBindings({ ...source, ...update.values }, update.id)
-
-                return { elementId: update.id, values: update.values }
-              }
-            )
+        if (node.nodeType) {
+          nodeRegistry.validate({
+            kind: node.kind,
+            nodeType: node.nodeType,
+            fields: node.fields
           })
+        }
+
+        return planTransform(core, projection, id, values, node, basis).map(
+          (update) => {
+            const changes =
+              basis && update.id === id
+                ? Object.fromEntries(
+                    Object.entries(update.values).filter(
+                      ([key, value]) => node[key as keyof BoardValues] !== value
+                    )
+                  )
+                : update.values
+
+            if (Object.keys(changes).length) {
+              edits.push({ elementId: update.id, values: changes })
+            }
+
+            return { elementId: update.id, values: update.values }
+          }
+        )
+      })
 
       core.updateLocalComputedData(batch)
+
+      return () => {
+        admit()
+        if (edits.length) {
+          core.updateElementProperties(edits)
+        }
+      }
     },
 
     restorePreview(ids) {
@@ -757,88 +769,40 @@ export function createBoardCommands(
         }
       }
 
-      const workspaceId = core.getCurrentWorkspaceId()
+      const drop = projection.frameIds.size
+        ? frameDrop(
+            projection,
+            core.getCurrentWorkspaceId(),
+            updates.map((u) => u.id)
+          )
+        : undefined
+      const movement: Movement = { edits: [], destinations: new Map() }
 
-      if (
-        !projection.frameIds.size &&
-        updates.every(
-          ({ id }) => projection.nodes.reader(id)?.parentId === workspaceId
-        )
-      ) {
-        const batch = updates.map(({ id, x, y }) => {
-          if (x !== undefined && y !== undefined) {
-            return { elementId: id, values: { x, y } }
+      for (const { id, x, y } of updates) {
+        const edit = {
+          elementId: id,
+          values: {
+            ...(x !== undefined && { x }),
+            ...(y !== undefined && { y })
+          }
+        }
+
+        if (drop) {
+          const node = projection.nodes.read(id)
+
+          if (!node) {
+            throw new Error('Missing object')
           }
 
-          return { elementId: id, values: x === undefined ? { y } : { x } }
-        })
+          drop.consider(edit, x ?? node.x, y ?? node.y, node.parentId, movement)
+        }
 
-        runTransaction(() => core.updateElementProperties(batch), {
-          failureKind: 'handler-error'
-        })
-
-        return
+        movement.edits.push(edit)
       }
 
-      const planned = updates.map(({ id, x: nextX, y: nextY }) => {
-        const node = projection.get(id)
-
-        if (!node) {
-          throw new Error('Missing object')
-        }
-
-        const x = nextX ?? node.x,
-          y = nextY ?? node.y
-        const parent = projection.worldNodes.get(node.parentId)
-        const pose = parent
-          ? {
-              ...transformPoint(parent, { x, y }),
-              rotation: node.rotation + parent.rotation
-            }
-          : { x, y, rotation: node.rotation }
-        let frame
-
-        if (node.kind === 'frame' || parent?.kind === 'group') {
-          frame = parent
-        } else if (projection.frameIds.size) {
-          frame = frameFor({ ...node, ...pose }, id)
-        }
-
-        const parentId = frame?.id ?? workspaceId
-        const values = frame
-          ? {
-              ...inversePoint(frame, pose),
-              rotation: pose.rotation - frame.rotation
-            }
-          : pose
-
-        return { id, parentId, values, previous: node.parentId }
+      runTransaction(() => applyMovement(core, movement), {
+        failureKind: 'handler-error'
       })
-
-      runTransaction(
-        () => {
-          for (const item of planned) {
-            if (item.parentId !== item.previous) {
-              const parent = core.getElementMetadata(item.parentId)
-
-              if (!parent) {
-                throw new Error('Missing destination container')
-              }
-
-              moveElementsWithGroupGeometry(core, {
-                elementIds: [item.id],
-                targetParentId: item.parentId,
-                targetIndex: parent.childCount
-              })
-            }
-          }
-
-          core.updateElementProperties(
-            planned.map(({ id, values }) => ({ elementId: id, values }))
-          )
-        },
-        { failureKind: 'handler-error' }
-      )
     },
 
     remove(ids) {

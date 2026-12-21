@@ -1,4 +1,5 @@
 import type { Core, ComputedUpdateBatch } from '@asyra/core'
+import { MemberKeys } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import {
@@ -12,10 +13,10 @@ export interface MemberPositionUpdate {
   readonly values: Partial<MemberCoordinates>
 }
 
-export interface MovementTarget {
-  readonly elementId: string
-  readonly authored: Point
-  readonly presented: Point
+export interface MovementTargets {
+  readonly elementIds: readonly string[]
+  readonly authored: readonly Float64Array[]
+  readonly presented: readonly Float64Array[]
 }
 
 function assertUnlocked(model: MemberGeometry, elementId: string) {
@@ -36,133 +37,118 @@ export function movementTargets(
   core: Core,
   model: MemberGeometry,
   ids: readonly string[]
-): MovementTarget[] {
-  const targets: MovementTarget[] = []
-  const [x, y, z] = core.readElementPropertyValues(
+): MovementTargets {
+  const authored = core.readElementPropertyValues(
     ids,
     MemberPropertyOwners.position.slot,
     coordinateKeys
   )
 
+  // Core returns an owned numeric snapshot. Only axes with presentation
+  // overrides need distinct storage for reversal and cancellation.
+  const presented = authored.slice()
+
   for (let i = 0; i < ids.length; i++) {
     const elementId = ids[i]
 
     assertUnlocked(model, elementId)
-    const row = model.rows.get(elementId)
+    const reader = core.getElementComputedReader(elementId)
 
-    if (!row) {
+    if (reader?.type !== MemberKeys.component) {
       throw new Error('Member is no longer available')
     }
 
-    const authored: Point = [x[i], y[i], z[i]]
-    const presented = row.member.position
+    for (let j = 0; j < authored.length; j++) {
+      const value = reader.get(coordinateKeys[j])
 
-    if (!presented) {
-      throw new Error('Missing movement position')
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new Error('Missing movement position')
+      }
+
+      if (value !== authored[j][i]) {
+        if (presented[j] === authored[j]) {
+          presented[j] = authored[j].slice()
+        }
+
+        presented[j][i] = value
+      }
     }
-
-    targets.push({
-      elementId,
-      authored,
-      presented: presented.every((value, i) => value === authored[i])
-        ? authored
-        : presented
-    })
   }
 
-  return targets
+  return { elementIds: ids.slice(), authored, presented }
 }
 
-/**
- * Preview compares successive points. Commit compares the final point with
- * the start, so a late one-axis sample cannot drop an earlier axis. Returning
- * to the start restores that axis's evaluated value without authoring it.
- */
-export function positionChanges(
-  targets: readonly MovementTarget[],
-  start: Point,
-  previous: Point,
-  end: Point
-): MemberPositionUpdate[] {
-  const moveX = end[0] !== previous[0],
-    moveY = end[1] !== previous[1],
-    moveZ = end[2] !== previous[2]
-  const updates: MemberPositionUpdate[] = []
-
-  if (!moveX && !moveY && !moveZ) {
-    return updates
-  }
-
-  const dx = end[0] - start[0],
-    dy = end[1] - start[1],
-    dz = end[2] - start[2]
-
-  for (const { elementId, authored, presented } of targets) {
-    const values: MemberPositionUpdate['values'] = {}
-
-    if (moveX) {
-      values.x = dx === 0 ? presented[0] : authored[0] + dx
-    }
-
-    if (moveY) {
-      values.y = dy === 0 ? presented[1] : authored[1] + dy
-    }
-
-    if (moveZ) {
-      values.z = dz === 0 ? presented[2] : authored[2] + dz
-    }
-
-    updates.push({ elementId, values })
-  }
-
-  return updates
-}
-
-/** A drag owns a stable target order. Reuse the buffers only for the two
- * axes that actually moved. Release still compares every axis to the origin. */
+// The current effective sample may contain restored axes. The retained
+// authored fields only contain net changes and are handed off in schema order.
 export function previewPositions(
-  targets: readonly MovementTarget[],
+  targets: MovementTargets,
   start: Point,
   previous: Point,
   end: Point,
+  edits: Map<number, Float64Array>,
   batch?: ComputedUpdateBatch
 ) {
   const axes = coordinateKeys
     .map((_, i) => i)
     .filter((i) => end[i] !== previous[i])
 
-  if (!targets.length || axes.length !== 2) {
-    return positionChanges(targets, start, previous, end)
+  if (!targets.elementIds.length || !axes.length) {
+    return
   }
-
-  const [a, b] = axes
 
   if (
     !batch ||
-    batch.fields[0].key !== coordinateKeys[a] ||
-    batch.fields[1].key !== coordinateKeys[b]
+    batch.fields.length !== axes.length ||
+    axes.some((a, i) => batch?.fields[i].key !== coordinateKeys[a])
   ) {
     batch = {
-      elementIds: targets.map((t) => t.elementId),
-      fields: [
-        { key: coordinateKeys[a], values: new Float64Array(targets.length) },
-        { key: coordinateKeys[b], values: new Float64Array(targets.length) }
-      ]
+      elementIds: targets.elementIds,
+      fields: axes.map((a) => ({
+        key: coordinateKeys[a],
+        values: edits.get(a) ?? new Float64Array(targets.elementIds.length)
+      }))
     }
   }
 
   for (let j = 0; j < axes.length; j++) {
-    const axis = axes[j],
-      delta = end[axis] - start[axis],
+    const a = axes[j],
+      delta = end[a] - start[a],
       values = batch.fields[j].values
 
-    for (let i = 0; i < targets.length; i++) {
-      const target = targets[i]
+    if (!delta) {
+      values.set(targets.presented[a])
+      edits.delete(a)
+    } else {
+      const base = targets.authored[a]
 
-      values[i] =
-        delta === 0 ? target.presented[axis] : target.authored[axis] + delta
+      for (let i = 0; i < base.length; i++) {
+        values[i] = base[i] + delta
+      }
+
+      edits.set(a, values)
     }
   }
 
   return batch
+}
+
+export function movementEdits(
+  targets: MovementTargets,
+  edits: ReadonlyMap<number, Float64Array>
+): MemberPositionUpdate[] {
+  const fields = coordinateKeys.flatMap((key, i) => {
+    const values = edits.get(i)
+
+    return values ? [{ key, values }] : []
+  })
+
+  return targets.elementIds.map((elementId, i) => {
+    const values: Partial<MemberCoordinates> = {}
+
+    for (const field of fields) {
+      values[field.key] = field.values[i]
+    }
+
+    return { elementId, values }
+  })
 }

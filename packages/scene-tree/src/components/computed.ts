@@ -18,6 +18,46 @@ class Computed<T extends ComputedAttrs>
   extends Setter<T>
   implements IComputed<T>
 {
+  // This identity is evidence of a completed built-in write, never a value
+  // source for a different element, key layout, listener or custom setter.
+  private sample?: object
+
+  private member = -1
+
+  ownsSample(token: object, member: number) {
+    return (
+      this.sample === token &&
+      this.member === member &&
+      this.get === Computed.prototype.get
+    )
+  }
+
+  applySample(
+    keys: readonly string[],
+    after: readonly Float64Array[],
+    i: number,
+    token: object,
+    member: number,
+    options?: EVENT_OPTIONS
+  ) {
+    if (this.hasChangeListeners) {
+      for (let j = 0; j < keys.length; j++) {
+        this.set(keys[j] as keyof T, after[j][i] as T[keyof T], options)
+      }
+
+      return
+    }
+
+    for (let j = 0; j < keys.length; j++) {
+      this.data[keys[j] as keyof T] = after[j][i] as T[keyof T]
+    }
+
+    if (this.sample !== token || this.member !== member) {
+      this.sample = token
+      this.member = member
+    }
+  }
+
   _idType!: string
 
   _nameType!: string
@@ -37,6 +77,7 @@ class Computed<T extends ComputedAttrs>
   }
 
   _init() {
+    this.sample = undefined
     this.data = {
       id: ''
     } as T
@@ -57,6 +98,7 @@ class Computed<T extends ComputedAttrs>
     propertyNames: string[],
     initialOwnerValues?: Readonly<Record<string, unknown>>
   ): void {
+    this.sample = undefined
     propertyNames.forEach((propName) => {
       const initialOwnerValue = initialOwnerValues?.[propName]
 
@@ -104,6 +146,7 @@ class Computed<T extends ComputedAttrs>
     field?: PreparedField,
     options?: EVENT_OPTIONS
   ) {
+    this.sample = undefined
     if (!this.hasChangeListeners) {
       this.data[key] = data
 

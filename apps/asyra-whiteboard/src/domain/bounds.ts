@@ -27,7 +27,10 @@ export function worldBounds(
   }
 }
 
-export function containsNode(frame: BoardValues, node: BoardValues) {
+export function containsNode(
+  frame: BoardValues,
+  node: Pick<BoardValues, 'x' | 'y' | 'width' | 'height' | 'rotation'>
+) {
   return [
     { x: 0, y: 0 },
     { x: node.width, y: 0 },

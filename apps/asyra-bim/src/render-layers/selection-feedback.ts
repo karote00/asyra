@@ -203,8 +203,8 @@ export function createSelectionFeedback(
     // this exact order without another hierarchy walk or a per-leaf mask.
     markPositions(
       graphics: readonly RenderGraphics[],
-      keys: readonly [string, string],
-      after: readonly [Float64Array, Float64Array],
+      keys: readonly string[],
+      after: readonly Float64Array[],
       order?: object
     ) {
       if (boundsDirty || !selectedBounds || !graphics.length) {
@@ -217,39 +217,33 @@ export function createSelectionFeedback(
         return false
       }
 
-      const a = coordinateKeys.indexOf(keys[0] as CoordinateKey)
-      const b = coordinateKeys.indexOf(keys[1] as CoordinateKey)
+      const axes = keys.map((key) =>
+        coordinateKeys.indexOf(key as CoordinateKey)
+      )
 
-      if (a < 0 || b < 0 || a === b) {
+      if (
+        !axes.length ||
+        axes.includes(-1) ||
+        new Set(axes).size !== axes.length ||
+        after.length !== keys.length
+      ) {
         return false
       }
 
       if (
         !positions ||
-        !order ||
-        positions.order !== order ||
-        positions.graphics !== graphics ||
         positions.members !== members ||
         positions.ids !== ids ||
-        positions.a !== a ||
-        positions.b !== b
+        !positions.bind(graphics, order)
       ) {
         clearPositions()
-        positions = preparePositionExtents(
-          model,
-          graphics,
-          members,
-          ids,
-          order,
-          a,
-          b
-        )
+        positions = preparePositionExtents(model, graphics, members, ids, order)
         if (!positions) {
           return false
         }
       }
 
-      selectedBounds = positions.measure(selectedBounds, after[0], after[1])
+      selectedBounds = positions.measure(selectedBounds, axes, after)
       model.groupExtents = positions.groups
       dirty = true
       if (hoveredId) {

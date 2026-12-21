@@ -216,8 +216,8 @@ Verify every independent applied row before translating spatial indexes.
 Reuse the Preset selection only for an exact forward or reversed match.
 The order token, selection, workspace and geometry revision must still
 agree. An identical count or prefix is insufficient. Reuse a collective
-range only across one
-verified translation with unchanged selection and no rerouting. Full-board
+range only across one verified translation with unchanged selection and no
+rerouting of selected arrows. An unrelated link cannot change this extent. Full-board
 fit can reuse one content extent for the current geometry revision. A
 selected-only fit always uses the selected subtrees.
 Dragging uses the authored position and the initial presented pose. Keep
@@ -324,8 +324,12 @@ extraction. C6 and C11 are SDK milestones, not missing App implementation.
 The reference App is qualified on desktop Chrome. Safari, Firefox and mobile
 qualification remain required before advertising support for those platforms.
 
-The App uses a 5-unit movement grid, explicit six-direction alignment, front/back
-ordering, uniform group resize and complete rotated-corner containment for frame capture.
+At 200% zoom and above, show a 5-unit grid. Snap the first selected origin
+only within three screen pixels of an intersection. Apply one common world
+displacement during movement and preserve spacing on release. Below that
+zoom, drag freely. Keyboard nudges and rotation have separate constraints.
+The App supports six-direction alignment, front/back ordering, uniform group
+resize and complete rotated-corner containment for frame capture.
 Frame membership preserves world pose when moving objects in or out. Freehand
 samples are bounded at 100,000 points; pressure and simplification are not claimed.
 Arrow endpoints bind to object-local normalized anchors and are directly editable.

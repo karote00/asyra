@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
 import type { MemberGeometry } from '../../render-layers/member-geometry.js'
-import { defaultMember } from '../../domain/member.js'
+import { defaultMember, MemberKeys } from '../../domain/member.js'
 import { createMemberCommands } from '../members.js'
 import { modelingOperation } from '../modeling-gesture.js'
 import { movementTargets } from '../member-movement.js'
@@ -20,7 +20,16 @@ it('reads only the ordered numeric roots once at gesture admission and preserves
     ].map((axis) => Float64Array.from(axis))
   )
   const inspect = vi.fn(() => [])
+  const fields = {
+    a: vi.fn((key: string) => ({ x: 4, y: 5, z: 6 })[key as 'x' | 'y' | 'z']),
+    b: vi.fn((key: string) => ({ x: 1, y: 90, z: 3 })[key as 'x' | 'y' | 'z'])
+  }
+  const resolve = vi.fn((id: 'a' | 'b') => ({
+    type: MemberKeys.component,
+    get: fields[id]
+  }))
   const core = {
+    getElementComputedReader: resolve,
     readElementPropertyValues: read,
     readElementPropertyTargets: inspect
   } as unknown as Core
@@ -43,14 +52,58 @@ it('reads only the ordered numeric roots once at gesture admission and preserves
   )
   expect(inspect).not.toHaveBeenCalled()
   expect(check).not.toHaveBeenCalled()
-  expect(get.mock.calls.flat()).toEqual(['b', 'a'])
+  expect(get).not.toHaveBeenCalled()
+  expect(resolve.mock.calls.flat()).toEqual(['b', 'a'])
+  expect(fields.a.mock.calls.flat()).toEqual([...coordinateKeys])
+  expect(fields.b.mock.calls.flat()).toEqual([...coordinateKeys])
   get.mockRestore()
   check.mockRestore()
-  expect(targets).toEqual([
-    { elementId: 'b', authored: [1, 2, 3], presented: [1, 90, 3] },
-    { elementId: 'a', authored: [4, 5, 6], presented: [4, 5, 6] }
+  expect(targets.elementIds).toEqual(['b', 'a'])
+  const original = read.mock.results[0].value
+
+  expect(targets.authored).toBe(original)
+  expect(targets.authored.map((a) => Array.from(a))).toEqual([
+    [1, 4],
+    [2, 5],
+    [3, 6]
   ])
-  expect(targets[1].authored).toBe(targets[1].presented)
+  expect(targets.presented.map((a) => Array.from(a))).toEqual([
+    [1, 4],
+    [90, 5],
+    [3, 6]
+  ])
+  expect(targets.presented[0]).toBe(original[0])
+  expect(targets.presented[2]).toBe(original[2])
+  expect(targets.presented[1]).not.toBe(original[1])
+})
+
+it('rejects missing, locked or invalid presented members before a gesture can preview', () => {
+  const read = vi.fn(() => [1, 2, 3].map((v) => Float64Array.of(v)))
+  const get = vi.fn(() => Infinity)
+  const resolve = vi.fn<() => { type: string; get: typeof get } | undefined>(
+    () => undefined
+  )
+  const core = {
+    readElementPropertyValues: read,
+    getElementComputedReader: resolve
+  } as unknown as Core
+  let locked = true
+  const model = {
+    rows: new Map([['a', { member: defaultMember }]]),
+    hierarchy: { isLocked: () => locked }
+  } as unknown as MemberGeometry
+
+  const begin = () => movementTargets(core, model, ['a'])
+
+  expect(begin).toThrow(/locked/)
+  expect(resolve).not.toHaveBeenCalled()
+  locked = false
+  expect(begin).toThrow(/available/)
+  resolve.mockReturnValueOnce({ type: MemberKeys.group, get })
+  expect(begin).toThrow(/available/)
+  expect(get).not.toHaveBeenCalled()
+  resolve.mockReturnValueOnce({ type: MemberKeys.component, get })
+  expect(begin).toThrow(/position/)
 })
 
 it('uses the canonical owner result as the authored gesture baseline without readmission', () => {
@@ -182,11 +235,21 @@ it('restores only returned presentation axes and writes the remaining release di
       offset: 0,
       signs: [1, 1, 1],
       fixed: [],
-      targets: [{ elementId: 'a', authored: [2, 3, 4], presented: [8, 9, 10] }]
+      targets: {
+        elementIds: ['a'],
+        authored: [2, 3, 4].map((v) => Float64Array.of(v)),
+        presented: [8, 9, 10].map((v) => Float64Array.of(v))
+      }
     },
     { x: 0, y: 5 }
   )
-  expect(preview.mock.calls).toEqual([[[{ elementId: 'a', values: { x: 8 } }]]])
+  expect(preview).toHaveBeenCalledExactlyOnceWith({
+    elementIds: ['a'],
+    fields: [
+      { key: 'x', values: Float64Array.of(8) },
+      { key: 'y', values: Float64Array.of(8) }
+    ]
+  })
   expect(move.mock.calls).toEqual([[[{ elementId: 'a', values: { y: 8 } }]]])
 })
 
@@ -256,11 +319,15 @@ it('reuses absolute coordinate fields between samples until the active plane cha
     offset: 0,
     signs: [1, 1, 1],
     fixed: [],
-    targets: ['a', 'b'].map((elementId, i) => ({
-      elementId,
-      authored: [i, 3, 4],
-      presented: [8, 9, 10]
-    }))
+    targets: {
+      elementIds: ['a', 'b'],
+      authored: [
+        Float64Array.of(0, 1),
+        Float64Array.of(3, 3),
+        Float64Array.of(4, 4)
+      ],
+      presented: [8, 9, 10].map((v) => Float64Array.of(v, v))
+    }
   }
 
   operation.updateGesture(g, { x: 3, y: 4 })
@@ -276,7 +343,19 @@ it('reuses absolute coordinate fields between samples until the active plane cha
   expect([...first.fields[0].values]).toEqual([8, 8])
   expect([...first.fields[1].values]).toEqual([10, 10])
   operation.updateGesture(g, { x: 0, y: 9 })
-  expect(preview.mock.calls[2][0]).toEqual(
-    ['a', 'b'].map((elementId) => ({ elementId, values: { y: 12 } }))
-  )
+  expect(preview.mock.calls[2][0]).toEqual({
+    elementIds: ['a', 'b'],
+    fields: [{ key: 'y', values: Float64Array.of(12, 12) }]
+  })
+  const last = preview.mock.calls[2][0]
+
+  operation.cancelGesture(g)
+  expect(preview.mock.calls[3][0]).toBe(last)
+  expect(last.fields).toEqual([{ key: 'y', values: Float64Array.of(9, 9) }])
+  expect(g.edits?.size).toBe(0)
+  expect(g.targets?.authored.map((a) => Array.from(a))).toEqual([
+    [0, 1],
+    [3, 3],
+    [4, 4]
+  ])
 })

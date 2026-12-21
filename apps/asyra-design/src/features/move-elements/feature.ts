@@ -25,7 +25,9 @@ import { resolveCanvasHierarchyTargetAtClientPos } from '../../controllers/canva
 interface MoveElementsState {
   dragStartWorkspacePos: PositionData
   targets: MovementTarget[]
+  pointerStart?: PositionData
   latest: PositionData | null
+  edits?: { elementId: string; values: Partial<PositionData> }[]
   startedFromSelectionBounds: boolean
   [key: string]: unknown
 }
@@ -146,78 +148,55 @@ const api: MoveElementsApi = {
   }
 }
 
-// Compare samples in constant time before preparing a per-element batch.
-// On release compare with the start so a final one-axis sample retains both axes.
-function positions(
-  state: MoveElementsState,
-  from: PositionData,
-  to: PositionData,
-  preview: boolean
-) {
-  const dx = to.x - state.dragStartWorkspacePos.x
-  const dy = to.y - state.dragStartWorkspacePos.y
-  const changeX = to.x !== from.x
-  const changeY = to.y !== from.y
+// Keep the net authored edit separately from the sparse transition. Never
+// overwrite a presented override when an axis returns to its starting point.
+function applyPoint(state: MoveElementsState, point: PositionData) {
+  const start = state.dragStartWorkspacePos
+  const previous = state.latest ?? start
+  const changeX = point.x !== previous.x,
+    changeY = point.y !== previous.y
 
-  return state.targets.map(({ elementId, authored, presented }) => {
+  if (!changeX && !changeY) {
+    return
+  }
+
+  const dx = point.x - start.x,
+    dy = point.y - start.y
+  const edits = (state.edits ??= state.targets.map(({ elementId }) => ({
+    elementId,
+    values: {} as Partial<PositionData>
+  })))
+  const preview = state.targets.map(({ elementId, authored, presented }, i) => {
     const values: Partial<PositionData> = {}
+    const net = edits[i].values
 
     if (changeX) {
-      values.x = preview && dx === 0 ? presented.x : authored.x + dx
+      if (dx === 0) {
+        delete net.x
+        values.x = presented.x
+      } else {
+        values.x = net.x = authored.x + dx
+      }
     }
 
     if (changeY) {
-      values.y = preview && dy === 0 ? presented.y : authored.y + dy
+      if (dy === 0) {
+        delete net.y
+        values.y = presented.y
+      } else {
+        values.y = net.y = authored.y + dy
+      }
     }
 
     return { elementId, values }
   })
+
+  state.latest = point
+  movementApis.preview(preview)
 }
 
 function restorePreview(state: MoveElementsState) {
-  const start = state.dragStartWorkspacePos
-  const last = state.latest
-
-  if (last && (last.x !== start.x || last.y !== start.y)) {
-    movementApis.preview(positions(state, last, start, true))
-  }
-}
-
-function applyPoint(
-  state: MoveElementsState,
-  point: PositionData,
-  release: boolean
-) {
-  const start = state.dragStartWorkspacePos
-  const previous = state.latest ?? start
-
-  if (!release) {
-    if (point.x === previous.x && point.y === previous.y) {
-      return
-    }
-
-    // Cancellation must also restore a partially applied preview.
-    state.latest = point
-    movementApis.preview(positions(state, previous, point, true))
-
-    return
-  }
-
-  // Restore axes that return to their origin on the last sample only.
-  const restored = {
-    x: point.x === start.x ? start.x : previous.x,
-    y: point.y === start.y ? start.y : previous.y
-  }
-
-  if (restored.x !== previous.x || restored.y !== previous.y) {
-    movementApis.preview(positions(state, previous, restored, true))
-  }
-
-  if (point.x !== start.x || point.y !== start.y) {
-    movementApis.commit(positions(state, start, point, false))
-  }
-
-  state.latest = point
+  applyPoint(state, state.dragStartWorkspacePos)
 }
 
 export const moveElementsSession = {
@@ -228,7 +207,11 @@ export const moveElementsSession = {
       return null
     }
 
-    return { ...initialState, latest: null }
+    return {
+      ...initialState,
+      pointerStart: snapshot.mouseDragStart ?? snapshot.mousePosition,
+      latest: null
+    }
   },
 
   onUpdate: (snapshot: SystemContextSnapshot, state: MoveElementsState) => {
@@ -248,7 +231,7 @@ export const moveElementsSession = {
     }
 
     measureBrowserDragPhase('move-elements:apply-positions', () =>
-      applyPoint(state, currentWorkspacePos, false)
+      applyPoint(state, currentWorkspacePos)
     )
   },
 
@@ -256,7 +239,17 @@ export const moveElementsSession = {
     snapshot: SystemContextSnapshotWithDetail,
     state: MoveElementsState
   ) => {
-    if (!state.latest) {
+    const releaseOnly =
+      !state.latest &&
+      state.pointerStart &&
+      !snapshot.detail?.cancelled &&
+      elementApis.hasMovedBeyondThreshold(
+        state.pointerStart,
+        snapshot.mousePosition,
+        FEATURE_MOVEMENT_THRESHOLD.moveElement
+      )
+
+    if (!state.latest && !releaseOnly) {
       if (snapshot.detail?.cancelled || !state.startedFromSelectionBounds) {
         return
       }
@@ -292,7 +285,16 @@ export const moveElementsSession = {
         : (elementApis.getMousePosInWorkspace(snapshot.mousePosition) ??
           state.latest)
 
-      applyPoint(state, point, true)
+      if (!point) {
+        return
+      }
+
+      applyPoint(state, point)
+      const start = state.dragStartWorkspacePos
+
+      if (state.edits && (point.x !== start.x || point.y !== start.y)) {
+        movementApis.commit(state.edits)
+      }
     } catch (error) {
       restorePreview(state)
       throw error

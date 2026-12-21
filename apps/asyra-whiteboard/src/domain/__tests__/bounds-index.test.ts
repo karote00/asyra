@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { BoundsIndex } from '../bounds-index'
 
 it('checks each obstacle once and refreshes changed bounds within and across cells', () => {
@@ -52,4 +52,40 @@ it('translates the index without changing cell membership, including new, replac
   index.clear()
   index.set('reset', bounds)
   expect(index.get('reset')).toEqual(bounds)
+})
+
+it('visits each live entry once across disjoint old and new regions without hitting the gap', () => {
+  const index = new BoundsIndex()
+  const old = { x: -50, y: 15, width: 80, height: 4 }
+  const next = { ...old, x: 900 }
+
+  index.set('old', old)
+  index.set('new', next)
+  index.set('across', { ...old, width: 1000 })
+  index.set('gap', { ...old, x: 100 })
+  index.set('oversize', { ...old, width: 9000000 })
+  const found = new Set<string>()
+  const entries = (index as unknown as { entries: Map<string, unknown> })
+    .entries
+  const get = vi.spyOn(entries, 'get')
+
+  try {
+    index.collectIds(old, found, next)
+    expect(get).not.toHaveBeenCalled()
+    expect([...found].sort()).toEqual(['across', 'new', 'old', 'oversize'])
+    expect(index.checks).toBe(5)
+    index.delete('across')
+    index.set('old', next)
+    index.translate(100, -50)
+    found.clear()
+    index.collectIds({ ...old, x: 50, y: -35 }, found, {
+      ...next,
+      x: 1000,
+      y: -35
+    })
+    expect([...found].sort()).toEqual(['new', 'old', 'oversize'])
+    expect(index.query({ ...old, x: 50, y: -35 })).toEqual(['oversize'])
+  } finally {
+    get.mockRestore()
+  }
 })

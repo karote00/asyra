@@ -82,16 +82,35 @@ export async function observeDragDelivery(page: Page) {
       preview.call(core, updates)
       const ids = new Set<string>()
 
-      if ('fields' in updates)
+      const batch = 'fields' in updates ? updates : undefined
+      if (
+        batch &&
+        (batch.fields.length !== axes.length ||
+          axes.some(
+            (key, axis) =>
+              batch.fields[axis].key !== key ||
+              batch.fields[axis].values.length !== batch.elementIds.length
+          ))
+      ) {
         throw new Error('Expected all three axes in this perspective sample')
-      for (const { elementId, values } of updates) {
+      }
+      const count =
+        'fields' in updates ? updates.elementIds.length : updates.length
+      for (let i = 0; i < count; i++) {
+        const elementId =
+          'fields' in updates ? updates.elementIds[i] : updates[i].elementId
         const position = model.rows.get(elementId)?.member.position
 
         if (
           !selected.has(elementId) ||
           ids.has(elementId) ||
           !position ||
-          axes.some((key, index) => values[key] !== position[index])
+          axes.some(
+            (key, index) =>
+              ('fields' in updates
+                ? updates.fields[index].values[i]
+                : updates[i].values[key]) !== position[index]
+          )
         ) {
           throw new Error(
             'Incorrect member or coordinate in preview ' + samples

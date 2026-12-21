@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
+import { resolveFieldRowUpdate } from '../stores/field-row-update.js'
 import { RenderStrategyRegistry } from '../registries/render-strategy.js'
 import { applyComputedFieldChanges } from '../stores/computed-field-changes.js'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -626,4 +627,124 @@ it('seeds writable own fields once without inheriting property data or dropping 
 
   expect(entry.rawDataSnapshot.x).toBe(100)
   expect(entry.computedDataSnapshot).not.toBe(entry.renderDataSnapshot)
+})
+
+it('dispatches arbitrary subsets of declared keys once, including a single field and fields beyond 32', () => {
+  const registry = new RenderStrategyRegistry()
+  const keys = Array.from({ length: 45 }, (_, i) => 'custom' + i)
+  const updateMany = vi.fn(() => true)
+
+  registry.register(
+    'marker',
+    Object.assign(vi.fn(), {
+      directPropertyKeys: keys,
+      updateProperty: vi.fn(),
+      directPropertyBatch: { keys, update: vi.fn(), updateMany }
+    })
+  )
+  const changes = keys.map((key) => ({ key, before: 'old', after: 'new' }))
+
+  for (const sample of [changes, changes.slice(-1), changes.slice(6, 9)]) {
+    expect(resolveFieldRowUpdate(registry, 'marker', sample)).toBe(updateMany)
+  }
+
+  expect(
+    resolveFieldRowUpdate(registry, 'marker', [changes[0], changes[0]])
+  ).toBeUndefined()
+})
+
+it('reads a field once across accepted samples and rechecks lost or intervening writes', () => {
+  const { store, mirror, renderer, scene } = fixture()
+  const registry = new RenderStrategyRegistry()
+  const submit = vi.fn(() => true)
+
+  Object.assign(renderer, {
+    strategies: registry,
+    updateElementFieldRows: submit
+  })
+  registry.register(
+    'vector',
+    Object.assign(vi.fn(), {
+      directPropertyKeys: ['x', 'y'],
+      directPropertyBatch: {
+        keys: ['x', 'y'],
+        update: vi.fn(),
+        updateMany: vi.fn()
+      }
+    })
+  )
+  const element = scene.getElementById()
+
+  scene.getElementById.mockReturnValue({
+    ...element,
+
+    save: () => ({ ...element.save(), id: 'other' }),
+
+    get: (key) => (key === 'id' ? 'other' : 'vector')
+  } as typeof element)
+  store.addElementById('other')
+  const order = {},
+    inverseOrder = {}
+  let previous: object | undefined
+  const read = vi.fn((n: number) => n)
+  const entry = mirror.get('member')
+  let current = 0
+
+  Object.defineProperty(entry.computedDataSnapshot, 'x', {
+    get: () => read(current),
+
+    set: (value: number) => {
+      current = value
+    },
+
+    configurable: true,
+    enumerable: true
+  })
+
+  const send = (before: number, after: number) => {
+    const changes = ['x', 'y'].map((key) => ({
+      owner: 'computed' as const,
+      key,
+      before,
+      after
+    }))
+    const rows = [
+      { id: 'member', changes },
+      { id: 'other', changes }
+    ]
+    const sample = {}
+    const numeric = {
+      order,
+      inverseOrder,
+      sample,
+      prior: [previous, previous],
+      keys: ['x', 'y'],
+      before: changes.map((c) => Float64Array.of(c.before, c.before)),
+      after: changes.map((c) => Float64Array.of(c.after, c.after))
+    }
+
+    Object.assign(scene, {
+      getAppliedFieldBatch: (source: unknown) =>
+        source === rows ? numeric : undefined
+    })
+    previous = sample
+
+    return store.tryUpdateFieldRows(rows)
+  }
+
+  expect(send(0, 1)).toBe(true)
+  expect(send(1, 2)).toBe(true)
+  expect(read).toHaveBeenCalledTimes(1)
+  submit.mockReturnValueOnce(false)
+  expect(send(2, 3)).toBe(false)
+  expect(send(3, 4)).toBe(false)
+  expect(current).toBe(2)
+  expect(send(2, 5)).toBe(true)
+  store.updateElementBatch('member', [
+    { owner: 'computed', key: 'x', before: 5, after: 6 }
+  ])
+  expect(send(5, 7)).toBe(false)
+  expect(current).toBe(6)
+  expect(entry.renderDataSnapshot.y).toBe(5)
+  expect(submit).toHaveBeenCalledTimes(4)
 })

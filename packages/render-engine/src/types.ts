@@ -400,7 +400,7 @@ export interface RenderEngine {
   updateMeshCoordinates?(
     handles: readonly RenderEngineObjectHandle[],
     rows: readonly MeshCoordinateRow[],
-    values?: readonly [Float64Array, Float64Array]
+    values?: readonly Float64Array[]
   ): boolean
   readonly name: string
   readonly capabilities: ReadonlySet<RenderEngineCapability>
