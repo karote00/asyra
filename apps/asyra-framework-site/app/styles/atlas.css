@@ -12,6 +12,7 @@
   padding-top: 24px;
 }
 
+.atlas-boundary a,
 .atlas-hero a,
 .atlas-case-footer a {
   text-decoration: underline;

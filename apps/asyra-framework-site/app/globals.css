@@ -70,6 +70,15 @@ a {
   width: var(--dialog-close-control-size);
 }
 
+.dialog-close-button[data-compact='true'] {
+  align-items: center;
+}
+
+.dialog-close-button > svg {
+  width: var(--dialog-close-mark-size);
+  height: var(--dialog-close-mark-size);
+}
+
 .dialog-close-button__mark {
   font-size: var(--dialog-close-mark-size);
   font-weight: 420;

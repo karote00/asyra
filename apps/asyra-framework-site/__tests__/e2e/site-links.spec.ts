@@ -22,6 +22,7 @@ const manifest = JSON.parse(
 const publicRoutes = [
   '/',
   '/atlas',
+  '/engineering/ci',
   '/asyra-design',
   '/releases',
   '/roadmap',

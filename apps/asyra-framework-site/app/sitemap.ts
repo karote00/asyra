@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes = [
     '/',
     '/atlas',
+    '/engineering/ci',
     '/asyra-design',
     '/releases',
     '/roadmap',
