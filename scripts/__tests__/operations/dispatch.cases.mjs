@@ -241,3 +241,33 @@ test('Vitest process delivery drains separate evidence pipes and rejects excess 
     /exceeded its buffer/
   )
 })
+
+test('larger registrations start early inside a parallel wave without crossing mounts or barriers', async () => {
+  const suite = (id, size, needs = []) =>
+    command(id, 'vitest', { needs, cases: [{ size, domains: [] }] })
+
+  const tasks = [
+    suite('first', 1),
+    suite('second', 2),
+    suite('long', 100),
+    suite('after', 200, ['first']),
+    command('barrier', 'supervised'),
+    suite('tail', 400)
+  ]
+  const order = []
+  const result = await runCommands(tasks, 2, async (task) => {
+    order.push(task.items[0].operation.id)
+
+    return task
+  })
+
+  assert.deepEqual(result, tasks)
+  assert.deepEqual(order, [
+    'long',
+    'second',
+    'first',
+    'after',
+    'barrier',
+    'tail'
+  ])
+})

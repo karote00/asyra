@@ -42,12 +42,12 @@ export function dispatch(execute, operations) {
     const affinity = []
 
     if (!needs.length) {
-      if (
-        ['eslint', 'dependency', 'naming'].includes(runner) ||
-        (runner === 'node' && !operations[id].resources.length)
-      ) {
+      if (['eslint', 'dependency', 'naming'].includes(runner)) {
         affinity.push('file checks')
-      } else if (!operations[id].resources.length) {
+      } else if (
+        !['node', 'vitest', 'supervised'].includes(runner) &&
+        !operations[id].resources.length
+      ) {
         affinity.push(runner + ' ' + owner)
       }
     }
@@ -67,17 +67,83 @@ export function dispatch(execute, operations) {
     const key = root(id)
 
     if (!components.has(key)) {
-      components.set(key, components.size % 256)
+      components.set(key, [])
+    }
+
+    components.get(key).push(id)
+  }
+
+  return place(execute, operations, [...components.values()])
+}
+
+// Relative work units, not deadlines. A batched scanner pays for one launch
+// per profile. Each distinct tool tree has a separate preparation cost.
+export function demand(ids, operations) {
+  let units = 0
+  const scans = new Set()
+  const tools = new Set()
+
+  for (const id of ids) {
+    const { operation, resources } = operations[id]
+
+    for (const key of resources) {
+      tools.add(key)
+    }
+
+    const { runner } = operation
+
+    if (['eslint', 'naming', 'dependency'].includes(runner)) {
+      scans.add(JSON.stringify([runner, resources]))
+    } else {
+      units +=
+        { build: 8, supervised: 8, vitest: 4, tsc: 4, audit: 4 }[runner] ?? 1
     }
   }
 
-  const groups = Array.from(
-    { length: Math.min(components.size, 256) },
-    (_, n) => ({ id: 'g' + n, operations: [] })
+  return units + scans.size + 2 * tools.size
+}
+
+// A component must own all its mounts and installations. Pack the small
+// components together, then schedule longest first on the bounded matrix.
+function place(execute, operations, components) {
+  if (!components.length) {
+    return []
+  }
+
+  const floor = 24
+  const parts = components
+    .map((ids) => ({ ids, cost: demand(ids, operations) }))
+    .sort((a, b) => b.cost - a.cost)
+  const small = parts.reduce((sum, p) => sum + (p.cost < floor ? p.cost : 0), 0)
+  const count = Math.min(
+    4,
+    parts.length,
+    parts.filter((p) => p.cost >= floor).length + Math.ceil(small / floor)
   )
+  const bins = Array.from({ length: count }, () => ({ cost: 0 }))
+  const owners = new Map()
+
+  for (const part of parts) {
+    const bin = bins.reduce((a, b) => (b.cost < a.cost ? b : a))
+
+    bin.cost += part.cost
+    for (const id of part.ids) {
+      owners.set(id, bin)
+    }
+  }
+
+  const groups = bins
+    .sort((a, b) => b.cost - a.cost)
+    .map((bin, i) => {
+      const group = { id: 'g' + i, operations: [] }
+
+      bin.group = group
+
+      return group
+    })
 
   for (const id of execute) {
-    groups[components.get(root(id))].operations.push(id)
+    owners.get(id).group.operations.push(id)
   }
 
   return groups

@@ -139,8 +139,17 @@ reason, required inputs, dependencies, tool profile and expected results.
 A group can batch several file checks. It cannot substitute a directory,
 workspace script, filtered suite or another test for a declared leaf.
 
+Group assignment keeps builds with their consumers, shared mounts and
+unique installation profiles together. The planner estimates relative
+work from launches and installations, packs small independent components
+and assigns the largest components first, with at most four groups.
+These weights decide placement only. Jobs retain every required operation
+and the original dependency order.
+
 Within a group, independent Vitest files and independent builds can run
-concurrently in separate waves.
+concurrently in separate waves. A parallel test wave prioritizes larger
+known registration counts among ready files. Dynamic cases still require
+their runtime registration and completion proofs.
 The group prepares each verified tool and build once. Each file still gets
 its own private tree, permissions, process, registration checks and report.
 The limit is the lower of four slots, the available CPU count and one slot
@@ -156,6 +165,12 @@ Use each source group artifact's `timing` record to inspect elapsed and
 preparation milliseconds, each installation or restoration, each process
 and its operation IDs. Summed process time includes overlapping work.
 Use the hosted job duration to compare complete runs including transfer.
+The plan log includes group weights, phase calls and transport totals.
+The worker log separates live identity checks and transport costs.
+For a completed run pass its Actions job records to `scheduleSummary`
+in `scripts/ci/hosted/costs.mjs` to compare elapsed time, worker start
+delays, the last dependency and total runner demand. Compare like inputs
+and report modeled pool contention separately from hosted queue delays.
 No functional pass criterion depends on these observations.
 
 For Vite and editor builds, resolution-only package manifests omit test
@@ -195,7 +210,13 @@ The exact tip can additionally identify one verified parser index. This
 reference is never inherited from older generations. Authenticate the original
 request, attempt, index digest, scope and locked parser profile. Each syntax
 record requires the same path and blob. Recheck raw control bytes by object
-ID. Always recompute dependency edges, work selection and required results.
+ID. Always recompute the candidate graph, work selection and required
+results. A first attempt can use an authenticated main comparison for
+the exact base tree. It carries semantic digests, transitive input
+references and consumed paths, never test outcomes. Compare paths,
+modes and object IDs across the entire snapshot. A missing or oversized
+comparison, changed base, retirement or PR schedule removal uses a full
+base graph. Invalid evidence must never authorize skipped work.
 A missing index triggers fresh parsing. A job shares one main lookup between
 planning and material selection. The collector checks actual material use
 independently. The planning log reports exclusive phase milliseconds and
@@ -210,6 +231,15 @@ checks the producer and verifies the original report against the current
 operation. A changed proof during collection fails verification. The signed
 plan always describes the full cold execution. Count actual work using
 the worker reports, restored products and installation effects.
+
+Separate build products of at least 8 MiB (unpacked) from smaller
+products so a consumer of a small prerequisite can skip the large
+transfer. Always publish the large output and verify its original
+partition and contents on restore. Direct inputs are prefetched even
+on a tool hit. If a tool restore misses, read its inputs through the
+same checked snapshot. Online installations in one worker can share
+checksum-verified package downloads. Each installation still owns a
+private tree and lock validation.
 
 An installation used solely by prerequisite builds goes into the producer's
 builders artifact. Direct consumers and mixed-use profiles share the assets

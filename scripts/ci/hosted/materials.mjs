@@ -7,7 +7,14 @@ import { packTree, openTree } from './archives.mjs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 
 const bulkSize = 1024 * 1024
-export const buckets = ['objects', 'bulk', 'products', 'assets', 'builders']
+export const buckets = [
+  'objects',
+  'bulk',
+  'products',
+  'large-products',
+  'assets',
+  'builders'
+]
 
 // A consumer restoring every prerequisite needs none of these environments.
 export function prerequisiteTools(plan, id) {
@@ -39,7 +46,7 @@ export function bucket(item) {
   assert.ok(['installation', 'build'].includes(item.kind))
 
   if (item.kind === 'build') {
-    return 'products'
+    return item.bytes >= 8 * bulkSize ? 'large-products' : 'products'
   }
 
   return item.buildOnly ? 'builders' : 'assets'
@@ -290,6 +297,8 @@ export function workerAssets(
   }
 
   const store = {
+    available: (key) => selected[key]?.kind === 'installation',
+
     save,
     restore,
 

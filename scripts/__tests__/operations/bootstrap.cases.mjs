@@ -164,6 +164,49 @@ test('a real cold Git tree and a warm index select the same Sim contract with no
     }
 
     if (previous) {
+      assert.ok(saved.content.comparison)
+      let compiled = 0
+      const incremental = await planSources({
+        identity: { ...id, request: id.request + 1 },
+
+        collect: () => ({ base: current, current: base }),
+
+        priorIndex: {
+          ...saved,
+          sourceRequest: id.request,
+
+          authenticate: (value) => value === saved.content
+        },
+
+        measure(name, run) {
+          if (name === 'compile') {
+            compiled++
+          }
+
+          return run()
+        }
+      })
+
+      assert.equal(compiled, 1)
+      // Give the independent cold oracle its own object cache and read counter.
+      const fresh = gitCandidate({ identity: id })().current
+      const before = applyLocalChanges(fresh, [sim], () => ({
+        mode: '100644',
+        bytes: current.bytes(sim)
+      }))
+      const reference = await planSources({
+        identity: { ...id, request: id.request + 1 },
+
+        collect: () => ({ base: before, current: fresh }),
+
+        priorIndex: {
+          ...saved,
+
+          authenticate: () => false
+        }
+      })
+
+      assert.deepEqual(incremental, reference)
       const reparsed = []
       const cross = await planSources({
         identity: { ...id, request: id.request + 1 },

@@ -1,3 +1,4 @@
+import { comparisonFor, comparisonFrom } from './comparison.mjs'
 import { initialComparison } from './transition.mjs'
 import { digest } from './identity.mjs'
 import { sourceOperations } from '../operations/catalog.mjs'
@@ -7,6 +8,7 @@ import { syntaxIndex } from './syntax-index.mjs'
 
 export function compiler(input) {
   const index = syntaxIndex(input)
+  let current
   const registry = new Map()
   const boundaries = new Map()
   const readers = new Map()
@@ -26,20 +28,32 @@ export function compiler(input) {
       return contents.get(file)
     }
 
+    access.prefetch(
+      [
+        'scripts/ci/test-cadence.json',
+        'scripts/ci/design-journeys.json'
+      ].filter((f) => snapshot.entries.has(f))
+    )
     const forbidden = snapshotBoundary(files, read)
 
     readers.set(snapshot, read)
     boundaries.set(snapshot, forbidden)
+    // Some tsconfigs belong to manual fixtures. With a warm index, leave
+    // that speculative subset to actual readers rather than hydrating it.
     const controls = files.filter(
       (file) =>
         !forbidden(file) &&
-        (/(?:^|\/)(?:package|tsconfig(?:\.[\w.-]+)?)\.json$/.test(file) ||
-          file === 'yarn.lock')
+        (/(?:^|\/)package\.json$/.test(file) ||
+          (!access.warm &&
+            /(?:^|\/)tsconfig(?:\.[\w.-]+)?\.json$/.test(file)) ||
+          file === 'yarn.lock' ||
+          file === '.yarnrc.yml')
     )
 
     access.prefetch(controls)
     const source = {
       files,
+      boundary: forbidden,
       read,
       prepare: access.prepare,
       prefetch: access.prefetch,
@@ -123,6 +137,33 @@ export function compiler(input) {
     tools,
     initial,
     read: readInput,
-    save: index.save
+
+    previous(snapshot, candidate) {
+      const result = comparisonFrom(index.comparison, snapshot, candidate)
+
+      if (result) {
+        const access = index.forTree(snapshot)
+
+        boundaries.set(
+          snapshot,
+          snapshotBoundary([...snapshot.entries.keys()], access.read)
+        )
+      }
+
+      return result
+    },
+
+    capture(snapshot, graph) {
+      if (
+        input.saveIndex &&
+        input.identity.event === 'pr' &&
+        !input.identity.fork
+      ) {
+        current = { snapshot, graph }
+      }
+    },
+
+    save: () =>
+      index.save(current && comparisonFor(current.snapshot, current.graph))
   }
 }

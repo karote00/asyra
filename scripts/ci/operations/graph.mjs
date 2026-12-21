@@ -439,6 +439,18 @@ export function operationGraph({
     resolve(id)
   }
 
+  function protect(value) {
+    if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+      for (const child of Object.values(value)) {
+        protect(child)
+      }
+
+      Object.freeze(value)
+    }
+
+    return value
+  }
+
   function order(ids) {
     const included = new Set(ids)
 
@@ -454,9 +466,14 @@ export function operationGraph({
   return {
     ids: () => [...sorted],
 
+    consumedPaths: () => [...byFile.keys()],
+
     consumers: (file) => [...(byFile.get(file) ?? [])].sort(),
 
     inputs: (id) => [...resolve(id)].sort(),
+
+    // The public copy remains editable. Planner reads stay inside the graph.
+    view: (id) => protect(get(id)),
 
     operation: (id) => structuredClone(get(id)),
 
