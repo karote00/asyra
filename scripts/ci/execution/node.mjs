@@ -158,6 +158,7 @@ function launch(entry, inputs, area) {
     cwd,
     ...(probes
       ? {
+          env: { PATH: process.env.PATH, HOME: process.env.HOME },
           input: JSON.stringify({ args, env }),
           stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe']
         }

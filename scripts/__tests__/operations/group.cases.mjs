@@ -220,7 +220,9 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
       resources:
         pass === 3
           ? []
-          : plan.resources.filter((r) => r.kind === 'tools').map((r) => r.key)
+          : plan.resources
+              .filter((r) => r.kind === 'installation')
+              .map((r) => r.key)
     }
 
     compareWork(expected, {

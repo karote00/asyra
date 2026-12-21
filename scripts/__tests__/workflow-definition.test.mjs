@@ -88,6 +88,31 @@ test('read-only jobs transfer one immutable plan through pinned actions and publ
   }
 
   assert.equal(jobs.plan.outputs.yarn, '${{ steps.plan.outputs.yarn }}')
+  const artifacts = jobs.plan.steps.filter((step) => step.with?.name)
+  const bundle = artifacts.find((step) =>
+    step.with.name.startsWith('source-plan-')
+  ).with.path
+  const index = artifacts.find((step) =>
+    step.with.name.startsWith('source-index-')
+  ).with.path
+
+  assert.ok(
+    bundle.includes('tmp/source/runtime.zip') && !bundle.includes('parser.zip')
+  )
+  assert.ok(
+    index.includes('tmp/source/parser.zip') &&
+      index.includes('tmp/source/syntax.gz')
+  )
+  const standalone = jobs.worker.steps.find(
+    (s) => s.with?.path === 'tmp/source/standalone/'
+  )
+
+  assert.equal(standalone.if, "steps.execute.outputs.standalone == 'true'")
+  assert.equal(
+    standalone.with.name,
+    'source-standalone-${{ github.run_attempt }}-${{ matrix.id }}'
+  )
+  assert.equal(standalone.with['if-no-files-found'], 'error')
   const publish = jobs.validate.steps.at(-1)
 
   assert.equal(publish.name, 'Publish source evidence')

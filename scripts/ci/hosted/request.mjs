@@ -32,6 +32,7 @@ import {
   bucket
 } from './materials.mjs'
 import { transport } from './github.mjs'
+import { restoredOrigins } from './material-origins.mjs'
 import { makeReceipt } from './receipts.mjs'
 import { parserProject } from './parser.mjs'
 
@@ -78,12 +79,7 @@ function restoreInputs(prior, remote, main, measure) {
 
   const parser = () =>
     measure('priorParser', () => {
-      remote.file(
-        run,
-        'source-plan-' + run.run_attempt,
-        'parser.zip',
-        path.join(root, 'parser.zip')
-      )
+      remote.file(run, artifact, 'parser.zip', path.join(root, 'parser.zip'))
 
       return doc.parser
     })
@@ -114,23 +110,39 @@ export function largeTestGroups(plan) {
 async function decide(identity, branch, remote) {
   const timers = planningTimers()
   const { measure } = timers
-  let history
-  let pool
-  let main
+  let refs = {}
+  let shared = {}
+  let offers = {}
   let index = null
   const plan = await planJob(root, {
     identity,
     measure,
 
+    offers: () => offers,
+
     prepare() {
       const prior = measure('history', () => remote.prior(identity, branch))
 
-      history = prior.history
-      main = mainSource(remote, identity, history)
-      pool = measure('priorMaterials', () => resources(prior.documents, remote))
+      const { history } = prior
+      const main = mainSource(remote, identity, history)
+      const pool = measure('priorMaterials', () =>
+        resources(prior.documents, remote)
+      )
 
       return {
-        history: prior.history,
+        history,
+
+        placementInputs(candidate) {
+          refs = pool.select(candidate)
+          shared = measure('mainMaterials', () =>
+            selectMain(candidate, main.rows(), refs, history)
+          )
+
+          offers = { ...shared, ...refs }
+
+          return offers
+        },
+
         ...measure('plannerInputs', () =>
           restoreInputs(prior, remote, main, measure)
         ),
@@ -144,18 +156,12 @@ async function decide(identity, branch, remote) {
       index = saved.digest
     }
   })
-  const refs = pool?.select(plan) ?? {}
 
   output('large_groups', largeTestGroups(plan))
-  const shared = main
-    ? measure('mainMaterials', () =>
-        selectMain(plan, main.rows(), refs, history)
-      )
-    : {}
-  const yarn = yarnGroups(plan, { ...shared, ...refs })
+  const yarn = yarnGroups(plan, offers)
 
   output('yarn', yarn)
-  const data = { refs, index, shared, yarn }
+  const data = { refs, index, shared, yarn, proofs: remote.proofs.saved }
 
   console.log('Eligible main materials - ' + Object.keys(shared).length)
 
@@ -235,6 +241,8 @@ async function finalize(
   )
   const materials = verifyMaterials(groups)
   const evidence = makeReceipt(plan, result, groups, materials)
+
+  evidence.origins = restoredOrigins(groups, refs, prior.documents)
 
   if (index) {
     const parser = read(path.join(root, 'parser.json'))
@@ -317,10 +325,13 @@ export async function request(env, step) {
   }
 
   assert.equal(step, 'verify')
+  remote.proofs.receive(data.proofs)
   await finalize(
     plan,
     identity,
-    plan.reused.length || Object.keys(data.shared).length
+    plan.reused.length ||
+      Object.keys(data.shared).length ||
+      Object.values(data.refs).some((r) => r.kind === 'installation')
       ? remote.prior(identity, branch)
       : {},
     remote,

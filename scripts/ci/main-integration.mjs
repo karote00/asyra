@@ -119,7 +119,13 @@ export function matchingSource(claim, pull, runs, read, publish) {
 
     assert.deepEqual([...plan.required, ...plan.prepare].sort(), observed)
     for (const row of record.outcomes) {
-      assert.equal(plan.operations[row.id].key, row.key)
+      const item = plan.operations[row.id]
+
+      assert.equal(item.key, row.key)
+      if (item.proof) {
+        assert.equal(row.original, false)
+        assert.deepEqual(item.proof, row.proof)
+      }
     }
 
     const apps = smoke(plan)
@@ -263,7 +269,7 @@ function lookup(remote, info, commit, candidates) {
     }),
     (plan, doc) =>
       candidates.set(commit, {
-        rows: originalsForMain(plan, doc),
+        rows: originalsForMain(plan, doc, remote),
         syntax: syntaxPointer(plan, doc)
       })
   )

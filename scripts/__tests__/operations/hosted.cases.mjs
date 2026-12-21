@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { testFolder } from './worker-fixture.mjs'
+import { runtimeArchive, restoreRuntime } from '../../ci/hosted/runtime.mjs'
 import { parserProject, prepareParser } from '../../ci/hosted/parser.mjs'
 import { digest } from '../../ci/planning/identity.mjs'
 
@@ -102,6 +103,20 @@ test('the hosted parser bootstraps only the required locked tools without a proj
     path.join(checkout, 'node_modules')
   )
   load(['planning/compiler', 'execution/group', 'execution/accept'])
+  fs.unlinkSync(path.join(checkout, 'node_modules'))
+  const lean = path.join(checkout, 'node_modules')
+  const archive = runtimeArchive(parent, path.join(cwd, 'node_modules'))
+
+  assert.ok(archive.tree.bytes < result.tree.bytes)
+  assert.throws(() =>
+    restoreRuntime(parent, { ...archive, checksum: digest('bad') }, lean)
+  )
+  assert.throws(() =>
+    restoreRuntime(parent, { ...archive, tree: result.tree }, lean)
+  )
+  restoreRuntime(parent, archive, lean)
+  assert.equal(fs.existsSync(path.join(lean, 'typescript')), false)
+  load(['execution/group', 'execution/accept', 'hosted/request'])
   fs.appendFileSync(local.resolve('typescript'), '\n')
   assert.throws(() => prepareParser(cwd, profile, { prior: result }))
   assert.throws(() =>

@@ -50,7 +50,7 @@ const requirements = [
   ],
   [
     'Revision sequences',
-    'sequence events trees bootstrap integration browser-integration transition'
+    'sequence events trees bootstrap integration material-origins browser-integration transition'
   ],
   [
     'Independent verification',

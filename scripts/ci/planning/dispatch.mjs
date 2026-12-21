@@ -1,6 +1,6 @@
 import { digest, serialize, isDigest } from './identity.mjs'
 
-export function dispatch(execute, operations) {
+export function dispatch(execute, operations, offers) {
   // Co-locate dependencies with their consumers. Only independent components
   // may be assigned to separate runners. Group IDs are the entire matrix.
   const parent = new Map(execute.map((id) => [id, id]))
@@ -73,21 +73,32 @@ export function dispatch(execute, operations) {
     components.get(key).push(id)
   }
 
-  return place(execute, operations, [...components.values()])
+  return place(execute, operations, [...components.values()], offers)
 }
 
 // Relative work units, not deadlines. A batched scanner pays for one launch
 // per profile. Each distinct tool tree has a separate preparation cost.
-export function demand(ids, operations) {
+export function demand(ids, operations, offers = {}) {
   let units = 0
   const scans = new Set()
   const tools = new Set()
 
   for (const id of ids) {
-    const { operation, resources } = operations[id]
+    const { operation, resources, key } = operations[id]
 
-    for (const key of resources) {
-      tools.add(key)
+    // Restoring still costs work. Keep all resource and mount affinities in
+    // dispatch even for a hit so a miss cannot require another worker.
+    if (
+      operation.runner === 'build' &&
+      offers[key]?.kind === 'build' &&
+      offers[key].id === id
+    ) {
+      units += 0.25
+      continue
+    }
+
+    for (const tool of resources) {
+      tools.add(tool)
     }
 
     const { runner } = operation
@@ -100,19 +111,23 @@ export function demand(ids, operations) {
     }
   }
 
-  return units + scans.size + 2 * tools.size
+  for (const key of tools) {
+    units += offers[key]?.kind === 'installation' ? 0.5 : 2
+  }
+
+  return units + scans.size
 }
 
 // A component must own all its mounts and installations. Pack the small
 // components together, then schedule longest first on the bounded matrix.
-function place(execute, operations, components) {
+function place(execute, operations, components, offers) {
   if (!components.length) {
     return []
   }
 
   const floor = 24
   const parts = components
-    .map((ids) => ({ ids, cost: demand(ids, operations) }))
+    .map((ids) => ({ ids, cost: demand(ids, operations, offers) }))
     .sort((a, b) => b.cost - a.cost)
   const small = parts.reduce((sum, p) => sum + (p.cost < floor ? p.cost : 0), 0)
   const count = Math.min(

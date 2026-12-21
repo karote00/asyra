@@ -13,10 +13,12 @@ export const buckets = [
   'products',
   'large-products',
   'assets',
+  'standalone',
   'builders'
 ]
 
-// A consumer restoring every prerequisite needs none of these environments.
+// Keep a single tool available to future direct consumers without also
+// transferring every workspace installation that used it as a builder.
 export function prerequisiteTools(plan, id) {
   const group = plan.groups.find((g) => g.id === id)
   const prepare = new Set(plan.prepare)
@@ -35,7 +37,19 @@ export function prerequisiteTools(plan, id) {
     builders.delete(key)
   }
 
-  return builders
+  const partitions = new Map()
+
+  for (const resource of plan.resources) {
+    if (builders.has(resource.key)) {
+      const count = Object.keys(resource.project.dependencies).length
+
+      partitions.set(resource.key, count === 1 ? 'standalone' : 'builders')
+    }
+  }
+
+  assert.equal(partitions.size, builders.size)
+
+  return partitions
 }
 
 export function bucket(item) {
@@ -49,7 +63,11 @@ export function bucket(item) {
     return item.bytes >= 8 * bulkSize ? 'large-products' : 'products'
   }
 
-  return item.buildOnly ? 'builders' : 'assets'
+  if (item.buildOnly) {
+    return item.standalone ? 'standalone' : 'builders'
+  }
+
+  return 'assets'
 }
 
 export function payload(attempt, group, item) {
@@ -170,7 +188,7 @@ export function workerAssets(
   group,
   selected,
   remote,
-  { objectBytes = 8 * 1024 * 1024, builders = new Set() } = {}
+  { objectBytes = 8 * 1024 * 1024, builders = new Map() } = {}
 ) {
   assert.ok(
     Number.isSafeInteger(objectBytes) &&
@@ -234,6 +252,9 @@ export function workerAssets(
 
     if (kind === 'installation' && builders.has(item.key)) {
       item.buildOnly = true
+      if (builders.get(item.key) === 'standalone') {
+        item.standalone = true
+      }
     }
 
     const checksum = packTree(src, destination(item, '.zip'))

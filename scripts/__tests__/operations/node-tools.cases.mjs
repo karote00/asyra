@@ -94,9 +94,10 @@ test('tool-backed Node cases execute with the exact prepared resources and no im
   let count = 0
 
   for (const op of rows) {
-    const [{ material }] = registry.resources(op)
+    const [{ kind, material }] = registry.resources(op)
 
-    assert.equal(material.kind, 'tools')
+    assert.equal(kind, 'tools')
+    assert.equal(material.kind, 'installation')
     inventory.select({ ...material, presence: [] })
     inventory.select(op)
     demanded.add(material.key)

@@ -1,4 +1,8 @@
-import { inventory, mainInputs } from '../../ci/hosted/main-materials.mjs'
+import {
+  inventory,
+  mainInputs,
+  originalsForMain
+} from '../../ci/hosted/main-materials.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { identity, ref } from './plan-examples.mjs'
@@ -474,4 +478,49 @@ test('a verified tip shares syntax across requests without granting results or r
       .syntax,
     undefined
   )
+})
+
+test('a final push with no fresh installs can still seed the exact validated tool origin', () => {
+  const tool = { kind: 'installation', key: digest('locked project') }
+  const original = {
+    kind: 'installation',
+    key: tool.key,
+    identity: digest(tool),
+    group: 'g0',
+    checksum: digest('zip'),
+    digest: digest('files'),
+    members: 1,
+    bytes: 7
+  }
+  const before = { ...source, run: 4, head: ref('earlier') }
+  const earlier = {
+    ...doc,
+    materials: [original],
+    record: { ...doc.record, identity: before }
+  }
+  const origin = {
+    run: 4,
+    attempt: 1,
+    head: before.head,
+    tree: before.tree,
+    key: tool.key,
+    material: digest(original)
+  }
+  const remote = {
+    api: () => ({ ...run, id: 4, head_sha: before.head }),
+
+    receipt: () => earlier,
+
+    entry: () => ({})
+  }
+  const rows = originalsForMain(
+    { ...plan, resources: [tool] },
+    { ...doc, origins: [origin] },
+    remote
+  )
+
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].run, 4)
+  assert.equal(rows[0].key, tool.key)
+  assert.equal(rows[0].checksum, original.checksum)
 })

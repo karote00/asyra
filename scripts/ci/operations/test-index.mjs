@@ -1,5 +1,5 @@
 import { runtimeExports } from './runtime-exports.mjs'
-import { requireCases } from './vitest-cases.mjs'
+import { requireCases } from './vitest-registration.mjs'
 import { testRuntime } from './vitest-inputs.mjs'
 import { nodeRequirements } from './node-cases.mjs'
 import { validatePlacement } from './placement.mjs'

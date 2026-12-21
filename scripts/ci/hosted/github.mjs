@@ -81,8 +81,57 @@ export function downloadVerifier(hash = checksum) {
   }
 }
 
+// Forward a bounded set of small proof archives, never authority. The next
+// job still discovers the artifact independently and hashes the exact ZIP
+// against its own live GitHub metadata before any extraction.
+export function proofTransfer() {
+  const limit = 256 * 1024
+  const saved = {}
+  let incoming = {}
+  let remaining = limit
+
+  const eligible = (asset) =>
+    /^source-(?:main|evidence)-[1-9]\d*$/.test(asset.name)
+
+  return {
+    saved,
+
+    offer(asset, zip) {
+      if (
+        !eligible(asset) ||
+        asset.size_in_bytes > remaining ||
+        Object.hasOwn(saved, asset.id)
+      ) {
+        return
+      }
+
+      saved[asset.id] = fs.readFileSync(zip, 'base64')
+      remaining -= asset.size_in_bytes
+    },
+
+    receive(values) {
+      assert.ok(Buffer.byteLength(JSON.stringify(values)) <= 2 * limit)
+      incoming = values
+    },
+
+    restore(asset, zip) {
+      if (!eligible(asset) || !Object.hasOwn(incoming, asset.id)) {
+        return false
+      }
+
+      const data = Buffer.from(incoming[asset.id], 'base64')
+
+      assert.equal(data.length, asset.size_in_bytes)
+      fs.writeFileSync(zip, data, { flag: 'wx', mode: 0o600 })
+
+      return true
+    }
+  }
+}
+
 export function transport(dir, env) {
   const verifyDownload = downloadVerifier()
+  const proofs = proofTransfer()
   const repo = env.GITHUB_REPOSITORY
   const token = env.GH_TOKEN
 
@@ -93,7 +142,13 @@ export function transport(dir, env) {
 
   fs.mkdirSync(root, { recursive: true })
 
-  const metrics = { requests: 0, downloads: 0, downloadBytes: 0, downloadMs: 0 }
+  const metrics = {
+    forwarded: 0,
+    requests: 0,
+    downloads: 0,
+    downloadBytes: 0,
+    downloadMs: 0
+  }
   const cli = {
     PATH: env.PATH,
     HOME: env.HOME,
@@ -142,7 +197,9 @@ export function transport(dir, env) {
     const asset = entry(run, name)
     const zip = path.join(root, asset.id + '.zip')
 
-    if (!fs.existsSync(zip)) {
+    if (!fs.existsSync(zip) && proofs.restore(asset, zip)) {
+      metrics.forwarded++
+    } else if (!fs.existsSync(zip)) {
       const fd = fs.openSync(zip, 'wx', 0o600)
 
       try {
@@ -158,6 +215,10 @@ export function transport(dir, env) {
     }
 
     verifyDownload(zip, asset)
+    if (env.GITHUB_JOB === 'plan') {
+      proofs.offer(asset, zip)
+    }
+
     const args = ['-p', zip, member]
 
     if (dest) {
@@ -264,7 +325,7 @@ export function transport(dir, env) {
     )
   }
 
-  return { api, prior, confirm, receipt, entry, file, json, metrics }
+  return { api, prior, confirm, receipt, entry, file, json, metrics, proofs }
 }
 
 export function verifyActiveAttempt(id, current, env, list) {

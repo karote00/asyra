@@ -176,7 +176,7 @@ export function resolvePlan(input, snapshot) {
     resource({ kind: 'checkout', key, paths, entries, bytes })
   }
 
-  return immutable(
+  const candidate = immutable(
     structuredClone({
       version: 1,
       identity: input.identity,
@@ -189,8 +189,13 @@ export function resolvePlan(input, snapshot) {
       prepare: [...prepare].sort(),
       resources: [...resources.values()].sort((a, b) =>
         a.key.localeCompare(b.key)
-      ),
-      groups: dispatch(ordered, operations)
+      )
     })
   )
+  // Only placement depends on the optional offers. Never remove the cold
+  // commands, mounts or input grants before the collector has verified a hit.
+  const offers = input.placementInputs?.(candidate)
+  const groups = dispatch(candidate.execute, candidate.operations, offers)
+
+  return Object.freeze({ ...candidate, groups: immutable(groups) })
 }

@@ -58,6 +58,9 @@ export function accessContracts(
           safe(file)
       ),
 
+    designScripts: () =>
+      expand('$designCode').filter((file) => !file.endsWith('.json')),
+
     designApiOwners: () => {
       const entry = design + 'server/__tests__/basic-api-contracts.test.ts'
       const syntax = ts.createSourceFile(
@@ -259,6 +262,31 @@ export function accessContracts(
 
           if (rule.reads) {
             result.reads = expandTargets(rule.reads)
+          }
+
+          if (rule.readsByEntry) {
+            const scopes = new Map()
+
+            for (const [entry, bindings] of Object.entries(rule.readsByEntry)) {
+              const scope = expandTargets(bindings)
+
+              for (const [expr, values] of Object.entries(scope)) {
+                const allowed = new Set(result.reads?.[expr])
+
+                if (
+                  !values.length ||
+                  values.some((value) => !allowed.has(value))
+                ) {
+                  throw new Error(
+                    'Invalid reader scope - ' + file + ' - ' + entry
+                  )
+                }
+              }
+
+              scopes.set(entry, { ...result.reads, ...scope })
+            }
+
+            result.readsByEntry = scopes
           }
 
           if (rule.probes) {

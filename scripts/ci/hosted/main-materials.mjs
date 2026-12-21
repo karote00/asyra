@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes } from '../planning/trees.mjs'
 import { pageRows } from './github.mjs'
+import { inheritedMaterials } from './material-origins.mjs'
 import { payload } from './materials.mjs'
 
 const workflow = '.github/workflows/main-integration.yml'
@@ -39,7 +40,7 @@ export function checkpoint(run, jobs, repo) {
 
 // Only original outputs from a verified merged receipt can enter the index.
 // Parser provenance is separate from material and outcome records.
-export function originalsForMain(plan, doc) {
+export function originalsForMain(plan, doc, remote) {
   const { repo, head, run, attempt, tree } = plan.identity
   const reports = new Map(doc.reports.map((r) => [r.key, r]))
   const resources = new Map(plan.resources.map((r) => [r.key, r]))
@@ -90,7 +91,7 @@ export function originalsForMain(plan, doc) {
     rows.push(row)
   }
 
-  return rows
+  return rows.concat(inheritedMaterials(plan, doc.origins, remote))
 }
 
 function stamp({ repo, policy, platform }, head, tree, run, attempt) {

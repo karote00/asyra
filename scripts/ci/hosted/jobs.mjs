@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { packTree, openTree } from './archives.mjs'
+import { runtimeArchive, restoreRuntime } from './runtime.mjs'
 import { parserProject, prepareParser } from './parser.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
@@ -229,6 +230,9 @@ export async function planJob(dir, options) {
   const token = measure('storePlan', () => storePlan(dir, plan))
 
   if (runtime) {
+    runtime.worker = measure('storeRuntime', () =>
+      runtimeArchive(dir, path.join(dir, 'parser', 'node_modules'))
+    )
     fs.writeFileSync(path.join(dir, 'parser.json'), JSON.stringify(runtime), {
       flag: 'wx'
     })
@@ -248,7 +252,7 @@ export async function planJob(dir, options) {
       placement: plan.groups.map((g) => ({
         id: g.id,
         operations: g.operations.length,
-        units: demand(g.operations, plan.operations)
+        units: demand(g.operations, plan.operations, options.offers?.())
       }))
     })
   )
@@ -284,7 +288,13 @@ export function receivedPlan(dir, identity, env) {
     const prior = JSON.parse(read(path.join(dir, 'parser.json')))
 
     assert.equal(env.PARSER_DIGEST, digest(prior))
-    bootstrap(dir, prior)
+    const project = parserProject(
+      JSON.parse(read('package.json')),
+      read('yarn.lock')
+    )
+
+    assert.equal(project.key, prior.key)
+    restoreRuntime(dir, prior.worker, path.resolve('node_modules'))
   } else {
     assert.deepEqual(plan.required, [])
     assert.deepEqual(plan.groups, [])
