@@ -22,9 +22,9 @@ found the deletion route in regression, but the live paraphrase missed.
 | --- | --- |
 | Run | taipei-101-fixed-1793791238680 |
 | Native request | 7a95f30b-a070-4ffd-b4c7-d53f787d4422 |
-| Shared thread | 01a1a64a-3d25-71e0-a869-cfddce31c860 |
-| Drawing turn | 01a1a64a-3d86-7ee3-aa58-2a842b846d4f |
-| Untimed report turn | 01a1a655-ab39-78f2-90c7-cf7658be5f85 |
+| Shared thread | record-059 |
+| Drawing turn | record-060 |
+| Untimed report turn | record-061 |
 | Fixed prompt | One submission, SHA-256 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51 |
 | First paint opportunity | 114.984 s. Automatic framing at 116.746, 168.423 and 224.091 s. |
 | Document | 20,506 vectors, 164 ovals, seven groups and workspace. Sequence and durable sequence 657. Document unchanged by reporting and after reload. |

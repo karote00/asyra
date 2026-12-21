@@ -46,9 +46,9 @@ verified all 80 cases. Failed pre-fix sequencing evidence remains saved.
 Native work records:
 
 - First: `d7c20068-b11f-436d-8dd2-bc7149462eeb.jsonl`, thread
-  `01a173f1-9006-7f51-82bb-f9f1a6ffab45`.
+  `record-123`.
 - Second: `7d14a458-109d-4215-b8a0-8894bb00dfef.jsonl`, thread
-  `01a173f2-061f-75d0-bbff-ef116bb3b151`.
+  `record-124`.
 - Exact second input:
   `7d14a458-109d-4215-b8a0-8894bb00dfef.payloads/4-input.json`.
 - Second ordinary work output:

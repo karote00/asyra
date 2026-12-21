@@ -9,9 +9,9 @@ The original native thread wrote its unlimited report in 300,210.30 ms. The
 report session remains waiting for follow-up. No manual file edits occurred during
 drawing or reporting.
 
-- Native thread: `01a1bc9b-64bd-7f72-8bbc-bd8e6d43189f`.
-- Drawing turn: `01a1bc9b-6512-7161-b286-0e5e52747693`.
-- Report turn: `01a1bc9f-f6b1-7003-96d8-deeef1d6c075`.
+- Native thread: `record-073`.
+- Drawing turn: `record-074`.
+- Report turn: `record-075`.
 - Provider request: `69f37a9d-385b-4723-8116-b7e3c57f290c`.
 - Retained session: `445dfa03-9bd9-4577-b0d4-7ad435cd6640`.
 - Prompt SHA-256: `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.

@@ -146,7 +146,7 @@ wording. Keep their identity guarantees and add realistic interference cases.
 
 Evidence directory: `tmp/conversation-improvements/live/taipei-101-fixed-1793979557467`.
 Request: `acd58145-25bb-4fcd-8574-af14a5ca6c47`.
-Original provider thread: `01a1b183-cecc-7352-95cf-fda6f7cb162f`.
+Original provider thread: `record-016`.
 
 | Measure                                                            |                                      Result |
 | ------------------------------------------------------------------ | ------------------------------------------: |
@@ -364,7 +364,7 @@ errors occurred, and owned services exited. Full original report:
 ## Attempt 5 - result contract mismatch, not a search miss
 
 Run `taipei-101-fixed-1793990346469` stopped at 407.143 seconds. Its original
-thread `01a1b228-7266-74e1-b8dd-5d604dfb5b87` completed an untimed 245.533-second
+thread `record-017` completed an untimed 245.533-second
 report. Fifteen App calls returned 116,050 bytes: seven discovery, six execution,
 and two review calls. First paint was 106.743 seconds; measured App call union was
 12.588 seconds. Five native images were delivered. The document retained 14,977
@@ -435,9 +435,9 @@ The next live attempt is 6/30; all earlier attempts and limitations remain intac
 
 Run `taipei-101-fixed-1793992259989` finished drawing normally in 653.706 seconds
 (10m 53.706s), below the fifteen-minute limit. The original native thread
-`01a1b245-a770-7cf1-93b2-3a5bc80f08b6` completed its report in 298.265 seconds
-(4m 58.265s). Work turn `01a1b245-a7da-7370-b4bd-40be2a7d5dc5` and report turn
-`01a1b24f-9af2-7db3-b843-4c7487cc8dc2` are distinct turns in that same thread.
+`record-018` completed its report in 298.265 seconds
+(4m 58.265s). Work turn `record-019` and report turn
+`record-020` are distinct turns in that same thread.
 The report has 469 lines and remains unedited in self-report.txt.
 
 No blocking App/tool/data failure occurred. All ten requested names were saved;

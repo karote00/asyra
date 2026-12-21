@@ -18,13 +18,13 @@ conversation. Desktop client build and exact model identity were not captured;
 these trials are not reproducible cross-model benchmarks or holdout experiments.
 
 - Feedback board extension: source conversation
-  `01a107a5-7765-7ea1-8ad7-75a5698a8044`. Tags, combined filtering, history and
+  `record-126`. Tags, combined filtering, history and
   persistence followed the intended owners. Review found redundant ID comparisons
   in App code. A permanent regression recorded 6,000 comparisons before the fix
   and zero afterward, while equal-length membership changes still updated.
   Recorded final gates: 52 unit/integration and 10 browser tests passed.
 - Expense tracker creation: source conversation
-  `01a107c1-9a95-7173-9ff2-05b4427c2191`. Reviewed integer money, BigInt aggregation,
+  `record-127`. Reviewed integer money, BigInt aggregation,
   civil dates, local drafts, history, save failure and incremental projections.
   Recorded gates: 15 unit/integration and 8 browser tests, types, lint and build
   passed. 5,000-record work-count evidence covers note edits and shared statistics.

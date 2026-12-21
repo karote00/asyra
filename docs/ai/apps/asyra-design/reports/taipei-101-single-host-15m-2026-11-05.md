@@ -11,9 +11,9 @@ and source accuracy remain qualified by the original agent.
 | --- | --- |
 | Run | taipei-101-fixed-1793811525159 |
 | Prompt SHA-256 | 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51 |
-| Native thread | 01a1a77f-d4a6-7752-b050-a52dc93b6cf3 |
-| Drawing turn | 01a1a77f-d506-7eb1-8c2c-6c5bf55896b0 |
-| Report turn | 01a1a78a-4beb-7f53-8249-1c3cc104d870 |
+| Native thread | record-100 |
+| Drawing turn | record-101 |
+| Report turn | record-102 |
 | First paint opportunity | 123.805 s. Automatic fits at 125.711, 201.647 and 274.817 s. |
 | Document | 13,265 vectors, 35 ovals, four groups and workspace. Sequence and durable sequence 429. Unchanged after report and reload. |
 | Recorder | Exit 0, empty error lists, 95,206,260-byte 1920 by 1080 WebM. Seek-verified at 160, 240, 310 and 690 s. |

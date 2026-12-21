@@ -12,7 +12,7 @@ local-provider-activity, local-operation-tools, design-construction and Runtime
 recorder sources byte-for-byte. Original run evidence and reports were not edited.
 
 An additional read-only query of the local Codex diagnostic database was scoped
-to thread `01a17744-32ee-70c0-8127-bd8e022f0dda`, native process
+to thread `record-125`, native process
 `pid:70921:46c895bb-6ab9-4003-a63f-84a9c54597b8` and the exact run window.
 Selected tool-item metadata, original row IDs and body hashes are preserved in
 `tmp/public-activity-native-boundary-followup.json`. Raw reasoning, prompts and

@@ -16,9 +16,9 @@ full-local suite, CI, release gate, commit or push was performed.
 
 - Run: `taipei-101-fixed-1794226962133`.
 - Provider request: `a67b8348-2fce-48a8-bb31-5aa0b6fdba0d`.
-- Native thread: `01a1c042-e0a5-7552-b474-87db4f1b3e6b`.
-- Drawing turn: `01a1c042-e0fd-72f2-bac4-051d35565ed5`.
-- Report turn: `01a1c04b-346e-73c1-9a54-445bd2969d35`.
+- Native thread: `record-081`.
+- Drawing turn: `record-082`.
+- Report turn: `record-083`.
 - Retained report session: `39938ae3-11e9-458c-8cc1-a049846e4071`.
 - App: `http://127.0.0.1:3051`; retained service PIDs: backend 57109,
   collaboration 57111, Vite 57114.

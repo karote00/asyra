@@ -51,7 +51,7 @@ execution/data/delivery defects. Existing deadline and report lifecycle remain.
 | 1       | taipei-101-fixed-1794112907923 | Stopped at 276.060 seconds; report completed in 233.627 seconds | Source selection `/preparationInput/draft/linearFields` was unclassified. Metadata exists but contains no draft. Added Runtime reference-selection classification, host mapping and precise path messages. | Exact recorded request rejected without effects, then caller switches the two references to same-call retained tierDraft; focused proof and next live run tracked below. |
 
 Attempt 1 kept the base, durably persisted through sequence 206/206. The original
-native thread was `01a1b976-8b0c-7533-b646-9d9111f79b75`; its report did not change
+native thread was `record-024`; its report did not change
 the document. The evaluator requested the interrupt, not a human or agent finish.
 The original report's description of user termination is therefore inaccurate.
 Original evidence remains unchanged in
@@ -75,7 +75,7 @@ later model avoiding the bad path alone does not prove live correction behavior.
 
 Run `taipei-101-fixed-1794114048516` stopped after 72.086 seconds. Its unlimited
 same-thread report completed in 204.681 seconds, with unchanged document. Native
-thread: `01a1b987-eca9-7bf2-bb90-20fecd855a65`. No building was drawn.
+thread: `record-025`. No building was drawn.
 The report session was explicitly closed after completion, before edits.
 
 At 53.360 seconds, an unknown selected step returned correct_input. The agent
@@ -123,9 +123,9 @@ this observation, not a guarantee that every possible authored error is classifi
 
 - Run: `taipei-101-fixed-1794114896420`.
 - Request: `8022bce0-16d3-4e31-b0a6-62732377cbff`.
-- Native thread: `01a1b994-db52-7753-858c-220e818babbb`.
-- Drawing turn: `01a1b994-dba5-7942-b1fe-2c13ca42c13d`.
-- Report turn: `01a1b99d-ace6-7831-a3de-6f1e8a07fda5`.
+- Native thread: `record-010`.
+- Drawing turn: `record-026`.
+- Report turn: `record-027`.
 - Retained session: `851259d8-d72d-4de0-af6d-24be9a192433`, waiting after reporting.
 - Fixed drawing prompt SHA-256:
   `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.

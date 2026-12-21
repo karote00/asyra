@@ -597,16 +597,16 @@ fail as expected before integration. See the new fixture's `evidence/README.md`;
 these are coordinating-maintainer results, not independent acceptance. This was
 the pre-integration checkpoint; the completed result is recorded below.
 
-Task 4 completion (2026-10-24): independent chat
-`01a16e30-e3d0-7fa3-b7aa-f33e5f14c82a` integrated all three stages using only
+On 2026-10-24, independent run `text-cross-version-v1`
+integrated all three stages using only
 input-v1, public guides and the existing adoption note. It preserved intervening
 customization and direct/partial data through ordered migration, repeated reloads
 and one-action undo/redo. Its 31 tests, typecheck, lint and build passed. The
 implementation and 23 added tests are now in the permanent fixture; its separate
 maintainer replay passed the same 31 tests and all gates.
 
-`evidence/independent-v1.tar.gz` preserves the original source, notes, conversation
-outcomes and logs. `evidence/ERRATA.md` corrects the independent report's digest
+`evidence/independent-v1.tar.gz` preserves the original source and notes,
+a result summary and portable logs. `evidence/ERRATA.md` corrects the independent report's digest
 comparison: release guide hashes use JSON-encoded text, handoff hashes use raw
 bytes, and the original values are both correct. Public revision 2 documents that
 algorithm and composition-only definition reads. The test now uses the existing
@@ -670,12 +670,13 @@ Exit criteria: Required authoring, release retry, cross-version discovery and co
 | 4 | Independent Text integration retains intervening custom fields/actions/data through ordered migration and fresh reloads. | Original independent run: 31 tests plus types/lint/build. Permanent fixture replay: the same 31 tests and seven evidence checks, separately recorded. |
 
 The canonical Task 4 evidence is under
-`fixtures/app-update-text-cross-version/evidence/`. The original `input-v1.tar.gz`
-and `independent-v1.tar.gz` remain immutable. `ERRATA.md` corrects the digest
+`fixtures/app-update-text-cross-version/evidence/`. The input archive remains
+unchanged. The result archive and manifests cover the public evidence
+described in `evidence/README.md`. `ERRATA.md` corrects the digest
 comparison without editing the independent report; public guide revision 2 also
 clarifies composition-time definition reads. `permanent-replay/` contains the
 maintainer replay, not another independent acceptance. Earlier Text acceptance
-fixtures and their original records remain unchanged.
+results remain separate from this replay.
 
 Before archival, the PR integration checks fixed exact-byte retention of six
 historical logs, enabled execution of registered Cloudflare workflow tests, and

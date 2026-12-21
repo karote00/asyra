@@ -1,10 +1,9 @@
 # Independent acceptance errata - 2026-10-24
 
-This is a maintainer correction after independent chat
-`01a16e30-e3d0-7fa3-b7aa-f33e5f14c82a` completed its integration.
-The original adoption note, 31-test result, logs, source and later read-only
-findings remain unchanged inside `independent-v1.tar.gz`. No new independent
-acceptance is claimed.
+This correction follows independent run `text-cross-version-v1`.
+`independent-v1.tar.gz` retains the original adoption note, source and
+31-test result. Log paths are normalized. The later read-only review
+did not change the integration or count as another acceptance run.
 
 ## Guide digests were correct
 
