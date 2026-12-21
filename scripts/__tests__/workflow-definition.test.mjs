@@ -99,10 +99,15 @@ test('read-only jobs transfer one immutable plan through pinned actions and publ
   assert.ok(
     bundle.includes('tmp/source/runtime.zip') && !bundle.includes('parser.zip')
   )
-  assert.ok(
-    index.includes('tmp/source/parser.zip') &&
-      index.includes('tmp/source/syntax.gz')
+  assert.equal(index.trim(), 'tmp/source/syntax.gz')
+  const parser = artifacts.find((step) =>
+    step.with.name.startsWith('source-parser-')
   )
+
+  assert.equal(parser.with.name, 'source-parser-${{ github.run_attempt }}')
+  assert.equal(parser.with.path, 'tmp/source/parser.zip')
+  assert.equal(parser.if, "steps.plan.outputs.parser == 'install'")
+  assert.equal(parser.with['if-no-files-found'], 'error')
   const standalone = jobs.worker.steps.find(
     (s) => s.with?.path === 'tmp/source/standalone/'
   )

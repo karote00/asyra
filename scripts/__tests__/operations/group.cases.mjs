@@ -77,6 +77,14 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
         ?.run
     },
 
+    prime(routes) {
+      assert.equal(new Set(routes).size, routes.length)
+    },
+
+    stage(assets) {
+      assert.ok(assets.every((asset) => asset === true))
+    },
+
     entry: () => true,
 
     file(run, name, member, dest) {

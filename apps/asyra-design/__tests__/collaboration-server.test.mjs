@@ -10,10 +10,8 @@ import { clearTimeout, setTimeout } from 'node:timers'
 import { fileURLToPath, URL } from 'node:url'
 import { TextDecoder, TextEncoder } from 'node:util'
 import { existsSync } from 'node:fs'
-import {
-  backendDocumentEntries,
-  collaborationModules
-} from './collaboration-modules.mjs'
+import { backendDocumentEntries } from './backend-document-entries.mjs'
+import { collaborationModules } from './collaboration-modules.mjs'
 import ts from 'typescript'
 import { WebSocket } from 'ws'
 

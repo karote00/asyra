@@ -122,3 +122,31 @@ test('collaboration rejects extra process options, inherited environment and alt
     /unplanned/
   )
 })
+
+test('the document allowlist runs cold without granting the server fixture or its builds', (t) => {
+  const inventory = workingSource()
+  const graph = sourceOperations(inventory)
+  const prefix = 'apps/asyra-design/'
+
+  const testId = (name) => 'test:' + prefix + '__tests__/' + name + '.test.mjs'
+
+  const passive = graph.operation(testId('framework-runtime-boundary'))
+  const server = graph.operation(testId('collaboration-server'))
+  const loader = prefix + '__tests__/collaboration-modules.mjs'
+
+  assert.deepEqual(passive.needs, [])
+  assert.deepEqual(passive.tools, [])
+  assert.deepEqual(graph.order([passive.id]), [passive.id])
+  assert.ok(!graph.consumers(loader).includes(passive.id))
+  assert.ok(server.inputs.includes(loader))
+  assert.ok(server.inputs.includes(prefix + 'server/document-backend.ts'))
+  for (const name of ['collaboration', 'ai-agent-runtime']) {
+    assert.ok(server.needs.includes('build:packages/' + name))
+  }
+
+  const result = isolatedNode(passive, inventory.select(passive), testFolder(t))
+  const { reads } = verifyNode(passive, result)
+
+  assert.ok(reads.includes(prefix + 'server/document-backend.ts'))
+  assert.ok(!reads.includes(loader))
+})

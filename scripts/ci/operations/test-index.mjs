@@ -307,8 +307,8 @@ export function testIndex({
     }
 
     if (row.runner === 'node') {
-      const cases = sources
-        .modules(file)
+      const modules = sources.modules(file)
+      const cases = modules
         .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
         .flatMap((f) =>
           nodeRequirements(f, links(f).registrations, declarations[f]?.caseSets)
@@ -365,9 +365,24 @@ export function testIndex({
         }
       }
 
+      const independent = declarations[file]?.independent
+      const controls = independent && new Set(modules)
+
       return structuredClone({
         ...row,
         cases,
+        ...(independent
+          ? {
+              reduction: { ...declarations[file].reduction, modules },
+              independent: independent
+                .filter(
+                  (subject) =>
+                    !controls.has(subject) &&
+                    path.basename(subject) !== 'package.json'
+                )
+                .sort()
+            }
+          : {}),
         ...(profileFixture ? { profileNames } : {}),
         ...(compiler ? { aliases, typeSources } : {}),
         ...(declarations[file]?.thread

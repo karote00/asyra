@@ -22,8 +22,8 @@ function materialIndex(doc) {
 
 // Only the independent collector can bind an observed restoration to a
 // same-request original. Neither unused offers nor main hits are forwarded.
-export function restoredOrigins(groups, refs, documents) {
-  const sources = new Map(documents?.map(({ run, doc }) => [run.id, doc]))
+export function restoredOrigins(groups, refs, documents, remote) {
+  const sources = new Map(documents?.map((source) => [source.run.id, source]))
   const indexed = new Map()
   const result = []
   const seen = new Set()
@@ -42,9 +42,10 @@ export function restoredOrigins(groups, refs, documents) {
 
       assert.ok(!seen.has(key))
       seen.add(key)
-      const doc = sources.get(ref.run)
+      const source = sources.get(ref.run)
 
-      assert.ok(doc, 'Missing material producer')
+      assert.ok(source, 'Missing material producer')
+      const { doc } = source
       const { run, attempt, head, tree } = doc.record.identity
 
       if (!indexed.has(run)) {
@@ -80,6 +81,9 @@ export function restoredOrigins(groups, refs, documents) {
         members,
         ...(build ? { id: material.id } : { action: 'restore' })
       })
+      // The validator already fetched this producer's inventory to reopen
+      // the receipt. Check that the consumed archive is still admissible.
+      remote.entry(source.run, ref.name)
       result.push({ run, attempt, head, tree, key, material: digest(material) })
     }
   }

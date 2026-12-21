@@ -1,3 +1,8 @@
+import {
+  auditWork,
+  checkObservations,
+  verifyFileOrigins
+} from '../planning/file-results.mjs'
 import { prepareGroup, verifiedWork } from './shared-inputs.mjs'
 import { launchChild } from './vitest-process.mjs'
 import { clock, observeWork, verifyTimings } from './timings.mjs'
@@ -99,7 +104,7 @@ function restoredProducts(plan, group) {
 // still read every declared input through the checked snapshot reader.
 export function workerInputs(group, operations, resources, available) {
   const inputs = new Set(
-    group.operations.flatMap((id) => operations[id].operation.inputs)
+    group.operations.flatMap((id) => auditWork(operations[id]).inputs)
   )
   const prefetch = new Set(inputs)
   const demanded = new Set(
@@ -128,6 +133,7 @@ export async function executeGroup(
     source: load,
     prefetch,
     objects,
+    prepare,
     cache,
     installations,
     builds,
@@ -141,6 +147,22 @@ export async function executeGroup(
 
   assert.ok(original?.operations.length, 'Unknown group')
   const archive = buildStore(builds)
+  const products = restoredProducts(plan, original)
+  const early = new Set([...products].map((id) => plan.operations[id].key))
+
+  for (const id of original.operations) {
+    const item = plan.operations[id]
+
+    if (shared[item.key]?.kind === 'build') {
+      early.add(item.key)
+    } else {
+      for (const key of item.tools) {
+        early.add(key)
+      }
+    }
+  }
+
+  await prepare?.(early)
   const group = prepareGroup(plan, original, shared, archive, observation)
   const work = commands(plan, group)
   const { all, checkout } = assets(plan)
@@ -150,8 +172,9 @@ export async function executeGroup(
     demanded
   } = workerInputs(group, plan.operations, all, installations?.available)
 
+  await prepare?.([...demanded].filter((key) => !early.has(key)))
   prefetch?.(requested)
-  for (const id of restoredProducts(plan, original)) {
+  for (const id of products) {
     const item = plan.operations[id]
 
     const at = clock()
@@ -218,9 +241,15 @@ export async function executeGroup(
       if (runner === 'audit') {
         reports.push(audit({ item: items[0], source, parent }))
       } else if (runner === 'node') {
-        const observed = isolatedNode(operation, source, parent, tool, archive)
+        const work = auditWork(items[0])
+        const observed = isolatedNode(work, source, parent, tool, archive)
 
-        verifyNode(operation, observed, tool)
+        verifyNode(work, observed, tool)
+        if (work.checked) {
+          observed.checked = work.checked
+          checkObservations(work, observed)
+        }
+
         reports.push({
           id: operation.id,
           key,
@@ -299,7 +328,7 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
   }
 
   const inputs = new Set(
-    group.operations.flatMap((id) => plan.operations[id].operation.inputs)
+    group.operations.flatMap((id) => auditWork(plan.operations[id]).inputs)
   )
   const targets = new Set(
     group.operations.flatMap((id) => plan.operations[id].tools)
@@ -392,6 +421,7 @@ export function collectGroups(
     assert.equal(result.status, 'success')
   }
 
+  verifyFileOrigins(plan, originals?.history)
   const { work, originals: proofs } = verifiedWork(
     plan,
     results,

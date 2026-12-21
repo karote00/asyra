@@ -1,4 +1,18 @@
 {
+  "apps/asyra-design/__tests__/app-local-naming.test.mjs": {
+    "reduction": {
+      "kind": "all-pass",
+      "implementation": "2a62d3affb53bac95ef47ce9e68180c44fb1dbc84a8572de1ebe9d1e999ca15a"
+    },
+    "independent": ["$designCode"]
+  },
+  "apps/asyra-design/__tests__/debug-global-boundary.test.mjs": {
+    "reduction": {
+      "kind": "all-pass",
+      "implementation": "e08e5e0d1a88491a63bac0308797b1c25803a1fccf294d3348c645fadcf33f9e"
+    },
+    "independent": ["$designScripts"]
+  },
   "apps/asyra-bim/src/features/__tests__/composition-boundaries.test.ts": {
     "reads": {
       "`${source}/${name}`": ["apps/asyra-bim/src/features/*.ts"],

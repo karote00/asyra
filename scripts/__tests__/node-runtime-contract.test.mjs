@@ -117,20 +117,21 @@ test('the generated template contract requires Node.js 24 and Yarn 4.3.1', () =>
 })
 
 test('source workflow Node setup owners select the Node.js 24 line', () => {
-  for (const workflowPath of ['.github/workflows/main.yml']) {
-    const workflow = readText(workflowPath)
-    const versions = [
-      ...workflow.matchAll(/node-version:\s*['"]?([^'"\s]+)['"]?/g)
-    ].map((match) => match[1])
+  const workflow = readText('.github/workflows/main.yml')
+  const versions = [...workflow.matchAll(/^ +SOURCE_NODE: (\S+)$/gm)].map(
+    (match) => match[1]
+  )
 
-    assert.ok(versions.length > 0, `${workflowPath} Node setup`)
-    assert.equal(
-      versions.every((version) => /^24(?:\.|$)/.test(version)),
-      true,
-      `${workflowPath} versions: ${versions.join(', ')}`
-    )
-    assert.doesNotMatch(workflow, /Setup Node\.js 20|node-version:\s*['"]?20/)
-  }
+  assert.deepEqual(versions, ['24.22.3'])
+  assert.equal(
+    workflow.match(/^ +run: bash scripts\/ci\/hosted\/node-runtime\.sh$/gm)
+      ?.length,
+    3
+  )
+  assert.doesNotMatch(
+    workflow,
+    /Setup Node\.js 20|node-version:|actions\/setup-node@/
+  )
 })
 
 test('Cloudflare workflows use the supported runtime and static build graph', () => {
