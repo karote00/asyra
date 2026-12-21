@@ -151,6 +151,13 @@ test('the four traces select workers, verify proof and isolate rejected evidence
     page.getByRole('heading', { name: 'CI Atlas', exact: true })
   ).toBeVisible()
   await expect(page.locator('.ci-intro')).toContainText('SDK or CLI')
+  const picker = page.locator('.ci-console > :first-child')
+
+  await expect(picker).toHaveRole('group')
+  await expect(picker).toHaveAccessibleName('CI scenarios')
+  await expect(picker.getByRole('button')).toHaveText(
+    scenarios.map(([label]) => label)
+  )
   await expect(page.locator('.ci-sources')).toContainText(
     'PR submitted from a fork starts cold'
   )

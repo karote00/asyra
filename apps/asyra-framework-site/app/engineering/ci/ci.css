@@ -67,12 +67,6 @@
   border-radius: 18px;
   overflow: hidden;
 }
-#ci-scenario-label {
-  padding: 14px var(--ci-inset);
-  color: var(--ci-muted);
-  font-size: 0.94rem;
-  font-weight: 550;
-}
 .ci-picker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

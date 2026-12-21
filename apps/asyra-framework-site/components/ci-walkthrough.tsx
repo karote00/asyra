@@ -60,12 +60,7 @@ export function CiWalkthrough() {
   return (
     <>
       <section className="ci-console" aria-label="CI walkthrough">
-        <p id="ci-scenario-label">Choose a scenario</p>
-        <div
-          className="ci-picker"
-          role="group"
-          aria-labelledby="ci-scenario-label"
-        >
+        <div className="ci-picker" role="group" aria-label="CI scenarios">
           {choices.map((id) => (
             <button
               type="button"
