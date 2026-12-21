@@ -488,7 +488,10 @@ describe('InputSystem', () => {
   })
 
   // Test handleWheel
-  it('should prevent default and trigger checkCombinations for wheel event', () => {
+  it('should prevent default for a registered continuous wheel event', () => {
+    inputSystem.registry.register('test.wheel', [
+      { type: InputType.WHEEL, keys: [PointerKey.WHEEL] }
+    ])
     vi.spyOn(keyMap, 'isSpecialEvent').mockReturnValue(true) // Mock as special event
     const event = new WheelEvent('wheel', {
       deltaX: 10,

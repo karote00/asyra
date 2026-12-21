@@ -16,7 +16,9 @@ export type DetailType = Record<string, unknown>
 export interface GestureInput {
   key: GestureKey
   phase: 'start' | 'update' | 'end' | 'trigger'
-  device: 'touch' | 'pen' | 'mouse'
+  /** Wheel describes a browser stream. Its physical device and contact count are unknown. */
+  device: 'touch' | 'pen' | 'mouse' | 'wheel'
+  /** Zero for wheel input. */
   contacts: number
   direction?: 'left' | 'right' | 'up' | 'down'
   /** Incremental distance ratio and clockwise angle in radians. */

@@ -1,4 +1,10 @@
-import { type RawInputEvent, InputType, MouseButton } from '@asyra/utils'
+import { WheelSwipe } from './wheel-swipe.js'
+import {
+  type ModifierKey,
+  type RawInputEvent,
+  InputType,
+  MouseButton
+} from '@asyra/utils'
 import { inputOwner } from './input-scope.js'
 import {
   GestureRecognizer,
@@ -10,6 +16,14 @@ import { gestureMatches, type GestureBindings } from './gesture-rules.js'
 import type { InputSystem } from './input-system.js'
 import type { InputEventCombo } from './event-mappings.js'
 
+const pointerEvents = [
+  'pointerdown',
+  'pointermove',
+  'pointerup',
+  'pointercancel',
+  'lostpointercapture'
+] as const
+
 const controls =
   'button,select,input,textarea,a[href],[role="button"],[role="textbox"],[contenteditable]:not([contenteditable="false"])'
 
@@ -18,6 +32,10 @@ export class GestureSurface {
   private target?: HTMLElement
 
   private bindings: GestureBindings = []
+
+  private readonly wheel = new WheelSwipe()
+
+  private wheelBindings: GestureBindings = []
 
   private restore?: () => void
 
@@ -44,7 +62,12 @@ export class GestureSurface {
 
   register(bindings: GestureBindings) {
     this.cancel()
-    this.bindings = bindings
+    this.bindings = bindings.filter(
+      ({ combo }) => combo.gesture?.device !== 'wheel'
+    )
+    this.wheelBindings = bindings.filter(
+      ({ combo }) => combo.gesture?.device === 'wheel'
+    )
     this.sync()
   }
 
@@ -70,7 +93,7 @@ export class GestureSurface {
 
     this.restore?.()
     this.restore = undefined
-    if (!target || !this.bindings.length) {
+    if (!target || (!this.bindings.length && !this.wheelBindings.length)) {
       return
     }
 
@@ -79,13 +102,7 @@ export class GestureSurface {
       ({ combo }) => !combo.gesture?.device || combo.gesture.device !== 'mouse'
     )
     const host = target.ownerDocument.defaultView
-    const events = [
-      'pointerdown',
-      'pointermove',
-      'pointerup',
-      'pointercancel',
-      'lostpointercapture'
-    ] as const
+    const events = this.bindings.length ? pointerEvents : []
 
     if (touch) {
       target.style.touchAction = 'none'
@@ -122,6 +139,7 @@ export class GestureSurface {
   }
 
   cancel = () => {
+    this.wheel.cancel()
     const session = this.active
 
     this.active = undefined
@@ -131,6 +149,28 @@ export class GestureSurface {
         this.release(id)
       }
     }
+  }
+
+  handleWheel(event: WheelEvent, modifiers: ModifierKey[]) {
+    if (!this.wheelBindings.length || !this.target) {
+      return false
+    }
+
+    const source = event.composedPath()[0] as Element
+
+    if (this.active || this.blocked() || source?.closest?.(controls)) {
+      this.wheel.cancel()
+
+      return false
+    }
+
+    return this.wheel.consume(
+      event,
+      modifiers,
+      this.wheelBindings,
+      this.thresholds,
+      (sample, bindings) => this.dispatch(sample, bindings)
+    )
   }
 
   private release(id: number) {
@@ -187,6 +227,7 @@ export class GestureSurface {
     }
 
     event.preventDefault()
+    this.wheel.cancel()
     this.active ??= new GestureRecognizer(
       device,
       this.thresholds,
@@ -260,6 +301,8 @@ export class GestureSurface {
       meta: event.metaKey
     }
 
+    let accepted = false
+
     for (const { name, combo } of bindings) {
       if (signal.aborted || !gestureMatches(combo, gesture)) {
         continue
@@ -276,15 +319,21 @@ export class GestureSurface {
           deltaX: sample.dx,
           deltaY: sample.dy,
           deltaZ: 0,
-          button: MouseButton.LEFT,
+          button:
+            gesture.device === 'wheel' ? MouseButton.NONE : MouseButton.LEFT,
           signal
         },
         ...(combo.detail && { detail: { ...combo.detail } })
       }
 
-      if (this.admit(name, combo, raw) && combo.gesture?.exclusive) {
-        break
+      if (this.admit(name, combo, raw)) {
+        accepted = true
+        if (combo.gesture?.exclusive) {
+          break
+        }
       }
     }
+
+    return accepted
   }
 }

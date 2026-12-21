@@ -3,6 +3,7 @@ import type { InputEventCombo } from './event-mappings.js'
 
 export interface GestureRule {
   phase?: GestureInput['phase']
+  /** Wheel swipes are opt-in and cannot specify a contact count. */
   device?: GestureInput['device']
   contacts?: number
   direction?: GestureInput['direction']
@@ -37,7 +38,9 @@ export function validateGesture(combo: InputEventCombo) {
     ((key === GestureKey.PINCH || key === GestureKey.ROTATE) &&
       contacts !== 2) ||
     (rule?.device !== undefined &&
-      !['touch', 'pen', 'mouse'].includes(rule.device)) ||
+      !['touch', 'pen', 'mouse', 'wheel'].includes(rule.device)) ||
+    (rule?.device === 'wheel' &&
+      (key !== GestureKey.SWIPE || rule.contacts !== undefined)) ||
     (rule?.device && rule.device !== 'touch' && contacts !== 1) ||
     (rule?.direction !== undefined &&
       (key !== GestureKey.SWIPE ||
@@ -70,10 +73,11 @@ export function gestureMatches(combo: InputEventCombo, sample: GestureInput) {
   return (
     combo.keys[0] === sample.key &&
     (rule?.phase ?? defaultPhase(sample.key)) === sample.phase &&
-    (rule?.contacts ?? defaultContacts(sample.key)) === sample.contacts &&
+    (sample.device === 'wheel' ||
+      (rule?.contacts ?? defaultContacts(sample.key)) === sample.contacts) &&
     (rule?.device
       ? rule.device === sample.device
-      : sample.device !== 'mouse') &&
+      : sample.device === 'touch' || sample.device === 'pen') &&
     (!rule?.direction || rule.direction === sample.direction)
   )
 }

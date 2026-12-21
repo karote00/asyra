@@ -102,6 +102,15 @@ native controls, keyboard state and independent runtime ownership.
 A callback veto runs before Feature dispatch. Capture loss, blur, hidden
 documents, input blocking, reconfiguration and teardown abort the contact.
 
+For a discrete scroll gesture, bind `GestureKey.SWIPE` with
+`gesture.device: 'wheel'` on a watched element. Omit the contact count.
+The [wheel mapping guide](../../../public/reference/packages/input-system.md#map-a-wheel-stream-to-a-swipe)
+defines direction, thresholds, exact modifiers and ownership. Reuse the
+existing event name and its callback. The Input System owns accumulation
+and momentum suppression. Keep continuous pan and zoom on `InputType.WHEEL`.
+Allow the browser default when neither path claims a sample. Wheel-only
+bindings must preserve touch action and avoid pointer recognition.
+
 `dispatchInput` accepts a custom type and ordered tokens without a DOM host.
 The registry decides which callbacks and named events may run. Keep speech,
 tool execution and business semantics in the App or adapter. The

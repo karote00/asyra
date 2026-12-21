@@ -800,10 +800,6 @@ class InputSystem {
         return !POINTER_KEYS.has(key)
       }
 
-      if (type === InputType.WHEEL) {
-        return key === SpecialEvent.WHEEL
-      }
-
       return POINTER_KEYS.has(key) && key !== SpecialEvent.WHEEL
     })
 
@@ -918,48 +914,52 @@ class InputSystem {
   }
 
   private handleWheel = (event: WheelEvent) => {
-    const deltaX = event.deltaX
-    const deltaY = event.deltaY
+    const owner = inputOwner(event)
 
-    if (this.keyMap.isSpecialEvent(SpecialEvent.WHEEL)) {
+    if (event.defaultPrevented || (owner && owner !== this)) {
+      return
+    }
+
+    if (!this.keyMap.isSpecialEvent(SpecialEvent.WHEEL)) {
+      return
+    }
+
+    // A trackpad pinch supplies ctrlKey even without a keydown.
+    const modifiers: ModifierKey[] = []
+
+    if (event.ctrlKey) {
+      modifiers.push(ModifierKey.CTRL)
+    }
+
+    if (event.metaKey) {
+      modifiers.push(ModifierKey.META)
+    }
+
+    if (event.shiftKey) {
+      modifiers.push(ModifierKey.SHIFT)
+    }
+
+    if (event.altKey) {
+      modifiers.push(ModifierKey.ALT)
+    }
+
+    if (
+      this.gestures.handleWheel(event, modifiers) ||
+      this.dispatchCombinations(
+        InputType.WHEEL,
+        [SpecialEvent.WHEEL],
+        modifiers,
+        {
+          deltaX: event.deltaX,
+          deltaY: event.deltaY,
+          deltaZ: event.deltaZ,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          button: MouseButton.MIDDLE
+        }
+      )
+    ) {
       event.preventDefault()
-      const key = SpecialEvent.WHEEL
-
-      this.activeKeys.add(key)
-
-      const wheelData: PointerEventData = {
-        deltaX,
-        deltaY,
-        deltaZ: event.deltaZ,
-        clientX: event.clientX,
-        clientY: event.clientY,
-        button: MouseButton.MIDDLE
-      }
-
-      // Trackpad pinch supplies ctrlKey on the wheel event without a keydown.
-      // Keep these modifiers local to this event; never latch them into keys.
-      const modifiers = new Set<ModifierKey>()
-
-      if (event.ctrlKey) {
-        modifiers.add(ModifierKey.CTRL)
-      }
-
-      if (event.metaKey) {
-        modifiers.add(ModifierKey.META)
-      }
-
-      if (event.shiftKey) {
-        modifiers.add(ModifierKey.SHIFT)
-      }
-
-      if (event.altKey) {
-        modifiers.add(ModifierKey.ALT)
-      }
-
-      this.checkCombinations(InputType.WHEEL, wheelData, [...modifiers])
-
-      // Remove wheel key immediately as scrolling is continuous
-      this.activeKeys.delete(key)
     }
   }
 

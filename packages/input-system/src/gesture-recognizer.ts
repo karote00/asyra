@@ -35,6 +35,8 @@ export interface GestureOptions {
   longPressMs?: number
   swipeDistance?: number
   swipeMs?: number
+  /** Quiet interval between pixel wheel swipes. */
+  wheelIdleMs?: number
 }
 
 export function gestureOptions(options: GestureOptions) {
@@ -42,7 +44,8 @@ export function gestureOptions(options: GestureOptions) {
     threshold: options.threshold ?? CLICK_THRESHOLD,
     longPressMs: options.longPressMs ?? 500,
     swipeDistance: options.swipeDistance ?? 48,
-    swipeMs: options.swipeMs ?? 350
+    swipeMs: options.swipeMs ?? 350,
+    wheelIdleMs: options.wheelIdleMs ?? 200
   }
 
   if (
@@ -58,7 +61,7 @@ export interface GestureSample extends Point {
   gesture: GestureInput
   dx: number
   dy: number
-  event: PointerEvent
+  event: PointerEvent | WheelEvent
   signal: AbortSignal
 }
 

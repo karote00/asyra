@@ -6202,7 +6202,8 @@
             "switchWatchedElement",
             "threshold",
             "type",
-            "unregister"
+            "unregister",
+            "wheelIdleMs"
           ],
           "symbols": [
             "CustomInput",
