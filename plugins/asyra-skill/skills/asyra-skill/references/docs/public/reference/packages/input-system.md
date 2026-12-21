@@ -83,7 +83,7 @@ Only the gesture alternatives change. The physical shortcut layer and other
 input types remain installed. The App can save action IDs and reconstruct
 trusted bindings on startup. Invalid rules are rejected before replacement.
 
-On a watched element, the first gesture registration installs Pointer Event
+On a watched element, the first pointer gesture registration installs Pointer Event
 listeners. A touch binding temporarily sets inline `touch-action: none`.
 Use a dedicated editor surface. Window, body and the document root are excluded.
 No listeners are needed for a runtime without gesture mappings. Mouse handling
@@ -125,6 +125,43 @@ To reuse existing left-button session rules, call
 `withCanvasGestures(mappings, sessionName)` from `@asyra/preset` before
 registration. It adds tap and drag without changing the original map.
 Existing start, update and end callbacks still own App-specific translation.
+
+## Map a wheel stream to a swipe
+
+Use the same event for multiple sources. In the history example above, offer
+both a three-contact swipe and a horizontal scroll over a watched element.
+
+```ts
+core.setInputGestureBindings(event, [
+  undo,
+  { ...undo, gesture: { device: 'wheel', direction: 'left' } }
+])
+```
+
+The Input System recognizes a pixel wheel stream as one `SWIPE` trigger.
+A trackpad and a mouse can send the same stream. Omit `contacts` in this
+rule. The resulting `raw.gesture` reports `device: 'wheel'` and `contacts: 0`
+for unknown contact count. Positive scroll X moves content left and positive
+scroll Y moves it up. The pointer deltas are total content movement in CSS
+pixels. Swap the directions in the bindings to reverse the App preference.
+
+- The dominant axis must exceed the other by a factor of 1.5. Only the
+  exact configured modifiers qualify, so an unmodified rule ignores Ctrl
+  wheel zoom. Line and page units stay on the continuous path.
+- A matching stream claims scrolling from the first qualifying sample.
+  Reversing before the threshold restarts travel. After one trigger,
+  same-axis momentum cannot repeat it. Use
+  `input.configureGestures({ swipeDistance: 48, wheelIdleMs: 200 })`
+  to tune the distance and quiet interval. The distance also applies to
+  pointer swipes. The pointer time limit applies only to contacts.
+- A matching swipe takes precedence over continuous `InputType.WHEEL`.
+  If all gesture callbacks decline, the trigger sample and its tail fall
+  through. Earlier reserved samples cannot be replayed. Unmatched input
+  also falls through. Continuous mappings receive the original wheel deltas
+  and modifiers. Without a claim or an admitted mapping the browser keeps
+  its default behavior.
+- Wheel-only bindings preserve native touch handling. Browser or OS navigation
+  can intercept a gesture before it reaches the watched element.
 
 ## Deliver an external token
 
