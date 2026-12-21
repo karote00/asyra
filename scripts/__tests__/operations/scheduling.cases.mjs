@@ -338,3 +338,63 @@ test('a partial parser hit batches only uncached controls in a single request', 
   warm.prefetch(files.slice(0, 3))
   assert.deepEqual(batches, [['policy.json', 'extra.json']])
 })
+
+test('eligible prerequisite hits shrink the matrix without changing cold obligations or execution order', () => {
+  const rows = Array.from({ length: 16 }, (_, i) =>
+    operation('build-' + i, ['bridge.ts'], {
+      runner: 'build',
+      events: [],
+      outputs: ['dest-' + i],
+      tools: ['builder']
+    })
+  )
+  const parent = rows.map((r) => r.id)
+
+  rows.push(
+    operation('consumer', ['app.ts'], { needs: parent }),
+    operation('independent', ['app.ts'], {
+      runner: 'node',
+      args: ['--test', 'app.ts']
+    })
+  )
+  const input = example(
+    { 'app.ts': 'edited' },
+    {
+      compile: (s) =>
+        operationGraph({ files: [...s.entries.keys()], declarations: rows })
+    }
+  )
+  const cold = planCandidate(input)
+
+  assert.equal(cold.prepare.length, 16)
+  assert.equal(cold.groups.length, 2)
+  let selections = 0
+  const warm = planCandidate({
+    ...input,
+
+    placementInputs(plan) {
+      selections++
+      assert.throws(() => plan.execute.pop())
+
+      return Object.fromEntries(
+        plan.prepare.map((id) => [
+          plan.operations[id].key,
+          { kind: 'build', id }
+        ])
+      )
+    }
+  })
+
+  assert.equal(selections, 1)
+  assert.deepEqual(warm.groups, [{ id: 'g0', operations: cold.execute }])
+  assert.deepEqual({ ...warm, groups: cold.groups }, cold)
+  const partial = planCandidate({
+    ...input,
+
+    placementInputs: () => ({
+      [cold.operations[parent[0]].key]: { kind: 'build', id: parent[0] }
+    })
+  })
+
+  assert.deepEqual(partial, cold)
+})

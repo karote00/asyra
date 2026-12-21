@@ -205,21 +205,3 @@ export function vitestCases(tree) {
 
   return cases
 }
-
-export function requireCases(file, cases) {
-  if (
-    !cases?.length ||
-    cases.some(
-      (site, i) => site.invalid || (i && cases[i - 1].last >= site.line)
-    )
-  ) {
-    throw new Error(
-      'Unverified Vitest registration - ' +
-        file +
-        ' - ' +
-        cases?.find((s) => s.invalid)?.line
-    )
-  }
-
-  return cases
-}

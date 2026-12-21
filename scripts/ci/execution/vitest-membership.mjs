@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { requireCases } from '../operations/vitest-cases.mjs'
+import { requireCases } from '../operations/vitest-registration.mjs'
 
 export function verifyRegistration(
   cases,

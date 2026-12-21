@@ -271,3 +271,32 @@ test('local patch bytes only invalidate the installation consuming that patch', 
   assert.notEqual(key('example', 'before'), key('example', 'after'))
   assert.equal(key('separate', 'before'), key('separate', 'after'))
 })
+
+test('identical locked tools share one physical installation without changing their logical ownership', () => {
+  const consumer = { runner: 'dependency', owner: '.', tools: ['typescript'] }
+  const builder = {
+    runner: 'build',
+    owner: 'packages/render-engine',
+    tools: ['typescript']
+  }
+
+  const run = (order, env = registry()) => order.map((r) => env.resources(r)[0])
+
+  const [a, b] = run([consumer, builder])
+
+  assert.equal(a.kind, 'tools')
+  assert.equal(b.kind, 'installation')
+  assert.notEqual(a.key, b.key)
+  assert.notEqual(a.owner, b.owner)
+  assert.deepEqual(a.material.project, b.material.project)
+  assert.equal(a.material, b.material)
+  assert.deepEqual(run([builder, consumer]), [b, a])
+  assert.notEqual(
+    run([consumer], registry({}, 'another-platform'))[0].material.key,
+    a.material.key
+  )
+  assert.notEqual(
+    run([{ ...consumer, tools: ['lodash'] }])[0].material.key,
+    a.material.key
+  )
+})

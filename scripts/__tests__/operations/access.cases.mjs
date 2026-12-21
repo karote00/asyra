@@ -386,3 +386,108 @@ test('the signature audit reads compiler sources and both configs without unrela
   assert.ok(!revised[root].typeSources.includes('packages/core/src/core.ts'))
   assert.ok(!inputs.some((file) => file.endsWith('local-image-tools.test.ts')))
 })
+
+test('a shared reader narrows only the declared entry, independent of traversal order', () => {
+  const control = 'scripts/ci/operations/access/checks.json'
+  const sources = {
+    'a.mjs': "import './shared.mjs'",
+    'b.mjs': "import './shared.mjs'",
+    'shared.mjs':
+      "import fs from 'node:fs'; export const scan=file=>fs.readFileSync(file)",
+    'a.txt': 'one',
+    'b.txt': 'two',
+    'extra.txt': 'other'
+  }
+
+  function graph(roots, scope = ['a.txt'], common = ['a.txt', 'b.txt']) {
+    const read = (file) =>
+      file === control
+        ? JSON.stringify({
+            'shared.mjs': {
+              reads: { file: common },
+              readsByEntry: { 'a.mjs': { file: scope } }
+            }
+          })
+        : sources[file]
+
+    const names = [...Object.keys(sources), control]
+
+    return inputGraph({
+      files: names,
+      read,
+      roots,
+      declarations: accessContracts(names, read)
+    })
+  }
+
+  for (const roots of [
+    ['a.mjs', 'b.mjs'],
+    ['b.mjs', 'a.mjs']
+  ]) {
+    const first = graph(roots)
+
+    for (const root of roots) {
+      first.requireResolved(root)
+    }
+
+    assert.deepEqual(first.consumers('b.txt'), ['b.mjs'])
+    assert.deepEqual(first.consumers('shared.mjs').sort(), ['a.mjs', 'b.mjs'])
+    assert.deepEqual(first.consumers('a.txt').sort(), ['a.mjs', 'b.mjs'])
+    const revised = graph(roots, ['b.txt'], ['b.txt', 'extra.txt'])
+
+    assert.deepEqual(revised.consumers('extra.txt'), ['b.mjs'])
+    assert.deepEqual(revised.consumers('a.txt'), [])
+    for (const scope of [[], ['extra.txt']]) {
+      assert.throws(() => graph(roots, scope).requireResolved('a.mjs'))
+    }
+  }
+})
+
+test('the Design debug audit does not request data fixtures while the naming audit retains every JSON check', async () => {
+  const base = 'apps/asyra-design/'
+  const names = base + '__tests__/app-local-naming.test.mjs'
+  const handles = base + '__tests__/debug-global-boundary.test.mjs'
+  const graph = actual([names, handles])
+  const entries =
+    declarations[base + '__tests__/source-audits.mjs'].reads.filePath
+  // Observe the real predicates against the full checkout, independently
+  // of the narrowed tree. A newly admitted data read must not disappear.
+  const { assertDebugHandles, assertLocalNames, ordinarySource } =
+    await import('../../../apps/asyra-design/__tests__/source-audits.mjs')
+  const tracked = new Set(files)
+
+  for (const [entry, scan] of [
+    [handles, assertDebugHandles],
+    [names, assertLocalNames]
+  ]) {
+    const selected = new Set(graph.dependencies(entry))
+
+    scan((file) => {
+      if (tracked.has(file) && ordinarySource(file)) {
+        assert.ok(selected.has(file), file)
+      }
+
+      return false
+    })
+  }
+
+  for (const file of entries) {
+    const consumers = graph.consumers(file)
+
+    assert.ok(consumers.includes(names), file)
+    if (!file.endsWith('.json')) {
+      assert.ok(consumers.includes(handles), file)
+    }
+  }
+
+  assert.deepEqual(
+    graph.consumers(base + 'samples/crdt-7076/action-batch.json'),
+    [names]
+  )
+  assert.deepEqual(
+    graph
+      .dependencies(handles)
+      .filter((f) => f.startsWith(base) && f.endsWith('.json')),
+    [base + 'package.json']
+  )
+})

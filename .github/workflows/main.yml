@@ -62,14 +62,16 @@ jobs:
             tmp/source/attempt.gz
             tmp/source/resources.json
             tmp/source/parser.json
-            tmp/source/parser.zip
+            tmp/source/runtime.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.plan.outputs.index != 'none'
         with:
           name: source-index-${{ github.run_attempt }}
           compression-level: 0
-          path: tmp/source/syntax.gz
+          path: |
+            tmp/source/syntax.gz
+            tmp/source/parser.zip
           if-no-files-found: error
 
   worker:
@@ -126,6 +128,13 @@ jobs:
         with:
           name: source-assets-${{ github.run_attempt }}-${{ matrix.id }}
           path: tmp/source/assets/
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.execute.outputs.standalone == 'true'
+        with:
+          name: source-standalone-${{ github.run_attempt }}-${{ matrix.id }}
+          path: tmp/source/standalone/
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

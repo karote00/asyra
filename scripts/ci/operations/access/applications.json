@@ -102,6 +102,11 @@
     "reads": {
       "filePath": ["$designCode"]
     },
+    "readsByEntry": {
+      "apps/asyra-design/__tests__/debug-global-boundary.test.mjs": {
+        "filePath": ["$designScripts"]
+      }
+    },
     "runtime": {
       "listing": {
         "directory": "inputs"

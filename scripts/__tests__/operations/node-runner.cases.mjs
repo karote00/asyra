@@ -201,3 +201,101 @@ test('dynamic registrations require the full literal cross product or reviewed e
     requireCases("if(process.env.OPT_IN)test('extra',()=>{})")
   )
 })
+
+test('co-located operations receive separate roots, processes, grants and no controller credentials', async (t) => {
+  const parent = testFolder(t)
+  const files = ['one', 'two'].map(
+    (name) => 'scripts/__tests__/fixtures/' + name + '.mjs'
+  )
+  const inputs = new Map()
+  const entries = {}
+  const operations = {}
+  const execute = []
+  const secrets = [
+    'GH_TOKEN',
+    'GITHUB_OUTPUT',
+    'GITHUB_ENV',
+    'ACTIONS_RUNTIME_TOKEN'
+  ]
+
+  for (const name of secrets) {
+    const old = process.env[name]
+
+    t.after(() => {
+      if (old === undefined) {
+        Reflect.deleteProperty(process.env, name)
+      } else {
+        process.env[name] = old
+      }
+    })
+    process.env[name] = 'controller-only'
+  }
+
+  for (const file of files) {
+    const other = files.find((f) => f !== file)
+    const text = `import test from 'node:test'
+   import assert from 'node:assert/strict'
+   import fs from 'node:fs'
+   import path from 'node:path'
+   test('isolated',()=>{
+     for (const name of ${JSON.stringify(secrets)})assert.equal(process.env[name],undefined)
+     assert.equal(process.permission.has('child'),false)
+     assert.equal(process.permission.has('fs.read',path.resolve('../evidence.gz')),false)
+     assert.equal(process.permission.has('fs.write',path.resolve('../evidence.gz')),false)
+     assert.equal(fs.existsSync(${JSON.stringify(other)}),false)
+     fs.writeFileSync('tmp/private','private',{flag:'wx'})
+   })`
+    const bytes = Buffer.from(text)
+
+    inputs.set(file, bytes)
+    entries[file] = { mode: '100644', oid: blobId(bytes) }
+    const id = 'test:' + file
+
+    execute.push(id)
+    operations[id] = {
+      operation: {
+        id,
+        runner: 'node',
+        args: ['--test', file],
+        scratch: ['tmp'],
+        inputs: [file],
+        absent: [other],
+        tools: [],
+        calls: [],
+        needs: [],
+        cases: nodeRequirements(file, fileLinks(file, text).registrations)
+      },
+      key: digest(entries[file]),
+      tools: [],
+      status: 'execute'
+    }
+  }
+
+  const plan = {
+    identity: identity(),
+    execute,
+    groups: [{ id: 'g0', operations: execute }],
+    operations,
+    resources: [
+      { kind: 'checkout', key: digest(entries), paths: files, entries }
+    ]
+  }
+  const result = await executeGroup(plan, 'g0', {
+    parent,
+
+    source: (file) => inputs.get(file)
+  })
+
+  assert.deepEqual(
+    result.reports.map((r) => r.id),
+    execute
+  )
+  assert.equal(
+    new Set(
+      result.reports.map(
+        (r) => r.observed.events.find((e) => e.type === 'start').pid
+      )
+    ).size,
+    2
+  )
+})

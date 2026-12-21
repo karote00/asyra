@@ -66,7 +66,7 @@ jobs:
           path: |
             tmp/source/plan.gz
             tmp/source/parser.json
-            tmp/source/parser.zip
+            tmp/source/runtime.zip
           if-no-files-found: error
 
   worker:

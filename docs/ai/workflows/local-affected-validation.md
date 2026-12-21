@@ -144,7 +144,18 @@ unique installation profiles together. The planner estimates relative
 work from launches and installations, packs small independent components
 and assigns the largest components first, with at most four groups.
 These weights decide placement only. Jobs retain every required operation
-and the original dependency order.
+and the original dependency order. The costs include eligible prerequisite
+and tool restores before placement. Every cold command remains in the sealed
+plan. Small groups can share a worker but the planner, command worker and
+required validator always have separate jobs. A worker cannot select the
+evidence that will verify its own work.
+
+A source reader can narrow one computed read for a specific entry using
+`readsByEntry` in its access declaration. The scope must be a nonempty
+subset of that expression's normal targets. New consumers receive the
+full set. Independent observations must still cover the entry's real reads,
+including file membership and metadata. Keep input grants per operation
+even when two roles use one identical locked installation.
 
 Within a group, independent Vitest files and independent builds can run
 concurrently in separate waves. A parallel test wave prioritizes larger
@@ -206,6 +217,23 @@ for the exact base, repository, policy and platform can supply entries.
 A fork, an uncertain request history or a rerun cannot use this index.
 Existing same-request inputs take precedence.
 
+For same-request restorations the collector checks observed work against
+original receipts and records flat references. Main reopens each original
+successful producer, its current attempt and the exact consumed material.
+Only the matching report or installation identity can enter the index.
+For operations accepted from an earlier receipt without execution,
+the original signed report must identify the exact tool keys or build.
+Unrelated outputs and prior main hits do not gain a new lifetime. At most
+32 earlier producers are reopened per merged receipt.
+
+The plan can carry up to 256 KiB of compressed checkpoint and evidence
+archives. The validator independently checks the workflow, jobs, attempt,
+artifact membership, expiry, size and GitHub digest before unpacking those
+bytes. Live PR, ref and status checks are never relayed. The plan bundle
+contains the lock reader for workers and validation. The full TypeScript
+parser travels with the syntax index for subsequent pushes of the same PR.
+Cross-request syntax reuse does not execute another request's parser.
+
 The exact tip can additionally identify one verified parser index. This
 reference is never inherited from older generations. Authenticate the original
 request, attempt, index digest, scope and locked parser profile. Each syntax
@@ -241,9 +269,9 @@ same checked snapshot. Online installations in one worker can share
 checksum-verified package downloads. Each installation still owns a
 private tree and lock validation.
 
-An installation used solely by prerequisite builds goes into the producer's
-builders artifact. Direct consumers and mixed-use profiles share the assets
-artifact. Restore by the recorded partition even when the consumer's group
+Prerequisite-only installations with one direct dependency go into the
+standalone artifact. Composite prerequisite installations go into builders.
+Direct consumers and mixed-use profiles share the assets artifact. Restore by the recorded partition even when the consumer's group
 changes. A worker with all inputs available defers Corepack. If restoration
 misses, initialize it once before the first cold install. Audits and real Yarn
 probes still require setup even when all archive inputs are available.

@@ -462,6 +462,9 @@ test('prerequisite-only tools are a separate download and mixed-use profiles rem
     direct = digest('direct')
   const plan = {
     prepare: ['up'],
+    resources: [
+      { key: only, project: { dependencies: { one: '1', two: '2' } } }
+    ],
     operations: {
       up: { tools: [only, shared] },
       test: { tools: [shared, direct] }
@@ -470,7 +473,7 @@ test('prerequisite-only tools are a separate download and mixed-use profiles rem
   }
   const builders = prerequisiteTools(plan, 'g0')
 
-  assert.deepEqual([...builders], [only])
+  assert.deepEqual([...builders], [[only, 'builders']])
   const one = workerAssets(cold, 'g0', {}, null, { builders })
   const profiles = [only, shared, direct].map((key) => ({ key, kind: 'tools' }))
 
@@ -521,4 +524,52 @@ test('prerequisite-only tools are a separate download and mixed-use profiles rem
   assert.deepEqual(fs.readdirSync(path.join(cold, 'builders')), [only + '.zip'])
   assert.ok(warm.installations.restore(profiles[0]))
   assert.deepEqual(transfers, ['source-assets-1-g0', 'source-builders-1-g0'])
+})
+
+test('standalone prerequisite installations do not force transfer of composite workspace environments', async (t) => {
+  const { prerequisiteTools, payload, buckets } =
+    await import('../../ci/hosted/materials.mjs')
+  const a = digest('single'),
+    b = digest('composite')
+  const plan = {
+    prepare: ['one', 'two'],
+    groups: [{ id: 'g0', operations: ['one', 'two'] }],
+    operations: { one: { tools: [a] }, two: { tools: [b] } },
+    resources: [
+      {
+        key: a,
+        kind: 'installation',
+        project: { dependencies: { example: '1' } }
+      },
+      {
+        key: b,
+        kind: 'installation',
+        project: { dependencies: { example: '1', other: '2' } }
+      }
+    ]
+  }
+  const root = testFolder(t)
+  const input = path.join(root, 'tree')
+
+  fs.mkdirSync(input)
+  fs.writeFileSync(path.join(input, 'tool'), 'compiler')
+  const builders = prerequisiteTools(plan, 'g0')
+  const cold = workerAssets(root, 'g0', {}, null, { builders })
+
+  for (const row of plan.resources) {
+    cold.installations.save({
+      key: row.key,
+      identity: digest(row),
+      path: input,
+      ...inventoryTree(input)
+    })
+  }
+
+  const records = cold.finish()
+
+  assert.equal(records.length, 2)
+  assert.notEqual(payload(1, 'g0', records[0]), payload(1, 'g0', records[1]))
+  assert.ok(buckets.includes('standalone'))
+  assert.deepEqual(fs.readdirSync(path.join(root, 'standalone')), [a + '.zip'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'builders')), [b + '.zip'])
 })
