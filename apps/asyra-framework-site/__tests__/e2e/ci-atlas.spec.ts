@@ -265,6 +265,168 @@ test('the four traces select workers, verify proof and isolate rejected evidence
   expect(faults).toEqual([])
 })
 
+test('only the altered report changes color on rejection', async ({ page }) => {
+  await page.goto(route)
+  await page.getByRole('button', { name: 'Tampered evidence' }).click()
+  const advance = page.locator('.ci-step')
+  const map = page.locator('.ci-map')
+  const run = map.locator('.ci-wires .ci-run')
+
+  for (let i = 0; i < 3; i++) {
+    await advance.click()
+  }
+
+  const dispatch = await run.evaluate((node) => getComputedStyle(node).stroke)
+
+  await expect(map.locator('[data-station=pool]')).toHaveCSS('color', dispatch)
+  for (const result of ['verify', 'overview']) {
+    await advance.click()
+    await expect(map).toHaveAttribute('data-blocked', 'true')
+    const rejected = await map
+      .locator('[data-station=verify]')
+      .evaluate((node) => getComputedStyle(node).color)
+
+    expect(rejected, result).not.toBe(dispatch)
+    await expect(run).toHaveCSS('stroke', dispatch)
+    await expect(map.locator('.ci-arrows .ci-run use')).toHaveCSS(
+      'fill',
+      dispatch
+    )
+    await expect(map.locator('.ci-wires .ci-report')).toHaveCSS(
+      'stroke',
+      rejected
+    )
+    await expect(map.locator('.ci-arrows .ci-report use')).toHaveCSS(
+      'fill',
+      rejected
+    )
+  }
+})
+
+test('the shield shows a verdict only after validation', async ({
+  page
+}, testInfo) => {
+  await page.goto(route)
+  const validator = page.locator('[data-station=verify]')
+  const mark = validator.locator('.ci-art svg path')
+  const advance = page.locator('.ci-step')
+
+  for (const [label, order] of scenarios) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    const rejected = label === 'Tampered evidence'
+    const shape = rejected
+      ? 'M-17 -105l34 34M17 -105l-34 34'
+      : 'M-24 -89 l16 17 34 -40'
+
+    for (const phase of [...order.split(' '), 'overview']) {
+      await advance.click()
+      if (phase === 'verify' || phase === 'overview') {
+        await expect(validator).toContainText(
+          rejected ? 'Rejected' : 'Verified'
+        )
+        await expect(mark).toHaveAttribute('d', shape)
+        await expect(mark).toBeVisible()
+      } else {
+        await expect(validator).toContainText('Pending')
+        await expect(mark).toHaveCount(0)
+      }
+
+      if (label === 'Cold start' && phase === 'plan') {
+        await validator.locator('.ci-art').screenshot({
+          path: testInfo.outputPath('shield-pending.png'),
+          animations: 'disabled'
+        })
+      }
+    }
+  }
+})
+
+test('reduced motion switches every arrow and wire in the same frame', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(route)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.getByRole('button', { name: 'Push again' }).click()
+    await expect(page.locator('.ci-arrows .ci-merge use')).toBeVisible()
+    for (const name of ['Tampered evidence', 'Push again']) {
+      const mismatches = await page
+        .getByRole('button', { name, exact: true })
+        .evaluate(async (button) => {
+          if (!(button instanceof HTMLButtonElement)) {
+            throw new Error('Expected a scenario button')
+          }
+
+          button.click()
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+
+          return [...document.querySelectorAll('.ci-wires path')].flatMap(
+            (wire) => {
+              const id = wire.getAttribute('class')
+              const tip = document.querySelector('.ci-arrows .' + id + ' use')
+              const visible =
+                tip && getComputedStyle(tip).visibility === 'visible'
+              const lit = Number(getComputedStyle(wire).opacity) > 0.5
+
+              return visible === lit &&
+                lit === (wire.getAttribute('data-lit') === 'true')
+                ? []
+                : [id]
+            }
+          )
+        })
+
+      expect(mismatches).toEqual([])
+    }
+  }
+})
+
+test('phone step controls stay in reach as the explanation wraps', async ({
+  page
+}, testInfo) => {
+  await page.goto(route)
+  const advance = page.locator('.ci-step')
+
+  const bounds = () =>
+    advance.evaluate((node) => {
+      const { top, bottom, left, right } = node.getBoundingClientRect()
+
+      return [top, bottom, left, right]
+    })
+
+  for (const [width, height] of [
+    [320, 568],
+    [375, 667],
+    [390, 844],
+    [680, 844]
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const [label, order] of scenarios) {
+      await page.getByRole('button', { name: label, exact: true }).click()
+      await advance.evaluate((button) =>
+        button.scrollIntoView({ block: 'end', behavior: 'instant' })
+      )
+      const start = await bounds()
+
+      expect(start[1]).toBeLessThanOrEqual(height + 1)
+      for (const phase of [...order.split(' '), 'overview']) {
+        await advance.click()
+        expect(await bounds(), label + ' ' + phase + ' at ' + width).toEqual(
+          start
+        )
+      }
+    }
+
+    if (width === 320 || width === 390) {
+      await page.locator('.ci-console').screenshot({
+        path: testInfo.outputPath('controls-' + width + '.png'),
+        animations: 'disabled'
+      })
+    }
+  }
+})
+
 test('check details follow the current step in both directions', async ({
   page
 }) => {

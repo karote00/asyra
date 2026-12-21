@@ -63,7 +63,12 @@ test('the public trace retains the comparison sample and independent rejection c
       ]
     ]
   )
-  assert.match(traces.tampered.steps.at(-1).text, /rejects/)
+  const { steps, summary } = traces.tampered
+
+  assert.match(steps.at(-2).text, /file verification record/i)
+  assert.match(summary, /missing a required file verification record/i)
+  assert.equal(steps.at(-1).text, summary)
+  assert.match(summary, /rejects/)
 })
 
 test('every scenario can be replayed and switched at any step without inheriting acceptance', () => {
@@ -90,6 +95,16 @@ test('every scenario can be replayed and switched at any step without inheriting
 
     assert.deepEqual(move(position, 'next'), overview)
   }
+})
+
+test('the station artwork leaves both verdicts to the current validation state', async () => {
+  const artwork = await readSiteFile('public/engineering/ci-stations.svg')
+
+  assert.match(artwork, /fill="url\(#shield\)"/)
+  assert.doesNotMatch(
+    artwork,
+    /M-24 -89 l16 17 34 -40|M-17 -105l34 34M17 -105l-34 34/
+  )
 })
 
 test('steps light only reached routes and reserve publication for a successful outcome', () => {

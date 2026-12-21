@@ -333,7 +333,17 @@
   }
   .ci-controls {
     align-items: flex-start;
-    flex-direction: column;
+    flex-direction: column-reverse;
+  }
+  .ci-steppers {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    width: min(100%, 19rem);
+    align-self: center;
+  }
+  .ci-steppers .ci-step {
+    grid-column: 2;
+    justify-content: center;
   }
   .ci-counts summary {
     gap: 18px;

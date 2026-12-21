@@ -48,7 +48,7 @@ const cases = {
     title: 'Tampered evidence',
     input: 'The edit changes only the comment in the same Design test.',
     summary:
-      'The report omits a required read. Independent validation rejects it, so the PR cannot merge or publish successful evidence.',
+      'The report is missing a required file verification record. The validator rejects it, blocking merge and publication of successful evidence.',
     members: [1, 1],
     groups: 1,
     reused: 0,
@@ -86,7 +86,7 @@ function trace(scenario: Scenario) {
     steps.push({
       station: 'pool',
       text: item.rejected
-        ? 'One group runs all six checks. A required file observation is then removed from an audit report.'
+        ? 'One group runs all six checks. A file verification record is then removed from an audit report. The file read is still logged.'
         : item.summary
     })
   }

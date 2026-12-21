@@ -68,7 +68,7 @@
 .ci-map .ci-arrows [data-lit='false'] {
   visibility: hidden;
 }
-.ci-map[data-blocked='true'] :is(.ci-run, .ci-report) {
+.ci-map[data-blocked='true'] .ci-report {
   color: var(--ci-red);
 }
 .ci-station {
@@ -87,6 +87,10 @@
   display: block;
   aspect-ratio: 360/300;
   background: url('/engineering/ci-stations.svg') 0 0 / 400% 200% no-repeat;
+}
+.ci-art > svg {
+  display: block;
+  width: 100%;
 }
 .ci-station .ci-art {
   filter: drop-shadow(0 0 14px rgb(102 226 255 / 10%));
@@ -200,6 +204,13 @@
 .ci-wires [data-current='true'] {
   stroke-width: 3;
   filter: drop-shadow(0 0 5px currentColor);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Inherited SVG visibility must change in the same frame as the wire. */
+  .ci-map,
+  .ci-map * {
+    transition-property: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ci-station .ci-art {

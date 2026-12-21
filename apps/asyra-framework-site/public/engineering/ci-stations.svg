@@ -592,7 +592,6 @@
 <g transform="translate(0 -11) scale(.86)">
 <path d="M0 -164 Q28 -143 57 -140L57 -99 Q57 -53 0 -20 Q-57 -53 -57 -99L-57 -140 Q-28 -143 0 -164Z" fill="#0e454c" stroke="#b4ffe1" stroke-width="1.4" stroke-linejoin="round" opacity="0.67"/>
 </g>
-<path fill="none" d="M-24 -89 l16 17 34 -40" stroke="#f5fff9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
 </g>
 </g>
 </g>
@@ -1063,7 +1062,6 @@
 <g transform="translate(0 -11) scale(.86)">
 <path d="M0 -164 Q28 -143 57 -140L57 -99 Q57 -53 0 -20 Q-57 -53 -57 -99L-57 -140 Q-28 -143 0 -164Z" fill="#60253a" stroke="#ffe6df" stroke-width="1.4" stroke-linejoin="round" opacity="0.67"/>
 </g>
-<path fill="none" d="M-17 -105l34 34M17 -105l-34 34" stroke="#f5fff9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
 </g>
 </g>
 </g>

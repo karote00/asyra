@@ -126,7 +126,25 @@ export function CiMap({
           aria-haspopup="dialog"
           onClick={inspect(id)}
         >
-          <span className="ci-art" aria-hidden="true" />
+          <span className="ci-art" aria-hidden="true">
+            {id === 'verify' && decided && (
+              <svg viewBox="0 0 360 300">
+                <path
+                  transform="translate(180 179) matrix(.99 -.09 0 1 0 0)"
+                  d={
+                    blocked
+                      ? 'M-17 -105l34 34M17 -105l-34 34'
+                      : 'M-24 -89 l16 17 34 -40'
+                  }
+                  fill="none"
+                  stroke="#f5fff9"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </span>
           <span className="ci-station-label">
             {captions[id][0]}
             <small>{captions[id][1]}</small>
