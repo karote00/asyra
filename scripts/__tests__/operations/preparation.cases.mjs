@@ -59,10 +59,15 @@ test('independent reads preserve pagination and never satisfy the next live look
 
       return route === producer
         ? 'first'
-        : { total_count: 101, artifacts: Array(100).fill('row') }
+        : {
+            total_count: 101,
+            artifacts: Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }))
+          }
     },
     (route) =>
-      route === producer ? 'current' : { total_count: 101, artifacts: ['last'] }
+      route === producer
+        ? 'current'
+        : { total_count: 101, artifacts: [{ id: 101 }] }
   )
 
   await remote.prime([...routes, jobs, again])
@@ -71,8 +76,8 @@ test('independent reads preserve pagination and never satisfy the next live look
   assert.equal(remote.api(producer), 'current')
   assert.throws(() => remote.api(jobs), /revoked/)
   assert.equal(
-    pageRows(remote.api, 'actions/runs/7/artifacts', 'artifacts').at(-1),
-    'last'
+    pageRows(remote.api, 'actions/runs/7/artifacts', 'artifacts').at(-1).id,
+    101
   )
   assert.throws(() => producerRoutes(['7']))
 })

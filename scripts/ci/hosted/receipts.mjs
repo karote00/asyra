@@ -152,13 +152,10 @@ function relevant(target, r) {
   return true
 }
 
-// Only a positively identified, older loss may delimit a new trusted suffix.
-// Never infer order from an id alone when attempts could have overlapped.
-function afterLoss(target, run, records, error) {
-  const ended = Date.parse(run.updated_at)
-
+// A cutoff is never a producer. Only keep fresh work with a provable
+// timeline after a confirmed loss or an authenticated policy change.
+function separated(target, run, records, documents) {
   return (
-    error instanceof ArtifactUnavailable &&
     run.status === 'completed' &&
     run.conclusion === 'success' &&
     run.run_attempt === 1 &&
@@ -168,16 +165,8 @@ function afterLoss(target, run, records, error) {
     run.head_repository?.full_name === target.repo &&
     run.pull_requests?.length === 1 &&
     run.pull_requests[0].number === target.request &&
-    Number.isFinite(ended) &&
     records.length > 0 &&
-    records.every(
-      (r, i) =>
-        r.conclusion === 'success' &&
-        r.identity.attempt === 1 &&
-        r.identity.run > run.id &&
-        r.order > ended &&
-        (!i || r.order < records[i - 1].order)
-    )
+    records.length === documents.length
   )
 }
 
@@ -188,26 +177,51 @@ export function collectPrior(target, runs, read) {
   const records = []
   const accepted = new Set()
   const documents = []
-  const seen = new Set()
-  let barrier = false
-  const ordered = target.fork
+  let barrier = target.fork || target.attempt !== 1
+  const ordered = barrier
     ? []
     : runs
         .filter((r) => relevant(target, r))
         .sort((a, b) => b.id - a.id || b.run_attempt - a.run_attempt)
 
-  for (const run of ordered) {
-    if (run.id > target.run || seen.has(run.id)) {
+  const active = runs.find((r) => r.id === target.run)
+  let before = active ? Date.parse(active.run_started_at) : Infinity
+
+  for (const [i, run] of ordered.entries()) {
+    const start = Date.parse(run.run_started_at)
+    const end = Date.parse(run.updated_at)
+
+    // All consumers need the same unambiguous chronology, even when
+    // discovery stops at this run without using its verdict.
+    if (!(
+      run.id < target.run &&
+      run.run_attempt === 1 &&
+      ordered[i + 1]?.id !== run.id &&
+      start > 0 &&
+      end >= start &&
+      end < before
+    )) {
       barrier = true
       break
     }
 
-    seen.add(run.id)
+    before = start
     try {
       const doc = read(run)
       let record
 
       if (run.conclusion === 'success') {
+        const policy = doc.record.identity.policy
+
+        if (policy !== target.policy) {
+          assert.ok(isDigest(policy))
+          // Authenticate all other scope fields and the full original
+          // receipt before distinguishing a policy boundary from tampering.
+          verifyReceipt(run, doc, { ...target, policy })
+          barrier = !separated(target, run, records, documents)
+          break
+        }
+
         record = verifyReceipt(run, doc, target)
         documents.push({ run, doc })
         for (const report of doc.reports) {
@@ -227,22 +241,26 @@ export function collectPrior(target, runs, read) {
         }
       }
 
-      const start = Date.parse(run.run_started_at)
-
-      if (Number.isFinite(start)) {
-        record = { ...record, order: start }
-      }
+      record = { ...record, order: start }
 
       accepted.add(record)
       records.push(record)
-      if (run.run_attempt > 1) {
-        barrier = true
-        break
-      }
     } catch (error) {
-      barrier = !afterLoss(target, run, records, error)
+      barrier = !(
+        error instanceof ArtifactUnavailable &&
+        separated(target, run, records, documents)
+      )
       break
     }
+  }
+
+  // Every consumer shares this admission decision, including resource
+  // discovery and ordinary aggregate lookup outside the file reducer.
+  if (barrier) {
+    documents.length = 0
+    records.length = 0
+    reports.clear()
+    accepted.clear()
   }
 
   const originals = {

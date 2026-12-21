@@ -36,7 +36,7 @@ const requirements = [
   ],
   [
     'Cross-push reuse',
-    'independent-files installation group compiler-delivery history-reuse hosted-history planner-origins vitest-delivery'
+    'independent-files installation group compiler-delivery history-reuse hosted-history policy-history planner-origins vitest-delivery'
   ],
   [
     'Reverse coverage',

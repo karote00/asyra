@@ -4,14 +4,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { sampleInputs } from './sample-inputs.mjs'
 
 const [revision, file, cache] = process.argv.slice(2)
 
 const load = (name) =>
   import(pathToFileURL(path.resolve('scripts/ci/' + name + '.mjs')))
 
-const { gitCandidate, gitBytes, applyLocalChanges, blobId } =
-  await load('planning/trees')
+const trees = await load('planning/trees')
+const { gitCandidate, gitBytes, blobId } = trees
 const { digest } = await load('planning/identity')
 const { planSources } = await load('planning/sources')
 const { executeGroup, collectGroups } = await load('execution/group')
@@ -33,7 +34,14 @@ const env = {
 }
 const { current: initial } = gitCandidate({ identity: env })()
 
-for (const name of ['planning/sources', 'execution/group', 'hosted/receipts']) {
+for (const name of [
+  'planning/sources',
+  'planning/trees',
+  'planning/plan',
+  'operations/test-index',
+  'execution/group',
+  'hosted/receipts'
+]) {
   const f = 'scripts/ci/' + name + '.mjs'
 
   assert.equal(blobId(fs.readFileSync(f)), initial.entries.get(f).oid)
@@ -42,23 +50,19 @@ for (const name of ['planning/sources', 'execution/group', 'hosted/receipts']) {
 const implementation = gitBytes(['rev-parse', revision + '^{commit}'])
   .toString()
   .trim()
-const original = initial.read(file)
-const { mode } = initial.entries.get(file)
+const snapshots = sampleInputs(trees, initial.entries, file)
 const runs = []
 const docs = new Map()
 const scenarios = []
 let previous
-let base = initial
 let acceptedBase = revision
 
 for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
   const run = i + 1
   const request = i === 0 ? 1 : 2
   const edit = Math.min(run, 3)
-  const bytes = Buffer.from(
-    original + '\n// Source validation sample ' + edit + '\n'
-  )
-  const current = applyLocalChanges(initial, [file], () => ({ mode, bytes }))
+  const change = snapshots.change(edit)
+  const { base, current, counts } = snapshots.scenario(i === 0 ? 0 : 1, change)
   const head = digest([revision, file, edit]).slice(0, 40)
   const identity = {
     ...env,
@@ -69,11 +73,11 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
     tree: head,
     integration: head
   }
+  const start = performance.now()
   const prior = collectPrior(identity, runs, (r) => docs.get(r.id))
   let index,
     parsed = 0,
     reused = 0
-  const start = performance.now()
   const plan = await planSources({
     identity,
     history: prior.history,
@@ -95,15 +99,23 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
   })
   const ready = performance.now()
   const groups = []
+  const workerReads = []
 
   for (const group of plan.groups) {
+    const reader = snapshots.worker(
+      plan.resources.find((row) => row.kind === 'checkout').entries,
+      change
+    )
+
+    workerReads.push(reader.counts)
     const parent = fs.mkdtempSync(path.resolve('group-'))
 
     try {
       groups.push(
         await executeGroup(plan, group.id, {
           parent,
-          source: current.bytes,
+          source: reader.source,
+          prefetch: reader.prefetch,
           cache
         })
       )
@@ -136,11 +148,16 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
 
   scenarios.push({
     name,
+    patch: change.patch,
+    plannerReads: counts,
+    workerReads,
     required,
     outcomes,
     parsed,
     reused,
-    commands: doc.reports.length,
+    commands: groups.flatMap((g) => g.launches).length,
+    reports: doc.reports.length,
+    preparation: [...plan.prepare].sort(),
     groups: groups.length,
     reusedResults: plan.reused.length,
     builds: doc.reports.filter((r) => r.id.startsWith('build:')).length,
@@ -152,6 +169,10 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
       r.observed.checked ? [r.observed.checked.length] : []
     ),
     timings: {
+      setup: groups.reduce((sum, g) => sum + g.timing.preparationMs, 0),
+      tools: groups
+        .flatMap((g) => g.timing.tools)
+        .reduce((sum, row) => sum + row.ms, 0),
       planning: ms(ready - start),
       worker: ms(executed - ready),
       validation: ms(end - executed),
@@ -159,7 +180,6 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
     }
   })
   if (name === 'cold') {
-    base = current
     acceptedBase = head
   } else {
     docs.set(run, doc)
@@ -167,6 +187,8 @@ for (const [i, name] of ['cold', 'cross', 'changed', 'identical'].entries()) {
 
     runs.push({
       id: run,
+      run_started_at: new Date(Date.UTC(2026, 0, 1, 0, run)).toISOString(),
+      updated_at: new Date(Date.UTC(2026, 0, 1, 0, run, 30)).toISOString(),
       run_attempt: 1,
       head_sha: head,
       event: 'pull_request',
@@ -195,6 +217,7 @@ console.log(
     revision,
     implementation,
     file,
+    source: snapshots.source,
     lock: initial.entries.get('yarn.lock').oid,
     scenarios
   })

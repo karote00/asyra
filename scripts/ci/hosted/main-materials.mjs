@@ -397,6 +397,13 @@ export function mainSource(
 }
 
 export function assertProducer(producer, row, identity) {
+  if (row.request !== undefined && producer.pull_requests?.length) {
+    assert.deepEqual(
+      producer.pull_requests.map((p) => p.number),
+      [row.request]
+    )
+  }
+
   assert.ok(
     producer.id === row.run &&
       producer.event === 'pull_request' &&

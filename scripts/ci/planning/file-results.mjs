@@ -131,7 +131,18 @@ export function fileOrigins(
 
     assert.ok(history.originals.authenticate(source, original, id, row.key))
     assert.equal(digest(original), source.digest)
-    const found = original.observed.checked.filter((key) => wanted.delete(key))
+    // Full execution has a valid aggregate but issues no member claims.
+    // Only a reviewed execution can contribute to a later reduction.
+    const { checked } = original.observed
+
+    if (checked === undefined) {
+      continue
+    }
+
+    assert.ok(
+      Array.isArray(checked) && new Set(checked).size === checked.length
+    )
+    const found = checked.filter((key) => wanted.delete(key))
 
     if (found.length || row.key === aggregate) {
       results.push({ key: row.key, source, files: found })

@@ -21,7 +21,7 @@ function range(values) {
   }
 }
 
-export function compareSamples(samples) {
+export function compareSamples(samples, { sameSource = false } = {}) {
   assert.ok(samples.length)
   const first = samples[0]
 
@@ -37,12 +37,45 @@ export function compareSamples(samples) {
       assert.equal(item.implementation, item.revision)
       assert.equal(item.file, first.baseline.file)
       assert.equal(item.lock, first.baseline.lock)
+      assert.match(item.source.oid, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/)
+      assert.match(item.source.mode, /^100(?:644|755)$/)
+      assert.equal(item.source.mode, first.baseline.source.mode)
+      assert.deepEqual(
+        item.source,
+        first[sameSource ? 'baseline' : role].source
+      )
+      assert.equal(
+        new Set(item.scenarios.slice(0, 3).map((row) => row.patch)).size,
+        3
+      )
       assert.deepEqual(
         item.scenarios.map((s) => s.name),
         cases
       )
       for (const [i, row] of item.scenarios.entries()) {
+        assert.match(row.patch, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/)
+        assert.equal(row.patch, first.baseline.scenarios[Math.min(i, 2)].patch)
         assert.ok(row.required.length)
+        const obligations = [...row.required, ...row.preparation]
+
+        assert.equal(new Set(obligations).size, obligations.length)
+        assert.equal(row.reports + row.reusedResults, obligations.length)
+        assert.equal(row.workerReads.length, row.groups)
+        assert.equal(row.commands === 0, row.groups === 0)
+        assert.ok(row.commands >= row.groups && row.commands <= row.reports)
+        for (const n of [
+          row.reports,
+          row.commands,
+          row.reusedResults,
+          ...[row.plannerReads, ...row.workerReads].flatMap((r) => [
+            r.calls,
+            r.objects,
+            r.bytes
+          ])
+        ]) {
+          assert.ok(Number.isSafeInteger(n) && n >= 0)
+        }
+
         assert.deepEqual(row.required, first.baseline.scenarios[i].required)
         assert.deepEqual(
           row.outcomes,
@@ -60,10 +93,12 @@ export function compareSamples(samples) {
         roles.map((role) => [
           role,
           Object.fromEntries(
-            ['planning', 'worker', 'validation', 'total'].map((field) => [
-              field,
-              range(samples.map((p) => p[role].scenarios[i].timings[field]))
-            ])
+            ['planning', 'worker', 'setup', 'tools', 'validation', 'total'].map(
+              (field) => [
+                field,
+                range(samples.map((p) => p[role].scenarios[i].timings[field]))
+              ]
+            )
           )
         ])
       )
@@ -161,12 +196,13 @@ function sample(root, revision, file) {
 }
 
 if (import.meta.main) {
-  const [baseline, file, count] = process.argv.slice(2)
+  const [baseline, file, count, option] = process.argv.slice(2)
+  const sameSource = option === '--same-source'
 
   assert.equal(
     process.argv.length,
-    5,
-    'Expected baseline SHA, source file and repetition count'
+    sameSource ? 6 : 5,
+    'Expected baseline SHA, source file, repetition count and optional --same-source'
   )
   assert.match(baseline, /^[0-9a-f]{40}$/)
   assert.ok(safePath(file) && /\.[cm]?[jt]sx?$/.test(file))
@@ -211,7 +247,7 @@ if (import.meta.main) {
     samples.push(pair)
   }
 
-  const summary = compareSamples(samples)
+  const summary = compareSamples(samples, { sameSource })
 
   assert.equal(git('rev-parse', 'HEAD'), candidate)
   assert.equal(git('status', '--porcelain'), '')
@@ -221,6 +257,7 @@ if (import.meta.main) {
         node: process.version,
         platform: process.platform,
         arch: process.arch,
+        sameSource,
         summary,
         samples
       },

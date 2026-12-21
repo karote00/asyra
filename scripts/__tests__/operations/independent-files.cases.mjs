@@ -270,6 +270,8 @@ test('independent audits prove full membership on cold, partial and successive r
 
     runs.push({
       id: run,
+      run_started_at: new Date(Date.UTC(2026, 0, 1, 0, run)).toISOString(),
+      updated_at: new Date(Date.UTC(2026, 0, 1, 0, run, 30)).toISOString(),
       run_attempt: 1,
       head_sha: candidate.head,
       event: 'pull_request',

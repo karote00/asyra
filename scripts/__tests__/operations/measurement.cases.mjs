@@ -61,15 +61,30 @@ test('paired measurement rejects missing work, mixed policies, lock drift and in
   const side = (revision) => ({
     revision,
     implementation: revision,
+    source: { oid: 'a'.repeat(40), mode: '100644' },
     lock: 'lock',
     file: 'src/sample.ts',
     scenarios: ['cold', 'cross', 'changed', 'identical'].map((name, index) => ({
       name,
+      patch: String(Math.min(3, index + 1)).repeat(40),
       required: ['a', 'b'],
       outcomes: ['a', 'b'].map((id) => ({ id, status: 'passed' })),
       commands: index === 3 ? 0 : 2,
+      reports: index === 3 ? 0 : 2,
+      reusedResults: index === 3 ? 2 : 0,
+      preparation: [],
+      groups: index === 3 ? 0 : 1,
+      workerReads: index === 3 ? [] : [{ calls: 2, objects: 3, bytes: 100 }],
+      plannerReads: { calls: 2, objects: 3, bytes: 100 },
       transferredBytes: 90,
-      timings: { planning: 1, worker: 4, validation: 2, total: 7 }
+      timings: {
+        planning: 1,
+        worker: 4,
+        setup: 2,
+        tools: 1,
+        validation: 2,
+        total: 7
+      }
     }))
   })
 
@@ -83,6 +98,9 @@ test('paired measurement rejects missing work, mixed policies, lock drift and in
   assert.equal(result.cold.candidate.total.median, 7)
   assert.throws(() => compareSamples([]))
   for (const change of [
+    (value) => (value.source.oid = 'b'.repeat(40)),
+    (value) => (value.source.mode = '100755'),
+    (value) => (value.scenarios[1].patch = 'e'.repeat(40)),
     (value) => value.scenarios.pop(),
     (value) => value.scenarios[0].required.pop(),
     (value) => value.scenarios[1].outcomes.pop(),
@@ -100,4 +118,80 @@ test('paired measurement rejects missing work, mixed policies, lock drift and in
     change(altered.candidate)
     assert.throws(() => compareSamples([sample, altered]))
   }
+
+  const different = structuredClone(sample)
+
+  different.candidate.source.oid = 'b'.repeat(40)
+  assert.throws(() => compareSamples([different], { sameSource: true }))
+  assert.equal(compareSamples([different]).cold.baseline.total.median, 7)
+  for (const change of [
+    (row) => row.reports--,
+    (row) => (row.commands = 0),
+    (row) => row.commands++,
+    (row) => row.workerReads.pop(),
+    (row) => (row.plannerReads.bytes = -1),
+    (row) => row.reusedResults++,
+    (row) => row.preparation.push('unknown')
+  ]) {
+    const single = structuredClone(sample)
+
+    change(single.candidate.scenarios[0])
+    assert.throws(() => compareSamples([single]))
+  }
+})
+
+test('measurement keeps immutable Git objects within a single scenario or worker and batches only requested inputs', async () => {
+  const { sampleInputs } = await import('../../ci/acceptance/sample-inputs.mjs')
+  const trees = await import('../../ci/planning/trees.mjs')
+  const names = [
+    'scripts/ci/planning/trees.mjs',
+    'scripts/ci/planning/plan.mjs',
+    'scripts/ci/planning/identity.mjs',
+    'scripts/ci/hosted/receipts.mjs'
+  ]
+  const entries = trees.parseTree(
+    trees.gitBytes(['ls-tree', '-rz', 'HEAD', '--', ...names])
+  )
+  const edit = names[0]
+  const source = sampleInputs(trees, entries, edit)
+  const changes = source.change(2)
+  const first = source.scenario(1, changes)
+  const second = source.scenario(1, changes)
+  const requested = names.slice(0, 3)
+
+  for (const attempt of [first, second]) {
+    assert.deepEqual(attempt.counts, { calls: 0, objects: 0, bytes: 0 })
+    attempt.base.prefetch(requested)
+    attempt.current.prefetch(requested)
+    assert.equal(attempt.counts.calls, 2)
+    assert.equal(attempt.counts.objects, 2)
+    assert.notDeepEqual(attempt.base.bytes(edit), attempt.current.bytes(edit))
+    assert.deepEqual(attempt.current.bytes(edit), changes.bytes)
+  }
+
+  const selected = Object.fromEntries(
+    requested.map((f) => [f, first.current.entries.get(f)])
+  )
+
+  for (let i = 0; i < 2; i++) {
+    const worker = source.worker(selected, changes)
+
+    assert.equal(worker.counts.calls, 0)
+    worker.prefetch(new Set(requested))
+    for (const f of requested) {
+      assert.deepEqual(worker.source(f), first.current.bytes(f))
+    }
+
+    worker.prefetch(requested)
+    assert.equal(worker.counts.calls, 2)
+    assert.equal(worker.counts.objects, 2)
+    assert.throws(() => worker.source(names[3]))
+    assert.throws(() => source.worker(selected, source.change(3)))
+  }
+
+  const unchanged = source.worker({ [names[1]]: selected[names[1]] }, changes)
+
+  assert.throws(() => unchanged.source(edit))
+  assert.equal(source.change(3).patch, source.change(3).patch)
+  assert.notEqual(source.change(3).patch, changes.patch)
 })

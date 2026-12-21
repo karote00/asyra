@@ -128,10 +128,10 @@ async function decide(identity, branch, remote) {
     index,
     shared,
     planner,
-    yarn,
-    proofs: remote.proofs.saved
+    yarn
   }
 
+  data.proofs = planProofs(plan, data, remote.proofs)
   console.log('Eligible main materials - ' + Object.keys(shared).length)
 
   fs.writeFileSync(path.join(root, 'resources.json'), JSON.stringify(data), {
@@ -225,7 +225,7 @@ async function finalize(
   const materials = verifyMaterials(groups)
   const evidence = makeReceipt(plan, result, groups, materials)
 
-  evidence.origins = restoredOrigins(groups, refs, prior.documents)
+  evidence.origins = restoredOrigins(groups, refs, prior.documents, remote)
 
   if (index) {
     const parser = read(path.join(root, 'parser.json'))
@@ -264,6 +264,15 @@ export function needsHistory(plan, data) {
     Object.keys(data.shared).length ||
     Object.values(data.refs).some((r) => r.kind === 'installation')
   )
+}
+
+export function planProofs(plan, data, proofs) {
+  return proofs.select({
+    history: needsHistory(plan, data),
+    main: Boolean(
+      data.planner.index?.checkpoint || Object.keys(data.shared).length
+    )
+  })
 }
 
 export async function request(env, step) {

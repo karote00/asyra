@@ -212,10 +212,17 @@ with a trusted ancestor commit, a source path present on both sides and
 one to nine pairs. For the original six obligations use
 
 ```sh
-node scripts/ci/acceptance/measure.mjs b77570a643d06c13a9fa4c267de7bf6b9811bb92 apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs 3
+node scripts/ci/acceptance/measure.mjs b77570a643d06c13a9fa4c267de7bf6b9811bb92 apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs 4
+node scripts/ci/acceptance/measure.mjs 1d5585a2b30132012511b740b32fa347455b152a apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs 4 --same-source
 ```
 
-Use dc8b5ee1a0ed10882ee2efa86a26b91b5dba4ddd for the review baseline.
+Use the second command for the architecture review baseline. It also
+requires the original file blob to match. Both commands check mode and
+the exact appended bytes for every edit. Use an even repetition count
+for a balanced comparison. Commands count actual launches. Reports count
+fresh outcomes including any batched in one launch. Setup includes tools
+and is part of worker time. Git counts measure object access after tree
+enumeration and edit preparation, separately per planner and worker.
 Redirect JSON to the task evidence directory. The driver alternates order,
 stages each revision's tracked control sources in a separate process, verifies
 the selected entry blobs, and requires the same package and lock inputs.
@@ -385,3 +392,29 @@ cannot establish. Reopen the actual boundary independently before
 publishing any result that depends on it. Preserve work after a proven
 boundary only where the entire admitted suffix has valid ordering and
 scope. An unreviewed full pass cannot supply per-member evidence.
+
+#### Implementation review
+
+Forward review exposed two additional handoffs. Page totals and unique
+identities must agree across the complete inventory. Chronology must be
+unambiguous for every admitted run including the cutoff. The shared
+history owner withdraws all offers on ambiguity, including ordinary
+results and executable inputs. Compare the final live producer binding
+after receipt reads and confirmed loss. Retain selection-specific failure
+revocation for authenticated unsuccessful attempts. A changed policy
+does not entitle an older receipt to provide any results.
+
+Backward review traced member observations, aggregate hits, planner-only
+inputs and consumed installations and products to their originals. Verify
+the planner producer's reported request membership. The collector checks
+the consumed archive against its own producer listing, reusing the same
+listing it opened for the receipt. Forward proof bytes only to selected
+consumers, within the existing byte budget. A proof cannot authorize
+itself. The authenticated receipt and material checks still apply.
+
+Use the archived plan and receipt from each review run as data. Check
+the plan stamps, then replay the second tree with its own receipt alone
+and with the first policy behind it. Both must select the same 96 keys,
+with full original coverage, no fresh operations and no groups. This
+checks historical selection only. The new policy itself must run fresh
+in the hosted workflow.

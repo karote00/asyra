@@ -44,6 +44,8 @@ export function verifiedArtifact(run, items, name) {
 
 export function pageRows(api, endpoint, field) {
   const rows = []
+  const seen = new Set()
+  let count
   const separator = endpoint.includes('?') ? '&' : '?'
 
   for (let page = 1; ; page++) {
@@ -52,8 +54,18 @@ export function pageRows(api, endpoint, field) {
     assert.ok(
       Number.isSafeInteger(result.total_count) && Array.isArray(result[field])
     )
-    rows.push(...result[field])
-    if (rows.length === result.total_count) {
+    count ??= result.total_count
+    assert.equal(result.total_count, count, 'API inventory changed')
+    for (const row of result[field]) {
+      assert.ok(
+        Number.isSafeInteger(row.id) && row.id > 0 && !seen.has(row.id),
+        'Missing or repeated API identity'
+      )
+      seen.add(row.id)
+      rows.push(row)
+    }
+
+    if (rows.length === count) {
       return rows
     }
 
@@ -101,27 +113,44 @@ export function downloadVerifier(hash = checksum) {
 // against its own live GitHub metadata before any extraction.
 export function proofTransfer() {
   const limit = 256 * 1024
-  const saved = {}
+  const offered = new Map()
   let incoming = {}
-  let remaining = limit
 
   const eligible = (asset) =>
     /^source-(?:main|evidence)-[1-9]\d*$/.test(asset.name)
 
   return {
-    saved,
-
     offer(asset, zip) {
       if (
         !eligible(asset) ||
-        asset.size_in_bytes > remaining ||
-        Object.hasOwn(saved, asset.id)
+        asset.size_in_bytes > limit ||
+        offered.has(asset.id)
       ) {
         return
       }
 
-      saved[asset.id] = fs.readFileSync(zip, 'base64')
-      remaining -= asset.size_in_bytes
+      offered.set(asset.id, { asset, zip })
+    },
+
+    // Discovery may inspect evidence which never reaches a consumer.
+    // Charge the byte budget only after the final plan selects a use.
+    select({ history, main }) {
+      const saved = {}
+      let remaining = limit
+
+      for (const { asset, zip } of offered.values()) {
+        const used = asset.name.startsWith('source-main-') ? main : history
+
+        if (used && asset.size_in_bytes <= remaining) {
+          const bytes = fs.readFileSync(zip)
+
+          assert.equal(bytes.length, asset.size_in_bytes)
+          saved[asset.id] = bytes.toString('base64')
+          remaining -= bytes.length
+        }
+      }
+
+      return saved
     },
 
     receive(values) {
@@ -142,6 +171,27 @@ export function proofTransfer() {
       return true
     }
   }
+}
+
+// Compare the fields that govern admission, including the timeline of a
+// missing producer. A retry must never turn a live conflict into a cutoff.
+export function confirmReceipt(run, latest) {
+  const binding = (row) => [
+    row.id,
+    row.run_attempt,
+    row.status,
+    row.conclusion,
+    row.event,
+    row.path,
+    row.head_sha,
+    row.repository.full_name,
+    row.head_repository.full_name,
+    row.pull_requests?.map((p) => p.number) ?? [],
+    row.run_started_at,
+    row.updated_at
+  ]
+
+  assert.deepEqual(binding(latest), binding(run))
 }
 
 export function transport(dir, env, fetchAsset) {
@@ -263,7 +313,7 @@ export function transport(dir, env, fetchAsset) {
       })
     )
 
-  function receipt(run) {
+  function readReceipt(run) {
     if (run.conclusion !== 'success') {
       return json(run, 'source-plan-' + run.run_attempt, 'attempt.gz')
     }
@@ -286,17 +336,28 @@ export function transport(dir, env, fetchAsset) {
     )
 
     assert.ok(published.length === 1 && published[0].conclusion === 'success')
-    const report = json(
-      run,
-      'source-evidence-' + run.run_attempt,
-      'evidence.gz'
-    )
-    const latest = read('actions/runs/' + run.id)
 
-    assert.equal(latest.run_attempt, run.run_attempt)
-    assert.equal(latest.conclusion, run.conclusion)
+    return json(run, 'source-evidence-' + run.run_attempt, 'evidence.gz')
+  }
 
-    return report
+  function receipt(run) {
+    const confirm = () => confirmReceipt(run, read('actions/runs/' + run.id))
+
+    let doc
+
+    try {
+      doc = readReceipt(run)
+    } catch (error) {
+      if (error instanceof ArtifactUnavailable) {
+        confirm()
+      }
+
+      throw error
+    }
+
+    confirm()
+
+    return doc
   }
 
   async function prior(id, branch) {
@@ -326,7 +387,7 @@ export function transport(dir, env, fetchAsset) {
       )
       .sort((a, b) => b.id - a.id)[0]
 
-    if (latest) {
+    if (latest && id.attempt === 1) {
       await prime(checkpointRoutes(latest))
     }
 

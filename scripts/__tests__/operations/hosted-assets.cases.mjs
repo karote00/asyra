@@ -117,16 +117,36 @@ test('GitHub artifacts must come from the right run, head and repository with an
   const rows = pageRows(
     (p) => ({
       total_count: 101,
-      jobs: p.endsWith('page=1') ? Array(100).fill(1) : [2]
+      jobs: p.endsWith('page=1')
+        ? Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }))
+        : [{ id: 101 }]
     }),
     'jobs?test=1',
     'jobs'
   )
 
-  assert.equal(rows[100], 2)
+  assert.equal(rows[100].id, 101)
   assert.throws(() =>
     pageRows(() => ({ total_count: 101, jobs: [] }), 'jobs', 'jobs')
   )
+})
+test('history pagination rejects moving totals, missing identities and repeated rows across pages', () => {
+  const first = Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }))
+
+  for (const last of [
+    { total_count: 102, jobs: [{ id: 101 }, { id: 102 }] },
+    { total_count: 101, jobs: [{ id: 99 }] },
+    { total_count: 101, jobs: [{}] }
+  ]) {
+    assert.throws(() =>
+      pageRows(
+        (route) =>
+          route.endsWith('page=1') ? { total_count: 101, jobs: first } : last,
+        'jobs',
+        'jobs'
+      )
+    )
+  }
 })
 test('two workers on consecutive pushes fetch only required objects and authenticated installations and builds', (t) => {
   const first = testFolder(t)

@@ -32,6 +32,8 @@ const source = current(1)
 
 const header = (id) => ({
   id: id.run,
+  run_started_at: new Date(Date.UTC(2026, 0, 1, 0, id.run)).toISOString(),
+  updated_at: new Date(Date.UTC(2026, 0, 1, 0, id.run, 30)).toISOString(),
   run_attempt: id.attempt,
   head_sha: id.head,
   status: 'completed',
@@ -270,7 +272,11 @@ test('an older missing artifact cannot invalidate fresh work or revive a missing
   const { verifiedArtifact } = await import('../../ci/hosted/github.mjs')
   const newest = current(3)
   const recent = { ...header(newest), run_started_at: '2026-01-01T00:01:00Z' }
-  const original = { ...header(source), updated_at: '2026-01-01T00:00:00Z' }
+  const original = {
+    ...header(source),
+    run_started_at: '2025-12-31T23:59:59Z',
+    updated_at: '2026-01-01T00:00:00Z'
+  }
   const fresh = first()
 
   fresh.record = { ...fresh.record, identity: newest }
@@ -327,7 +333,7 @@ test('an older missing artifact cannot invalidate fresh work or revive a missing
 test('a recovered suffix keeps only newer original observations across multiple pushes', async () => {
   const { fileOrigins } = await import('../../ci/planning/file-results.mjs')
   const { verifiedArtifact } = await import('../../ci/hosted/github.mjs')
-  const missing = { ...header(source), updated_at: '2026-01-01T00:00:00Z' }
+  const missing = header(source)
   const a = digest('a')
   const b = digest('b')
   const absent = digest('unavailable source')
@@ -339,7 +345,8 @@ test('a recovered suffix keeps only newer original observations across multiple 
 
     runs.push({
       ...header(candidate),
-      run_started_at: '2026-01-01T00:0' + number + ':00Z'
+      run_started_at: '2026-01-01T00:0' + number + ':00Z',
+      updated_at: '2026-01-01T00:0' + number + ':30Z'
     })
     const value = first()
     const report = {
@@ -379,9 +386,34 @@ test('a recovered suffix keeps only newer original observations across multiple 
       [2, [a]]
     ]
   )
-  const expired = collectPrior(target, runs, (r) =>
-    r.id === 3 ? documents.get(3) : verifiedArtifact(r, [], 'absent')
+
+  const afterExpiry = (rows) =>
+    collectPrior(target, rows, (r) =>
+      r.id === 3 ? documents.get(3) : verifiedArtifact(r, [], 'absent')
+    )
+
+  const expired = afterExpiry(
+    runs.map((r) => (r.id === 2 ? { ...r, updated_at: undefined } : r))
   )
 
   assert.equal(expired.history.barrier, true)
+  assert.equal(expired.documents.length, 0)
+  const known = afterExpiry(runs)
+
+  assert.equal(known.history.barrier, false)
+  assert.deepEqual(
+    known.documents.map((d) => d.run.id),
+    [3]
+  )
+  assert.deepEqual(
+    fileOrigins(
+      target,
+      known.history,
+      proofLookup(target, known.history),
+      item.operation,
+      [a, b],
+      digest(4)
+    ).flatMap((h) => h.files),
+    [b]
+  )
 })

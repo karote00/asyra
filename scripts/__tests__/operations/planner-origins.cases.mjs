@@ -110,6 +110,13 @@ test('planner-only hits require an independently reopened original even without 
   for (const patch of [
     { run_attempt: 2 },
     { status: 'queued' },
+    { pull_requests: [{ number: target.request + 1 }] },
+    {
+      pull_requests: [
+        { number: target.request },
+        { number: target.request + 1 }
+      ]
+    },
     { conclusion: 'failure' },
     { conclusion: 'cancelled' },
     { head_sha: target.head }

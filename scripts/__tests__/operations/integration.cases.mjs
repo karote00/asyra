@@ -83,7 +83,13 @@ test('main reuse binds the exact push, checkout and policy and declines missing 
     head_sha: b
   }
   const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
-    (name) => ({ name, run_id: 7, run_attempt: 1, conclusion: 'success' })
+    (name, i) => ({
+      id: i + 1,
+      name,
+      run_id: 7,
+      run_attempt: 1,
+      conclusion: 'success'
+    })
   )
   const tool = {
     kind: 'tools',
@@ -356,7 +362,13 @@ test('a verified tip shares syntax across requests without granting results or r
     head_sha: b
   }
   const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
-    (name) => ({ name, run_id: 8, run_attempt: 1, conclusion: 'success' })
+    (name, i) => ({
+      id: i + 1,
+      name,
+      run_id: 8,
+      run_attempt: 1,
+      conclusion: 'success'
+    })
   )
   const index = inventory(
     { ...source, run: 8, integration: b },

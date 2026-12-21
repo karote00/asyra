@@ -37,15 +37,20 @@ export async function verifyCrossFile({
     )
   )
   const runs = []
-  let first
+  const docs = new Map()
 
-  for (const run of [1, 2]) {
+  for (const run of [1, 2, 3, 4]) {
     const values = new Map([
       [helper, code],
       [subject, contents],
       [left, Buffer.from('"review-label-1"')],
       [right, Buffer.from(run === 1 ? '"review-label-2"' : '"review-label-1"')]
     ])
+
+    if (run >= 3) {
+      values.delete(helper)
+    }
+
     const entries = new Map(current.entries)
 
     for (const [file, bytes] of values) {
@@ -57,7 +62,7 @@ export async function verifyCrossFile({
     }
 
     const candidate = { ...identity(run), integration: ref('cross' + run) }
-    const prior = collectPrior(candidate, runs, () => first)
+    const prior = collectPrior(candidate, runs, (r) => docs.get(r.id))
     const plan = planCandidate({
       identity: candidate,
       compile,
@@ -67,7 +72,35 @@ export async function verifyCrossFile({
     })
     const item = plan.operations[ids[0]]
 
-    assert.equal(Boolean(item.audit), false, 'Unreviewed predicate enrolled')
+    assert.equal(
+      Boolean(item.audit),
+      run >= 3,
+      'Reviewed predicate eligibility'
+    )
+    if (run === 4) {
+      assert.deepEqual(plan.reused, ids)
+      assert.deepEqual(plan.groups, [])
+      assert.deepEqual(
+        item.audit.origins.map((o) => o.source.run),
+        [3]
+      )
+      const verified = collectGroups(plan, [], {
+        current: candidate,
+        originals: prior.originals,
+
+        authenticate: () => false
+      })
+
+      assert.equal(verified.outcomes.length, ids.length)
+
+      return
+    }
+
+    if (run === 3) {
+      assert.deepEqual(item.audit.origins, [])
+      assert.equal(item.status, 'execute')
+    }
+
     assert.deepEqual(auditWork(item).inputs, graph.operation(ids[0]).inputs)
 
     const bytes = (file) => values.get(file) ?? source.bytes(file)
@@ -82,7 +115,8 @@ export async function verifyCrossFile({
       assert.match(observed.stderr, /duplicate labels/)
       assert.throws(() => verifyNode(item.operation, observed))
 
-      return
+      // This counterexample is never submitted as a successful receipt.
+      continue
     }
 
     const groups = []
@@ -99,11 +133,19 @@ export async function verifyCrossFile({
       originals: prior.originals
     })
 
-    first = makeReceipt(plan, result, groups, [])
+    const doc = makeReceipt(plan, result, groups, [])
+
+    for (const report of doc.reports) {
+      assert.equal(Object.hasOwn(report.observed, 'checked'), run === 3)
+    }
+
+    docs.set(run, doc)
     const repo = { full_name: candidate.repo }
 
     runs.push({
       id: run,
+      run_started_at: new Date(Date.UTC(2026, 0, 1, 0, run)).toISOString(),
+      updated_at: new Date(Date.UTC(2026, 0, 1, 0, run, 30)).toISOString(),
       run_attempt: 1,
       head_sha: candidate.head,
       event: 'pull_request',
