@@ -121,3 +121,15 @@ a cold recovery when evidence disappears, and rejection during collection
 if a producer is revoked. Rerun the scoped gates on the new commit and
 replace the earlier in-progress routing attempt. Do not renew inherited
 results or relax revocation on any request.
+
+### Main integration parity review
+
+Local routing reached a separate main integration assertion that looked
+for an action in both workflows. The main checkpoint still uses the pinned
+setup action. PR planning now reads the pinned workflow environment.
+Compare the two exact values and retain the command checks in the hosted
+and cadence tests. This preserves the release and scheduled workflow
+boundaries. Limit this iteration to the integration parity assertion and
+this plan. Reproduce the failure in isolation, check every direct runtime
+assertion in the routing suite, then repeat affected validation, local
+routing and delivery on a fresh clean candidate.
