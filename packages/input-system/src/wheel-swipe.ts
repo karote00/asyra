@@ -54,8 +54,9 @@ export class WheelSwipe {
     }
 
     // Scroll deltas and on-screen content movement have opposite signs.
-    const dx = -event.deltaX
-    const dy = -event.deltaY
+    const sign = options.wheelSwipe === 'reverse' ? 1 : -1
+    const dx = sign * event.deltaX
+    const dy = sign * event.deltaY
     const horizontal = Math.abs(dx) > Math.abs(dy) * 1.5
     const vertical = Math.abs(dy) > Math.abs(dx) * 1.5
 

@@ -17,8 +17,8 @@ export interface GestureInput {
   key: GestureKey
   phase: 'start' | 'update' | 'end' | 'trigger'
   /** Wheel describes a browser stream. Its physical device and contact count are unknown. */
-  device: 'touch' | 'pen' | 'mouse' | 'wheel'
-  /** Zero for wheel input. */
+  device: 'touch' | 'pen' | 'mouse' | 'wheel' | 'external'
+  /** Zero when contact data is unavailable (wheel or external motion). */
   contacts: number
   direction?: 'left' | 'right' | 'up' | 'down'
   /** Incremental distance ratio and clockwise angle in radians. */

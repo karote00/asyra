@@ -1,3 +1,4 @@
+import { motionSample, type MotionSource } from './motion-source.js'
 import { WheelSwipe } from './wheel-swipe.js'
 import {
   type ModifierKey,
@@ -12,7 +13,11 @@ import {
   type GestureOptions,
   type GestureSample
 } from './gesture-recognizer.js'
-import { gestureMatches, type GestureBindings } from './gesture-rules.js'
+import {
+  gestureMatches,
+  isSemanticSwipe,
+  type GestureBindings
+} from './gesture-rules.js'
 import type { InputSystem } from './input-system.js'
 import type { InputEventCombo } from './event-mappings.js'
 
@@ -31,7 +36,13 @@ const controls =
 export class GestureSurface {
   private target?: HTMLElement
 
+  private registered: GestureBindings = []
+
   private bindings: GestureBindings = []
+
+  private motionBindings: GestureBindings = []
+
+  private readonly sources = new Set<AbortController>()
 
   private readonly wheel = new WheelSwipe()
 
@@ -41,7 +52,7 @@ export class GestureSurface {
 
   private active?: GestureRecognizer
 
-  private thresholds = gestureOptions({})
+  private options = gestureOptions({})
 
   constructor(
     private readonly owner: InputSystem,
@@ -56,18 +67,33 @@ export class GestureSurface {
   configure(options: GestureOptions) {
     const next = gestureOptions(options)
 
-    this.cancel()
-    this.thresholds = next
+    this.options = next
+    this.register(this.registered)
   }
 
   register(bindings: GestureBindings) {
     this.cancel()
-    this.bindings = bindings.filter(
-      ({ combo }) => combo.gesture?.device !== 'wheel'
-    )
-    this.wheelBindings = bindings.filter(
-      ({ combo }) => combo.gesture?.device === 'wheel'
-    )
+    this.registered = bindings
+    this.motionBindings = []
+    this.bindings = []
+    this.wheelBindings = []
+    for (const binding of bindings) {
+      if (binding.combo.gesture?.device === 'wheel') {
+        this.wheelBindings.push(binding)
+      } else if (isSemanticSwipe(binding)) {
+        this.bindings.push({ ...binding, contacts: this.options.swipeContacts })
+        if (!binding.combo.modifiers?.length) {
+          this.motionBindings.push(binding)
+        }
+
+        if (this.options.wheelSwipe !== 'off') {
+          this.wheelBindings.push(binding)
+        }
+      } else {
+        this.bindings.push(binding)
+      }
+    }
+
     this.sync()
   }
 
@@ -83,6 +109,7 @@ export class GestureSurface {
   }
 
   detach() {
+    this.disconnectSources()
     this.cancel()
     this.target = undefined
     this.sync()
@@ -151,6 +178,53 @@ export class GestureSurface {
     }
   }
 
+  get captureWheel() {
+    return this.options.wheelDefault === 'capture'
+  }
+
+  connect(source: MotionSource) {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    const disconnect = () => {
+      this.sources.delete(controller)
+      controller.abort()
+    }
+
+    this.sources.add(controller)
+    try {
+      source((motion) => {
+        if (
+          signal.aborted ||
+          this.active ||
+          this.blocked() ||
+          this.target?.ownerDocument.hidden ||
+          !this.motionBindings.length
+        ) {
+          return false
+        }
+
+        const sample = motionSample(motion, this.options, signal)
+
+        return sample ? this.dispatch(sample, this.motionBindings) : false
+      }, signal)
+    } catch (error) {
+      disconnect()
+      throw error
+    }
+
+    return disconnect
+  }
+
+  disconnectSources() {
+    const sources = [...this.sources]
+
+    this.sources.clear()
+    for (const source of sources) {
+      source.abort()
+    }
+  }
+
   handleWheel(event: WheelEvent, modifiers: ModifierKey[]) {
     if (!this.wheelBindings.length || !this.target) {
       return false
@@ -168,7 +242,7 @@ export class GestureSurface {
       event,
       modifiers,
       this.wheelBindings,
-      this.thresholds,
+      this.options,
       (sample, bindings) => this.dispatch(sample, bindings)
     )
   }
@@ -230,7 +304,7 @@ export class GestureSurface {
     this.wheel.cancel()
     this.active ??= new GestureRecognizer(
       device,
-      this.thresholds,
+      this.options,
       (key, count) =>
         relevant.some(
           (binding) =>
@@ -295,16 +369,27 @@ export class GestureSurface {
   private dispatch(sample: GestureSample, bindings: GestureBindings) {
     const { gesture, event, signal } = sample
     const modifiers = {
-      shift: event.shiftKey,
-      ctrl: event.ctrlKey,
-      alt: event.altKey,
-      meta: event.metaKey
+      shift: event?.shiftKey ?? false,
+      ctrl: event?.ctrlKey ?? false,
+      alt: event?.altKey ?? false,
+      meta: event?.metaKey ?? false
     }
 
+    // A callback can unregister or replace the remaining alternatives.
+    const current = this.registered
     let accepted = false
 
-    for (const { name, combo } of bindings) {
-      if (signal.aborted || !gestureMatches(combo, gesture)) {
+    for (const binding of bindings) {
+      if (signal.aborted || current !== this.registered) {
+        break
+      }
+
+      const { name, combo } = binding
+
+      if (
+        (gesture.contacts > 0 && binding.contacts !== gesture.contacts) ||
+        !gestureMatches(combo, gesture)
+      ) {
         continue
       }
 
@@ -319,8 +404,7 @@ export class GestureSurface {
           deltaX: sample.dx,
           deltaY: sample.dy,
           deltaZ: 0,
-          button:
-            gesture.device === 'wheel' ? MouseButton.NONE : MouseButton.LEFT,
+          button: gesture.contacts ? MouseButton.LEFT : MouseButton.NONE,
           signal
         },
         ...(combo.detail && { detail: { ...combo.detail } })

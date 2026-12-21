@@ -901,7 +901,10 @@ See `packages/collaboration.md` and
 - `InputSystem.dispatchInput(input: CustomInput): boolean` admits exact external
   tokens through registered combinations. Built-in types are reserved.
 - `InputSystem.configureGestures(options?: GestureOptions): void` sets the
-  recognition thresholds of the instance.
+  recognition thresholds, swipe sources and wheel policy of the instance.
+- `InputSystem.connectMotionSource(source: MotionSource): () => void` connects
+  completed `MotionInput` samples to unfiltered swipe bindings and returns
+  the disconnect function. The source receives a submitter and abort signal.
 - `InputSystemRegistry.setGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
 - `GestureRule` controls device, contacts, direction, phase, priority and exclusivity.
   `@asyra/utils` owns `GestureKey`, `GestureInput` and `InputType.GESTURE`.

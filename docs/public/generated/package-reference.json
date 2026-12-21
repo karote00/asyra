@@ -180,8 +180,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "b20ae1ab55b2ebcc17f37ee1e8910d5a41287d790b5da3330083db08ffb83b85",
-        "guide": "2af1f0349b8708c95cba8252e68f07076b91f1c539e68a366ae45927c11c0c84",
+        "contract": "3aefbd8e1229afe030bb4bf81076d3940fab9e88cf7657dfe18a15d566d759da",
+        "guide": "3c4cb38f1297c0f773d30b2a3873d0c4f21eebce435f8e228e495a51a54a72d6",
         "manifest": "5e1f8c729055b6f7baa180f07be1c7ef3a210ff114463e48402034beb2a319b5"
       },
       "version": "0.6.1"

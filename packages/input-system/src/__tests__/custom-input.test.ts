@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { InputType, ModifierKey, type RawInputEvent } from '@asyra/utils'
-import { InputSystem } from '../index.js'
+import {
+  GestureKey,
+  InputType,
+  ModifierKey,
+  type RawInputEvent
+} from '@asyra/utils'
+import { InputSystem, type MotionInput, type MotionSource } from '../index.js'
 
 const button = { type: 'controller.button', keys: ['top', 'left'] }
 
@@ -104,4 +109,39 @@ describe('custom input', () => {
       expect(callback).not.toHaveBeenCalled()
     }
   )
+})
+
+it('connects headless motion independently and rolls back a failed connection', () => {
+  const input = new InputSystem()
+  const stopped = vi.fn()
+  const submitters: ((motion: MotionInput) => boolean)[] = []
+  const stroke = { deltaX: 0, deltaY: -60, durationMs: 100 }
+
+  const source: MotionSource = (send, signal) => {
+    submitters.push(send)
+    signal.addEventListener('abort', stopped)
+  }
+
+  input.registry.register('next', [
+    {
+      type: InputType.GESTURE,
+      keys: [GestureKey.SWIPE],
+      gesture: { direction: 'up' }
+    }
+  ])
+  expect(() =>
+    input.connectMotionSource((send, signal) => {
+      source(send, signal)
+      throw new Error('cannot start')
+    })
+  ).toThrow('cannot start')
+  const release = input.connectMotionSource(source)
+
+  input.connectMotionSource(source)
+  expect(submitters.map((run) => run(stroke))).toEqual([false, true, true])
+  release()
+  expect(submitters.map((run) => run(stroke))).toEqual([false, false, true])
+  input.dispose()
+  expect(submitters.map((run) => run(stroke))).toEqual([false, false, false])
+  expect(stopped).toHaveBeenCalledTimes(3)
 })

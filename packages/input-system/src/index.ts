@@ -12,3 +12,4 @@ export { requestInputAttachment } from './subscribe.js'
 export default inputSystem
 export type { GestureRule } from './gesture-rules.js'
 export type { GestureOptions } from './gesture-recognizer.js'
+export type { MotionInput, MotionSource } from './motion-source.js'

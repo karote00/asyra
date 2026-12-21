@@ -55,6 +55,7 @@ This example configures the default Core instance during composition.
 
 ```ts
 import core from '@asyra/core'
+import input from '@asyra/input-system'
 import { InputSystemEvents } from '@asyra/preset'
 import { GestureKey, InputType } from '@asyra/utils'
 
@@ -62,20 +63,21 @@ const event = InputSystemEvents.INPUT_SHORTCUT_UNDOREDO
 const undo = {
   type: InputType.GESTURE,
   keys: [GestureKey.SWIPE],
-  gesture: { contacts: 3, direction: 'left' as const },
+  gesture: { direction: 'left' as const },
   detail: { historyDirection: 'undo' },
   callback: () => !core.isInUndoRedo()
 }
 
 const release = core.registerInputKeyCombinations({ [event]: [undo] })
 
-// Accept a three-contact swipe or a wheel swipe for the same action.
-core.setInputGestureBindings(event, [
-  undo,
-  { ...undo, gesture: { device: 'wheel', direction: 'left' } }
-])
+// Configure recognition once for the surface, independently of the event.
+input.configureGestures({
+  swipeContacts: 2,
+  wheelSwipe: 'normal',
+  wheelDefault: 'handled'
+})
 
-// A later preference can replace both with a long press.
+// Change the action's gesture without reconfiguring the surface.
 core.setInputGestureBindings(event, [
   { ...undo, keys: [GestureKey.LONG_PRESS], gesture: { contacts: 1 } }
 ])
@@ -106,7 +108,7 @@ A device or modifier filter applies at the press.
 | `PAN` | 2 | update | Centroid delta in CSS pixels |
 | `PINCH` | 2 | update | Incremental distance ratio |
 | `ROTATE` | 2 | update | Signed clockwise radians per change |
-| `SWIPE` | 1 | trigger | Total delta and left, right, up or down |
+| `SWIPE` | 1 (configurable) | trigger | Total delta and left, right, up or down |
 | `LONG_PRESS` | 1 | trigger | One trigger while held |
 
 Use one `GestureKey` in `keys`. Set `gesture.phase` to start, update or end
@@ -136,16 +138,34 @@ Existing start, update and end callbacks still own App-specific translation.
 
 ## Map a wheel stream to a swipe
 
-The history example above offers a three-contact swipe and a horizontal
-scroll on the same watched element. Both use the same event, callback and
-history direction. To offer only scrolling, keep the wheel rule on its own.
+Register the operation once with `gesture: { direction: 'left' }`. In the
+example above, two contacts or a horizontal scroll on the watched element
+can produce that operation. The mapping supplies the callback and history
+direction for either source. The Input System instance owns recognition.
+
+- `swipeContacts` selects one through five contacts for an unfiltered
+  swipe. The default is one. Use two to leave one contact for drawing.
+- `wheelSwipe` defaults to `'off'`, so adding a directional shortcut to a
+  camera does not silently take over continuous wheel pan or zoom.
+  Choose `'normal'` to recognize scroll as swipe, or `'reverse'` to invert
+  the scroll displacement on both axes before recognition.
+- `wheelDefault` defaults to `'capture'`. Existing surfaces prevent the
+  browser default even for an unmatched input or a callback veto. Embedded
+  surfaces can choose `'handled'` to let unclaimed events scroll the page.
+  An inner input owner and prior cancellation take precedence.
+- Each call to `configureGestures` replaces the instance settings. Omitted
+  options return to their defaults. An explicit `contacts` or `device`
+  limits that rule to its source. A three-contact shortcut stays independent
+  of the two-contact preference. For a wheel-only rule, specify
+  `gesture: { device: 'wheel', direction: 'left' }` even when automatic
+  wheel recognition is off.
 
 The Input System recognizes a pixel wheel stream as one `SWIPE` trigger.
 A trackpad and a mouse can send the same stream. Omit `contacts` in this
 rule. The resulting `raw.gesture` reports `device: 'wheel'` and `contacts: 0`
 for unknown contact count. Positive scroll X moves content left and positive
 scroll Y moves it up. The pointer deltas are total content movement in CSS
-pixels. Swap the directions in the bindings to reverse the App preference.
+pixels. Reversing scroll leaves contact and external input unchanged.
 
 - The dominant axis must exceed the other by a factor of 1.5. Only the
   exact configured modifiers qualify, so an unmodified rule ignores Ctrl
@@ -153,17 +173,53 @@ pixels. Swap the directions in the bindings to reverse the App preference.
 - A matching stream claims scrolling from the first qualifying sample.
   Reversing before the threshold restarts travel. After one trigger,
   same-axis momentum cannot repeat it. Use
-  `input.configureGestures({ swipeDistance: 48, wheelIdleMs: 200 })`
+  `input.configureGestures({ wheelSwipe: 'normal', swipeDistance: 48, wheelIdleMs: 200 })`
   to tune the distance and quiet interval. The distance also applies to
   pointer swipes. The pointer time limit applies only to contacts.
 - A matching swipe takes precedence over continuous `InputType.WHEEL`.
   If all gesture callbacks decline, the trigger sample and its tail fall
   through. Earlier reserved samples cannot be replayed. Unmatched input
   also falls through. Continuous mappings receive the original wheel deltas
-  and modifiers. Without a claim or an admitted mapping the browser keeps
-  its default behavior.
+  and modifiers. In `'handled'` mode the browser keeps its default behavior
+  when neither path claims the sample.
 - Wheel-only bindings preserve native touch handling. Browser or OS navigation
   can intercept a gesture before it reaches the watched element.
+
+## Connect a motion source
+
+An adapter can connect after the App starts. Send one completed displacement
+in CSS pixels (positive right and down) and its duration in milliseconds.
+For example, a controller can report the start and end of a stroke.
+
+```ts
+import input from '@asyra/input-system'
+
+const disconnect = input.connectMotionSource((submit, signal) => {
+  // Subscribe to the device here and stop listening when signal aborts.
+  // A sample stroke moves 80 pixels to the left in 120 ms.
+  submit({ deltaX: -80, deltaY: 0, durationMs: 120 })
+})
+
+// Disconnect this source on removal.
+disconnect()
+```
+
+Use the instance that owns the bindings. The source needs no event names,
+keys, direction labels or Feature references. The Input System uses the
+same travel and duration thresholds and dominant-axis direction as a
+contact swipe. It passes the result through the current unfiltered SWIPE
+bindings in priority order. Admission, exclusivity, detail, disable and
+restore still apply. The source has no modifiers, contacts or pointer
+position. It reports `device: 'external'`, zero contacts, zero client
+coordinates and the submitted deltas. A true return from `submit` means
+a mapping admitted the motion. It does not promise Feature completion.
+
+Each connection has its own abort signal. Disconnect, host removal, target
+replacement, disposal and runtime reset invalidate its submit function.
+No DOM host is required. A blocked pointer, active contact, hidden surface
+or invalid measurement cannot start an external swipe. A source reports
+a complete stroke per call. Continuous gestures still use their own
+start, update, end and cancellation contracts.
 
 ## Deliver an external token
 

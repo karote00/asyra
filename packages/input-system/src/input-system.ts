@@ -1,3 +1,4 @@
+import type { MotionSource } from './motion-source.js'
 import { GestureSurface } from './gesture-surface.js'
 import type { GestureOptions } from './gesture-recognizer.js'
 import { bindToolInput } from './tool-input.js'
@@ -165,6 +166,10 @@ class InputSystem {
   }
 
   detachBrowserHost(): void {
+    if (!this.pointerTarget) {
+      this.gestures.disconnectSources()
+    }
+
     this.shortcuts.detach(this.registry)
     this.clearScope()
     if (this.pointerTarget) {
@@ -757,6 +762,11 @@ class InputSystem {
     return `${button}Mouse${state}`
   }
 
+  /** Connect completed surface motions to the current gesture bindings. */
+  connectMotionSource(source: MotionSource): () => void {
+    return this.gestures.connect(source)
+  }
+
   configureGestures(options: GestureOptions = {}): void {
     this.gestures.configure(options)
   }
@@ -924,6 +934,12 @@ class InputSystem {
       return
     }
 
+    const capture = this.gestures.captureWheel
+
+    if (capture) {
+      event.preventDefault()
+    }
+
     // A trackpad pinch supplies ctrlKey even without a keydown.
     const modifiers: ModifierKey[] = []
 
@@ -943,7 +959,7 @@ class InputSystem {
       modifiers.push(ModifierKey.ALT)
     }
 
-    if (
+    const handled =
       this.gestures.handleWheel(event, modifiers) ||
       this.dispatchCombinations(
         InputType.WHEEL,
@@ -958,7 +974,8 @@ class InputSystem {
           button: MouseButton.MIDDLE
         }
       )
-    ) {
+
+    if (handled && !capture) {
       event.preventDefault()
     }
   }
@@ -1066,6 +1083,10 @@ class InputSystem {
 
   resetRuntime(): void {
     this.runtimeGeneration += 1
+    if (!this.pointerTarget) {
+      this.gestures.disconnectSources()
+    }
+
     const failures: unknown[] = []
 
     const attempt = (cleanup: () => void): void => {

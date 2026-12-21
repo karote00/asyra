@@ -2138,6 +2138,7 @@
             "default.deps.featureSystem.unregisterFeature",
             "default.deps.inputSystem.attachBrowserHost",
             "default.deps.inputSystem.configureGestures",
+            "default.deps.inputSystem.connectMotionSource",
             "default.deps.inputSystem.detachBrowserHost",
             "default.deps.inputSystem.dispatchInput",
             "default.deps.inputSystem.dispose",
@@ -2676,6 +2677,7 @@
             "new Core().deps.featureSystem.unregisterFeature",
             "new Core().deps.inputSystem.attachBrowserHost",
             "new Core().deps.inputSystem.configureGestures",
+            "new Core().deps.inputSystem.connectMotionSource",
             "new Core().deps.inputSystem.detachBrowserHost",
             "new Core().deps.inputSystem.dispatchInput",
             "new Core().deps.inputSystem.dispose",
@@ -3979,6 +3981,8 @@
             "InputEventCombo",
             "InputSystem",
             "InputSystemRegistry",
+            "MotionInput",
+            "MotionSource",
             "default",
             "keyMap",
             "requestInputAttachment"
@@ -3987,11 +3991,14 @@
             "CustomInput",
             "GestureOptions",
             "GestureRule",
-            "InputEventCombo"
+            "InputEventCombo",
+            "MotionInput",
+            "MotionSource"
           ],
           "calls": [
             "default.attachBrowserHost",
             "default.configureGestures",
+            "default.connectMotionSource",
             "default.detachBrowserHost",
             "default.dispatchInput",
             "default.dispose",
@@ -4038,6 +4045,7 @@
             "keyMap.mapKey",
             "new InputSystem().attachBrowserHost",
             "new InputSystem().configureGestures",
+            "new InputSystem().connectMotionSource",
             "new InputSystem().detachBrowserHost",
             "new InputSystem().dispatchInput",
             "new InputSystem().dispose",

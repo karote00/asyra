@@ -4,7 +4,7 @@ import type { InputEventCombo } from './event-mappings.js'
 export interface GestureRule {
   phase?: GestureInput['phase']
   /** Wheel swipes are opt-in and cannot specify a contact count. */
-  device?: GestureInput['device']
+  device?: Exclude<GestureInput['device'], 'external'>
   contacts?: number
   direction?: GestureInput['direction']
   priority?: number
@@ -73,12 +73,16 @@ export function gestureMatches(combo: InputEventCombo, sample: GestureInput) {
   return (
     combo.keys[0] === sample.key &&
     (rule?.phase ?? defaultPhase(sample.key)) === sample.phase &&
-    (sample.device === 'wheel' ||
-      (rule?.contacts ?? defaultContacts(sample.key)) === sample.contacts) &&
-    (rule?.device
-      ? rule.device === sample.device
-      : sample.device === 'touch' || sample.device === 'pen') &&
     (!rule?.direction || rule.direction === sample.direction)
+  )
+}
+
+/** Only unfiltered swipe bindings can accept motion without contact data. */
+export function isSemanticSwipe({ combo }: GestureBindings[number]) {
+  return (
+    combo.keys[0] === GestureKey.SWIPE &&
+    combo.gesture?.device === undefined &&
+    combo.gesture?.contacts === undefined
   )
 }
 

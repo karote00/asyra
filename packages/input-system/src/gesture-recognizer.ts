@@ -1,4 +1,5 @@
 import { GestureKey, type GestureInput } from '@asyra/utils'
+import { swipeDirection } from './motion-source.js'
 import { CLICK_THRESHOLD } from './constants.js'
 
 interface Point {
@@ -37,6 +38,12 @@ export interface GestureOptions {
   swipeMs?: number
   /** Quiet interval between pixel wheel swipes. */
   wheelIdleMs?: number
+  /** Touch contacts used by an unfiltered swipe binding. */
+  swipeContacts?: number
+  /** Route pixel scroll to unfiltered swipes on this surface. */
+  wheelSwipe?: 'off' | 'normal' | 'reverse'
+  /** Capture all wheel events by default. Embedded surfaces may release unused scroll. */
+  wheelDefault?: 'capture' | 'handled'
 }
 
 export function gestureOptions(options: GestureOptions) {
@@ -54,14 +61,28 @@ export function gestureOptions(options: GestureOptions) {
     throw new RangeError('Gesture thresholds must be finite and positive')
   }
 
-  return values
+  const swipeContacts = options.swipeContacts ?? 1
+  const wheelSwipe = options.wheelSwipe ?? 'off'
+  const wheelDefault = options.wheelDefault ?? 'capture'
+
+  if (
+    !Number.isInteger(swipeContacts) ||
+    swipeContacts < 1 ||
+    swipeContacts > 5 ||
+    !['off', 'normal', 'reverse'].includes(wheelSwipe) ||
+    !['capture', 'handled'].includes(wheelDefault)
+  ) {
+    throw new RangeError('Invalid gesture source settings')
+  }
+
+  return { ...values, swipeContacts, wheelSwipe, wheelDefault }
 }
 
 export interface GestureSample extends Point {
   gesture: GestureInput
   dx: number
   dy: number
-  event: PointerEvent | WheelEvent
+  event?: PointerEvent | WheelEvent
   signal: AbortSignal
 }
 
@@ -221,7 +242,6 @@ export class GestureRecognizer {
     this.move(event)
     this.finished = true
     const at = this.previous
-    const duration = event.timeStamp - this.started
     const count = this.points.size
 
     if (this.active.size) {
@@ -230,19 +250,15 @@ export class GestureRecognizer {
       }
     } else if (!this.moved && this.wants(TAP, count)) {
       this.send(TAP, 'trigger', event, at)
-    } else if (
-      this.moved &&
-      this.wants(SWIPE, count) &&
-      duration <= this.options.swipeMs
-    ) {
+    } else if (this.moved && this.wants(SWIPE, count)) {
       const dx = at.x - this.first.x
       const dy = at.y - this.first.y
+      const direction = swipeDirection(
+        { deltaX: dx, deltaY: dy, durationMs: event.timeStamp - this.started },
+        this.options
+      )
 
-      if (Math.hypot(dx, dy) >= this.options.swipeDistance) {
-        const horizontal = dx < 0 ? 'left' : 'right'
-        const vertical = dy < 0 ? 'up' : 'down'
-        const direction = Math.abs(dx) >= Math.abs(dy) ? horizontal : vertical
-
+      if (direction) {
         this.send(SWIPE, 'trigger', event, at, dx, dy, 1, 0, direction)
       }
     }

@@ -102,14 +102,20 @@ native controls, keyboard state and independent runtime ownership.
 A callback veto runs before Feature dispatch. Capture loss, blur, hidden
 documents, input blocking, reconfiguration and teardown abort the contact.
 
-For a discrete scroll gesture, bind `GestureKey.SWIPE` with
-`gesture.device: 'wheel'` on a watched element. Omit the contact count.
-The [wheel mapping guide](../../../public/reference/packages/input-system.md#map-a-wheel-stream-to-a-swipe)
-defines direction, thresholds, exact modifiers and ownership. Reuse the
-existing event name and its callback. The Input System owns accumulation
-and momentum suppression. Keep continuous pan and zoom on `InputType.WHEEL`.
-Allow the browser default when neither path claims a sample. Wheel-only
-bindings must preserve touch action and avoid pointer recognition.
+Register one `GestureKey.SWIPE` with a direction. Configure the instance's
+contact count, scroll conversion and browser ownership separately via
+`configureGestures`. The [wheel mapping guide](../../../public/reference/packages/input-system.md#map-a-wheel-stream-to-a-swipe)
+defines travel, exact modifiers and momentum. Default wheel capture includes
+unmatched and declined events. An embedded surface can explicitly release
+unclaimed input. Continuous pan and zoom keep their original deltas.
+Explicit hardware filters stay independent of the unfiltered swipe.
+Wheel-only bindings preserve touch action and avoid pointer recognition.
+
+`connectMotionSource` accepts completed motion data from an adapter. The
+[connection contract](../../../public/reference/packages/input-system.md#connect-a-motion-source)
+shares recognition with contact swipes and dispatch with every gesture.
+Connect and disconnect sources independently of the Feature registry.
+Keep device lifetimes on the supplied signal and actions on the mapping.
 
 `dispatchInput` accepts a custom type and ordered tokens without a DOM host.
 The registry decides which callbacks and named events may run. Keep speech,

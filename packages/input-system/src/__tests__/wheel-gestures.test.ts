@@ -29,6 +29,7 @@ function setup(...rules: InputEventCombo[]) {
   document.body.append(target)
   target.style.touchAction = 'pan-y'
   input.switchWatchedElement(target, Symbol())
+  input.configureGestures({ wheelDefault: 'handled' })
   input.registry.register('operation', rules)
   input.on('operation', received)
 
@@ -201,9 +202,14 @@ it('resets partial travel on reversal, interruption, rebinding and host changes'
   send(30)
   input.detachBrowserHost()
   input.switchWatchedElement(target, Symbol())
+  input.configureGestures({ wheelDefault: 'handled' })
   send(30)
   expect(received).not.toHaveBeenCalled()
-  input.configureGestures({ swipeDistance: 60, wheelIdleMs: 50 })
+  input.configureGestures({
+    wheelDefault: 'handled',
+    swipeDistance: 60,
+    wheelIdleMs: 50
+  })
   send(45)
   expect(received).not.toHaveBeenCalled()
   send(15)
@@ -263,7 +269,7 @@ it('interrupts pending travel on diagonal scrolling and honors an instance idle 
   vi.useFakeTimers()
   const { input, send, received } = setup(swipe())
 
-  input.configureGestures({ wheelIdleMs: 80 })
+  input.configureGestures({ wheelDefault: 'handled', wheelIdleMs: 80 })
   send(30)
   expect(send(20, 20)).toBe(false)
   send(30)
@@ -276,4 +282,26 @@ it('interrupts pending travel on diagonal scrolling and honors an instance idle 
 
   input.registry.unregister('operation')
   expect(signal.aborted).toBe(true)
+})
+
+it('captures unmatched and vetoed wheel input by default, including after removal', () => {
+  const { input, send, received } = setup()
+
+  input.configureGestures()
+  expect(send(70)).toBe(true)
+  input.registry.register('zoom', [
+    {
+      ...continuous,
+
+      callback: () => false
+    }
+  ])
+  input.on('zoom', received)
+  expect(send(0, -30, { metaKey: true })).toBe(true)
+  expect(received).not.toHaveBeenCalled()
+  input.configureGestures({ wheelDefault: 'handled' })
+  expect(send(0, -30, { metaKey: true })).toBe(false)
+  input.registry.unregister('zoom')
+  input.configureGestures({ swipeDistance: 25 })
+  expect(send(0, -30)).toBe(true)
 })
