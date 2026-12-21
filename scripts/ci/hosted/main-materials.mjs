@@ -315,10 +315,25 @@ export function mainSource(
     return snapshot
   }
 
+  function syntaxOrigin(profile, asset) {
+    const { syntax: item, stamp } = read()
+
+    assert.ok(item && item.parser === profile && item.tree === stamp.tree)
+    const { id, digest: hash, size_in_bytes: bytes } = asset
+
+    return { ...item, checkpoint: stamp, asset: { id, hash, bytes } }
+  }
+
   function syntax(profile) {
     const { syntax: item, stamp } = read()
 
-    if (!item || item.parser !== profile || item.tree !== stamp.tree) {
+    if (
+      !item ||
+      item.attempt !== 1 ||
+      item.run >= identity.run ||
+      item.parser !== profile ||
+      item.tree !== stamp.tree
+    ) {
       return
     }
 
@@ -344,6 +359,10 @@ export function mainSource(
       return {
         ...saved,
         sourceRequest: item.request,
+        origin: syntaxOrigin(
+          profile,
+          remote.entry(origin, 'source-index-' + item.attempt)
+        ),
 
         authenticate: (content) => content === saved.content
       }
@@ -368,6 +387,8 @@ export function mainSource(
         await remote.prime(producerRoutes([item.run]))
       }
     },
+
+    syntaxOrigin,
 
     rows: () => read().rows,
 

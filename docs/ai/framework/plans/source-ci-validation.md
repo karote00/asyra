@@ -204,3 +204,26 @@ and verify both tips before updating the existing PR branch. Stop on missing
 evidence, differing obligations, stale tips, widened authority or required
 failures. Recheck the exact hosted head, report runner time separately
 from queue delays, and leave the PR open for human review.
+
+### Repeating the source comparison
+
+From a clean candidate with the locked installation, run the local command
+with a trusted ancestor commit, a source path present on both sides and
+one to nine pairs. For the original six obligations use
+
+```sh
+node scripts/ci/acceptance/measure.mjs b77570a643d06c13a9fa4c267de7bf6b9811bb92 apps/asyra-design/__tests__/framework-runtime-boundary.test.mjs 3
+```
+
+Use dc8b5ee1a0ed10882ee2efa86a26b91b5dba4ddd for the review baseline.
+Redirect JSON to the task evidence directory. The driver alternates order,
+stages each revision's tracked control sources in a separate process, verifies
+the selected entry blobs, and requires the same package and lock inputs.
+It uses synthetic local request history, real isolated operations and the
+locked local package cache. The cross-request case supplies the previous
+syntax for the integrated snapshot without sharing executable artifacts or
+results. The subsequent edit and identical push use same-request receipts.
+Object bytes are worker inputs, not GitHub network bytes. Planning, sequential
+worker, collection and total times are in milliseconds. Compare the same
+obligations, outcomes and deterministic work counts before reading timings.
+Use job logs and artifact metadata for hosted network and runner observations.

@@ -1,3 +1,4 @@
+import { ArtifactUnavailable } from './transfers.mjs'
 import { restoredInputs } from '../execution/shared-inputs.mjs'
 import assert from 'node:assert/strict'
 import {
@@ -151,6 +152,35 @@ function relevant(target, r) {
   return true
 }
 
+// Only a positively identified, older loss may delimit a new trusted suffix.
+// Never infer order from an id alone when attempts could have overlapped.
+function afterLoss(target, run, records, error) {
+  const ended = Date.parse(run.updated_at)
+
+  return (
+    error instanceof ArtifactUnavailable &&
+    run.status === 'completed' &&
+    run.conclusion === 'success' &&
+    run.run_attempt === 1 &&
+    run.event === 'pull_request' &&
+    run.path === '.github/workflows/main.yml' &&
+    run.repository?.full_name === target.repo &&
+    run.head_repository?.full_name === target.repo &&
+    run.pull_requests?.length === 1 &&
+    run.pull_requests[0].number === target.request &&
+    Number.isFinite(ended) &&
+    records.length > 0 &&
+    records.every(
+      (r, i) =>
+        r.conclusion === 'success' &&
+        r.identity.attempt === 1 &&
+        r.identity.run > run.id &&
+        r.order > ended &&
+        (!i || r.order < records[i - 1].order)
+    )
+  )
+}
+
 // Read from newest to oldest. An unknown attempt is a history barrier.
 // A known failed selection revokes just the operations which could have run.
 export function collectPrior(target, runs, read) {
@@ -209,8 +239,8 @@ export function collectPrior(target, runs, read) {
         barrier = true
         break
       }
-    } catch {
-      barrier = true
+    } catch (error) {
+      barrier = !afterLoss(target, run, records, error)
       break
     }
   }

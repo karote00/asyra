@@ -1,4 +1,9 @@
-import { fileKeys, fileOrigins, auditWork } from './file-results.mjs'
+import {
+  reviewedMap,
+  fileKeys,
+  fileOrigins,
+  auditWork
+} from './file-results.mjs'
 import { validateCandidate, digest, isDigest } from './identity.mjs'
 import { obligations, revision } from './impact.mjs'
 import { proofLookup } from './history.mjs'
@@ -59,7 +64,10 @@ export function resolvePlan(input, snapshot) {
       let accepted = proof(row)
       let audit
 
-      if (row.operation.independent && input.identity.event === 'pr') {
+      if (
+        input.identity.event === 'pr' &&
+        reviewedMap(row.operation, snapshot.current.entries)
+      ) {
         const keys = fileKeys(
           row.operation,
           snapshot.current.entries,

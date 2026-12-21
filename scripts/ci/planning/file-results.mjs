@@ -3,6 +3,28 @@ import { proofLookup } from './history.mjs'
 import path from 'node:path'
 import { digest, scope } from './identity.mjs'
 
+// Review covers the actual executable closure. Editing any module withdraws
+// partial execution until its map and reduction have been reviewed together.
+export function reviewedMap(operation, entries) {
+  const { independent, reduction } = operation
+
+  if (
+    !independent ||
+    reduction?.kind !== 'all-pass' ||
+    !reduction.modules.includes(operation.args[1])
+  ) {
+    return false
+  }
+
+  const modules = reduction.modules.map((file) => {
+    const { mode, oid } = entries.get(file)
+
+    return [file, mode, oid]
+  })
+
+  return digest([reduction.kind, modules]) === reduction.implementation
+}
+
 // Only explicitly declared maps with no effects or inter-file state qualify.
 // Every other input, including executable modules, remains a control.
 export function fileKeys(operation, entries, identity) {
@@ -143,11 +165,14 @@ export function auditWork(item) {
     return operation
   }
 
-  const used = new Set(
-    audit.origins.flatMap((o) =>
-      item.status === 'reused' && o.key === item.key ? [] : o.files
-    )
+  assert.equal(operation.reduction.kind, 'all-pass')
+  assert.equal(audit.keys.length, operation.independent.length)
+  const inherited = audit.origins.flatMap((o) =>
+    item.status === 'reused' && o.key === item.key ? [] : o.files
   )
+  const used = new Set(inherited)
+
+  assert.equal(used.size, inherited.length, 'Duplicate file result')
   const hits = new Set()
   const pending = []
   const checked = []
@@ -175,6 +200,11 @@ export function auditWork(item) {
     inputs: operation.inputs.filter((file) => !hits.has(file)),
     directories,
     pending,
+    reduction: {
+      kind: operation.reduction.kind,
+      members: audit.keys,
+      inherited
+    },
     checked
   }
 }
@@ -187,6 +217,17 @@ export function checkObservations(work, observed) {
   }
 
   assert.deepEqual(observed.checked, work.checked)
+  // Each original already passed independent collection. The live collector
+  // combines those results with this report over the complete membership.
+  const { members, inherited } = work.reduction
+  const results = [...inherited, ...observed.checked]
+
+  assert.equal(new Set(results).size, results.length, 'Duplicate file result')
+  assert.deepEqual(
+    results.sort(),
+    [...members].sort(),
+    'Incomplete file reduction'
+  )
   const reads = new Set(
     observed.events
       .filter((e) => e.type === 'access' && e.kind === 'read')

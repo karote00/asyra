@@ -35,7 +35,7 @@ import {
 import { transport } from './github.mjs'
 import { restoredOrigins } from './material-origins.mjs'
 import { makeReceipt } from './receipts.mjs'
-import { plannerInputs } from './planner-inputs.mjs'
+import { plannerInputs, verifyPlannerOrigins } from './planner-inputs.mjs'
 
 const root = 'tmp/source'
 
@@ -71,6 +71,7 @@ async function decide(identity, branch, remote) {
   let refs = {}
   let shared = {}
   let offers = {}
+  const planner = {}
   let index = null
   const plan = await planJob(root, {
     identity,
@@ -105,7 +106,7 @@ async function decide(identity, branch, remote) {
         },
 
         ...(await timers.timed('plannerInputs', () =>
-          plannerInputs(identity, prior, remote, main, root, measure)
+          plannerInputs(identity, prior, remote, main, root, measure, planner)
         )),
         archive: pool.archive,
         verifyArchive: pool.verifyArchive
@@ -122,7 +123,14 @@ async function decide(identity, branch, remote) {
   const yarn = yarnGroups(plan, offers)
 
   output('yarn', yarn)
-  const data = { refs, index, shared, yarn, proofs: remote.proofs.saved }
+  const data = {
+    refs,
+    index,
+    shared,
+    planner,
+    yarn,
+    proofs: remote.proofs.saved
+  }
 
   console.log('Eligible main materials - ' + Object.keys(shared).length)
 
@@ -145,7 +153,7 @@ async function finalize(
   identity,
   prior,
   remote,
-  { index, refs, shared },
+  { index, refs, shared, planner },
   env
 ) {
   const proof = proofLookup(identity, prior.history)
@@ -156,6 +164,7 @@ async function finalize(
     assert.deepEqual(proof(item), item.proof, 'Proof changed - ' + id)
   }
 
+  const main = mainSource(remote, identity, prior.history)
   let groups
 
   async function verifyUsed(inputs) {
@@ -173,8 +182,6 @@ async function finalize(
     if (!actual.length) {
       return {}
     }
-
-    const main = mainSource(remote, identity, prior.history)
 
     await main.prepare()
     const trusted = mainInputs(
@@ -228,6 +235,15 @@ async function finalize(
     evidence.parser = parser
   }
 
+  await verifyPlannerOrigins(
+    identity,
+    planner,
+    evidence.parser,
+    prior,
+    remote,
+    main
+  )
+  evidence.planner = planner
   await remote.confirm(identity)
   write('evidence.gz', evidence)
   console.log(
@@ -237,6 +253,16 @@ async function finalize(
       verified: result.outcomes.length,
       transport: remote.metrics
     })
+  )
+}
+
+export function needsHistory(plan, data) {
+  return Boolean(
+    Object.keys(data.planner).length ||
+    plan.reused.length ||
+    plan.execute.some((id) => plan.operations[id].audit?.origins.length) ||
+    Object.keys(data.shared).length ||
+    Object.values(data.refs).some((r) => r.kind === 'installation')
   )
 }
 
@@ -305,12 +331,7 @@ export async function request(env, step) {
   await finalize(
     plan,
     identity,
-    plan.reused.length ||
-      plan.execute.some((id) => plan.operations[id].audit?.origins.length) ||
-      Object.keys(data.shared).length ||
-      Object.values(data.refs).some((r) => r.kind === 'installation')
-      ? await remote.prior(identity, branch)
-      : {},
+    needsHistory(plan, data) ? await remote.prior(identity, branch) : {},
     remote,
     data,
     env

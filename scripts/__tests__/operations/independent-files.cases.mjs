@@ -1,3 +1,4 @@
+import { verifyCrossFile } from './cross-file.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -98,6 +99,22 @@ test('independent audits prove full membership on cold, partial and successive r
       originals: prior.originals
     })
 
+    if (run === 1) {
+      await verifyCrossFile({
+        inventory,
+        source,
+        parent,
+        ids,
+        prefix,
+        graph,
+        base,
+        compile,
+        current,
+        subject,
+        contents
+      })
+    }
+
     if (run > 1) {
       const check = (originals) =>
         collectGroups(plan, groups, {
@@ -193,6 +210,14 @@ test('independent audits prove full membership on cold, partial and successive r
         { request: 99 }
       ]) {
         assert.deepEqual(cold(change).audit.origins, [])
+      }
+
+      if (run === 2) {
+        const repeated = structuredClone(file)
+        const [origin] = repeated.audit.origins
+
+        origin.files.push(origin.files[0])
+        assert.throws(() => auditWork(repeated), /Duplicate file result/)
       }
 
       const revoked = {

@@ -373,6 +373,7 @@ export function testIndex({
         cases,
         ...(independent
           ? {
+              reduction: { ...declarations[file].reduction, modules },
               independent: independent
                 .filter(
                   (subject) =>

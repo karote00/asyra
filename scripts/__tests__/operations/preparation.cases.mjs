@@ -13,7 +13,7 @@ import {
   producerRoutes,
   checkpointRoutes
 } from '../../ci/hosted/preparation.mjs'
-import { pageRows } from '../../ci/hosted/github.mjs'
+import { verifiedArtifact, pageRows } from '../../ci/hosted/github.mjs'
 
 test('parallel preparation coalesces duplicates, drains errors and respects the cap', async () => {
   let active = 0
@@ -83,7 +83,10 @@ test('planner transfers the newest syntax and only an original same-request pars
     readFileSync('yarn.lock', 'utf8')
   ).key
   const target = identity(3)
-  const syntax = { content: { entries: [] } }
+  const syntax = {
+    content: { entries: [] },
+    origin: { checkpoint: { run: 7 } }
+  }
 
   syntax.digest = digest(syntax.content)
 
@@ -102,10 +105,15 @@ test('planner transfers the newest syntax and only an original same-request pars
   }
   const calls = []
   const remote = {
-    entry: (run, name) => name,
+    entry: (run, name) => ({
+      id: run.id,
+      digest: 'sha256:' + digest(name),
+      size_in_bytes: 25,
+      name
+    }),
 
     stage(assets) {
-      calls.push(assets)
+      calls.push(assets.map((a) => a.name))
     },
 
     json(run, name, member) {
@@ -145,13 +153,35 @@ test('planner transfers the newest syntax and only an original same-request pars
         ...remote,
 
         entry() {
-          throw new Error('expired')
+          return verifiedArtifact({}, [], 'expired')
         }
       })
     ).parser(),
     undefined
   )
   assert.deepEqual(calls, [])
+
+  const missing = () => verifiedArtifact({}, [], 'removed')
+
+  const absentParser = await open(prior, { ...remote, file: missing })
+
+  assert.equal(absentParser.parser(), undefined)
+  const absentIndex = await open(prior, { ...remote, json: missing })
+
+  assert.equal(absentIndex.priorIndex, syntax)
+  assert.equal(absentIndex.parser().action, 'install')
+  await assert.rejects(
+    () =>
+      open(prior, {
+        ...remote,
+
+        entry: () => {
+          throw new Error('ambiguous')
+        }
+      }),
+    /ambiguous/
+  )
+  calls.length = 0
   const loaded = await open(prior)
 
   assert.ok(loaded.priorIndex.authenticate(syntax.content))
@@ -208,6 +238,7 @@ test('a substituted runner tool cannot execute or enter the job path', (t) => {
     RUNNER_OS: 'Linux',
     RUNNER_ARCH: 'X64',
     SOURCE_NODE: '24.22.3',
+    RUNNER_TEMP: root,
     RUNNER_TOOL_CACHE: root,
     GITHUB_PATH: root + '/path'
   }

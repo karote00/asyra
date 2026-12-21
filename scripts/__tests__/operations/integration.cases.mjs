@@ -346,7 +346,7 @@ test('a verified tip shares syntax across requests without granting results or r
     index: saved.digest,
     parser: { key: parser }
   })
-  const next = { ...source, base: b, request: 99 }
+  const next = { ...source, run: 9, base: b, request: 99 }
   const push = {
     ...run,
     id: 8,
@@ -368,6 +368,12 @@ test('a verified tip shares syntax across requests without granting results or r
   let reads = 0
   const batches = []
   const remote = {
+    entry: () => ({
+      id: 41,
+      size_in_bytes: 10,
+      digest: 'sha256:' + digest('zip')
+    }),
+
     prime(routes) {
       batches.push(routes)
     },
@@ -419,6 +425,21 @@ test('a verified tip shares syntax across requests without granting results or r
   const priorIndex = pool.syntax(parser)
 
   assert.ok(priorIndex)
+  const { verifyPlannerOrigins } =
+    await import('../../ci/hosted/planner-inputs.mjs')
+
+  const verify = (claim) =>
+    verifyPlannerOrigins(
+      next,
+      { index: claim },
+      { action: 'install', key: parser },
+      { history: { complete: true } },
+      { reopen: async () => ({ run, entry: remote.entry }) },
+      pool
+    )
+
+  await verify(priorIndex.origin)
+  await assert.rejects(() => verify({ ...priorIndex.origin, checkpoint: {} }))
   const fresh = syntaxIndex({ identity: next, priorIndex })
 
   assert.deepEqual(

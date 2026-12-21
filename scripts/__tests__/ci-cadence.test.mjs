@@ -13,7 +13,7 @@ test('PR jobs cannot dispatch hardware, accept alternate commands or silence fai
   // A command reference alone would admit unreviewed shell behavior.
   assert.equal(
     createHash('sha256').update(bootstrap).digest('hex'),
-    'c9be5a1d62306090cac71011210bfb70d027988ad36ea049a7ac6673cde330ca'
+    '9a49881fe0a10c36cc1ae0f00102b321d6ef6b7d39fb3aebb835a813294c0389'
   )
   assert.deepEqual(workflow.env, { SOURCE_NODE: '24.22.3' })
   checkHardwareRouting(workflow)

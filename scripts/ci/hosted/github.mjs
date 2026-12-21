@@ -1,7 +1,12 @@
-import { readAhead, prepareBatch, checkpointRoutes } from './preparation.mjs'
+import {
+  ArtifactUnavailable,
+  transfers,
+  downloadArtifact
+} from './transfers.mjs'
+import { readAhead, checkpointRoutes } from './preparation.mjs'
 import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
-import { execFileSync, execFile, spawn } from 'node:child_process'
+import { execFileSync, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,10 +18,13 @@ import { currentRequest } from '../planning/events.mjs'
 export function verifiedArtifact(run, items, name) {
   const matches = items.filter((row) => row.name === name)
 
-  assert.equal(matches.length, 1, 'Missing or ambiguous artifact - ' + name)
+  if (!matches.length) {
+    throw new ArtifactUnavailable('Missing artifact - ' + name)
+  }
+
+  assert.equal(matches.length, 1, 'Ambiguous artifact - ' + name)
   const [file] = matches
 
-  assert.equal(file.expired, false)
   assert.equal(file.workflow_run.id, run.id)
   assert.equal(file.workflow_run.head_sha, run.head_sha)
   assert.equal(file.workflow_run.repository_id, run.repository.id)
@@ -24,6 +32,12 @@ export function verifiedArtifact(run, items, name) {
   assert.ok(Number.isSafeInteger(file.id) && file.id > 0)
   assert.ok(Number.isSafeInteger(file.size_in_bytes) && file.size_in_bytes > 0)
   assert.match(file.digest, /^sha256:[0-9a-f]{64}$/)
+
+  if (file.expired === true) {
+    throw new ArtifactUnavailable('Expired artifact - ' + name)
+  }
+
+  assert.equal(file.expired, false)
 
   return file
 }
@@ -130,7 +144,7 @@ export function proofTransfer() {
   }
 }
 
-export function transport(dir, env) {
+export function transport(dir, env, fetchAsset) {
   const verifyDownload = downloadVerifier()
   const proofs = proofTransfer()
   const repo = env.GITHUB_REPOSITORY
@@ -195,62 +209,19 @@ export function transport(dir, env) {
     return verifiedArtifact(run, lists.get(run.id), name)
   }
 
-  const pending = new Map()
-
-  async function download(asset) {
-    const zip = path.join(root, asset.id + '.zip')
-    const fd = fs.openSync(zip, 'wx', 0o600)
-    const start = performance.now()
-
-    try {
-      metrics.requests++
-      await new Promise((resolve, reject) => {
-        const child = spawn(
-          'gh',
-          ['api', 'repos/' + repo + '/actions/artifacts/' + asset.id + '/zip'],
-          { env: cli, stdio: ['ignore', fd, 'ignore'] }
-        )
-
-        child.once('error', reject)
-        child.once('close', (code) =>
-          code === 0
-            ? resolve()
-            : reject(new Error('Artifact download failed - ' + asset.id))
-        )
-      })
-      verifyDownload(zip, asset)
-      metrics.downloads++
-      metrics.downloadMs += Math.round(performance.now() - start)
-      metrics.downloadBytes += asset.size_in_bytes
-    } catch (error) {
-      fs.rmSync(zip, { force: true })
-      throw error
-    } finally {
-      fs.closeSync(fd)
-    }
-  }
-
-  async function stage(assets) {
-    const byId = new Map(
-      assets.filter((a) => !pending.has(a.id)).map((a) => [a.id, a])
-    )
-    const batch = await prepareBatch(
-      byId.keys(),
-      (id) => download(byId.get(id)),
-      3
-    )
-
-    for (const [id, result] of batch) {
-      pending.set(id, result)
-    }
-  }
+  const { stage, check } = transfers(
+    root,
+    metrics,
+    verifyDownload,
+    fetchAsset ?? ((id, fd) => downloadArtifact(repo, cli, id, fd))
+  )
 
   function file(run, name, member, dest) {
     assert.match(member, /^[A-Za-z0-9_-]+\.(?:gz|zip|json)$/)
     const asset = entry(run, name)
     const zip = path.join(root, asset.id + '.zip')
 
-    pending.get(asset.id)?.()
+    check(asset.id)
     if (!fs.existsSync(zip) && proofs.restore(asset, zip)) {
       metrics.forwarded++
     } else if (!fs.existsSync(zip)) {
@@ -370,6 +341,25 @@ export function transport(dir, env) {
     return collectPrior(id, runs, receipt)
   }
 
+  // Never use staged API responses or cached listings for final admission.
+  async function reopen(id) {
+    const route = 'actions/runs/' + id
+    const endpoint = route + '/artifacts'
+    const first = endpoint + '?per_page=100&page=1'
+    const [run, listing] = await Promise.all([live(route), live(first)])
+    const artifacts = pageRows(
+      (key) => (key === first ? listing : read(key)),
+      endpoint,
+      'artifacts'
+    )
+
+    return {
+      run,
+
+      entry: (name) => verifiedArtifact(run, artifacts, name)
+    }
+  }
+
   async function confirm(id) {
     // Independent live reads share a round trip, never a prior admission.
     const [pull, ref, current] = await Promise.all([
@@ -399,6 +389,7 @@ export function transport(dir, env) {
     stage,
     prior,
     confirm,
+    reopen,
     receipt,
     entry,
     file,
