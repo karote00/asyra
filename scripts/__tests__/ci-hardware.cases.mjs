@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 
+const bootstrap = ['bash scripts/ci/hosted/node-runtime.sh', undefined]
+
 const commands = {
-  plan: [['node scripts/ci/hosted/request.mjs plan', undefined]],
+  plan: [bootstrap, ['node scripts/ci/hosted/request.mjs plan', undefined]],
   worker: [
+    bootstrap,
     [
       'corepack enable && corepack install',
       'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
@@ -14,6 +17,7 @@ const commands = {
       'exit 1',
       "needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')"
     ],
+    bootstrap,
     ['node scripts/ci/hosted/request.mjs verify', undefined]
   ]
 }

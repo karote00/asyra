@@ -235,15 +235,14 @@ export function collectPrior(target, runs, read) {
     }
   }
 
-  return {
+  const history = {
     originals,
-    documents,
-    history: {
-      complete: true,
-      barrier,
-      records,
+    complete: true,
+    barrier,
+    records,
 
-      authenticate: (r) => accepted.has(r)
-    }
+    authenticate: (r) => accepted.has(r)
   }
+
+  return { originals: { ...originals, history }, documents, history }
 }

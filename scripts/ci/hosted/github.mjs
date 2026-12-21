@@ -1,6 +1,7 @@
+import { readAhead, prepareBatch, checkpointRoutes } from './preparation.mjs'
 import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
-import { execFileSync, execFile } from 'node:child_process'
+import { execFileSync, execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -166,7 +167,9 @@ export function transport(dir, env) {
     })
   }
 
-  const api = (route) => JSON.parse(gh(route))
+  const read = (route) => JSON.parse(gh(route))
+
+  const { prime, api } = readAhead(live, read)
 
   async function live(route) {
     metrics.requests++
@@ -192,11 +195,62 @@ export function transport(dir, env) {
     return verifiedArtifact(run, lists.get(run.id), name)
   }
 
+  const pending = new Map()
+
+  async function download(asset) {
+    const zip = path.join(root, asset.id + '.zip')
+    const fd = fs.openSync(zip, 'wx', 0o600)
+    const start = performance.now()
+
+    try {
+      metrics.requests++
+      await new Promise((resolve, reject) => {
+        const child = spawn(
+          'gh',
+          ['api', 'repos/' + repo + '/actions/artifacts/' + asset.id + '/zip'],
+          { env: cli, stdio: ['ignore', fd, 'ignore'] }
+        )
+
+        child.once('error', reject)
+        child.once('close', (code) =>
+          code === 0
+            ? resolve()
+            : reject(new Error('Artifact download failed - ' + asset.id))
+        )
+      })
+      verifyDownload(zip, asset)
+      metrics.downloads++
+      metrics.downloadMs += Math.round(performance.now() - start)
+      metrics.downloadBytes += asset.size_in_bytes
+    } catch (error) {
+      fs.rmSync(zip, { force: true })
+      throw error
+    } finally {
+      fs.closeSync(fd)
+    }
+  }
+
+  async function stage(assets) {
+    const byId = new Map(
+      assets.filter((a) => !pending.has(a.id)).map((a) => [a.id, a])
+    )
+    const batch = await prepareBatch(
+      byId.keys(),
+      (id) => download(byId.get(id)),
+      3
+    )
+
+    for (const [id, result] of batch) {
+      pending.set(id, result)
+    }
+  }
+
   function file(run, name, member, dest) {
     assert.match(member, /^[A-Za-z0-9_-]+\.(?:gz|zip|json)$/)
     const asset = entry(run, name)
     const zip = path.join(root, asset.id + '.zip')
 
+    pending.get(asset.id)?.()
     if (!fs.existsSync(zip) && proofs.restore(asset, zip)) {
       metrics.forwarded++
     } else if (!fs.existsSync(zip)) {
@@ -274,7 +328,7 @@ export function transport(dir, env) {
       'source-evidence-' + run.run_attempt,
       'evidence.gz'
     )
-    const latest = api('actions/runs/' + run.id)
+    const latest = read('actions/runs/' + run.id)
 
     assert.equal(latest.run_attempt, run.run_attempt)
     assert.equal(latest.conclusion, run.conclusion)
@@ -282,7 +336,7 @@ export function transport(dir, env) {
     return report
   }
 
-  function prior(id, branch) {
+  async function prior(id, branch) {
     let runs = []
 
     if (!id.fork) {
@@ -297,6 +351,20 @@ export function transport(dir, env) {
         1,
         'Unrecognized source attempt'
       )
+    }
+
+    const latest = runs
+      .filter(
+        (r) =>
+          r.id < id.run &&
+          r.conclusion === 'success' &&
+          (!r.pull_requests?.length ||
+            r.pull_requests.some((p) => p.number === id.request))
+      )
+      .sort((a, b) => b.id - a.id)[0]
+
+    if (latest) {
+      await prime(checkpointRoutes(latest))
     }
 
     return collectPrior(id, runs, receipt)
@@ -318,14 +386,26 @@ export function transport(dir, env) {
 
     verifyActiveAttempt(id, current, env, () =>
       pageRows(
-        api,
+        read,
         'actions/runs/' + id.run + '/attempts/' + id.attempt + '/jobs',
         'jobs'
       )
     )
   }
 
-  return { api, prior, confirm, receipt, entry, file, json, metrics, proofs }
+  return {
+    api,
+    prime,
+    stage,
+    prior,
+    confirm,
+    receipt,
+    entry,
+    file,
+    json,
+    metrics,
+    proofs
+  }
 }
 
 export function verifyActiveAttempt(id, current, env, list) {

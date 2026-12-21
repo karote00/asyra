@@ -1,4 +1,10 @@
 {
+  "apps/asyra-design/__tests__/app-local-naming.test.mjs": {
+    "independent": ["$designCode"]
+  },
+  "apps/asyra-design/__tests__/debug-global-boundary.test.mjs": {
+    "independent": ["$designScripts"]
+  },
   "apps/asyra-bim/src/features/__tests__/composition-boundaries.test.ts": {
     "reads": {
       "`${source}/${name}`": ["apps/asyra-bim/src/features/*.ts"],

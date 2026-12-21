@@ -1,7 +1,8 @@
+import { producerRoutes } from './preparation.mjs'
 import { performance } from 'node:perf_hooks'
 import {
-  mainInputs,
   mainSource,
+  mainInputs,
   selectMain,
   assertProducer
 } from './main-materials.mjs'
@@ -34,7 +35,7 @@ import {
 import { transport } from './github.mjs'
 import { restoredOrigins } from './material-origins.mjs'
 import { makeReceipt } from './receipts.mjs'
-import { parserProject } from './parser.mjs'
+import { plannerInputs } from './planner-inputs.mjs'
 
 const root = 'tmp/source'
 
@@ -46,49 +47,6 @@ function write(name, body) {
     gzipSync(JSON.stringify(body), { level: 1 }),
     { flag: 'wx' }
   )
-}
-
-function restoreInputs(prior, remote, main, measure) {
-  const builder = prior.documents.find((r) => r.doc.index)
-
-  const profile = parserProject(
-    read('package.json'),
-    fs.readFileSync('yarn.lock', 'utf8')
-  )
-
-  if (builder?.doc.parser?.key !== profile.key) {
-    return { priorIndex: main.syntax(profile.key) }
-  }
-
-  const { run, doc } = builder
-  const artifact = 'source-index-' + run.run_attempt
-
-  const load = () =>
-    measure('priorSyntax', () => {
-      const value = remote.json(run, artifact, 'syntax.gz')
-
-      assert.equal(digest(value.content), doc.index)
-
-      return {
-        content: value.content,
-        digest: value.digest,
-
-        authenticate: (content) => content === value.content
-      }
-    })
-
-  const parser = () =>
-    measure('priorParser', () => {
-      remote.file(run, artifact, 'parser.zip', path.join(root, 'parser.zip'))
-
-      return doc.parser
-    })
-
-  return {
-    priorIndex: load(),
-
-    parser
-  }
 }
 
 // Each isolated test file starts a separate process. Batched file checks
@@ -120,11 +78,14 @@ async function decide(identity, branch, remote) {
 
     offers: () => offers,
 
-    prepare() {
-      const prior = measure('history', () => remote.prior(identity, branch))
-
+    async prepare() {
+      const prior = await timers.timed('history', () =>
+        remote.prior(identity, branch)
+      )
       const { history } = prior
       const main = mainSource(remote, identity, history)
+
+      await timers.timed('checkpoint', () => main.prepare())
       const pool = measure('priorMaterials', () =>
         resources(prior.documents, remote)
       )
@@ -143,9 +104,9 @@ async function decide(identity, branch, remote) {
           return offers
         },
 
-        ...measure('plannerInputs', () =>
-          restoreInputs(prior, remote, main, measure)
-        ),
+        ...(await timers.timed('plannerInputs', () =>
+          plannerInputs(identity, prior, remote, main, root, measure)
+        )),
         archive: pool.archive,
         verifyArchive: pool.verifyArchive
       }
@@ -197,7 +158,7 @@ async function finalize(
 
   let groups
 
-  function verifyUsed(inputs) {
+  async function verifyUsed(inputs) {
     groups = inputs
     const used = new Set(
       groups.flatMap((group) =>
@@ -208,10 +169,25 @@ async function finalize(
       )
     )
     const actual = [...used].filter((key) => !refs[key])
-    const trusted = actual.length
-      ? mainInputs(remote, plan, refs, prior.history)
-      : {}
+
+    if (!actual.length) {
+      return {}
+    }
+
+    const main = mainSource(remote, identity, prior.history)
+
+    await main.prepare()
+    const trusted = mainInputs(
+      remote,
+      plan,
+      refs,
+      prior.history,
+      undefined,
+      main
+    )
     const runs = new Map()
+
+    await remote.prime(producerRoutes(actual.map((key) => trusted[key].run)))
 
     for (const key of actual) {
       const row = trusted[key]
@@ -330,9 +306,10 @@ export async function request(env, step) {
     plan,
     identity,
     plan.reused.length ||
+      plan.execute.some((id) => plan.operations[id].audit?.origins.length) ||
       Object.keys(data.shared).length ||
       Object.values(data.refs).some((r) => r.kind === 'installation')
-      ? remote.prior(identity, branch)
+      ? await remote.prior(identity, branch)
       : {},
     remote,
     data,

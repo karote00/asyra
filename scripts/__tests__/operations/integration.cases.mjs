@@ -366,7 +366,12 @@ test('a verified tip shares syntax across requests without granting results or r
     pointer
   )
   let reads = 0
+  const batches = []
   const remote = {
+    prime(routes) {
+      batches.push(routes)
+    },
+
     api(route) {
       if (route.includes('/jobs')) {
         return { jobs, total_count: 3 }
@@ -401,6 +406,16 @@ test('a verified tip shares syntax across requests without granting results or r
   ) => mainSource(host, { ...next, ...patch }, history, () => source.tree)
 
   const pool = open()
+
+  await pool.prepare()
+  await pool.prepareSyntax(parser)
+  assert.deepEqual(batches, [
+    [
+      'actions/runs/8/attempts/1/jobs?per_page=100&page=1',
+      'actions/runs/8/artifacts?per_page=100&page=1'
+    ],
+    ['actions/runs/7', 'actions/runs/7/artifacts?per_page=100&page=1']
+  ])
   const priorIndex = pool.syntax(parser)
 
   assert.ok(priorIndex)

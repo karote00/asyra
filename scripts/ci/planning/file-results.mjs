@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict'
+import { proofLookup } from './history.mjs'
+import path from 'node:path'
+import { digest, scope } from './identity.mjs'
+
+// Only explicitly declared maps with no effects or inter-file state qualify.
+// Every other input, including executable modules, remains a control.
+export function fileKeys(operation, entries, identity) {
+  const { independent, inputs, ...rule } = operation
+  const subjects = new Set(independent)
+
+  assert.equal(operation.runner, 'node')
+  assert.equal(subjects.size, independent.length)
+  for (const field of [
+    'needs',
+    'tools',
+    'presence',
+    'absent',
+    'calls',
+    'scratch',
+    'fixtureLinks',
+    'children'
+  ]) {
+    assert.ok(
+      !operation[field]?.length,
+      'Unsupported independent audit - ' + field
+    )
+  }
+
+  assert.ok(
+    !operation.thread && !operation.aliases && !subjects.has(operation.args[1])
+  )
+
+  const material = (file) => {
+    const { mode, oid } = entries.get(file)
+
+    return [file, mode, oid]
+  }
+
+  const controls = inputs.filter((file) => !subjects.has(file))
+
+  assert.equal(controls.length + subjects.size, inputs.length)
+  const context = digest([scope(identity), rule, controls.map(material)])
+
+  return independent.map((file) => digest([context, ...material(file)]))
+}
+
+// Only fresh observations can seed another request in this PR. Recheck the
+// whole report digest and its latest authenticated proof before using a part.
+export function fileOrigins(identity, history, proof, operation, keys) {
+  if (
+    identity.fork ||
+    identity.attempt !== 1 ||
+    !history?.complete ||
+    history.barrier ||
+    !history.originals
+  ) {
+    return []
+  }
+
+  const { id } = operation
+  const wanted = new Set(keys)
+  const results = []
+  const records = history.records
+
+  for (const record of records) {
+    if (!wanted.size) {
+      break
+    }
+
+    if (
+      record.conclusion !== 'success' &&
+      record.outcomes.some((o) => o.id === id)
+    ) {
+      break
+    }
+
+    const row = record.outcomes.find((o) => o.id === id && o.original)
+
+    if (!row) {
+      continue
+    }
+
+    const source = proof({ operation, key: row.key })
+
+    if (
+      !source ||
+      source.run !== record.identity.run ||
+      source.attempt !== record.identity.attempt
+    ) {
+      continue
+    }
+
+    const original = history.originals.load(source, id, row.key)
+
+    assert.ok(history.originals.authenticate(source, original, id, row.key))
+    assert.equal(digest(original), source.digest)
+    const found = original.observed.checked.filter((key) => wanted.delete(key))
+
+    if (found.length) {
+      results.push({ key: row.key, source, files: found })
+    }
+  }
+
+  return results
+}
+
+export function verifyFileOrigins(plan, history) {
+  let proof
+
+  for (const id of plan.execute) {
+    const { operation, audit } = plan.operations[id]
+
+    if (audit?.origins.length) {
+      proof ??= proofLookup(plan.identity, history)
+      assert.deepEqual(
+        fileOrigins(plan.identity, history, proof, operation, audit.keys),
+        audit.origins,
+        'File origins changed - ' + id
+      )
+    }
+  }
+}
+
+export function auditWork(item) {
+  const { operation, audit } = item
+
+  if (!audit) {
+    return operation
+  }
+
+  const used = new Set(audit.origins.flatMap((o) => o.files))
+  const hits = new Set()
+  const pending = []
+  const checked = []
+
+  for (const [index, file] of operation.independent.entries()) {
+    const key = audit.keys[index]
+
+    if (used.has(key)) {
+      hits.add(file)
+    } else {
+      pending.push(file)
+      checked.push(key)
+    }
+  }
+
+  const directories = operation.directories.map((dir) => ({
+    ...dir,
+    members: dir.members.filter(
+      (member) => !hits.has(path.posix.join(dir.path, member))
+    )
+  }))
+
+  return {
+    ...operation,
+    inputs: operation.inputs.filter((file) => !hits.has(file)),
+    directories,
+    pending,
+    checked
+  }
+}
+
+export function checkObservations(work, observed) {
+  if (!work.checked) {
+    assert.equal(observed.checked, undefined)
+
+    return
+  }
+
+  assert.deepEqual(observed.checked, work.checked)
+  const reads = new Set(
+    observed.events
+      .filter((e) => e.type === 'access' && e.kind === 'read')
+      .map((e) => e.file)
+  )
+
+  for (const file of work.pending) {
+    assert.ok(reads.has(file), 'Missing independent read - ' + file)
+  }
+}

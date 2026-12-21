@@ -79,3 +79,30 @@ invalidates older evidence. Synchronous artifact readers require a bounded
 preparation phase before consumption. Current setup downloads the same exact
 release on fresh runners. Any shared executable must have a separate trusted
 digest before execution, including when restored from this run.
+
+### Verification review after the first affected run
+
+The source selector also routes changes to the exact hardware command
+contract. The first affected run rejected the new runtime command before
+delivery. Keep that guard strict. Bind the reviewed bootstrap bytes and
+command sequence in the cadence and hardware tests, including the failure
+guard before validation. Check that command substitutions and conditions
+are rejected. Exercise the cold archive against the pinned distribution
+and reject a substituted local tool before execution. Verify the real
+checkpoint-to-planner call, nested timing accounting and an invalid JSON
+subject in the independent audit. Re-run affected source execution and the
+sixteen routing gates with these assertions. This review changes only
+the directly affected proof owners and retains every previous obligation.
+
+### Runtime contract revision
+
+A second affected run reached the independent Node support test. Its regular
+expression reads setup action inputs while source jobs now pass the patch
+through SOURCE_NODE. Validate the exact current contract at both owners.
+The support test must require a single pinned patch, three invocations and
+no alternate Node setup. The cadence test must reject any command or
+bootstrap substitution. The hosted matrix test compares every PR role to
+the scheduled patch. Keep the browser, publication and Cloudflare owners
+unchanged. Review against the exact workflow and rerun all three focused
+contracts before affected validation, routing and delivery. This supersedes
+the earlier assumption that the hosted matrix alone covers version discovery.

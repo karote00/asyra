@@ -298,7 +298,13 @@ export function accessContracts(
             )
           }
 
-          for (const key of ['data', 'modules', 'presence', 'typeSources']) {
+          for (const key of [
+            'data',
+            'modules',
+            'presence',
+            'typeSources',
+            'independent'
+          ]) {
             if (rule[key]) {
               result[key] = rule[key].flatMap(expand)
             }

@@ -1,3 +1,4 @@
+import { fileKeys, fileOrigins, auditWork } from './file-results.mjs'
 import { validateCandidate, digest, isDigest } from './identity.mjs'
 import { obligations, revision } from './impact.mjs'
 import { proofLookup } from './history.mjs'
@@ -55,10 +56,38 @@ export function resolvePlan(input, snapshot) {
   function register(id) {
     if (!Object.hasOwn(operations, id)) {
       const row = index.lookup(id)
-      const accepted = proof(row)
+      let accepted = proof(row)
+      let audit
+
+      if (row.operation.independent && input.identity.event === 'pr') {
+        const keys = fileKeys(
+          row.operation,
+          snapshot.current.entries,
+          input.identity
+        )
+        const origins = fileOrigins(
+          input.identity,
+          input.history,
+          proof,
+          row.operation,
+          keys
+        )
+
+        // An aggregate assembled from partial hits cannot renew their lifetime.
+        if (
+          !origins.some(
+            (o) => o.key === row.key && o.files.length === keys.length
+          )
+        ) {
+          accepted = null
+        }
+
+        audit = { keys, origins: accepted ? [] : origins }
+      }
 
       operations[id] = {
         key: row.key,
+        ...(audit ? { audit } : {}),
         ...(row.advisories ? { advisories: row.advisories } : {}),
         operation: row.operation,
         tools: row.tools.map((r) => (r.material ?? r).key),
@@ -89,7 +118,7 @@ export function resolvePlan(input, snapshot) {
     actual.status = 'execute'
     const { operation } = actual
 
-    for (const file of operation.inputs) {
+    for (const file of auditWork(actual).inputs) {
       checkout.add(file)
     }
 
