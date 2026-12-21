@@ -133,3 +133,74 @@ boundaries. Limit this iteration to the integration parity assertion and
 this plan. Reproduce the failure in isolation, check every direct runtime
 assertion in the routing suite, then repeat affected validation, local
 routing and delivery on a fresh clean candidate.
+
+### Review follow-up on dc8b5ee1a
+
+Continue the same P0 through P5 contract. The review snapshot is
+dc8b5ee1a0ed10882ee2efa86a26b91b5dba4ddd against b77570a64. Limit edits
+to this plan, source operation declarations and planning, worker and
+collector evidence, hosted inputs and runtime, their direct workflow
+contracts, local acceptance and focused tests. Preserve the earlier cold
+server and passive consumer, CLI, SDK, browser and scheduled behavior.
+No product, dependency, external configuration, publication or merge work.
+
+1. **Independent checks.** The input graph owns membership. Limit partial
+   execution to a reviewed implementation with an explicit all-pass reduction.
+   Bind the executable closure and the approved reduction to its declaration.
+   A changed or unreviewed implementation must receive the full input set
+   until reviewed again. The collector must account for every member exactly
+   once across authenticated original observations and fresh reads. Test a
+   uniqueness rule introduced after enrollment, membership changes, missing
+   and duplicate evidence, changed controls and an identical later push.
+2. **Planner provenance.** Carry the original parser and syntax producers,
+   attempts, heads, source trees and immutable artifact identities through
+   the plan commitment. The independent validator reopens the applicable
+   history or verified main checkpoint and checks current producer status
+   before publishing, even without result or tool hits. Test producer
+   replacement, expiry, retry, cancellation, tampering and source revocation.
+   No executable parser from another request is eligible.
+3. **Availability.** Distinguish absent or expired optional input before
+   consumption from a corrupt transfer or unavailable required evidence.
+   The former must take the ordinary cold path, including disappearance
+   after listing. The latter must stop acceptance. Exercise the actual
+   transport with controlled readers. Count concurrent reads, duplicates,
+   bytes, failures and cleanup. Never retain a partial archive.
+4. **Runtime identity.** Preserve the locked Node release. Authenticate
+   executable helpers and their contents before activating any preinstalled
+   toolchain. Exercise matching and substituted tools, modes and link targets,
+   cold extraction and version checks. Keep independent runner directories.
+5. **Measurement.** Supply an explicit local command for trusted revisions.
+   Run each revision's own planner, worker and collector against the same
+   source edit, lock inputs and local machine. Record cold, changed and
+   identical pushes with complete outcomes, counts, bytes and timings.
+   Check equivalence before reporting. Run three paired samples for this
+   delivery. Isolate all staging and cleanup. No ordinary PR benchmarks,
+   machine-time test limits or claims about unobserved hosted performance.
+6. **History lifetime.** Keep a bounded valid suffix after an older,
+   positively identified evidence loss only if the producer is strictly
+   newer and independently verified. Do not cross a missing origin or
+   renew inherited results. Ambiguous ordering, failures, cancellation,
+   malformed history, reruns, forks and changed scope retain their guards.
+   Test cold recovery and repeated new successes, including partial chains.
+
+The graph and hosted protocol own new internal identifiers. The existing
+policy digest invalidates changed protocol semantics. Do not migrate older
+receipts or infer missing identity. Retain per-operation write grants,
+read-only job permissions, attempt isolation and final live checks.
+
+### Follow-up verification and self-review
+
+The earlier tests pass despite the cross-file and disappearance cases.
+Add permanent red cases before each repair and run focused adjacent tests.
+The original all-pass predicates can share the same generic reduction.
+A filename or an access trace alone cannot certify independence. Keep
+cross-file assertions intact on the complete source. Separate the optional
+planning phase from mandatory final evidence. A new producer may start a
+new valid history only on its own fresh work. Validate on the same commit,
+with naming, scoped lint and formatting, affected execution, audit, all
+sixteen routing dimensions, local E2E selection and delivery verification.
+Review the final diff and the independent before and after samples. Fetch
+and verify both tips before updating the existing PR branch. Stop on missing
+evidence, differing obligations, stale tips, widened authority or required
+failures. Recheck the exact hosted head, report runner time separately
+from queue delays, and leave the PR open for human review.
