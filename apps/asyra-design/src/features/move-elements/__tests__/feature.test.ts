@@ -78,8 +78,6 @@ vi.mock('../../../common-apis', () => ({
     }
   },
 
-  selectedElements: () => new Set(mocks.getSelectedIds()),
-
   selectionApis: {
     getSelectedIds: mocks.getSelectedIds,
 
@@ -92,6 +90,10 @@ vi.mock('../../../common-apis', () => ({
     configureSharedDeliverySequence: mocks.configureSharedDeliverySequence,
     runTransaction: mocks.runTransaction
   }
+}))
+
+vi.mock('../../../controllers/element-selection', () => ({
+  selectedElements: () => new Set(mocks.getSelectedIds())
 }))
 
 vi.mock('../../../controllers/canvas-hierarchy-target', () => ({

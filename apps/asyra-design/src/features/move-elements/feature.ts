@@ -9,7 +9,6 @@ import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
   movementApis,
-  selectedElements,
   selectionApis,
   systemContextApis,
   transactionApis
@@ -20,6 +19,7 @@ import {
   InputSystemEvents,
   PrimaryToolType
 } from '../../constants'
+import { selectedElements } from '../../controllers/element-selection'
 import { resolveCanvasHierarchyTargetAtClientPos } from '../../controllers/canvas-hierarchy-target'
 
 interface MoveElementsState {

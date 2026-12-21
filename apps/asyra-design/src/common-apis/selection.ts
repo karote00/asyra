@@ -42,11 +42,6 @@ export class SelectionTargetUnavailableError extends Error {
   }
 }
 
-// Internal live membership. Only the snapshot API belongs on the SDK surface.
-export const selectedElements = (): ReadonlySet<string> =>
-  core.getSelection(SelectionChannels.ELEMENT)?.getSelectedIds() ??
-  new Set<string>()
-
 export const selectionApis = {
   /** Get currently selected element IDs. */
   getSelectedIds: () => {

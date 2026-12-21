@@ -4,7 +4,8 @@ import {
   type PositionData,
   type SystemContextSnapshot
 } from '@asyra/utils'
-import { elementApis, hierarchyApis, selectedElements } from '../common-apis'
+import { elementApis, hierarchyApis } from '../common-apis'
+import { selectedElements } from './element-selection'
 import core from '../contexts'
 
 export type CanvasHierarchyElementDataMap = Record<

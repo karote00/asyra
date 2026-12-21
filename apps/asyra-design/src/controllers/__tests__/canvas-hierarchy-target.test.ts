@@ -2,7 +2,7 @@
 import { EntityTypes, type ElementRawData } from '@asyra/utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { elementApis, hierarchyApis, selectionApis } from '../../common-apis'
-import * as selectionModule from '../../common-apis/selection'
+import * as selectionModule from '../element-selection'
 import core from '../../contexts'
 import {
   resolveCreateElementParent,
