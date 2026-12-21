@@ -43,6 +43,55 @@ async function inspectGeometry(page: Page) {
       }
     }
 
+    const arrows = document.querySelectorAll<SVGGraphicsElement>(
+      '.ci-arrows > :not([data-lit=false]) use'
+    )
+    const directions: Record<string, number> = {
+      'ci-local': 0,
+      'ci-run': 0,
+      'ci-report': 0,
+      'ci-bypass': 0,
+      'ci-read': -90,
+      'ci-merge': 90,
+      'ci-write': 180,
+      'ci-index': 180
+    }
+    const geometry = document.createElement('canvas').getContext('2d')
+
+    for (const arrow of arrows) {
+      const r = arrow.getBoundingClientRect()
+      const name = arrow.closest('[data-lit]')?.getAttribute('class')
+      const wire = document.querySelector<SVGPathElement>('.ci-wires .' + name)
+      const board = wire?.getScreenCTM()
+      const path = wire?.getAttribute('d')
+      const tip = arrow.getScreenCTM()
+
+      if (!geometry || !name || !board || !path || !tip) {
+        throw new Error('Missing arrow or wire geometry')
+      }
+
+      // Test against the full wire, including the gaps between animated dashes.
+      const center = new DOMPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2
+      ).matrixTransform(board.inverse())
+      const angle = Math.round((Math.atan2(tip.b, tip.a) * 180) / Math.PI)
+
+      if (!geometry.isPointInStroke(new Path2D(path), center.x, center.y)) {
+        issues.push('detached arrow on ' + name)
+      }
+
+      if ((angle - directions[name]) % 360 !== 0) {
+        issues.push('incorrect direction on ' + name)
+      }
+
+      if (r.width < 8 || Math.abs(r.width - r.height) > 0.5) {
+        issues.push('distorted arrow on ' + name)
+      }
+
+      boxes.push({ label: name + ' arrow', box: r })
+    }
+
     for (const [i, a] of boxes.entries()) {
       const r = a.box
 
@@ -119,12 +168,10 @@ test('the four traces select workers, verify proof and isolate rejected evidence
     const map = page.locator('.ci-map')
 
     await expect(map).toHaveAttribute('data-blocked', String(rejected))
-    await expect(map.locator('.ci-bypass')).toHaveAttribute(
-      'data-lit',
-      String(groups === 0)
-    )
     for (const [line, lit] of [
+      ['ci-bypass', groups === 0],
       ['ci-run', groups === 1],
+      ['ci-report', groups === 1],
       ['ci-write', !rejected],
       ['ci-merge', !rejected],
       ['ci-index', !rejected],
@@ -133,6 +180,12 @@ test('the four traces select workers, verify proof and isolate rejected evidence
       await expect(
         map.locator('.' + line + '[data-lit="' + lit + '"]')
       ).toHaveCount(2)
+      const heads = map.locator('.ci-arrows .' + line + ' use')
+
+      await expect(heads).toHaveCount(1)
+      for (const head of await heads.all()) {
+        await expect(head).toHaveCSS('visibility', lit ? 'visible' : 'hidden')
+      }
     }
 
     await expect(page.locator('.ci-controls')).toContainText(
@@ -167,6 +220,15 @@ test('the four traces select workers, verify proof and isolate rejected evidence
     }
 
     await inspectGeometry(page)
+    await map.screenshot({
+      path: testInfo.outputPath(
+        'route-' +
+          order.replaceAll(' ', '-') +
+          (rejected ? '-rejected' : '') +
+          '.png'
+      ),
+      animations: 'disabled'
+    })
     await page.getByRole('button', { name: 'Trace this run' }).click()
     const path = order.split(' ')
 
@@ -201,6 +263,163 @@ test('the four traces select workers, verify proof and isolate rejected evidence
 
   expect(assets).toHaveLength(1)
   expect(faults).toEqual([])
+})
+
+test('check details follow the current step in both directions', async ({
+  page
+}) => {
+  await page.goto(route)
+  const details = page.locator('.ci-counts')
+  const rows = details.locator('li span')
+  const advance = page.locator('.ci-step')
+
+  await details.locator('summary').click()
+  for (const [label, order, , reused] of scenarios) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    const path = order.split(' ')
+
+    for (const step of path) {
+      await advance.click()
+      if (step === 'plan' || step === 'proof') {
+        const match = reused ? 'Matched' : 'Queued'
+        const status = step === 'plan' ? 'Required' : match
+
+        await expect(rows).toHaveText(Array(6).fill(status))
+        await expect(details).not.toContainText('fresh checks')
+        await expect(details).not.toContainText('reused results')
+      } else if (reused) {
+        await expect(rows).toHaveText(Array(6).fill('Reused'))
+      } else {
+        const audits =
+          label === 'Cold start'
+            ? ['895 members checked', '736 members checked']
+            : ['1 member checked', '1 member checked']
+
+        await expect(rows).toHaveText([...Array(4).fill('Executed'), ...audits])
+      }
+
+      if (step !== 'verify') {
+        await expect(details).not.toContainText('No successful receipt')
+        await expect(page.locator('[data-station=verify]')).toContainText(
+          'Pending'
+        )
+      }
+    }
+
+    for (let i = 1; i < path.length; i++) {
+      await page.getByRole('button', { name: 'Back', exact: true }).click()
+      await expect(details).not.toContainText('No successful receipt')
+    }
+
+    await expect(rows).toHaveText(Array(6).fill('Required'))
+  }
+})
+
+test('only the current handoff moves continuously and reduced motion keeps it highlighted', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(route)
+  const map = page.locator('.ci-map')
+  const advance = page.locator('.ci-step')
+
+  const moving = () =>
+    map
+      .locator('.ci-wires path')
+      .evaluateAll((paths) =>
+        paths
+          .filter((path) => getComputedStyle(path).animationName !== 'none')
+          .map((path) => [
+            path.getAttribute('class'),
+            getComputedStyle(path).animationIterationCount
+          ])
+      )
+
+  for (const [label, order, , , groups] of scenarios) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    expect(await moving()).toEqual([])
+    for (const phase of order.split(' ')) {
+      await advance.click()
+      const line = {
+        plan: 'local',
+        proof: 'read',
+        pool: 'run',
+        verify: groups ? 'report' : 'bypass'
+      }[phase]
+
+      expect(await moving()).toEqual([['ci-' + line, 'infinite']])
+      const wire = map.locator('.ci-wires .ci-' + line)
+
+      await expect(wire).toHaveAttribute('data-lit', 'true')
+      const offsets = await wire.evaluate((node) => {
+        const [animation] = node.getAnimations()
+        const cycle = Number(animation.effect?.getTiming().duration)
+
+        return [2, 2.125].map((turn) => {
+          animation.currentTime = turn * cycle
+
+          return getComputedStyle(node).strokeDashoffset
+        })
+      })
+
+      expect(offsets[0]).not.toBe(offsets[1])
+    }
+
+    await advance.click()
+    expect(await moving()).toEqual([])
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Push again' }).click()
+  await advance.click()
+  for (const line of ['read', 'bypass']) {
+    await advance.click()
+    expect(await moving()).toEqual([])
+    const current = map.locator('.ci-wires .ci-' + line)
+
+    await expect(current).toHaveAttribute('data-current', 'true')
+    await expect(current).toHaveCSS('opacity', '1')
+    await expect(current).toHaveCSS('stroke-width', '3px')
+  }
+})
+
+test('every station opens at the start with its own title at initial focus', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await page.goto(route)
+  const modal = page.getByRole('dialog')
+
+  const focusedTitles = await page.evaluateHandle(() => {
+    const titles: string[] = []
+    const dialog = document.querySelector('.ci-detail')
+
+    dialog?.addEventListener('focusin', () => {
+      titles.push(dialog.querySelector('h2')?.textContent ?? '')
+    })
+
+    return titles
+  })
+
+  for (const id of ['desk', 'plan', 'plan', 'proof']) {
+    const trigger = page.locator('[data-station=' + id + ']')
+
+    await trigger.click()
+    await expect(modal).toBeVisible()
+    expect(await modal.evaluate((node) => node.scrollTop)).toBe(0)
+    expect(await focusedTitles.evaluate((titles) => titles.shift())).toBe(
+      await modal.locator('h2').textContent()
+    )
+    const offset = await modal.evaluate((node) => {
+      node.scrollTop = node.scrollHeight
+
+      return node.scrollTop
+    })
+
+    expect(offset).toBeGreaterThan(0)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
 })
 
 test('entry links, station inspection, keyboard return and the pinned source survive export', async ({
@@ -290,15 +509,144 @@ test('closing a station cannot steal a later focus change', async ({
   await expect(stations.nth(1)).toBeFocused()
 })
 
+test('the 16px station close mark has four equal insets in a 24px target', async ({
+  page
+}, testInfo) => {
+  await page.goto(route)
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const station = page.locator('[data-station=plan]')
+    const close = page.getByRole('button', { name: 'Close station' })
+
+    await station.focus()
+    await page.keyboard.press('Enter')
+    await expect(close).toBeFocused()
+    await expect(close).toHaveCSS('outline-style', 'none')
+    await close.hover()
+    const geometry = await close.evaluate((button) => {
+      const box = button.getBoundingClientRect()
+      const mark = button.querySelector('path')?.getBoundingClientRect()
+
+      return {
+        left: box.left,
+        bottom: box.bottom,
+        target: [box.width, box.height],
+        ink: mark && [mark.width, mark.height],
+        insets: mark && [
+          mark.left - box.left,
+          box.right - mark.right,
+          mark.top - box.top,
+          box.bottom - mark.bottom
+        ]
+      }
+    })
+
+    await page.locator('.ci-detail header').screenshot({
+      path: testInfo.outputPath('station-header-' + width + '.png')
+    })
+    expect(geometry.target).toEqual([24, 24])
+    expect(geometry.ink).toEqual([16, 16])
+    expect(geometry.insets).toEqual([4, 4, 4, 4])
+    await expect(close).toHaveCSS('outline-style', 'none')
+    await page.mouse.click(geometry.left - 2, geometry.bottom - 3)
+    await expect(close).toBeVisible()
+    await page.mouse.click(geometry.left + 3, geometry.bottom - 3)
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(station).toHaveCSS('outline-style', 'none')
+  }
+})
+
+test('station backdrop dismisses without treating padding or text selection as outside clicks', async ({
+  page
+}) => {
+  await page.goto(route)
+  const trigger = page.locator('[data-station=plan]')
+  const dialog = page.getByRole('dialog')
+
+  await trigger.click()
+  await dialog.click({ position: { x: 5, y: 120 } })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('heading', { name: 'Admit' }).hover()
+  await page.mouse.down()
+  await page.mouse.move(2, 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(2, 2)
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test('station dismissal restores the same focus appearance and keeps keyboard navigation', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(route)
+  await page.locator('.ci-step').click()
+  const trigger = page.locator('[data-station=pool]')
+  const dialog = page.getByRole('dialog')
+
+  const appearance = () =>
+    trigger.evaluate((button) => {
+      const label = button.querySelector('.ci-station-label')
+      const art = button.querySelector('.ci-art')
+
+      if (!label || !art) {
+        throw new Error('Missing station label or artwork')
+      }
+
+      return {
+        outline: getComputedStyle(button).outlineStyle,
+        label: getComputedStyle(label).textDecorationLine,
+        art: getComputedStyle(art).opacity
+      }
+    })
+
+  await trigger.click()
+  await dialog.getByRole('button', { name: 'Close station' }).click()
+  await page.mouse.move(2, 2)
+  await expect(trigger).toBeFocused()
+  const closed = await appearance()
+
+  expect(closed.outline).toBe('none')
+  for (const action of ['Escape', 'backdrop']) {
+    await trigger.click()
+    await expect(dialog).toBeVisible()
+    await page.mouse.move(2, 2)
+    if (action === 'Escape') {
+      await page.keyboard.press('Escape')
+    } else {
+      await page.mouse.click(2, 2)
+    }
+
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+    expect(await appearance()).toEqual(closed)
+    await expect(page.locator('.ci-map')).toHaveAttribute('data-active', 'plan')
+  }
+
+  await page.keyboard.press('Tab')
+  const next = page.locator('[data-station=verify]')
+
+  await expect(next).toBeFocused()
+  await expect(next.locator('.ci-station-label')).toHaveCSS(
+    'text-decoration-line',
+    'underline'
+  )
+})
+
 test('each station stays legible and usable at phone, tablet and desktop widths', async ({
   page
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(route)
   await page.getByRole('button', { name: 'Push again', exact: true }).click()
-  for (const width of [390, 320, 440, 680, 681, 768, 1024, 1440]) {
+  for (const width of [390, 320, 440, 680, 681, 768, 875, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     if (width === 390 || width === 1440) {
+      await page.locator('.ci-map').screenshot({
+        path: testInfo.outputPath('board-' + width + '.png'),
+        animations: 'disabled'
+      })
       await page.screenshot({
         path: testInfo.outputPath('reused-' + width + '.png'),
         fullPage: true

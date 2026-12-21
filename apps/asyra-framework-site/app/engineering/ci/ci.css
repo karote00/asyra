@@ -22,6 +22,14 @@
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
+/* Restored dialog focus uses the same label cue for pointer and keyboard. */
+.ci-page [aria-haspopup='dialog']:focus {
+  outline: none;
+}
+.ci-page [aria-haspopup='dialog']:focus > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
 .ci-intro,
 .ci-sources {
   display: grid;
@@ -58,6 +66,12 @@
   color: var(--code-text);
   border-radius: 18px;
   overflow: hidden;
+}
+#ci-scenario-label {
+  padding: 14px var(--ci-inset);
+  color: var(--ci-muted);
+  font-size: 0.94rem;
+  font-weight: 550;
 }
 .ci-picker {
   display: grid;
@@ -132,12 +146,16 @@
   cursor: default;
 }
 .ci-steppers .ci-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   background: var(--ci-mint);
   color: #072626;
   border-color: transparent;
 }
-.ci-steppers .ci-step span {
-  margin-left: 12px;
+.ci-step .ci-action-arrow {
+  width: 1em;
+  height: 1em;
 }
 .ci-steppers .ci-step:hover {
   background: #9affe7;
@@ -230,9 +248,9 @@
   letter-spacing: 0;
   margin-top: 6px;
 }
-.ci-lanes button > span:last-child::before {
-  content: '↗';
+.ci-lanes .ci-action-arrow {
   display: block;
+  rotate: -45deg;
   color: var(--color-blue-deep);
   margin-bottom: 8px;
 }
@@ -279,6 +297,9 @@
 .ci-detail h2 {
   font-size: clamp(1.6rem, 3vw, 2.6rem);
   margin: 0;
+}
+.ci-detail .dialog-close-button:focus {
+  outline: none;
 }
 .ci-detail p {
   line-height: 1.55;

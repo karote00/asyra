@@ -92,6 +92,41 @@ test('every scenario can be replayed and switched at any step without inheriting
   }
 })
 
+test('steps light only reached routes and reserve publication for a successful outcome', () => {
+  const paths = {
+    cold: ['local', 'run', 'report'],
+    identical: ['local', 'read', 'bypass'],
+    changed: ['local', 'read', 'run', 'report'],
+    tampered: ['local', 'read', 'run', 'report']
+  }
+
+  const enabled = (frame) =>
+    Object.keys(frame.lit)
+      .filter((key) => frame.lit[key])
+      .sort()
+
+  for (const [name, path] of Object.entries(paths)) {
+    const { overview, steps } = traces[name]
+
+    assert.deepEqual(
+      steps.map((step) => step.frame.current),
+      path
+    )
+    for (const [index, { station, frame }] of steps.entries()) {
+      assert.equal(frame.active, station)
+      assert.deepEqual(enabled(frame), path.slice(0, index + 1).sort())
+      assert.equal(frame.decided, station === 'verify')
+      assert.equal(frame.blocked, name === 'tampered' && station === 'verify')
+    }
+
+    const published = name === 'tampered' ? [] : ['write', 'merge', 'index']
+
+    assert.deepEqual(enabled(overview), [...path, ...published].sort())
+    assert.equal(overview.current, undefined)
+    assert.equal(overview.rows, steps.at(-1).frame.rows)
+  }
+})
+
 test('station sources point at the public repository and cover independent workflow families', async () => {
   const sources = new Set(Object.values(stations).flatMap((item) => item.files))
 

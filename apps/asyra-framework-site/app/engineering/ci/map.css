@@ -7,7 +7,7 @@
   min-height: 385px;
   background: radial-gradient(ellipse at 50% 46%, #112e47 0%, #061423 72%);
 }
-.ci-map svg {
+.ci-map > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15,16 +15,18 @@
   pointer-events: none;
   z-index: -1;
 }
-.ci-map g path {
-  stroke-width: 3;
+.ci-wires path {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
   stroke: currentColor;
-  filter: drop-shadow(0 0 5px currentColor);
+  filter: drop-shadow(0 0 3px currentColor);
 }
-.ci-map g [data-lit='false'] {
+.ci-wires [data-lit='false'] {
   opacity: 0.12;
   filter: none;
 }
-.ci-run {
+.ci-run,
+.ci-report {
   color: var(--ci-amber);
 }
 .ci-local,
@@ -35,31 +37,38 @@
 .ci-merge {
   color: var(--ci-mint);
 }
-.ci-bypass,
-.ci-write,
-.ci-index {
-  stroke-dasharray: 8 9;
+.ci-wires :is(.ci-bypass, .ci-write, .ci-index) {
+  stroke-dasharray: 6 7;
 }
 .ci-read,
 .ci-write {
   color: var(--ci-lilac);
 }
-.ci-index,
-.ci-merge {
-  opacity: 0.56;
+.ci-wires :is(.ci-index, .ci-merge)[data-lit='true'] {
+  opacity: 0.68;
 }
-.ci-map .ci-arrows {
+.ci-tip {
+  fill: currentColor;
+  stroke: #091a2b;
   stroke-width: 3;
-  stroke: currentColor;
-  fill: none;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ci-read .ci-tip {
+  rotate: -90deg;
+}
+.ci-merge .ci-tip {
+  rotate: 90deg;
+}
+:is(.ci-index, .ci-write) .ci-tip {
+  rotate: 180deg;
 }
 .ci-map .ci-arrows [data-lit='false'] {
   visibility: hidden;
 }
-.ci-map[data-blocked='true'] .ci-arrows .ci-run {
-  color: var(--ci-red);
-}
-.ci-map[data-blocked='true'] .ci-run {
+.ci-map[data-blocked='true'] :is(.ci-run, .ci-report) {
   color: var(--ci-red);
 }
 .ci-station {
@@ -169,11 +178,11 @@
   opacity: 0.4;
 }
 .ci-station[aria-current] .ci-art,
-.ci-map .ci-station:is(:focus-visible, :hover) .ci-art {
+.ci-map .ci-station:hover .ci-art {
   opacity: 1;
   filter: drop-shadow(0 0 10px currentColor);
 }
-.ci-station:is([aria-current], :hover, :focus-visible) .ci-station-label {
+.ci-station:is([aria-current], :hover) .ci-station-label {
   text-decoration: underline;
   text-underline-offset: 0.14em;
 }
@@ -181,12 +190,16 @@
   position: absolute;
   top: 59.5%;
   line-height: 1.1;
-  left: 62.5%;
+  left: 60%;
   transform: translate(-50%, -50%);
   background: #092536;
   padding: 4px 12px;
   color: var(--ci-mint);
   font-size: clamp(0.85rem, 1.1vw, 1.08rem);
+}
+.ci-wires [data-current='true'] {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 5px currentColor);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ci-station .ci-art {
@@ -194,9 +207,9 @@
       opacity 0.18s,
       filter 0.18s;
   }
-  .ci-map[data-active] g [data-lit='true'] {
+  .ci-wires [data-current='true'] {
     stroke-dasharray: 11 8;
-    animation: ci-travel 1.15s linear 1;
+    animation: ci-travel 1.15s linear infinite;
   }
   @keyframes ci-travel {
     to {
@@ -213,6 +226,15 @@
   }
 }
 @media (max-width: 680px) {
+  .ci-tip {
+    scale: 0.72;
+  }
+  .ci-wires path {
+    stroke-width: 1.5;
+  }
+  .ci-wires :is(.ci-bypass, .ci-write, .ci-index):not([data-current='true']) {
+    stroke-dasharray: 3 5;
+  }
   .ci-map {
     margin: 0;
     aspect-ratio: 1.36;
@@ -251,10 +273,12 @@
   .ci-map .ci-write {
     transform: translateY(-8.6%);
   }
+  .ci-map .ci-bypass {
+    transform: translateY(calc(-20 / 420 * 100%));
+  }
   .ci-shortcut {
     top: 55%;
     font-size: 0.69rem;
     padding: 4px;
-    left: 58%;
   }
 }

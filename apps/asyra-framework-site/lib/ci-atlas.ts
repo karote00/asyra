@@ -46,8 +46,7 @@ const cases = {
   },
   tampered: {
     title: 'Tampered evidence',
-    input:
-      'Start with the one-file edit. Remove a required file observation from an audit report after execution.',
+    input: 'The edit changes only the comment in the same Design test.',
     summary:
       'The report omits a required read. Independent validation rejects it, so the PR cannot merge or publish successful evidence.',
     members: [1, 1],
@@ -87,7 +86,7 @@ function trace(scenario: Scenario) {
     steps.push({
       station: 'pool',
       text: item.rejected
-        ? 'One group runs the checks. The altered report now lacks proof that the worker checked the changed file.'
+        ? 'One group runs all six checks. A required file observation is then removed from an audit report.'
         : item.summary
     })
   }
@@ -114,7 +113,84 @@ function trace(scenario: Scenario) {
     return { name, outcome }
   })
 
-  return { ...item, steps, observations, fresh: checks.length - item.reused }
+  const fresh = checks.length - item.reused
+  const worker = item.groups > 0
+  const groupCount = item.groups + (worker ? ' worker group' : ' worker groups')
+  const history = steps.some((step) => step.station === 'proof')
+
+  const incoming = {
+    plan: 'local',
+    proof: 'read',
+    pool: 'run',
+    verify: worker ? 'report' : 'bypass'
+  } as const
+  const finished = {
+    counts: [
+      fresh + ' fresh checks',
+      item.reused + ' reused results',
+      groupCount
+    ],
+    rows: observations
+  }
+
+  function progress(active?: Phase) {
+    if (active === 'plan') {
+      return {
+        counts: [
+          checks.length + ' required checks',
+          history ? 'Checking history' : 'No prior results',
+          'Planning workers'
+        ],
+        rows: checks.map((name) => ({ name, outcome: 'Required' }))
+      }
+    }
+
+    if (active === 'proof') {
+      const outcome = worker ? 'Queued' : 'Matched'
+
+      return {
+        counts: [
+          fresh + ' queued checks',
+          item.reused + ' matching results',
+          groupCount
+        ],
+        rows: checks.map((name) => ({ name, outcome }))
+      }
+    }
+
+    return finished
+  }
+
+  function frame(active?: Phase) {
+    const decided = active === 'verify' || !active
+    const accepted = !active && !item.rejected
+    const executed = worker && (active === 'pool' || decided)
+
+    return {
+      active,
+      decided,
+      blocked: decided && item.rejected,
+      current: active && incoming[active],
+      lit: {
+        local: true,
+        read: history && active !== 'plan',
+        run: executed,
+        report: worker && decided,
+        bypass: !worker && decided,
+        write: accepted,
+        merge: accepted,
+        index: accepted
+      },
+      ...progress(active)
+    }
+  }
+
+  return {
+    ...item,
+    fresh,
+    overview: frame(),
+    steps: steps.map((step) => ({ ...step, frame: frame(step.station) }))
+  }
 }
 
 // Construct once per module. Inspection, navigation and replay never rerun CI.
@@ -124,6 +200,8 @@ export const traces = {
   changed: trace('changed'),
   tampered: trace('tampered')
 }
+
+export type TraceFrame = (typeof traces)[Scenario]['overview']
 
 export function move(position: Position, action: Action): Position {
   const { scenario, step } = position
