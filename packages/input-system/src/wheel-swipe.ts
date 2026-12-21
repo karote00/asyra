@@ -5,7 +5,7 @@ import type { GestureBindings } from './gesture-rules.js'
 // Without reported inertia, infer a new stroke only after a sustained decay.
 // A single smaller sample or a one-pixel fluctuation is common during a flick.
 const decaySamples = 3
-const directGapMs = 80
+const sampleGapMs = 40
 
 /** A wheel stream has no contact IDs. Some browsers also omit momentum. */
 export class WheelSwipe {
@@ -29,6 +29,8 @@ export class WheelSwipe {
 
   private decay = 0
 
+  private candidate?: GestureSample['gesture']['direction']
+
   private controller?: AbortController
 
   cancel() {
@@ -40,6 +42,7 @@ export class WheelSwipe {
     this.inertia = false
     this.magnitude = 0
     this.decay = 0
+    this.candidate = undefined
     this.accepted = false
     this.direction = undefined
     controller?.abort()
@@ -55,16 +58,11 @@ export class WheelSwipe {
     const now = performance.now()
     const chord = modifiers.join()
     const { momentum } = event as WheelEvent & { momentum?: boolean }
-    // Direct input can also end without a fling. Allow a shorter gap
-    // between completed strokes only on platforms that separate inertia.
-    const idle =
-      this.fired && momentum === false
-        ? Math.min(options.wheelIdleMs, directGapMs)
-        : options.wheelIdleMs
+    const elapsed = now - this.last
 
     if (
       event.deltaMode !== 0 ||
-      now - this.last >= idle ||
+      elapsed >= options.wheelIdleMs ||
       (this.inertia && !momentum) ||
       chord !== this.modifiers
     ) {
@@ -84,6 +82,10 @@ export class WheelSwipe {
 
     const sameAxis =
       horizontal === (this.direction === 'left' || this.direction === 'right')
+
+    if (!sameAxis || (!horizontal && !vertical)) {
+      this.candidate = undefined
+    }
 
     if (momentum) {
       // Never accumulate simulated travel. Keep ownership of a claimed
@@ -111,19 +113,39 @@ export class WheelSwipe {
     const alongY = dy < 0 ? 'up' : 'down'
     const direction = horizontal ? alongX : alongY
     const magnitude = Math.abs(horizontal ? dx : dy)
+    let startX = 0
+    let startY = 0
 
     if (this.fired) {
       if (!sameAxis) {
         return false
       }
 
-      const renewed =
+      // A gap alone is ambiguous. A new accelerating stroke can start
+      // with a small sample following a gap, or interrupt a decaying tail.
+      const interrupted = elapsed >= sampleGapMs
+      const rising =
+        magnitude >= this.magnitude * 2 && magnitude >= this.magnitude + 2
+      const fresh = this.candidate === direction && rising
+      const surge =
         this.decay >= decaySamples &&
-        (momentum === undefined || now - this.last >= directGapMs / 2) &&
-        magnitude >= this.magnitude * 2 &&
-        magnitude >= this.magnitude + 2
+        (momentum === undefined || interrupted) &&
+        rising
 
-      if (!renewed) {
+      if (!fresh && !surge) {
+        this.candidate = undefined
+        if (
+          interrupted &&
+          momentum === false &&
+          magnitude * 2 < this.magnitude
+        ) {
+          // The previous displacement has already been delivered. Hold
+          // one possible first sample until an upswing confirms it.
+          this.candidate = direction
+          this.dx = dx
+          this.dy = dy
+        }
+
         if (magnitude < this.magnitude) {
           this.decay = Math.min(this.decay + 1, decaySamples)
         } else if (magnitude > this.magnitude + 1) {
@@ -134,6 +156,11 @@ export class WheelSwipe {
         this.last = now
 
         return this.accepted
+      }
+
+      if (fresh) {
+        startX = this.dx
+        startY = this.dy
       }
 
       this.cancel()
@@ -157,8 +184,8 @@ export class WheelSwipe {
     }
 
     if (direction !== this.direction) {
-      this.dx = 0
-      this.dy = 0
+      this.dx = startX
+      this.dy = startY
     }
 
     this.last = now

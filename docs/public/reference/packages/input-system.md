@@ -180,9 +180,9 @@ pixels. Reversing scroll leaves contact and external input unchanged.
   after deceleration. A pause within one motion or two overlapping motions
   can be ambiguous. Use
   `input.configureGestures({ wheelSwipe: 'normal', swipeDistance: 48, wheelIdleMs: 200 })`
-  to tune the distance and maximum idle interval. For a completed stroke
-  with explicitly direct samples, a gap of 80 ms also resets recognition.
-  The distance and swipe time limit apply to contact and external motion.
+  to tune the distance and maximum idle interval. A shorter pause alone
+  does not restart travel. The distance and swipe time limit apply to
+  contact and external motion.
   Only the distance applies to wheel motion.
 - A matching swipe takes precedence over continuous `InputType.WHEEL`.
   If all gesture callbacks decline, the trigger sample and its tail fall

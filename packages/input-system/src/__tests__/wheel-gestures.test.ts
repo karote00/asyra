@@ -446,3 +446,38 @@ it('separates direct scroll packets with no inertia when the stream stops briefl
     vi.advanceTimersByTime(90)
   }
 })
+
+it('does not repeat an action on slower direct samples separated by a short pause', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  for (const [gap, delta] of [
+    [0, 73],
+    [83, 54],
+    [105, 49],
+    [96, 39],
+    [86, 24],
+    [96, 8],
+    [15, 6],
+    [16, 4]
+  ]) {
+    vi.advanceTimersByTime(gap)
+    expect(send(delta, 0, { momentum: false })).toBe(true)
+  }
+
+  expect(received).toHaveBeenCalledOnce()
+})
+
+it('does not count a large drop followed by further decay as a new stroke', () => {
+  vi.useFakeTimers()
+  const { received, send } = setup(swipe())
+
+  send(92, 0, { momentum: false })
+  vi.advanceTimersByTime(95)
+  for (const delta of [36, 28, 22, 14, 6, 3, 1]) {
+    vi.advanceTimersByTime(12)
+    send(delta, 0, { momentum: false })
+  }
+
+  expect(received).toHaveBeenCalledOnce()
+})
