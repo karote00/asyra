@@ -26,6 +26,8 @@ These plans improve how new visitors understand and verify the existing public
 Framework. They do not authorize Framework behavior changes, new public APIs,
 or unsupported capability claims.
 
+- [CI Atlas](plans/website-ci-atlas.md) - interactive source CI walkthrough.
+
 1. Website product and technical evidence
 
 - Current homepage authority is the accepted six-chapter spatial story at `/`,
