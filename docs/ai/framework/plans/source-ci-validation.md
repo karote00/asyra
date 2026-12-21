@@ -263,3 +263,125 @@ Verify that neither denial nor corruption is classified as absence, and that
 failed output never becomes a hit. Retain existing optional main input
 rejection and cold recomputation. Repeat the paired and delivery gates on
 the final commit. This review leaves job authority and selection unchanged.
+
+### Architecture review and delivery contract
+
+The review point is 1d5585a2b30132012511b740b32fa347455b152a on the
+existing PR against b77570a64. This section supersedes earlier assumptions
+about complete history, measurement isolation and delivery. Keep this plan
+active until external review. Work at the development stage. Trace the
+diff from main through the graph, plan, material stores, remote adapter,
+isolated commands, independent acceptance, checkpoint publication and
+local measurement. Use their actual consumers, source snapshots, tests and
+the two first-attempt runs 50761679052 and 50775844452. Freeze discovery
+to these paths, the direct edges of the P0 through P5 mechanisms and the
+counterexamples below. Changes may touch these source CI owners, their
+workflow contracts, scoped test helpers, permanent tests and this plan.
+Do not change product behavior, third-party tools, versions, branch rules,
+other requests, release automation or runner configuration.
+
+#### State, authority and dependencies
+
+1. A ready request enters through the live head, base, integration tree,
+   event, repository, workflow, platform, policy, run and attempt. Check
+   those identities again at admission and publication. Reject stale,
+   superseded, cancelled or incomplete work. Forks cannot borrow results.
+   A rerun cannot revive a prior attempt. No work requires an empty plan
+   and independently verified empty coverage.
+2. Planning derives both inventories from immutable paths, modes and
+   objects. Discovery and semantic keys include membership, presence,
+   executable dependencies, configuration, tools and prerequisite outputs.
+   Preserve dynamic edges. Distinguish passive data from executable helpers
+   at the source. Classify required results before placing groups. A build
+   or installation hint cannot change the obligation it serves.
+3. History has a producer order, scope and lifetime. Verify the original
+   receipt and its issuance before considering any consumer. An earlier
+   confirmed loss or independently identified policy boundary may delimit
+   a strictly newer verified suffix. Never import data, outcomes or authority
+   across the boundary. A policy returning to a previous value cannot
+   reach through an intervening policy. Keep malformed, ambiguous, foreign,
+   failed, cancelled, overlapping and retried evidence conservative.
+   A missing source cannot be renewed by an inherited result.
+4. Full validation and per-member observations are different evidence.
+   Enter partial execution only for a reviewed executable closure with
+   an explicit all-pass reduction. Unreviewed implementations and
+   cross-file predicates receive all inputs. Re-entry requires matching
+   real member observations. Account for each current member exactly once,
+   including JSON. Revalidate complete aggregate hits against their original
+   fresh reads, even after deletion, renaming or reversion.
+5. Portable syntax can come from a verified matching main checkpoint
+   or this request. Only an authenticated original installation in this
+   request can provide executable parser bytes. Track what was actually
+   consumed. A missing optional input before use takes the verified cold
+   path. A missing required assertion, substituted bytes presented as a
+   hit or revoked original cannot authorize success. Confirm the live
+   producer independently, including planner-only and no-worker cases.
+6. Read-only planning commits to the full plan and selected resources.
+   Workers receive only the command grants, mounts, tools and writable
+   areas owned by their operations. Keep credentials, workflow files and
+   other workers outside child grants. The validator reopens evidence,
+   independently verifies coverage and effects, and alone publishes.
+   Transfer hints cannot certify results. Bound API concurrency at four
+   and archive concurrency at three, settle failures, deduplicate within
+   the job and remove incomplete output. Avoid forwarding unused proofs.
+   Keep exact Node 24.22.3 identities, private runner roots and verified
+   tool contents on both cold and cached paths.
+7. Main admission may carry verified material and syntax for the exact
+   integrated tree. Never promote a PR verdict as another PR's result.
+   The next consumer rechecks current authority. Discard job-local data
+   on exit. Browser execution remains exclusively under explicit local
+   E2E selection. Routing proofs and comparative benchmarks stay local.
+
+#### Verification matrix
+
+| Stage | Forward transitions and counts                                                                                                                                                              | Reverse checks and negative transitions                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0    | Passive consumer, active server, shared helper and control changes. Count prerequisites, mounts and cold operations.                                                                        | Preserve the actual server launch and dynamic transitive closure. Check reverse consumers, membership and separate routing of local acceptance tests.                                                     |
+| P1    | Cold to partial to identical. Reviewed to full to reviewed. Changed, deleted, added, renamed and reverted members.                                                                          | A valid full report never supplies a member proof. Reject incomplete, duplicate or revoked member evidence. Exercise a real cross-file failure, JSON, controls and a later return to the original source. |
+| P2    | Cold install, checkpoint syntax, same-request restore, partial hit and no worker.                                                                                                           | Verify profile, lock, tree, digest, request, run, attempt and original artifact again. Exercise disappearance, replacement and revocation at both sides of consumption.                                   |
+| P3    | No history, policy transition, new successful prefix, loss, repeated pushes, pagination, partial chains and large groups. Count API calls, copies, bytes and launches.                      | Check fork, reordered and concurrent history, cancellation, retry, bad scope, forged results, stale target and missing worker. Keep optional admission distinct from required final proof.                |
+| P4    | Pin the distribution and helper manifest. Compare tool-cache and download activation, including a node-only validator.                                                                      | Reject wrong version, platform, architecture, links, modes and changed bytes before activation. Do not share executable state between runners.                                                            |
+| P5    | Exercise the actual isolated groups and collector. Separate planner, each worker and each scenario. Count Git requests, input bytes, commands, outcomes, preparation and installation work. | Compare independent revision engines, exact edit inputs, full outcomes and stable repeated counts. Reject drift or skipped work. Keep time out of functional assertions.                                  |
+
+#### Measurement and closure
+
+Use the existing trusted-revision driver after correcting its lifecycle.
+Give every worker a fresh object reader with the production batch demand
+and a bounded local edit overlay. Give each scenario independent snapshot
+caches. Keep only the explicitly admitted prior syntax and receipts. Check
+that the same patch bytes and modes are used on both sides. Record both
+preimages and require equal preimages for same-source comparisons. Use the
+locked offline installation. Run balanced alternating pairs against the
+review head and main on the same machine. Report per-stage observations,
+variability, differences in work, isolated local Git calls and the limits
+of synthetic history. Use hosted logs and immutable artifact metadata
+separately for scheduler gaps, critical path, aggregate runner time,
+downloads and actual selected operations. Never infer hosted savings
+from local execution.
+
+Start with red formal regressions for uncovered failures. Verify owners
+then direct handoffs. Review once from inputs to acceptance, then backwards
+from each admitted result to its producer. Repeat after corrections.
+Use the same committed candidate for final evidence. Run naming, scoped
+formatting and lint, affected source execution, dependency audit, the
+sixteen routing dimensions, local E2E selection and delivery verification.
+Stop on an unexplained omission, unverified origin, hidden test exclusion,
+incomplete gate, changed tip or widened authority. Fetch both tips, verify
+the hook and isolation and update only the existing PR branch. Verify all
+jobs including required validation on the exact head. Report residual
+risks and leave the PR open without merging.
+
+#### Contract self-review
+
+The source graph, execution group and collector already own the required
+behavior. Use those owners for observations and work counts. The control
+comparison against 1d5585a2b has an identical edit target. Main predates
+the passive helper split and its target imports a different module.
+Require the same patch series and all six outcomes there, disclose the
+preimage difference and keep the independent engine checks. No baseline
+is allowed to borrow the other engine or its cache. The historical replay
+must also cover a mixed policy chain, which an isolated source benchmark
+cannot establish. Reopen the actual boundary independently before
+publishing any result that depends on it. Preserve work after a proven
+boundary only where the entire admitted suffix has valid ordering and
+scope. An unreviewed full pass cannot supply per-member evidence.
