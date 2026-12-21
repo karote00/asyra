@@ -106,3 +106,18 @@ the scheduled patch. Keep the browser, publication and Cloudflare owners
 unchanged. Review against the exact workflow and rerun all three focused
 contracts before affected validation, routing and delivery. This supersedes
 the earlier assumption that the hosted matrix alone covers version discovery.
+
+### Follow-up replay review
+
+Running the six original obligations through a cold request, changed push
+and identical push exposed two unnecessary audit launches on the final push.
+Current aggregate admission requires one report to contain every fresh check.
+The validation boundary can instead verify the exact aggregate and all
+original file proofs independently. Retain the entire input list, prefer
+that aggregate's own fresh observations, and reject any missing origin.
+Only the file proof and planning owners, their sequence test and this record
+need changes. Prove zero launches on an identical push after a partial hit,
+a cold recovery when evidence disappears, and rejection during collection
+if a producer is revoked. Rerun the scoped gates on the new commit and
+replace the earlier in-progress routing attempt. Do not renew inherited
+results or relax revocation on any request.

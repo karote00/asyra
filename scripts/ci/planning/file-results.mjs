@@ -47,7 +47,14 @@ export function fileKeys(operation, entries, identity) {
 
 // Only fresh observations can seed another request in this PR. Recheck the
 // whole report digest and its latest authenticated proof before using a part.
-export function fileOrigins(identity, history, proof, operation, keys) {
+export function fileOrigins(
+  identity,
+  history,
+  proof,
+  operation,
+  keys,
+  aggregate
+) {
   if (
     identity.fork ||
     identity.attempt !== 1 ||
@@ -61,13 +68,9 @@ export function fileOrigins(identity, history, proof, operation, keys) {
   const { id } = operation
   const wanted = new Set(keys)
   const results = []
-  const records = history.records
+  const candidates = []
 
-  for (const record of records) {
-    if (!wanted.size) {
-      break
-    }
-
+  for (const record of history.records) {
     if (
       record.conclusion !== 'success' &&
       record.outcomes.some((o) => o.id === id)
@@ -77,8 +80,19 @@ export function fileOrigins(identity, history, proof, operation, keys) {
 
     const row = record.outcomes.find((o) => o.id === id && o.original)
 
-    if (!row) {
-      continue
+    if (row) {
+      candidates.push({ record, row })
+    }
+  }
+
+  // Reconstruct the exact aggregate's own fresh reads first, including when
+  // the same contents returned after intervening changes.
+  candidates.sort(
+    (a, b) => Number(b.row.key === aggregate) - Number(a.row.key === aggregate)
+  )
+  for (const { record, row } of candidates) {
+    if (!wanted.size && row.key !== aggregate) {
+      break
     }
 
     const source = proof({ operation, key: row.key })
@@ -97,7 +111,7 @@ export function fileOrigins(identity, history, proof, operation, keys) {
     assert.equal(digest(original), source.digest)
     const found = original.observed.checked.filter((key) => wanted.delete(key))
 
-    if (found.length) {
+    if (found.length || row.key === aggregate) {
       results.push({ key: row.key, source, files: found })
     }
   }
@@ -108,13 +122,13 @@ export function fileOrigins(identity, history, proof, operation, keys) {
 export function verifyFileOrigins(plan, history) {
   let proof
 
-  for (const id of plan.execute) {
-    const { operation, audit } = plan.operations[id]
+  for (const id of [...plan.execute, ...plan.reused]) {
+    const { operation, audit, key } = plan.operations[id]
 
     if (audit?.origins.length) {
       proof ??= proofLookup(plan.identity, history)
       assert.deepEqual(
-        fileOrigins(plan.identity, history, proof, operation, audit.keys),
+        fileOrigins(plan.identity, history, proof, operation, audit.keys, key),
         audit.origins,
         'File origins changed - ' + id
       )
@@ -129,7 +143,11 @@ export function auditWork(item) {
     return operation
   }
 
-  const used = new Set(audit.origins.flatMap((o) => o.files))
+  const used = new Set(
+    audit.origins.flatMap((o) =>
+      item.status === 'reused' && o.key === item.key ? [] : o.files
+    )
+  )
   const hits = new Set()
   const pending = []
   const checked = []

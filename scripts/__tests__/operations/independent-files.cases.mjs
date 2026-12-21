@@ -254,6 +254,49 @@ test('independent audits prove full membership on cold, partial and successive r
       repository: repo,
       head_repository: repo
     })
+
+    if (run === 3) {
+      const next = { ...identity(4), integration: ref('merge4') }
+      const history = collectPrior(next, runs, (r) => docs.get(r.id))
+
+      const repeat = (prior) =>
+        planCandidate({
+          identity: next,
+          compile,
+
+          collect: () => ({ base, current }),
+
+          history: prior.history
+        })
+
+      const identical = repeat(history)
+
+      assert.deepEqual(identical.reused, ids)
+      assert.deepEqual(identical.groups, [])
+
+      const verify = (originals) =>
+        collectGroups(identical, [], {
+          current: next,
+          originals,
+
+          authenticate: () => false
+        })
+
+      assert.equal(verify(history.originals).outcomes.length, ids.length)
+
+      const missing = collectPrior(next, runs, (r) =>
+        r.id === 1 ? undefined : docs.get(r.id)
+      )
+
+      assert.throws(() => verify(missing.originals), /File origins changed/)
+      const cold = repeat(missing)
+
+      assert.deepEqual(cold.execute, ids)
+      assert.deepEqual(
+        auditWork(cold.operations[ids[0]]).inputs,
+        graph.operation(ids[0]).inputs
+      )
+    }
   }
 })
 

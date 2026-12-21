@@ -70,19 +70,20 @@ export function resolvePlan(input, snapshot) {
           input.history,
           proof,
           row.operation,
-          keys
+          keys,
+          row.key
         )
 
         // An aggregate assembled from partial hits cannot renew their lifetime.
         if (
-          !origins.some(
-            (o) => o.key === row.key && o.files.length === keys.length
-          )
+          !origins.some((o) => o.key === row.key) ||
+          origins.reduce((count, o) => count + o.files.length, 0) !==
+            keys.length
         ) {
           accepted = null
         }
 
-        audit = { keys, origins: accepted ? [] : origins }
+        audit = { keys, origins }
       }
 
       operations[id] = {
