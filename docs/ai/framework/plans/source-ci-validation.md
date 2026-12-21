@@ -227,3 +227,24 @@ Object bytes are worker inputs, not GitHub network bytes. Planning, sequential
 worker, collection and total times are in milliseconds. Compare the same
 obligations, outcomes and deterministic work counts before reading timings.
 Use job logs and artifact metadata for hosted network and runner observations.
+
+### Measurement isolation review
+
+The first trusted revision stopped before executing a check because the
+worker installer only passes PATH and HOME to offline Corepack. Seeding the
+sample root exposed a second issue. Its module package scope reinterpreted
+the manager's CommonJS entry. A mocked invocation alone missed that boundary.
+
+Limit this iteration to the local driver in `acceptance/measure.mjs` and
+`measurement.cases.mjs`. Stage the exact declared manager from the existing
+offline cache in a separate private home with its own package scope. Pass
+that home to the sample and its unmodified installer. Verify the manager
+version before timing and clean up with the entire sample. Keep both original
+engines, immutable dependency caches and hosted permissions unchanged.
+
+The permanent test must check scope separation, offline invocation, the
+exact version and rejection of mismatches. Check real activation under a
+module project and require both three-pair comparisons to finish from a
+clean commit before delivery. The affected, routing and delivery gates above
+still apply. Self-review confirmed this is local setup cost outside both
+measured regions and does not authorize downloading or changing a tool.

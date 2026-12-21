@@ -75,6 +75,48 @@ const git = (...args) => gitBytes(args).toString().trim()
 
 const child = fileURLToPath(new URL('./sample.mjs', import.meta.url))
 
+// The installer deliberately forwards only PATH and HOME for Corepack.
+// Seed the sample's own offline cache without changing the caller's manager.
+export function prepareManager(folder, invoke = execFileSync) {
+  const { packageManager } = JSON.parse(
+    fs.readFileSync(path.join(folder, 'package.json'), 'utf8')
+  )
+
+  assert.match(packageManager, /^yarn@\d+\.\d+\.\d+$/)
+  const home = fs.mkdtempSync(path.join(folder, 'home-'))
+
+  fs.writeFileSync(
+    path.join(home, 'package.json'),
+    JSON.stringify({ private: true, type: 'commonjs' })
+  )
+  const archive = path.join(folder, 'manager.tgz')
+  const env = {
+    PATH: process.env.PATH,
+    HOME: home,
+    TMPDIR: folder,
+    COREPACK_ENABLE_NETWORK: '0',
+    YARN_ENABLE_TELEMETRY: 'false'
+  }
+  const local = { cwd: folder, env, encoding: 'utf8' }
+
+  invoke('corepack', ['pack', packageManager, '--output', archive], {
+    ...local,
+    env: {
+      ...env,
+      HOME: process.env.HOME,
+      COREPACK_HOME: process.env.COREPACK_HOME
+    }
+  })
+  invoke('corepack', ['install', '--global', '--cache-only', archive], local)
+  assert.equal(
+    'yarn@' + invoke('yarn', ['--version'], local).trim(),
+    packageManager,
+    'Unexpected manager version'
+  )
+
+  return home
+}
+
 // Stage only tracked control files from a trusted ancestor. The command
 // owner is local. Each fresh process loads its engine from its own snapshot.
 function sample(root, revision, file) {
@@ -90,6 +132,8 @@ function sample(root, revision, file) {
     execFileSync('tar', ['-x', '-C', folder], {
       input: gitBytes(['archive', '--format=tar', revision, '--', ...files])
     })
+    const home = prepareManager(folder)
+
     fs.symlinkSync(
       path.resolve('node_modules'),
       path.join(folder, 'node_modules'),
@@ -102,7 +146,7 @@ function sample(root, revision, file) {
         cwd: folder,
         env: {
           PATH: process.env.PATH,
-          HOME: folder,
+          HOME: home,
           TMPDIR: folder,
           GIT_DIR: git('rev-parse', '--absolute-git-dir'),
           GIT_WORK_TREE: folder

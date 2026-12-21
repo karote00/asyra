@@ -1,6 +1,61 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { compareSamples } from '../../ci/acceptance/measure.mjs'
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { testFolder } from './worker-fixture.mjs'
+import { compareSamples, prepareManager } from '../../ci/acceptance/measure.mjs'
+
+test('each sample provisions only the locked offline manager in a private home before timing', (t) => {
+  const folder = testFolder(t)
+  const manifest = path.join(folder, 'package.json')
+  const calls = []
+  let active
+
+  const invoke = (tool, args, options) => {
+    const { cwd, env } = options
+
+    assert.equal(cwd, folder)
+    assert.equal(env.COREPACK_ENABLE_NETWORK, '0')
+    assert.equal(env.TMPDIR, folder)
+    if (calls.length) {
+      assert.equal(path.dirname(env.HOME), folder)
+      active = env.HOME
+      assert.equal(env.COREPACK_HOME, undefined)
+    }
+
+    calls.push([tool, ...args])
+
+    return '1.2.3\n'
+  }
+
+  const set = (packageManager) =>
+    fs.writeFileSync(
+      manifest,
+      JSON.stringify({ packageManager, type: 'module' })
+    )
+
+  set('yarn@latest')
+  assert.throws(() => prepareManager(folder, invoke))
+  set('yarn@1.2.3')
+  const home = prepareManager(folder, invoke)
+
+  assert.equal(home, active)
+  const entry = path.join(home, 'manager.js')
+
+  fs.writeFileSync(entry, 'require("node:assert/strict").ok(module.exports)')
+  execFileSync(process.execPath, [entry], { cwd: folder })
+  const archive = path.join(folder, 'manager.tgz')
+
+  assert.deepEqual(calls, [
+    ['corepack', 'pack', 'yarn@1.2.3', '--output', archive],
+    ['corepack', 'install', '--global', '--cache-only', archive],
+    ['yarn', '--version']
+  ])
+  set('yarn@1.2.4')
+  calls.length = 0
+  assert.throws(() => prepareManager(folder, invoke), /manager version/)
+})
 
 test('paired measurement rejects missing work, mixed policies, lock drift and incomplete sequences', () => {
   const side = (revision) => ({
