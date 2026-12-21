@@ -748,7 +748,7 @@
     },
     {
       "id": "reference/packages/input-system",
-      "pageSha256": "eb804bb62a9776271f8008b4de46bfacfabb852207dfb458e04a6c61ff3aca1b",
+      "pageSha256": "2af1f0349b8708c95cba8252e68f07076b91f1c539e68a366ae45927c11c0c84",
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",

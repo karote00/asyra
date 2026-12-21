@@ -27,7 +27,7 @@
     "docs/public/reference/packages/design-system.md": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
     "docs/public/reference/packages/factory.md": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
     "docs/public/reference/packages/feature-system.md": "bbfe6d760228049e00d62ce7c8e94988d0dfbd356f9c8859c10c7dccc00f7036",
-    "docs/public/reference/packages/input-system.md": "eb804bb62a9776271f8008b4de46bfacfabb852207dfb458e04a6c61ff3aca1b",
+    "docs/public/reference/packages/input-system.md": "2af1f0349b8708c95cba8252e68f07076b91f1c539e68a366ae45927c11c0c84",
     "docs/public/reference/packages/persistence.md": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
     "docs/public/reference/packages/preset.md": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
     "docs/public/reference/packages/props-manager.md": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -115,7 +115,7 @@
     "skills/asyra-skill/references/docs/public/reference/packages/design-system.md": "8236956cee21acbb0badf98c5de08f39b59fd3a5eff5f402a09746bed39d60d5",
     "skills/asyra-skill/references/docs/public/reference/packages/factory.md": "46090f81dae39f9f5e59d61676ddea577b34d2144d110ac415ce658188f87e95",
     "skills/asyra-skill/references/docs/public/reference/packages/feature-system.md": "8fbfe7744130b8cc7cc63d6efd20e5c448b18268ec676e1f47866face6563627",
-    "skills/asyra-skill/references/docs/public/reference/packages/input-system.md": "714a680789abc77b96dfdaf830ebccefa50e4b643daf5b31c2aa306a55f5032e",
+    "skills/asyra-skill/references/docs/public/reference/packages/input-system.md": "ef18ed30309c04c7a7b9c7de22b3aadb6c958cdd1a5877e4c998f01ff91dc14e",
     "skills/asyra-skill/references/docs/public/reference/packages/persistence.md": "7f5fcbff883ec47ae0f47192ef021fa96d4295287a5b66fef1aea4e6a6840a80",
     "skills/asyra-skill/references/docs/public/reference/packages/preset.md": "2b950a9032160b583bbd29d79ebfa1b834a42f17f132b7118e8920972ae9267f",
     "skills/asyra-skill/references/docs/public/reference/packages/props-manager.md": "e8f3d08d2731339518a0a6ae2ac221f9afcfef3fc605a04029c571c7189d105e",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "393bb61893ebb83b4db0abfef4c22bb4325c457ed4b3f62f5879d7c8aa180703"
+  "contentDigest": "f5aa772098ade868df2ab9ed786f0bd88ed0594c33bfc8428ac7c0f4e7e54441"
 }

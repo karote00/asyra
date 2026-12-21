@@ -68,6 +68,14 @@ const undo = {
 }
 
 const release = core.registerInputKeyCombinations({ [event]: [undo] })
+
+// Accept a three-contact swipe or a wheel swipe for the same action.
+core.setInputGestureBindings(event, [
+  undo,
+  { ...undo, gesture: { device: 'wheel', direction: 'left' } }
+])
+
+// A later preference can replace both with a long press.
 core.setInputGestureBindings(event, [
   { ...undo, keys: [GestureKey.LONG_PRESS], gesture: { contacts: 1 } }
 ])
@@ -128,15 +136,9 @@ Existing start, update and end callbacks still own App-specific translation.
 
 ## Map a wheel stream to a swipe
 
-Use the same event for multiple sources. In the history example above, offer
-both a three-contact swipe and a horizontal scroll over a watched element.
-
-```ts
-core.setInputGestureBindings(event, [
-  undo,
-  { ...undo, gesture: { device: 'wheel', direction: 'left' } }
-])
-```
+The history example above offers a three-contact swipe and a horizontal
+scroll on the same watched element. Both use the same event, callback and
+history direction. To offer only scrolling, keep the wheel rule on its own.
 
 The Input System recognizes a pixel wheel stream as one `SWIPE` trigger.
 A trackpad and a mouse can send the same stream. Omit `contacts` in this
