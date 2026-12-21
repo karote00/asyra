@@ -1,0 +1,81 @@
+# Source CI validation and preparation
+
+## P0 through P5
+
+The source CI maintainer owns this plan from development through PR evidence.
+Start from b77570a643d06c13a9fa4c267de7bf6b9811bb92. The earlier
+[resource lifecycle](source-ci-resource-lifecycle.md) provides the baseline.
+Keep the plan active through external review. Plan approval, delivery, merge,
+main integration and archival are separate decisions.
+
+### Scope and invariants
+
+Improve repeated repository validation without reducing any obligation. Change
+only the mixed test support identified by the audit, the source operation,
+planning, isolation, transport and verification owners in scripts/ci, their
+workflow steps, routing evidence, focused tests and directly associated docs.
+No product behavior, dependency or runtime changes, new services, runner or
+organization settings, relaxations of branch policy, release work or extra
+measurement requests. Keep scheduled, local, portable and browser boundaries.
+Only explicit local E2E may discover browser work during delivery.
+
+Freeze discovery at the base. Enumerate the source graph, test roots, computed
+readers, tools, outputs, mounts, multi-consumer helpers and dynamic imports.
+Cross-check the source, static declarations, observed access and cold execution
+where a mixed owner is suspected. Use existing hosted receipts, workflow steps,
+lock inputs and the pinned Node distribution for transport and startup. A
+single trace cannot prove an edge is unnecessary. After edits, restrict review
+to these contracts, the diff, direct consumers and required verification.
+
+Preserve distinct plan, isolated worker and independent validate jobs, read-only
+permissions, attempt-specific immutable artifacts and least-authority command
+grants. Never expose tokens, workflow command files or sibling writable paths.
+The validator checks current remote state and original evidence independently.
+No worker can certify a hit. Missing optional evidence costs cold work. Missing
+required evidence, ambiguous results, stale authority or a failed job block
+acceptance. Preserve exact versions and separate runtime identities.
+
+### Implementation and verification matrix
+
+| Stage | Owner and handoff                                                                                                                                                                                                                                                                                                                               | Evidence and acceptance                                                                                                                                                                                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P0    | Separate passive contract data from executable fixtures at the importing helper. Keep graph traversal and the server's dynamic imports intact.                                                                                                                                                                                                  | Reproduce six required checks and sixteen prerequisite builds from #480. Verify the passive consumer on a clean tree with no outputs, the active server's full inputs, mounts, tools and real execution, both directions of change impact and the other candidate classes.                                               |
+| P1    | Give explicitly reviewed independent file assertions a reusable result within the existing authenticated history boundary. Keep full inventory and controls in the semantic key. Bind each path, mode and object to the operation, implementation, rules, settings, environment, tools and policy. Keep global assertions and aggregation live. | Exercise real source audits, including JSON, on cold and repeated requests. Count reads, bytes and outcomes. Change content, control inputs, path, membership, platform and origin. Reject incomplete, failed, mismatched or fabricated proof. No result transfer from other PRs.                                        |
+| P2    | Separate the portable syntax index from executable parser bytes at artifact production and consumption. Preserve exact parser lock and tree identity.                                                                                                                                                                                           | Count requests and bytes for a new PR and subsequent pushes. Verify independent syntax authentication, parser provenance, cold install, missing, stale and substituted archives. Never run another request's parser.                                                                                                     |
+| P3    | Overlap independent API and material preparation within a role, bounded by runner resources. Reuse immutable reads only during a verified lifetime. Preserve ordered history, live checks and isolated execution.                                                                                                                               | Count requests, duplicate downloads and maximum concurrency. Check pagination, partial hits, misses, cancellation, stale attempts, reruns, forks, expiry, corruption and hard failures. Verify no late writes, stale confirmation or extra grants.                                                                       |
+| P4    | Reduce repeated setup of Node 24.22.3 on fresh Linux x64 jobs. Prefer exact preinstalled bytes where available and independently authenticate any transfer against the pinned upstream distribution. Preserve Corepack and the locked Yarn path.                                                                                                | Check exact patch and digest, cold availability, independent runner roots, corrupt and missing data, tool activation and startup costs. Compare downloads, uploads and extraction. Retain the supported locked setup when a path cannot be authenticated.                                                                |
+| P5    | Keep deterministic operation and transport regressions in the routing suite. Replay the same source change under the two policies. Use the candidate PR for actual hosted observations.                                                                                                                                                         | Cover cold, cross-PR, successive pushes, partial, invalidated, expired, forged, missing, empty and large requests. Compare obligations, work, transfer and isolation. Report job and step time, queue gaps, sum of runner time and wall time separately. No machine-time assertions or large benchmarks on ordinary PRs. |
+
+### Measurement and delivery
+
+#478 and #480 changed the same comment. #480 restored sixteen builds and three
+installations. Planning, execution and validation took 25, 23 and 16 seconds
+respectively, with queue gaps of 6, 6 and 21 seconds. Report replay, modeled
+savings and hosted observations separately. A change to CI itself has different
+obligations and invalidates policy-bound reuse. Do not attribute queue changes
+to implementation. Keep individual regressions and inconclusive results visible.
+
+Validate the plan as its own documentation checkpoint before implementation.
+Run naming before and after identifier changes, prove regressions against the
+old behavior, run focused Node cases, lint and format changed files, check
+affected source selection, audit with retained indirect findings, and pass
+all sixteen routing dimensions. Review the staged diff and exact source.
+Run local E2E selection, verify its receipt against the clean fetched candidate,
+and validate delivery before pushing. Reverify before opening one ready PR.
+Monitor the exact head through every required check. Stop delivery for unsafe
+reuse, lost validation, a moving tip or unresolved required failures. Repair
+in scope and repeat affected checks. Leave merge and closeout pending review.
+
+### Feasibility review
+
+The operation graph already follows dynamic imports and binds tool closures.
+The Design boundary consumes data from a module that also loads a server.
+The server needs those dependencies. The two source audits independently
+scan file contents with a shared policy and manifest. Isolate only reviewed
+file predicates and keep control inputs mandatory. Existing receipts,
+attempt history and independent report verification own trust. Main supplies
+verified material and syntax, never PR outcomes. A changed transport policy
+invalidates older evidence. Synchronous artifact readers require a bounded
+preparation phase before consumption. Current setup downloads the same exact
+release on fresh runners. Any shared executable must have a separate trusted
+digest before execution, including when restored from this run.
