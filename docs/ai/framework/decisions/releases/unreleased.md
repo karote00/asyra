@@ -35,3 +35,17 @@ like-for-like material availability before attributing hosted savings.
 See the [completed source CI plan](../../plans/completed/source-ci-validation.md#closeout)
 at `docs/ai/framework/plans/completed/source-ci-validation.md` for the
 reviewed revision, acceptance evidence and follow-up criteria.
+
+## 2026-12-22 - Explain source CI in the Framework website
+
+PR #484 adds an interactive CI Atlas at `/engineering/ci`. Visitors can
+follow a cold start, a repeated push, a single-file change and a rejected
+report. Each example separates worker execution from independent validation.
+
+Keep the examples tied to a public source revision so readers can verify
+the behavior without running a workflow. Fork owners configure Actions
+and protections. SDK and CLI users can use the examples to design their
+own CI. Website deployment remains a separate operation.
+
+See the [CI Atlas closeout](../../plans/completed/website-ci-atlas.md#closeout)
+in `docs/ai/framework/plans/completed/website-ci-atlas.md`.

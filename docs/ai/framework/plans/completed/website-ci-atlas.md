@@ -156,3 +156,32 @@ sync. Self-review confirmed the new file belongs to the site's daily
 browser family. Check both local selections, exercise the selected
 browser files and run all sixteen local routing requirements on the clean
 commit because the registration belongs to the shared catalog.
+
+## Closeout
+
+Completed: 2026-12-22
+
+Reviewed source: 380b2d2313721e80074c1c0718d0b1a6b5c770be
+
+Outcome: The static site explains source CI at `/engineering/ci` through four
+selectable scenarios and eight stations. The map and check details follow
+the same step. Only the current handoff moves. Reduced motion keeps the
+highlight static. The validator displays a verdict only after checking the
+evidence. A missing file verification record rejects the report even when
+the read was logged.
+
+Decision: Accept the walkthrough as a versioned illustration of the repository
+workflows. Fork owners configure their own protections. SDK and CLI consumers
+implement their own CI. The examples use pinned local results and a collector
+regression. They make no live status or timing claims. Deployment remains
+separate.
+
+Exit criteria: The comparison at `204154d4a24f4b1007104f6cbaac41aae85a360c`
+matched the six operations, both audit counts and the zero-worker reuse
+case. Both independent-file regression tests passed. The static build,
+11 focused site tests, 14 CI Atlas browser tests and the route smoke check
+passed. Chrome checks covered desktop and emulated touch layouts, all
+14 steps, backward navigation, replay, dialog focus, continuous motion
+and rejection. The four scenario buttons lead the console with an
+accessible group name. The last site edit passed all seven affected
+source checks.
