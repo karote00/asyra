@@ -44,6 +44,8 @@ export interface WheelEventData {
 }
 
 export interface PointerEventData {
+  /** Aborted if the primary touch or pen press is interrupted before release. */
+  signal?: AbortSignal
   /** Native mouse click count for semantic click-sequence admission. */
   clickCount?: number
   clientX: number

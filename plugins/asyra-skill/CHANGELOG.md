@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.34 - Unreleased
+
+- Document configurable surface gestures, registration cleanup and external
+  input tokens in the offline API and package guides.
+
 ## 0.1.32 - Unreleased
 
 - Add a software citation and explain how to credit bundled guides under CC BY 4.0.

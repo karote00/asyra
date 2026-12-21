@@ -91,6 +91,23 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 - Core visual startup retains the typed watched-element event route. DOM-neutral
   import/construction is not a public Headless Core or Core Kernel guarantee.
 
+## Gestures and external input
+
+Use the [public mapping guide](../../../public/reference/packages/input-system.md#map-gestures-to-existing-events)
+for keys, defaults, phases and user overrides. Gesture recognition belongs to
+Input System. Surface attachment, cancellation and timers belong to the same
+instance as the registry. Use `configureGestures` for thresholds and
+`registry.setGestureBindings` for replacement, disable and restore. Preserve
+native controls, keyboard state and independent runtime ownership.
+A callback veto runs before Feature dispatch. Capture loss, blur, hidden
+documents, input blocking, reconfiguration and teardown abort the contact.
+
+`dispatchInput` accepts a custom type and ordered tokens without a DOM host.
+The registry decides which callbacks and named events may run. Keep speech,
+tool execution and business semantics in the App or adapter. The
+[eight-stage plan](../plans/input-system-extensions-plan.md) identifies the
+three App examples and verification paths.
+
 ## Editor shortcut registrations
 
 `InputSystem.shortcuts.api` manages editor-owned physical chords above the

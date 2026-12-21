@@ -1,8 +1,13 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
-import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
-import { InputSystemEvents } from '@asyra/preset'
+import {
+  GestureKey,
+  InputType,
+  PointerKey,
+  type RawInputEvent
+} from '@asyra/utils'
+import { InputSystemEvents, withCanvasGestures } from '@asyra/preset'
 import type { CanvasInput } from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
@@ -146,72 +151,108 @@ export function bindNavigation(
   }
 
   releases.push(
-    runtime.apis.registerInputKeyCombinations({
-      'model.navigation.hover': [
-        {
-          type: InputType.POINTER,
-          keys: [PointerKey.LEFT_MOUSE_MOVE],
+    runtime.apis.registerInputKeyCombinations(
+      withCanvasGestures({
+        'model.navigation.hover': [
+          {
+            type: InputType.POINTER,
+            keys: [PointerKey.LEFT_MOUSE_MOVE],
 
-          callback(raw) {
-            locate(raw)
-            refreshHover()
-          }
-        }
-      ],
-      'model.navigation.zoom': [
-        {
-          type: InputType.WHEEL,
-          keys: [PointerKey.WHEEL],
-
-          callback(raw) {
-            if (capture || raw.modifiers.alt || raw.modifiers.meta) {
-              return false
+            callback(raw) {
+              locate(raw)
+              refreshHover()
             }
-
-            runtime.actions.zoom(
-              Math.exp(
-                Math.max(-100, Math.min(100, metadata.wheelDelta(raw))) * 0.002
-              ),
-              { x: raw.pointer.clientX, y: raw.pointer.clientY }
-            )
           }
-        }
-      ],
-      [InputSystemEvents.INPUT_DRAG_START]: [
-        PointerKey.LEFT_MOUSE_DOWN,
-        PointerKey.MIDDLE_MOUSE_DOWN,
-        PointerKey.RIGHT_MOUSE_DOWN
-      ].map((key) => ({
-        type: InputType.POINTER,
-        keys: [key],
-        callback: transport
-      })),
-      [InputSystemEvents.INPUT_DRAG_UPDATE]: [
-        [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
-        [PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE],
-        [PointerKey.RIGHT_MOUSE_DOWN, PointerKey.RIGHT_MOUSE_MOVE]
-      ].map((keys) => ({
-        type: InputType.POINTER,
-        keys,
-        dragThreshold: 4,
-        callback: transport
-      })),
-      [InputSystemEvents.INPUT_DRAG_END]: [
-        PointerKey.LEFT_MOUSE_UP,
-        PointerKey.MIDDLE_MOUSE_UP,
-        PointerKey.RIGHT_MOUSE_UP
-      ].map((key) => ({
-        type: InputType.POINTER,
-        keys: [key],
-        callback: transport
-      }))
-    })
+        ],
+        'model.navigation.gesture': [
+          {
+            type: InputType.GESTURE,
+            keys: [GestureKey.PAN],
+
+            callback(raw) {
+              runtime.actions.pan(raw.pointer.deltaX, raw.pointer.deltaY)
+            }
+          },
+          {
+            type: InputType.GESTURE,
+            keys: [GestureKey.PINCH],
+
+            callback(raw) {
+              if (raw.gesture) {
+                runtime.actions.zoom(1 / raw.gesture.scale, {
+                  x: raw.pointer.clientX,
+                  y: raw.pointer.clientY
+                })
+              }
+            }
+          },
+          {
+            type: InputType.GESTURE,
+            keys: [GestureKey.ROTATE],
+
+            callback(raw) {
+              if (raw.gesture) {
+                runtime.actions.orbit(-raw.gesture.rotation, 0)
+              }
+            }
+          }
+        ],
+        'model.navigation.zoom': [
+          {
+            type: InputType.WHEEL,
+            keys: [PointerKey.WHEEL],
+
+            callback(raw) {
+              if (capture || raw.modifiers.alt || raw.modifiers.meta) {
+                return false
+              }
+
+              runtime.actions.zoom(
+                Math.exp(
+                  Math.max(-100, Math.min(100, metadata.wheelDelta(raw))) *
+                    0.002
+                ),
+                { x: raw.pointer.clientX, y: raw.pointer.clientY }
+              )
+            }
+          }
+        ],
+        [InputSystemEvents.INPUT_DRAG_START]: [
+          PointerKey.LEFT_MOUSE_DOWN,
+          PointerKey.MIDDLE_MOUSE_DOWN,
+          PointerKey.RIGHT_MOUSE_DOWN
+        ].map((key) => ({
+          type: InputType.POINTER,
+          keys: [key],
+          callback: transport
+        })),
+        [InputSystemEvents.INPUT_DRAG_UPDATE]: [
+          [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
+          [PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE],
+          [PointerKey.RIGHT_MOUSE_DOWN, PointerKey.RIGHT_MOUSE_MOVE]
+        ].map((keys) => ({
+          type: InputType.POINTER,
+          keys,
+          dragThreshold: 4,
+          callback: transport
+        })),
+        [InputSystemEvents.INPUT_DRAG_END]: [
+          PointerKey.LEFT_MOUSE_UP,
+          PointerKey.MIDDLE_MOUSE_UP,
+          PointerKey.RIGHT_MOUSE_UP
+        ].map((key) => ({
+          type: InputType.POINTER,
+          keys: [key],
+          callback: transport
+        }))
+      })
+    )
   )
 
   listen(canvas, 'pointerdown', (event) => {
     const e = event as PointerEvent
 
-    if (capture || ![0, 1, 2].includes(e.button)) {
+    if (e.defaultPrevented || capture || ![0, 1, 2].includes(e.button)) {
       return
     }
 

@@ -559,3 +559,10 @@ order without moving canonical nodes or capturing viewport/selection overlays.
 Workspace native-resolution/region capture and an empty scene are unsupported;
 explicit element snapshots retain their existing detail behavior. Target resolution
 is local to snapshot and does not add the workspace to ordinary element lookup.
+
+## Gesture input
+
+Use `registerInputKeyCombinations` once per event and keep the returned
+cleanup. `setInputGestureBindings(eventName, rules)` replaces only its gesture
+rules. Pass an empty array to disable them or omit it to restore defaults.
+The owning Input System retains keyboard, pointer and custom bindings.
