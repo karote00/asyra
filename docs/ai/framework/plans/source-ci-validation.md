@@ -248,3 +248,18 @@ module project and require both three-pair comparisons to finish from a
 clean commit before delivery. The affected, routing and delivery gates above
 still apply. Self-review confirmed this is local setup cost outside both
 measured regions and does not authorize downloading or changing a tool.
+
+### On-demand transfer review
+
+The final review traced unprepared reads from the same hosted transport to
+the synchronous archive path. A failed CLI read there can leave a partial
+archive even when the staged path cleans it. Extend the availability case
+in `transport.cases.mjs` to exercise both real CLI adapters using controlled
+responses after a valid listing. Keep failure classification, byte checks,
+accounting and exclusive output ownership together in `hosted/transfers.mjs`
+and `hosted/github.mjs`. Missing or expired evidence remains an error to
+required consumers. Only an optional caller may choose cold execution.
+Verify that neither denial nor corruption is classified as absence, and that
+failed output never becomes a hit. Retain existing optional main input
+rejection and cold recomputation. Repeat the paired and delivery gates on
+the final commit. This review leaves job authority and selection unchanged.

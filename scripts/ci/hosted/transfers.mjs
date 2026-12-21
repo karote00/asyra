@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import { prepareBatch } from './preparation.mjs'
 
@@ -21,13 +21,36 @@ export function optionalInput(open) {
   }
 }
 
+function failure(id, code, message) {
+  if (code === 1 && /\(HTTP (?:404|410)\)\s*$/.test(message)) {
+    return new ArtifactUnavailable('Removed artifact - ' + id)
+  }
+
+  return new Error('Artifact download failed - ' + id)
+}
+
+const route = (repo, id) => [
+  'api',
+  'repos/' + repo + '/actions/artifacts/' + id + '/zip'
+]
+
+export function downloadNow(repo, cli, id, fd) {
+  try {
+    execFileSync('gh', route(repo, id), {
+      env: cli,
+      stdio: ['ignore', fd, 'pipe']
+    })
+  } catch (error) {
+    throw failure(id, error.status, String(error.stderr).slice(-512))
+  }
+}
+
 export function downloadArtifact(repo, cli, id, fd) {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      'gh',
-      ['api', 'repos/' + repo + '/actions/artifacts/' + id + '/zip'],
-      { env: cli, stdio: ['ignore', fd, 'pipe'] }
-    )
+    const child = spawn('gh', route(repo, id), {
+      env: cli,
+      stdio: ['ignore', fd, 'pipe']
+    })
     let message = ''
 
     child.stderr.on('data', (part) => {
@@ -37,10 +60,8 @@ export function downloadArtifact(repo, cli, id, fd) {
     child.once('close', (code) => {
       if (code === 0) {
         resolve()
-      } else if (code === 1 && /\(HTTP (?:404|410)\)\s*$/.test(message)) {
-        reject(new ArtifactUnavailable('Removed artifact - ' + id))
       } else {
-        reject(new Error('Artifact download failed - ' + id))
+        reject(failure(id, code, message))
       }
     })
   })
@@ -52,23 +73,56 @@ export function transfers(root, metrics, verify, fetchAsset) {
   const pending = new Map()
   let tail = Promise.resolve()
 
-  async function download(asset) {
+  function begin(asset) {
     const zip = path.join(root, asset.id + '.zip')
     const fd = fs.openSync(zip, 'wx', 0o600)
     const start = performance.now()
+    let committed = false
+
+    metrics.requests++
+
+    return {
+      fd,
+
+      commit() {
+        verify(zip, asset)
+        metrics.downloads++
+        metrics.downloadMs += Math.round(performance.now() - start)
+        metrics.downloadBytes += asset.size_in_bytes
+        committed = true
+      },
+
+      close() {
+        try {
+          fs.closeSync(fd)
+        } finally {
+          if (!committed) {
+            fs.rmSync(zip, { force: true })
+          }
+        }
+      }
+    }
+  }
+
+  async function download(asset) {
+    const transfer = begin(asset)
 
     try {
-      metrics.requests++
-      await fetchAsset(asset.id, fd)
-      verify(zip, asset)
-      metrics.downloads++
-      metrics.downloadMs += Math.round(performance.now() - start)
-      metrics.downloadBytes += asset.size_in_bytes
-    } catch (error) {
-      fs.rmSync(zip, { force: true })
-      throw error
+      await fetchAsset(asset.id, transfer.fd)
+      transfer.commit()
     } finally {
-      fs.closeSync(fd)
+      transfer.close()
+    }
+  }
+
+  function receive(asset, fetchSync) {
+    const transfer = begin(asset)
+
+    try {
+      fetchSync(asset.id, transfer.fd)
+      transfer.commit()
+    } finally {
+      transfer.close()
     }
   }
 
@@ -107,6 +161,7 @@ export function transfers(root, metrics, verify, fetchAsset) {
 
   return {
     stage,
+    receive,
 
     check: (id) => pending.get(id)?.result()
   }

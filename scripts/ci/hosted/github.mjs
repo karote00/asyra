@@ -1,10 +1,10 @@
 import {
   ArtifactUnavailable,
   transfers,
+  downloadNow,
   downloadArtifact
 } from './transfers.mjs'
 import { readAhead, checkpointRoutes } from './preparation.mjs'
-import { performance } from 'node:perf_hooks'
 import assert from 'node:assert/strict'
 import { execFileSync, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -171,12 +171,12 @@ export function transport(dir, env, fetchAsset) {
     GH_PROMPT_DISABLED: '1'
   }
 
-  const gh = (route, fd) => {
+  const gh = (route) => {
     metrics.requests++
 
     return execFileSync('gh', ['api', 'repos/' + repo + '/' + route], {
       env: cli,
-      stdio: ['ignore', fd ?? 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       maxBuffer: 32 * 1024 * 1024
     })
   }
@@ -209,7 +209,7 @@ export function transport(dir, env, fetchAsset) {
     return verifiedArtifact(run, lists.get(run.id), name)
   }
 
-  const { stage, check } = transfers(
+  const { stage, check, receive } = transfers(
     root,
     metrics,
     verifyDownload,
@@ -225,18 +225,7 @@ export function transport(dir, env, fetchAsset) {
     if (!fs.existsSync(zip) && proofs.restore(asset, zip)) {
       metrics.forwarded++
     } else if (!fs.existsSync(zip)) {
-      const fd = fs.openSync(zip, 'wx', 0o600)
-
-      try {
-        const start = performance.now()
-
-        gh('actions/artifacts/' + asset.id + '/zip', fd)
-        metrics.downloads++
-        metrics.downloadBytes += asset.size_in_bytes
-        metrics.downloadMs += Math.round(performance.now() - start)
-      } finally {
-        fs.closeSync(fd)
-      }
+      receive(asset, (id, fd) => downloadNow(repo, cli, id, fd))
     }
 
     verifyDownload(zip, asset)
@@ -251,6 +240,9 @@ export function transport(dir, env, fetchAsset) {
 
       try {
         execFileSync('unzip', args, { stdio: ['ignore', fd, 'pipe'] })
+      } catch (error) {
+        fs.rmSync(dest, { force: true })
+        throw error
       } finally {
         fs.closeSync(fd)
       }

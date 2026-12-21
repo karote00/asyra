@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { existsSync, readdirSync, writeSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync, writeSync } from 'node:fs'
+import { ArtifactUnavailable } from '../../ci/hosted/transfers.mjs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { transport, verifiedArtifact } from '../../ci/hosted/github.mjs'
@@ -87,5 +88,82 @@ test('only confirmed missing or expired artifacts are unavailable', () => {
       () => verifiedArtifact(run, files, file.name),
       (error) => !missing(error)
     )
+  }
+})
+
+test('staged and on-demand CLI reads discard partial archives and classify only confirmed loss', async (t) => {
+  const run = {
+    id: 2,
+    head_sha: 'abc',
+    repository: { id: 3 },
+    head_repository: { id: 3 }
+  }
+  const item = {
+    ...asset(7),
+    expired: false,
+    workflow_run: {
+      id: run.id,
+      head_sha: run.head_sha,
+      repository_id: 3,
+      head_repository_id: 3
+    }
+  }
+  const listing = JSON.stringify({ total_count: 1, artifacts: [item] })
+
+  for (const stage of [false, true]) {
+    for (const status of [404, 410, 403, 500, 0, 200]) {
+      const dir = testFolder(t)
+      const tool = [
+        '#!/bin/sh',
+        'case "$2" in',
+        "  */runs/2/artifacts\\?*) echo '" + listing + "' ;;",
+        '  */artifacts/7/zip)',
+        status === 200 ? '    printf 7' : '    printf x',
+        status && status !== 200
+          ? '    echo "gh: unavailable (HTTP ' + status + ')" >&2; exit 1 ;;'
+          : '    exit 0 ;;',
+        '  *) exit 2 ;;',
+        'esac'
+      ].join('\n')
+
+      writeFileSync(path.join(dir, 'gh'), tool, { mode: 0o755 })
+      const remote = transport(dir, {
+        GITHUB_REPOSITORY: 'sample/project',
+        GH_TOKEN: 'fixture',
+        PATH: dir
+      })
+      const listed = remote.entry(run, item.name)
+
+      if (stage) {
+        await remote.stage([listed])
+      }
+
+      if (status === 200) {
+        const dest = path.join(dir, 'member')
+
+        // The outer digest matches the listed bytes, but those bytes do
+        // not form a ZIP. The real extractor must reject and remove its output.
+        assert.throws(
+          () => remote.file(run, item.name, 'data.gz', dest),
+          (error) => error.status > 0 && error.message.includes('unzip')
+        )
+        assert.equal(existsSync(dest), false)
+        assert.equal(remote.metrics.downloads, 1)
+        assert.equal(remote.metrics.downloadBytes, 1)
+        assert.equal(remote.metrics.requests, 2)
+        continue
+      }
+
+      const missing = status === 404 || status === 410
+
+      assert.throws(
+        () => remote.file(run, item.name, 'data.gz'),
+        (error) => error instanceof ArtifactUnavailable === missing
+      )
+      assert.deepEqual(readdirSync(path.join(dir, 'downloads')), [])
+      assert.equal(remote.metrics.downloads, 0)
+      assert.equal(remote.metrics.downloadBytes, 0)
+      assert.equal(remote.metrics.requests, 2)
+    }
   }
 })
