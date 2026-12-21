@@ -17,3 +17,21 @@ See the [completed CI routing plan](../../plans/completed/ci-routing-infrastruct
 at `docs/ai/framework/plans/completed/ci-routing-infrastructure-plan.md`
 for the measurements and hardware exclusion. Related commits include
 `b9cd01eb7`, `d46facb77`, `c92d5f545` and `c156fe62b`.
+
+## 2026-12-21 - Preserve source CI coverage across selective reuse
+
+PR #482 separated passive test inputs from executable fixtures and limited
+per-file reuse to reviewed independent rules. The planner selects work,
+isolated workers report observations and the validator checks the original
+evidence. A verified main checkpoint may supply syntax and eligible
+materials. Executable parser restoration requires a matching original
+installation in the same request. Runner environments remain independent.
+
+Accept the verified implementation. Defer interrupted-history recovery,
+demand-driven checkpoint reads and duplicate parser inventory work.
+Local timings exclude hosted build and installation restoration. Compare
+like-for-like material availability before attributing hosted savings.
+
+See the [completed source CI plan](../../plans/completed/source-ci-validation.md#closeout)
+at `docs/ai/framework/plans/completed/source-ci-validation.md` for the
+reviewed revision, acceptance evidence and follow-up criteria.

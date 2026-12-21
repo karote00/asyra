@@ -4,10 +4,6 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
-## Source CI
-
-- [Source CI validation and preparation](plans/source-ci-validation.md) - P0 through P5.
-
 ## Presentation and transaction lifecycle
 
 - [Editor gesture and history latency](plans/editor-frame-latency.md) - follow-up to #457.

@@ -4,7 +4,7 @@
 
 The source CI maintainer owns this plan from development through PR evidence.
 Start from b77570a643d06c13a9fa4c267de7bf6b9811bb92. The earlier
-[resource lifecycle](source-ci-resource-lifecycle.md) provides the baseline.
+[resource lifecycle](../source-ci-resource-lifecycle.md) provides the baseline.
 Keep the plan active through external review. Plan approval, delivery, merge,
 main integration and archival are separate decisions.
 
@@ -418,3 +418,56 @@ and with the first policy behind it. Both must select the same 96 keys,
 with full original coverage, no fresh operations and no groups. This
 checks historical selection only. The new policy itself must run fresh
 in the hosted workflow.
+
+## Closeout
+
+Completed: 2026-12-21
+
+Reviewed source: 13e4ddfcb64b3e313a6a2f5db8bde6dd954b0c31
+
+Outcome: PR #482 completed P0 through P5. GitHub Actions run 50791227684 verified 106 required results and 17 prerequisites on its first attempt. The plan, both worker records and the independent receipt agreed on all 123 results.
+
+Decision: Accept the reviewed implementation and retain the conservative admission rules. Keep the three performance investigations and the measurement extension below for future work.
+
+Exit criteria: All 78 focused cases passed. The affected source plan, naming, scoped lint and formatting, dependency audit and delivery checks passed. Local routing covered all 16 dimensions across 83 files and 440 cases. Local E2E selection found no browser obligations. The two four-pair comparisons preserved all six required results.
+
+### Evidence and interpretation
+
+The passive Design consumer needed no prerequisite builds. The active
+collaboration server retained its executable dependencies. The naming
+audit read all 161 JSON inputs. Both independent audits rejected reports
+with missing member reads. The reviewed hosted run used fresh results
+after a policy change. It took 171 cumulative runner seconds and 175
+elapsed seconds including scheduling gaps. The four jobs retained separate
+Node 24.22.3 environments. Future comparisons should follow the commands
+in [Repeating the source comparison](#repeating-the-source-comparison)
+and keep hosted observations separate from local replay.
+
+### Deferred work
+
+1. **Recovery after interrupted history.** In a controlled replay, an
+   older rerun or cancellation before evidence upload blocked all 106
+   hits even after four newer successful runs. Investigate a provable
+   recovery boundary. Test fresh originals separately from inherited
+   results. Never cross an unresolved attempt or accept overlapping,
+   missing, revoked or ambiguous evidence. Keep the cold path when order
+   or scope cannot be established.
+2. **Main checkpoint demand.** With same-request syntax and all 106
+   results available, a replay selected zero workers and zero resources
+   but still requested the main run, jobs, artifact listing and
+   `materials.gz`. Count those calls and bytes for full and partial
+   hits. Defer discovery where there is no consumer. Preserve independent
+   live verification whenever syntax or material is used.
+3. **Parser restore cost.** On a restore, `openTree` and `prepareParser`
+   inventory the same extracted tree in one job. Measure bytes read and
+   traversal count. Consider using one authenticated inventory only while
+   the contents and ownership remain unchanged. Retain archive integrity,
+   exact profile checks and independent verification across jobs.
+4. **Measurement limit.** The local driver supplies syntax and result
+   history but does not restore hosted build or installation archives.
+   The original six-check example in run 50747949619 restored
+   16 builds and three installations. Local cold builds therefore cannot
+   establish hosted warm-run savings. Extend the comparison with matching
+   material availability, partial misses and expiry. Record actual
+   installs, builds, restores, bytes, runner time and scheduling delays
+   separately. Keep benchmarks out of ordinary PR execution.
