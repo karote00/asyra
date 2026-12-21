@@ -27,6 +27,7 @@ export interface RootSelection {
 interface BoardConsumer {
   rootSelection?: RootSelection
   readonly revision: number
+  readonly hasContainers: boolean
   readonly nodes: BoardReaders['nodes']
   refresh(ids: readonly string[], fields: Map<string, AppliedFields>): void
   translate(ids: ReadonlySet<string>, dx: number, dy: number): void
@@ -169,7 +170,9 @@ export function observeBoard(core: Core, board: BoardConsumer) {
 
             return (
               ids.next().value === id &&
-              (sameSelection || board.nodes.isRootShape(id, workspace))
+              (sameSelection ||
+                !board.hasContainers ||
+                board.nodes.isRootShape(id, workspace))
             )
           })
         }

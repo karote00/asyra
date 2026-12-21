@@ -144,7 +144,9 @@ export const selectionFeature = defineFeature<
         return null
       }
 
-      const hoveredElementId = resolveCanvasHierarchyTargetAtClientPos(snapshot)
+      const hoveredElementId =
+        snapshot.hoveredElementId ??
+        resolveCanvasHierarchyTargetAtClientPos(snapshot)
 
       systemContextApis.clearAreaSelection()
 

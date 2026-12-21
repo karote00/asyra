@@ -1,4 +1,4 @@
-import { movementTargets, moved } from '../common-apis/movement'
+import { movementOrigins, moved } from '../common-apis/movement'
 import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { createBoardView } from '../projections/board-view'
 import { calculateZoomToCenter, type Rect } from '@asyra/utils'
@@ -177,6 +177,8 @@ export function createBoardController(
     zoomSelection: () =>
       run(() => zoomFit(session, viewport(), get('selected'))),
 
+    hover: operations.hover,
+
     begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
       interaction.start({
         kind: 'canvas',
@@ -203,11 +205,11 @@ export function createBoardController(
       handle: ResizeHandle = 'se'
     ) => interaction.start({ kind, screen, handle }),
 
-    move: (screen: Point, shift = false) =>
-      interaction.update({ kind: 'canvas', screen, shift }),
+    move: (screen: Point, shift = false, bypassGrid = false) =>
+      interaction.update({ kind: 'canvas', screen, shift, bypassGrid }),
 
-    end: (screen: Point, shift = false) =>
-      interaction.end({ kind: 'canvas', screen, shift }),
+    end: (screen: Point, shift = false, bypassGrid = false) =>
+      interaction.end({ kind: 'canvas', screen, shift, bypassGrid }),
 
     async escape() {
       if (interaction.active() || get('draft')) {
@@ -288,7 +290,7 @@ export function createBoardController(
       run(() =>
         session.commands.move(
           moved(
-            movementTargets(session.core, session.projection, get('selected')),
+            movementOrigins(session.core, session.projection, get('selected')),
             dx,
             dy
           )

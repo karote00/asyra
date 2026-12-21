@@ -1,5 +1,4 @@
 import type { Core, ComputedUpdateBatch } from '@asyra/core'
-import { MemberKeys } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import {
@@ -13,10 +12,9 @@ export interface MemberPositionUpdate {
   readonly values: Partial<MemberCoordinates>
 }
 
-export interface MovementTargets {
+export interface MovementOrigins {
   readonly elementIds: readonly string[]
   readonly authored: readonly Float64Array[]
-  readonly presented: readonly Float64Array[]
 }
 
 function assertUnlocked(model: MemberGeometry, elementId: string) {
@@ -32,56 +30,28 @@ export function assertMovable(model: MemberGeometry, elementId: string) {
   }
 }
 
-/** Session inputs only. Computed overrides can differ from the editable base. */
-export function movementTargets(
+export function movementOrigins(
   core: Core,
   model: MemberGeometry,
   ids: readonly string[]
-): MovementTargets {
+): MovementOrigins {
+  for (const id of ids) {
+    assertMovable(model, id)
+  }
+
   const authored = core.readElementPropertyValues(
     ids,
     MemberPropertyOwners.position.slot,
     coordinateKeys
   )
 
-  // Core returns an owned numeric snapshot. Only axes with presentation
-  // overrides need distinct storage for reversal and cancellation.
-  const presented = authored.slice()
-
-  for (let i = 0; i < ids.length; i++) {
-    const elementId = ids[i]
-
-    assertUnlocked(model, elementId)
-    const reader = core.getElementComputedReader(elementId)
-
-    if (reader?.type !== MemberKeys.component) {
-      throw new Error('Member is no longer available')
-    }
-
-    for (let j = 0; j < authored.length; j++) {
-      const value = reader.get(coordinateKeys[j])
-
-      if (typeof value !== 'number' || !Number.isFinite(value)) {
-        throw new Error('Missing movement position')
-      }
-
-      if (value !== authored[j][i]) {
-        if (presented[j] === authored[j]) {
-          presented[j] = authored[j].slice()
-        }
-
-        presented[j][i] = value
-      }
-    }
-  }
-
-  return { elementIds: ids.slice(), authored, presented }
+  return { elementIds: ids, authored }
 }
 
 // The current effective sample may contain restored axes. The retained
 // authored fields only contain net changes and are handed off in schema order.
 export function previewPositions(
-  targets: MovementTargets,
+  targets: MovementOrigins,
   start: Point,
   previous: Point,
   end: Point,
@@ -116,7 +86,7 @@ export function previewPositions(
       values = batch.fields[j].values
 
     if (!delta) {
-      values.set(targets.presented[a])
+      values.set(targets.authored[a])
       edits.delete(a)
     } else {
       const base = targets.authored[a]
@@ -133,7 +103,7 @@ export function previewPositions(
 }
 
 export function movementEdits(
-  targets: MovementTargets,
+  targets: MovementOrigins,
   edits: ReadonlyMap<number, Float64Array>
 ): MemberPositionUpdate[] {
   const fields = coordinateKeys.flatMap((key, i) => {

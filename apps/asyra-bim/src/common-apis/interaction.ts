@@ -5,6 +5,8 @@ import { MemberKeys } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
 import type { ModelingState } from './modeling-gesture.js'
 
+export const CANVAS_DRAG_THRESHOLD = 4
+
 interface Pointer {
   x: number
   y: number

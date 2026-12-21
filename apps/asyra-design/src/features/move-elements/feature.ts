@@ -9,7 +9,6 @@ import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
   movementApis,
-  type MovementTarget,
   selectionApis,
   systemContextApis,
   transactionApis
@@ -23,27 +22,21 @@ import {
 import { resolveCanvasHierarchyTargetAtClientPos } from '../../controllers/canvas-hierarchy-target'
 
 interface MoveElementsState {
-  dragStartWorkspacePos: PositionData
-  targets: MovementTarget[]
-  pointerStart?: PositionData
+  pointerStart: PositionData
+  dragStartWorkspacePos?: PositionData
+  ids?: readonly string[]
+  origins?: readonly Float64Array[]
+  samples?: Partial<Record<'x' | 'y', Float64Array>>
+  lastPointer?: PositionData
   latest: PositionData | null
   edits?: { elementId: string; values: Partial<PositionData> }[]
   startedFromSelectionBounds: boolean
-  [key: string]: unknown
-}
-
-interface MoveElementsApi {
-  resolveInitialPositions: (snapshot: SystemContextSnapshot) => {
-    dragStartWorkspacePos: PositionData
-    targets: MovementTarget[]
-    startedFromSelectionBounds: boolean
-  } | null
-  hasMovedBeyondThreshold: (snapshot: SystemContextSnapshot) => boolean
+  clickTarget?: string | null
   [key: string]: unknown
 }
 
 const selectionContainsPoint = (
-  elementIds: string[],
+  elementIds: ReadonlySet<string>,
   point: PositionData
 ): boolean => {
   let minX = Infinity
@@ -52,6 +45,10 @@ const selectionContainsPoint = (
   let maxY = -Infinity
 
   for (const elementId of elementIds) {
+    if (elementApis.isElementLocked(elementId)) {
+      continue
+    }
+
     const bounds = elementApis.getElementClientBounds(elementId)
 
     if (!bounds) {
@@ -76,82 +73,58 @@ const selectionContainsPoint = (
   return false
 }
 
-const api: MoveElementsApi = {
-  resolveInitialPositions: (snapshot: SystemContextSnapshot) => {
-    if (snapshot.primaryTool !== PrimaryToolType.SELECT || snapshot.keyShift) {
-      return null
-    }
-
-    if (systemContextApis.getPathEditingMode()) {
-      return null
-    }
-
-    const dragStartClientPos = snapshot.mouseDragStart ?? snapshot.mousePosition
-    const dragStartWorkspacePos =
-      elementApis.getMousePosInWorkspace(dragStartClientPos)
-
-    if (!dragStartWorkspacePos) {
-      return null
-    }
-
-    const selectedElementIds = selectionApis.getSelectedIds()
-
-    const unlocked = selectedElementIds.filter(
-      (id) => !elementApis.isElementLocked(id)
-    )
-
-    if (unlocked.length) {
-      if (selectionContainsPoint(unlocked, dragStartClientPos)) {
-        return {
-          dragStartWorkspacePos,
-          targets: movementApis.targets(unlocked),
-          startedFromSelectionBounds: true
-        }
-      }
-    }
-
-    const hoveredElementId = resolveCanvasHierarchyTargetAtClientPos(snapshot)
-
-    if (!hoveredElementId) {
-      return null
-    }
-
-    const selected = selectedElementIds.includes(hoveredElementId)
-
-    if (
-      selected
-        ? !unlocked.includes(hoveredElementId)
-        : elementApis.isElementLocked(hoveredElementId)
-    ) {
-      return null
-    }
-
-    if (!selected) {
-      selectionApis.selectElements([hoveredElementId], { undoable: false })
-    }
-
-    return {
-      dragStartWorkspacePos,
-      targets: movementApis.targets(selected ? unlocked : [hoveredElementId]),
-      startedFromSelectionBounds: false
-    }
-  },
-
-  hasMovedBeyondThreshold: (snapshot: SystemContextSnapshot) => {
-    const dragStart = snapshot.mouseDragStart ?? snapshot.mousePosition
-
-    return elementApis.hasMovedBeyondThreshold(
-      dragStart,
-      snapshot.mousePosition,
-      FEATURE_MOVEMENT_THRESHOLD.moveElement
-    )
+// Only a gap or overlapping candidate needs the selection enclosure.
+// A normal selected hover already belongs to the resolved hierarchy.
+function begin(snapshot: SystemContextSnapshot): MoveElementsState | null {
+  if (
+    snapshot.primaryTool !== PrimaryToolType.SELECT ||
+    snapshot.keyShift ||
+    systemContextApis.getPathEditingMode()
+  ) {
+    return null
   }
+
+  const pointerStart = snapshot.mouseDragStart ?? snapshot.mousePosition
+  const selection = selectionApis.selectedElements()
+  const hovered = snapshot.hoveredElementId
+
+  if (
+    (hovered && selection.has(hovered)) ||
+    ((!hovered || selection.size > 1) &&
+      selectionContainsPoint(selection, pointerStart))
+  ) {
+    return {
+      pointerStart,
+      latest: null,
+      startedFromSelectionBounds: true,
+      clickTarget: hovered ?? undefined
+    }
+  }
+
+  const id = hovered ?? resolveCanvasHierarchyTargetAtClientPos(snapshot)
+
+  if (
+    !id ||
+    elementApis.isElementLocked(id) ||
+    !elementApis.isElementVisible(id)
+  ) {
+    return null
+  }
+
+  if (!selection.has(id)) {
+    selectionApis.selectElements([id], { undoable: false })
+  }
+
+  return { pointerStart, latest: null, startedFromSelectionBounds: false }
 }
 
-// Keep the net authored edit separately from the sparse transition. Never
-// overwrite a presented override when an axis returns to its starting point.
 function applyPoint(state: MoveElementsState, point: PositionData) {
   const start = state.dragStartWorkspacePos
+
+  if (!start) {
+    return
+  }
+
   const previous = state.latest ?? start
   const changeX = point.x !== previous.x,
     changeY = point.y !== previous.y
@@ -162,77 +135,109 @@ function applyPoint(state: MoveElementsState, point: PositionData) {
 
   const dx = point.x - start.x,
     dy = point.y - start.y
-  const edits = (state.edits ??= state.targets.map(({ elementId }) => ({
+
+  if (!state.ids) {
+    const movable: string[] = []
+
+    for (const id of selectionApis.selectedElements()) {
+      if (!elementApis.isElementLocked(id)) {
+        movable.push(id)
+      }
+    }
+
+    state.ids = movable
+  }
+
+  const ids = state.ids
+
+  if (!ids.length) {
+    return
+  }
+
+  const origins = (state.origins ??= movementApis.origins(ids))
+  const edits = (state.edits ??= ids.map((elementId) => ({
     elementId,
     values: {} as Partial<PositionData>
   })))
-  const preview = state.targets.map(({ elementId, authored, presented }, i) => {
-    const values: Partial<PositionData> = {}
-    const net = edits[i].values
+  const samples = (state.samples ??= {} as Partial<
+    Record<'x' | 'y', Float64Array>
+  >)
+  const fields: { key: 'x' | 'y'; values: Float64Array }[] = []
 
-    if (changeX) {
-      if (dx === 0) {
-        delete net.x
-        values.x = presented.x
+  const setAxis = (key: 'x' | 'y', base: Float64Array, delta: number) => {
+    const values = (samples[key] ??= new Float64Array(ids.length))
+
+    if (delta === 0) {
+      values.set(base)
+      if (key === 'x') {
+        for (const edit of edits) {
+          delete edit.values.x
+        }
       } else {
-        values.x = net.x = authored.x + dx
+        for (const edit of edits) {
+          delete edit.values.y
+        }
+      }
+    } else {
+      for (let i = 0; i < ids.length; i++) {
+        values[i] = edits[i].values[key] = base[i] + delta
       }
     }
 
-    if (changeY) {
-      if (dy === 0) {
-        delete net.y
-        values.y = presented.y
-      } else {
-        values.y = net.y = authored.y + dy
-      }
-    }
+    fields.push({ key, values })
+  }
 
-    return { elementId, values }
-  })
+  if (changeX) {
+    setAxis('x', origins[0], dx)
+  }
+
+  if (changeY) {
+    setAxis('y', origins[1], dy)
+  }
 
   state.latest = point
-  movementApis.preview(preview)
+  movementApis.preview({ elementIds: ids, fields })
 }
 
 function restorePreview(state: MoveElementsState) {
-  applyPoint(state, state.dragStartWorkspacePos)
+  if (state.dragStartWorkspacePos) {
+    applyPoint(state, state.dragStartWorkspacePos)
+  }
+}
+
+function sample(state: MoveElementsState, pointer: PositionData) {
+  if (state.lastPointer?.x === pointer.x && state.lastPointer.y === pointer.y) {
+    return
+  }
+
+  const start =
+    state.dragStartWorkspacePos ??
+    elementApis.getMousePosInWorkspace(state.pointerStart)
+
+  if (!start) {
+    return
+  }
+
+  state.dragStartWorkspacePos = start
+  const point = elementApis.getMousePosInWorkspace(pointer)
+
+  if (!point) {
+    return
+  }
+
+  measureBrowserDragPhase('move-elements:apply-positions', () =>
+    applyPoint(state, point)
+  )
+  state.lastPointer = pointer
 }
 
 export const moveElementsSession = {
-  onStart: (snapshot: SystemContextSnapshot) => {
-    const initialState = api.resolveInitialPositions(snapshot)
-
-    if (!initialState) {
-      return null
-    }
-
-    return {
-      ...initialState,
-      pointerStart: snapshot.mouseDragStart ?? snapshot.mousePosition,
-      latest: null
-    }
-  },
+  onStart: begin,
 
   onUpdate: (snapshot: SystemContextSnapshot, state: MoveElementsState) => {
-    if (
-      !snapshot.mouseDragging ||
-      (!state.latest && !api.hasMovedBeyondThreshold(snapshot))
-    ) {
-      return
+    if (snapshot.mouseDragging) {
+      sample(state, snapshot.mousePosition)
     }
-
-    const currentWorkspacePos = elementApis.getMousePosInWorkspace(
-      snapshot.mousePosition
-    )
-
-    if (!currentWorkspacePos) {
-      return
-    }
-
-    measureBrowserDragPhase('move-elements:apply-positions', () =>
-      applyPoint(state, currentWorkspacePos)
-    )
   },
 
   onEnd: (
@@ -240,8 +245,7 @@ export const moveElementsSession = {
     state: MoveElementsState
   ) => {
     const releaseOnly =
-      !state.latest &&
-      state.pointerStart &&
+      !state.lastPointer &&
       !snapshot.detail?.cancelled &&
       elementApis.hasMovedBeyondThreshold(
         state.pointerStart,
@@ -249,12 +253,13 @@ export const moveElementsSession = {
         FEATURE_MOVEMENT_THRESHOLD.moveElement
       )
 
-    if (!state.latest && !releaseOnly) {
+    if (!state.lastPointer && !releaseOnly) {
       if (snapshot.detail?.cancelled || !state.startedFromSelectionBounds) {
         return
       }
 
-      const hoveredElementId = resolveCanvasHierarchyTargetAtClientPos(snapshot)
+      const hoveredElementId =
+        state.clickTarget ?? resolveCanvasHierarchyTargetAtClientPos(snapshot)
       const hoveredSelectionId =
         hoveredElementId &&
         !elementApis.isElementLocked(hoveredElementId) &&
@@ -263,11 +268,11 @@ export const moveElementsSession = {
           : null
 
       const nextSelectionIds = hoveredSelectionId ? [hoveredSelectionId] : []
-      const currentSelectionIds = selectionApis.getSelectedIds()
+      const currentSelectionIds = selectionApis.selectedElements()
 
       if (
-        nextSelectionIds.length === currentSelectionIds.length &&
-        nextSelectionIds.every((id) => currentSelectionIds.includes(id))
+        nextSelectionIds.length === currentSelectionIds.size &&
+        nextSelectionIds.every((id) => currentSelectionIds.has(id))
       ) {
         return
       }
@@ -280,19 +285,19 @@ export const moveElementsSession = {
     }
 
     try {
-      const point = snapshot.detail?.cancelled
-        ? state.latest
-        : (elementApis.getMousePosInWorkspace(snapshot.mousePosition) ??
-          state.latest)
-
-      if (!point) {
-        return
+      if (!snapshot.detail?.cancelled) {
+        sample(state, snapshot.mousePosition)
       }
 
-      applyPoint(state, point)
-      const start = state.dragStartWorkspacePos
+      const point = state.latest,
+        start = state.dragStartWorkspacePos
 
-      if (state.edits && (point.x !== start.x || point.y !== start.y)) {
+      if (
+        point &&
+        start &&
+        state.edits &&
+        (point.x !== start.x || point.y !== start.y)
+      ) {
         movementApis.commit(state.edits)
       }
     } catch (error) {
@@ -309,13 +314,12 @@ export const moveElementsSession = {
 }
 
 export const moveElementsFeature = defineFeature<
-  MoveElementsApi,
+  Record<string, never>,
   MoveElementsState
 >(FeatureNames.MOVE_ELEMENTS, InputSystemEvents.INPUT_DRAG, {
   priority: 8,
   exclusive: true,
   cancelPolicy: SessionCancelPolicies.COMMIT_CURRENT,
-  api,
   session: moveElementsSession
 })
 

@@ -13,7 +13,12 @@ import { keyMap } from '@asyra/core'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
 import { workspacePointer, workspaceRoot } from '../workspace/dom'
-import { InputSystemEvents, PrimaryToolType } from '../constants'
+import {
+  FEATURE_MOVEMENT_THRESHOLD,
+  InputSystemEvents,
+  PrimaryToolType
+} from '../constants'
+import { canReplayHistory } from './history-admission'
 import { groupShortcutInputRegistrations } from './group-command-descriptors'
 
 // Helper functions to reduce code duplication
@@ -155,6 +160,24 @@ export const keyCombinations = {
       callback: (raw: RawInputEvent) => {
         const { clientX, clientY, button } = workspacePointer(raw)
 
+        const position = core.getSystemProperty<MouseSnapshot['position']>(
+          PresetSystemPropertyKeys.MOUSE_POSITION
+        )
+
+        if (
+          position?.x !== clientX ||
+          position.y !== clientY ||
+          raw.modifiers.ctrl !==
+            !!core.getSystemProperty(PresetSystemPropertyKeys.KEY_CTRL) ||
+          raw.modifiers.meta !==
+            !!core.getSystemProperty(PresetSystemPropertyKeys.KEY_META)
+        ) {
+          core.setSystemProperty(
+            PresetSystemPropertyKeys.HOVERED_ELEMENT_ID,
+            null
+          )
+        }
+
         updateMouseState({
           dragStart: { x: clientX, y: clientY },
           position: { x: clientX, y: clientY },
@@ -171,6 +194,7 @@ export const keyCombinations = {
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
+      dragThreshold: FEATURE_MOVEMENT_THRESHOLD.moveElement,
 
       callback: (raw: RawInputEvent) => {
         const { clientX, clientY, button } = workspacePointer(raw)

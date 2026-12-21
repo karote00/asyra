@@ -469,7 +469,10 @@ export async function startModel(
         tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
         target: camera.target,
         cameraPosition: camera.position,
-        ids: core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? []
+
+        get ids() {
+          return core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? []
+        }
       }),
       selectMany,
       (point) => cameraRay(camera, host.getBoundingClientRect(), point),
@@ -497,6 +500,8 @@ export async function startModel(
       (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
     )
 
+    releases.push(core.subscribeToAppliedChanges(picking.invalidate))
+    releases.push(core.onUIPropertyChange(ViewKeys.camera, picking.invalidate))
     canvasGesture(core, operation, {
       tool: () => core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
 
@@ -695,6 +700,7 @@ export async function startModel(
       if (!disposed) {
         const next = size()
 
+        picking.invalidate()
         core.resizeRenderer(next.width, next.height)
         feedback.refresh(false)
       }
@@ -716,7 +722,11 @@ export async function startModel(
           await replaceDocument?.(value)
         }
       },
-      apis: createViewAPIs(core, model),
+      apis: {
+        ...createViewAPIs(core, model),
+        hoverSurface: picking.hover,
+        invalidateSurface: picking.invalidate
+      },
       dispose,
 
       getCamera: () => camera,

@@ -39,4 +39,4 @@ export { renderLayerApis } from './render-layer'
 export { cursorApis } from './cursor'
 
 export { inspectionApis } from './inspection'
-export { movementApis, type MovementTarget } from './movement'
+export { movementApis } from './movement'

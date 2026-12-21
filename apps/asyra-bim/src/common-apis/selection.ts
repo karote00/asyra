@@ -54,6 +54,8 @@ interface Pointer {
 export interface MemberHit {
   id: string
   plane: Point
+  clickId?: string | null
+  selected?: readonly string[]
 }
 
 /** Resolve the grabbed surface and its depth together for this session only. */
@@ -82,9 +84,20 @@ export function createMemberPicking(
     return hit ? { id, plane: hit.point } : null
   }
 
-  const resolveMoveTarget = (point: Pointer, hit = surface(point)) => {
-    const ids = selection()
+  let hover:
+    | {
+        x: number
+        y: number
+        hit: MemberHit | null
+        alternateId: string | null
+      }
+    | undefined
 
+  const resolveMoveTarget = (
+    point: Pointer,
+    hit = surface(point),
+    ids = selection()
+  ) => {
     if (!ids.length || (hit && ids.includes(hit.id))) {
       return null
     }
@@ -96,6 +109,28 @@ export function createMemberPicking(
   }
 
   return {
+    hover(point: Pointer, alternateId: string | null) {
+      if (
+        hover &&
+        hover.x === point.x &&
+        hover.y === point.y &&
+        hover.alternateId === alternateId
+      ) {
+        return hover.hit?.id ?? null
+      }
+
+      const hit =
+        (alternateId ? alternate(point, alternateId) : null) ?? surface(point)
+
+      hover = { ...point, hit, alternateId }
+
+      return hit?.id ?? null
+    },
+
+    invalidate() {
+      hover = undefined
+    },
+
     resolveMoveTarget,
 
     pick(point: Pointer, alternateId?: string | null) {
@@ -105,15 +140,27 @@ export function createMemberPicking(
     },
 
     moveTarget(point: Pointer, alternateId: string | null) {
-      const hit = surface(point)
-      const target = resolveMoveTarget(point, hit)
+      const current = hover
 
-      if (target) {
-        return target
+      hover = undefined
+      const hit =
+        current &&
+        current.x === point.x &&
+        current.y === point.y &&
+        current.alternateId === alternateId
+          ? current.hit
+          : ((alternateId ? alternate(point, alternateId) : null) ??
+            surface(point))
+      const ids = selection()
+
+      if (hit && ids.includes(hit.id)) {
+        return { ...hit, selected: ids }
       }
 
-      return alternateId && alternateId !== hit?.id
-        ? (alternate(point, alternateId) ?? hit)
+      const target = resolveMoveTarget(point, null, ids)
+
+      return target
+        ? { ...target, selected: ids, clickId: hit?.id ?? null }
         : hit
     }
   }

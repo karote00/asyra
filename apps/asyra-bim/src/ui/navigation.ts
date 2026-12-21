@@ -3,7 +3,10 @@ import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
 import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
 import { InputSystemEvents } from '@asyra/preset'
-import type { CanvasInput } from '../common-apis/interaction.js'
+import {
+  CANVAS_DRAG_THRESHOLD,
+  type CanvasInput
+} from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
 export type NavigationMode = ModelTool
@@ -87,16 +90,6 @@ export function bindNavigation(
       : []
   }
 
-  const pickId = (x: number, y: number) => {
-    if (alternateId && hitsAt(x, y).includes(alternateId)) {
-      return alternateId
-    }
-
-    const hit = runtime.apis.pickSpatialAtClientPoint({ x, y })
-
-    return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
-  }
-
   const refreshHover = () => {
     if (!pointer || capture || hoverFrame !== undefined) {
       return
@@ -105,7 +98,7 @@ export function bindNavigation(
     hoverFrame = requestAnimationFrame(() => {
       hoverFrame = undefined
       if (pointer && !capture) {
-        runtime.actions.hover(pickId(pointer.x, pointer.y))
+        runtime.actions.hover(runtime.apis.hoverSurface(pointer, alternateId))
       }
     })
   }
@@ -192,7 +185,7 @@ export function bindNavigation(
       ].map((keys) => ({
         type: InputType.POINTER,
         keys,
-        dragThreshold: 4,
+        dragThreshold: CANVAS_DRAG_THRESHOLD,
         callback: transport
       })),
       [InputSystemEvents.INPUT_DRAG_END]: [
@@ -232,6 +225,7 @@ export function bindNavigation(
   })
   listen(canvas, 'pointerleave', () => {
     pointer = null
+    runtime.apis.invalidateSurface()
     runtime.actions.hover(null)
   })
   for (const name of ['pointercancel', 'lostpointercapture']) {

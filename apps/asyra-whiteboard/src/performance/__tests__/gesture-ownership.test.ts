@@ -41,7 +41,7 @@ it('preserves the presented displacement and spacing through release and replay'
     await controller.begin({ x: 350, y: 220 })
     reads.mockClear()
     await controller.move({ x: 357, y: 229 })
-    expect(reads.mock.calls.filter(([id]) => id === b)).toHaveLength(1)
+    expect(reads.mock.calls.filter(([id]) => id === b)).toHaveLength(0)
     const latest = positions()
 
     expect(latest).toEqual([

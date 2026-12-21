@@ -1,4 +1,3 @@
-import { createSelectionView } from '../projections/selection'
 import { frameDrop, type Movement } from './frame-drop'
 import { transformPoint } from '../domain/geometry'
 import type { Core, ComputedUpdateBatch } from '@asyra/core'
@@ -12,12 +11,10 @@ interface ParentBasis {
   sine: number
 }
 
-interface Targets {
+interface MovementOrigins {
   elementIds: readonly string[]
   authored: readonly Float64Array[]
-  presented: readonly Float64Array[]
-  parents: ParentBasis[]
-  selection?: ReadonlySet<string>
+  parents?: ParentBasis[]
   workspace: string
   origin?: Point
   bounds?: { minX: number; minY: number; maxX: number; maxY: number }
@@ -62,37 +59,40 @@ function presentedValue(value: unknown) {
   return value
 }
 
-export function movementTargets(
+export function movementOrigins(
   core: Core,
   board: BoardGeometry,
   ids: readonly string[]
-): Targets {
+): MovementOrigins {
   const workspace = core.getCurrentWorkspaceId()
-  const selection = createSelectionView(core)
   const authored = core.readElementPropertyValues(ids, PropertyTypes.POSITION, [
     'x',
     'y'
   ])
-  const presented = authored.slice()
-  const parents: ParentBasis[] = []
-  const basis = parentBases(board, workspace)
   const [xs, ys] = authored
   const origin = ids.length ? { x: xs[0], y: ys[0] } : undefined
-  let rootShapes = true
+  const result: MovementOrigins = {
+    elementIds: ids,
+    authored,
+    workspace,
+    origin
+  }
+
+  if (!board.hasContainers) {
+    return result
+  }
+
+  const basis = parentBases(board, workspace)
+  const parents: ParentBasis[] = []
   let bounds = board.frameIds.size
     ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
     : undefined
 
   for (let i = 0; i < ids.length; i++) {
-    const id = ids[i]
-    const node = board.nodes.reader(id)
+    const node = core.getElementMetadata(ids[i])
 
     if (!node) {
-      throw new Error('Missing move target position')
-    }
-
-    if (rootShapes && !board.nodes.isRootShape(id, workspace, node)) {
-      rootShapes = false
+      throw Error('Missing move target position')
     }
 
     parents.push(basis(node.parentId, i === 0 ? origin : undefined))
@@ -106,55 +106,25 @@ export function movementTargets(
       bounds.maxX = Math.max(bounds.maxX, xs[i])
       bounds.maxY = Math.max(bounds.maxY, ys[i])
     }
-
-    const shownX = presentedValue(node.get('x')),
-      shownY = presentedValue(node.get('y'))
-
-    if (shownX !== xs[i]) {
-      if (presented[0] === xs) {
-        presented[0] = xs.slice()
-      }
-
-      presented[0][i] = shownX
-    }
-
-    if (shownY !== ys[i]) {
-      if (presented[1] === ys) {
-        presented[1] = ys.slice()
-      }
-
-      presented[1][i] = shownY
-    }
   }
 
-  const membership =
-    selection.getValue() === ids ? selection.membership() : undefined
+  result.parents = parents
+  result.bounds = bounds
 
-  if (rootShapes && membership) {
-    board.rootSelection = {
-      selection: membership,
-      workspace,
-      revision: board.revision
-    }
-  }
-
-  return {
-    elementIds: ids.slice(),
-    authored,
-    presented,
-    parents,
-    selection: membership,
-    workspace,
-    origin,
-    bounds
-  }
+  return result
 }
 
-export function moved(targets: Targets, dx: number, dy: number) {
-  const [xs, ys] = targets.authored
+export function moved(origins: MovementOrigins, dx: number, dy: number) {
+  const [xs, ys] = origins.authored
 
-  return targets.elementIds.map((id, i) => {
-    const { cosine, sine } = targets.parents[i]
+  return origins.elementIds.map((id, i) => {
+    const parent = origins.parents?.[i]
+
+    if (!parent) {
+      return { id, x: xs[i] + dx, y: ys[i] + dy }
+    }
+
+    const { cosine, sine } = parent
 
     return {
       id,
@@ -169,7 +139,7 @@ export function moved(targets: Targets, dx: number, dy: number) {
 // real preview and an empty edit list.
 export function movementPreview(
   board: BoardGeometry,
-  targets: Targets,
+  origins: MovementOrigins,
   start: Point,
   previous: Point,
   next: Point,
@@ -181,8 +151,14 @@ export function movementPreview(
 
   const dx = next.x - start.x,
     dy = next.y - start.y
-  const { elementIds, parents, authored, presented } = targets
-  const batch = (targets.batch ??= {
+  const { elementIds, authored } = origins
+
+  if (invalidated) {
+    origins.parents = []
+  }
+
+  const parents = origins.parents
+  const batch = (origins.batch ??= {
     elementIds,
     fields: ['x', 'y'].map((key) => ({
       key,
@@ -190,7 +166,7 @@ export function movementPreview(
     }))
   })
   const [xs, ys] = batch.fields
-  const movement = (targets.movement ??= {
+  const movement = (origins.movement ??= {
     edits: [],
     destinations: new Map<string, string>()
   } as Movement)
@@ -198,16 +174,16 @@ export function movementPreview(
 
   movement.destinations.clear()
   if (invalidated) {
-    targets.drop = undefined
+    origins.drop = undefined
   }
 
   const index =
-    board.frameIds.size && targets.workspace
-      ? (targets.drop ??= frameDrop(
+    board.frameIds.size && origins.workspace
+      ? (origins.drop ??= frameDrop(
           board,
-          targets.workspace,
-          targets.selection ?? batch.elementIds,
-          invalidated ? undefined : targets.bounds
+          origins.workspace,
+          batch.elementIds,
+          invalidated ? undefined : origins.bounds
         ))
       : undefined
   const drop = index?.intersects(dx, dy) ? index.consider : undefined
@@ -215,17 +191,16 @@ export function movementPreview(
     changeY = false
 
   const [originX, originY] = authored
-  const [initialX, initialY] = presented
   const refresh = invalidated
-    ? parentBases(board, targets.workspace)
+    ? parentBases(board, origins.workspace)
     : undefined
-  const beforeX = !refresh && previous === start ? initialX : xs.values
-  const beforeY = !refresh && previous === start ? initialY : ys.values
+  const beforeX = !refresh && previous === start ? originX : xs.values
+  const beforeY = !refresh && previous === start ? originY : ys.values
 
   for (let i = 0; i < elementIds.length; i++) {
     const id = elementIds[i]
 
-    if (refresh) {
+    if (refresh && parents) {
       const current = board.nodes.reader(id)
 
       if (!current) {
@@ -237,24 +212,24 @@ export function movementPreview(
       ys.values[i] = presentedValue(current.get('y'))
     }
 
-    const { cosine, sine, parentId } = parents[i]
+    const parent = parents?.[i]
+    const cosine = parent?.cosine ?? 1,
+      sine = parent?.sine ?? 0
     const x = originX[i] + cosine * dx + sine * dy,
       y = originY[i] - sine * dx + cosine * dy
     const editX = x !== originX[i],
       editY = y !== originY[i]
-    const shownX = editX ? x : initialX[i],
-      shownY = editY ? y : initialY[i]
 
     if (!changeX) {
-      changeX = shownX !== beforeX[i]
+      changeX = x !== beforeX[i]
     }
 
     if (!changeY) {
-      changeY = shownY !== beforeY[i]
+      changeY = y !== beforeY[i]
     }
 
-    xs.values[i] = shownX
-    ys.values[i] = shownY
+    xs.values[i] = x
+    ys.values[i] = y
     if (!editX && !editY) {
       continue
     }
@@ -290,7 +265,7 @@ export function movementPreview(
     }
 
     if (drop) {
-      drop(edit, x, y, parentId, movement)
+      drop(edit, x, y, parent?.parentId ?? origins.workspace, movement)
     }
 
     accepted++

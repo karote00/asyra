@@ -39,6 +39,13 @@ export class BoardGeometry {
 
   readonly frameIds = new Set<string>()
 
+  // A group or frame is the only source of a non-workspace basis.
+  private readonly groups = new Set<string>()
+
+  get hasContainers() {
+    return this.frameIds.size > 0 || this.groups.size > 0
+  }
+
   readonly nodes: BoardReaders['nodes']
 
   readonly worldNodes: BoardReaders['worldNodes']
@@ -472,6 +479,7 @@ export class BoardGeometry {
 
       if (!node) {
         this.frameIds.delete(id)
+        this.groups.delete(id)
         this.connections.remove(id)
         this.arrowPresentations.delete(id)
         this.textDrafts.delete(id)
@@ -488,6 +496,12 @@ export class BoardGeometry {
         !keys || names.some((key) => keys.has(key))
 
       if (changed('kind')) {
+        if (node.kind === 'group') {
+          this.groups.add(id)
+        } else {
+          this.groups.delete(id)
+        }
+
         if (node.kind === 'frame') {
           this.frameIds.add(id)
         } else {
@@ -687,6 +701,7 @@ export class BoardGeometry {
 
     this.connections.clear()
     this.frameIds.clear()
+    this.groups.clear()
 
     this.arrowPresentations.clear()
 

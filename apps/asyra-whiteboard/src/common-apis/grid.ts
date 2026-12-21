@@ -5,24 +5,29 @@ const step = 5
 
 const visible = (zoom: number) => step * zoom >= 10
 
-export function gridSample(
+// Resolve one displacement in workspace units. A grid point needs both
+// axes within the screen-space radius. Never align individual members.
+export function movementDelta(
   point: Point,
   start: Point,
   origin: Point,
-  zoom: number
-) {
-  if (!visible(zoom)) {
-    return point
+  zoom: number,
+  bypassGrid: boolean
+): Point {
+  const delta = { x: point.x - start.x, y: point.y - start.y }
+
+  if (bypassGrid || !visible(zoom) || (!delta.x && !delta.y)) {
+    return delta
   }
 
-  const x = origin.x + (point.x - start.x),
-    y = origin.y + (point.y - start.y)
+  const x = origin.x + delta.x,
+    y = origin.y + delta.y
   const dx = Math.round(x / step) * step - x,
     dy = Math.round(y / step) * step - y
 
   return Math.hypot(dx, dy) * zoom <= 3
-    ? { x: point.x + dx, y: point.y + dy }
-    : point
+    ? { x: delta.x + dx, y: delta.y + dy }
+    : delta
 }
 
 export function bindGrid(

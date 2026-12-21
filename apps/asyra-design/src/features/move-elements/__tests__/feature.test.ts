@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { ComputedUpdateBatch } from '@asyra/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -20,7 +21,8 @@ const mocks = vi.hoisted(() => ({
   shared: vi.fn(),
   commit: vi.fn(),
   preview: vi.fn(),
-  targets: vi.fn(),
+  captureBatch: vi.fn(),
+  origins: vi.fn(),
   hasMovedBeyondThreshold: vi.fn(),
   getMousePosInWorkspace: vi.fn(),
   getPathEditingMode: vi.fn(),
@@ -51,8 +53,21 @@ vi.mock('../../../common-apis', () => ({
     setElementPositions: vi.fn()
   },
   movementApis: {
-    targets: mocks.targets,
-    preview: mocks.preview,
+    origins: mocks.origins,
+
+    preview(batch: ComputedUpdateBatch) {
+      mocks.captureBatch(batch)
+      // Consume the numeric sample synchronously, as the renderer does.
+      mocks.preview(
+        batch.elementIds.map((elementId, i) => ({
+          elementId,
+          values: Object.fromEntries(
+            batch.fields.map((f) => [f.key, f.values[i]])
+          )
+        }))
+      )
+    },
+
     commit: mocks.commit,
     hasRemoteEditors: mocks.hasRemoteEditors,
 
@@ -64,6 +79,9 @@ vi.mock('../../../common-apis', () => ({
   },
   selectionApis: {
     getSelectedIds: mocks.getSelectedIds,
+
+    selectedElements: () => new Set(mocks.getSelectedIds()),
+
     selectElements: mocks.selectElements
   },
   systemContextApis: {
@@ -100,13 +118,10 @@ describe('move canvas hierarchy target handoff', () => {
       width: 20,
       height: 20
     })
-    mocks.targets.mockImplementation((ids: string[]) =>
-      ids.map((elementId) => ({
-        elementId,
-        authored: { x: 30, y: 40 },
-        presented: { x: 30, y: 40 }
-      }))
-    )
+    mocks.origins.mockImplementation((ids: string[]) => [
+      new Float64Array(ids.length).fill(30),
+      new Float64Array(ids.length).fill(40)
+    ])
     mocks.hasRemoteEditors.mockReturnValue(false)
     mocks.hasMovedBeyondThreshold.mockReturnValue(true)
     mocks.isElementLocked.mockReturnValue(false)
@@ -128,7 +143,7 @@ describe('move canvas hierarchy target handoff', () => {
 
     expect(moveElementsSession.onStart?.(startSnapshot as never)).toMatchObject(
       {
-        targets: [{ elementId: 'group-1', authored: { x: 30, y: 40 } }],
+        latest: null,
         startedFromSelectionBounds: false
       }
     )
@@ -151,14 +166,12 @@ describe('move canvas hierarchy target handoff', () => {
     mocks.resolveAtClientPos.mockReturnValue('outer-group')
 
     expect(moveElementsSession.onStart?.(snapshot as never)).toMatchObject({
-      targets: [{ elementId: 'selected', authored: { x: 30, y: 40 } }],
+      latest: null,
       startedFromSelectionBounds: true
     })
     expect(mocks.getElementClientBounds).toHaveBeenCalledWith('selected')
-    expect(mocks.getMousePosInWorkspace).toHaveBeenCalledWith({
-      x: 110,
-      y: 110
-    })
+    expect(mocks.getMousePosInWorkspace).not.toHaveBeenCalled()
+    expect(mocks.origins).not.toHaveBeenCalled()
     expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
     expect(mocks.selectElements).not.toHaveBeenCalled()
   })
@@ -167,9 +180,24 @@ describe('move canvas hierarchy target handoff', () => {
     mocks.getSelectedIds.mockReturnValue(['a', 'b', 'c'])
     const pressed = { ...startSnapshot, mouseDragStart: { x: 110, y: 110 } }
 
-    moveElementsSession.onStart?.(pressed as never)
+    const state = moveElementsSession.onStart(pressed as never)
+
+    expect(mocks.origins).not.toHaveBeenCalled()
+    if (!state) {
+      throw Error('Expected admitted selection')
+    }
+
+    mocks.getMousePosInWorkspace.mockImplementation((p) => p)
+    moveElementsSession.onUpdate(
+      {
+        ...pressed,
+        mouseDragging: true,
+        mousePosition: { x: 150, y: 110 }
+      } as never,
+      state
+    )
     expect(mocks.getElementClientBounds.mock.calls.flat()).toEqual(['a'])
-    expect(mocks.targets).toHaveBeenCalledWith(['a', 'b', 'c'])
+    expect(mocks.origins).toHaveBeenCalledWith(['a', 'b', 'c'])
 
     mocks.getElementClientBounds.mockClear()
     mocks.getElementClientBounds.mockReturnValueOnce(null)
@@ -194,15 +222,14 @@ describe('move canvas hierarchy target handoff', () => {
     mocks.resolveAtClientPos.mockReturnValue('outer-group')
 
     expect(moveElementsSession.onStart?.(snapshot as never)).toMatchObject({
-      targets: [{ elementId: 'selected-a' }, { elementId: 'selected-b' }],
+      latest: null,
       startedFromSelectionBounds: true
     })
     expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
     expect(mocks.selectElements).not.toHaveBeenCalled()
     expect(mocks.isElementLocked.mock.calls.flat()).toEqual([
       'selected-a',
-      'selected-b',
-      'locked'
+      'selected-b'
     ])
     expect(mocks.getElementClientBounds).toHaveBeenCalledTimes(2)
   })
@@ -216,11 +243,12 @@ describe('move canvas hierarchy target handoff', () => {
   })
 
   it('uses the same resolver when a selection-bounds click settles', () => {
+    mocks.hasMovedBeyondThreshold.mockReturnValue(false)
     mocks.resolveAtClientPos.mockReturnValue('rect-2b')
 
     moveElementsSession.onEnd?.(startSnapshot as never, {
       dragStartWorkspacePos: { x: 10, y: 20 },
-      targets: mocks.targets(['selected']),
+      pointerStart: { x: 10, y: 20 },
       latest: null,
       startedFromSelectionBounds: true
     })
@@ -231,16 +259,39 @@ describe('move canvas hierarchy target handoff', () => {
   })
 
   it('does not normalize ancestor Groups after the final child position', () => {
-    mocks.getMousePosInWorkspace.mockReturnValue({ x: 20, y: 30 })
+    const drag = beginMove()
 
-    moveElementsSession.onEnd?.(startSnapshot as never, {
-      dragStartWorkspacePos: { x: 10, y: 20 },
-      targets: mocks.targets(['selected']),
-      latest: { x: 20, y: 30 },
-      startedFromSelectionBounds: true
-    })
-
+    drag.update(20, 30)
+    drag.end(20, 30)
+    expect(mocks.commit).toHaveBeenCalledOnce()
     expect(mocks.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
+  })
+
+  it('consumes a selected hover without re-picking, projecting bounds or reading positions on press', () => {
+    const input = { ...startSnapshot, hoveredElementId: 'selected' }
+    const state = moveElementsSession.onStart(input as never)
+
+    expect(state).toBeTruthy()
+    expect(mocks.getElementClientBounds).not.toHaveBeenCalled()
+    expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
+    expect(mocks.origins).not.toHaveBeenCalled()
+    expect(mocks.getMousePosInWorkspace).not.toHaveBeenCalled()
+    expect(mocks.selectElements).not.toHaveBeenCalled()
+  })
+
+  it('selects an admitted new target without walking the previous selection or resolving it again', () => {
+    const state = moveElementsSession.onStart({
+      ...startSnapshot,
+      hoveredElementId: 'new'
+    } as never)
+
+    expect(state).toBeTruthy()
+    expect(mocks.selectElements).toHaveBeenCalledExactlyOnceWith(['new'], {
+      undoable: false
+    })
+    expect(mocks.getElementClientBounds).not.toHaveBeenCalled()
+    expect(mocks.resolveAtClientPos).not.toHaveBeenCalled()
+    expect(mocks.origins).not.toHaveBeenCalled()
   })
 
   function beginMove() {
@@ -275,6 +326,25 @@ describe('move canvas hierarchy target handoff', () => {
     }
   }
 
+  it('reuses the admitted IDs and numeric preview buffers through repeated movement', () => {
+    const drag = beginMove()
+
+    drag.update(12, 25)
+    drag.update(15, 28)
+    const first = mocks.captureBatch.mock.calls[0][0],
+      next = mocks.captureBatch.mock.calls[1][0]
+
+    expect(first.elementIds).toEqual(['selected'])
+    expect(next.elementIds).toBe(first.elementIds)
+    expect(next.fields[0].values).toBe(first.fields[0].values)
+    expect(next.fields[1].values).toBe(first.fields[1].values)
+    expect(mocks.origins).toHaveBeenCalledOnce()
+    const reads = mocks.getMousePosInWorkspace.mock.calls.length
+
+    drag.end(15, 28)
+    expect(mocks.getMousePosInWorkspace).toHaveBeenCalledTimes(reads)
+  })
+
   it('resolves unlocked targets once and previews only changed axes before writing the net displacement', () => {
     mocks.getSelectedIds.mockReturnValue(['selected', 'locked'])
     mocks.isElementLocked.mockImplementation((id) => id === 'locked')
@@ -283,7 +353,7 @@ describe('move canvas hierarchy target handoff', () => {
     drag.update(15, 28)
     drag.update(15, 28)
     drag.update(15, 24)
-    expect(mocks.targets.mock.calls).toEqual([[['selected']]])
+    expect(mocks.origins.mock.calls).toEqual([[['selected']]])
     expect(mocks.preview.mock.calls).toEqual([
       [[{ elementId: 'selected', values: { x: 35, y: 48 } }]],
       [[{ elementId: 'selected', values: { y: 44 } }]]
@@ -296,15 +366,8 @@ describe('move canvas hierarchy target handoff', () => {
   })
 
   it.each(['cancel', 'reject', 'return'] as const)(
-    'restores the displaced computed override on %s',
+    'restores the editable pose on %s without sampling a second baseline',
     (reason) => {
-      mocks.targets.mockReturnValueOnce([
-        {
-          elementId: 'selected',
-          authored: { x: 30, y: 40 },
-          presented: { x: 55, y: 90 }
-        }
-      ])
       const drag = beginMove()
 
       drag.update(15, 20)
@@ -325,7 +388,7 @@ describe('move canvas hierarchy target handoff', () => {
       }
 
       expect(mocks.preview).toHaveBeenLastCalledWith([
-        { elementId: 'selected', values: { x: 55 } }
+        { elementId: 'selected', values: { x: 30 } }
       ])
       expect(mocks.commit).toHaveBeenCalledTimes(reason === 'reject' ? 1 : 0)
     }

@@ -45,7 +45,7 @@ Add runnable regressions before each fix and verify failure on the affected owne
 
 ### P1 - Gesture ownership
 
-Feature sessions retain one final edit per affected target, separate from the previous presentation sample. Move computes geometry, constraints and the latest change set. A distinct unsampled release must use the same update logic exactly once before finalization, including release without a move. Identical input must not replay preview. Preserve click thresholds, selection, camera conversion, axis returns, editable base vs presented override, failure recovery, read-only, cancellation and disposal. Target Whiteboard interaction, Design move-elements and BIM modeling gestures. Reuse current session boundaries and Core rather than adding another transaction or global pointer dispatcher. Exercise same/different last sample, return to origin, partial reversal, no-op, cancellation, undo/redo and one successful publication.
+Feature sessions retain one final edit per affected target, separate from the previous presentation sample. Move computes geometry, constraints and the latest change set. A distinct unsampled release must use the same update logic exactly once before finalization, including release without a move. Identical input must not replay preview. Preserve click thresholds, selection, camera conversion, axis returns, agreement of editable and visible positions between gestures, failure recovery, read-only, cancellation and disposal. Target Whiteboard interaction, Design move-elements and BIM modeling gestures. Reuse current session boundaries and Core rather than adding another transaction or global pointer dispatcher. Exercise same/different last sample, return to origin, partial reversal, no-op, cancellation, undo/redo and one successful publication.
 
 ### P2 - Whiteboard drop and movement
 
@@ -202,9 +202,9 @@ Self-review identified read iteration, successive rigid movements without a read
 
 On the on-demand route revision, the independent Whiteboard total measured 482.2 ms, an 8.1% reduction, missing the 472.32 ms target. All three independent trials are retained in `placedPerf.log`. Their first frames were 114.7, 165.6 and 116.4 ms. Earlier first-sample profiles include input sampling and garbage collection. The App takes two independent numeric arrays already supplied by Core, expands every pair into a mutable target object along with repeated rotation and ID metadata, then extracts another ID array on first preview. Existing typed roots, live readers and the BIM session pattern can avoid that duplication without changing the actual property and Computed inputs.
 
-Retain the ordered authored numeric arrays unmodified. Detach presentation only for differing fields. Capture a shared basis per parent during admission, sample world placement once per distinct parent and refresh it on independent invalidation. Retain the workspace bounds of initial origins during that same pass when needed for a frame. Keep actual drop decisions and property edits in the update sample. Reuse that order for keyboard movement. No release-time hydration or geometry pass. Leave existing transaction, board validators, public commands, renderer and other editors unchanged.
+Retain the ordered authored numeric arrays unmodified. A regular edit starts at the settled Property position. Retain no second presentation baseline. Capture a shared basis per parent during admission, sample world placement once per distinct parent and refresh it on independent invalidation. Retain the workspace bounds of initial origins during that same pass when needed for a frame. Keep actual drop decisions and property edits in the update sample. Reuse that order for keyboard movement. No release-time hydration or geometry pass. Leave existing transaction, board validators, public commands, renderer and other editors unchanged.
 
-Self-review requires proving snapshot reuse, independent presented origins, no new field acquisition on an equivalent sample, shared parent identity, reversed membership, direct keyboard movement, rotation, drop, mutation and cancellation. Retain the existing count and last-value assertions when updating the internal target representation. Require the new ownership oracle to fail first. Repeat all 82 Whiteboard functional files, type and production build, browser, lint and full timing gates. Keep seven trials for each high-variance case and three for each remaining control. Include the same prior 40,000-element reference and unchanged other editor gates. Record all measurements.
+Self-review requires proving snapshot reuse, equal displayed and committed positions at handoff, no new field acquisition on an equivalent sample, shared parent identity, reversed membership, direct keyboard movement, rotation, drop, mutation and cancellation. Retain the existing count and last-value assertions when updating the internal target representation. Require the new ownership oracle to fail first. Repeat all 82 Whiteboard functional files, type and production build, browser, lint and full timing gates. Keep seven trials for each high-variance case and three for each remaining control. Include the same prior 40,000-element reference and unchanged other editor gates. Record all measurements.
 
 ### First-frame investigation
 
@@ -212,7 +212,7 @@ The final alternating control measured 129.8 ms to the first changed frame, up f
 
 The paired first frames in milliseconds were 115.5 and 114.0, 116.8 and 112.7, then 111.0 and 110.7, listed as ordinary and alternating respectively. All six had 60 fps and no intervals over 25 ms. The alternating median of 112.7 ms was 3.4 ms above the exploratory reference, below the investigation threshold. The additional controls did not reproduce the initial difference. Its precise cause is unknown. See `startPairCheck.log` and `pair-*.log`. The qualification table retains 129.8 ms.
 
-The source of truth for a movement remains the ordered [Core sample](../../../../packages/core/src/core.ts) and the live reader, including during an independent invalidation. The [movement tests](../../../../apps/asyra-whiteboard/src/performance/__tests__/movement-samples.test.ts) verify identity, override detachment, reversal and zero full node snapshots on invalidation. The [connection index](../../../../apps/asyra-whiteboard/src/projections/board-translation.ts) materializes world coordinates on demand. The [projection work tests](../../../../apps/asyra-whiteboard/src/performance/__tests__/projection-work.test.ts) cover repeated reads, snapshots and sparse changes after rigid movement. All measured gestures changed actual individual elements.
+The source of truth for a movement remains the ordered [Core sample](../../../../packages/core/src/core.ts) at the first effective edit. Read live fields only for genuine invalidations during the gesture. The [movement tests](../../../../apps/asyra-whiteboard/src/performance/__tests__/movement-samples.test.ts) verify identity, consecutive edits, reversal, and no additional position reads for a stationary sample. The [connection index](../../../../apps/asyra-whiteboard/src/projections/board-translation.ts) materializes world coordinates on demand. The [projection work tests](../../../../apps/asyra-whiteboard/src/performance/__tests__/projection-work.test.ts) cover repeated reads, snapshots and sparse changes after rigid movement. All measured gestures changed actual individual elements.
 
 ### Qualification results
 
@@ -274,3 +274,84 @@ The earlier BIM independent results included 545.3 ms before shared native place
 - The focused Framework suite passed 667 tests across 48 files in Collaboration, Factory, Scene Tree, Core, Render, the Pixi engine and Preset. The Apps passed 400 Whiteboard, 262 Design and 236 BIM checks. Another focused run verified 121 App publication and persistence checks after the codec change, including overlapping tests. The browser runs passed 64 Whiteboard, 28 Design and 46 BIM cases. Scenario collection linked 256 distinct tests. Collection is separate from execution. The qualification matrix comprises 29 Whiteboard trials, six Design trials and twelve BIM trials, including three current-delivery controls. The six paired first-frame probes are separate.
 - The changed package TypeScript builds, three App type checks and Vite builds, changed-source formatting, naming, diff whitespace, worktree isolation and targeted ESLint checks passed. The lint report includes six ignored browser paths and two existing console warnings. Some production bundles exceed Vite's size advisory. jsdom lacks a canvas implementation for one preset test environment. The real browser checks are separate. No dependency or deployment change was made.
 - The local evidence directory is `tmp/whiteboard-latency-review/` under the main checkout. Review `fwEnd.log`, `functionalTarget.log`, `readerGreen.log`, `endPublication.log`, `finalUI.log`, `samplesChecks.log`, `finalGate.log` and the red and green regression logs. Match timing records by `sampled-*-*.log`, `codecDesign-*` and `readerBim-*`. The three editors were measured after the publication change. Whiteboard alone changed subsequently. Its final matrix includes the placement and movement changes. See the additional publication tests in `codecApp.log` and `publicationGreen.log`. Earlier BIM controls and sampled profiles remain alongside the successful runs. See `slotPerf.log` for the separate connection runs and `sampledPerf.log` for the final matrix. See `placedPerf.log` for the preceding on-demand placement trial set. The Whiteboard App tests, type check, production build and browser checks on the final revision are in `samplesChecks.log`. The evidence for input ownership and selective invalidation is in `samplesRed.log`, `recheckRed.log` and `samplesChecks.log`. The prior full and extended results are available in `lastWhiteboard.log` and `lastRepeat.log`. The on-demand path oracle failed with two eager reads before the change and passed with zero eager reads and one shared read on demand. See `rigidRed.log`, `rigidChecks2.log` and `rigidChecks3.log` for the unit, type, production build and browser checks. See `rigidCPU.log` and `rigidPhases.log` for the instrumented builds. No remote CI or full unrelated workspace suite was run.
+
+## Review iteration - selection to movement
+
+This iteration refines P1 and P2 in the same checkout. Only the three Apps,
+their direct callers, focused tests and this evidence are in scope. Keep the
+Framework, public formats, SDKs, releases and remote branch unchanged.
+
+1. Reproduce duplicate picking, position reads and inconsistent zoom admission.
+   Count calls and compare the same screen movement at different camera scales.
+2. Reuse the current hover result until the pointer or its dependencies change.
+   Keep hierarchy, selection gaps, locked members, hollow interiors and depth.
+   A cold press uses the same picking policy. A click must read no movement
+   position roots. Do not retain another document or selected object graph.
+3. Use Input System admission in CSS pixels. Direct controller input and a
+   previously undelivered final point must agree. Latch a drag through reversal.
+   A move consumes one constrained displacement for the entire selection.
+   Preserve the visible two-axis grid and allow a temporary modifier bypass.
+4. The first effective edit samples ordered Property values once. The ordinary
+   edit baseline is the authored position. Tests must reach a legal starting
+   state through an actual edit, cancellation or replay. Do not seed an
+   unowned Computed pose before a press. Preserve reversible previews, independent
+   change invalidation and validation before mutation. An unchanged release
+   submits the last net edit once without repeating movement.
+5. Verify the App owners with focused regressions, type checks, naming, lint
+   and review. Measure independent and partial selection drag, connected
+   objects, Design and BIM using the existing browser workloads. Report the
+   actual phase distribution and any unverified acceptance criteria.
+
+Review boundary: selection resolves intent, Input System admits a drag,
+constraints resolve displacement, Core owns the values and transaction.
+Do not move a repeated scan to hover or add field-specific Framework paths.
+
+### Selection and movement evidence
+
+The three editors use the authored position for the first ordinary edit. A
+press no longer captures a second Computed origin. The former tests entered
+a drag by injecting an independent Computed pose. The replacement cases use
+the editor's own previews, a reversal or cancellation, and a new drag. BIM
+asserts zero new history entries and publications on return to the origin,
+then exactly one of each on the next committed move. Whiteboard checks a
+partial reversal and cancellation, a later move and the resulting Property.
+Design checks unchanged releases, restoration and reuse of the preview buffers.
+The Whiteboard grid uses one displacement, with Alt or Option for temporary
+bypass. Releasing at the same point keeps the previewed position.
+
+Focused Vitest results were 67 Design, 16 BIM and 69 Whiteboard tests.
+Chromium functional checks passed 20 Design, 16 BIM and 25 Whiteboard cases.
+All three App type checks passed. The Design timing probe counts batch IDs
+and forwards the original arguments to Core and the renderer. Its separate
+work-count run verified 128 full previews including warmup, 120 render batches
+for 120 measured frames and 1,008,840 rendered rows. No position writes
+occurred during the preview. Undo and Redo restored and repeated the edit.
+
+The following are individual local Chromium runs. Times are milliseconds.
+First measures the first frame with movement. Next starts at release and
+includes commit. Whiteboard measures press dispatch inside the page, while
+Design and BIM time the Playwright mouse-down call. Compare press times only
+within the same harness. Steady FPS excludes startup and release.
+
+| Workload | Press | First | Steady FPS | Commit | Next | Undo | Redo |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Design 8,407 | 10.9 | 84.9 | 60.0 | 52.0 | 59.4 | 73.2 | 59.3 |
+| BIM 40,000 independent members | 2.2 | 109.7 | 60.0 | 157.4 | 159.8 | 143.3 | 127.4 |
+| BIM five groups containing 45,625 members | 3.3 | 145.5 | 60.0 | 170.2 | 172.9 | 169.8 | 136.8 |
+| Whiteboard 40,000 | 0.4 | 94.0 | 60.0 | 105.1 | 107.5 | 114.8 | 109.6 |
+| Whiteboard 39,999 of 40,000 | 0.5 | 103.8 | 60.0 | 98.9 | 101.3 | 116.6 | 111.4 |
+| Whiteboard 1,000 moving endpoints | 0.6 | 63.1 | 60.0 | 7.8 | 8.1 | 24.4 | 20.8 |
+
+Whiteboard recorded zero stale positions, incorrect previews, stale routes,
+incorrect links or intervals above 25 ms across the measured 120, 120 and
+600 frames. The earlier same-workload control recorded 58.54, 56.69 and
+59.60 FPS. Machine load can affect these single runs. First presentation and
+large releases still exceed one display interval.
+
+The local evidence in `tmp/whiteboard-latency-review/` includes
+`gestureFinalUnits.log`, `gestureDesignUnit3.log`, `gestureTypes3.log`,
+`finalDFun.log`, `finalBFun.log`, `finalWFun.log`, `gestureFinalBim/`,
+`gestureDesignRecheck/`, `gestureDesignRecount/`, `baseline-gesture-*.log`
+and `finalWB-*.log`. The first Design timing run exposed an obsolete probe
+for a field called `columns`. Only the corrected timing and work-count runs
+are used above.

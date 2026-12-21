@@ -128,7 +128,9 @@ describe('hierarchy admission work and invalidation', () => {
     vi.spyOn(hierarchyApis, 'getFlattenedElementIds').mockReturnValue(input.ids)
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(input.map)
     vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
-    vi.spyOn(selectionApis, 'getSelectedIds').mockReturnValue([])
+    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+      new Set<string>()
+    )
     vi.spyOn(elementApis, 'getRenderElementIdAtClientPos').mockReturnValue(
       'rect-0'
     )
@@ -165,6 +167,40 @@ describe('hierarchy admission work and invalidation', () => {
     )
   })
 
+  it('resolves selection parent scope once per live selection and hierarchy, including in-place clear', () => {
+    const input = counted()
+
+    vi.spyOn(hierarchyApis, 'getFlattenedElementIds').mockReturnValue(input.ids)
+    vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(input.map)
+    vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
+    const ids = new Set(input.ids)
+    const read = vi
+      .spyOn(selectionApis, 'selectedElements')
+      .mockReturnValue(ids)
+    const materialize = vi
+      .spyOn(selectionApis, 'getSelectedIds')
+      .mockReturnValue(input.ids)
+
+    expect(resolveCurrentCanvasHierarchyTarget('rect-0', snapshot)).toBe(
+      'rect-0'
+    )
+    const first = input.reads()
+
+    expect(resolveCurrentCanvasHierarchyTarget('rect-1', snapshot)).toBe(
+      'rect-1'
+    )
+    expect(input.reads() - first).toBeLessThan(10)
+    expect(materialize).not.toHaveBeenCalled()
+    const invalid = new Set(['absent'])
+
+    read.mockReturnValue(invalid)
+    expect(resolveCurrentCanvasHierarchyTarget('rect-1', snapshot)).toBeNull()
+    invalid.clear()
+    expect(resolveCurrentCanvasHierarchyTarget('rect-1', snapshot)).toBe(
+      'rect-1'
+    )
+  })
+
   it('validates explicit create input only once and never caches mutable caller input', () => {
     const input = counted()
     const request = {
@@ -192,7 +228,9 @@ describe('hierarchy admission work and invalidation', () => {
       .mockReturnValue(input.map)
 
     vi.spyOn(hierarchyApis, 'getWorkspaceId').mockReturnValue('workspace')
-    vi.spyOn(selectionApis, 'getSelectedIds').mockReturnValue([])
+    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+      new Set<string>()
+    )
     expect(resolveCurrentCanvasHierarchyTarget('rect-0', snapshot)).toBe(
       'rect-0'
     )
@@ -215,14 +253,24 @@ describe('hierarchy admission work and invalidation', () => {
       .spyOn(hierarchyApis, 'getWorkspaceId')
       .mockReturnValue('workspace')
     const selection = vi
-      .spyOn(selectionApis, 'getSelectedIds')
-      .mockReturnValue([])
+      .spyOn(selectionApis, 'selectedElements')
+      .mockReturnValue(new Set<string>())
 
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
     expect(resolveCurrentCanvasHierarchyTarget('nested-leaf', snapshot)).toBe(
       'group-1'
     )
-    selection.mockReturnValue(['rect-2a'])
+    const selected = new Set(['rect-2a'])
+
+    selection.mockReturnValue(selected)
+    expect(resolveCurrentCanvasHierarchyTarget('nested-leaf', snapshot)).toBe(
+      'nested'
+    )
+    selected.clear()
+    expect(resolveCurrentCanvasHierarchyTarget('nested-leaf', snapshot)).toBe(
+      'group-1'
+    )
+    selection.mockReturnValue(new Set(['rect-2a']))
     expect(resolveCurrentCanvasHierarchyTarget('nested-leaf', snapshot)).toBe(
       'nested'
     )
@@ -339,7 +387,9 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'getSelectedIds').mockReturnValue(['rect-2a'])
+    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+      new Set(['rect-2a'])
+    )
 
     expect(
       resolveCurrentCanvasHierarchyTarget('rect-2b', {
@@ -349,7 +399,7 @@ describe('canvas hierarchy target resolution', () => {
     ).toBe('rect-2b')
     expect(hierarchyApis.getFlattenedElementIds).toHaveBeenCalledOnce()
     expect(hierarchyApis.getElementDataMap).toHaveBeenCalledOnce()
-    expect(selectionApis.getSelectedIds).toHaveBeenCalledOnce()
+    expect(selectionApis.selectedElements).toHaveBeenCalledOnce()
   })
 
   it('maps Ctrl to the same parent-scope bypass as Meta', () => {
@@ -357,7 +407,9 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'getSelectedIds').mockReturnValue(['rect-2a'])
+    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+      new Set(['rect-2a'])
+    )
 
     expect(
       resolveCurrentCanvasHierarchyTarget('rect-3a', {
@@ -372,7 +424,9 @@ describe('canvas hierarchy target resolution', () => {
       flattenedIds
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
-    vi.spyOn(selectionApis, 'getSelectedIds').mockReturnValue([])
+    vi.spyOn(selectionApis, 'selectedElements').mockReturnValue(
+      new Set<string>()
+    )
     vi.spyOn(elementApis, 'getRenderElementIdAtClientPos').mockReturnValue(
       'nested-leaf'
     )

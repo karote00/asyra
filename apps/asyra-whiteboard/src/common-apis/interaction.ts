@@ -1,7 +1,9 @@
 import type { TransformOrigin } from './transforms'
-import { gridSample } from './grid'
+import { createSelectionView } from '../projections/selection'
+import { DRAG_THRESHOLD_PX } from '../features/interaction'
+import { movementDelta } from './grid'
 import { applyMovement } from './frame-drop'
-import { movementPreview, movementTargets } from './movement'
+import { movementPreview, movementOrigins } from './movement'
 import { createSegmentDrag, type SegmentDrag } from './arrow-segments'
 import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
@@ -28,7 +30,18 @@ import type {
 } from '../domain/model'
 import type { Tool, ViewState } from '../controllers/board'
 
-const clickTolerance = 2
+type Gesture = NonNullable<InteractionState['gesture']>
+
+function admitSelectionDrag(g: Gesture, screen: Point, admitted = false) {
+  if (!g.dragging) {
+    g.dragging =
+      admitted ||
+      Math.hypot(screen.x - g.screen.x, screen.y - g.screen.y) >=
+        DRAG_THRESHOLD_PX
+  }
+
+  return g.dragging
+}
 
 export interface InteractionState {
   [key: string]: unknown
@@ -43,9 +56,11 @@ export interface InteractionState {
     additive: boolean
     revision?: number
     previewed?: boolean
-    targets?: ReturnType<typeof movementTargets>
+    origins?: ReturnType<typeof movementOrigins>
     latest?: Point
     input?: Point
+    dragging?: boolean
+    bypassGrid?: boolean
     scale?: number
     points: Point[]
     camera: Point
@@ -84,6 +99,7 @@ export function createInteractionOperations(
     set<K extends 'tool' | 'preview'>(key: K, value: ViewState[K]): void
   }
 ) {
+  const selection = createSelectionView(session.core)
   const segmentDrag = createSegmentDrag(session)
   const labelDrag = createLabelDrag(session)
   const set = view.set
@@ -194,7 +210,7 @@ export function createInteractionOperations(
 
     const target = selectionTarget(node)
 
-    return ids.includes(target.id) ? target : undefined
+    return selection.membership().has(target.id) ? target : undefined
   }
 
   function hit(point: Point, exclude?: string, selecting = false) {
@@ -246,6 +262,53 @@ export function createInteractionOperations(
     }
 
     return frame
+  }
+
+  function pickSelection(screen: Point, start: Point) {
+    const target = selectedHit(screen, start) ?? hit(start, undefined, true)
+    const tolerance = 6 / view.get('zoom')
+    const interior =
+      target &&
+      session.projection.paths.has(target.id) &&
+      (!isFillVisible(target) || target.fillOpacity === 0) &&
+      !touches(target, {
+        x: start.x - tolerance,
+        y: start.y - tolerance,
+        width: 2 * tolerance,
+        height: 2 * tolerance
+      })
+
+    return {
+      target,
+      interior,
+      screen,
+      start,
+      selected: selection.membership(),
+      scale: view.get('zoom'),
+      revision: session.projection.revision
+    }
+  }
+
+  let hovered: ReturnType<typeof pickSelection> | undefined
+
+  function pressSelection(screen: Point, start: Point) {
+    const pick = hovered
+
+    hovered = undefined
+    if (
+      pick &&
+      pick.revision === session.projection.revision &&
+      pick.selected === selection.membership() &&
+      pick.scale === view.get('zoom') &&
+      pick.screen.x === screen.x &&
+      pick.screen.y === screen.y &&
+      pick.start.x === start.x &&
+      pick.start.y === start.y
+    ) {
+      return pick
+    }
+
+    return pickSelection(screen, start)
   }
 
   function select(ids: readonly string[]) {
@@ -369,47 +432,44 @@ export function createInteractionOperations(
   }
 
   function sampleMovement(
-    active: NonNullable<InteractionState['gesture']>,
-    p: Point
+    active: Gesture,
+    screen: Point,
+    bypassGrid: boolean,
+    ending = false
   ) {
     const scale = view.get('zoom')
-    const invalidated = active.revision !== session.projection.revision
+    const invalidated =
+      active.origins !== undefined &&
+      active.revision !== session.projection.revision
 
     if (
       !invalidated &&
-      active.input?.x === p.x &&
-      active.input.y === p.y &&
-      active.scale === scale
+      active.input?.x === screen.x &&
+      active.input.y === screen.y &&
+      active.scale === scale &&
+      (ending || active.bypassGrid === bypassGrid)
     ) {
       return
     }
 
-    const inside =
-      Math.hypot(p.x - active.start.x, p.y - active.start.y) <= clickTolerance
+    const point = world(screen)
 
-    if (!active.targets) {
-      if (inside) {
-        return
-      }
-
-      active.targets = movementTargets(
-        session.core,
-        session.projection,
-        active.ids
-      )
-    }
-
-    const next = inside
-      ? active.start
-      : gridSample(
-          p,
-          active.start,
-          active.targets.origin ?? active.start,
-          scale
-        )
+    active.origins ??= movementOrigins(
+      session.core,
+      session.projection,
+      active.ids
+    )
+    const delta = movementDelta(
+      point,
+      active.start,
+      active.origins.origin ?? active.start,
+      scale,
+      bypassGrid
+    )
+    const next = { x: active.start.x + delta.x, y: active.start.y + delta.y }
     const updates = movementPreview(
       session.projection,
-      active.targets,
+      active.origins,
       active.start,
       active.latest ?? active.start,
       next,
@@ -421,7 +481,8 @@ export function createInteractionOperations(
       session.interactionCommands.preview(updates)
     }
 
-    active.input = p
+    active.input = screen
+    active.bypassGrid = bypassGrid
     active.scale = scale
     active.latest = next
     active.revision = session.projection.revision
@@ -434,20 +495,20 @@ export function createInteractionOperations(
 
     if (gesture.previewed) {
       if (
-        gesture.targets &&
+        gesture.origins &&
         gesture.latest &&
         gesture.revision === session.projection.revision
       ) {
         const updates = movementPreview(
           session.projection,
-          gesture.targets,
+          gesture.origins,
           gesture.start,
           gesture.latest,
           gesture.start,
           false
         )
 
-        if ('fields' in updates || updates.length) {
+        if ('fields' in updates) {
           session.interactionCommands.preview(updates)
         }
       } else {
@@ -510,6 +571,14 @@ export function createInteractionOperations(
 
   return {
     world,
+
+    hover(screen: Point) {
+      hovered =
+        view.get('tool') === 'select'
+          ? pickSelection(screen, world(screen))
+          : undefined
+    },
+
     hit,
     camera,
 
@@ -568,9 +637,8 @@ export function createInteractionOperations(
     ) {
       const start = world(screen),
         tool = pan ? 'hand' : view.get('tool'),
-        target =
-          (tool === 'select' ? selectedHit(screen, start) : undefined) ??
-          hit(start, undefined, tool === 'select')
+        pick = tool === 'select' ? pressSelection(screen, start) : undefined,
+        target = pick?.target
 
       if (clickCount < 2) {
         editTarget =
@@ -584,19 +652,7 @@ export function createInteractionOperations(
         editTarget = undefined
       }
 
-      // Inside a hollow shape, release selects it but dragging starts an area.
-      const tolerance = 6 / view.get('zoom')
-      const interior =
-        tool === 'select' &&
-        target &&
-        session.projection.paths.has(target.id) &&
-        (!isFillVisible(target) || target.fillOpacity === 0) &&
-        !touches(target, {
-          x: start.x - tolerance,
-          y: start.y - tolerance,
-          width: 2 * tolerance,
-          height: 2 * tolerance
-        })
+      const interior = pick?.interior
 
       if (tool === 'select' && !interior) {
         if (target) {
@@ -604,7 +660,7 @@ export function createInteractionOperations(
 
           if (shift) {
             next = [...new Set([...view.get('selected'), target.id])]
-          } else if (!view.get('selected').includes(target.id)) {
+          } else if (!selection.membership().has(target.id)) {
             next = [target.id]
           }
 
@@ -729,7 +785,13 @@ export function createInteractionOperations(
       }
     },
 
-    move(interaction: InteractionState, screen: Point, shift = false) {
+    move(
+      interaction: InteractionState,
+      screen: Point,
+      shift = false,
+      bypassGrid = false,
+      dragAdmitted = false
+    ) {
       if (interaction.segment) {
         segmentDrag.move(interaction.segment, world(screen))
 
@@ -767,21 +829,28 @@ export function createInteractionOperations(
         return
       }
 
-      const p = world(screen)
+      const g = interaction.gesture
 
-      if (
-        !session.readOnly &&
-        interaction.gesture.tool === 'select' &&
-        interaction.gesture.ids.length
-      ) {
-        sampleMovement(interaction.gesture, p)
+      if (g.tool === 'select') {
+        if (!admitSelectionDrag(g, screen, dragAdmitted)) {
+          return
+        }
+
+        if (g.ids.length) {
+          if (!session.readOnly) {
+            sampleMovement(g, screen, bypassGrid)
+          }
+
+          return
+        }
       }
 
-      if (
-        interaction.gesture.tool === 'select' &&
-        !interaction.gesture.ids.length
-      ) {
-        marquee(interaction.gesture, p)
+      const p = world(screen)
+
+      if (g.tool === 'select') {
+        marquee(g, p)
+        g.input = screen
+        g.revision = session.projection.revision
       }
 
       if (interaction.gesture.tool === 'draw') {
@@ -819,7 +888,12 @@ export function createInteractionOperations(
       }
     },
 
-    end(interaction: InteractionState, screen: Point, shift = false) {
+    end(
+      interaction: InteractionState,
+      screen: Point,
+      shift = false,
+      bypassGrid = false
+    ) {
       if (interaction.segment) {
         segmentDrag.end(interaction.segment, world(screen))
         interaction.segment = null
@@ -866,16 +940,14 @@ export function createInteractionOperations(
         return
       }
 
-      const p = world(screen),
-        dx = p.x - g.start.x,
-        dy = p.y - g.start.y
-
       if (g.tool === 'select') {
-        if (!session.readOnly && g.ids.length) {
+        const dragged = admitSelectionDrag(g, screen)
+
+        if (dragged && !session.readOnly && g.ids.length) {
           try {
-            sampleMovement(g, p)
-            if (g.targets?.movement) {
-              applyMovement(session.core, g.targets.movement)
+            sampleMovement(g, screen, bypassGrid, true)
+            if (g.origins?.movement) {
+              applyMovement(session.core, g.origins.movement)
             }
           } catch (error) {
             restoreMovement(g)
@@ -885,9 +957,15 @@ export function createInteractionOperations(
           restoreMovement(g)
         }
 
-        if (!g.ids.length && Math.hypot(dx, dy) > clickTolerance) {
-          marquee(g, p)
-        } else if (g.targetId && Math.hypot(dx, dy) <= clickTolerance) {
+        if (!g.ids.length && dragged) {
+          if (
+            g.input?.x !== screen.x ||
+            g.input.y !== screen.y ||
+            g.revision !== session.projection.revision
+          ) {
+            marquee(g, world(screen))
+          }
+        } else if (g.targetId && !dragged) {
           if (!g.additive) {
             select([g.targetId])
           } else if (!g.ids.length) {
@@ -895,12 +973,16 @@ export function createInteractionOperations(
           }
         }
 
-        if (Math.hypot(dx, dy) > clickTolerance) {
+        if (dragged) {
           editTarget = undefined
         }
 
         return
       }
+
+      const p = world(screen),
+        dx = p.x - g.start.x,
+        dy = p.y - g.start.y
 
       if (session.readOnly) {
         return

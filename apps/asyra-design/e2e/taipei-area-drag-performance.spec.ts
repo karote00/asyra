@@ -296,12 +296,14 @@ test('records full Taipei area selection and real movement without substituting 
         throw new Error('Missing canvas input surface')
       }
 
-      core.updateLocalComputedData = (updates) => {
+      core.updateLocalComputedData = (...args) => {
+        const [updates] = args
+
         previews.push(
-          'columns' in updates ? updates.elementIds.length : updates.length
+          'elementIds' in updates ? updates.elementIds.length : updates.length
         )
 
-        return preview(updates)
+        return preview(...args)
       }
 
       core.updateElementProperties = (...args) => {
@@ -373,12 +375,12 @@ test('records full Taipei area selection and real movement without substituting 
           return execute.call(this, command)
         }
 
-        engine.updateObjectPositions = function (handles, rows) {
-          const accepted = updatePositions.call(this, handles, rows)
+        engine.updateObjectPositions = function (...args) {
+          const accepted = updatePositions.apply(this, args)
 
           if (accepted) {
             count('xy-batches')
-            count('xy-rows', rows.length)
+            count('xy-rows', args[1].length)
           }
 
           return accepted

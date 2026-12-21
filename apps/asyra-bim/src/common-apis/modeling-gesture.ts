@@ -2,10 +2,10 @@ import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {
-  movementTargets,
+  movementOrigins,
   previewPositions,
   movementEdits,
-  type MovementTargets
+  type MovementOrigins
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
 import {
@@ -38,7 +38,8 @@ export interface ModelingState {
   preview?: ComputedUpdateBatch
   edits?: Map<number, Float64Array>
   lastPointer?: { x: number; y: number }
-  targets?: MovementTargets
+  ids?: readonly string[]
+  origins?: MovementOrigins
   tool?: CreationTool
   created?: string
   sizing?: Pick<Member, 'position' | 'scale'>
@@ -78,15 +79,24 @@ export function modelingOperation(
 
   function present(g: ModelingState, point: { x: number; y: number }) {
     if (
-      !g.targets ||
+      (!g.origins && !g.ids) ||
       (g.lastPointer?.x === point.x && g.lastPointer.y === point.y)
     ) {
       return
     }
 
     const end = intersect(g, point)
+
+    if (!g.origins) {
+      if (!g.ids || end.every((value, i) => value === g.start[i])) {
+        return
+      }
+
+      g.origins = movementOrigins(core, model, g.ids)
+    }
+
     const updates = previewPositions(
-      g.targets,
+      g.origins,
       g.start,
       g.latest,
       end,
@@ -108,14 +118,15 @@ export function modelingOperation(
     beginGesture(
       point: { x: number; y: number },
       hitId: string | null,
-      plane?: Point
+      plane?: Point,
+      selection?: readonly string[]
     ): ModelingState | null {
       const state = read()
       const tool = creationTool(state.tool)
       let offset = 0
       let normal: Point = [0, 1, 0]
       const ray = rayAt(point)
-      let targets: ModelingState['targets']
+      let ids: ModelingState['ids']
 
       if (tool) {
         const direction = state.target.map(
@@ -139,8 +150,10 @@ export function modelingOperation(
           return null
         }
 
-        const selected = state.ids.includes(hitId)
-        const ids = selected ? state.ids : [hitId]
+        const current = selection ?? state.ids
+        const selected = selection !== undefined || current.includes(hitId)
+
+        ids = selected ? current : [hitId]
 
         const anchor =
           plane ??
@@ -163,7 +176,6 @@ export function modelingOperation(
 
         normal = direction.map((value) => value / length) as unknown as Point
         offset = normal.reduce((sum, value, i) => sum + value * anchor[i], 0)
-        targets = movementTargets(core, model, ids)
         if (!selected) {
           select(ids)
         }
@@ -184,7 +196,7 @@ export function modelingOperation(
         offset,
         start,
         latest: start,
-        targets,
+        ids,
         signs: [1, 1, 1],
         fixed: [null, null, null],
         tool: tool?.id,
@@ -261,26 +273,22 @@ export function modelingOperation(
         return
       }
 
-      if (!g.targets) {
-        return
-      }
-
       if (release) {
         present(g, release)
       }
 
-      if (g.edits?.size) {
-        commands.move(movementEdits(g.targets, g.edits))
+      if (g.origins && g.edits?.size) {
+        commands.move(movementEdits(g.origins, g.edits))
       }
     },
 
     cancelGesture(g: ModelingState) {
-      if (!g.targets) {
+      if (!g.origins) {
         return
       }
 
       const updates = previewPositions(
-        g.targets,
+        g.origins,
         g.start,
         g.latest,
         g.start,

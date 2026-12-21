@@ -46,6 +46,10 @@ export const selectionApis = {
   /**
    * Get currently selected element IDs
    */
+  selectedElements: (): ReadonlySet<string> =>
+    core.getSelection(SelectionChannels.ELEMENT)?.getSelectedIds() ??
+    new Set<string>(),
+
   getSelectedIds: () => {
     return core.getSelectedElementIds()
   },
