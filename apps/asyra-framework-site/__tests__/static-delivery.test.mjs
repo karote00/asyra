@@ -42,6 +42,7 @@ artifactTest(
     const expectedRoutes = [
       '/',
       '/atlas',
+      '/engineering/ci',
       '/asyra-design',
       '/releases',
       '/roadmap',

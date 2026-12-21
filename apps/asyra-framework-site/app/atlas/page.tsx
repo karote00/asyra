@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { FoundationPageHero } from '@/components/foundation-page-hero'
 import { RuntimeAtlas } from '@/components/runtime-atlas'
 import { SiteFrame } from '@/components/site-frame'
@@ -44,7 +45,9 @@ export default function RuntimeAtlasPage() {
           People, automation, collaboration, and AI all enter through bounded
           app-owned policy. Framework owners validate and settle state; canvas,
           hierarchy, properties, serialization, search, and presence remain
-          projections or integrations - not competing sources of truth.
+          projections or integrations - not competing sources of truth. See how
+          the repository verifies a change in the{' '}
+          <Link href="/engineering/ci">CI Atlas</Link>.
         </p>
       </section>
     </SiteFrame>

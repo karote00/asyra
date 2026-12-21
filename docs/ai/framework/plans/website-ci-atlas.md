@@ -125,3 +125,34 @@ than inventing a measurement. Display the pinned source revision so the
 walkthrough remains reviewable after later CI changes. Keep the technical
 map separate from the site-wide light shell and let narrow screens reach
 every station through text controls without relying on scaled SVG labels.
+
+### Layout and delivery review
+
+The first export exposed a stale 46-page assertion in the existing route
+smoke test and conflicting hit areas in the map. Desktop and phone tests
+must check the bypass annotation as well as the two rows of artwork.
+The station centers, sprite bounds and wire positions share one map
+coordinate space. Size the map from its available width and reserve a
+middle lane between the two rows, including at both sides of the phone
+breakpoint. Retain the overlap oracle and inspect the exported page at
+320, 390, 440, 680, 681, 768, 1024 and 1440 pixels. Verify every trace
+and keyboard dialog return. The route smoke owner must compare actual
+sitemap paths and cardinality to its explicit routes and verified public
+content, keeping discovery surfaces separate. Preserve the independent
+production checks. These corrections affect the original site layout,
+browser tests and smoke scope only. Self-review confirmed that top-level
+counts alone would miss a substituted route and a single phone screenshot
+would miss a breakpoint collision. Keep both invariants in the gates.
+
+### Site test registration
+
+The affected source preview rejected the new browser file as unassigned.
+The direct test inventory for the site lives in
+`scripts/ci/test-cadence.json`. Include only the required website proof
+registration and selector there, alongside the existing site routes.
+Preserve all prior selections. No CI algorithm, workflow, permission or
+execution policy changes. Keep the independent site-links inventory in
+sync. Self-review confirmed the new file belongs to the site's daily
+browser family. Check both local selections, exercise the selected
+browser files and run all sixteen local routing requirements on the clean
+commit because the registration belongs to the shared catalog.
