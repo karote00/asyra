@@ -136,9 +136,32 @@ test('a real cold Git tree and a warm index select the same Sim contract with no
     assert.deepEqual([...plan.execute].sort(), chosen)
     assert.deepEqual(plan.resources.map((r) => r.kind).sort(), [
       'checkout',
-      'tools',
-      'tools'
+      'installation',
+      'installation'
     ])
+    const installations = plan.resources.filter(
+      (r) => r.kind === 'installation'
+    )
+
+    assert.deepEqual(
+      installations.map((r) => r.key).sort(),
+      ['dependency', 'eslint']
+        .flatMap((runner) => plan.operations[runner + ':' + sim].tools)
+        .sort()
+    )
+    for (const runner of ['dependency', 'eslint']) {
+      const operation = plan.operations[runner + ':' + sim]
+
+      assert.equal(operation.tools.length, 1)
+      const material = installations.find((r) => r.key === operation.tools[0])
+
+      assert.ok(
+        material.project.dependencies[
+          runner === 'dependency' ? 'typescript' : 'eslint'
+        ]
+      )
+    }
+
     const source = plan.resources.find((r) => r.kind === 'checkout')
 
     assert.ok(!source.paths.some((f) => /\/e2e\/|\.manual\.test\./.test(f)))
