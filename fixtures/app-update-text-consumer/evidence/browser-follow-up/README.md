@@ -1,9 +1,7 @@
 # Browser follow-up evidence
 
-These files were copied byte-for-byte (logs use `.txt` to remain tracked) from
-the completed follow-up turns of
-`Text guide independent consumer acceptance`
-(`01a1694c-9166-7d91-b124-79f9517fc2eb`) on 2026-10-23. They are not evidence from
+These files record the follow-up to `text-initial-v1` on 2026-10-23.
+The logs use portable paths and the `.txt` extension. They are separate from
 the first independent guide-acceptance turn. The browser ran the standalone
 consumer with the same candidate packages; this is not a new browser run against
 the permanent fixture. Its definitions, panel, runtime and document loader match
@@ -12,8 +10,8 @@ this fixture byte-for-byte. The permanent fixture has additional assertions.
 `original-review.md` retains the chat's report unchanged. Its original paths
 refer to that standalone consumer. This folder keeps the necessary subset:
 
-- `consumer-adoption.md`: exact final consumer README from completed turn
-  `01a1696b-dcde-7920-b577-4ab81a61708b`. Its 17-test result includes later user-directed
+- `consumer-adoption.md`: final consumer README from the follow-up.
+  Its 17-test result includes later user-directed
   fixes; it is not the initial 14-test independent result or this fixture's
   18-test maintainer result. Its relative paths refer to the original consumer.
 - `fixed-new-text.png`: new Text with the shared-gray default.

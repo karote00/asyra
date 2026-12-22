@@ -1080,9 +1080,9 @@ No known in-scope review finding remains before the one authorized live run.
 Live result: `tmp/conversation-improvements/live/taipei-101-fixed-1793691918526`.
 One App submission; unchanged fixed prompt hash; no source drift. Work ended by
 deadline interruption at provider elapsed 899,698.726 ms. Reporting completed in
-277,312.283 ms on native thread `01a1a05e-ca95-72a0-bea6-ba3708e39202`.
-Work turn `01a1a05e-cafa-7242-b1a6-d5352a081ecb` and report turn
-`01a1a06c-7f04-7621-a65b-1f44b104da38` are distinct on that same thread.
+277,312.283 ms on native thread `record-012`.
+Work turn `record-013` and report turn
+`record-014` are distinct on that same thread.
 The App settled executed/partial, separately from the successful report; this is
 not artwork acceptance. Complete public report retained verbatim in
 `self-report.txt` and identical Markdown copy `self-report.md` (8,926 characters).

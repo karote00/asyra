@@ -104,7 +104,7 @@ function example() {
       restored: [{ id, key, ...output }]
     }
   ]
-  const origins = restoredOrigins(groups, refs, documents)
+  const origins = restoredOrigins(groups, refs, documents, remote)
 
   return { run, doc, plan, groups, refs, documents, remote, origins, id, tool }
 }
@@ -210,18 +210,52 @@ test('forged, missing, expired, failed or superseded producers do not supply mat
   }
 })
 
-test('main inputs never become same-request references and bad same-request restores fail validation', () => {
-  const { groups, refs, documents, tool } = example()
+test('the collector checks current listings for every consumed same-request installation and build', () => {
+  const { run, groups, refs, documents, remote, origins } = example()
+  const names = []
 
-  assert.deepEqual(restoredOrigins(groups, {}, documents), [])
+  remote.entry = (source, name) => {
+    assert.equal(source, run)
+    names.push(name)
+
+    return {}
+  }
+
+  assert.deepEqual(restoredOrigins(groups, refs, documents, remote), origins)
+  assert.deepEqual(
+    names.sort(),
+    Object.values(refs)
+      .map((r) => r.name)
+      .sort()
+  )
+  for (const absent of names) {
+    remote.entry = (_, name) => {
+      if (name === absent) {
+        throw Error('expired')
+      }
+
+      return {}
+    }
+
+    assert.throws(
+      () => restoredOrigins(groups, refs, documents, remote),
+      /expired/
+    )
+  }
+})
+
+test('main inputs never become same-request references and bad same-request restores fail validation', () => {
+  const { groups, refs, documents, tool, remote } = example()
+
+  assert.deepEqual(restoredOrigins(groups, {}, documents, remote), [])
   const original = refs[tool.key].checksum
 
   refs[tool.key].checksum = digest('substitution')
-  assert.throws(() => restoredOrigins(groups, refs, documents))
+  assert.throws(() => restoredOrigins(groups, refs, documents, remote))
   refs[tool.key].checksum = original
   groups[0].effects[0].members++
-  assert.throws(() => restoredOrigins(groups, refs, documents))
-  assert.throws(() => restoredOrigins(groups, refs, []))
+  assert.throws(() => restoredOrigins(groups, refs, documents, remote))
+  assert.throws(() => restoredOrigins(groups, refs, [], remote))
 })
 
 test('plan evidence bytes save a second transfer only after independent artifact authentication', async (t) => {
@@ -263,8 +297,48 @@ test('plan evidence bytes save a second transfer only after independent artifact
     { ...row, id: 12, name: 'source-evidence-1', size_in_bytes: 1024 * 1024 },
     source
   )
-  assert.deepEqual(Object.keys(plan.saved), ['9'])
-  const delivered = JSON.parse(JSON.stringify(plan.saved))
+  const { planProofs } = await import('../../ci/hosted/request.mjs')
+  const selected = { execute: [], reused: [] }
+  const data = { refs: {}, planner: {}, shared: {} }
+  const evidence = { ...row, id: 10, name: 'source-evidence-1' }
+  const nonexistent = dir + '/never-open'
+  const unused = proofTransfer()
+
+  unused.offer(row, nonexistent)
+  unused.offer(evidence, nonexistent)
+  assert.deepEqual(planProofs(selected, data, unused), {})
+  const checkpoint = { ...data, planner: { index: { checkpoint: {} } } }
+  const delivery = planProofs(selected, checkpoint, plan)
+
+  assert.deepEqual(Object.keys(delivery), ['9'])
+  const delivered = JSON.parse(JSON.stringify(delivery))
+
+  plan.offer(evidence, source)
+  plan.offer(evidence, source)
+  for (const [operations, inputs] of [
+    [{ ...selected, reused: ['verified'] }, data],
+    [
+      {
+        ...selected,
+        execute: ['audit'],
+        operations: { audit: { audit: { origins: [{}] } } }
+      },
+      data
+    ],
+    [selected, { ...data, planner: { parser: {} } }],
+    [selected, { ...data, refs: { install: { kind: 'installation' } } }]
+  ]) {
+    assert.deepEqual(Object.keys(planProofs(operations, inputs, plan)), ['10'])
+  }
+
+  assert.deepEqual(Object.keys(planProofs(selected, checkpoint, plan)), [
+    '9',
+    '10'
+  ])
+  assert.deepEqual(
+    Object.keys(planProofs(selected, { ...data, shared: { tool: {} } }, plan)),
+    ['9', '10']
+  )
   const verifier = proofTransfer()
 
   verifier.receive(delivered)

@@ -739,6 +739,13 @@
         }
       },
       {
+        "reason": "site-ci-atlas",
+        "pattern": "apps/asyra-framework-site/(app/(engineering/ci/.*|atlas/page\\.tsx)|components/(ci-(map|walkthrough)|site-footer)\\.tsx|lib/ci-(atlas|stations)\\.ts|public/engineering/.*)",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/ci-atlas.spec.ts"]
+        }
+      },
+      {
         "reason": "site-links",
         "pattern": "apps/asyra-framework-site/(app/sitemap\\..*|lib/(routes|links|navigation)[^/]*\\..*)",
         "proofs": {
@@ -1453,6 +1460,7 @@
         "__tests__/e2e/action-film.spec.ts",
         "__tests__/e2e/architecture-story.spec.ts",
         "__tests__/e2e/brand-story.spec.ts",
+        "__tests__/e2e/ci-atlas.spec.ts",
         "__tests__/e2e/development-shell.spec.ts",
         "__tests__/e2e/docs-syntax-highlighting.spec.ts",
         "__tests__/e2e/editorial-landing-visual.spec.ts",

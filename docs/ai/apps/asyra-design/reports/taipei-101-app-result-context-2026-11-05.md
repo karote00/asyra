@@ -80,10 +80,10 @@ field. Field selection only saves bytes when the field selected is narrow.
 One fresh prompt submission, SHA-256
 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51.
 Run taipei-101-fixed-1793817200456. Native thread
-01a1a7d6-65d4-7531-b4fb-bb99edb2ba0d. Drawing turn
-01a1a7d6-663c-7780-806c-9399fab89a03 stopped at the 15-minute limit.
+record-046. Drawing turn
+record-047 stopped at the 15-minute limit.
 The agent had updated scale evidence but had not submitted the new judgment;
-last coverage was 7/8. Report turn 01a1a7e4-1a5e-7c11-801a-c5e2a5c06ba8
+last coverage was 7/8. Report turn record-048
 finished after 298.731 seconds without a report timer. The report text matches
 the retained native exchange. First paint opportunity was 147.108 seconds and
 the recorder fitted at 150.643 and 291.373 seconds. The work document had 26,289

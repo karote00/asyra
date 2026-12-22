@@ -38,7 +38,7 @@ Only relevant files or exact test names were executed. Source fixture:
 | Drawing ceiling | 900,000 ms; actual work phase 899,702 ms |
 | Stop owner | Host evaluation work-deadline; no tool-failure stop |
 | Report | 407,187 ms, unlimited; original native thread |
-| Native thread | 01a1ba7c-eadb-71b1-8276-ba53221d1942 |
+| Native thread | record-028 |
 | Request | b8ead240-780d-467c-ba6c-7cbdec2d4f38 |
 | Report session | a7fed561-d0b6-423d-b428-9bacf01413f3; waiting and services retained |
 | Document | 29,291 vectors, 178 ovals, six groups, one frame, one workspace |

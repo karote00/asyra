@@ -32,7 +32,7 @@ export function output(name, value) {
 export function runtimeInfo(env) {
   assert.equal(env.GITHUB_ACTIONS, 'true')
   assert.equal(process.platform, 'linux')
-  assert.equal(process.versions.node.split('.')[0], '24')
+  assert.equal(process.versions.node, '24.22.3')
   assert.match(env.GITHUB_SHA, /^[a-f0-9]{40}$/)
   const head = gitBytes(['rev-parse', 'HEAD']).toString().trim()
 
@@ -72,11 +72,11 @@ export function runtimeInfo(env) {
 
 // Only the plan job needs to install the two locked parser roots. Workers
 // reopen the same bytes. No step falls back to the checkout's node_modules.
-export function bootstrap(dir, prior) {
-  const project = parserProject(
-    JSON.parse(read('package.json')),
-    read('yarn.lock')
-  )
+export function bootstrap(
+  dir,
+  prior,
+  project = parserProject(JSON.parse(read('package.json')), read('yarn.lock'))
+) {
   const cwd = path.resolve(dir, 'parser')
   const archive = path.resolve(dir, 'parser.zip')
   const folder = path.join(cwd, 'node_modules')
@@ -127,7 +127,7 @@ export function hydrate(oids, git = gitBytes) {
   )
 }
 
-// Synchronous spans are exclusive. Loading modules and other unmeasured
+// Nested planning spans are exclusive. Loading modules and other unmeasured
 // controller work are included only in the end-to-end clock.
 export function planningTimers(now = performance.now.bind(performance)) {
   const start = now()
@@ -135,15 +135,14 @@ export function planningTimers(now = performance.now.bind(performance)) {
   const exclusiveMs = {}
   let active
 
-  function measure(name, fn) {
+  function begin(name) {
     const previous = active
     const span = { children: 0 }
     const from = now()
 
     active = span
-    try {
-      return fn()
-    } finally {
+
+    return () => {
       const elapsed = now() - from
 
       active = previous
@@ -166,7 +165,27 @@ export function planningTimers(now = performance.now.bind(performance)) {
     }
   }
 
-  return { measure, report }
+  function measure(name, fn) {
+    const finish = begin(name)
+
+    try {
+      return fn()
+    } finally {
+      finish()
+    }
+  }
+
+  async function timed(name, fn) {
+    const finish = begin(name)
+
+    try {
+      return await fn()
+    } finally {
+      finish()
+    }
+  }
+
+  return { measure, timed, report }
 }
 
 function enableYarn() {
@@ -209,7 +228,9 @@ export async function planJob(dir, options) {
         measure('corepack', enableYarn)
       }
 
-      runtime = measure('parser', () => bootstrap(dir, prior))
+      runtime = measure('parser', () =>
+        bootstrap(dir, prior, configured.profile)
+      )
 
       return import('../planning/compiler.mjs')
     },
@@ -237,6 +258,7 @@ export async function planJob(dir, options) {
       flag: 'wx'
     })
     output('runtime', digest(runtime))
+    output('parser', runtime.action)
   }
 
   output('token', token)
@@ -247,6 +269,22 @@ export async function planJob(dir, options) {
       metrics,
       required: plan.required.length,
       reused: plan.reused.length,
+      fileAudits: plan.execute.flatMap((id) => {
+        const { audit } = plan.operations[id]
+
+        return audit
+          ? [
+              {
+                id,
+                subjects: audit.keys.length,
+                reused: audit.origins.reduce(
+                  (n, row) => n + row.files.length,
+                  0
+                )
+              }
+            ]
+          : []
+      }),
       executions: plan.execute.length,
       groups: token.groups.length,
       placement: plan.groups.map((g) => ({
@@ -374,7 +412,7 @@ export async function verifyJobs(
 ) {
   verifyWorkerStatus(plan, workerStatus)
   const groups = readGroups(dir, plan)
-  const shared = selectShared?.(groups)
+  const shared = await selectShared?.(groups)
 
   assert.deepEqual(plan.identity, current)
   if (!plan.required.length) {

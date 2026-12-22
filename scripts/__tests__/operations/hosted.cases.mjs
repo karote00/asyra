@@ -441,8 +441,15 @@ test('all source jobs use the same exact hosted Node patch across machines and c
         step.uses?.startsWith('actions/setup-node@')
       )
 
-      assert.equal(steps.length, 1)
-      const version = steps[0].with['node-version']
+      const pinned = job.steps.filter(
+        (step) => step.run === 'bash scripts/ci/hosted/node-runtime.sh'
+      )
+
+      assert.equal(steps.length + pinned.length, 1)
+      assert.equal(pinned.length, Number(file === 'main'))
+      const version = pinned.length
+        ? workflow.env.SOURCE_NODE
+        : steps[0].with['node-version']
 
       assert.match(String(version), /^24\.\d+\.\d+$/)
       versions.add(version)
@@ -478,10 +485,18 @@ test('planning spans exclude nested work and preserve errors', async () => {
       }),
     /unavailable/
   )
+  await timers.timed('inputs', async () => {
+    now++
+    await Promise.resolve()
+    timers.measure('parse', () => {
+      now += 3
+    })
+    now++
+  })
   assert.deepEqual(timers.report(), {
-    elapsedMs: 17,
-    exclusiveMs: { resolve: 8, compile: 7, syntax: 2 },
-    calls: { resolve: 2, compile: 1, syntax: 1 }
+    elapsedMs: 22,
+    exclusiveMs: { resolve: 8, compile: 7, syntax: 2, inputs: 2, parse: 3 },
+    calls: { resolve: 2, compile: 1, syntax: 1, inputs: 1, parse: 1 }
   })
 })
 

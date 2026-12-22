@@ -20,9 +20,9 @@ and collector lifecycle, not independent architectural fidelity.
 | Work settlement | Completed at 855,865.25 ms (14m 15.87s), before the deadline |
 | Report duration | 214,443.10 ms (3m 34.44s) |
 | App settlement observed | 1,071,167 ms (17m 51.17s) |
-| Native thread | `01a1a0d6-c80b-7d81-b6ff-9172e1a6b17a` |
-| Drawing turn | `01a1a0d6-c86d-79e2-afbc-421e37d6a892` |
-| Report turn | `01a1a0e3-d1fd-72c2-821a-e25efa46ae2e` |
+| Native thread | `record-115` |
+| Drawing turn | `record-116` |
+| Report turn | `record-117` |
 | Public report | 8,476 characters, complete; verbatim TXT and byte-identical Markdown copy |
 | Report SHA-256 | `6d2c410069f6fd78a43d4369c888e82681a4a8732833079566b248e7cd4b38fd` |
 | Native content | 15,490 vectors, 49 ovals, 7 groups, 1 workspace |

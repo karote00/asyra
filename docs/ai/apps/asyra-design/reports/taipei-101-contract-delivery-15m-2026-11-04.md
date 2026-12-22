@@ -59,9 +59,9 @@ requested optional plan inputs and totaled 24,879 body bytes across two replies.
 | Input                          | Fixed approved full-building prompt; one fresh conversation submission; no attachments |
 | Drawing limit                  | 900,000 ms; work elapsed 899,695.83 ms                                                 |
 | Drawing result                 | Native work turn interrupted at runner deadline; `stoppedAtDeadline: true`             |
-| Native thread for both turns   | `01a1a2b4-139e-72f0-975c-483690242852`                                                 |
-| Drawing turn                   | `01a1a2b4-140a-7580-bd90-3ab4df138bc6`                                                 |
-| Report turn                    | `01a1a2c1-c954-7502-b35e-40b8596733ba`                                                 |
+| Native thread for both turns   | `record-056`                                                 |
+| Drawing turn                   | `record-057`                                                 |
+| Report turn                    | `record-058`                                                 |
 | Report                         | Completed in 200,507.72 ms, with no report deadline                                    |
 | Report-only document integrity | Unchanged                                                                              |
 | First paint opportunity        | 88,054.10 ms after submission; not a provider reasoning metric                         |

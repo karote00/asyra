@@ -83,7 +83,13 @@ test('main reuse binds the exact push, checkout and policy and declines missing 
     head_sha: b
   }
   const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
-    (name) => ({ name, run_id: 7, run_attempt: 1, conclusion: 'success' })
+    (name, i) => ({
+      id: i + 1,
+      name,
+      run_id: 7,
+      run_attempt: 1,
+      conclusion: 'success'
+    })
   )
   const tool = {
     kind: 'tools',
@@ -346,7 +352,7 @@ test('a verified tip shares syntax across requests without granting results or r
     index: saved.digest,
     parser: { key: parser }
   })
-  const next = { ...source, base: b, request: 99 }
+  const next = { ...source, run: 9, base: b, request: 99 }
   const push = {
     ...run,
     id: 8,
@@ -356,7 +362,13 @@ test('a verified tip shares syntax across requests without granting results or r
     head_sha: b
   }
   const jobs = ['scope', 'post-merge-integration', 'checkpoint'].map(
-    (name) => ({ name, run_id: 8, run_attempt: 1, conclusion: 'success' })
+    (name, i) => ({
+      id: i + 1,
+      name,
+      run_id: 8,
+      run_attempt: 1,
+      conclusion: 'success'
+    })
   )
   const index = inventory(
     { ...source, run: 8, integration: b },
@@ -366,7 +378,18 @@ test('a verified tip shares syntax across requests without granting results or r
     pointer
   )
   let reads = 0
+  const batches = []
   const remote = {
+    entry: () => ({
+      id: 41,
+      size_in_bytes: 10,
+      digest: 'sha256:' + digest('zip')
+    }),
+
+    prime(routes) {
+      batches.push(routes)
+    },
+
     api(route) {
       if (route.includes('/jobs')) {
         return { jobs, total_count: 3 }
@@ -401,9 +424,34 @@ test('a verified tip shares syntax across requests without granting results or r
   ) => mainSource(host, { ...next, ...patch }, history, () => source.tree)
 
   const pool = open()
+
+  await pool.prepare()
+  await pool.prepareSyntax(parser)
+  assert.deepEqual(batches, [
+    [
+      'actions/runs/8/attempts/1/jobs?per_page=100&page=1',
+      'actions/runs/8/artifacts?per_page=100&page=1'
+    ],
+    ['actions/runs/7', 'actions/runs/7/artifacts?per_page=100&page=1']
+  ])
   const priorIndex = pool.syntax(parser)
 
   assert.ok(priorIndex)
+  const { verifyPlannerOrigins } =
+    await import('../../ci/hosted/planner-inputs.mjs')
+
+  const verify = (claim) =>
+    verifyPlannerOrigins(
+      next,
+      { index: claim },
+      { action: 'install', key: parser },
+      { history: { complete: true } },
+      { reopen: async () => ({ run, entry: remote.entry }) },
+      pool
+    )
+
+  await verify(priorIndex.origin)
+  await assert.rejects(() => verify({ ...priorIndex.origin, checkpoint: {} }))
   const fresh = syntaxIndex({ identity: next, priorIndex })
 
   assert.deepEqual(

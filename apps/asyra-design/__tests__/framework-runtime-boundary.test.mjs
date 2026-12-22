@@ -5,7 +5,7 @@ import { builtinModules } from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { backendDocumentEntries } from './collaboration-modules.mjs'
+import { backendDocumentEntries } from './backend-document-entries.mjs'
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url))
 const appDirectory = path.resolve(testDirectory, '..')

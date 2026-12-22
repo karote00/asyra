@@ -48,10 +48,10 @@ existing retained-receipt bridge, rather than adding product fallbacks.
 - Drawing allowance: 1,800,000 ms. Original-thread reports and follow-up had no time limit.
 - Natural drawing completion: 549,051 ms (9 minutes 9 seconds), not a deadline interruption.
 - Original report: 366,222 ms (6 minutes 6 seconds). Total App request time includes reporting.
-- Native thread: 01a1c153-1988-72e0-b853-223f53e151a0.
-- Work turn: 01a1c153-19e7-7de0-b406-7b38ca015be9.
-- Report turn: 01a1c15b-7358-7160-81e4-9e085d8f1f20.
-- Follow-up turn: 01a1c163-2bc5-77e2-a9c9-7520f0dc1b00.
+- Native thread: record-093.
+- Work turn: record-094.
+- Report turn: record-095.
+- Follow-up turn: record-096.
 - Retained session: 11fd4562-19db-4ce7-b9eb-1c1c9e3a1b09; waiting after the follow-up.
 - All 24 frozen source/document hashes matched after reporting. No manual edits occurred during drawing, reporting or the follow-up.
 - Tool and evidence errors: none. Correctable-input continuation remained enabled but was not exercised.
@@ -199,7 +199,7 @@ Large local assets are retained evidence, not claimed to be committed to Git.
 ## Complete artifacts
 
 - [Original AI report, unedited](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794244803070/self-report.txt)
-- [Original AI follow-up, unedited](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794244803070/followup-01a1c163-2bc5-77e2-a9c9-7520f0dc1b00.txt)
+- Original AI follow-up, unedited (local record `record-096`)
 - [Follow-up question](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794244803070/search-followup.txt)
 - [Run and persistence evidence](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794244803070/run.json)
 - [Same-thread report evidence](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794244803070/self-report-evidence.json)

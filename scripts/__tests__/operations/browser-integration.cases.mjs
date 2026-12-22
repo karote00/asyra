@@ -57,12 +57,12 @@ test('main cannot enter change CI, scheduled CI or any PR forwarder', () => {
   assert.equal(upload.with.path, 'tmp/integration/materials.gz')
   assert.equal(upload.with['if-no-files-found'], 'error')
 
-  const version = (job) =>
-    job.steps.find((step) => step.uses?.startsWith('actions/setup-node@')).with[
-      'node-version'
-    ]
+  const version = scope.steps.find((step) =>
+    step.uses?.startsWith('actions/setup-node@')
+  ).with['node-version']
 
-  assert.equal(version(scope), version(ci.jobs.plan))
+  assert.match(version, /^24\.\d+\.\d+$/)
+  assert.equal(version, ci.env.SOURCE_NODE)
   assert.equal(post.uses, './.github/workflows/production-artifacts.yml')
   assert.equal(post.with.bim_artifact, 'smoke')
   assert.match(post.if, /post_merge_apps != '\[\]'/)

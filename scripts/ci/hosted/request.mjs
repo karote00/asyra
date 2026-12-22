@@ -1,7 +1,8 @@
+import { producerRoutes } from './preparation.mjs'
 import { performance } from 'node:perf_hooks'
 import {
-  mainInputs,
   mainSource,
+  mainInputs,
   selectMain,
   assertProducer
 } from './main-materials.mjs'
@@ -34,7 +35,7 @@ import {
 import { transport } from './github.mjs'
 import { restoredOrigins } from './material-origins.mjs'
 import { makeReceipt } from './receipts.mjs'
-import { parserProject } from './parser.mjs'
+import { plannerInputs, verifyPlannerOrigins } from './planner-inputs.mjs'
 
 const root = 'tmp/source'
 
@@ -46,49 +47,6 @@ function write(name, body) {
     gzipSync(JSON.stringify(body), { level: 1 }),
     { flag: 'wx' }
   )
-}
-
-function restoreInputs(prior, remote, main, measure) {
-  const builder = prior.documents.find((r) => r.doc.index)
-
-  const profile = parserProject(
-    read('package.json'),
-    fs.readFileSync('yarn.lock', 'utf8')
-  )
-
-  if (builder?.doc.parser?.key !== profile.key) {
-    return { priorIndex: main.syntax(profile.key) }
-  }
-
-  const { run, doc } = builder
-  const artifact = 'source-index-' + run.run_attempt
-
-  const load = () =>
-    measure('priorSyntax', () => {
-      const value = remote.json(run, artifact, 'syntax.gz')
-
-      assert.equal(digest(value.content), doc.index)
-
-      return {
-        content: value.content,
-        digest: value.digest,
-
-        authenticate: (content) => content === value.content
-      }
-    })
-
-  const parser = () =>
-    measure('priorParser', () => {
-      remote.file(run, artifact, 'parser.zip', path.join(root, 'parser.zip'))
-
-      return doc.parser
-    })
-
-  return {
-    priorIndex: load(),
-
-    parser
-  }
 }
 
 // Each isolated test file starts a separate process. Batched file checks
@@ -113,6 +71,7 @@ async function decide(identity, branch, remote) {
   let refs = {}
   let shared = {}
   let offers = {}
+  const planner = {}
   let index = null
   const plan = await planJob(root, {
     identity,
@@ -120,11 +79,14 @@ async function decide(identity, branch, remote) {
 
     offers: () => offers,
 
-    prepare() {
-      const prior = measure('history', () => remote.prior(identity, branch))
-
+    async prepare() {
+      const prior = await timers.timed('history', () =>
+        remote.prior(identity, branch)
+      )
       const { history } = prior
       const main = mainSource(remote, identity, history)
+
+      await timers.timed('checkpoint', () => main.prepare())
       const pool = measure('priorMaterials', () =>
         resources(prior.documents, remote)
       )
@@ -143,9 +105,9 @@ async function decide(identity, branch, remote) {
           return offers
         },
 
-        ...measure('plannerInputs', () =>
-          restoreInputs(prior, remote, main, measure)
-        ),
+        ...(await timers.timed('plannerInputs', () =>
+          plannerInputs(identity, prior, remote, main, root, measure, planner)
+        )),
         archive: pool.archive,
         verifyArchive: pool.verifyArchive
       }
@@ -161,8 +123,15 @@ async function decide(identity, branch, remote) {
   const yarn = yarnGroups(plan, offers)
 
   output('yarn', yarn)
-  const data = { refs, index, shared, yarn, proofs: remote.proofs.saved }
+  const data = {
+    refs,
+    index,
+    shared,
+    planner,
+    yarn
+  }
 
+  data.proofs = planProofs(plan, data, remote.proofs)
   console.log('Eligible main materials - ' + Object.keys(shared).length)
 
   fs.writeFileSync(path.join(root, 'resources.json'), JSON.stringify(data), {
@@ -184,7 +153,7 @@ async function finalize(
   identity,
   prior,
   remote,
-  { index, refs, shared },
+  { index, refs, shared, planner },
   env
 ) {
   const proof = proofLookup(identity, prior.history)
@@ -195,9 +164,10 @@ async function finalize(
     assert.deepEqual(proof(item), item.proof, 'Proof changed - ' + id)
   }
 
+  const main = mainSource(remote, identity, prior.history)
   let groups
 
-  function verifyUsed(inputs) {
+  async function verifyUsed(inputs) {
     groups = inputs
     const used = new Set(
       groups.flatMap((group) =>
@@ -208,10 +178,23 @@ async function finalize(
       )
     )
     const actual = [...used].filter((key) => !refs[key])
-    const trusted = actual.length
-      ? mainInputs(remote, plan, refs, prior.history)
-      : {}
+
+    if (!actual.length) {
+      return {}
+    }
+
+    await main.prepare()
+    const trusted = mainInputs(
+      remote,
+      plan,
+      refs,
+      prior.history,
+      undefined,
+      main
+    )
     const runs = new Map()
+
+    await remote.prime(producerRoutes(actual.map((key) => trusted[key].run)))
 
     for (const key of actual) {
       const row = trusted[key]
@@ -242,7 +225,7 @@ async function finalize(
   const materials = verifyMaterials(groups)
   const evidence = makeReceipt(plan, result, groups, materials)
 
-  evidence.origins = restoredOrigins(groups, refs, prior.documents)
+  evidence.origins = restoredOrigins(groups, refs, prior.documents, remote)
 
   if (index) {
     const parser = read(path.join(root, 'parser.json'))
@@ -252,6 +235,15 @@ async function finalize(
     evidence.parser = parser
   }
 
+  await verifyPlannerOrigins(
+    identity,
+    planner,
+    evidence.parser,
+    prior,
+    remote,
+    main
+  )
+  evidence.planner = planner
   await remote.confirm(identity)
   write('evidence.gz', evidence)
   console.log(
@@ -262,6 +254,25 @@ async function finalize(
       transport: remote.metrics
     })
   )
+}
+
+export function needsHistory(plan, data) {
+  return Boolean(
+    Object.keys(data.planner).length ||
+    plan.reused.length ||
+    plan.execute.some((id) => plan.operations[id].audit?.origins.length) ||
+    Object.keys(data.shared).length ||
+    Object.values(data.refs).some((r) => r.kind === 'installation')
+  )
+}
+
+export function planProofs(plan, data, proofs) {
+  return proofs.select({
+    history: needsHistory(plan, data),
+    main: Boolean(
+      data.planner.index?.checkpoint || Object.keys(data.shared).length
+    )
+  })
 }
 
 export async function request(env, step) {
@@ -329,11 +340,7 @@ export async function request(env, step) {
   await finalize(
     plan,
     identity,
-    plan.reused.length ||
-      Object.keys(data.shared).length ||
-      Object.values(data.refs).some((r) => r.kind === 'installation')
-      ? remote.prior(identity, branch)
-      : {},
+    needsHistory(plan, data) ? await remote.prior(identity, branch) : {},
     remote,
     data,
     env

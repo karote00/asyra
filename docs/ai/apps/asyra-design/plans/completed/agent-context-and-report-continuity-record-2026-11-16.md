@@ -3289,7 +3289,7 @@ unmeasured until a separately requested live run.
 Evidence root: `tmp/conversation-improvements/live/taipei-101-fixed-1794482034291`.
 Provider request: `06d19b52-cc54-4e1e-98e3-b0da7fbefbc0`; its `3-input.json`
 payload contains the actual instruction blocks. Same-thread clarification:
-`followup-01a1cfab-9f85-7251-a663-065563f0b812.txt`.
+`record-002`.
 
 - `local-ai-provider.ts` still tells the provider to discover by purpose using
   `read_design_contracts query`, contradicting the search/read split in the
@@ -3551,10 +3551,10 @@ Baseline: `bd5fcee28cdb9ad58659071b3899016d85505796`, live run
 Provider request `452b7de5-3255-4028-9d82-bc75eea3e7cd` retained the declarations
 in `3-input.json`, first rejected/corrected inputs in `84-input.json` and
 `89-input.json`, and final rejected lookup in `329-input.json`/`330-output.json`.
-Original-thread follow-up `01a1ce99-41f3-79e3-824b-3525c3cfefb3` confirms the
+Original-thread follow-up `record-003` confirms the
 two intended lookups and distinguishes its own input assumptions from App faults.
 The numbered files live under the run's provider payload directory; the follow-up
-is `followup-01a1ce99-41f3-79e3-824b-3525c3cfefb3.txt` at the run root.
+is referenced here as `record-003`.
 Do not rewrite this evidence.
 
 Audit discovery methods are the actual advertised inventory, its current owner
@@ -6041,7 +6041,7 @@ was added during closure.
 Run `taipei-101-fixed-1794215656743` E3 repaired the crown, captured the workspace
 overview and retained crown IDs, but delivered no image because retain implicitly
 selected status-only delivery. The original AI confirmed the omission in follow-up
-`01a1bfd6-68e8-7902-a170-2d255a18212d`. Preserve both exact requests as evidence;
+`record-004`. Preserve both exact requests as evidence;
 do not amend immutable observations or the drawing prompt.
 
 Retention and model delivery have independent responsibilities. Retain selects
@@ -6261,7 +6261,7 @@ are linked from the report above. No commit or push was performed.
 
 Run `taipei-101-fixed-1794165655396`, provider request
 `69f37a9d-385b-4723-8116-b7e3c57f290c`, and same-thread follow-up
-`01a1bf0d-64fa-75f2-b93f-cc0b8993b3d5` supersede the previous attribution:
+`record-005` supersede the previous attribution:
 
 - The same-submission input example exists at the owner but is removed by the
   provider schema projection. Ordinary usage picks the first valid example, while
@@ -6394,7 +6394,7 @@ Different artwork complexity does not establish a speed improvement.
 ### Evidence, scope and reviewed design
 
 Run `taipei-101-fixed-1794161375677` and native follow-up
-`01a1bc79-09bc-7443-899c-5b0ec97893fd` establish two distinct errors. E1 guessed
+`record-006` establish two distinct errors. E1 guessed
 `/preparationInput/draft` although that output is only preparation-source metadata.
 The host already resolves same-submission authored-input aliases, but the agent
 could not establish that timing from delivered usage and split known work. E3
@@ -6672,12 +6672,12 @@ No compatibility route, optional legacy review mode or renamed equivalent gate
 is part of the replacement.
 
 The preceding observation is `taipei-101-fixed-1794134061041`; its original native
-thread `01a1bab9-4972-7623-9949-8359a8f7522b` remains retained for questions.
-Preserve its report, follow-up `01a1bae2-ee24-7a71-b6c3-8d6f96bcd600`, provider
+thread `record-007` remains retained for questions.
+Preserve its report, follow-up `record-008`, provider
 payloads and prior worktree edits. Do not edit files during an App AI report or
 follow-up answer. Historical completion claims do not establish this target's
 readiness or completion. The new observation is `taipei-101-fixed-1794155277890`;
-its original native thread `01a1bbfd-0f51-7a61-851c-0a67a5de7c35` is also retained
+its original native thread `record-009` is also retained
 in `waiting` status. Drawing ended voluntarily in 727.684 seconds; the unlimited
 same-thread report completed in 355.042 seconds. No App tool failed. The AI's
 retrospective qualifies the artwork as partial against the full visual request;
@@ -7222,7 +7222,7 @@ checked and remains waiting, not generating a report.
 
 Evidence: `taipei-101-fixed-1794114896420`, request
 `8022bce0-16d3-4e31-b0a6-62732377cbff`, native thread
-`01a1b994-db52-7753-858c-220e818babbb`. Payload numbers below identify that request's
+`record-010`. Payload numbers below identify that request's
 immutable provider records. Preserve the report and original requests. Some
 recorded instruction prose is redacted; compare retained structured contracts
 and current generators without claiming the redacted text was model-visible.
@@ -7410,7 +7410,7 @@ regressions remain the oracle for those boundaries.
 ## Evidence and confidence
 
 Baseline: `taipei-101-fixed-1794062501433`, native thread
-`01a1b675-627b-7e80-9092-3c5d73cf89be`.
+`record-011`.
 The original fifteen-minute drawing window ended at its deadline. The original
 thread completed its unlimited report; artwork acceptance remained incomplete.
 See the [five-run report](../../reports/discovery-stage-continuity-2026-11-07.md)

@@ -21,23 +21,23 @@ report presentation were written. The original report bodies remain unchanged.
 
 Run: `taipei-101-fixed-1794072813674`.
 Provider request: `2665b01f-a9ed-4231-9bd3-338edf9482d6`.
-Native thread: `01a1b712-c89e-74b1-9b26-780473cf81f6`.
+Native thread: `record-041`.
 Retained service session: `ddd83f88-1b76-4409-8f1d-79879cd2e745`.
 
 - [Run record](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/run.json)
 - [Complete original-agent reports](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/complete-ai-reports.md)
 - [Initial AI report](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/self-report.txt)
-- [First follow-up](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/followup-01a1b723-8fbb-7592-804b-da8ab312a34e.txt)
-- [Second follow-up](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/followup-01a1b72c-3700-7d31-a779-559d7def2885.txt)
+- First follow-up (local record `record-042`)
+- Second follow-up (local record `record-043`)
 - [Final screenshot](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/final.png)
 - [Recording](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794072813674/recording.webm)
 
 | Phase                 | Native turn                            | Observed duration | Result                                    |
 | --------------------- | -------------------------------------- | ----------------: | ----------------------------------------- |
-| Drawing               | `01a1b712-c8fb-7b30-90c6-411d26f6ee6a` |         677.359 s | Interrupted by strict tool-failure policy |
-| Initial report        | `01a1b71d-18d4-7342-9234-ab1010187c57` |         289.469 s | 422 lines, 32,827 bytes                   |
-| Context follow-up     | `01a1b723-8fbb-7592-804b-da8ab312a34e` |         322.350 s | 495 lines, 35,342 bytes                   |
-| Operational follow-up | `01a1b72c-3700-7d31-a779-559d7def2885` |         126.647 s | 243 lines, 13,662 bytes                   |
+| Drawing               | `record-044` |         677.359 s | Interrupted by strict tool-failure policy |
+| Initial report        | `record-045` |         289.469 s | 422 lines, 32,827 bytes                   |
+| Context follow-up     | `record-042` |         322.350 s | 495 lines, 35,342 bytes                   |
+| Operational follow-up | `record-043` |         126.647 s | 243 lines, 13,662 bytes                   |
 
 Initial durations come from provider event elapsed time. Follow-up durations are
 wall time between retained input/output file timestamps, including evidence I/O;

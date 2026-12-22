@@ -1,3 +1,4 @@
+import { auditWork, checkObservations } from '../planning/file-results.mjs'
 import { verifyAudit } from './audit.mjs'
 import { verifyVitest } from './vitest.mjs'
 import { verifyBundle } from './bundler.mjs'
@@ -69,15 +70,16 @@ function verify(item, report) {
     case 'vitest':
       verifyVitest(item, report)
       break
-    case 'node':
+    case 'node': {
+      const work = auditWork(item)
+
       assert.equal(tools.length, operation.tools.length ? 1 : 0)
       assert.equal(pid, observed.pid)
-      verifyNode(
-        operation,
-        observed,
-        tools.length ? { key: tools[0] } : undefined
-      )
+      checkObservations(work, observed)
+      verifyNode(work, observed, tools.length ? { key: tools[0] } : undefined)
       break
+    }
+
     default:
       throw new Error('Unsupported evidence - ' + operation.runner)
   }

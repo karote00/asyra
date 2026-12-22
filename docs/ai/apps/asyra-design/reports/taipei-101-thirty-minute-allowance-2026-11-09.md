@@ -28,9 +28,9 @@ or reported: all 31 frozen file hashes matched after reporting.
 | Work status | completed - native-completion, not deadline or cancellation |
 | Report elapsed | 367,118 ms, no timeout |
 | Provider request | `a0cdc44f-1b1c-4da0-bf12-9c4c604997dd` |
-| Native thread | `01a1c0f9-0688-74c1-a2e4-9f743f8a47cd` |
-| Work turn | `01a1c0f9-06e1-7793-bb69-0c860a032a55` |
-| Report turn | `01a1c103-37f0-78b2-987a-dd4bbd5364de` |
+| Native thread | `record-112` |
+| Work turn | `record-113` |
+| Report turn | `record-114` |
 | Retained session | `2ef78633-981d-4773-a9b2-051e38265bca` - waiting |
 | Base URL | `http://127.0.0.1:3052` |
 | Viewport | 1920 by 1080 |

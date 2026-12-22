@@ -28,9 +28,10 @@ for path in manifest:
     assert not path.startswith(('.git/','node_modules/','test-results/','evidence/','dist/','.yarn/')),path
     if path.endswith(('.md','.json','.ts','.js','.yml','.py')):
         text=(consumer/path).read_text()
+        assert not re.search(r'/(?:Users|home)/|[A-Za-z]:\\Users\\',text),path
         for forbidden in ['29 tests','29 permanent','29 passing','two expected failures',
                           'Revision 1 completed independent consumer acceptance',
-                          'Subsequent independent Text adoption -','/Users/asa/',
+                          'Subsequent independent Text adoption -',
                           'old-candidate-regression.log','docs-r2-test.log']:
             assert forbidden not in text,(path,forbidden)
 base=json.loads((consumer/'updates/base-artifacts.json').read_text())

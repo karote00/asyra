@@ -80,6 +80,11 @@
   --dialog-close-mark-size: 1.4rem;
 }
 
+.dialog-close-button[data-compact='true'] {
+  --dialog-close-control-size: 24px;
+  --dialog-close-mark-size: 16px;
+}
+
 @media (max-width: 800px) {
   :root {
     --page-padding-x: clamp(22px, 4vw, 32px);

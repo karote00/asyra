@@ -13,6 +13,7 @@ async function exercise(mutate) {
       'An idea worth building. Change the rule. Keep the work. Choose your starting point.'
     ],
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
+    ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],
     ['/asyra-design', 'A complete design tool. Built with Asyra.'],
     ['/releases', 'Know exactly what your product composes.'],

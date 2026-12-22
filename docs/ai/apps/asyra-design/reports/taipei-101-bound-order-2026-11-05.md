@@ -5,7 +5,7 @@ Run 1793820396103 submitted the frozen prompt once with SHA-256
 The drawing completed in 648.634 seconds within its 900-second budget. First
 paint opportunity was 101.893 seconds. The recorder fitted the view at
 105.833 and 188.879 seconds. The untimed report took 301.512 seconds on the
-original provider thread 01a1a807-2811-7c70-a283-825a4f802865. The full text
+original provider thread record-049. The full text
 matches the native report exchange. The agent reported accepted coverage of six
 visual requirements and one transfer-only review binding.
 

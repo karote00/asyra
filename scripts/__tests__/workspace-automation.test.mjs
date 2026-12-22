@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { isRetainedEvidence as retainedBytes } from '../ci/naming/text.mjs'
+import { checkHomePaths } from '../ci/naming/text.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -88,28 +89,40 @@ const retainedEvidence = readJSON(
   'scripts/__tests__/fixtures/retained-app-update-evidence.json'
 )
 
-const isRetainedEvidence = (file, bytes) =>
-  retainedBytes(file, bytes, retainedEvidence)
-
-test('historical path exceptions require exact retained evidence bytes', () => {
+test('retained Text evidence is portable and matches the pinned bytes', () => {
   for (const [file, digest] of Object.entries(retainedEvidence)) {
-    assert.match(digest, /^[a-f0-9]{64}$/)
     const bytes = fs.readFileSync(path.join(repositoryRoot, file))
 
-    assert.equal(isRetainedEvidence(file, bytes), true, file)
-    assert.equal(
-      isRetainedEvidence(file, Buffer.concat([bytes, Buffer.from('changed')])),
-      false
+    assert.deepEqual(
+      checkHomePaths([file], () => bytes),
+      [],
+      file
     )
-    assert.equal(isRetainedEvidence(`${file}.new`, bytes), false)
-    assert.equal(
-      isRetainedEvidence(
-        'fixtures/app-update-text-consumer/src/main.ts',
-        bytes
-      ),
-      false
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, file)
+  }
+})
+
+test('home paths in PNG metadata are detected without decoding pixels', () => {
+  const file = 'review.png'
+  const header = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0])
+
+  const read = (value) =>
+    Buffer.concat([header, Buffer.from('tEXtFile\0' + value)])
+
+  for (const home of [
+    ['', 'Users', 'sample'],
+    ['', 'home', 'sample']
+  ]) {
+    assert.deepEqual(
+      checkHomePaths([file], () => read(home.join('/'))),
+      [file]
     )
   }
+
+  assert.deepEqual(
+    checkHomePaths([file], () => read('model.blend')),
+    []
+  )
 })
 
 test('Dependabot separates routine, major, and security update lanes', () => {

@@ -450,7 +450,7 @@
     },
     {
       "id": "updates/text-cross-version-example-3-r2",
-      "pageSha256": "463f5a0f378bcdeb4f3a1d6661704f65c8f2b017cc8cef8a99aec8af66c59173",
+      "pageSha256": "da3cc0660947658fa0b71eb81ebd1702646d715b4cd8910b69cb7546bab9bcc2",
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",

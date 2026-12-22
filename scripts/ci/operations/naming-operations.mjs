@@ -86,13 +86,6 @@ export function* namingOperations({
           manifests: []
         }
 
-    if (/^fixtures\/app-update-text-[^/]+\/evidence\//.test(file)) {
-      const pinned =
-        'scripts/__tests__/fixtures/retained-app-update-evidence.json'
-
-      naming.retained = json(pinned)[file] ?? null
-    }
-
     yield {
       id: 'naming:' + file,
       owner: manifest ? path.dirname(manifest) : '.',

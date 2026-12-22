@@ -1,3 +1,4 @@
+import { producerRoutes } from './preparation.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -408,7 +409,35 @@ export function workerAssets(
     return saved
   }
 
-  return { builds: store, installations: store, objects, finish }
+  async function prepare(keys) {
+    const entries = [...new Set(keys)]
+      .map((key) => selected[key])
+      .filter(Boolean)
+
+    if (!entries.length) {
+      return
+    }
+
+    await remote.prime(
+      producerRoutes(entries.map((e) => e.run).filter((id) => !origins.has(id)))
+    )
+    const assets = []
+
+    for (const entry of entries) {
+      try {
+        assets.push(remote.entry(from(entry), entry.name))
+      } catch (error) {
+        if (!entry.repo) {
+          throw error
+        }
+        // Optional main material will take the ordinary checked miss path.
+      }
+    }
+
+    await remote.stage(assets)
+  }
+
+  return { builds: store, installations: store, objects, finish, prepare }
 }
 
 export function verifyMaterials(groups) {

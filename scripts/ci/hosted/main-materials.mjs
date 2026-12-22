@@ -1,3 +1,4 @@
+import { checkpointRoutes, producerRoutes } from './preparation.mjs'
 import assert from 'node:assert/strict'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes } from '../planning/trees.mjs'
@@ -250,6 +251,42 @@ export function mainSource(
       .trim()
 ) {
   let snapshot
+  let selected
+
+  function checkpointRun() {
+    if (!selected) {
+      selected = remote.api(
+        'actions/workflows/main-integration.yml/runs?branch=main&event=push&head_sha=' +
+          identity.base
+      ).workflow_runs[0]
+    }
+
+    assert.equal(selected.head_sha, identity.base)
+
+    return selected
+  }
+
+  function eligible() {
+    return (
+      !identity.fork &&
+      identity.event === 'pr' &&
+      identity.attempt === 1 &&
+      history?.complete &&
+      !history.barrier
+    )
+  }
+
+  async function prepare() {
+    if (!eligible() || snapshot) {
+      return
+    }
+
+    try {
+      await remote.prime(checkpointRoutes(checkpointRun()))
+    } catch {
+      snapshot = { rows: [] }
+    }
+  }
 
   function read() {
     if (snapshot) {
@@ -257,23 +294,12 @@ export function mainSource(
     }
 
     snapshot = { rows: [] }
-    if (
-      identity.fork ||
-      identity.event !== 'pr' ||
-      identity.attempt !== 1 ||
-      !history?.complete ||
-      history.barrier
-    ) {
+    if (!eligible()) {
       return snapshot
     }
 
     try {
-      const run = remote.api(
-        'actions/workflows/main-integration.yml/runs?branch=main&event=push&head_sha=' +
-          identity.base
-      ).workflow_runs[0]
-
-      assert.equal(run.head_sha, identity.base)
+      const run = checkpointRun()
       const jobs = pageRows(
         remote.api,
         'actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
@@ -289,10 +315,25 @@ export function mainSource(
     return snapshot
   }
 
+  function syntaxOrigin(profile, asset) {
+    const { syntax: item, stamp } = read()
+
+    assert.ok(item && item.parser === profile && item.tree === stamp.tree)
+    const { id, digest: hash, size_in_bytes: bytes } = asset
+
+    return { ...item, checkpoint: stamp, asset: { id, hash, bytes } }
+  }
+
   function syntax(profile) {
     const { syntax: item, stamp } = read()
 
-    if (!item || item.parser !== profile || item.tree !== stamp.tree) {
+    if (
+      !item ||
+      item.attempt !== 1 ||
+      item.run >= identity.run ||
+      item.parser !== profile ||
+      item.tree !== stamp.tree
+    ) {
       return
     }
 
@@ -318,6 +359,10 @@ export function mainSource(
       return {
         ...saved,
         sourceRequest: item.request,
+        origin: syntaxOrigin(
+          profile,
+          remote.entry(origin, 'source-index-' + item.attempt)
+        ),
 
         authenticate: (content) => content === saved.content
       }
@@ -327,6 +372,24 @@ export function mainSource(
   }
 
   return {
+    prepare,
+
+    async prepareSyntax(profile) {
+      const { syntax: item, stamp } = read()
+
+      if (
+        item &&
+        item.parser === profile &&
+        item.tree === stamp.tree &&
+        Number.isSafeInteger(item.run) &&
+        item.run > 0
+      ) {
+        await remote.prime(producerRoutes([item.run]))
+      }
+    },
+
+    syntaxOrigin,
+
     rows: () => read().rows,
 
     syntax
@@ -334,6 +397,13 @@ export function mainSource(
 }
 
 export function assertProducer(producer, row, identity) {
+  if (row.request !== undefined && producer.pull_requests?.length) {
+    assert.deepEqual(
+      producer.pull_requests.map((p) => p.number),
+      [row.request]
+    )
+  }
+
   assert.ok(
     producer.id === row.run &&
       producer.event === 'pull_request' &&
@@ -347,7 +417,14 @@ export function assertProducer(producer, row, identity) {
   )
 }
 
-export function mainInputs(remote, plan, refs, history, treeOf) {
+export function mainInputs(
+  remote,
+  plan,
+  refs,
+  history,
+  treeOf,
+  source = mainSource(remote, plan.identity, history, treeOf)
+) {
   if (
     !plan.prepare.length &&
     !plan.resources.some(
@@ -357,10 +434,5 @@ export function mainInputs(remote, plan, refs, history, treeOf) {
     return {}
   }
 
-  return selectMain(
-    plan,
-    mainSource(remote, plan.identity, history, treeOf).rows(),
-    refs,
-    history
-  )
+  return selectMain(plan, source.rows(), refs, history)
 }

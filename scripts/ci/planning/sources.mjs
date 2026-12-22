@@ -15,7 +15,9 @@ export async function planSources(input) {
   }
 
   const load = input.load ?? (() => import('./compiler.mjs'))
-  const configured = input.prepare ? { ...input, ...input.prepare() } : input
+  const configured = input.prepare
+    ? { ...input, ...(await input.prepare()) }
+    : input
   const { compiler } = await load(configured)
   const provider = compiler(configured)
 

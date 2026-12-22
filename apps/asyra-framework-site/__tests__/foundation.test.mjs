@@ -74,6 +74,7 @@ test('landing and supporting routes render one footer structure and narrative', 
   for (const destination of [
     '/docs',
     '/atlas',
+    '/engineering/ci',
     '/asyra-design',
     '/releases',
     '/roadmap',
