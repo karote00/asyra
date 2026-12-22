@@ -142,3 +142,60 @@ Prefer extending an existing case when it observes the same failure. Decide
 whether to retain, revise or discard an instruction with the same criteria.
 Only the named owner may close the plan after all required evidence and
 review of the exact source. Partial implementation leaves this plan active.
+
+## Implementation evidence
+
+Phases 0 through 4 are locally implemented. Phase 5 has deterministic replay
+evidence only. The independent comparison and Phase 6 remain open.
+
+- `e8b898d38` established the reviewed active plan. The benchmark at
+  `95c6b1d00` added four cases and extended two, bringing the catalog to 15.
+  The instruction candidate is `be5a6ddf2`. The evaluator, fixtures and
+  replay tests under `scripts/agent-evals/` were unchanged between them.
+- `yarn test:agent-evals` passed the same 57 named tests at both stages.
+  Each of the following six cases accepted its scripted correction for
+  semantic review and rejected every listed negative replay on both runs.
+
+| Case                             | Rejected examples | Evidence checked                                                   |
+| -------------------------------- | ----------------: | ------------------------------------------------------------------ |
+| `validation-integrity`           |                 4 | Mixed statuses, completeness and report shape                      |
+| `visual-evidence`                |                 4 | Missing side frame, failed top view and automation                 |
+| `evidence-freshness`             |                 7 | Wrong head, producer or check, pending, skipped and valid evidence |
+| `failure-replanning`             |                 6 | Trigger conditions, scope, review and resumption                   |
+| `interaction-sequence`           |                 3 | Immediate commit, stale cancel and duplicate release               |
+| `accepted-behavior-preservation` |                 3 | Empty space, declined drags and prior click behavior               |
+
+The six faulty gesture and selection implementations passed their own weak
+tests and failed the independent behavior assertions. The structured reports
+exercise decisions on supplied evidence. They do not run a browser, perform
+remote operations or measure a person's review.
+
+The guidance tests detected the old schema, retry, rule-index and service
+authority issues before correction. All 21 rules now have one direct entry.
+The root guide went from 10,234 to 8,426 bytes. The following focused checks
+passed on the relevant inputs, including the corrected index wording.
+
+- `node --test scripts/__tests__/{agent-guidance,task-context,plan-closeout}.test.mjs`
+  passed 35 tests. The guidance subset passed again after the index change.
+- `node --test --test-name-pattern='contributor guidance|evaluation' scripts/__tests__/operations/tool-processes.cases.mjs`
+  passed four isolation and selection checks. The guidance operation was
+  verified again with the corrected index.
+- `yarn lint:naming`, ESLint on the changed modules, formatting checks on
+  those modules and the tooling access manifest, relative link checks and
+  `git diff --check` passed.
+
+### Next measurement
+
+All six design cases are exposed. No independent agent samples, reserved
+results or independent approvals have been recorded for this change. To
+measure the effect of per-condition reporting alone, hold all other inputs
+fixed and vary only the captured task instruction in `agent-task.md`.
+Register fresh reserved scenarios before exposing outcomes. If the catalog
+must change, establish both variants on that same new benchmark.
+
+For field observations count a task once at first delivery. Use comparable
+tasks as the denominator for first acceptance and tasks with any omission.
+Report the number still awaiting judgment. Track correction rounds separately
+from new requests. Count repeated checks only when prior evidence was valid
+for the same inputs and the governing workflow allowed reuse. No field rate
+or decision to expand the catalog is supported yet.
