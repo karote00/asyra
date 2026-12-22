@@ -1,3 +1,7 @@
+import {
+  blocking,
+  condition
+} from '../../.github/__tests__/workflow-values.mjs'
 import assert from 'node:assert/strict'
 
 const bootstrap = ['bash scripts/ci/hosted/node-runtime.sh', undefined]
@@ -30,15 +34,15 @@ export function checkHardwareRouting({ jobs }) {
     assert.equal(job.services, undefined)
     assert.equal(job.container, undefined)
     assert.equal(job.environment, undefined)
-    assert.equal(job['continue-on-error'], undefined)
+    blocking(job, name)
     const actual = []
 
     for (const step of job.steps) {
-      assert.equal(step['continue-on-error'], undefined)
+      blocking(step, name)
       assert.equal(step.shell, undefined)
       assert.notEqual(Object.hasOwn(step, 'uses'), Object.hasOwn(step, 'run'))
       if (Object.hasOwn(step, 'run')) {
-        actual.push([step.run, step.if])
+        actual.push([step.run, condition(step.if)])
       }
     }
 

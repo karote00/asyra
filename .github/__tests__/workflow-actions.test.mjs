@@ -1,3 +1,11 @@
+import { calls, roles, permissions, transfers } from './workflow-mutations.mjs'
+import {
+  boundaries,
+  bindings,
+  consumers,
+  equivalents
+} from './workflow-handoffs.mjs'
+import { reviewRoles } from './workflow-review.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
@@ -63,17 +71,7 @@ function checkWorkflows(definitions) {
 
   for (const [file, { jobs }] of definitions) {
     for (const job of Object.values(jobs)) {
-      if (Object.hasOwn(job, 'uses')) {
-        assert.ok(
-          [...definitions.keys()].some(
-            (name) => './.github/workflows/' + name === job.uses
-          ),
-          job.uses
-        )
-        continue
-      }
-
-      for (const step of job.steps) {
+      for (const step of job.steps ?? []) {
         if (Object.hasOwn(step, 'uses')) {
           actions.add(step.uses)
           checkTransfer(step.uses.split('@')[0], step.with)
@@ -86,6 +84,7 @@ function checkWorkflows(definitions) {
 
   checkPins(actions)
   checkArtifactTransfers(definitions)
+  reviewRoles(definitions)
 }
 
 test('workflow steps use reviewed Node 24 actions and preserve archived transfers', () => {
@@ -356,4 +355,36 @@ test('direct uploads, replacement and weaker download verification fail review',
   ]) {
     assert.throws(() => checkTransfer(action, inputs), assert.AssertionError)
   }
+})
+
+test('all invocations preserve callable targets, selection, dependencies and authority', () => {
+  calls(workflows, checkWorkflows)
+})
+
+test('reviewed actions have unique required executable roles', () => {
+  roles(workflows, checkWorkflows)
+})
+
+test('every caller, job and publication retains its authority boundary', () => {
+  permissions(workflows, checkWorkflows)
+})
+
+test('all transfer endpoints reject drift and accept explicit safe defaults', () => {
+  transfers(workflows, checkWorkflows)
+})
+
+test('matrix, outputs and effective execution contexts reach their readers', () => {
+  bindings(workflows, checkWorkflows)
+})
+
+test('verified packages and reports reach their actual consumers', () => {
+  consumers(workflows, checkWorkflows)
+})
+
+test('equivalent conditions, labels and directories preserve acceptance', () => {
+  equivalents(workflows, checkWorkflows)
+})
+
+test('the complete run binds protocol fields, scoped credentials and the verified publication', () => {
+  boundaries(workflows, checkWorkflows)
 })

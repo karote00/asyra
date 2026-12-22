@@ -1,3 +1,4 @@
+import { blocking, checkpoint, condition } from './workflow-values.mjs'
 import assert from 'node:assert/strict'
 import { artifactContracts } from './artifact-contracts.mjs'
 
@@ -70,37 +71,57 @@ function expectedTransfers(contracts) {
   return expected
 }
 
-function checkpoint(steps, anchor, context) {
-  const { id, name, run, when } =
-    typeof anchor === 'string' ? { run: anchor } : anchor
-  const matches = steps.filter(
-    (step) =>
-      step.run &&
-      (!id || step.id === id) &&
-      (!name || step.name === name) &&
-      (!run || step.run.split('\n').some((line) => line.trim() === run))
-  )
-
-  assert.equal(
-    matches.length,
-    1,
-    context + ' - expected one command for ' + (run ?? id ?? name)
-  )
-  assert.equal(matches[0].if, when, context + ' - command condition')
-  assert.equal(matches[0]['continue-on-error'] ?? false, false, context)
-
-  return steps.indexOf(matches[0])
+// The action manifests define these literal defaults. Selectors, path,
+// identity and every unrecognized input are still compared exhaustively.
+const defaults = {
+  [upload]: {
+    archive: true,
+    overwrite: false,
+    'include-hidden-files': false,
+    'compression-level': 6,
+    'if-no-files-found': 'warn'
+  },
+  [download]: {
+    'digest-mismatch': 'error',
+    'skip-decompress': false,
+    'merge-multiple': false
+  }
 }
 
-function verifyEndpoint(job, step, contract, context) {
+function inputsFor(action, inputs) {
+  const values = { ...inputs, path: inputs.path?.replace(/\n$/, '') }
+
+  for (const key of ['compression-level', 'retention-days']) {
+    if (
+      typeof values[key] === 'string' &&
+      /^(?:0|[1-9]\d*)$/.test(values[key])
+    ) {
+      values[key] = Number(values[key])
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(values).filter(([key, actual]) => {
+      if (!Object.hasOwn(defaults[action], key)) {
+        return true
+      }
+
+      const value = defaults[action][key]
+
+      return actual !== value && actual !== String(value)
+    })
+  )
+}
+
+function verifyEndpoint(workflow, job, step, action, contract, context) {
   const { endpoint, inputs, from } = contract
 
+  blocking(job, context + ' - job failure policy')
   assert.equal(
-    job['continue-on-error'] ?? false,
-    false,
-    context + ' - job failure policy'
+    condition(job.if),
+    condition(contract.job.condition),
+    context + ' - job condition'
   )
-  assert.equal(job.if, contract.job.condition, context + ' - job condition')
   assert.deepEqual(
     job.strategy?.matrix,
     contract.job.matrix,
@@ -117,35 +138,53 @@ function verifyEndpoint(job, step, contract, context) {
   // credentials or selectors that change the source repository or run.
   const { with: actual, ...control } = step
 
+  if (endpoint.protocolName) {
+    assert.equal(
+      step.name,
+      endpoint.protocolName,
+      context + ' - receipt lookup name'
+    )
+  }
+
   delete control.name
   delete control.uses
+  blocking(control, context + ' - step controls')
+  delete control['continue-on-error']
+  if (Object.hasOwn(control, 'if')) {
+    control.if = condition(control.if)
+  }
 
   assert.deepEqual(
     control,
     {
       ...(endpoint.id && { id: endpoint.id }),
-      ...(endpoint.when && { if: endpoint.when })
+      ...(endpoint.when && { if: condition(endpoint.when) })
     },
     context + ' - step controls'
   )
   assert.deepEqual(
-    { ...actual, path: actual.path?.replace(/\n$/, '') },
-    inputs,
+    inputsFor(action, actual),
+    inputsFor(action, inputs),
     context + ' - transfer inputs'
   )
 
   const index = job.steps.indexOf(step)
 
+  let previous = -1
+
   for (const after of [endpoint.after].flat().filter(Boolean)) {
+    const position = checkpoint(workflow, job, after, context)
+
     assert.ok(
-      checkpoint(job.steps, after, context) < index,
+      previous < position && position < index,
       context + ' - premature transfer'
     )
+    previous = position
   }
 
   if (endpoint.before) {
     assert.ok(
-      index < checkpoint(job.steps, endpoint.before, context),
+      index < checkpoint(workflow, job, endpoint.before, context, 'start'),
       context + ' - late transfer'
     )
   }
@@ -156,10 +195,10 @@ export function checkArtifactTransfers(definitions) {
     assert.ok(definitions.has(file), 'Missing artifact workflow - ' + file)
   }
 
-  for (const [file, { jobs }] of definitions) {
+  for (const [file, workflow] of definitions) {
     const remaining = new Map(inventory.get(file))
 
-    for (const [id, job] of Object.entries(jobs)) {
+    for (const [id, job] of Object.entries(workflow.jobs)) {
       for (const step of job.steps ?? []) {
         const action = step.uses?.split('@')[0]
 
@@ -172,7 +211,7 @@ export function checkArtifactTransfers(definitions) {
         const contract = remaining.get(key)
 
         assert.ok(contract, context + ' - unexpected or duplicate transfer')
-        verifyEndpoint(job, step, contract, context)
+        verifyEndpoint(workflow, job, step, action, contract, context)
         remaining.delete(key)
       }
     }

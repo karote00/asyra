@@ -1,3 +1,11 @@
+import {
+  browserValidation,
+  browserShard,
+  currentRevision,
+  profileSelection
+} from './workflow-programs.mjs'
+import { expression as ref } from './workflow-values.mjs'
+
 // The expected endpoints are independent of the workflow being checked.
 // A retained upload has no same-workflow receiver. History readers still
 // have to authenticate its original run, identity and contents separately.
@@ -21,8 +29,23 @@ function sourceTransfers({
   verify,
   files,
   options,
-  collectWhen
+  collectWhen,
+  sourceEnv
 }) {
+  const shared = {
+    PLAN_TOKEN: ref('needs.plan.outputs.token'),
+    PARSER_DIGEST: ref('needs.plan.outputs.runtime'),
+    ...sourceEnv
+  }
+
+  const command = (step, env) => ({
+    ...(typeof step === 'string' ? { run: step } : step),
+    env: { ...shared, ...env }
+  })
+
+  const workerRun = command(execute, { GROUP_ID: ref('matrix.id') })
+  const collectorRun = command(verify, { WORKERS: ref('needs.worker.result') })
+
   return [
     {
       producer: plan,
@@ -31,19 +54,19 @@ function sourceTransfers({
       path: files.map((file) => 'tmp/source/' + file).join('\n'),
       options,
       consumers: [
-        { job: worker, before: execute, path: 'tmp/source' },
-        { job: collector, before: verify, path: 'tmp/source' }
+        { job: worker, before: workerRun, path: 'tmp/source' },
+        { job: collector, before: collectorRun, path: 'tmp/source' }
       ]
     },
     {
       producer: worker,
-      after: execute,
+      after: workerRun,
       name: 'source-group-' + attempt + '-${{ matrix.id }}',
       path: 'tmp/source/groups/',
       consumers: [
         {
           job: collector,
-          before: verify,
+          before: collectorRun,
           path: 'tmp/source/groups',
           mergeBy: 'id',
           when: collectWhen
@@ -94,6 +117,7 @@ const pullRequest = [
       'runtime.zip'
     ],
     options: stored,
+    sourceEnv: { RESOURCE_DIGEST: ref('needs.plan.outputs.resources') },
     collectWhen: "needs.worker.result == 'success'"
   }),
   {
@@ -123,6 +147,7 @@ const pullRequest = [
   {
     producer: validate,
     after: verify,
+    protocolName: 'Publish source evidence',
     name: 'source-evidence-' + attempt,
     path: 'tmp/source/evidence.gz',
     options: stored
@@ -145,17 +170,49 @@ const summary = job(
   'verify',
   "${{ !cancelled() && needs.scope.outputs.covered == '' }}"
 )
-const workspaceRun = 'node scripts/ci/e2e/run-schedule.mjs workspace'
-const browserRun =
-  'exec node apps/asyra-bim/scripts/browser-shards.mjs run tmp/schedule/selection.json tmp/bim-browser'
-const summaryRun = 'node scripts/ci/e2e/run-schedule.mjs verify'
+const scheduleDigest = { SCHEDULE_DIGEST: ref('needs.scope.outputs.stamp') }
+const workspaceRun = {
+  run: 'node scripts/ci/e2e/run-schedule.mjs workspace',
+  env: { ...scheduleDigest, WORK_INDEX: ref('matrix.index') }
+}
+
+function build(target) {
+  return {
+    match: (run) =>
+      run.trim().replace(/ +--concurrency=[1-9]\d*$/, '') ===
+      'yarn turbo run ' + target
+  }
+}
+
+const bimBuild = build('@asyra/asyra-bim#build:asyra-bim')
+const browserRun = {
+  prerequisite: bimBuild,
+  match: browserShard,
+  env: { ...scheduleDigest, BIM_SHARD: ref('matrix.shard') }
+}
+const summaryRun = {
+  independent: true,
+  run: [
+    'node scripts/ci/e2e/run-schedule.mjs verify',
+    'node apps/asyra-bim/scripts/browser-shards.mjs verify tmp/schedule/selection.json tmp/bim-browser'
+  ],
+  env: {
+    ...scheduleDigest,
+    SCHEDULE_RESULTS: ref('toJSON(needs)'),
+    BIM_GPU_CI: ref('vars.BIM_GPU_CI')
+  }
+}
 const shard = run + '-${{ matrix.shard }}'
 const bimResults = 'apps/asyra-bim/test-results/'
 
 const schedule = [
   {
     producer: scope,
-    after: { id: 'plan', run: 'node scripts/ci/e2e/run-schedule.mjs plan' },
+    after: {
+      id: 'plan',
+      run: 'node scripts/ci/e2e/run-schedule.mjs plan',
+      env: { CI_CADENCE: ref('inputs.cadence') }
+    },
     name: 'schedule-' + attempt,
     path: 'tmp/schedule/selection.json',
     when: "steps.plan.outputs.stamp != ''",
@@ -203,8 +260,11 @@ const schedule = [
         model: '${{ fromJSON(needs.scope.outputs.bim_landmarks) }}'
       }
     ),
-    after:
-      'yarn workspace @asyra/asyra-bim test:e2e:ci --landmark "$BIM_MODEL"',
+    after: {
+      prerequisite: bimBuild,
+      run: 'yarn workspace @asyra/asyra-bim test:e2e:ci --landmark "$BIM_MODEL"',
+      env: { BIM_MODEL: ref('matrix.model') }
+    },
     name: 'bim-landmark-${{ matrix.model }}-' + run,
     path: bimResults,
     when: '${{ !cancelled() }}'
@@ -222,6 +282,7 @@ const schedule = [
       { proof: '${{ fromJSON(needs.scope.outputs.bim_hardware) }}' }
     ),
     after: [
+      bimBuild,
       'yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts',
       {
         run: 'yarn workspace @asyra/asyra-bim test:e2e:ci e2e/drag-preview.spec.ts',
@@ -260,7 +321,11 @@ function publication({ bundle, path, verified, owner, target, matrix }) {
           job: publish,
           after: {
             id: 'current',
-            run: 'if [ "$current_sha" = "$SOURCE_SHA" ]; then'
+            match: currentRevision,
+            env: {
+              SOURCE_SHA: ref('github.sha'),
+              GH_REPO: ref('github.repository')
+            }
           },
           before: {
             id: 'guidance-restore',
@@ -305,7 +370,16 @@ function observations(name, suite, after, artifact, options) {
         suite +
         "') }}"
     ),
-    after,
+    after: {
+      prerequisite: build('react:build --filter=@asyra/asyra-design...'),
+      independent: true,
+      run: after,
+      env: {
+        E2E_SUITE: suite,
+        E2E_REPORT:
+          ref('github.workspace') + '/tmp/ci-results/' + artifact + '.json'
+      }
+    },
     name: artifact + '-observations-' + run,
     path: 'tmp/ci-results/*.json\napps/asyra-design/test-results/',
     when: '${{ always() }}',
@@ -319,7 +393,31 @@ export const artifactContracts = [
     'source-schedule.yml',
     sourceTransfers({
       plan: job('plan', scheduled),
-      prepare: { id: 'plan', run: 'node scripts/ci/hosted/periodic.mjs plan' },
+      prepare: [
+        {
+          id: 'created',
+          run: [
+            `created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)`,
+            'echo "created=$created" >> "$GITHUB_OUTPUT"'
+          ]
+        },
+        {
+          id: 'plan',
+          run: [
+            'corepack enable',
+            'corepack install',
+            'node scripts/ci/hosted/periodic.mjs plan'
+          ],
+          env: {
+            RUN_CREATED: ref('steps.created.outputs.created'),
+            CI_CADENCE: ref('inputs.cadence')
+          }
+        }
+      ],
+      sourceEnv: {
+        RUN_CREATED: ref('needs.plan.outputs.created'),
+        CI_CADENCE: ref('inputs.cadence')
+      },
       worker,
       collector: job('verify', '${{ !cancelled() }}'),
       execute: 'node scripts/ci/hosted/periodic.mjs worker',
@@ -355,7 +453,11 @@ export const artifactContracts = [
       observations(
         'collaboration-e2e-tests',
         'collaboration',
-        'node scripts/ci/design-browser.mjs verify',
+        [
+          'node scripts/ci/design-browser.mjs plan',
+          'yarn workspace @asyra/asyra-design test:e2e:collaboration',
+          'node scripts/ci/design-browser.mjs verify'
+        ],
         'collaboration'
       )
     ]
@@ -368,8 +470,13 @@ export const artifactContracts = [
           file: "${{ fromJSON(inputs.group == 'heavy' && inputs.files || '[\"\"]') }}"
         }),
         after: {
-          name: 'Run selected profile group',
-          run: "python3 - <<'PYTHON'"
+          prerequisite: build('react:build --filter=@asyra/asyra-fieldscope'),
+          match: profileSelection,
+          env: {
+            PROFILE_GROUP: ref('inputs.group'),
+            PROFILE_FILES: ref('inputs.files'),
+            PROFILE_FILE: ref('matrix.file')
+          }
         },
         name: 'fieldscope-profile-${{ inputs.group }}-${{ strategy.job-index }}',
         path: 'apps/asyra-fieldscope/.artifacts/test-supervision/',
@@ -383,9 +490,31 @@ export const artifactContracts = [
     publication({
       bundle: 'website-static',
       path: 'apps/asyra-framework-site/out/',
-      verified: {
-        name: 'Verify production browser behavior before publication'
-      },
+      verified: [
+        'yarn workspace @asyra/asyra-framework-site build:static',
+        'yarn workspace @asyra/asyra-framework-site test:local',
+        {
+          independent: true,
+          run: [
+            'yarn typecheck',
+            'node --test __tests__/static-delivery.test.mjs'
+          ],
+          cwd: 'apps/asyra-framework-site',
+          env: { STATIC_EXPORT_TEST_ENABLED: '1' }
+        },
+        {
+          run: `node -e "require('node:fs').writeFileSync('apps/asyra-framework-site/out/deployment-version.json', JSON.stringify({ sourceSha: process.env.SOURCE_SHA }))"`,
+          env: { SOURCE_SHA: ref('github.sha') }
+        },
+        {
+          match: browserValidation,
+          cwd: 'apps/asyra-framework-site',
+          env: {
+            GOOGLE_SERVICES_TEST_ENABLED: '1',
+            SITE_URL: 'http://127.0.0.1:3039'
+          }
+        }
+      ],
       target: "'asyra-framework'",
       owner: '${{ env.RELEASE_OWNER }}'
     })
@@ -395,7 +524,14 @@ export const artifactContracts = [
     publication({
       bundle: 'apps-static',
       path: 'tmp/cloudflare-apps/',
-      verified: 'node scripts/app-cloudflare.mjs test "$TARGET"',
+      verified: ['matrix', 'build', 'prepare', 'test'].map((mode) => ({
+        id: mode === 'matrix' ? 'plan' : undefined,
+        run: 'node scripts/app-cloudflare.mjs ' + mode + ' "$TARGET"',
+        env: {
+          TARGET: ref('inputs.target'),
+          ...(mode === 'test' && { APP_ARTIFACT_ROOT: 'tmp/cloudflare-apps' })
+        }
+      })),
       target: '${{ matrix.app }}',
       owner: '${{ matrix.app }}',
       matrix: '${{ fromJSON(needs.build.outputs.matrix) }}'

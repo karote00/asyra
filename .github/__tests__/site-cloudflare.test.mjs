@@ -1,3 +1,4 @@
+import { blocking, condition, admission } from './workflow-values.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
@@ -77,8 +78,7 @@ test('a clean runner builds workspace dependencies before runtime tests', () => 
 })
 
 test('production admission allows only explicit manual dispatch on upstream main', () => {
-  const evaluate = (github) =>
-    Function('github', `return (${workflow.jobs.build.if})`)(github)
+  const evaluate = admission(workflow.jobs.build.if)
 
   const valid = {
     repository_id: '893098287',
@@ -128,7 +128,7 @@ test('only the verified same-run artifact reaches the credential-bearing job', (
     (step) => step.id === 'deploy'
   )
 
-  assert.equal(deploy.if, "steps.current.outputs.publish == 'true'")
+  assert.equal(condition(deploy.if), "steps.current.outputs.publish == 'true'")
   assert.equal(deploy.with.apiToken, '${{ secrets.CLOUDFLARE_API_TOKEN }}')
   assert.match(deploy.with.command, /--branch=main --commit-hash=/)
   assert.notEqual(deploy.with.workingDirectory, upload.with.path)
@@ -154,9 +154,9 @@ test('only the verified same-run artifact reaches the credential-bearing job', (
 test('publication waits for its own successful validation and keeps dependency auditing', () => {
   assert.equal(workflow.jobs.publish.needs, 'build')
   assert.equal(workflow.jobs.publish.if, undefined)
-  assert.equal(workflow.jobs.build['continue-on-error'], undefined)
+  blocking(workflow.jobs.build, 'build')
   for (const step of workflow.jobs.build.steps) {
-    assert.equal(step['continue-on-error'], undefined)
+    blocking(step, 'build step')
   }
 
   assert.ok(
@@ -226,7 +226,10 @@ test('release guidance binds the downloaded candidate before Cloudflare mutation
       admission > prepare &&
       deploy > admission
   )
-  assert.equal(steps[admission].if, "steps.current.outputs.publish == 'true'")
+  assert.equal(
+    condition(steps[admission].if),
+    "steps.current.outputs.publish == 'true'"
+  )
   const result = steps.find((step) =>
     step.run?.includes('cloudflare-release-guidance.mjs record')
   )
@@ -264,7 +267,12 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
       checkpoint > prepare &&
       mutation > checkpoint
   )
-  assert.equal(steps[checkpoint].with.overwrite, undefined)
+  const inputs = steps[checkpoint].with
+
+  if (Object.hasOwn(inputs, 'overwrite')) {
+    assert.ok(inputs.overwrite === false || inputs.overwrite === 'false')
+  }
+
   for (const step of steps.filter((step) =>
     step.with?.name?.startsWith('release-guidance-')
   )) {
