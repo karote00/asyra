@@ -196,8 +196,11 @@ instructions match the base. The entry guide is 8,497 bytes.
 Four guidance checks failed before correction. The corrected guidance,
 task context and closeout tests passed all 36 cases. The same 57 evaluator
 tests passed again with the benchmark unchanged. These are local development
-results. Delivery uses the separately authorized Git workflow and verifies
-the exact candidate. This change leaves whole-plan closeout pending.
+results. The affected site build and source map test caught stale digests
+for three pages after the Framework workflow changed. Regenerate the public
+source map and verify the affected site before delivery. The separately
+authorized Git workflow verifies the exact candidate. Whole-plan closeout
+remains pending.
 
 ### Next measurement
 
