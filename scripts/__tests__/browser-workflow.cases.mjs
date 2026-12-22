@@ -1,3 +1,7 @@
+import {
+  blocking,
+  condition as normalizedCondition
+} from '../../.github/__tests__/workflow-values.mjs'
 import { verifyCancellation } from './workflow-jobs.mjs'
 import { spawnSync } from 'node:child_process'
 import { scheduleIdentity } from '../ci/e2e/schedule.mjs'
@@ -92,7 +96,7 @@ test('browser workflow is pinned, read-only and isolated from PR events', () => 
   assert.doesNotMatch(workflow, /^ {2}(?:pull_request|schedule):/m)
   assert.match(workflow, /test:e2e:collaboration/)
   for (const [name, job] of Object.entries(yaml.load(workflow).jobs)) {
-    const condition = job.if ?? ''
+    const condition = normalizedCondition(job.if) ?? ''
 
     assert.ok(
       condition.includes('github.event.pull_request.draft == false') ||
@@ -255,7 +259,7 @@ test('maintained E2E configuration excludes the retired balanced correctness gat
   }
 
   const run = workflow.jobs['e2e-tests'].steps.find(
-    (step) => step.name === 'Run E2E Tests'
+    (step) => step.env?.E2E_SUITE === 'functional'
   )
 
   assert.equal(run.run, 'bash scripts/run-e2e.sh')
@@ -268,28 +272,31 @@ test('maintained E2E configuration excludes the retired balanced correctness gat
 
 test('Render contracts and functional E2E have independent required jobs', () => {
   const workflow = readText('.github/workflows/e2e.yml')
-  const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
+  const { jobs } = yaml.load(workflow)
 
   assert.doesNotMatch(workflow, /flow-inspector-board/)
-  const renderContracts = jobs.find((job) =>
-    job.startsWith('  render-contracts:')
+  assert.doesNotMatch(
+    JSON.stringify(jobs['e2e-tests']),
+    /Verify Flow Inspector board/
   )
-  const functional = jobs.find((job) => job.startsWith('  e2e-tests:'))
+  for (const [id, suite] of [
+    ['render-contracts', 'render-contracts'],
+    ['e2e-tests', 'functional']
+  ]) {
+    const job = jobs[id]
 
-  assert.ok(
-    renderContracts,
-    'render correctness/work contracts must report their own result'
-  )
-  assert.match(renderContracts, /E2E_SUITE: render-contracts/)
-  assert.match(
-    renderContracts,
-    /Run render contracts and collect timing observations/
-  )
-  assert.match(functional, /E2E_SUITE: functional/)
-  assert.doesNotMatch(functional, /Verify Flow Inspector board/)
-  for (const job of [renderContracts, functional]) {
-    assert.doesNotMatch(job, /continue-on-error: true/)
-    assert.match(job, /^ {4}needs: admission$/m)
+    assert.ok(job, id + ' reports its own result')
+    assert.deepEqual([job.needs].flat(), ['admission'])
+    blocking(job, id)
+    for (const step of job.steps) {
+      blocking(step, id)
+    }
+
+    const selected = job.steps.filter((step) => step.env?.E2E_SUITE === suite)
+
+    assert.equal(selected.length, 1)
+    assert.equal(selected[0].run, 'bash scripts/run-e2e.sh')
+    assert.equal(selected[0].if, undefined)
   }
 
   const scheduled = yaml.load(readText('.github/workflows/scheduled.yml'))
@@ -316,8 +323,8 @@ test('Design functional E2E reserves job time for setup and evidence upload', ()
 test('functional CI provisions and admits the pinned offline native client before E2E', () => {
   const workflow = yaml.load(readText('.github/workflows/e2e.yml'))
   const steps = workflow.jobs['e2e-tests'].steps
-  const setupIndex = steps.findIndex(
-    (step) => step.name === 'Prepare offline native test client'
+  const setupIndex = steps.findIndex((step) =>
+    step.run?.includes('resolveNativeTestExecutable')
   )
   const runIndex = steps.findIndex(
     (step) => step.env?.E2E_SUITE === 'functional'
@@ -327,6 +334,7 @@ test('functional CI provisions and admits the pinned offline native client befor
   assert.ok(setupIndex < runIndex, 'native admission must precede E2E')
   const setup = steps[setupIndex]
 
+  assert.equal(setup.if, undefined)
   assert.notEqual(setup['continue-on-error'], true)
   assert.match(setup.run, /nativeTestClientVersion/)
   assert.match(setup.run, /native-client-admission\.mjs/)

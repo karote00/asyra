@@ -49,7 +49,7 @@ jobs:
           CI_CADENCE: ${{ inputs.cadence }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/e2e/run-schedule.mjs plan
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.plan.outputs.stamp != ''
         with:
           name: schedule-${{ github.run_attempt }}
@@ -108,7 +108,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: schedule-${{ github.run_attempt }}
           path: tmp/schedule
@@ -117,7 +117,7 @@ jobs:
           SCHEDULE_DIGEST: ${{ needs.scope.outputs.stamp }}
           WORK_INDEX: ${{ matrix.index }}
         run: node scripts/ci/e2e/run-schedule.mjs workspace
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
           name: workspace-diagnostics-${{ matrix.index }}-${{ github.run_attempt }}
@@ -141,7 +141,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: 24
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: schedule-${{ github.run_attempt }}
           path: tmp/schedule
@@ -159,12 +159,12 @@ jobs:
             echo "Verified BIM WebGPU display - $BIM_DISPLAY"
             exec node apps/asyra-bim/scripts/browser-shards.mjs run tmp/schedule/selection.json tmp/bim-browser
           '
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: tmp/bim-browser/
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
           name: bim-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
@@ -193,7 +193,7 @@ jobs:
       - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
       - name: Verify model edits and cold start
         run: yarn workspace @asyra/asyra-bim test:e2e:ci --landmark "$BIM_MODEL"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
           name: bim-landmark-${{ matrix.model }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -233,7 +233,7 @@ jobs:
           MODEL_DRAG_PREVIEW: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/production-drag.json
         run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/drag-preview.spec.ts
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
           name: bim-hardware-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.proof }}
@@ -254,11 +254,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: schedule-${{ github.run_attempt }}
           path: tmp/schedule
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: bim-browser-${{ github.run_id }}-${{ github.run_attempt }}-*
           merge-multiple: true

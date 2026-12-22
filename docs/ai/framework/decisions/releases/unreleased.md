@@ -49,3 +49,18 @@ own CI. Website deployment remains a separate operation.
 
 See the [CI Atlas closeout](../../plans/completed/website-ci-atlas.md#closeout)
 in `docs/ai/framework/plans/completed/website-ci-atlas.md`.
+
+## 2026-12-22 - Verify Node 24 artifact transfers across CI
+
+The artifact actions in PR #486 now declare Node 24 independently of the
+project runtime. Keep transfers archived and verify the producing commands,
+caller permissions, required checks, destinations and evidence consumers
+together. New action pins and executable roles require review. Independent
+validation still authenticates original results before reuse.
+
+Local source checks now reserve a private execution directory per run.
+Keeping the receipt identifier out of that path lets npm report its exact
+project root without weakening the deployment tests.
+
+See the [Node 24 artifact closeout](../../plans/completed/actions-node24-artifacts.md#closeout)
+in `docs/ai/framework/plans/completed/actions-node24-artifacts.md`.

@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import test from 'node:test'
 import { checkReaders, checkColdContract } from './oracle.mjs'
 import { requiredReaders, sim } from './expectations.mjs'
+import { accessContracts } from '../../ci/operations/access.mjs'
 import { inputGraph } from '../../ci/operations/inputs.mjs'
 
 const project = execFileSync(
@@ -39,6 +40,40 @@ test('binds the real configuration, test helpers and fixture data to every reade
     sim
   ])
   checkColdContract(sim, graph.consumers(sim), graph.installation(sim))
+})
+
+test('action review tracks both workflow extensions and directory membership', () => {
+  const root = '.github/__tests__/workflow-actions.test.mjs'
+  const directory = '.github/workflows'
+  const outside = project.filter((file) => !file.startsWith(directory + '/'))
+
+  const read = (file) => fs.readFileSync(file, 'utf8')
+
+  for (const names of [
+    ['build.yml'],
+    ['build.yml', 'review.yaml'],
+    ['renamed.yaml']
+  ]) {
+    const definitions = names.map((name) => directory + '/' + name)
+    const files = [...outside, ...definitions, directory + '/notes.md']
+    const graph = inputGraph({
+      files,
+      roots: [root],
+      read,
+      declarations: accessContracts(files, read)
+    })
+
+    graph.requireResolved(root)
+    assert.deepEqual(
+      graph
+        .dependencies(root)
+        .filter((file) => file.startsWith(directory + '/')),
+      definitions
+    )
+    assert.deepEqual(graph.directories(root), [
+      { path: directory, members: [...names, 'notes.md'].sort() }
+    ])
+  }
 })
 
 function sample(text, options = {}) {
