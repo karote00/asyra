@@ -90,14 +90,13 @@ shape admission contract; position and material are not shape dependencies.
 
 Use InputSystem for supported interactions, including canvas drag, hover, wheel
 actions and shortcuts. Native transport is allowed only where the current public
-contract lacks the operation. Current canvas exceptions are pointer capture and
-capture-loss/cancellation, native subpixel
-pointer coordinates, and wheel `deltaMode` metadata. Compatibility MouseEvent
-coordinates lose fractional values; consume the matching PointerEvent metadata
-without changing input ordering or introducing a gesture controller.
-These adapters provide input to the same Framework session
-or registered callback; they do not own document state, history or rendering.
-The wheel metadata adapter performs no zoom. Input System routes all three
+contract lacks the operation. Canvas capture and capture-loss/cancellation
+still use native events. Read subpixel coordinates from the matching
+`raw.source.event` for pointer bindings. Keep `raw.pointer` for mouse-only
+fallback and gesture centroids. The BIM wheel callback reads `deltaMode`
+and scales lines by 16 CSS pixels and pages by the canvas height before
+clamping the zoom delta. These callbacks need no additional metadata listeners.
+Input System routes all three
 buttons through the same drag session with a four CSS pixel threshold.
 Pan, orbit, create, move and marquee are separate exclusive Features in that
 priority order. Session Manager picks the first accepting Feature once.

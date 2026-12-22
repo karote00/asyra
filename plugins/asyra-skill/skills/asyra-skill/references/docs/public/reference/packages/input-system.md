@@ -47,6 +47,42 @@ listeners and clears transient state, timers and input mappings. Every listener
 removal is attempted before cleanup failure is reported. Core uses this explicit
 boundary for complete runtime replacement; ordinary reset/dispose are unchanged.
 
+## Read the original sample
+
+Use the same `callback(raw)` or `input.on(name, listener)` as before. Read
+`raw.pointer`, `raw.keys` and `raw.gesture` for the mapped operation. When you
+need device information, narrow the optional `raw.source` by `kind`.
+
+```ts
+input.on('zoom', (raw) => {
+  if (raw.source?.kind === 'wheel') {
+    const { deltaMode, deltaY } = raw.source.event
+    // Choose a scale for this viewport.
+    const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? canvas.clientHeight : 1
+    zoomBy(deltaY * unit)
+  }
+})
+```
+
+- `keyboard`, `mouse`, `pointer` and `wheel` expose the original browser
+  `event`. A mouse binding can receive a matching `pointer` sample with
+  fractional coordinates and its compatibility `mouseEvent`. It fires once.
+  Without a match it receives the mouse event alone.
+- Gesture start and long press expose the original press. Updates, release
+  and swipe expose the sample that triggered that phase. For a wheel swipe,
+  `raw.pointer` carries accumulated travel and `raw.source.event` carries
+  the final contributing sample. For multi-touch, use the mapped centroid
+  for the gesture and the original event for the individual contact.
+- `custom` and `motion` expose the submitted `input`, including optional
+  `data`. For example, `input.dispatchInput({ type: 'controller.button',
+  keys: ['north'], data: { pressure: 0.7 } })` matches the same combination
+  at any pressure. The listener can validate `raw.source.input.data`
+  after checking `kind`. The registered mapping still supplies `raw.detail`.
+
+Synthetic held-key cancellation has no source. Treat the sample as borrowed.
+Copy the fields you need during the callback, especially before asynchronous
+work. Spreading or serializing `raw` omits `source`.
+
 ## Map gestures to existing events
 
 Register on the same Input System instance as the Feature. For example, a

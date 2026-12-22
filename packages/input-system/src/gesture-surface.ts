@@ -60,7 +60,8 @@ export class GestureSurface {
     private readonly admit: (
       eventName: string,
       combo: InputEventCombo,
-      raw: RawInputEvent
+      raw: RawInputEvent,
+      source: GestureSample['source']
     ) => boolean
   ) {}
 
@@ -410,7 +411,7 @@ export class GestureSurface {
         ...(combo.detail && { detail: { ...combo.detail } })
       }
 
-      if (this.admit(name, combo, raw)) {
+      if (this.admit(name, combo, raw, sample.source)) {
         accepted = true
         if (combo.gesture?.exclusive) {
           break

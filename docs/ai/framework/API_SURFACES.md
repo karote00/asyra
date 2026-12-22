@@ -898,6 +898,10 @@ See `packages/collaboration.md` and
 
 - default `inputSystem` singleton
 - `InputSystem`, `InputSystemRegistry`, `InputEventCombo`
+- Combination callbacks and `on` listeners can read `RawInputEvent.source?: InputSource`.
+  Narrow by `kind` to access a borrowed browser `event` or external `input`.
+  `CustomInput` and `MotionInput` accept optional `data?: unknown`. Matching
+  and mapping detail are independent of this data.
 - `InputSystem.dispatchInput(input: CustomInput): boolean` admits exact external
   tokens through registered combinations. Built-in types are reserved.
 - `InputSystem.configureGestures(options?: GestureOptions): void` sets the

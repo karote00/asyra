@@ -4,6 +4,8 @@ import type { GestureOptions } from './gesture-recognizer.js'
 import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
+  type CustomInput,
+  type InputSource,
   MouseData,
   MouseButton,
   SpecialEvent,
@@ -21,7 +23,7 @@ import {
 import { InputFieldsList } from '@asyra/utils'
 import { PointerKey } from '@asyra/utils'
 import { CLICK_THRESHOLD, CLEAR_KEY_TIME } from './constants.js'
-import { type CustomInput, InputEventCombo } from './event-mappings.js'
+import { InputEventCombo } from './event-mappings.js'
 import { InputSystemRegistry } from './registry.js'
 import { attachInputScope, inputOwner } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
@@ -81,6 +83,8 @@ class InputSystem {
 
   private dragDistance = 0
 
+  private pendingPointer?: PointerEvent
+
   private _startPos: MouseData | null
 
   private pointerInputBlocked: boolean
@@ -90,7 +94,7 @@ class InputSystem {
   private readonly gestures = new GestureSurface(
     this,
     () => this.pointerInputBlocked || !!this._startPos,
-    (name, combo, raw) => this.admit(name, combo, raw)
+    (name, combo, raw, source) => this.admit(name, combo, raw, source)
   )
 
   public registry: InputSystemRegistry
@@ -244,7 +248,12 @@ class InputSystem {
     EventListener,
     AddEventListenerOptions?
   ][] {
+    const remember = this.browserListener(this.rememberPointer as EventListener)
+
     return [
+      ['pointerdown', remember],
+      ['pointermove', remember],
+      ['pointerup', remember],
       [
         'mousedown',
         this.browserListener(this.handleMouseDown as EventListener)
@@ -451,7 +460,7 @@ class InputSystem {
         this.startTimer(key)
       }
 
-      this.checkCombinations(InputType.KEYBOARD)
+      this.checkCombinations(InputType.KEYBOARD, { kind: 'keyboard', event })
     }
   }
 
@@ -491,7 +500,7 @@ class InputSystem {
     if (key) {
       this.releaseKey(event, false)
 
-      this.checkCombinations(InputType.KEYBOARD)
+      this.checkCombinations(InputType.KEYBOARD, { kind: 'keyboard', event })
     }
   }
 
@@ -561,15 +570,21 @@ class InputSystem {
           ...raw,
           keys: [...raw.keys],
           modifiers: { ...raw.modifiers },
-          detail: combo.detail
+          pointer: { ...raw.pointer },
+          keyboard: raw.keyboard && { ...raw.keyboard },
+          detail: combo.detail && { ...combo.detail }
         }
 
-        if (combo.callback?.(snapshot) === false) {
-          continue
+        if (
+          this.admit(
+            name,
+            combo,
+            snapshot,
+            event ? { kind: 'keyboard', event } : undefined
+          )
+        ) {
+          accepted = true
         }
-
-        accepted = true
-        this.triggerAction(name, snapshot)
       }
     }
 
@@ -618,7 +633,43 @@ class InputSystem {
     }
   }
 
+  // Only the compatibility mouse event dispatches a mouse binding. Pair one
+  // native sample to recover subpixels without firing a second action.
+  private rememberPointer = (event: PointerEvent) => {
+    this.pendingPointer =
+      event.pointerType === 'mouse' &&
+      !this.pointerInputBlocked &&
+      !this.gestures.tracking
+        ? event
+        : undefined
+  }
+
+  private mouseSource(
+    mouse: MouseEvent
+  ): Extract<InputSource, { kind: 'pointer' | 'mouse' }> {
+    const pointer = this.pendingPointer
+
+    this.pendingPointer = undefined
+    if (
+      pointer &&
+      pointer.type === mouse.type.replace('mouse', 'pointer') &&
+      pointer.target === mouse.target &&
+      pointer.isTrusted === mouse.isTrusted &&
+      pointer.buttons === mouse.buttons &&
+      (mouse.type === 'mousemove' || pointer.button === mouse.button) &&
+      Math.abs(mouse.timeStamp - pointer.timeStamp) <= 50 &&
+      Math.floor(pointer.clientX) === Math.floor(mouse.clientX) &&
+      Math.floor(pointer.clientY) === Math.floor(mouse.clientY)
+    ) {
+      return { kind: 'pointer', event: pointer, mouseEvent: mouse }
+    }
+
+    return { kind: 'mouse', event: mouse }
+  }
+
   private handleMouseDown = (event: MouseEvent) => {
+    const source = this.mouseSource(event)
+
     if (this.gestures.tracking) {
       return
     }
@@ -634,14 +685,15 @@ class InputSystem {
     if (key) {
       this.dragDistance = 0
       this._startPos = {
-        clientX: event.clientX,
-        clientY: event.clientY
+        clientX: source.event.clientX,
+        clientY: source.event.clientY
       }
       this.activeKeys.add(key)
 
-      this.checkCombinations(InputType.POINTER, {
+      this.checkCombinations(InputType.POINTER, source, {
         ...DefaultPointerEventData,
-        ...this._startPos,
+        clientX: event.clientX,
+        clientY: event.clientY,
         clickCount: event.detail,
         button
       })
@@ -649,6 +701,8 @@ class InputSystem {
   }
 
   private handleMouseUp = (event: MouseEvent) => {
+    const source = this.mouseSource(event)
+
     if (this.gestures.tracking) {
       return
     }
@@ -666,7 +720,7 @@ class InputSystem {
       this.activeKeys.delete(key.replace('Up', 'Down'))
       this._startPos = null
 
-      this.checkCombinations(InputType.POINTER, {
+      this.checkCombinations(InputType.POINTER, source, {
         ...DefaultPointerEventData,
         clientX: event.clientX,
         clientY: event.clientY,
@@ -680,6 +734,8 @@ class InputSystem {
   }
 
   private handleMouseMove = (event: MouseEvent) => {
+    const source = this.mouseSource(event)
+
     if (this.gestures.tracking) {
       return
     }
@@ -703,8 +759,8 @@ class InputSystem {
         this.dragDistance = Math.max(
           this.dragDistance,
           Math.hypot(
-            event.clientX - this._startPos.clientX,
-            event.clientY - this._startPos.clientY
+            source.event.clientX - this._startPos.clientX,
+            source.event.clientY - this._startPos.clientY
           )
         )
       }
@@ -714,13 +770,13 @@ class InputSystem {
         measureBrowserDragPhase('input:pointer-move', () =>
           this.checkCombinations(
             InputType.POINTER,
+            source,
             {
               ...DefaultPointerEventData,
               clientX: event.clientX,
               clientY: event.clientY,
               button
             },
-            undefined,
             this._startPos ? this.dragDistance : undefined
           )
         )
@@ -740,7 +796,7 @@ class InputSystem {
 
     this.activeKeys.add(PointerKey.MOUSE_DOUBLE_CLICK)
 
-    this.checkCombinations(InputType.POINTER, {
+    this.checkCombinations(InputType.POINTER, this.mouseSource(event), {
       ...DefaultPointerEventData,
       clientX: event.clientX,
       clientY: event.clientY,
@@ -775,7 +831,9 @@ class InputSystem {
    * Submit recognized tokens to this instance without reading browser state.
    * True means a mapping admitted the input, not that async work completed.
    */
-  dispatchInput({ type, keys }: CustomInput): boolean {
+  dispatchInput(input: CustomInput): boolean {
+    const { type, keys } = input
+
     if (
       typeof type !== 'string' ||
       !type.trim() ||
@@ -792,13 +850,16 @@ class InputSystem {
       return false
     }
 
-    return this.dispatchCombinations(type, tokens, [])
+    return this.dispatchCombinations(type, tokens, [], {
+      kind: 'custom',
+      input
+    })
   }
 
   private checkCombinations(
     type: InputType,
+    source: InputSource,
     pointerData: PointerEventData = DefaultPointerEventData,
-    activeModifiers = this.getActiveModifiers(this.activeKeys),
     dragDistance?: number
   ) {
     const currentKeys = Array.from(this.activeKeys).filter((key) => {
@@ -816,7 +877,8 @@ class InputSystem {
     this.dispatchCombinations(
       type,
       currentKeys,
-      activeModifiers,
+      this.getActiveModifiers(this.activeKeys),
+      source,
       pointerData,
       dragDistance
     )
@@ -826,7 +888,8 @@ class InputSystem {
     type: InputType,
     currentKeys: KeyboardKey[],
     activeModifiers: ModifierKey[],
-    pointerData?: PointerEventData,
+    source: InputSource,
+    pointerData: PointerEventData = DefaultPointerEventData,
     dragDistance?: number
   ): boolean {
     const allModifiers = this.getAllModifiers(activeModifiers)
@@ -854,16 +917,16 @@ class InputSystem {
         if (this.isExactMatch(type, currentKeys, combo, activeModifiers)) {
           const raw: RawInputEvent = {
             type,
-            keys: pointerData ? currentKeys : [...currentKeys],
-            modifiers: pointerData ? allModifiers : { ...allModifiers },
-            pointer: pointerData ?? { ...DefaultPointerEventData }
+            keys: [...currentKeys],
+            modifiers: { ...allModifiers },
+            pointer: { ...pointerData }
           }
 
           if (combo.detail) {
-            raw.detail = pointerData ? combo.detail : { ...combo.detail }
+            raw.detail = { ...combo.detail }
           }
 
-          if (this.admit(eventName, combo, raw)) {
+          if (this.admit(eventName, combo, raw, source)) {
             admitted = true
           }
         }
@@ -873,7 +936,17 @@ class InputSystem {
     return admitted
   }
 
-  private admit(eventName: string, combo: InputEventCombo, raw: RawInputEvent) {
+  private admit(
+    eventName: string,
+    combo: InputEventCombo,
+    raw: RawInputEvent,
+    source?: InputSource
+  ) {
+    // Native events and vendor payloads stay out of spreads and JSON snapshots.
+    if (source) {
+      Object.defineProperty(raw, 'source', { value: Object.freeze(source) })
+    }
+
     if (combo.callback?.(raw) === false) {
       return false
     }
@@ -965,6 +1038,7 @@ class InputSystem {
         InputType.WHEEL,
         [SpecialEvent.WHEEL],
         modifiers,
+        { kind: 'wheel', event },
         {
           deltaX: event.deltaX,
           deltaY: event.deltaY,
@@ -1023,6 +1097,7 @@ class InputSystem {
 
   private clearPointerState() {
     this._startPos = null
+    this.pendingPointer = undefined
 
     for (const key of Array.from(this.activeKeys)) {
       if (this.isPointerKey(key)) {
@@ -1067,6 +1142,7 @@ class InputSystem {
     this.activeKeys.clear()
     this.heldKeyboardKeys.clear()
     this.combinations = {}
+    this.pendingPointer = undefined
     this._startPos = null
     this.pointerInputBlocked = false
     this.pointerCaptureId = null

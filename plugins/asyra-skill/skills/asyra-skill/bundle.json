@@ -12,7 +12,7 @@
     "docs/public/build/hierarchy-groups.md": "a4ca491e53c161d6bf08c01c137aaa43d33b28f2ab52359e3cc725f7bb236016",
     "docs/public/build/persistence-migration.md": "37200b166098232b1097511b0aa0ce704a75c2fc853d3fb5e78ca1eccec38c65",
     "docs/public/build/render-boundary.md": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",
-    "docs/public/generated/api-index.json": "3e3f962fe84de0353ab767de463ddab87ec8b9f3896b8ac20603416e8cb56c0f",
+    "docs/public/generated/api-index.json": "305979f3af681eb20a88922b5dd58a2e69322f4cbd3c32db933f37391c3ab9e7",
     "docs/public/index.md": "c8937cc04724d0379836760506a3efac016dd9afce5be5b4e86638f456bac858",
     "docs/public/learn/canonical-state.md": "322152b1def5d91198c3d2bd8148414d65d0263ecacbdb70aee146049bfb88ec",
     "docs/public/learn/information-models.md": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -27,7 +27,7 @@
     "docs/public/reference/packages/design-system.md": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
     "docs/public/reference/packages/factory.md": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
     "docs/public/reference/packages/feature-system.md": "bbfe6d760228049e00d62ce7c8e94988d0dfbd356f9c8859c10c7dccc00f7036",
-    "docs/public/reference/packages/input-system.md": "f5166ac7076ad91c95161b8c67ffdfd6bb9040f8127588fb44000bc271312a2c",
+    "docs/public/reference/packages/input-system.md": "a580020beb4ed01d88268722a9b7c5bdc0096b523e47322008f4dac0310479a7",
     "docs/public/reference/packages/persistence.md": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
     "docs/public/reference/packages/preset.md": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
     "docs/public/reference/packages/props-manager.md": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -87,7 +87,7 @@
     ".claude-plugin/plugin.json": "fed5a32e33a175216c206c4abf89d66fc757486c1b8adb52c4d2c0f7a9134a14",
     "bundle.config.json": "cf88fd2bd3ab657ec0307bb21b246ff4b5369da6698d583138936271f68ad505",
     "README.md": "3e42fdb3b132cf8cd0c074431f3f8b472431b7c7a9dda9d85277c7d0fc806165",
-    "CHANGELOG.md": "975afa84caea62ae80fdb51657387a2c05d3cd1a92a638ad1ee4a1fe6e3ff26f",
+    "CHANGELOG.md": "5605b0496635da5e2ef409e34d5a7b75eb52ed30dc8a202c69e551c747e7b06a",
     "assets/icon.svg": "a7fd594de4944f6cc1daf3ef674efeb10a66e839084bebcbca0414591d96fb82",
     "skills/asyra-skill/SKILL.md": "f5ddcf192c32102335ff1dc84d274a067ee45ce0cfa29a3b8a652f61e20d2508",
     "skills/asyra-skill/references/apps/starter-app/docs/ARCHITECTURE.md": "fee92be3531906b3502cac26a6861985599029e62b96166fdef757f14f0fb9cb",
@@ -100,7 +100,7 @@
     "skills/asyra-skill/references/docs/public/build/hierarchy-groups.md": "bdaf6066065100d82eccf535a48f1a119511f30b041674edf6ef86618bb16301",
     "skills/asyra-skill/references/docs/public/build/persistence-migration.md": "7d94cbb2683a5f4591f5346cb0a28a083b7a08d7d47bb848a04df81cd3fa36e8",
     "skills/asyra-skill/references/docs/public/build/render-boundary.md": "07d831bc059a3bf31f03267df8b5411f4ab93e980b066277d45e19986be73306",
-    "skills/asyra-skill/references/docs/public/generated/api-index.json": "fa594d13759ead56f2ff1ddeca059ddfb16ec546f782bf69a2ac5c27515f89f9",
+    "skills/asyra-skill/references/docs/public/generated/api-index.json": "32eaa9a769ab7a1f62cfb70039a661553b41a92d4fdd39cb5fa972388ebdca25",
     "skills/asyra-skill/references/docs/public/index.md": "ed9a0e2ce6c35c34d774eda69388998a4ebbd8fe0faea499358d1a17ce64834f",
     "skills/asyra-skill/references/docs/public/learn/canonical-state.md": "8523f313cd6a07c5154414e514594c5b2236905439172632630f7d4d0b096e94",
     "skills/asyra-skill/references/docs/public/learn/information-models.md": "b9994c3a81461e69ba1766845a42a7d11856542e4a089689fbe41d791c37f288",
@@ -115,7 +115,7 @@
     "skills/asyra-skill/references/docs/public/reference/packages/design-system.md": "8236956cee21acbb0badf98c5de08f39b59fd3a5eff5f402a09746bed39d60d5",
     "skills/asyra-skill/references/docs/public/reference/packages/factory.md": "46090f81dae39f9f5e59d61676ddea577b34d2144d110ac415ce658188f87e95",
     "skills/asyra-skill/references/docs/public/reference/packages/feature-system.md": "8fbfe7744130b8cc7cc63d6efd20e5c448b18268ec676e1f47866face6563627",
-    "skills/asyra-skill/references/docs/public/reference/packages/input-system.md": "91a2d3cc2c7f5a0f05a3b21ed5a6e5c6f3c53320447027a7e40178314681d690",
+    "skills/asyra-skill/references/docs/public/reference/packages/input-system.md": "e5f9e6e8a6ed8cc4a19d152c73421350931c719e2c0aecf2280b4474df33a31b",
     "skills/asyra-skill/references/docs/public/reference/packages/persistence.md": "7f5fcbff883ec47ae0f47192ef021fa96d4295287a5b66fef1aea4e6a6840a80",
     "skills/asyra-skill/references/docs/public/reference/packages/preset.md": "2b950a9032160b583bbd29d79ebfa1b834a42f17f132b7118e8920972ae9267f",
     "skills/asyra-skill/references/docs/public/reference/packages/props-manager.md": "e8f3d08d2731339518a0a6ae2ac221f9afcfef3fc605a04029c571c7189d105e",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "9064be458edda271ff172bbfa47778e2c837e77882abb93ad78f9ffdb90d6dba"
+  "contentDigest": "1c0f7e084d0bd4956672881a4dcae0e0843494e5625fd3118f9f9fee4f5d5a68"
 }

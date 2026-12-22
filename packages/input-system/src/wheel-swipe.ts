@@ -209,6 +209,7 @@ export class WheelSwipe {
         dx: this.dx,
         dy: this.dy,
         event,
+        source: { kind: 'wheel', event },
         signal: this.controller.signal,
         gesture: {
           key: GestureKey.SWIPE,

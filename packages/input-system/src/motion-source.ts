@@ -1,12 +1,5 @@
-import { GestureKey, type GestureInput } from '@asyra/utils'
+import { GestureKey, type GestureInput, type MotionInput } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
-
-/** One completed motion in surface coordinates (CSS pixels, positive right/down). */
-export interface MotionInput {
-  deltaX: number
-  deltaY: number
-  durationMs: number
-}
 
 /** Subscribe to one source. Stop listening when the connection is aborted. */
 export type MotionSource = (
@@ -55,6 +48,7 @@ export function motionSample(
     y: 0,
     dx: motion.deltaX,
     dy: motion.deltaY,
+    source: { kind: 'motion', input: motion },
     signal,
     gesture: {
       key: GestureKey.SWIPE,

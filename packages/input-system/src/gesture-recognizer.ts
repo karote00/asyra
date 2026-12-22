@@ -1,4 +1,4 @@
-import { GestureKey, type GestureInput } from '@asyra/utils'
+import { GestureKey, type GestureInput, type InputSource } from '@asyra/utils'
 import { swipeDirection } from './motion-source.js'
 import { CLICK_THRESHOLD } from './constants.js'
 
@@ -83,6 +83,7 @@ export interface GestureSample extends Point {
   dx: number
   dy: number
   event?: PointerEvent | WheelEvent
+  source: InputSource
   signal: AbortSignal
 }
 
@@ -99,6 +100,8 @@ export class GestureRecognizer {
   private previous!: Geometry
 
   private started = 0
+
+  private press!: PointerEvent
 
   private timer?: ReturnType<typeof setTimeout>
 
@@ -131,6 +134,7 @@ export class GestureRecognizer {
     this.origins = new Map(this.points)
     this.first = this.previous = measure(this.points)
     this.started = event.timeStamp
+    this.press = event
     if (this.wants(LONG_PRESS, this.points.size)) {
       this.timer = setTimeout(() => {
         this.finished = true
@@ -169,6 +173,11 @@ export class GestureRecognizer {
       dx,
       dy,
       event,
+      // A drag starts at the press even when a later movement admits it.
+      source: {
+        kind: 'pointer',
+        event: phase === 'start' ? this.press : event
+      },
       signal: this.controller.signal
     })
   }

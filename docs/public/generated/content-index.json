@@ -2464,7 +2464,7 @@
       "wordCount": 574
     },
     {
-      "contentSha256": "f5166ac7076ad91c95161b8c67ffdfd6bb9040f8127588fb44000bc271312a2c",
+      "contentSha256": "a580020beb4ed01d88268722a9b7c5bdc0096b523e47322008f4dac0310479a7",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2490,6 +2490,10 @@
         {
           "depth": 2,
           "title": "Lifecycle, inputs, outputs, and failure"
+        },
+        {
+          "depth": 2,
+          "title": "Read the original sample"
         },
         {
           "depth": 2,
@@ -2540,7 +2544,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 1937
+      "wordCount": 2151
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",

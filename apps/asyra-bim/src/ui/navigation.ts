@@ -33,10 +33,6 @@ export function bindNavigation(
     throw new Error('Missing renderer input canvas')
   }
 
-  const metadata = runtime.apis.bindInputMetadata(canvas)
-
-  releases.push(metadata.dispose)
-
   let capture: { id: number } | undefined
 
   const listen = (
@@ -126,7 +122,12 @@ export function bindNavigation(
   })
 
   const locate = (raw: RawInputEvent) => {
-    const point = metadata.point(raw)
+    // A gesture may represent a centroid rather than the last contact.
+    const { clientX: x, clientY: y } =
+      raw.type === InputType.POINTER && raw.source?.kind === 'pointer'
+        ? raw.source.event
+        : raw.pointer
+    const point = { x, y }
 
     if (!pointer || pointer.x !== point.x || pointer.y !== point.y) {
       alternateId = null
@@ -207,11 +208,21 @@ export function bindNavigation(
                 return false
               }
 
+              let delta = raw.pointer.deltaY
+
+              if (raw.source?.kind === 'wheel') {
+                const { deltaMode, deltaY } = raw.source.event
+
+                delta = deltaY
+                if (deltaMode === WheelEvent.DOM_DELTA_LINE) {
+                  delta *= 16
+                } else if (deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+                  delta *= canvas.clientHeight
+                }
+              }
+
               runtime.actions.zoom(
-                Math.exp(
-                  Math.max(-100, Math.min(100, metadata.wheelDelta(raw))) *
-                    0.002
-                ),
+                Math.exp(Math.max(-100, Math.min(100, delta)) * 0.002),
                 { x: raw.pointer.clientX, y: raw.pointer.clientY }
               )
             }

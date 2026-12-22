@@ -46,6 +46,13 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 - A combination callback may return `false` to suppress dispatch synchronously,
   before downstream queues or sessions receive the event. Void callbacks proceed
   normally. Admission policy remains App-owned; InputSystem stores no busy state.
+- Both combination callbacks and `on` listeners can read the
+  [original sample](../../../public/reference/packages/input-system.md#read-the-original-sample)
+  through optional `raw.source`. Keep it local to input handling. Use the
+  original pointer for subpixel distances when available and emit the
+  compatibility mouse mapping once. Keep wheel scaling in the consumer.
+  External token and motion sources can carry opaque `data`. The registered
+  combination owns its action, admission and detail.
 - Event contracts must stay stable and typed.
 - Pointer input can be temporarily blocked when render interaction capture is active.
 - App-owned surfaces decide whether a native `contextmenu` event is handled and

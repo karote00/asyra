@@ -5,7 +5,6 @@ import { readAuthoredMembers } from './member-source.js'
 import { MemberKeys } from '../domain/member.js'
 import type { ElementViewMap } from '../derived-state/ui.js'
 import { ViewKeys } from '../init/view-keys.js'
-import { bindInputMetadata } from './input-metadata.js'
 
 type ViewValue = ReturnType<Core['getUIProperty']>
 
@@ -27,8 +26,6 @@ export function createViewAPIs(core: Core, model: MemberGeometry) {
       getModelElement(id)?.type === MemberKeys.component
         ? readAuthoredMembers(core, [id]).get(id)
         : undefined,
-
-    bindInputMetadata,
 
     getUIProperty: <T extends ViewValue>(key: string) =>
       core.getUIProperty<T>(key),

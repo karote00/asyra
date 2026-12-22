@@ -145,3 +145,74 @@ it('connects headless motion independently and rolls back a failed connection', 
   expect(submitters.map((run) => run(stroke))).toEqual([false, false, false])
   expect(stopped).toHaveBeenCalledTimes(3)
 })
+
+it('delivers each external sample without letting it choose the action or detail', () => {
+  const input = new InputSystem()
+  const samples: unknown[] = []
+  const received: RawInputEvent[] = []
+
+  input.registry.register('play', [
+    {
+      ...button,
+      detail: { instrument: 'piano' },
+
+      callback(raw) {
+        if (raw.source?.kind === 'custom') {
+          samples.push(raw.source.input)
+        }
+      }
+    }
+  ])
+  input.on('play', (raw) => {
+    received.push(raw)
+  })
+  try {
+    for (const velocity of [0.125, 0.875]) {
+      const sample = { ...button, data: { velocity, detail: 'other' } }
+
+      expect(input.dispatchInput(sample)).toBe(true)
+      expect(samples.at(-1)).toBe(sample)
+      const raw = received.at(-1)
+
+      expect(raw?.source?.kind === 'custom' && raw.source.input.data).toBe(
+        sample.data
+      )
+      expect(raw?.detail).toEqual({ instrument: 'piano' })
+    }
+  } finally {
+    input.resetRuntime()
+  }
+})
+
+it('preserves the original completed motion and device data without a browser', () => {
+  const input = new InputSystem()
+  const seen: unknown[] = []
+
+  input.registry.register('back', [
+    {
+      type: InputType.GESTURE,
+      keys: [GestureKey.SWIPE],
+      gesture: { direction: 'left' }
+    }
+  ])
+  input.on('back', (raw) => {
+    if (raw.source?.kind === 'motion') {
+      seen.push(raw.source.input)
+    }
+  })
+  try {
+    input.connectMotionSource((send) => {
+      for (const durationMs of [80, 260, 500]) {
+        const sample = { deltaX: -60, deltaY: 0, durationMs, data: { axis: 2 } }
+
+        expect(send(sample)).toBe(durationMs < 350)
+        if (durationMs < 350) {
+          expect(seen.at(-1)).toBe(sample)
+        }
+      }
+    })
+    expect(seen).toHaveLength(2)
+  } finally {
+    input.resetRuntime()
+  }
+})

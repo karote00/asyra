@@ -58,6 +58,49 @@ test('registered canvas input preserves native subpixel coordinates in arrival o
     ])
 })
 
+test('BIM interprets pixels, lines and pages using the canvas height', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const ratios = await page
+    .locator('#viewport canvas')
+    .first()
+    .evaluate((canvas) => {
+      const box = canvas.getBoundingClientRect()
+      const distance = () => {
+        const { position, target } = window.modelStudio.getCamera()
+
+        return Math.hypot(...position.map((v, i) => v - target[i]))
+      }
+
+      return [
+        [1, 2],
+        [2, 32 / canvas.clientHeight],
+        [0, 32],
+        [1, -2]
+      ].map(([deltaMode, deltaY]) => {
+        const before = distance()
+        const event = new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          deltaMode,
+          deltaY,
+          clientX: box.left + box.width / 2,
+          clientY: box.top + box.height / 2
+        })
+
+        canvas.dispatchEvent(event)
+
+        return distance() / before
+      })
+    })
+
+  for (const [index, ratio] of ratios.entries()) {
+    expect(ratio).toBeCloseTo(Math.exp((index === 3 ? -32 : 32) * 0.002), 6)
+  }
+})
+
 for (const ending of ['release', 'cancel'] as const) {
   test(`canvas input owns creation through the Framework session - ${ending}`, async ({
     page
