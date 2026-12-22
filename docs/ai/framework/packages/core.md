@@ -562,6 +562,10 @@ is local to snapshot and does not add the workspace to ordinary element lookup.
 
 ## Gesture input
 
+Use `core.configureInputGestures({ swipeContacts: 3 })` to choose how the
+current runtime recognizes a swipe. Omit options to restore the defaults.
+The registered actions stay in place.
+
 Use `registerInputKeyCombinations` once per event and keep the returned
 cleanup. `setInputGestureBindings(eventName, rules)` replaces only its gesture
 rules. Pass an empty array to disable them or omit it to restore defaults.

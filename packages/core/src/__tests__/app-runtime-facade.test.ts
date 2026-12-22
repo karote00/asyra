@@ -9,6 +9,7 @@ import {
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
 
 const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
+  const configureGestures = vi.fn()
   const inputRegistry = {
     setGestureBindings: vi.fn(),
     registerKeyCombinations: vi.fn(),
@@ -96,7 +97,7 @@ const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
     }))
   )
   const core = new Core({
-    inputSystem: { registry: inputRegistry } as never,
+    inputSystem: { registry: inputRegistry, configureGestures } as never,
     factory: {
       registerTransactionReplayHandler: vi.fn(() => vi.fn()),
       subscribeToCommitCapture: vi.fn(() => vi.fn()),
@@ -159,6 +160,7 @@ const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
     getAllElements,
     sceneElement,
     inputRegistry,
+    configureGestures,
     prepareElementDataMutation,
     applyPreparedElementMutation,
     projectLocalComputedDataFromPropertyIds,
@@ -261,6 +263,21 @@ describe('Core app runtime facade', () => {
       'element-1'
     ])
     expect(getAllElements).not.toHaveBeenCalled()
+  })
+
+  it('configures only the owning input instance without changing registrations', () => {
+    const first = createCoreForTest()
+    const second = createCoreForTest()
+
+    first.core.configureInputGestures({ swipeContacts: 3 })
+    first.core.configureInputGestures()
+    expect(first.configureGestures.mock.calls).toEqual([
+      [{ swipeContacts: 3 }],
+      [undefined]
+    ])
+    expect(second.configureGestures).not.toHaveBeenCalled()
+    expect(first.inputRegistry.registerKeyCombinations).not.toHaveBeenCalled()
+    expect(first.inputRegistry.setGestureBindings).not.toHaveBeenCalled()
   })
 
   it('owns app key-combination registration and exact cleanup', () => {

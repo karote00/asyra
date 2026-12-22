@@ -189,6 +189,8 @@ Feature/runtime wiring:
 - `invokeFeatureTask<Input, Result>(featureName: string, input: Input, options?: InvokeFeatureTaskOptions): Promise<Result>`
 - `cancelFeatureTask(featureName: string, reason?: unknown): boolean`
 - `registerInputKeyCombinations(combinations: Record<string, InputEventCombo[]>): () => void`
+- `configureInputGestures(options?: GestureOptions): void` configures the
+  current instance's input sources and thresholds. Omit options to reset them.
 - `setInputGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
   replaces gesture alternatives on a registered event. An empty array disables
   them. Omission restores the original bindings.

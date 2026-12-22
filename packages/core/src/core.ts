@@ -13,6 +13,7 @@ import factory, {
 } from '@asyra/factory'
 import inputSystem, {
   InputSystem,
+  type GestureOptions,
   type InputEventCombo
 } from '@asyra/input-system'
 import sceneTree, {
@@ -762,6 +763,11 @@ class Core implements CoreAPIs {
     })
 
     return this.collaborationDestroyPromise
+  }
+
+  configureInputGestures(options?: GestureOptions): void {
+    this.lifetime.assertActive()
+    this.deps.inputSystem.configureGestures(options)
   }
 
   setInputGestureBindings(eventName: string, rules?: InputEventCombo[]): void {

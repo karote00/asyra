@@ -92,8 +92,8 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "9f8a4a85d9c83e7eccf0f6da1482806cbaf002b8f91e0a99c17c1dfa72831337",
-        "guide": "26eec70f135c35231c8c163facc66c88140ae179120c258101a4ae06a4338caa",
+        "contract": "1751b91acd35bd0370e0597537db4c73a42a3bffff4ea4b40964a6d9b3401210",
+        "guide": "5a96c95288ba426074eabac37a1a8b12b90bad15020a033021da59619ea24d94",
         "manifest": "c73f0b67160b5bfbdce27d66fd2fc93c0d35c222accd5df0f98e3e64d23effd9"
       },
       "version": "0.6.1"
@@ -181,7 +181,7 @@
       ],
       "sourceDigests": {
         "contract": "065bb8d45ec0321a8cd32695a368b6801028540335ba9b2012134601a66b5944",
-        "guide": "dc3429073eeab7a16aa2fcbc8dbc3a3f854338dff367e413b8739f14c695f90c",
+        "guide": "91d850885846ba1db0368b2588003183225ac3cfe441c9abf25f5eef447b203c",
         "manifest": "5e1f8c729055b6f7baa180f07be1c7ef3a210ff114463e48402034beb2a319b5"
       },
       "version": "0.6.1"

@@ -52,6 +52,7 @@ const createFixture = () => {
   }
   const observers = new DataChannelObserverRegistry(factory as never)
   const input = {
+    configureGestures: vi.fn(),
     resetRuntime: reset('input'),
     registry: {
       registerKeyCombinations: vi.fn(),
@@ -229,6 +230,12 @@ describe('Core complete runtime handoff', () => {
     oldCleanup()
     expect(input.registry.unregister).not.toHaveBeenCalled()
     expect(() => readOldHistory()).toThrow('retired')
+    expect(() => core.configureInputGestures({ swipeContacts: 3 })).toThrow(
+      'retired'
+    )
+    expect(input.configureGestures).not.toHaveBeenCalled()
+    next.configureInputGestures({ swipeContacts: 2 })
+    expect(input.configureGestures).toHaveBeenCalledWith({ swipeContacts: 2 })
   })
 
   it('retires only Core-owned events and subscriptions, fencing an old publisher', async () => {

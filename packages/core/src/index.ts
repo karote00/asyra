@@ -316,6 +316,7 @@ type CoreBasicApiKeys =
   | 'save'
   | 'registerCollaborationSession'
   | 'registerInputKeyCombinations'
+  | 'configureInputGestures'
   | 'setInputGestureBindings'
   | 'getElementData'
   | 'getElementLifetimeToken'

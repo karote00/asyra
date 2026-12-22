@@ -91,7 +91,6 @@ This example configures the default Core instance during composition.
 
 ```ts
 import core from '@asyra/core'
-import input from '@asyra/input-system'
 import { InputSystemEvents } from '@asyra/preset'
 import { GestureKey, InputType } from '@asyra/utils'
 
@@ -106,7 +105,7 @@ const undo = {
 const release = core.registerInputKeyCombinations({ [event]: [undo] })
 
 // Configure recognition once for the surface, independently of the event.
-input.configureGestures({
+core.configureInputGestures({
   swipeContacts: 2,
   wheelSwipe: 'normal',
   wheelDefault: 'handled'
@@ -169,7 +168,7 @@ travel. Read `raw.gesture.durationMs` for elapsed time and `raw.source` for
 the original input. Wheel and external motion report zero known contacts
 and omit points.
 
-Use `input.configureGestures({ threshold: 4, longPressMs: 600 })` to change
+Use `core.configureInputGestures({ threshold: 4, longPressMs: 600 })` to change
 recognition for one instance. Omitted values use defaults of 3 CSS pixels,
 500 ms hold, 48 CSS pixels swipe travel and 350 ms maximum swipe time.
 A fast drag can match both a drag and a swipe on release. A long press
@@ -200,6 +199,8 @@ Register the operation once with `keys: [GestureKey.SWIPE_LEFT]`. In the
 example above, two contacts or a horizontal scroll on the watched element
 can produce that operation. The mapping supplies the callback and history
 direction for either source. The Input System instance owns recognition.
+Use `core.configureInputGestures(options)` through Core or
+`input.configureGestures(options)` on an independently created Input System.
 
 - `swipeContacts` selects one through five pointer contacts for a swipe. The default is one. Use two to leave one contact for drawing.
 - `wheelSwipe` defaults to `'off'`, so adding a directional shortcut to a

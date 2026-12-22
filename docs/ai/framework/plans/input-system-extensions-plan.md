@@ -91,8 +91,8 @@ The reference for registration, state and matching is the parent of #475,
 `0797ab187`. Review the changes in #475 and #481 against that path. Limit
 the correction to Input System, Utils input keys, Preset mappings, the
 direct Design, Whiteboard and BIM input configurations, their tests and
-the corresponding documentation and generated references. Keep the Core
-facade, Feature implementations, session ownership, saved settings and
+the corresponding documentation and generated references. Keep existing Core
+methods, Feature implementations, session ownership, saved settings and
 other input sources intact. This is development work with no release.
 
 1. Write failing cases for a left swipe and every other gesture. Observe
@@ -160,6 +160,30 @@ A second review identified four more cases to check before delivery.
   Preset and App tests. Test both orders of tap registration. Compare
   the matcher with the reference and inspect all callers for alternate
   filtering, expansion, dispatch and private rule fields.
+
+### Review after the App boundary check
+
+The Design runtime boundary test rejected direct access to Core dependencies.
+The public registration method accepts bindings, and the rebinding method
+changes a single event. Neither configures a surface. Keep that distinction.
+
+1. Add a failing case to Core's App facade suite for independent instance
+   options and resetting defaults. Keep the Design boundary check intact.
+2. Expose `configureInputGestures(options?)` beside `setInputGestureBindings`
+   in Core and its public type. Forward to the owning Input System after the
+   same lifetime check. Leave defaults, recognition and key matching there.
+3. Use this method only at Design and Whiteboard startup. Retain the
+   three-contact setting and existing preferences. Update the public Core
+   and Input references, the API surface and generated references.
+4. Check independent Core instances, rejected access after disposal,
+   Design dependency boundaries, exact input matches, saved assignments
+   and desktop navigation on the same candidate. Rebuild the consumers
+   and verify the complete source and browser selections again.
+
+A direct singleton import would configure the wrong instance in an isolated
+App. Duplicating gesture settings in registration would tie independent
+sources to event names. Keep both out of the App and leave Feature code,
+dependency manifests and boundary assertions unchanged.
 
 ## Stage 8 - Check extension without coupling
 

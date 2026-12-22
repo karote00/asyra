@@ -2216,7 +2216,7 @@
       "wordCount": 438
     },
     {
-      "contentSha256": "26eec70f135c35231c8c163facc66c88140ae179120c258101a4ae06a4338caa",
+      "contentSha256": "5a96c95288ba426074eabac37a1a8b12b90bad15020a033021da59619ea24d94",
       "description": "The strict composition facade for Framework capabilities and lifecycle.",
       "headings": [
         {
@@ -2284,7 +2284,7 @@
       "path": "reference/packages/core.md",
       "section": "Reference",
       "title": "@asyra/core",
-      "wordCount": 944
+      "wordCount": 971
     },
     {
       "contentSha256": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
@@ -2464,7 +2464,7 @@
       "wordCount": 574
     },
     {
-      "contentSha256": "dc3429073eeab7a16aa2fcbc8dbc3a3f854338dff367e413b8739f14c695f90c",
+      "contentSha256": "91d850885846ba1db0368b2588003183225ac3cfe441c9abf25f5eef447b203c",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2544,7 +2544,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 2324
+      "wordCount": 2338
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
