@@ -102,3 +102,42 @@ Keep the regression independent of future workflow counts. The 42
 substitutions are a migration check against this base only. Test workflow
 membership with the real directory listing and declare both YAML extensions
 for the same reader so a future definition cannot escape selection.
+
+### Local source validation and PR verification
+
+The migration exposed an existing failure on the unmodified base. Local
+source validation includes its receipt UUID in every tool path. npm 11.19.1
+redacts UUIDs in prefix output, so both Cloudflare tests lose the exact
+working directory. Keep those tests and the actual npm command unchanged.
+
+Extend Task 1 at the local execution boundary in
+`scripts/ci/local-source.mjs`. Use the existing worker pattern for atomic
+private temporary directories under the common repository's local scratch
+root. Give each invocation its own lifetime, await the worker and remove
+only its directory on success or failure. Preserve UUID evidence in the
+worktree, exclusive file writes, the candidate identity check, authenticated
+group collection, scratch grants and independent hosted verification.
+Do not add configuration switches or tool-specific path transformations.
+
+1. Reproduce the failure through the normal local command before the fix.
+   Register focused permanent source directory tests in the local routing
+   acceptance registry for isolation and failure handling. Exercise actual
+   npm prefix resolution, simultaneous directory ownership, permissions,
+   cleanup on both paths and propagation of the original failure.
+2. Check naming, formatting, lint and the affected source plan. Require
+   `yarn validate:local --run` to pass with every selected operation,
+   including both Cloudflare consumers. Check the resulting plan, groups,
+   receipt identity and file permissions. Recheck the workflow diff, the
+   source and browser boundaries, and the upstream pins.
+3. On the clean commit require the security audit, all sixteen routing
+   dimensions, explicit local E2E selection and verification, and the
+   delivery gate against fetched refs. Open one ready PR. Verify its
+   current head, required checks, individual job annotations and logs for
+   runtime substitution or deprecation. Keep unexecuted workflows and
+   hardware coverage separate. Stop before integration or deployment.
+
+Review confirmed that worker materialization already allocates private
+task directories beneath the local parent. Only that parent's allocation
+couples execution to durable evidence. The existing CLI reproducer and the
+new local proofs cover complementary boundaries. Neither changes the
+hosted trust model or broadens a worker's writable scope.
