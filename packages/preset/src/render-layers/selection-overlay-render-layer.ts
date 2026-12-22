@@ -59,6 +59,7 @@ interface SelectionOverlayRenderLayerDeps extends Pick<
   'render' | 'sceneTree' | 'systemContext'
 > {
   renderSelectionStore: PresetDependencies['renderSelectionStore']
+  getSelectionBounds?: () => Rect | null | undefined
   getSelection: (type: string) => ElementSelectionReader | undefined
 }
 
@@ -607,10 +608,10 @@ const drawSelectedGeometryOutline = (
   }
 }
 
-const resolveOverlayTargets = (
+// The standalone Selection default also works without a UI Context projection.
+const resolvePresentationSelection = (
   deps: SelectionOverlayRenderLayerDeps,
-  hoveredId: string | null,
-  editing: boolean
+  ids: Iterable<string>
 ) => {
   let selectedElementId: string | null = null
   let selectedElement: RenderElementShape | null = null
@@ -638,15 +639,7 @@ const resolveOverlayTargets = (
     }
   }
 
-  for (const id of getElementSelectionIds(deps)) {
-    if (hoveredId === id) {
-      hoveredId = null
-    }
-
-    if (editing) {
-      continue
-    }
-
+  for (const id of ids) {
     const element = deps.render.getElementById(id) as RenderElementShape | null
 
     if (element?.presentationSuppressed) {
@@ -670,18 +663,85 @@ const resolveOverlayTargets = (
     include(id, element)
   }
 
-  const hoveredElement = hoveredId
-    ? (deps.render.getElementById(hoveredId) as RenderElementShape | null)
-    : null
   const bounds =
     Number.isFinite(minX) && Number.isFinite(minY)
       ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
       : null
 
+  return { selectedElementId, selectedElement, bounds }
+}
+
+const emptySelection = {
+  selectedElementId: null,
+  selectedElement: null,
+  bounds: null
+}
+
+function resolveSelectedOutline(
+  deps: SelectionOverlayRenderLayerDeps,
+  ids: Set<string> | string[]
+) {
+  const count = Array.isArray(ids) ? ids.length : ids.size
+
+  if (!count) {
+    return emptySelection
+  }
+
+  const shared = deps.getSelectionBounds?.()
+
+  if (shared === undefined) {
+    return resolvePresentationSelection(deps, ids)
+  }
+
+  if (!shared) {
+    return emptySelection
+  }
+
+  const single = count === 1 ? ids.values().next().value : undefined
+
+  if (single && deps.render.getElementById(single)?.presentationSuppressed) {
+    return emptySelection
+  }
+
+  const scale = deps.render.getViewportScale()
+  const position = projectWorkspacePointToOverlayScreen(
+    shared,
+    deps.render.getViewportPosition(),
+    scale
+  )
+
   return {
-    selectedElementId,
-    selectedElement,
-    bounds,
+    selectedElementId:
+      single && getElementType(deps, single) === 'vector' ? single : null,
+    selectedElement: null,
+    bounds: {
+      ...position,
+      width: shared.width * scale,
+      height: shared.height * scale
+    }
+  }
+}
+
+function resolveOverlayTargets(
+  deps: SelectionOverlayRenderLayerDeps,
+  hoveredId: string | null,
+  editing: boolean
+) {
+  const ids = getElementSelectionIds(deps)
+
+  if (
+    hoveredId &&
+    (Array.isArray(ids) ? ids.includes(hoveredId) : ids.has(hoveredId))
+  ) {
+    hoveredId = null
+  }
+
+  const hoveredElement = hoveredId
+    ? (deps.render.getElementById(hoveredId) ?? null)
+    : null
+
+  return {
+    ...(editing ? emptySelection : resolveSelectedOutline(deps, ids)),
     hoveredElementId: hoveredElement?.presentationSuppressed ? null : hoveredId,
     hoveredElement
   }
@@ -829,6 +889,13 @@ export const registerSelectionOverlayRenderLayer = (
           String(bounds.width),
           String(bounds.height)
         )
+        if (selectedElementId) {
+          appendVectorComputedSignature(
+            drawSignatureParts,
+            deps,
+            selectedElementId
+          )
+        }
       } else if (!pathEditingVectorId && selectedElementId) {
         appendElementTransformSignature(
           drawSignatureParts,
@@ -880,6 +947,15 @@ export const registerSelectionOverlayRenderLayer = (
           SELECTION_STROKE_COLOR,
           SELECTION_OVERLAY_STROKE_WIDTH
         )
+        if (selectedElementId) {
+          drawVectorHoverOutline(
+            canvas,
+            deps,
+            selectedElementId,
+            deps.render.getViewportPosition(),
+            deps.render.getViewportScale()
+          )
+        }
       }
 
       if (hoveredElementId && hoveredElement) {
