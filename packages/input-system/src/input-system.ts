@@ -5,11 +5,7 @@ import {
 } from './motion-source.js'
 import { WheelSwipe } from './wheel-swipe.js'
 import { GestureSurface } from './gesture-surface.js'
-import {
-  gestureMatches,
-  type GestureBindings,
-  type GestureQuery
-} from './gesture-rules.js'
+import { contactKeys } from './gesture-rules.js'
 import {
   gestureOptions,
   type GestureSample,
@@ -19,6 +15,8 @@ import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
   GestureKey,
+  arrEqual,
+  ModifierKeyList,
   type CustomInput,
   type InputSource,
   MouseData,
@@ -35,15 +33,33 @@ import {
 } from '@asyra/utils'
 import { InputFieldsList } from '@asyra/utils'
 import { PointerKey } from '@asyra/utils'
-import { CLEAR_KEY_TIME } from './constants.js'
+import { CLEAR_KEY_TIME, CLICK_THRESHOLD } from './constants.js'
 import {
-  ContactBindings,
   InputSystemRegistry,
-  matchingCombinations,
-  type InputState
+  compileCombinations,
+  type Binding
 } from './registry.js'
 import { attachInputScope, inputOwner, eventModifiers } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
+
+interface InputState {
+  keys: string[]
+  raw: RawInputEvent
+  tracking?: AbortSignal
+}
+
+function snapshot(input: RawInputEvent): RawInputEvent {
+  const { keyboard, gesture } = input
+
+  return {
+    ...input,
+    keys: keyboard?.phase === 'cancel' ? [] : [...input.keys],
+    modifiers: { ...input.modifiers },
+    pointer: { ...input.pointer },
+    ...(keyboard && { keyboard: { ...keyboard } }),
+    ...(gesture && { gesture: { ...gesture } })
+  }
+}
 
 type Callback = (raw: RawInputEvent) => void | Promise<void>
 type Combinations = Record<string, string[]>
@@ -112,21 +128,34 @@ class InputSystem {
 
   private options = gestureOptions({})
 
-  private gestureBindings: GestureBindings = []
+  private bindings = new Map<InputType, Binding[]>()
 
-  private readonly contactBindings = new ContactBindings()
+  private readonly tracking = new Map<
+    AbortSignal,
+    Map<
+      string,
+      {
+        type: InputType
+        keys: string[]
+        modifiers: ModifierKeys
+        controller: AbortController
+      }
+    >
+  >()
 
   private readonly wheel = new WheelSwipe()
 
   private wheelClaimed = false
 
-  private hasGesture = (query: GestureQuery, modifiers?: ModifierKeys) =>
-    this.gestureBindings.some((binding) =>
-      gestureMatches(binding, query, this.options, modifiers)
-    )
-
   private readonly gestures = new GestureSurface(
-    this.hasGesture,
+    (device, modifiers) =>
+      this.bindings
+        .get(InputType.GESTURE)
+        ?.some(
+          ({ keys, combo }) =>
+            keys[0] === device &&
+            (!modifiers || !combo.modifiers?.some((key) => !modifiers[key]))
+        ) ?? false,
     (sample, modifiers) => this.handleGesture(sample, modifiers)
   )
 
@@ -154,27 +183,40 @@ class InputSystem {
     this._startPos = null
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
-    this.registry = new InputSystemRegistry((bindings) => {
-      const onWheel = (binding: GestureBindings[number]) =>
-        gestureMatches(binding, { device: 'wheel' }, this.options)
-
-      const previous = this.gestureBindings.filter(onWheel)
-      const next = bindings.filter(onWheel)
-
-      this.gestureBindings = bindings
-      this.contactBindings.refresh(bindings, this.options)
-      this.gestures.sync()
-      if (
-        previous.length !== next.length ||
-        previous.some(
-          ({ name, combo }, index) =>
-            next[index].name !== name || next[index].combo !== combo
-        )
-      ) {
-        this.wheel.reset()
-      }
-    })
+    this.registry = new InputSystemRegistry(() => this.refreshCombinations())
     this.shortcuts.attach(this.registry)
+  }
+
+  private refreshCombinations() {
+    const next = compileCombinations(this.registry, this.options)
+
+    const wheel = (table: Map<InputType, Binding[]>) =>
+      table
+        .get(InputType.GESTURE)
+        ?.filter(({ keys }) => keys[0] === 'wheel')
+        .map(({ combo }) => combo) ?? []
+
+    if (!arrEqual(wheel(this.bindings), wheel(next))) {
+      this.wheel.reset()
+    }
+
+    this.bindings = next
+    for (const streams of this.tracking.values()) {
+      for (const [key, { type, keys, modifiers, controller }] of streams) {
+        if (
+          !next
+            .get(type)
+            ?.some((binding) =>
+              this.isExactMatch(type, keys, binding, modifiers)
+            )
+        ) {
+          streams.delete(key)
+          controller.abort()
+        }
+      }
+    }
+
+    this.gestures.sync()
   }
 
   attachBrowserHost(
@@ -517,7 +559,7 @@ class InputSystem {
         this.startTimer(key)
       }
 
-      this.checkCombinations(InputType.KEYBOARD, { kind: 'keyboard', event })
+      this.checkActiveKeys(InputType.KEYBOARD, { kind: 'keyboard', event })
     }
   }
 
@@ -559,22 +601,19 @@ class InputSystem {
   private hasHeldInterest(key: string | undefined): boolean {
     const modifier = key && this.keyMap.isModifierKeys(key)
 
-    return this.registry
-      .getEventNames()
-      .some((name) =>
-        this.registry
-          .getCombinations(name)
-          ?.some(
-            (combo) =>
-              combo.type === InputType.KEYBOARD &&
-              combo.keyboardMode === 'held' &&
-              combo.keys.some(
-                (candidate) =>
-                  candidate === key ||
-                  (modifier && this.heldKeyboardKeys.has(candidate))
-              )
-          )
-      )
+    return (
+      this.bindings
+        .get(InputType.KEYBOARD)
+        ?.some(
+          ({ combo }) =>
+            combo.keyboardMode === 'held' &&
+            combo.keys.some(
+              (candidate) =>
+                candidate === key ||
+                (modifier && this.heldKeyboardKeys.has(candidate))
+            )
+        ) ?? false
+    )
   }
 
   private dispatchHeldKeyboard(
@@ -583,21 +622,23 @@ class InputSystem {
     phase: 'down' | 'up' | 'cancel',
     held = this.heldKeyboardKeys
   ): boolean {
-    return this.dispatchCombinations(
-      {
-        type: InputType.KEYBOARD,
-        keys: [...held],
-        modifiers: eventModifiers(event),
-        pointer: DefaultPointerEventData,
-        keyboard: {
-          phase,
-          changedKey: key ?? null,
-          target: event?.composedPath?.()[0] ?? event?.target ?? null,
-          repeat: event?.repeat ?? false,
-          isComposing: event?.isComposing ?? false
-        }
-      },
-      event ? { kind: 'keyboard', event } : undefined
+    return (
+      this.checkCombinations(
+        {
+          type: InputType.KEYBOARD,
+          keys: [...held],
+          modifiers: eventModifiers(event),
+          pointer: DefaultPointerEventData,
+          keyboard: {
+            phase,
+            changedKey: key ?? null,
+            target: event?.composedPath?.()[0] ?? event?.target ?? null,
+            repeat: event?.repeat ?? false,
+            isComposing: event?.isComposing ?? false
+          }
+        },
+        event ? { kind: 'keyboard', event } : undefined
+      ) ?? false
     )
   }
 
@@ -654,7 +695,7 @@ class InputSystem {
   // Only the compatibility mouse event dispatches a mouse binding. Pair one
   // native sample to recover subpixels without firing a second action.
   private rememberPointer = (event: PointerEvent) => {
-    if (!this.pointerInputBlocked && this.gestureBindings.length) {
+    if (!this.pointerInputBlocked && this.bindings.has(InputType.GESTURE)) {
       this.gestures.route(event, this.options)
     }
 
@@ -712,7 +753,7 @@ class InputSystem {
       }
       this.activeKeys.add(key)
 
-      this.checkCombinations(InputType.POINTER, source, {
+      this.checkActiveKeys(InputType.POINTER, source, {
         ...DefaultPointerEventData,
         clientX: event.clientX,
         clientY: event.clientY,
@@ -742,7 +783,7 @@ class InputSystem {
       this.activeKeys.delete(key.replace('Up', 'Down'))
       this._startPos = null
 
-      this.checkCombinations(InputType.POINTER, source, {
+      this.checkActiveKeys(InputType.POINTER, source, {
         ...DefaultPointerEventData,
         clientX: event.clientX,
         clientY: event.clientY,
@@ -790,7 +831,7 @@ class InputSystem {
       this.activeKeys.add(key)
       try {
         measureBrowserDragPhase('input:pointer-move', () =>
-          this.checkCombinations(
+          this.checkActiveKeys(
             InputType.POINTER,
             source,
             {
@@ -818,7 +859,7 @@ class InputSystem {
 
     this.activeKeys.add(PointerKey.MOUSE_DOUBLE_CLICK)
 
-    this.checkCombinations(InputType.POINTER, this.mouseSource(event), {
+    this.checkActiveKeys(InputType.POINTER, this.mouseSource(event), {
       ...DefaultPointerEventData,
       clientX: event.clientX,
       clientY: event.clientY,
@@ -849,7 +890,7 @@ class InputSystem {
 
       const sample = motionSample(motion, this.options)
 
-      return sample ? this.handleGesture(sample) : false
+      return sample ? (this.handleGesture(sample) ?? false) : false
     })
   }
 
@@ -857,6 +898,13 @@ class InputSystem {
     const previous = this.options
 
     this.options = gestureOptions(options)
+    if (
+      previous.wheelSwipe !== this.options.wheelSwipe ||
+      previous.swipeContacts !== this.options.swipeContacts
+    ) {
+      this.refreshCombinations()
+    }
+
     if (
       previous.wheelSwipe !== this.options.wheelSwipe ||
       previous.swipeDistance !== this.options.swipeDistance ||
@@ -889,18 +937,20 @@ class InputSystem {
       return false
     }
 
-    return this.dispatchCombinations(
-      {
-        type,
-        keys: tokens,
-        modifiers: eventModifiers(),
-        pointer: DefaultPointerEventData
-      },
-      { kind: 'custom', input }
+    return (
+      this.checkCombinations(
+        {
+          type,
+          keys: tokens,
+          modifiers: eventModifiers(),
+          pointer: DefaultPointerEventData
+        },
+        { kind: 'custom', input }
+      ) ?? false
     )
   }
 
-  private checkCombinations(
+  private checkActiveKeys(
     type: InputType,
     source: InputSource,
     pointerData: PointerEventData = DefaultPointerEventData,
@@ -918,7 +968,7 @@ class InputSystem {
       return POINTER_KEYS.has(key) && key !== SpecialEvent.WHEEL
     })
 
-    this.dispatchCombinations(
+    this.checkCombinations(
       {
         type,
         keys: currentKeys,
@@ -934,81 +984,208 @@ class InputSystem {
 
   private handleGesture(sample: GestureSample, press?: ModifierKeys) {
     const { gesture, event, source, signal } = sample
+    const modifiers = eventModifiers(event)
+    const pointer = {
+      clientX: sample.x,
+      clientY: sample.y,
+      deltaX: sample.dx,
+      deltaY: sample.dy,
+      deltaZ: 0,
+      button: gesture.contacts ? MouseButton.LEFT : MouseButton.NONE,
+      ...(signal && { signal })
+    }
 
-    return this.dispatchCombinations(
-      {
+    const states = sample.keys.map((key) => ({
+      tracking: gesture.phase === 'trigger' ? undefined : signal,
+      keys: contactKeys(
+        key,
+        gesture.phase,
+        gesture.device,
+        gesture.contacts,
+        gesture.direction
+      ),
+      raw: {
         type: InputType.GESTURE,
-        keys: sample.keys,
-        gesture,
-        modifiers: eventModifiers(event),
-        pointer: {
-          clientX: sample.x,
-          clientY: sample.y,
-          deltaX: sample.dx,
-          deltaY: sample.dy,
-          deltaZ: 0,
-          button: gesture.contacts ? MouseButton.LEFT : MouseButton.NONE,
-          ...(signal && { signal })
-        }
-      },
-      source,
-      undefined,
-      press
+        keys: [key],
+        modifiers,
+        pointer,
+        gesture: { ...gesture, key }
+      }
+    }))
+
+    try {
+      return this.checkCombinations(
+        states,
+        source,
+        undefined,
+        press,
+        gesture.device === 'wheel'
+      )
+    } finally {
+      if (signal && gesture.phase === 'end') {
+        this.tracking.delete(signal)
+      }
+    }
+  }
+
+  // Stop a subscription on removal or capture loss, leaving the source intact.
+  private track(
+    source: AbortSignal,
+    binding: Binding,
+    modifiers: ModifierKeys
+  ) {
+    let streams = this.tracking.get(source)
+
+    if (!streams) {
+      streams = new Map()
+      this.tracking.set(source, streams)
+      source.addEventListener(
+        'abort',
+        () => {
+          const current = this.tracking.get(source)
+
+          this.tracking.delete(source)
+          current?.forEach(({ controller }) => controller.abort())
+        },
+        { once: true }
+      )
+    }
+
+    const key = binding.combo.keys[0]
+
+    let tracked = streams.get(key)
+
+    if (!tracked) {
+      tracked = {
+        type: binding.combo.type,
+        keys: binding.keys,
+        modifiers,
+        controller: new AbortController()
+      }
+      streams.set(key, tracked)
+    } else {
+      tracked.keys = binding.keys
+    }
+
+    return tracked.controller.signal
+  }
+
+  private isExactMatch(
+    type: InputType,
+    keys: string[],
+    binding: Binding,
+    modifiers: ModifierKeys,
+    exactModifiers = false
+  ) {
+    const { combo } = binding
+
+    return (
+      type === combo.type &&
+      arrEqual(keys, binding.keys) &&
+      !combo.modifiers?.some((key) => !modifiers[key]) &&
+      (!exactModifiers ||
+        !ModifierKeyList.some(
+          (key) => modifiers[key] && !combo.modifiers?.includes(key)
+        ))
     )
   }
 
-  private dispatchCombinations(
-    input: InputState,
+  private checkCombinations(
+    input: RawInputEvent | InputState[],
     source?: InputSource,
     dragDistance?: number,
-    press?: ModifierKeys
+    press?: ModifierKeys,
+    exactModifiers = false
   ) {
-    let admitted = false
+    const states = Array.isArray(input)
+      ? input
+      : [{ keys: input.keys, raw: input }]
 
-    const matches = matchingCombinations(this.registry, input, {
-      bindings: this.gestureBindings,
-      options: this.options,
-      dragDistance,
-      press,
-      changedKey:
-        input.keyboard?.changedKey ??
-        (source?.kind === 'keyboard'
-          ? this.keyMap.mapKey(source.event.code)
-          : undefined)
-    })
+    if (!states.length) {
+      return false
+    }
 
-    let exclusive: Set<string> | undefined
+    const { type, keyboard, modifiers, pointer } = states[0].raw
+    const changedKey =
+      keyboard?.changedKey ??
+      (source?.kind === 'keyboard'
+        ? this.keyMap.mapKey(source.event.code)
+        : undefined)
+    const modifier =
+      changedKey && this.keyMap.isModifierKeys(changedKey)
+        ? (changedKey.toLowerCase() as ModifierKey)
+        : undefined
+    // Unbound input leaves browser handling available. A callback can also
+    // decline a matched operation without restarting the observed input.
+    let admitted: boolean | undefined
+    const list = this.bindings.get(type) ?? []
 
-    for (const { name, combo } of matches) {
-      if (exclusive?.has(combo.keys[0])) {
+    for (const binding of list) {
+      const { name, combo, exclusive } = binding
+
+      if (pointer.signal?.aborted) {
+        break
+      }
+
+      if (
+        list !== this.bindings.get(type) &&
+        !this.bindings
+          .get(type)
+          ?.some(
+            (current) =>
+              current.name === name &&
+              current.combo === combo &&
+              arrEqual(current.keys, binding.keys)
+          )
+      ) {
         continue
       }
 
-      const raw: RawInputEvent = {
-        type: input.type,
-        keys:
-          input.keyboard?.phase === 'cancel'
-            ? []
-            : [...(input.gesture ? combo.keys : input.keys)],
-        modifiers: { ...input.modifiers },
-        pointer: { ...input.pointer }
-      }
-
-      if (input.keyboard) {
-        raw.keyboard = { ...input.keyboard }
-      }
-
-      if (input.gesture) {
-        const key = combo.keys[0] as GestureKey
-
-        raw.gesture = { ...input.gesture, key }
-        if (input.pointer.signal && input.gesture.phase !== 'trigger') {
-          raw.pointer.signal = this.contactBindings.signal(
-            input.pointer.signal,
-            raw.gesture,
-            press ?? input.modifiers
+      if (keyboard) {
+        if (
+          combo.keyboardMode !== 'held' ||
+          !combo.keys.some(
+            (key) =>
+              key === keyboard.changedKey ||
+              ((keyboard.phase === 'cancel' || modifier) &&
+                states[0].keys.includes(key))
           )
+        ) {
+          continue
         }
+      } else if (
+        combo.keyboardMode === 'held' ||
+        (modifier && !combo.modifiers?.includes(modifier)) ||
+        (dragDistance !== undefined &&
+          dragDistance < (combo.dragThreshold ?? CLICK_THRESHOLD))
+      ) {
+        continue
+      }
+
+      const state = keyboard
+        ? states[0]
+        : states.find(({ keys }) =>
+            this.isExactMatch(
+              type,
+              keys,
+              binding,
+              press ?? modifiers,
+              exactModifiers
+            )
+          )
+
+      if (!state) {
+        continue
+      }
+
+      const raw = snapshot(state.raw)
+
+      if (state.tracking) {
+        raw.pointer.signal = this.track(
+          state.tracking,
+          binding,
+          press ?? modifiers
+        )
       }
 
       if (combo.detail) {
@@ -1020,19 +1197,18 @@ class InputSystem {
       }
 
       if (combo.callback?.(raw) === false) {
+        admitted ??= false
         continue
       }
 
       this.triggerAction(name, raw)
       admitted = true
-      if (combo.gesture?.exclusive) {
-        exclusive ??= new Set()
-        exclusive.add(combo.keys[0])
+      if (exclusive) {
+        states.splice(states.indexOf(state), 1)
+        if (!states.length) {
+          break
+        }
       }
-    }
-
-    if (input.pointer.signal && input.gesture?.phase === 'end') {
-      this.contactBindings.release(input.pointer.signal)
     }
 
     return admitted
@@ -1058,9 +1234,11 @@ class InputSystem {
   }
 
   private checkWheelSwipe(event: WheelEvent, modifiers: ModifierKeys) {
+    const bindings = this.bindings.get(InputType.GESTURE)
+
     if (
       !this.gestures.acceptsWheel(event) ||
-      !this.hasGesture({ device: 'wheel' })
+      !bindings?.some(({ keys }) => keys[0] === 'wheel')
     ) {
       this.wheel.reset()
 
@@ -1077,21 +1255,30 @@ class InputSystem {
       return this.wheelClaimed
     }
 
-    // Reserve partial motion only in a direction the surface handles.
+    // Before the distance threshold, only claim mapped scroll directions.
     if (typeof sample === 'string') {
-      return this.hasGesture(
-        { device: 'wheel', key: GestureKey.SWIPE, direction: sample },
-        modifiers
-      )
-    }
+      const keys = contactKeys(GestureKey.SWIPE, 'trigger', 'wheel', 0, sample)
 
-    if (!this.hasGesture(sample.gesture, modifiers)) {
+      if (
+        bindings.some((binding) =>
+          this.isExactMatch(InputType.GESTURE, keys, binding, modifiers, true)
+        )
+      ) {
+        return true
+      }
+
       this.wheel.reset()
 
       return false
     }
 
-    this.wheelClaimed = this.handleGesture(sample, modifiers)
+    const handled = this.handleGesture(sample, modifiers)
+
+    if (handled === undefined) {
+      this.wheel.reset()
+    }
+
+    this.wheelClaimed = handled ?? false
 
     return this.wheelClaimed
   }
@@ -1115,7 +1302,7 @@ class InputSystem {
     const modifiers = eventModifiers(event)
     const handled =
       (!this.pointerInputBlocked && this.checkWheelSwipe(event, modifiers)) ||
-      this.dispatchCombinations(
+      this.checkCombinations(
         {
           type: InputType.WHEEL,
           keys: [SpecialEvent.WHEEL],

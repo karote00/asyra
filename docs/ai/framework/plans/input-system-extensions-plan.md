@@ -88,8 +88,11 @@ Keep the embedded toolbar and host shortcut storage independent.
 Test directional swipe distance and time, long press versus tap, and rotation
 across the angle boundary. Pinch requires two distinct positions. Do not turn
 a zero distance into an infinite scale. Check a qualifying swipe on release
-with and without a matching drag. Verify that unmapped keys and vetoed combinations leave an active Feature session
-intact. Exercise a mapped command during a drag and check the session and
+with and without a matching drag. Verify that keyboard chords, mouse buttons,
+touch, wheel swipes, external motion and custom keys all require the same
+ordered key comparison before callbacks. Change a binding during a callback
+and check the remaining deliveries. Verify that unmapped keys and vetoed
+combinations leave an active Feature session intact. Exercise a mapped command during a drag and check the session and
 contact lifetimes separately. Validate cancellation before
 and after the session starts, stale release, and out-of-order cleanup. Use a
 controlled clock for durations. Test actual browser contact delivery separately.

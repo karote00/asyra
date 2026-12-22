@@ -111,9 +111,13 @@ native controls, keyboard state and independent runtime ownership.
 A pointer group records contact positions, deltas, duration and changed keys.
 Starting a second group during a drag preserves the original measurements.
 Use `raw.gesture.points` for individual contacts and `raw.pointer` for the
-center. Keyboard, pointer, wheel, gesture and custom input share combination
-matching, callback admission and named dispatch. A veto skips one combination. Unmapped input leaves a
-Feature session alone. Feature System owns session settlement when another
+center. At registration or configuration time, gesture defaults and source
+options resolve to ordered key combinations. Each changed measurement supplies
+one key sequence. Simultaneous pan, pinch and rotation remain independent.
+Keyboard chords, pointer, wheel, gesture and custom input use the same exact
+key comparison, modifier checks, callback and named dispatch. Held keyboard
+observation still reports individual key changes. A veto skips one combination.
+Unmapped input leaves a Feature session alone. Feature System owns session settlement when another
 Feature runs. The contact signal reflects loss of pointer tracking, including
 capture loss, blur, a hidden document, input blocking, removal of the last
 applicable continuous binding and teardown. Keep wheel travel and external

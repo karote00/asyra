@@ -547,7 +547,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] }
     ])
 
-    inputSystem['checkCombinations'](InputType.KEYBOARD, {
+    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
       kind: 'keyboard',
       event: new KeyboardEvent('keydown', { code: 'KeyA' })
     })
@@ -574,7 +574,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] }
     ])
 
-    inputSystem['checkCombinations'](InputType.KEYBOARD, {
+    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
       kind: 'keyboard',
       event: new KeyboardEvent('keydown', { code: 'KeyA' })
     })
@@ -599,7 +599,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] } // Mapping is for A
     ])
 
-    inputSystem['checkCombinations'](InputType.KEYBOARD, {
+    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
       kind: 'keyboard',
       event: new KeyboardEvent('keydown', { code: 'KeyA' })
     })
@@ -624,7 +624,7 @@ describe('InputSystem', () => {
       }
     ])
 
-    inputSystem['checkCombinations'](InputType.KEYBOARD, {
+    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
       kind: 'keyboard',
       event: new KeyboardEvent('keydown', { code: 'KeyA' })
     })

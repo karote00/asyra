@@ -1,10 +1,4 @@
-import {
-  GestureKey,
-  InputType,
-  type GestureInput,
-  type ModifierKeys,
-  ModifierKeyList
-} from '@asyra/utils'
+import { GestureKey, InputType, type GestureInput } from '@asyra/utils'
 import type { GestureOptions } from './gesture-recognizer.js'
 import type { InputEventCombo } from './event-mappings.js'
 
@@ -74,74 +68,63 @@ function defaultPhase(key: string) {
   return continuous.has(key) ? 'update' : 'trigger'
 }
 
-export type GestureQuery = Pick<GestureInput, 'device'> & Partial<GestureInput>
-
-/** Use the same filters before claiming a browser stream and when matching its samples. */
-export function gestureMatches(
-  { combo, contacts }: GestureBindings[number],
-  { device, key, phase, direction, contacts: count }: GestureQuery,
-  options: Required<GestureOptions>,
-  modifiers?: ModifierKeys
+// Resolve the public shorthand at registration. The device sends one exact
+// chord for each measured change, including simultaneous pan and pinch.
+export function contactKeys(
+  key: string,
+  phase: GestureInput['phase'],
+  device: GestureInput['device'],
+  contacts: number,
+  direction?: GestureInput['direction']
 ) {
-  const rule = combo.gesture
+  return [
+    device,
+    String(contacts),
+    key,
+    phase,
+    ...(direction ? [direction] : [])
+  ]
+}
 
-  if (
-    (key && key !== combo.keys[0]) ||
-    (phase && phase !== (rule?.phase ?? defaultPhase(combo.keys[0]))) ||
-    (direction && rule?.direction && rule.direction !== direction) ||
-    (modifiers && combo.modifiers?.some((modifier) => !modifiers[modifier]))
-  ) {
-    return false
-  }
+export function expandGesture(
+  combo: InputEventCombo,
+  options: Required<GestureOptions>
+) {
+  const [key] = combo.keys
+  const {
+    device,
+    contacts,
+    direction,
+    phase = defaultPhase(key)
+  } = combo.gesture ?? {}
+  const swipe = key === GestureKey.SWIPE
+  const count = contacts ?? defaultContacts(key)
+  const sources: [GestureInput['device'], number][] = []
 
-  const swipe =
-    combo.keys[0] === GestureKey.SWIPE &&
-    !rule?.device &&
-    rule?.contacts === undefined
+  if (device) {
+    sources.push([device, device === 'wheel' ? 0 : count])
+  } else {
+    const shared = swipe && contacts === undefined
 
-  if (device === 'external') {
-    return swipe && !combo.modifiers?.length
-  }
-
-  if (device === 'wheel') {
-    if (rule?.device !== 'wheel' && !(swipe && options.wheelSwipe !== 'off')) {
-      return false
+    sources.push(['touch', shared ? options.swipeContacts : count])
+    if (count === 1) {
+      sources.push(['pen', 1])
     }
 
-    return (
-      !modifiers ||
-      ModifierKeyList.every(
-        (modifier) =>
-          !modifiers[modifier] || combo.modifiers?.includes(modifier)
-      )
-    )
+    if (shared) {
+      sources.push(['external', 0])
+      if (options.wheelSwipe !== 'off') {
+        sources.push(['wheel', 0])
+      }
+    }
   }
 
-  if (rule?.device ? rule.device !== device : device === 'mouse') {
-    return false
-  }
+  const directions =
+    swipe && !direction
+      ? (['left', 'right', 'up', 'down'] as const)
+      : [direction]
 
-  const required =
-    swipe && device === 'touch' ? options.swipeContacts : contacts
-
-  return count === undefined || count === required
+  return sources.flatMap(([source, size]) =>
+    directions.map((value) => contactKeys(key, phase, source, size, value))
+  )
 }
-
-export function gestureBindings(mappings: [string, InputEventCombo[]][]) {
-  return mappings
-    .flatMap(([name, combinations]) =>
-      combinations
-        .filter((combo) => combo.type === InputType.GESTURE)
-        .map((combo) => ({
-          name,
-          combo,
-          contacts: combo.gesture?.contacts ?? defaultContacts(combo.keys[0])
-        }))
-    )
-    .sort(
-      (a, b) =>
-        (b.combo.gesture?.priority ?? 0) - (a.combo.gesture?.priority ?? 0)
-    )
-}
-
-export type GestureBindings = ReturnType<typeof gestureBindings>

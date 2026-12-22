@@ -1,5 +1,4 @@
-import type { GestureQuery } from './gesture-rules.js'
-import type { ModifierKeys } from '@asyra/utils'
+import type { GestureInput, ModifierKeys } from '@asyra/utils'
 import {
   GestureState,
   type GestureOptions,
@@ -17,7 +16,7 @@ export class GestureSurface {
   private restore?: () => void
 
   private readonly contacts = new Map<
-    GestureQuery['device'],
+    GestureInput['device'],
     {
       positions: Map<number, PointerEvent>
       groups: Set<GestureState>
@@ -27,7 +26,7 @@ export class GestureSurface {
 
   constructor(
     private readonly enabled: (
-      query: GestureQuery,
+      device: GestureInput['device'],
       modifiers?: ModifierKeys
     ) => boolean,
     private readonly update: (
@@ -57,12 +56,12 @@ export class GestureSurface {
     const target = this.target
 
     for (const device of this.contacts.keys()) {
-      if (!this.enabled({ device })) {
+      if (!this.enabled(device)) {
         this.releaseDevice(device)
       }
     }
 
-    if (!target || !this.enabled({ device: 'touch' })) {
+    if (!target || !this.enabled('touch')) {
       this.restore?.()
       this.restore = undefined
 
@@ -87,7 +86,7 @@ export class GestureSurface {
     return this.contacts.has('mouse')
   }
 
-  private releaseDevice(device: GestureQuery['device']) {
+  private releaseDevice(device: GestureInput['device']) {
     const contact = this.contacts.get(device)
 
     if (!contact) {
@@ -147,7 +146,7 @@ export class GestureSurface {
     const modifiers = eventModifiers(event)
 
     // Only the initial press needs to claim the browser stream.
-    if (!current && !this.enabled({ device }, modifiers)) {
+    if (!current && !this.enabled(device, modifiers)) {
       return
     }
 
@@ -206,7 +205,7 @@ export class GestureSurface {
     }
 
     const { pointerId, type } = event
-    const pointerType = event.pointerType as GestureQuery['device']
+    const pointerType = event.pointerType as GestureInput['device']
     const contact = this.contacts.get(pointerType)
 
     if (!contact?.positions.has(pointerId)) {
