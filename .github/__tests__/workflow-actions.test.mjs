@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import yaml from 'js-yaml'
+import { checkArtifactTransfers } from './artifact-transfers.mjs'
 
 // Check the release commit and its action.yml runs.using before approving a
 // new pin. Keep this check offline even for workflows that accept forks.
@@ -47,19 +48,26 @@ function checkTransfer(action, inputs = {}) {
   }
 }
 
-test('workflow steps use reviewed Node 24 actions and preserve archived transfers', () => {
-  const workflows = readdirSync('.github/workflows')
-    .filter((name) => /\.ya?ml$/.test(name))
-    .map((name) => '.github/workflows/' + name)
+const workflows = new Map()
+
+for (const name of readdirSync('.github/workflows')) {
+  if (/\.ya?ml$/.test(name)) {
+    const file = '.github/workflows/' + name
+
+    workflows.set(name, yaml.load(readFileSync(file, 'utf8')))
+  }
+}
+
+function checkWorkflows(definitions) {
   const actions = new Set()
 
-  for (const file of workflows) {
-    const { jobs } = yaml.load(readFileSync(file, 'utf8'))
-
+  for (const [file, { jobs }] of definitions) {
     for (const job of Object.values(jobs)) {
       if (Object.hasOwn(job, 'uses')) {
         assert.ok(
-          workflows.some((path) => './' + path === job.uses),
+          [...definitions.keys()].some(
+            (name) => './.github/workflows/' + name === job.uses
+          ),
           job.uses
         )
         continue
@@ -77,6 +85,248 @@ test('workflow steps use reviewed Node 24 actions and preserve archived transfer
   }
 
   checkPins(actions)
+  checkArtifactTransfers(definitions)
+}
+
+test('workflow steps use reviewed Node 24 actions and preserve archived transfers', () => {
+  checkWorkflows(workflows)
+})
+
+function rejectChange(file, change, reason) {
+  const candidate = new Map(workflows)
+  const workflow = globalThis.structuredClone(candidate.get(file))
+
+  change(workflow.jobs)
+  candidate.set(file, workflow)
+  assert.throws(() => checkWorkflows(candidate), reason)
+}
+
+const uploads = (step) => step.uses?.startsWith('actions/upload-artifact@')
+
+const downloads = (step) => step.uses?.startsWith('actions/download-artifact@')
+
+test('a reviewed upload cannot replace a scheduled plan download', () => {
+  rejectChange(
+    'source-schedule.yml',
+    ({ plan, worker }) => {
+      worker.steps.find(downloads).uses = plan.steps.find(uploads).uses
+    },
+    /unexpected or duplicate transfer/
+  )
+})
+
+test('a scheduled worker must fail the job if its plan download fails', () => {
+  rejectChange(
+    'source-schedule.yml',
+    ({ worker }) => {
+      worker.steps.find(downloads)['continue-on-error'] = true
+    },
+    /step controls/
+  )
+})
+
+test('a scheduled worker receives its plan in the directory read by the consumer', () => {
+  rejectChange(
+    'source-schedule.yml',
+    ({ worker }) => {
+      worker.steps.find(downloads).with.path = 'tmp/unrelated'
+    },
+    /transfer inputs/
+  )
+})
+
+test('every declared transfer is required exactly once, including retained outputs and diagnostics', () => {
+  for (const [file, { jobs }] of workflows) {
+    for (const [id, job] of Object.entries(jobs)) {
+      for (const [index, step] of (job.steps ?? []).entries()) {
+        if (!uploads(step) && !downloads(step)) {
+          continue
+        }
+
+        rejectChange(
+          file,
+          (copy) => {
+            copy[id].steps.splice(index, 1)
+          },
+          /missing transfers/
+        )
+        rejectChange(
+          file,
+          (copy) => {
+            copy[id].steps.push(step)
+          },
+          /duplicate transfer/
+        )
+      }
+    }
+  }
+})
+
+test('a new workflow cannot use reviewed actions for an undeclared transfer', () => {
+  const candidate = new Map(workflows)
+  const step = workflows.get('main.yml').jobs.plan.steps.find(uploads)
+
+  candidate.set('extra.yaml', { jobs: { publish: { steps: [step] } } })
+  assert.throws(
+    () => checkWorkflows(candidate),
+    /unexpected or duplicate transfer/
+  )
+  candidate.delete('extra.yaml')
+  candidate.delete('main.yml')
+  assert.throws(() => checkWorkflows(candidate), /Missing artifact workflow/)
+})
+
+test('the validator receives the current attempt and all worker reports only after the producer', () => {
+  for (const [change, reason] of [
+    [
+      (job) => {
+        job.needs = ['plan']
+      },
+      /missing dependency/
+    ],
+    [
+      (job) => {
+        job['continue-on-error'] = true
+      },
+      /job failure policy/
+    ],
+    [
+      (job) => {
+        job.if = 'always()'
+      },
+      /job condition/
+    ],
+    [
+      (job, step) => {
+        delete step.if
+      },
+      /step controls/
+    ],
+    [
+      (job, step) => {
+        step.with.pattern = 'source-group-*'
+      },
+      /unexpected or duplicate/
+    ],
+    [
+      (job, step) => {
+        delete step.with['merge-multiple']
+      },
+      /transfer inputs/
+    ],
+    [
+      (job, step) => {
+        job.steps.push(...job.steps.splice(job.steps.indexOf(step), 1))
+      },
+      /late transfer/
+    ]
+  ]) {
+    rejectChange(
+      'main.yml',
+      ({ validate }) => {
+        change(
+          validate,
+          validate.steps.find((s) => s.with?.pattern)
+        )
+      },
+      reason
+    )
+  }
+
+  rejectChange(
+    'main.yml',
+    ({ worker }) => {
+      worker.strategy.matrix.id = ['g0']
+    },
+    /matrix/
+  )
+  rejectChange(
+    'main.yml',
+    ({ validate }) => {
+      validate.steps.unshift(validate.steps.pop())
+    },
+    /premature transfer/
+  )
+})
+
+test('a transfer cannot rely on a disabled or replaced producing command', () => {
+  rejectChange(
+    'main.yml',
+    ({ worker }) => {
+      worker.steps.find((s) => s.id === 'execute').if = 'false'
+    },
+    /command condition/
+  )
+  rejectChange(
+    'source-schedule.yml',
+    ({ plan }) => {
+      plan.steps.find((s) => s.id === 'plan').run = 'echo skipped'
+    },
+    /expected one command/
+  )
+})
+
+test('transfers cannot redirect a download to another run or add an unreviewed environment', () => {
+  for (const inputs of [
+    { repository: 'other/repository' },
+    { 'run-id': 123 },
+    { 'github-token': 'unexpected' },
+    { 'artifact-ids': '123' }
+  ]) {
+    rejectChange(
+      'site-cloudflare.yml',
+      ({ publish }) => {
+        Object.assign(publish.steps.find(downloads).with, inputs)
+      },
+      /transfer inputs/
+    )
+  }
+
+  rejectChange(
+    'scheduled.yml',
+    ({ verify }) => {
+      verify.steps.find(downloads).env = { INPUT_PATH: 'elsewhere' }
+    },
+    /step controls/
+  )
+})
+
+test('required payloads and optional diagnostics preserve their distinct storage policies', () => {
+  for (const inputs of [
+    { 'if-no-files-found': 'warn' },
+    { 'compression-level': 6 },
+    { path: 'tmp/source/plan.gz' }
+  ]) {
+    rejectChange(
+      'main.yml',
+      ({ plan }) => {
+        Object.assign(plan.steps.find(uploads).with, inputs)
+      },
+      /transfer inputs/
+    )
+  }
+
+  rejectChange(
+    'fieldscope-profile.yml',
+    ({ profile }) => {
+      delete profile.steps.find(uploads).with['include-hidden-files']
+    },
+    /transfer inputs/
+  )
+  rejectChange(
+    'cloudflare-app-delivery.yml',
+    ({ build }) => {
+      delete build.steps.find(uploads).with['retention-days']
+    },
+    /transfer inputs/
+  )
+  rejectChange(
+    'scheduled.yml',
+    ({ workspace }) => {
+      workspace.steps.find(uploads).with['if-no-files-found'] = 'ignore'
+    },
+    /transfer inputs/
+  )
 })
 
 test('mutable, unreviewed and substituted action references fail review', () => {

@@ -141,3 +141,37 @@ task directories beneath the local parent. Only that parent's allocation
 couples execution to durable evidence. The existing CLI reproducer and the
 new local proofs cover complementary boundaries. Neither changes the
 hosted trust model or broadens a worker's writable scope.
+
+### Repository-wide artifact transfer contracts
+
+The action allowlist authenticates reviewed references but cannot tell an
+approved upload from an approved download in the wrong job. Extend the
+offline workflow test and its local helpers in `.github/__tests__`. Keep
+the same source operation, inventory, input declarations and permissions.
+Cover each direct transfer in every workflow, including reusable workflows,
+plus retained outputs without an in-workflow download. Keep cross-run API
+authentication and material verification with their existing owners.
+
+Define each artifact independently of the observed YAML. Derive a consumer's
+exact name or matrix pattern from its producer. Match workflow, job, action
+direction, dependencies, producing and consuming steps, conditions, paths,
+archive options, visibility, compression, retention and missing-file policy.
+Require explicit review of additional transfers and detect omissions, swaps,
+duplicates, job and step error suppression and foreign sources. Keep optional
+diagnostics distinct from required reports. Parse each workflow once and
+use the same checker for real definitions and negative cases.
+
+Reproduce the approved-action swap, ignored failure and incorrect destination
+before implementing the contract. Include missing and duplicate transfers,
+attempt and matrix drift, ordering, selection, unsafe inputs and retention
+changes. Review the complete inventory against the upstream actions and
+existing source, schedule and delivery consumers. Recheck affected source
+execution, input routing, local routing acceptance, E2E selection, security
+and delivery on the candidate. Verify all hosted jobs and annotations on the
+updated PR. No trigger, permission, publication or deployment changes.
+
+Review confirmed this extends the existing workflow test rather than adding
+a runtime stage. Check the standalone CI Atlas and public website against
+the four pinned examples and station descriptions. Change them only for an
+observable difference in the depicted behavior. Preserve historical evidence
+and versioned source links.
