@@ -175,3 +175,97 @@ a runtime stage. Check the standalone CI Atlas and public website against
 the four pinned examples and station descriptions. Change them only for an
 observable difference in the depicted behavior. Preserve historical evidence
 and versioned source links.
+
+### End-to-end workflow contract review
+
+Extend Task 1 from the reviewed transfer inventory at
+`18a1549a575c53bd1e156d44196d5310b1290f29`. The CI owner maintains one
+offline review in `.github/__tests__`. Its existing test operation already
+owns directory discovery, YAML inputs and the immutable action inventory.
+The missing contract connects invocations, authority, executable roles,
+data bindings and consumers on both sides of each transfer. A syntactically
+valid artifact step alone cannot establish any of those properties.
+
+#### Boundaries and lifecycle
+
+1. Read the workflow directory once per source operation and parse each
+   definition once. Keep an independent declaration of required roles,
+   not a serialized workflow snapshot. Reuse the deployment target registry
+   and existing artifact families. A change in directory membership, an
+   imported rule, a test or a workflow must invalidate the source operation.
+   No download, network inspection, arbitrary shell evaluation, writable
+   grant or additional job is needed by the review.
+2. Resolve local calls against callable definitions. Bind the entry,
+   caller, callee, selection, dependency, matrix, inputs, forwarded secrets
+   and returned results. Require complete, unique coverage, including
+   scheduled, post-merge and manual entry points. Reject unreviewed calls,
+   disabled or redirected work and incomplete interfaces.
+3. Check the authority at the workflow and job boundaries, including the
+   permission ceiling across calls, checkout credentials, runtime choice,
+   restricted publication environment and action roles. A reviewed commit
+   alone cannot substitute for a different action. Preserve the read-only PR
+   jobs, separate verifier, empty checkpoint permissions and credential-free
+   builds. Keep the admission and cancellation checks with their owners.
+4. Resolve producer and reader commands in their effective execution context.
+   Bind output expressions, job and step environment, matrix identity and
+   effective run directory, including overrides. Check the actual verification
+   program and its required inputs, then the upload, direct producer dependency,
+   same-attempt download, aggregation and final read or deployment. Distinguish
+   diagnostic retention from mandatory reports and later authenticated history.
+5. Match only reviewed equivalent representations. Treat explicit safe action
+   defaults, a literal blocking failure policy and a single optional condition
+   wrapper consistently. Preserve literal strings, quoted argument boundaries,
+   selectors, meaningful command order and expressions. Reject unknown inputs
+   and ambiguous behavior. Display names may change unless another program
+   reads that name as a protocol field. Do not execute workflow text.
+6. Keep candidate acceptance with the runtime owners. Check the complete
+   chain through stored evidence and the original producer, including the
+   zero-worker path. Static review cannot attest live GitHub state or replace
+   execution. Keep local run isolation independent of durable receipt IDs.
+
+Implementation is limited to this plan, the workflow review and its direct
+owner tests where an old assertion duplicates a syntax or label constraint.
+Keep all existing verification obligations. Preserve the workflows, tools,
+runtime, history format and job topology. Inspect the four CI Atlas traces
+and station descriptions and update their public explanation and tests only
+if the depicted execution changes. No main update, release or deployment.
+
+#### Verification matrix
+
+| Contract | Accepted behavior | Failure and regression evidence |
+| --- | --- | --- |
+| Discovery and invalidation | Both YAML extensions, one parse per file, shared inventory and fresh checks per candidate | Added, removed or renamed files, stale rule inputs, missing and undeclared transfers, duplicate identities |
+| Local calls | Daily and weekly cadence, selected source and browser tasks, profile expansion, main integration and registered manual targets | Missing, duplicate, disabled and redirected calls, non-callable target, wrong cadence, inputs, outputs, dependencies, secrets or matrix |
+| Authority | Reviewed read grants, empty checkpoint, explicit non-persisting checkout, protected publish and scoped credentials | Extra grants at either level, write escalation, credential persistence or exposure, changed environment, unreviewed overrides |
+| External actions | Immutable Node 24 pins in the expected roles, setup before use, one deployment of the selected output | Old, mutable, unknown or substituted pins, removed or duplicated roles, skipped setup and changed checkout source |
+| Producer | Required commands, suites, source stamp and output directories before upload | Renamed display label still works, unrelated command under an unchanged label fails, missing profile execution, wrong order or suppressed errors |
+| Dispatch | Plan outputs reach the correct matrix, worker, verifier, schedule, profile, application and result identities | Changed output source, constant worker or shard, missing result, environment shadowing, wrong default or step directory |
+| Transfer and consumption | Required ZIP and nested files, named and merged selection, exact attempts, final report directory, CLI-relative deployment target | Mutate every direct transfer, reject direction, path, source, order, merge, retention, missing-file, visibility, compression and verification drift. Reject a changed reader with a correct download |
+| Equivalence | Explicit documented defaults, labels, harmless steps, equivalent conditions and safe directory spelling | Reject ambiguous wrappers, unknown inputs, weakened options, different literals, changed commands and mismatched destinations |
+| Trust and isolation | Real npm prefix, private concurrent local paths, cleanup, exact identity, original evidence, no-worker and multi-worker collection | Missing, stale, altered, forked, cancelled, rerun or incomplete evidence, failed worker, changed attempt or absent producer |
+| Delivery | Naming, affected lint and focused tests, source plan and execution, security audit, routing evidence, explicit E2E selection, clean delivery proof, PR checks | Stop on failed gates, stale refs or mismatched head. Separate live jobs and replay from unexecuted schedules, hardware and publication |
+
+#### Sequence and completion
+
+First prove the uncovered failures in permanent tests against the unchanged
+checker. Use the same review entry point for the repository and isolated
+mutations. Separate policy data from checking mechanics and share normalized
+values between the direct owners. Keep test names stable and discoverable.
+Review the full diff and each direct handoff on the final candidate, including
+previously passing behavior. Recheck the worktree and remote base, verify
+the exact local operation keys and evidence, then push only the existing PR
+branch. Confirm the remote head, every job, annotations, runtime warnings,
+artifact integrity and fresh or authenticated reused outcomes. Leave the
+plan open for review. Report unavailable live coverage explicitly.
+
+#### Design review
+
+The existing YAML reader and test graph already support the added helpers.
+The deployment registry supplies application identity. The transfer inventory
+supplies artifact identity and role-specific storage policy. The caller must
+supply intent independently of the called definition. A programmatically
+consumed job or publication name remains significant even when other labels
+are free to change. A successful download cannot prove which directory a
+later command reads. The matrix therefore includes both upstream changes
+and unchanged transfers with altered consumers, plus equivalent rewrites.
+Only the offline contract changes. No new authority or runner step is needed.
