@@ -9,6 +9,10 @@ shortcut remapping, host UI contributions and interactive views on registered
 nodes. See [workspace customization](./README.md#customize-one-workspace).
 Borrowed canvas sessions retain their minimal controls.
 
+Workspace editors expose `editor.observe('selectionBounds', listener)`. The
+listener receives the selection rectangle in workspace coordinates, including
+selected hidden and locked elements, or `null` when the selection is empty.
+
 ## 0.2.0
 
 Design 0.2.0 uses the published Canvas 0.1.0 runtime.

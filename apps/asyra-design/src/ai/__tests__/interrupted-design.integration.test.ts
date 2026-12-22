@@ -695,8 +695,7 @@ it.each(['vertices', 'ellipse'])(
       create.mockRestore()
       core.load(initial)
     }
-  },
-  30000
+  }
 )
 
 it('applies descriptive brief capacity through the main dispatcher into one real Core root', async () => {
