@@ -55,10 +55,13 @@ function siteVerification(run) {
     !rest.length &&
     ready === 'node scripts/wait-for-http.mjs "$SITE_URL" HEAD 60000' &&
     smoke === 'node apps/asyra-framework-site/scripts/production-smoke.mjs' &&
-    marker?.startsWith('node --input-type=module -e "') &&
-    marker.endsWith(
-      'assert.equal((await response.json()).sourceSha, process.env.SOURCE_SHA);"'
-    )
+    marker ===
+      [
+        `node --input-type=module -e "import assert from 'node:assert/strict';`,
+        `const response = await fetch(process.env.SITE_URL + '/deployment-version.json', { cache: 'no-store' });`,
+        'assert.equal(response.status, 200);',
+        'assert.equal((await response.json()).sourceSha, process.env.SOURCE_SHA);"'
+      ].join(' ')
   )
 }
 
@@ -96,7 +99,11 @@ export function checkPublication(workflow, job, kind, context) {
         run:
           'node scripts/cloudflare-release-guidance.mjs ' + mode + ' ' + owner,
         when: enabled,
-        env: { ...source, ...provider }
+        env: {
+          ...source,
+          ...provider,
+          ...(mode === 'restore' ? { GH_REPO: ref('github.repository') } : {})
+        }
       },
       context
     )

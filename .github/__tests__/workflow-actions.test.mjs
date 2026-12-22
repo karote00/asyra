@@ -1,3 +1,10 @@
+import {
+  entries,
+  obligations,
+  completion,
+  modes,
+  equivalentInputs
+} from './workflow-closure.mjs'
 import { calls, roles, permissions, transfers } from './workflow-mutations.mjs'
 import {
   boundaries,
@@ -83,8 +90,16 @@ function checkWorkflows(definitions) {
   }
 
   checkPins(actions)
-  checkArtifactTransfers(definitions)
-  reviewRoles(definitions)
+  // One command ledger per independent review. The same selected command
+  // may be a prerequisite of several different artifacts.
+  const inventory = new Map()
+
+  for (const [name, workflow] of definitions) {
+    inventory.set(name, { ...workflow, commands: new Set() })
+  }
+
+  checkArtifactTransfers(inventory)
+  reviewRoles(inventory)
 }
 
 test('workflow steps use reviewed Node 24 actions and preserve archived transfers', () => {
@@ -387,4 +402,20 @@ test('equivalent conditions, labels and directories preserve acceptance', () => 
 
 test('the complete run binds protocol fields, scoped credentials and the verified publication', () => {
   boundaries(workflows, checkWorkflows)
+})
+
+test('dispatch, concurrency and consumer lookup identities remain intact', () => {
+  entries(workflows, checkWorkflows)
+})
+test('every required program runs in its selected context and propagates failures', () => {
+  obligations(workflows, checkWorkflows)
+})
+test('main and release evidence binds required checks, authority and source', () => {
+  completion(workflows, checkWorkflows)
+})
+test('hardware, native client, profile and bundle selection preserve verification', () => {
+  modes(workflows, checkWorkflows)
+})
+test('equivalent inputs remain valid when exercising the regression suite again', () => {
+  equivalentInputs(workflows, checkWorkflows, equivalents)
 })

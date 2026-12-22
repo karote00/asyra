@@ -562,7 +562,10 @@ test('the scheduled artifact and fixture jobs cover each dedicated contract once
   const { commandFixtures } = await import('../../ci/operations/suites.mjs')
   const jobs = workflow('source-schedule').jobs
 
-  assert.match(jobs['command-fixtures'].if, /inputs.cadence != 'daily'/)
+  assert.match(
+    condition(jobs['command-fixtures'].if),
+    /inputs.cadence != 'daily'/
+  )
   assert.equal(commandFixtures.length, 5)
   assert.equal(new Set(commandFixtures).size, 5)
   for (const file of commandFixtures) {
@@ -715,7 +718,7 @@ test('only the designated main runner can measure BIM hardware contracts one at 
     'schedule',
     'workflow_dispatch'
   ]) {
-    assert.ok(gate.if.includes(marker))
+    assert.ok(condition(gate.if).includes(marker))
   }
 
   assert.match(gate.strategy.matrix.proof, /needs.scope.outputs.bim_hardware/)

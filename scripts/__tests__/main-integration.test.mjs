@@ -1,3 +1,4 @@
+import { condition } from '../../.github/__tests__/workflow-values.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -24,7 +25,7 @@ test('main is a serial first-parent integration queue with no route into PR jobs
   assert.equal(scope.steps[0].with['fetch-depth'], 0)
   assert.equal(scope.steps[0].with['persist-credentials'], false)
   assert.deepEqual(checkpoint.needs, ['scope', 'post-merge-integration'])
-  assert.equal(checkpoint.if, '${{ !cancelled() }}')
+  assert.equal(condition(checkpoint.if), '!cancelled()')
   assert.equal(
     checkpoint.steps[0].env.RESULT,
     '${{ needs.post-merge-integration.result }}'

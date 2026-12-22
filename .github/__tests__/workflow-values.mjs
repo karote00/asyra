@@ -11,11 +11,30 @@ export function condition(value) {
   const text = value.trim()
   const outer = /^\$\{\{([\s\S]+)\}\}$/.exec(text)
 
-  if (!outer || /\$\{\{|\}\}/.test(outer[1])) {
-    return text
+  const inner = outer && !/\$\{\{|\}\}/.test(outer[1]) ? outer[1].trim() : text
+  // Tokenize single-quoted Actions literals before normalizing operators.
+  // Escaped apostrophes and whitespace within a literal are significant.
+  const parts = inner.split(/('(?:[^']|'')*')/)
+  const normalized = parts
+    .map((part, index) =>
+      index % 2
+        ? part
+        : part.replace(/\s+/g, ' ').replace(/\s*(&&|\|\||==|!=)\s*/g, ' $1 ')
+    )
+    .join('')
+    .trim()
+  const clauses = normalized.split(' && ')
+
+  if (
+    clauses.length > 1 &&
+    clauses.every((term) =>
+      /^github\.(repository_id|ref|event_name) == '[^']+'$/.test(term)
+    )
+  ) {
+    return clauses.sort().join(' && ')
   }
 
-  return outer[1].trim()
+  return normalized
 }
 
 export function blocking(step, context) {
@@ -138,10 +157,17 @@ export function checkpoint(workflow, job, anchor, context, edge = 'end') {
       context + ' - command condition'
     )
     blocking(step, context)
-    requireValues(effective.env, env, context)
+    const defaults = rule.defaults ?? {}
+
+    requireValues(
+      { ...defaults, ...effective.env },
+      { ...env, ...defaults },
+      context
+    )
+    workflow.commands.add(step)
   }
 
-  return span[edge]
+  return edge === 'span' ? span : span[edge]
 }
 
 export function expression(value) {

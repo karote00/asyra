@@ -40,6 +40,16 @@ export function browserShard(run) {
   )
 }
 
+function rejects(line) {
+  // Only portable nonzero exit statuses are safe. A POSIX caller can
+  // observe success for a larger value such as 256.
+  const code = /^ +raise SystemExit\(([1-9]\d{0,2})\)$/.exec(line)
+
+  return code
+    ? Number(code[1]) <= 255
+    : /^ +raise SystemExit\(('[^'\\\n]+'|"[^"\\\n]+")\)$/.test(line)
+}
+
 // Check the quoted heredoc, the selected file's scope and the blocking
 // top-level invocation. The delimiter and diagnostic prose are local choices.
 export function profileSelection(run) {
@@ -93,11 +103,11 @@ export function profileSelection(run) {
     list === "files = json.loads(os.environ['PROFILE_FILES'])" &&
     guard ===
       'if not isinstance(files, list) or not files or any(not isinstance(f, str) for f in files):' &&
-    /^ +raise SystemExit\(.*\)$/.test(reject) &&
+    rejects(reject) &&
     selected === "selected = os.environ['PROFILE_FILE']" &&
     branch === 'if selected:' &&
     invalid.startsWith(indent + ' ') &&
-    invalid.trim().startsWith('raise SystemExit(') &&
+    rejects(invalid) &&
     narrow === indent + 'files = [selected]'
   )
 }
@@ -111,14 +121,13 @@ export function currentRevision(run) {
       `current_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')` &&
     guard === 'if [ "$current_sha" = "$SOURCE_SHA" ]; then' &&
     output === `echo 'publish=true' >> "$GITHUB_OUTPUT"` &&
+    body.shift() === 'mkdir -p tmp/cloudflare-cli' &&
+    body.shift() ===
+      `printf '{"private":true}\\n' > tmp/cloudflare-cli/package.json` &&
+    body.shift() === 'else' &&
     body.pop() === 'fi' &&
-    body.includes('else') &&
-    body.every(
-      (line) =>
-        line === 'else' ||
-        line === 'mkdir -p tmp/cloudflare-cli' ||
-        /^printf .+ > tmp\/cloudflare-cli\/package\.json$/.test(line) ||
-        /^echo .+ >> "\$GITHUB_STEP_SUMMARY"$/.test(line)
+    body.every((line) =>
+      /^echo '[^'\n]+' >> "\$GITHUB_STEP_SUMMARY"$/.test(line)
     )
   )
 }

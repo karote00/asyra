@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { checkExecution } from './workflow-execution.mjs'
+import { checkSourceTree } from './workflow-requirements.mjs'
+import { checkEntry } from './workflow-entry.mjs'
 import { workflowRoles } from './workflow-roles.mjs'
 import { checkPublication } from './workflow-publication.mjs'
 import {
@@ -30,6 +33,7 @@ function interfaceFor(workflow, rule, file) {
     Object.keys(rule.jobs),
     file + ' - missing or unreviewed job'
   )
+  checkEntry(workflow, rule, file)
   if (!rule.on.includes('workflow_call')) {
     return
   }
@@ -102,13 +106,22 @@ function credentials(value, context) {
     return
   }
 
-  const text = JSON.stringify(value)
-
-  assert.doesNotMatch(
-    text,
-    /\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token|\[\s*['"]token))/i,
-    context + ' - misplaced credential'
-  )
+  if (typeof value === 'object') {
+    for (const [key, part] of Object.entries(value)) {
+      credentials(key, context)
+      credentials(part, context)
+    }
+  } else if (typeof value === 'string') {
+    // The whole github context includes the token. Only explicit public
+    // fields can be exported. Computed property selection needs review.
+    for (const [, body] of value.matchAll(/\$\{\{([\s\S]*?)\}\}/g)) {
+      assert.doesNotMatch(
+        body,
+        /\bsecrets\b|\bgithub\b(?!\s*\.\s*(?!token\b)\w+)/i,
+        context + ' - misplaced credential'
+      )
+    }
+  }
 }
 
 function checkStepAuthority(step, role, authorized, context) {
@@ -117,7 +130,9 @@ function checkStepAuthority(step, role, authorized, context) {
 
   credentials(other, context)
   credentials(rest, context)
-  const owner = role.github?.includes(step.id ?? step.run?.trim())
+  const owner = role.github?.some(
+    (binding) => binding === step.id || binding === step.run?.trim()
+  )
 
   assert.equal(
     GH_TOKEN,
@@ -189,7 +204,8 @@ function checkSetup(job, role, context) {
   )
   const keys = ['persist-credentials', 'ref', 'fetch-depth']
 
-  if (role.depth === 2) {
+  if (role.sourceTree) {
+    checkSourceTree(settings, context)
     keys.push('sparse-checkout', 'sparse-checkout-cone-mode')
   }
 
@@ -239,16 +255,13 @@ function checkRunner(workflow, job, role, context) {
 
   checkEnvironment(job.env, protectedValues, context)
   assert.deepEqual(job['runs-on'], role.runner ?? 'ubuntu-latest', context)
-  if (role.serial) {
-    assert.equal(job.strategy['max-parallel'], 1, context)
-  }
 
   if (!role.publication) {
     assert.equal(job.environment, undefined, context)
   }
 
   if (role.when) {
-    assert.equal(condition(job.if), role.when, context)
+    assert.equal(condition(job.if), condition(role.when), context)
   }
 
   if (role.command) {
@@ -257,8 +270,14 @@ function checkRunner(workflow, job, role, context) {
 
   let prior = -1
 
-  for (const run of role.stages ?? []) {
-    const position = checkpoint(workflow, job, { run, env: role.env }, context)
+  for (const stage of role.stages ?? []) {
+    const rule = typeof stage === 'string' ? { run: stage } : stage
+    const position = checkpoint(
+      workflow,
+      job,
+      { ...rule, env: role.env },
+      context
+    )
 
     assert.ok(position > prior, context + ' - stage order')
     prior = position
@@ -279,15 +298,17 @@ function checkRunner(workflow, job, role, context) {
     )
     if (step.id) {
       assert.ok(!ids.has(step.id), context + ' - duplicate step ID')
+      assert.match(step.id, /^[A-Za-z_][A-Za-z0-9_-]*$/, context)
       ids.add(step.id)
     }
 
     blocking(step, context)
-    checkEnvironment(step.env, protectedValues, context)
+    checkEnvironment(step.env, { ...protectedValues, ...job.env }, context)
     checkStepAuthority(step, role, authorized.has(index), context)
   }
 
   checkSetup(job, role, context)
+  checkExecution(workflow, job, role, context)
 }
 
 export function reviewRoles(definitions) {
@@ -321,11 +342,32 @@ export function reviewRoles(definitions) {
         context + ' - dependencies'
       )
       blocking(job, context)
+      assert.equal(
+        job.strategy?.['max-parallel'],
+        role.parallel,
+        context + ' - parallelism'
+      )
+      assert.equal(
+        job.concurrency,
+        undefined,
+        context + ' - unexpected job lock'
+      )
+      if (!role.target) {
+        // Artifact roles also check the full matrix at the transfer.
+        if (!job.steps?.some((s) => s.uses?.includes('-artifact@'))) {
+          assert.equal(job.strategy?.matrix, undefined, context)
+        }
+      }
+
       if (job.strategy?.matrix) {
         assert.equal(job.strategy['fail-fast'], false, context)
       }
 
       if (role.target) {
+        const settings = { ...job }
+
+        delete settings.secrets
+        credentials(settings, context)
         checkCall(definitions, job, role, permissions, context)
       } else {
         checkRunner(workflow, job, role, context)

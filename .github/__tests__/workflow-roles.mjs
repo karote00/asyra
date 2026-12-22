@@ -1,8 +1,21 @@
 import { DEPLOYMENT_APPS } from '../../scripts/cloudflare-targets.mjs'
 import { expression as ref } from './workflow-values.mjs'
 
+import { lock } from './workflow-entry.mjs'
+import {
+  completion,
+  dependencies,
+  enable,
+  install,
+  tooling,
+  upstream,
+  releaseChecks,
+  productionChecks,
+  functionalChecks
+} from './workflow-requirements.mjs'
+
 // Independent intent. Shared roles describe capabilities and handoffs,
-// leaving step labels, unrelated commands and layout to the author.
+// leaving step labels, diagnostics and layout to the author.
 const contents = { contents: 'read' }
 const artifacts = { ...contents, actions: 'read' }
 const history = { ...artifacts, 'pull-requests': 'read' }
@@ -29,9 +42,12 @@ function call(target, inputs, options = {}) {
 }
 
 function cadence(value) {
-  return flow(history, ['schedule', manual], {
-    validate: call('scheduled.yml', { cadence: value })
-  })
+  return {
+    interval: value === 'daily' ? '0 21 * * *' : '0 16 * * 6',
+    ...flow(history, ['schedule', manual], {
+      validate: call('scheduled.yml', { cadence: value })
+    })
+  }
 }
 
 function branch(target, inputs, extra = {}) {
@@ -53,7 +69,11 @@ function delivery(apps) {
     contents,
     apps ? callable : manual,
     {
-      build: { ref: checkout, ...(apps && { outputs: outputs('matrix') }) },
+      build: {
+        ref: checkout,
+        prepare: releaseChecks(apps),
+        ...(apps && { outputs: outputs('matrix') })
+      },
       publish: {
         ref: checkout,
         needs: 'build',
@@ -68,14 +88,29 @@ function delivery(apps) {
 
   return {
     ...rules,
+    concurrency: lock((apps ? 'apps' : 'website') + '-cloudflare-production'),
     secrets: apps ? Object.keys(secret) : [],
-    env: { SOURCE_SHA: revision }
+    env: {
+      SOURCE_SHA: revision,
+      ...(apps
+        ? { VITE_COLLABORATION_WS_URL: '' }
+        : {
+            SITE_ENV: 'production',
+            NEXT_PUBLIC_SITE_INDEXING: 'true',
+            GOOGLE_SITE_VERIFICATION: ref('vars.GOOGLE_SITE_VERIFICATION')
+          })
+    }
   }
 }
 
-const source = { depth: 2, bootstrap: true }
-const periodic = { depth: 2, node: sourcePin, cache: false }
-const browser = { needs: 'admission', cache: 'yarn' }
+const source = { sourceTree: true, lookup: true, depth: 2, bootstrap: true }
+const periodic = { sourceTree: true, depth: 2, node: sourcePin, cache: false }
+const browser = {
+  beforeSetup: enable,
+  prepare: [dependencies],
+  needs: 'admission',
+  cache: 'yarn'
+}
 const scheduleJobs = {
   scope: {
     github: ['plan'],
@@ -100,13 +135,14 @@ const scheduleJobs = {
       matrix: { include: ref('fromJSON(needs.scope.outputs.profiles)') }
     }
   ),
-  workspace: { needs: 'scope', cache: false },
-  'bim-browser': { needs: 'scope' },
-  'bim-landmarks': { needs: 'scope' },
+  workspace: { parallel: 4, prepare: [install], needs: 'scope', cache: false },
+  'bim-browser': { parallel: 4, prepare: [install], needs: 'scope' },
+  'bim-landmarks': { prepare: [install], needs: 'scope' },
   'bim-performance': {
     needs: 'scope',
     runner: ['self-hosted', 'bim-gpu'],
-    serial: true
+    parallel: 1,
+    prepare: [install]
   }
 }
 const production = flow(
@@ -117,9 +153,9 @@ const production = flow(
       ref: revision,
       cache: 'yarn',
       when: "github.event_name != 'pull_request' && inputs.apps != '[]'",
-      stages: ['build', 'test'].map(
-        (mode) => 'node scripts/production-artifact-verification.mjs ' + mode
-      ),
+      beforeSetup: 'corepack enable && yarn set version 4.3.1',
+      prepare: [dependencies],
+      stages: productionChecks,
       env: {
         BIM_ARTIFACT: ref('inputs.bim_artifact'),
         ARTIFACT_APPS: ref('inputs.apps')
@@ -144,6 +180,11 @@ const design = flow(
     },
     'render-contracts': {
       ...browser,
+      prepare: [
+        dependencies,
+        'node scripts/ci/e2e/check-browser-sources.mjs',
+        'node scripts/ci/run-browser-discovery.mjs --all'
+      ],
       depth: 0,
       when: "github.event_name != 'pull_request' && contains(fromJSON(needs.admission.outputs.suites), 'render-contracts')",
       command: {
@@ -155,7 +196,15 @@ const design = flow(
         }
       }
     },
-    'e2e-tests': { ...browser, depth: 0 },
+    'e2e-tests': {
+      ...browser,
+      depth: 0,
+      prepare: functionalChecks,
+      env: {
+        PLAYWRIGHT_BROWSERS_PATH:
+          ref('github.workspace') + '/tmp/playwright-runtime'
+      }
+    },
     'collaboration-e2e-tests': browser
   },
   ['selected_suites']
@@ -171,13 +220,34 @@ export const workflowRoles = new Map([
           github: ['plan'],
           outputs: outputs('token groups large_groups runtime resources yarn')
         },
-        worker: { ...source, needs: 'plan', github: ['execute'] },
+        worker: {
+          ...source,
+          matrixName: 'worker (' + ref('matrix.id') + ')',
+          parallel: 4,
+          prepare: [
+            {
+              run: tooling,
+              when: 'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
+            }
+          ],
+          needs: 'plan',
+          github: ['execute']
+        },
         validate: {
           ...source,
+          guard: upstream,
           needs: ['plan', 'worker'],
           github: ['node scripts/ci/hosted/request.mjs verify']
         }
       }),
+      concurrency: lock(
+        'source-pr-' + ref('github.event.pull_request.number'),
+        true
+      ),
+      trigger: [
+        'pull_request',
+        { types: ['opened', 'synchronize', 'reopened', 'ready_for_review'] }
+      ],
       env: { SOURCE_NODE: sourcePin }
     }
   ],
@@ -185,15 +255,31 @@ export const workflowRoles = new Map([
   ['weekly.yml', cadence('weekly')],
   [
     'scheduled.yml',
-    flow(
-      artifacts,
-      [callable, manual],
-      {
-        ...scheduleJobs,
-        verify: { needs: Object.keys(scheduleJobs), cache: false }
+    {
+      concurrency: lock(
+        'regression-' + ref('github.event_name') + '-' + ref('github.ref')
+      ),
+      manual: {
+        cadence: {
+          type: 'choice',
+          required: true,
+          options: ['daily', 'weekly', 'full', 'release']
+        }
       },
-      ['cadence']
-    )
+      ...flow(
+        artifacts,
+        [callable, manual],
+        {
+          ...scheduleJobs,
+          verify: {
+            lookup: 'Verify scheduled coverage',
+            needs: Object.keys(scheduleJobs),
+            cache: false
+          }
+        },
+        ['cadence']
+      )
+    }
   ],
   [
     'source-schedule.yml',
@@ -210,9 +296,15 @@ export const workflowRoles = new Map([
               ...outputs('created', 'created')
             }
           },
-          worker: { ...periodic, needs: 'plan' },
+          worker: {
+            ...periodic,
+            parallel: 4,
+            prepare: [tooling],
+            needs: 'plan'
+          },
           verify: { ...periodic, needs: ['plan', 'worker'] },
           'command-fixtures': {
+            prepare: [install + ' --mode=skip-build'],
             node: sourcePin,
             cache: false,
             needs: 'plan',
@@ -227,30 +319,37 @@ export const workflowRoles = new Map([
   ],
   [
     'main-integration.yml',
-    flow(contents, 'push', {
-      scope: {
-        permissions: history,
-        github: ['plan'],
-        outputs: outputs('post_merge_apps'),
-        node: sourcePin,
-        cache: false,
-        depth: 0
-      },
-      'post-merge-integration': branch(
-        'production-artifacts.yml',
-        {
-          apps: ref('needs.scope.outputs.post_merge_apps'),
-          bim_artifact: 'smoke'
+    {
+      concurrency: lock('main-integration-' + ref('github.ref')),
+      trigger: ['push', { branches: ['main'] }],
+      ...flow(contents, 'push', {
+        scope: {
+          lookup: true,
+          permissions: history,
+          github: ['plan'],
+          outputs: outputs('post_merge_apps'),
+          node: sourcePin,
+          cache: false,
+          depth: 0
         },
-        { when: "needs.scope.outputs.post_merge_apps != '[]'" }
-      ),
-      checkpoint: {
-        needs: ['scope', 'post-merge-integration'],
-        permissions: {},
-        checkpoint: true,
-        when: '!cancelled()'
-      }
-    })
+        'post-merge-integration': branch(
+          'production-artifacts.yml',
+          {
+            apps: ref('needs.scope.outputs.post_merge_apps'),
+            bim_artifact: 'smoke'
+          },
+          { lookup: true, when: "needs.scope.outputs.post_merge_apps != '[]'" }
+        ),
+        checkpoint: {
+          needs: ['scope', 'post-merge-integration'],
+          permissions: {},
+          checkpoint: true,
+          lookup: true,
+          command: completion,
+          when: '!cancelled()'
+        }
+      })
+    }
   ],
   [
     'production-artifacts.yml',
@@ -260,6 +359,21 @@ export const workflowRoles = new Map([
     'e2e.yml',
     {
       ...design,
+      concurrency: lock(
+        'e2e-' + ref('github.workflow') + '-' + ref('github.ref'),
+        true
+      ),
+      manual: {
+        selected_suites: {
+          type: 'string',
+          required: false,
+          default: JSON.stringify([
+            'collaboration',
+            'functional',
+            'render-contracts'
+          ])
+        }
+      },
       results: {
         'design-result': 'e2e-tests',
         'collaboration-result': 'collaboration-e2e-tests',
@@ -269,10 +383,20 @@ export const workflowRoles = new Map([
   ],
   [
     'fieldscope-profile.yml',
-    flow(contents, callable, { profile: { ref: revision, cache: 'yarn' } }, [
-      'files',
-      'group'
-    ])
+    flow(
+      contents,
+      callable,
+      {
+        profile: {
+          parallel: 2,
+          beforeSetup: enable,
+          prepare: [dependencies],
+          ref: revision,
+          cache: 'yarn'
+        }
+      },
+      ['files', 'group']
+    )
   ],
   ['site-cloudflare.yml', delivery(false)],
   ['cloudflare-app-delivery.yml', delivery(true)],

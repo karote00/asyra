@@ -146,6 +146,10 @@ function verifyEndpoint(workflow, job, step, action, contract, context) {
     )
   }
 
+  if (!endpoint.id) {
+    delete control.id
+  }
+
   delete control.name
   delete control.uses
   blocking(control, context + ' - step controls')
@@ -217,5 +221,14 @@ export function checkArtifactTransfers(definitions) {
     }
 
     assert.deepEqual([...remaining.keys()], [], file + ' - missing transfers')
+    for (const { job, endpoint } of inventory.get(file)?.values() ?? []) {
+      if (endpoint.protocolName) {
+        const named = workflow.jobs[job.name].steps.filter(
+          (step) => step.name === endpoint.protocolName
+        )
+
+        assert.equal(named.length, 1, file + ' - ambiguous receipt lookup')
+      }
+    }
   }
 }

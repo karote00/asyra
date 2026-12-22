@@ -1,3 +1,4 @@
+import { currentRevision } from './workflow-programs.mjs'
 import { blocking, condition, admission } from './workflow-values.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -42,6 +43,7 @@ test('deployment tooling resolves its own npm root instead of the Yarn repositor
       (step) => step.id === 'current'
     )
 
+    assert.ok(currentRevision(prepare.run))
     execFileSync('bash', ['-c', prepare.run], {
       cwd: root,
       env: {
@@ -197,6 +199,7 @@ test('an obsolete source cannot enable upload or create a deployment tool direct
       (step) => step.id === 'current'
     )
 
+    assert.ok(currentRevision(prepare.run))
     execFileSync('bash', ['-c', prepare.run], {
       cwd: root,
       env: {
@@ -251,7 +254,7 @@ test('release guidance binds the downloaded candidate before Cloudflare mutation
     step.run?.includes('cloudflare-release-guidance.mjs record')
   )
 
-  assert.ok(result.if.startsWith('always()'))
+  assert.ok(condition(result.if).startsWith('always()'))
   assert.equal(result.env.VERIFY_OUTCOME, '${{ steps.verify.outcome }}')
   assert.ok(
     steps.some((step) => step.with?.path?.endsWith('.json.result.json.*.json'))
@@ -298,7 +301,7 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
 
   assert.equal(steps[checkpoint].with['if-no-files-found'], 'error')
   assert.ok(
-    steps[checkpoint].if.includes(
+    condition(steps[checkpoint].if).includes(
       "steps.guidance-restore.outputs.candidate-retained != 'true'"
     )
   )

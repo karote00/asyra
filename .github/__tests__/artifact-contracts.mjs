@@ -283,10 +283,22 @@ const schedule = [
     ),
     after: [
       bimBuild,
-      'yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts',
+      {
+        run: 'yarn workspace @asyra/asyra-bim test:e2e:ci e2e/${{ matrix.proof }}.spec.ts',
+        env: { MODEL_HARDWARE_RENDER: '1' },
+        defaults: {
+          MODEL_DRAG_PREVIEW: '0',
+          PLAYWRIGHT_JSON_OUTPUT_FILE: 'test-results/bim-report.json'
+        }
+      },
       {
         run: 'yarn workspace @asyra/asyra-bim test:e2e:ci e2e/drag-preview.spec.ts',
-        when: "matrix.proof == 'multi-drag-performance'"
+        when: "matrix.proof == 'multi-drag-performance'",
+        env: {
+          MODEL_HARDWARE_RENDER: '1',
+          MODEL_DRAG_PREVIEW: '1',
+          PLAYWRIGHT_JSON_OUTPUT_FILE: 'test-results/production-drag.json'
+        }
       }
     ],
     name: 'bim-hardware-' + run + '-${{ matrix.proof }}',
@@ -376,6 +388,7 @@ function observations(name, suite, after, artifact, options) {
       run: after,
       env: {
         E2E_SUITE: suite,
+        ...(suite === 'functional' ? { E2E_DESIGN_BUILT: 'true' } : {}),
         E2E_REPORT:
           ref('github.workspace') + '/tmp/ci-results/' + artifact + '.json'
       }

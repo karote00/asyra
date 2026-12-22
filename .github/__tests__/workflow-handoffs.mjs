@@ -1,3 +1,4 @@
+import { condition } from './workflow-values.mjs'
 import { exercise } from './workflow-mutations.mjs'
 
 export function bindings(workflows, check) {
@@ -258,9 +259,9 @@ export function equivalents(workflows, check) {
     'main.yml',
     'quoted storage options',
     (j) =>
-      (j.plan.steps.find((step) => step.with?.['compression-level'] === 0).with[
-        'compression-level'
-      ] = '0'),
+      (j.plan.steps.find(
+        (step) => String(step.with?.['compression-level']) === '0'
+      ).with['compression-level'] = '0'),
     true
   )
   probe(
@@ -271,7 +272,7 @@ export function equivalents(workflows, check) {
   probe(
     'source-schedule.yml',
     'explicit expression',
-    (j) => (j.worker.if = '${{ ' + j.worker.if + ' }}'),
+    (j) => (j.worker.if = '${{ ' + condition(j.worker.if) + ' }}'),
     true
   )
   probe(
