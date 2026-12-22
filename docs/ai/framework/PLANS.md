@@ -4,6 +4,10 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
+## CI maintenance
+
+- [Node 24 artifact actions](plans/actions-node24-artifacts.md)
+
 ## Presentation and transaction lifecycle
 
 - [Editor gesture and history latency](plans/editor-frame-latency.md) - follow-up to #457.

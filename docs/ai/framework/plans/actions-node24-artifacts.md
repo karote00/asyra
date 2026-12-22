@@ -1,0 +1,104 @@
+# Node 24 artifact actions
+
+## Task 1 - Migrate artifact transfers and verify their contracts
+
+The repository CI maintainer owns this development task and eventual closeout.
+Start from origin/main at `8e83e841912b498aa52d2477addf364dbb3f4b98`.
+There are no predecessor changes. The reviewed planning commit on this
+branch is the implementation base.
+
+### Boundary and diagnosis
+
+The runner selects the JavaScript action runtime from the action manifest.
+The source jobs separately provision Node 24.22.3. Leave the project runtime,
+the verified toolchain, package inputs and all runner settings intact.
+The PR and main checks reported forced runtime substitution for pinned
+artifact actions. The existing workflow tests check immutable reference
+syntax and job contracts but do not identify the declared runtime.
+
+Inspect all direct steps and reusable job calls in the 16 workflow files at
+the base. Resolve each distinct external reference to its upstream manifest
+at the full commit, check release provenance and compare the inputs and
+outputs actually used. Keep this review separate from offline PR checks.
+
+| Action | Baseline | Reviewed Node 24 release | Full commit |
+| --- | --- | --- | --- |
+| actions/upload-artifact | v4.6.2, 30 uses | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| actions/download-artifact | v4.3.0, 12 uses | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+
+The other external actions already declare Node 24. Limit workflow edits to
+the two references and their existing version annotations in `main.yml`,
+`main-integration.yml`, `source-schedule.yml`, `scheduled.yml`, `e2e.yml`,
+`fieldscope-profile.yml`, `cloudflare-app-delivery.yml` and
+`site-cloudflare.yml`. Keep the existing source, scheduled, hardware and
+manual delivery paths. Do not add triggers, dependencies, permissions,
+secrets, fallback flags, caches or new runtime installers.
+
+### Implementation and review sequence
+
+1. Commit this plan and its index after scope and feasibility review.
+   Bind the implementation to this heading. Inspect the existing workflow
+   and Node tests on the unchanged definitions.
+2. Add a Node contract in `.github/__tests__` with the existing YAML parser
+   and the narrow computed read declaration in
+   `scripts/ci/operations/access/tooling.json`. Read the workflow directory
+   and each direct YAML file once. Check the actual parsed steps against
+   reviewed action identities and immutable commits. Resolve local workflow
+   calls within that inventory. Require review of unknown actions and new
+   pins, including future automated dependency proposals. Do not query
+   mutable tags or execute upstream code during tests.
+3. Prove rejection of both old references before changing the workflows.
+   Test altered pins and unsafe transfer options. Use test-local identifiers
+   only. No public or persistent identities change.
+4. Replace every affected pin. Preserve ZIP creation and extraction, strict
+   digest mismatch handling, original name and pattern selection, hidden
+   file policy, compression, retention, paths, merge behavior and missing
+   file decisions. Do not enable direct uploads. A single file such as
+   `parser.zip` must still be a member of the outer artifact.
+5. Compare every workflow with the base allowing only the reviewed
+   substitutions. Verify the inventory, source routing and focused consumers
+   on the same candidate. Review and commit the validated local change.
+
+### Verification matrix
+
+| Boundary | Cases and required evidence |
+| --- | --- |
+| Runtime and inventory | Resolve release tags to signed commits and read `action.yml` at each pinned SHA. Require `runs.using` to be `node24`. Parse all YML and YAML workflows, including reusable definitions. A new file, rename, removal, unreviewed SHA or mutable tag must be observable. |
+| Source handoffs | Run the workflow definition, CI cadence, Node runtime and hosted transfer tests. Preserve read-only planning, bounded worker jobs, per-attempt namespaces, checkout credentials disabled, and independent validation with or without workers. Rejected upstream results cannot reach publication. |
+| Provenance and integrity | Exercise cold and restored material, split syntax and parser data, same-PR receipts and permitted main inputs. Keep run, repository, fork, attempt, freshness, digest, archive and member checks. Missing, stale, malformed or unauthorized evidence cannot prove success. Keep nested files and merged worker reports readable. |
+| Integration and schedule | Run main integration and affected scheduling contracts. Preserve first-parent recovery, checkpoint permissions, scheduled aggregation and GPU isolation. Review runner support and record any unavailable live evidence. Keep browser discovery on its dedicated path. |
+| Delivery | Run both Cloudflare workflow tests without dispatching a delivery. Check static bundles, guidance reports and separate upload and download locations. Compare triggers, environment protections and credential scope against the base. |
+| Change selection | Run `yarn lint:naming`, affected lint and `yarn validate:local` preview. Verify the regression is a source operation with the exact workflow inputs and directory membership. Use focused Node tests and the affected routing checks. Run explicit local E2E selection separately. Follow the existing delivery policy for subsequent remote operations. |
+
+### Risks and acceptance
+
+Action majors can change extraction layout, digest handling or supported
+runner versions. Check upstream behavior and stop on an unsupported input,
+weaker verification, unaccounted workflow edit or failed required test.
+Report unrelated failures separately. The offline contract establishes
+reviewed identities and configuration. It cannot establish live service
+behavior. Keep the hosted PR and main results pending until separately
+authorized and observed on the exact revisions. Check annotations on every
+relevant job for forced Node 20 substitution, as well as actual transfers
+and successful independent acceptance. Do not trigger a deployment to test
+this migration.
+
+Local acceptance requires both old actions to fail the new check, every
+external action to match a reviewed Node 24 commit, no out-of-scope
+workflow changes, complete input routing and passing focused tests. Record
+local evidence and remaining hosted or hardware limitations separately.
+
+### Pre-implementation review
+
+The two release commits above have verified signatures. Their manifests
+accept all six upload input names and four download input names used here.
+The upload default keeps the outer ZIP. Download extracts by default,
+retains named and merged destinations and fails on digest mismatch. Check
+these defaults again whenever approving new pins. A digest protects the
+transfer only. The separate verifier still owns acceptance of the producer,
+candidate and contents.
+
+Keep the regression independent of future workflow counts. The 42
+substitutions are a migration check against this base only. Test workflow
+membership with the real directory listing and declare both YAML extensions
+for the same reader so a future definition cannot escape selection.
