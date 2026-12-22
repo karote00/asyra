@@ -1,24 +1,17 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import path from 'node:path'
 
-export const isRetainedEvidence = (file, bytes, retained) =>
-  /^fixtures\/app-update-text-(consumer|subsequent|cross-version)\/evidence\//.test(
-    file
-  ) && retained[file] === createHash('sha256').update(bytes).digest('hex')
-
-export function checkHomePaths(files, read, retained) {
+export function checkHomePaths(files, read) {
   return files.filter((file) => {
     const bytes = read(file)
+    const binary = bytes.subarray(0, 8000).includes(0)
 
-    if (bytes.subarray(0, 8000).includes(0)) {
+    if (binary && !file.endsWith('.png')) {
       return false
     }
 
-    return (
-      /\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+/.test(
-        bytes.toString()
-      ) && !isRetainedEvidence(file, bytes, retained)
+    return /\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+/.test(
+      bytes.toString('latin1')
     )
   })
 }

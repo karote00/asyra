@@ -59,9 +59,9 @@ repeatable use for that narrower behavior.
 
 Repeat run taipei-101-fixed-1793813033338. Fixed prompt SHA-256
 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51.
-Native thread 01a1a796-cdfa-7ef2-9531-24a2c4d2dcda. Work turn
-01a1a796-ce60-7e61-98ae-ef2b676e4b37 and report turn
-01a1a7a3-89f8-76f2-8782-cc5e1e750b95. The drawing phase completed; the
+Native thread record-103. Work turn
+record-104 and report turn
+record-105. The drawing phase completed; the
 combined App conversation settled as executed/partial after reporting. Standard
 evidence collection exited zero with no recorded errors. The document matched
 after reporting and reload. The 1920 by 1080 recording was seek-tested at 160,

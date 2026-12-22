@@ -29,11 +29,11 @@ untyped pass-through.
 
 | Attempt | Run suffix | Drawing outcome | Drawing elapsed | Unlimited report | Native thread |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 1794058385599 | Stopped on incorrectly classified composed review recovery | 696.037 s | Completed, 374.132 s | 01a1b636-a51c-7391-87f3-9d64338a144f |
-| 2 | 1794060038560 | Stopped on producer/consumer requirementRevision mismatch | 442.027 s | Completed, 303.786 s | 01a1b64f-cf93-7651-9d40-3ea3e400a615 |
-| 3 | 1794060989815 | Capture declaration rejected; wrong unknown settlement stopped the run | 534.965 s | Full report collected, 368.391 s; browser evidence incomplete | 01a1b65e-5554-7c70-a438-757e5c8b2691 |
-| 4 | 1794062043662 | One of three external reference URLs returned HTTP 404 | 128.953 s | Completed, 247.765 s | 01a1b66e-680d-7683-8163-4f3653dadc49 |
-| 5 | 1794062501433 | Full drawing window elapsed; artwork acceptance unfinished | 899.719 s | Completed, 289.278 s | 01a1b675-627b-7e80-9092-3c5d73cf89be |
+| 1 | 1794058385599 | Stopped on incorrectly classified composed review recovery | 696.037 s | Completed, 374.132 s | record-029 |
+| 2 | 1794060038560 | Stopped on producer/consumer requirementRevision mismatch | 442.027 s | Completed, 303.786 s | record-030 |
+| 3 | 1794060989815 | Capture declaration rejected; wrong unknown settlement stopped the run | 534.965 s | Full report collected, 368.391 s; browser evidence incomplete | record-031 |
+| 4 | 1794062043662 | One of three external reference URLs returned HTTP 404 | 128.953 s | Completed, 247.765 s | record-032 |
+| 5 | 1794062501433 | Full drawing window elapsed; artwork acceptance unfinished | 899.719 s | Completed, 289.278 s | record-011 |
 
 Neither attempt 1 nor attempt 2 is a completed acceptance run. Both completed
 reporting without document changes and have durable persistence/reload evidence.
@@ -206,8 +206,8 @@ was fixed in production.
 The drawing ran for the full 15-minute window and stopped for work-deadline,
 not tool-failure. The original native thread wrote the complete 377-line report
 in another 289.278 seconds. The work turn is
-`01a1b675-62d2-7a03-9600-c2280edcd171`; the report turn is
-`01a1b683-15b8-7231-8e56-eaafc386619b`. No new provider thread was created.
+`record-033`; the report turn is
+`record-034`. No new provider thread was created.
 The drawing prompt hash matches the immutable fixture. No source changes occurred
 from launch through complete evidence cleanup.
 

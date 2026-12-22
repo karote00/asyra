@@ -13,9 +13,9 @@ thread. This is a partial drawing delivery, not an accepted finished illustratio
 | Started                  | November 6, 2026, 01:38:23 Asia/Taipei                             |
 | Drawing                  | 899.716 seconds; interrupted at the configured deadline            |
 | Report                   | 602.310 seconds; completed without a report timeout                |
-| Native thread            | `01a1acca-6ef8-7022-bd60-ba27108460cc` for both phases             |
-| Drawing turn             | `01a1acca-6f5e-72c0-b617-453f0104cab0`                             |
-| Report turn              | `01a1acd8-2503-7950-a5ed-9363faf4e881`                             |
+| Native thread            | `record-106` for both phases             |
+| Drawing turn             | `record-107`                             |
+| Report turn              | `record-108`                             |
 | Prompt SHA-256           | `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51` |
 | Document                 | 14,294 vectors, 392 ovals, four groups, plus the workspace         |
 | Persistence              | Sequence 465 equals durable sequence 465; reload unchanged         |

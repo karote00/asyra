@@ -52,9 +52,9 @@ the run.
 | Run | taipei-101-fixed-1793776465986 |
 | Prompt SHA-256 | 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51 |
 | Native provider record | 7afe0ebe-204c-46a2-ba08-9639cce8901d |
-| Original thread | 01a1a568-e379-7920-a4d8-16715fd80ead |
-| Drawing turn | 01a1a568-e3de-7d42-8590-fdfce01eca19 |
-| Report turn | 01a1a576-9883-74c2-8a1a-d095d3e8ab2b |
+| Original thread | record-070 |
+| Drawing turn | record-071 |
+| Report turn | record-072 |
 | Drawing elapsed | 899.696 s, interrupted by the runner deadline |
 | Report elapsed | 330.212 s, untimed and complete |
 | First paint opportunity | 109.658 s |

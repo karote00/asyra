@@ -70,7 +70,7 @@ reviewed implementation changes uncommitted.
 | Drawing duration                 | 451.748 s - 7m32s                       | 732.406 s - 12m12s                                                    |
 | End of drawing                   | Native completion                       | Native completion                                                     |
 | Report duration                  | 312.543 s - 5m13s                       | 397.620 s - 6m38s                                                     |
-| Drawing/report native thread     | `01a1cf67-e3fe-73e0-b630-c4e686b417dc`  | `01a1cf76-f721-7dd1-b0c8-5d61021cce9d`                                |
+| Drawing/report native thread     | `record-118`  | `record-119`                                |
 | Correctable rejected input       | One; corrected in the same drawing turn | None                                                                  |
 | App tool interruption            | None                                    | None                                                                  |
 | Report leaves document unchanged | Yes                                     | Yes                                                                   |

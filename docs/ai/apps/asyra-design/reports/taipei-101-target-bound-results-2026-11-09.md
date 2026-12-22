@@ -25,9 +25,9 @@ related route are separate evidence, not interchangeable claims.
 - Run: `taipei-101-fixed-1794215656743`.
 - Artifacts: `tmp/conversation-improvements/live/taipei-101-fixed-1794215656743/`.
 - Provider request: `f5c12a6c-2fa1-4cb0-8f78-f977b27ad0b0`.
-- Native thread: `01a1bf96-5bcf-7e00-b13f-4810084b552e`.
-- Drawing turn: `01a1bf96-5c30-7981-be77-6db73d8e2b71`.
-- Report turn: `01a1bf9d-151d-7b40-a420-7072c29d24ee`.
+- Native thread: `record-109`.
+- Drawing turn: `record-110`.
+- Report turn: `record-111`.
 - Retained report session: `9da37126-e985-48ad-ab77-8fccf457e29b`.
 - App: port 3050; owned document/collaboration services: 4250/4150.
 - Drawing deadline: 900,000 ms; report timeout: null; keepReportSession: true.

@@ -21,7 +21,7 @@ with its adjacent payload directory. Preserve original evidence unchanged.
 
 - Drawing prompt SHA-256: `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.
 - Report SHA-256: `cee15f82e3aae27c91d814ac7add698a2e2cd64358640afb616dde6e783c20d4`.
-- One App request and native thread `01a1a05e-ca95-72a0-bea6-ba3708e39202`.
+- One App request and native thread `record-012`.
 - Drawing ended at the deadline after 899,698.726 ms; reporting took 277,312.283 ms.
 - Work and report used distinct turns of that same thread. Report completion is
   separate from partial artwork acceptance. The report did not change the drawing.
@@ -54,13 +54,13 @@ unexposed model processing, server queueing or network timing.
 Payload numbers below refer to the retained provider record/payload sequence, not
 source line numbers. Use call IDs when locating entries across record renderings.
 
-- `call_M1pw11NXYSc97r4xWP2Zxcxc` input/output 47/48 and
-  `call_wKLVntvbO3E35QW5J4SLOQNz` 50/51: contiguous description pages.
-- `call_KIMbsnFii5mb7FgofvLwB8E8` 74/75: later pattern-only lookup.
-- `call_Cg9XlJyPaHKICj5I6nhH2Kcj` 59/60: combined first page.
-- `call_ZfjA70kdU3gcDGW9cjy1y3sK` 254/255: unconsumed mapping description.
+- `call-04` input/output 47/48 and
+  `call-05` 50/51: contiguous description pages.
+- `call-06` 74/75: later pattern-only lookup.
+- `call-07` 59/60: combined first page.
+- `call-08` 254/255: unconsumed mapping description.
 - Capture input/output 7920/7941: eight offered judgment templates.
-- `call_YLw8P9rwMm8VVKfq8gvh6M6x` 7985/7994: seven submitted checks,
+- `call-09` 7985/7994: seven submitted checks,
   explicit missing `detail/tiers` coverage. Compact JSON serialization of input
   7985 provides the payload-size comparison above; it excludes transport framing.
 

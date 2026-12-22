@@ -12,19 +12,20 @@ independent acceptance remain unchanged. No publication was performed.
 
 ## Exact inputs and independent result
 
-The fresh chat `Text subsequent update independent acceptance`
-(`01a1699d-b07e-7312-986c-86678a5e5e8d`) started from consumer commit
+The independent run `text-subsequent-v1` started from consumer commit
 `39bda3cfcd89e5dfd9b0bd4dc4b084e867d83359`. It was created, not forked.
 It received the current consumer, README adoption record, the revision-1 guide
-under `updates/`, candidate archives and linked public sources, and the exact
-request retained in `evidence/request.md`. It received no first-run chat,
+under `updates/`, candidate archives and linked public sources, and the assignment
+summarized in `evidence/request.md`. It received no first-run chat,
 maintainer plan, suggested patch or follow-up technical hints.
 
-`evidence/independent-session.json` retains the exposed command/source-access
-records for its first completed turn. Later user-directed turns are recorded
-separately below; they do not change that first independent result. All 15 exposed shell commands used the
-isolated consumer directory; the recorded web request opens the guide's pinned
-Text source. The audit found no access to the parent repository or another chat.
+`evidence/independent-session.json` records the outcome and command exit
+codes for the first completed turn. The original audit found that all 15
+commands ran inside the isolated consumer and the web request opened the
+guide's pinned Text source. It found no access to the parent repository or
+another chat. The public summary does not include command text or working
+directories.
+
 The README's source-reachability statement is the consumer's report, not an
 independent audit of every external URL. Installed declarations and exact target
 archive contents were inspected. The coordinator did not message the chat after
@@ -128,7 +129,7 @@ Task 3 acceptance or claims that its revision 3 was independently re-tested.
 The same chat later clarified warning handling, required attachments and active
 links, prepared a pre-update delivery, and reran adoption in an isolated copy.
 That rerun had existing context and is not a fresh independent acceptance. The
-original revision-1 input, patch, result logs and session record are unchanged.
+revision-1 input and patch remain intact. The public logs use portable paths.
 Task 3's initial acceptance and browser records also remain unchanged.
 
 | Evidence | Result and provenance |
@@ -138,8 +139,8 @@ Task 3's initial acceptance and browser records also remain unchanged.
 | Current permanent fixture | Original 29 plus 12 rerun cases: 41 tests; typecheck/lint/build passed |
 | Retained delivery checks | Four checks cover archive/input digests, exact baseline, active links and Git retention |
 
-The rerun is retained under `evidence/revision-2/context-rerun/`: its unedited
-README, logs and exit statuses. `documentation-follow-up/` and `packaging/`
+The rerun in `evidence/revision-2/context-rerun/` includes its original
+README, portable logs and exit statuses. `documentation-follow-up/` and `packaging/`
 retain the chat's preceding documentation and packaging records. Their source
 paths and old relative links are historical evidence, not the current navigation
 entry. The active entry is `updates/index.md`; its inventory links to the local

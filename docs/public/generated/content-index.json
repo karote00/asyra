@@ -1636,7 +1636,7 @@
       "wordCount": 1159
     },
     {
-      "contentSha256": "463f5a0f378bcdeb4f3a1d6661704f65c8f2b017cc8cef8a99aec8af66c59173",
+      "contentSha256": "da3cc0660947658fa0b71eb81ebd1702646d715b4cd8910b69cb7546bab9bcc2",
       "description": "Revision 2 clarifies digest algorithms and composition-time reads after independent local acceptance with 31 tests; original input and evidence remain preserved.",
       "headings": [
         {
@@ -1681,7 +1681,7 @@
       "path": "updates/text-cross-version-example-3-r2.md",
       "section": "Extend",
       "title": "Adopt Text Across Versions and Resume Partial Adoption",
-      "wordCount": 1456
+      "wordCount": 1454
     },
     {
       "contentSha256": "c5d8008300cdf52e4b1974ef71f4b67153a12d5ced62a5bb393e9c47d8fa8016",

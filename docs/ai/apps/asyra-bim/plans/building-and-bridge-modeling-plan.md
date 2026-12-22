@@ -15,9 +15,8 @@ confirmed priority is equal building and bridge coverage, starting with basic
 modeling. This task creates this plan and its discovery indexes only.
 
 Discovery inspected current App/Framework Markdown, the maintained Starter,
-Preset spatial exports and camera controls, recent Codex history, and the chat
-`01a169d1-6cb5-7be3-9a5b-1d917dc601f2` (Preset 3D planning). No dedicated BIM plan was found in that bounded search.
-This is not a claim that every archived conversation was searched. The existing
+Preset spatial exports and camera controls, and prior Preset 3D planning.
+The search found no dedicated BIM plan among those materials. The existing
 [Preset 3D plan](../../../framework/plans/completed/preset-3d-foundation-plan.md)
 is a reusable foundation, not a BIM authoring specification.
 

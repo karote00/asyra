@@ -23,9 +23,9 @@ All run paths below are relative to the repository root. Evidence directory:
 | Recorded work elapsed | 899,644 ms |
 | Stop owner and reason | Host evaluation deadline - `work-deadline` |
 | Report elapsed | 450,469 ms, without a report timeout |
-| Native thread | `01a1c0c8-b64b-7273-b699-b171e8c1c379` |
-| Drawing turn | `01a1c0c8-b6a5-7971-b292-fd7ca5dd5b17` |
-| Report turn | `01a1c0d6-68bc-71b0-a6c8-89d8004fd8c5` |
+| Native thread | `record-050` |
+| Drawing turn | `record-051` |
+| Report turn | `record-052` |
 | Retained report session | `426e3e9e-0e21-47a9-9b66-6a6878679a27` - waiting |
 | Provider request | `e77c763d-24ca-443d-a95f-fc4d90a82bc8` |
 | Drawing and reporting document equality | Unchanged during reporting |

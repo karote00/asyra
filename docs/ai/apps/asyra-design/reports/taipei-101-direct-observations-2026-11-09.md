@@ -11,9 +11,9 @@ was performed. The original drawing prompt was unchanged.
 Run: `taipei-101-fixed-1794155277890`.
 Evidence root: `tmp/conversation-improvements/live/taipei-101-fixed-1794155277890/`.
 Provider request: `adb1a040-33e7-48a8-a84b-98bc229e3a07`.
-Original native thread: `01a1bbfd-0f51-7a61-851c-0a67a5de7c35`.
-Drawing turn: `01a1bbfd-0fa6-7d41-bc10-5221a9b5baec`.
-Report turn: `01a1bc08-2368-7340-af52-4dc4470f3be3`.
+Original native thread: `record-009`.
+Drawing turn: `record-065`.
+Report turn: `record-066`.
 
 The report is preserved verbatim in `self-report.txt` (34,686 bytes), with
 `self-report-evidence.json` and `self-report-turn.json`. Its final assessment is

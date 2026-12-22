@@ -13,9 +13,9 @@ separate observations.
 | Run | taipei-101-fixed-1793784426007 |
 | Fixed prompt SHA-256 | 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51 |
 | Provider request | 3414d5ca-f1da-4a23-8fad-09dd0cdd1c85 |
-| Native thread | 01a1a5e2-54bb-7e11-b382-3279c064e836 |
-| Drawing turn | 01a1a5e2-5521-7762-81e2-96560a33ca48 |
-| Report turn | 01a1a5ee-e934-73b3-9dba-fd09da323674 |
+| Native thread | record-097 |
+| Drawing turn | record-098 |
+| Report turn | record-099 |
 | First paint opportunity | 186.188 s |
 | Automatic framing | 190.063 s and 398.266 s |
 | Final document | 17,587 vectors, 228 ovals, seven groups, plus workspace |

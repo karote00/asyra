@@ -10,8 +10,8 @@ There was no final acceptance after the last deletion.
 | --- | --- |
 | Run | taipei-101-fixed-1793805383350 |
 | Prompt SHA-256 | 25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51 |
-| Native thread | 01a1a722-12f5-7282-8321-81ec16dfb3cf |
-| Drawing / report turns | 01a1a722-1363-7fa1-88b7-0996df34a255 / 01a1a72f-c7f9-7023-8281-db2012fe0f18 |
+| Native thread | record-062 |
+| Drawing / report turns | record-063 / record-064 |
 | Work / report | 899.717 s to host settlement, 356.625 s separate untimed report |
 | First paint and automatic framing | 139.651 s; fitted at 141.868, 243.806 and 316.656 s |
 | Work snapshot | 23,081 vectors, 88 ovals, six groups and workspace |

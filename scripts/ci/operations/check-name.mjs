@@ -17,7 +17,7 @@ export function checkName({ args, context, runner }, read) {
   assert.equal(runner, 'naming')
   checkDelivery(file, source)
   assert.deepEqual(
-    checkHomePaths([file], () => bytes, { [file]: context.retained }),
+    checkHomePaths([file], () => bytes),
     [],
     file
   )

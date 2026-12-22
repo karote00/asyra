@@ -70,8 +70,8 @@ Both requests have App conversation ID
 `conversation-004d6298-c15d-4f35-9f76-a3729888315d`.
 Their native threads differ:
 
-- First: `01a173c6-897e-75c3-8869-632129e49108`.
-- Second: `01a173c7-5693-7c33-924b-f51b1a73b074`.
+- First: `record-121`.
+- Second: `record-122`.
 
 The second actual work input is preserved at
 `041db470-fc3f-41c4-99c7-7468d6e98a52.payloads/4-input.json`.

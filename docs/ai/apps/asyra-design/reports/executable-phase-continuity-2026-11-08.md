@@ -58,10 +58,10 @@ The command used the existing strict tool-failure evaluation mode and the defaul
 `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.
 There were no attachments or added drawing instructions.
 
-Native thread: `01a1b771-dc62-7f90-a563-40c3f07b5feb`.
-Drawing turn: `01a1b771-dcb8-7a70-97e0-6de332fd96be`.
-Report turn: `01a1b774-ff7d-76b2-9ce3-633441ecb56b`.
-Follow-up turn: `01a1b779-4c43-7ac3-ab30-a839b6e5a51f`.
+Native thread: `record-035`.
+Drawing turn: `record-036`.
+Report turn: `record-037`.
+Follow-up turn: `record-038`.
 Report session: `cecbdccd-9d76-49b9-9aac-a524b640aa93`, confirmed waiting after
 both reports. Its PID-tracked services remain running for further questions.
 No files were edited while either report was generating. The follow-up question
@@ -153,7 +153,7 @@ recorded its revision, and retained the complete recording. This is evidence of
 the partial result, not architectural or visual acceptance.
 
 - [Original AI report](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794079045991/self-report.txt)
-- [Original AI follow-up and corrections](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794079045991/followup-01a1b779-4c43-7ac3-ab30-a839b6e5a51f.txt)
+- Original AI follow-up and corrections (local record `record-038`)
 - [Run metadata](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794079045991/run.json)
 - [Final App screenshot](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794079045991/final.png)
 - [Native detail](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794079045991/native-detail.png)

@@ -341,7 +341,7 @@ new-product and existing-product trials remain pending.
 ### Reported Skill lookup issue - 2026-10-04
 
 The user reported seeing a Skill version/path mismatch message twice. Read-only
-inspection of the extension thread `01a105e5-5941-7e81-84b2-d71c9962766d`
+inspection of the extension thread `record-120`
 confirms its first command omitted the plugin-name directory: it requested
 `cache/asyra/0.1.0/skills/asyra-developer/SKILL.md`. That failed, then a bounded
 cache search found `cache/asyra/asyra-developer/0.1.0/skills/asyra-developer/SKILL.md`,
