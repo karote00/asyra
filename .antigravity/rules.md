@@ -1,2 +1,3 @@
-When I ask about libraries, frameworks, or APIs,
-always use the Context7 MCP server.
+For external libraries and APIs, verify the installed version against its
+authoritative documentation. Use Context7 when available. State any unresolved
+version or documentation gap before relying on an uncertain contract.

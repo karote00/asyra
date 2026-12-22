@@ -89,6 +89,93 @@ test('entry guidance routes worktrees to local setup before validation', () => {
   assert.match(setup, /pre-commit/)
 })
 
+test('specialist routes reach the governing failure and compatibility decisions', () => {
+  const geometry = read('docs/ai/workflows/geometry-clipping-bugfix.md')
+  const runtime = read('docs/ai/workflows/runtime-refactor.md')
+  const visual = read('.agents/skills/app-visual-review-sync/SKILL.md')
+
+  assert.match(geometry, /rules\/task-iteration-replan\.md/)
+  assert.doesNotMatch(geometry, /loop back to step 1 automatically/i)
+  assert.match(runtime, /rules\/no-unrequested-compatibility\.md/)
+  assert.doesNotMatch(
+    visual,
+    /do not skip maintained visual-review E2E suites unless/i
+  )
+})
+
+test('schema guidance distinguishes rejected writes from recoverable load values', () => {
+  const props = read('.agents/skills/props-schema-validation-guard/SKILL.md')
+
+  assert.doesNotMatch(
+    props,
+    /reject\s*\/\s*fallback|keep backward-compatible loader/i
+  )
+  assert.match(props, /rules\/load-validation-and-migration\.md/)
+  assert.match(props, /packages\/props-manager\.md/)
+})
+
+test('entry and handoff routes retain delivery blockers and evidence owners', () => {
+  const guide = read('AGENTS.md')
+  const policy = read('docs/ai/workflows/git-commit-push-policy.md')
+  const target = 'README.md#shared-output-contract'
+
+  const headings = [...policy.matchAll(/^## (.+)$/gm)].map(([, title]) =>
+    title.toLowerCase().replaceAll(' ', '-')
+  )
+
+  for (const section of ['delivery-verification', 'source-synchronization']) {
+    assert.ok(guide.includes('git-commit-push-policy.md#' + section))
+    assert.ok(headings.includes(section))
+  }
+
+  for (const command of [
+    '--verify-e2e',
+    '--check-target',
+    'validate:delivery',
+    'validate:routing'
+  ]) {
+    assert.ok(policy.includes(command), command)
+  }
+
+  assert.ok(read('docs/ai/workflows/agent-task.md').includes(target))
+  assert.ok(read('docs/ai/workflows/task-context.md').includes(target))
+  assert.match(
+    read('docs/ai/workflows/README.md'),
+    /^## Shared Output Contract$/m
+  )
+})
+
+function verifyRuleIndex(source, names) {
+  const routes = [...source.matchAll(/\]\(([^)]+\.md)\)/g)].map(
+    (match) => match[1]
+  )
+
+  assert.deepEqual(routes.sort(), [...names].sort())
+}
+
+test('each active framework rule has one direct route and no stale entry', () => {
+  const names = readdirSync('docs/ai/framework/rules').filter(
+    (name) => name.endsWith('.md') && name !== 'README.md'
+  )
+
+  verifyRuleIndex(read('docs/ai/framework/rules/README.md'), names)
+  const single = '[one](one.md)'
+
+  for (const invalid of ['', single + single, single + '[old](old.md)']) {
+    assert.throws(
+      () => verifyRuleIndex(invalid, ['one.md']),
+      assert.AssertionError
+    )
+  }
+})
+
+test('the shared diagnostics guide checks authority before replacing a service', () => {
+  const guide = read('docs/ai/workflows/diagnostics.md')
+
+  assert.doesNotMatch(guide, /takeover is pre-authorized/i)
+  assert.match(guide, /authority|authorization/i)
+})
+
 const generated = 'create-app/asyra-design/template'
 
 function verificationCommands(text) {

@@ -1,66 +1,55 @@
 # Agent protocol
 
-Start with the requested outcome and the affected owner. Load the relevant guidance
-below on demand. Current repository contracts and source take precedence over
-cached skills, examples and historical records.
+Load by outcome and owner. Current contracts and source override cached skills,
+examples and history.
 
 ## Language and files
 
 - Reply in Traditional Chinese (Taiwan) or English. Never use Simplified Chinese.
-- Write project content in English, including code, identifiers, comments, docs,
-  plans, tests, commits and GitHub content. Traditional Chinese is allowed only
-  in required localization resources or parameters and necessary test data.
-- Never write, move, copy or delete outside the project. Preserve other changes.
-  Keep formal tests and fixtures. Put temporary evidence under the main checkout's
-  `tmp/<task-name>/`. Follow [diagnostics](docs/ai/workflows/diagnostics.md) for
-  bounded output, tracked processes, ports, evidence, cleanup and notifications.
-- Preserve local `.env` files and backups. Create missing files from `.env.example`
-  only. Never clear, overwrite, stage or share local configuration. Keep portable
-  defaults in the example, secret values blank and machine paths local.
-- External links in rendered Markdown and websites must open in a new tab with
-  `target="_blank"` and `rel="noopener noreferrer"`. Use HTML where necessary.
+- Write project content in English, including commits and GitHub. Traditional
+  Chinese is limited to required localization or necessary test data.
+- Never write, move, copy or delete outside the project. Preserve other changes,
+  formal tests and fixtures. Keep evidence in the main checkout's `tmp/<task-name>/`.
+  Follow [diagnostics](docs/ai/workflows/diagnostics.md) for output, processes and cleanup.
+- Preserve local `.env` files and backups. Create missing files from `.env.example`.
+  Never clear, overwrite, stage or share them. Keep portable examples with
+  blank secrets. Keep machine paths local.
+- External links in rendered Markdown and websites require `target="_blank"`
+  and `rel="noopener noreferrer"`. Use HTML when needed.
 
 ## Authority
 
-- Work only on a feature branch, with one writer per worktree. Inspect branch,
-  worktree and status before editing. Create linked worktrees under the main
-  repository's `.worktrees/` after checking collisions. Never work on main.
-  Base new main-bound work on the fetched `origin/main`. On entry and when
-  resuming, compare this checkout's rules with the target's `AGENTS.md` and
-  Git policy. Check worktree isolation before installs or tests.
-  Never borrow another checkout's `node_modules`, workspace links or `dist`.
-  Verify the shared pre-push hook with `yarn hooks:install` here.
-  Sync missing rules or verifiers on this branch only. Preserve other checkouts.
+- One writer per worktree. Use feature branches only. Check branch, worktree,
+  status and collisions. Create linked worktrees under the main repository's
+  `.worktrees/`. Base main-bound work on fetched `origin/main`. On entry and
+  resumption compare checkout and target rules including Git policy. Sync
+  missing rules or verifiers here only. Preserve other checkouts.
+  Check worktree isolation before installs or tests. Never borrow `node_modules`,
+  workspace links or `dist`. Verify the shared pre-push hook via `yarn hooks:install`.
 - Single agent by default. Do not spawn, suggest, dispatch or schedule agents
   unless the user explicitly requests multi-agent work for this task.
-- Obtain explicit approval before adding third-party packages, dependencies,
-  binaries or tools, or upgrading any runtime or tool. Existing manifest and
-  lockfile installs are allowed.
-- Follow [Git policy](docs/ai/workflows/git-commit-push-policy.md) before Git
-  operations. Local commits are allowed at validated step or stage boundaries
-  after staged review. Push only with explicit remote authorization. A PR request
-  permits its minimum branch push unless forbidden. Push, PR, merge, history
-  rewrites, tags, publication and deployment have separate authority.
-- **Authorization never waives verification.** Read the Git policy and recover
-  current evidence for the exact candidate on every handoff or request. Stop for
-  missing, stale, skipped, incomplete or failed checks. Never push directly to main.
-- Open authorized PRs ready for review unless a draft was requested. Verify the
-  resulting state and report CI on the exact head. Pending or skipped is not passed.
+- Require explicit approval for new packages, dependencies, tools, binaries or upgrades
+  to runtimes or tools. Declared lockfile installs are allowed.
+- Apply [Git policy](docs/ai/workflows/git-commit-push-policy.md). Local commits
+  may close validated steps after staged review. Require separate authority
+  for push, PR, merge, history rewrites, tags, publication and deployment.
+  A PR request permits only its minimum push unless forbidden.
+- **Authorization never waives verification.** Recover exact candidate evidence
+  at every request or handoff. Stop on missing, stale, skipped, incomplete or
+  failed checks. Never push to main. Follow Git policy for PR state. Verify
+  actual state and CI on that head. Pending is not passed.
 
 ## Task entry
 
-- Level 0 questions and read-only checks need only this guide and relevant sources.
-- For edits, follow [agent task](docs/ai/workflows/agent-task.md). No slash command
-  is required. Establish [task context](docs/ai/workflows/task-context.md) at
-  entry, verify the selected plan and task before editing and preserve the
-  association through handoff and PR. Missing context never implies standalone.
+- Level 0 reads need this guide and relevant sources. For edits follow
+  [agent task](docs/ai/workflows/agent-task.md). Verify [task context](docs/ai/workflows/task-context.md)
+  and selected plan at entry. Retain them through handoff and PR. Never infer standalone.
 - Freeze the [scope](docs/ai/framework/rules/bounded-task-scope-and-closure.md)
   before editing. State objective, owners, allowed changes, invariants, checks,
   exclusions and stop conditions. Bound audits to a revision and discovery method.
   New findings cannot expand scope. Review only the diff and direct consequences.
-- For planned work review feasibility, inputs, outputs, handoffs, failure cases,
-  tests and accepted behavior first. Verify old and new behavior on the same source.
-  Only the named owner may close a whole plan against reviewed source evidence.
+- Review feasibility, handoffs, failures and tests first. Verify old and new
+  behavior on the same source. Only the named owner may close a reviewed plan.
 - Level 1 text edits need the file, its authority and focused diff review.
   Level 2 code and tests use [Framework essentials](docs/ai/framework/FRAMEWORK_ESSENTIALS.md),
   [standards](docs/ai/framework/CODING_STANDARDS.md) and the affected owner.
@@ -68,19 +57,18 @@ cached skills, examples and historical records.
   [architecture](docs/ai/framework/ARCHITECTURE.md) and [workflow](docs/ai/framework/WORKFLOW.md).
 - Route through [Framework](docs/ai/framework/README.md), [Apps](docs/ai/apps/README.md),
   [SDK](docs/ai/sdk/README.md) or [Tools](docs/ai/tools/README.md). Check nested
-  instructions even when starting at the repository root. Use the [skill index](docs/ai/skills/README.md)
-  for specialist procedures. Use Context7 for external APIs per `.antigravity/rules.md`.
+  instructions from any entry. Use the [skill index](docs/ai/skills/README.md).
+  Verify external APIs against current docs.
   Treat `docs/ai/project/` as historical.
 
 ## Implementation
 
-- Before development inspect existing Asyra docs, public Core APIs, Preset,
-  utilities, registries and usages, including input and shortcuts. Name the
-  existing capability and owner or the concrete gap. Reuse supported paths.
-  Use semantic capability checks and reserve exact types for type-specific rules.
-- Use public `@asyra/package-name` imports across packages. Keep domain behavior in
-  Apps and use typed events. Implement the current contract without unrequested
-  [compatibility](docs/ai/framework/rules/no-unrequested-compatibility.md).
+- Before development name the existing capability and owner or specific gap.
+  Inspect docs, public Core APIs, Preset, utilities, registries and callers,
+  including shortcuts and input. Reuse supported paths. Check capabilities
+  semantically. Use exact type checks only for type-specific contracts.
+- Use public `@asyra/package-name` imports across packages, typed events and
+  App-owned domain behavior. No unrequested [compatibility](docs/ai/framework/rules/no-unrequested-compatibility.md).
 - For a [bug fix](docs/ai/framework/rules/bugfix-test-first.md), check existing
   tests first. If needed, add a permanent regression and prove failure before
   production edits. Fix the first incorrect owner. Never hide defects with
@@ -88,12 +76,11 @@ cached skills, examples and historical records.
 - Before introducing or renaming identifiers resolve [ownership, naming and persistence](docs/ai/framework/rules/naming-and-persisted-identities.md).
   Run `yarn lint:naming` before implementation, after the first such slice and at
   stage boundaries. Append display metadata with a spaced `-`. Preserve saved names.
-- For new Apps and App features or refactors read [composition](docs/public/start/custom-composition.md)
-  and [App optimization](docs/ai/framework/rules/app-optimization-and-maintainability.md)
-  before coding. Design update boundaries and use granular subscriptions.
-  Avoid React.memo and props comparisons.
-- For recurring work or shared derived data apply [computation ownership](docs/ai/framework/rules/computation-ownership-and-reuse.md)
-  before implementation. Prove work counts, correctness and invalidation.
+- Before App features, refactors or new Apps read [composition](docs/public/start/custom-composition.md)
+  and [App optimization](docs/ai/framework/rules/app-optimization-and-maintainability.md).
+  Design granular subscriptions. Avoid React.memo and props comparisons.
+- For recurring work or shared derived data plan [computation ownership](docs/ai/framework/rules/computation-ownership-and-reuse.md)
+  first. Prove work counts, correctness and invalidation.
 - After multiple failed iterations or exceeding a user time limit stop patching,
   re-audit the bounded task and [revise and review the plan](docs/ai/framework/rules/task-iteration-replan.md).
 
@@ -104,43 +91,35 @@ CommonJS and JS for distributed code and CLI entry points. Follow runtime needs.
 
 ## Verification and delivery
 
-- Run focused checks for affected behavior and direct consumers only. Full local
-  suites, local CI and unrelated validation require explicit user scope, even for
-  review, commit, push or PR requests. This overrides broader workflow defaults.
-  Avoid rerunning unrelated branch changes or previously validated work.
+- Focus checks on changed behavior and direct consumers. Full local suites,
+  local CI and unrelated checks require explicit scope even for review,
+  commit, push or PR. This overrides workflow defaults. Reuse valid evidence.
 - Follow [test layers](docs/ai/framework/rules/test-layering.md) and
   [maintenance](docs/ai/framework/rules/file-and-test-maintainability.md).
-  Split large files by role. Functional tests require observable completion
-  and no case or hook timeouts. Keep fail-fast, CPU and outer hang guards,
-  product deadlines and cleanup. Mock with `instance.method = vi.fn()`.
+  Split by responsibility. Functional tests use observable completion without
+  case or hook timeouts. Keep fail-fast, CPU and outer hang guards, deadlines
+  and cleanup. Mock with `instance.method = vi.fn()`.
 - Apply [visual review](docs/ai/framework/rules/visual-review-microscope.md) for
   rendering claims. Prove reported geometry in source space and inspect details.
-- Only explicit E2E commands and dedicated scheduled browser jobs may run browser
-  checks or discovery. Keep ordinary and PR commands source-only, including aliases,
-  helpers and child processes. No changed file, hook or environment can promote a
-  source check to E2E. Select affected cases only within explicit E2E runs.
-- **Local E2E before every branch push** applies repository-wide. Run
-  `yarn validate:local --e2e --run` during the task. Before each push, opening
-  or updating any PR (including drafts), marking it ready or merging, fetch both
-  branches and verify the clean candidate with `yarn validate:local --verify-e2e <run-id>`.
-  Follow [local validation](docs/ai/workflows/local-affected-validation.md) for
-  verified reuse, manual and hardware checks. Record the commit, run ID, reused
-  producers, scenarios, commands and outcomes. Explain any `not-required` result.
-- **Before pushing**, complete scoped checks and the security audit. Install
-  or verify the shared pre-push hook with `yarn hooks:install`. Never bypass it.
-  For routing changes pass all sixteen requirements with `yarn validate:routing`. Run
-  `yarn validate:delivery <run-id>` on the clean candidate against the fetched
-  target and expected remote branch tip.
-- **Before merging through any interface**, fetch both refs. Match the clean checkout to the
-  PR head, run `yarn validate:local --check-target` and reverify E2E. Confirm
-  every required check passed on that head from its expected producer. Recheck
-  both tips immediately before merging. Reassess and verify if either changed.
-  Confirm the integrated tree and the main integration checkpoint afterward.
-- Identify the [delivery stage](docs/ai/framework/rules/release-update-guidance.md)
-  before selecting checks. Validate each stage's own outputs and use local
-  candidate tarballs for package integration. Report later prerequisites separately.
-  Release the whole Framework allowlist at one exact version. Keep CLI, SDK, App,
-  tool and root versions independent per [version topology](docs/ai/framework/rules/release-version-topology.md).
-- Follow [security](docs/ai/framework/SECURITY.md). Run `yarn security:audit` before
-  delivery. Direct findings and scanner failures block. Retain indirect advisories.
-- Report changed behavior, exact checks, evidence and unverified limits.
+- Only explicit E2E commands or dedicated scheduled browser jobs may run
+  browser checks and discovery. Ordinary and PR commands stay source-only
+  through aliases, environments, hooks, helpers and child processes.
+- **Local E2E before every branch push.** Run affected cases during the task.
+  Before push, PR creation or update (even drafts), ready or merge, fetch
+  both refs and reverify E2E on the clean candidate. Use
+  [local validation](docs/ai/workflows/local-affected-validation.md) for commands,
+  evidence, verified reuse, manual and hardware checks. Explain `not-required`.
+- Enforce [delivery verification](docs/ai/workflows/git-commit-push-policy.md#delivery-verification).
+  Before push require scoped checks, audit, all sixteen routing checks when
+  selected, and a valid delivery receipt. Never bypass the shared hook.
+- Before merge through any interface follow [source synchronization](docs/ai/workflows/git-commit-push-policy.md#source-synchronization).
+  Require a clean exact head, target and E2E verification, expected producers
+  and passing checks. Recheck both tips immediately, revalidate any change
+  and confirm the integrated tree and main checkpoint afterward.
+- Verify [this stage's outputs](docs/ai/framework/rules/release-update-guidance.md).
+  Use local candidate tarballs. Report future prerequisites separately. Release
+  the Framework allowlist together at one version and keep other owners
+  independent per [version topology](docs/ai/framework/rules/release-version-topology.md).
+- Apply [security](docs/ai/framework/SECURITY.md) before delivery. Direct
+  findings and scanner errors block. Retain indirect advisories.
+- Report each requested outcome, actual checks, evidence and remaining limits.

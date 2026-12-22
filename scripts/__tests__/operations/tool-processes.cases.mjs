@@ -59,6 +59,10 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
 
   for (const title of [
     'each workspace App has a local route from the shared App index',
+    'each active framework rule has one direct route and no stale entry',
+    'the shared diagnostics guide checks authority before replacing a service',
+    'specialist routes reach the governing failure and compatibility decisions',
+    'schema guidance distinguishes rejected writes from recoverable load values',
     'general workflows discover the target App without a fixed product or index service',
     'delivery guidance retains the shared hook and target rules when resuming',
     'entry guidance routes worktrees to local setup before validation',

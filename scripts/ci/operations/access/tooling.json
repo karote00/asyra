@@ -6,6 +6,7 @@
         "docs/ai/apps/README.md",
         "docs/ai/skills/README.md",
         "docs/ai/tools/agent-evals/README.md",
+        "docs/ai/framework/rules/*.md",
         "docs/ai/workflows/*.md",
         "docs/ai/framework/WORKFLOW.md",
         "docs/ai/apps/asyra-design/WORKFLOW.md",

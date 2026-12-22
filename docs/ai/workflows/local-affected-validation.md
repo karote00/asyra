@@ -8,6 +8,14 @@ for an explicit comparison. Even `--full` covers source checks only.
 Normal commands cannot run E2E or browser discovery through a changed file,
 an alias, an environment variable, a helper or a child process.
 
+### Reporting coverage
+
+Compare selected IDs with the actual results for this candidate. Identify
+missing results even when the command exited successfully. Keep failures,
+skips and pending work visible. Only use a previous result through the
+verified reuse path below. Explain a valid `not-required` decision separately.
+For remote delivery use [Git policy](git-commit-push-policy.md#delivery-verification).
+
 ## Visual review command examples
 
 PR guidance tests check the workspace, script and relative spec syntax.

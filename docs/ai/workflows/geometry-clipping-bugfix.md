@@ -51,12 +51,15 @@ For Design only:
    - no blanket phase-wide processing
    - no sample-id, dash-index, or screenshot-position special cases
 5. Implement at the first stage that actually corrupts geometry.
-6. Re-run rule tests, render-level tests, visual tests, and performance checks.
+6. Run the affected rule, render and visual cases plus any required performance guard.
 7. For app-visible geometry, stroke, mask, or visual-correctness fixes, run the `app-visual-review-sync` procedure before completion claims:
    - use `APP_URL` for Asyra Design; Vite and Playwright share it
    - assert runtime computed data parity before screenshots when the report includes computed data
    - inspect live-app screenshots manually and report `E2E passed` separately from `manual app visual review passed`
-8. If visual validation still fails, loop back to step 1 automatically. Do not stop at a partially wired state.
+8. On failure, identify the first incorrect result and any missing evidence.
+   After multiple failed iterations or a user time limit, stop patching.
+   [Revise and self-review the plan](../framework/rules/task-iteration-replan.md)
+   within the same scope before resuming. Never claim a partial result as complete.
 
 ## Output
 

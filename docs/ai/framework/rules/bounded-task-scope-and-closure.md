@@ -156,8 +156,8 @@ one baseline commit, named roots and exclusions, fixed candidate classes, and
 fixed discovery methods. Later findings produced by a different method are new
 work and do not silently reopen the completed snapshot.
 
-`task-iteration-replan.md` applies only when failure evidence invalidates the
-current implementation plan. A task iteration may replace the approach inside
+After multiple failed iterations or exceeding a user time limit, follow
+[task iteration](task-iteration-replan.md). A task iteration may replace the approach inside
 the authorized objective, but it must not broaden the mutation scope or create
 new product decisions without user authorization.
 
@@ -169,6 +169,10 @@ shape.
 
 Completion is always relative to the bounded task contract. State the baseline
 or affected scope, the checks performed, and any explicitly deferred issue.
+Match each required outcome to evidence on the delivered source, including
+behavior that must remain unchanged. A green aggregate cannot cover missing
+conditions. Distinguish partial progress from completion in the
+[existing handoff](../../workflows/README.md#shared-output-contract).
 
 Do not claim that the entire repository has no remaining problems. Claim only
 that the fixed scope and fixed evidence set have no remaining concrete finding.
