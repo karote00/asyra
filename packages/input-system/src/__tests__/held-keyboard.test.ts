@@ -149,3 +149,59 @@ it('finishes runtime cleanup when a held cancellation callback throws', () => {
   expect(receive).not.toHaveBeenCalled()
   expect(() => system.resetRuntime()).not.toThrow()
 })
+
+it('does not replay a held or exact binding when unrelated keys arrive or leave', () => {
+  const { system, receive } = setup()
+  const chord = vi.fn()
+  const pair = vi.fn()
+
+  system.registry.register('single', [
+    { type: InputType.KEYBOARD, keys: ['W'], callback: chord }
+  ])
+  system.registry.register('pair', [
+    { type: InputType.KEYBOARD, keys: ['W', 'R'], callback: pair }
+  ])
+  key('keydown', 'KeyW')
+  for (const code of ['KeyX', 'KeyY']) {
+    key('keydown', code)
+    key('keyup', code)
+  }
+
+  expect(receive).toHaveBeenCalledOnce()
+  expect(chord).toHaveBeenCalledOnce()
+  key('keydown', 'KeyR')
+  key('keyup', 'KeyR')
+  expect(pair).toHaveBeenCalledOnce()
+  expect(chord).toHaveBeenCalledOnce()
+  key('keydown', 'ShiftLeft', { shiftKey: true })
+  expect(receive.mock.lastCall?.[0].modifiers.shift).toBe(true)
+  key('keyup', 'ShiftLeft')
+  key('keyup', 'KeyW')
+  expect(receive.mock.calls.map(([raw]) => raw.keyboard.changedKey)).toEqual([
+    'W',
+    'Shift',
+    'Shift',
+    'W'
+  ])
+  expect(chord).toHaveBeenCalledOnce()
+})
+it('only delivers synthetic cancellation to held mappings with tracked keys', () => {
+  const { system, receive } = setup()
+  const other = vi.fn()
+
+  system.registry.register('other', [
+    {
+      type: InputType.KEYBOARD,
+      keys: ['R'],
+      keyboardMode: 'held',
+      callback: other
+    }
+  ])
+  key('keydown', 'KeyX')
+  window.dispatchEvent(new Event('blur'))
+  expect(receive).not.toHaveBeenCalled()
+  key('keydown', 'KeyW')
+  window.dispatchEvent(new Event('blur'))
+  expect(receive.mock.lastCall?.[0].keyboard.phase).toBe('cancel')
+  expect(other).not.toHaveBeenCalled()
+})

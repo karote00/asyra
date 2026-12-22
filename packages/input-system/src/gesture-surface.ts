@@ -1,33 +1,11 @@
-import { motionSample, type MotionSource } from './motion-source.js'
-import { WheelSwipe } from './wheel-swipe.js'
+import type { GestureQuery } from './gesture-rules.js'
+import type { ModifierKeys } from '@asyra/utils'
 import {
-  type ModifierKey,
-  type RawInputEvent,
-  InputType,
-  MouseButton
-} from '@asyra/utils'
-import { inputOwner } from './input-scope.js'
-import {
-  GestureRecognizer,
-  gestureOptions,
+  GestureState,
   type GestureOptions,
   type GestureSample
 } from './gesture-recognizer.js'
-import {
-  gestureMatches,
-  isSemanticSwipe,
-  type GestureBindings
-} from './gesture-rules.js'
-import type { InputSystem } from './input-system.js'
-import type { InputEventCombo } from './event-mappings.js'
-
-const pointerEvents = [
-  'pointerdown',
-  'pointermove',
-  'pointerup',
-  'pointercancel',
-  'lostpointercapture'
-] as const
+import { eventModifiers } from './input-scope.js'
 
 const controls =
   'button,select,input,textarea,a[href],[role="button"],[role="textbox"],[contenteditable]:not([contenteditable="false"])'
@@ -36,67 +14,27 @@ const controls =
 export class GestureSurface {
   private target?: HTMLElement
 
-  private registered: GestureBindings = []
-
-  private bindings: GestureBindings = []
-
-  private motionBindings: GestureBindings = []
-
-  private readonly sources = new Set<AbortController>()
-
-  private readonly wheel = new WheelSwipe()
-
-  private wheelBindings: GestureBindings = []
-
   private restore?: () => void
 
-  private active?: GestureRecognizer
-
-  private options = gestureOptions({})
+  private readonly contacts = new Map<
+    GestureQuery['device'],
+    {
+      positions: Map<number, PointerEvent>
+      groups: Set<GestureState>
+      lifted: boolean
+    }
+  >()
 
   constructor(
-    private readonly owner: InputSystem,
-    private readonly blocked: () => boolean,
-    private readonly admit: (
-      eventName: string,
-      combo: InputEventCombo,
-      raw: RawInputEvent,
-      source: GestureSample['source']
-    ) => boolean
+    private readonly enabled: (
+      query: GestureQuery,
+      modifiers?: ModifierKeys
+    ) => boolean,
+    private readonly update: (
+      sample: GestureSample,
+      modifiers: ModifierKeys
+    ) => void
   ) {}
-
-  configure(options: GestureOptions) {
-    const next = gestureOptions(options)
-
-    this.options = next
-    this.register(this.registered)
-  }
-
-  register(bindings: GestureBindings) {
-    this.cancel()
-    this.registered = bindings
-    this.motionBindings = []
-    this.bindings = []
-    this.wheelBindings = []
-    for (const binding of bindings) {
-      if (binding.combo.gesture?.device === 'wheel') {
-        this.wheelBindings.push(binding)
-      } else if (isSemanticSwipe(binding)) {
-        this.bindings.push({ ...binding, contacts: this.options.swipeContacts })
-        if (!binding.combo.modifiers?.length) {
-          this.motionBindings.push(binding)
-        }
-
-        if (this.options.wheelSwipe !== 'off') {
-          this.wheelBindings.push(binding)
-        }
-      } else {
-        this.bindings.push(binding)
-      }
-    }
-
-    this.sync()
-  }
 
   attach(target: Window | HTMLElement) {
     if (
@@ -110,142 +48,72 @@ export class GestureSurface {
   }
 
   detach() {
-    this.disconnectSources()
     this.cancel()
     this.target = undefined
     this.sync()
   }
 
-  private sync() {
+  sync() {
     const target = this.target
 
-    this.restore?.()
-    this.restore = undefined
-    if (!target || (!this.bindings.length && !this.wheelBindings.length)) {
+    for (const device of this.contacts.keys()) {
+      if (!this.enabled({ device })) {
+        this.releaseDevice(device)
+      }
+    }
+
+    if (!target || !this.enabled({ device: 'touch' })) {
+      this.restore?.()
+      this.restore = undefined
+
+      return
+    }
+
+    if (this.restore) {
       return
     }
 
     const previous = target.style.touchAction
-    const touch = this.bindings.some(
-      ({ combo }) => !combo.gesture?.device || combo.gesture.device !== 'mouse'
-    )
-    const host = target.ownerDocument.defaultView
-    const events = this.bindings.length ? pointerEvents : []
 
-    if (touch) {
-      target.style.touchAction = 'none'
-    }
-
-    for (const event of events) {
-      target.addEventListener(event, this.route)
-    }
-
-    host?.addEventListener('blur', this.cancel)
-    target.ownerDocument.addEventListener('visibilitychange', this.hidden)
+    target.style.touchAction = 'none'
     this.restore = () => {
-      if (touch && target.style.touchAction === 'none') {
+      if (target.style.touchAction === 'none') {
         target.style.touchAction = previous
       }
-
-      for (const event of events) {
-        target.removeEventListener(event, this.route)
-      }
-
-      host?.removeEventListener('blur', this.cancel)
-      target.ownerDocument.removeEventListener('visibilitychange', this.hidden)
     }
   }
 
-  get tracking() {
-    return !!this.active
+  get trackingMouse() {
+    return this.contacts.has('mouse')
   }
 
-  private hidden = () => {
-    if (this.target?.ownerDocument.hidden) {
-      this.cancel()
+  private releaseDevice(device: GestureQuery['device']) {
+    const contact = this.contacts.get(device)
+
+    if (!contact) {
+      return
+    }
+
+    this.contacts.delete(device)
+    for (const group of contact.groups) {
+      group.cancel()
+    }
+
+    for (const id of contact.positions.keys()) {
+      this.release(id)
     }
   }
 
-  cancel = () => {
-    this.wheel.cancel()
-    const session = this.active
-
-    this.active = undefined
-    session?.cancel()
-    if (session) {
-      for (const id of session.points.keys()) {
-        this.release(id)
-      }
+  cancel() {
+    for (const device of this.contacts.keys()) {
+      this.releaseDevice(device)
     }
   }
 
-  get captureWheel() {
-    return this.options.wheelDefault === 'capture'
-  }
-
-  connect(source: MotionSource) {
-    const controller = new AbortController()
-    const { signal } = controller
-
-    const disconnect = () => {
-      this.sources.delete(controller)
-      controller.abort()
-    }
-
-    this.sources.add(controller)
-    try {
-      source((motion) => {
-        if (
-          signal.aborted ||
-          this.active ||
-          this.blocked() ||
-          this.target?.ownerDocument.hidden ||
-          !this.motionBindings.length
-        ) {
-          return false
-        }
-
-        const sample = motionSample(motion, this.options, signal)
-
-        return sample ? this.dispatch(sample, this.motionBindings) : false
-      }, signal)
-    } catch (error) {
-      disconnect()
-      throw error
-    }
-
-    return disconnect
-  }
-
-  disconnectSources() {
-    const sources = [...this.sources]
-
-    this.sources.clear()
-    for (const source of sources) {
-      source.abort()
-    }
-  }
-
-  handleWheel(event: WheelEvent, modifiers: ModifierKey[]) {
-    if (!this.wheelBindings.length || !this.target) {
-      return false
-    }
-
+  acceptsWheel(event: WheelEvent) {
     const source = event.composedPath()[0] as Element
 
-    if (this.active || this.blocked() || source?.closest?.(controls)) {
-      this.wheel.cancel()
-
-      return false
-    }
-
-    return this.wheel.consume(
-      event,
-      modifiers,
-      this.wheelBindings,
-      this.options,
-      (sample, bindings) => this.dispatch(sample, bindings)
-    )
+    return !!this.target && !source?.closest?.(controls)
   }
 
   private release(id: number) {
@@ -254,38 +122,32 @@ export class GestureSurface {
     }
   }
 
-  private begin(event: PointerEvent, target: HTMLElement) {
+  private begin(
+    event: PointerEvent,
+    target: HTMLElement,
+    options: Required<GestureOptions>
+  ) {
     const device = event.pointerType
-    const owner = inputOwner(event)
     const source = event.composedPath()[0] as Element
 
     if (
       event.defaultPrevented ||
-      event.button !== 0 ||
-      (owner && owner !== this.owner) ||
-      source.closest?.(controls) ||
-      (device !== 'touch' && device !== 'pen' && device !== 'mouse') ||
-      (this.active && this.active.device !== device) ||
-      (!this.active && !event.isPrimary)
+      source?.closest?.(controls) ||
+      (device !== 'touch' && device !== 'pen' && device !== 'mouse')
     ) {
       return
     }
 
-    const modifiers = {
-      shift: event.shiftKey,
-      ctrl: event.ctrlKey,
-      alt: event.altKey,
-      meta: event.metaKey
-    }
-    const relevant = this.bindings.filter(
-      ({ combo }) =>
-        (combo.gesture?.device
-          ? combo.gesture.device === device
-          : device !== 'mouse') &&
-        !combo.modifiers?.some((key) => !modifiers[key])
-    )
+    const current = this.contacts.get(device)
 
-    if (!relevant.length && !this.active) {
+    if (event.button !== 0 || (!current && !event.isPrimary)) {
+      return
+    }
+
+    const modifiers = eventModifiers(event)
+
+    // Only the initial press needs to claim the browser stream.
+    if (!current && !this.enabled({ device }, modifiers)) {
       return
     }
 
@@ -302,123 +164,89 @@ export class GestureSurface {
     }
 
     event.preventDefault()
-    this.wheel.cancel()
-    this.active ??= new GestureRecognizer(
-      device,
-      this.options,
-      (key, count) =>
-        relevant.some(
-          (binding) =>
-            binding.contacts === count && binding.combo.keys[0] === key
-        ),
-      (sample) => this.dispatch(sample, relevant)
+    const contact = current ?? {
+      positions: new Map<number, PointerEvent>(),
+      groups: new Set<GestureState>(),
+      lifted: false
+    }
+
+    this.contacts.set(device, contact)
+    contact.positions.set(event.pointerId, event)
+
+    // A pending press becomes part of the larger group. An established group
+    // retains its own origin and receives only its participants' samples.
+    for (const group of contact.groups) {
+      if (group.pending) {
+        group.cancel()
+        contact.groups.delete(group)
+      }
+    }
+
+    const group = new GestureState(
+      new Map(contact.positions),
+      event,
+      options,
+      (sample) => this.update(sample, modifiers)
     )
-    this.active.add(event)
+
+    contact.groups.add(group)
   }
 
-  private route = (event: PointerEvent) => {
+  route(event: PointerEvent, options: Required<GestureOptions>) {
     const target = this.target
-    const session = this.active
 
-    if (!target || this.blocked() || event.currentTarget !== target) {
+    if (!target || event.currentTarget !== target) {
       return
     }
 
     if (event.type === 'pointerdown') {
-      this.begin(event, target)
+      this.begin(event, target, options)
 
       return
     }
 
-    if (
-      !session?.points.has(event.pointerId) ||
-      session.device !== event.pointerType
-    ) {
+    const { pointerId, type } = event
+    const pointerType = event.pointerType as GestureQuery['device']
+    const contact = this.contacts.get(pointerType)
+
+    if (!contact?.positions.has(pointerId)) {
       return
     }
 
-    if (event.type === 'pointercancel' || event.type === 'lostpointercapture') {
-      this.cancel()
+    const { positions, groups } = contact
 
-      return
-    }
-
-    if (event.type === 'pointermove') {
-      try {
-        session.move(event)
-      } catch (error) {
-        this.cancel()
-        throw error
-      }
-    } else {
-      try {
-        session.end(event)
-      } catch (error) {
-        this.cancel()
-        throw error
-      } finally {
-        session.points.delete(event.pointerId)
-        if (!session.points.size && session === this.active) {
-          this.active = undefined
+    positions.set(pointerId, event)
+    try {
+      for (const group of [...groups]) {
+        if (!group.includes(pointerId)) {
+          continue
         }
 
-        this.release(event.pointerId)
-      }
-    }
-  }
+        if (type === 'pointermove') {
+          group.move(event)
+        } else {
+          if (type === 'pointerup') {
+            group.end(event, !contact.lifted && positions.size === group.size)
+          } else {
+            group.cancel()
+          }
 
-  private dispatch(sample: GestureSample, bindings: GestureBindings) {
-    const { gesture, event, signal } = sample
-    const modifiers = {
-      shift: event?.shiftKey ?? false,
-      ctrl: event?.ctrlKey ?? false,
-      alt: event?.altKey ?? false,
-      meta: event?.metaKey ?? false
-    }
-
-    // A callback can unregister or replace the remaining alternatives.
-    const current = this.registered
-    let accepted = false
-
-    for (const binding of bindings) {
-      if (signal.aborted || current !== this.registered) {
-        break
-      }
-
-      const { name, combo } = binding
-
-      if (
-        (gesture.contacts > 0 && binding.contacts !== gesture.contacts) ||
-        !gestureMatches(combo, gesture)
-      ) {
-        continue
-      }
-
-      const raw: RawInputEvent = {
-        type: InputType.GESTURE,
-        keys: [gesture.key],
-        gesture: { ...gesture },
-        modifiers: { ...modifiers },
-        pointer: {
-          clientX: sample.x,
-          clientY: sample.y,
-          deltaX: sample.dx,
-          deltaY: sample.dy,
-          deltaZ: 0,
-          button: gesture.contacts ? MouseButton.LEFT : MouseButton.NONE,
-          signal
-        },
-        ...(combo.detail && { detail: { ...combo.detail } })
-      }
-
-      if (this.admit(name, combo, raw, sample.source)) {
-        accepted = true
-        if (combo.gesture?.exclusive) {
-          break
+          groups.delete(group)
         }
       }
-    }
+    } catch (error) {
+      this.releaseDevice(pointerType)
+      throw error
+    } finally {
+      if (type !== 'pointermove') {
+        contact.lifted = true
+        positions.delete(pointerId)
+        if (!positions.size && contact === this.contacts.get(pointerType)) {
+          this.contacts.delete(pointerType)
+        }
 
-    return accepted
+        this.release(pointerId)
+      }
+    }
   }
 }

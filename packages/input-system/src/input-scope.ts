@@ -1,3 +1,4 @@
+import type { ModifierKeys } from '@asyra/utils'
 import type { InputSystem } from './input-system.js'
 
 const surfaces = new WeakMap<EventTarget, InputSystem>()
@@ -46,5 +47,16 @@ export function attachInputScope(
     if (makeFocusable && target.getAttribute('tabindex') === '-1') {
       target.removeAttribute('tabindex')
     }
+  }
+}
+
+export function eventModifiers(
+  event?: KeyboardEvent | MouseEvent | null
+): ModifierKeys {
+  return {
+    shift: event?.shiftKey ?? false,
+    ctrl: event?.ctrlKey ?? false,
+    alt: event?.altKey ?? false,
+    meta: event?.metaKey ?? false
   }
 }

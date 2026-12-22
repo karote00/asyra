@@ -1,6 +1,5 @@
-import { GestureKey, type ModifierKey } from '@asyra/utils'
+import { GestureKey, type ModifierKeys, ModifierKeyList } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
-import type { GestureBindings } from './gesture-rules.js'
 
 // Without reported inertia, infer a new stroke only after a sustained decay.
 // A single smaller sample or a one-pixel fluctuation is common during a flick.
@@ -21,7 +20,7 @@ export class WheelSwipe {
 
   private fired = false
 
-  private accepted = false
+  private started = 0
 
   private inertia = false
 
@@ -31,32 +30,23 @@ export class WheelSwipe {
 
   private candidate?: GestureSample['gesture']['direction']
 
-  private controller?: AbortController
-
-  cancel() {
-    const controller = this.controller
-
-    this.controller = undefined
+  reset() {
     this.last = -Infinity
     this.fired = false
     this.inertia = false
     this.magnitude = 0
     this.decay = 0
     this.candidate = undefined
-    this.accepted = false
     this.direction = undefined
-    controller?.abort()
   }
 
   consume(
     event: WheelEvent,
-    modifiers: ModifierKey[],
-    bindings: GestureBindings,
-    options: Required<GestureOptions>,
-    dispatch: (sample: GestureSample, relevant: GestureBindings) => boolean
-  ): boolean {
+    modifiers: ModifierKeys,
+    options: Required<GestureOptions>
+  ): GestureSample | 'tail' | GestureSample['gesture']['direction'] {
     const now = performance.now()
-    const chord = modifiers.join()
+    const chord = ModifierKeyList.filter((key) => modifiers[key]).join()
     const { momentum } = event as WheelEvent & { momentum?: boolean }
     const elapsed = now - this.last
 
@@ -66,11 +56,11 @@ export class WheelSwipe {
       (this.inertia && !momentum) ||
       chord !== this.modifiers
     ) {
-      this.cancel()
+      this.reset()
     }
 
     if (event.deltaMode !== 0) {
-      return false
+      return
     }
 
     // Scroll deltas and on-screen content movement have opposite signs.
@@ -88,25 +78,23 @@ export class WheelSwipe {
     }
 
     if (momentum) {
-      // Never accumulate simulated travel. Keep ownership of a claimed
-      // stream, including a partial stroke, until direct input resumes.
+      // Inertial samples never contribute to the measured distance.
       this.inertia = true
       this.last = now
 
-      return (
-        !!this.direction &&
-        sameAxis &&
-        (horizontal || vertical) &&
-        (!this.fired || this.accepted)
-      )
+      if (sameAxis && (horizontal || vertical)) {
+        return this.fired ? 'tail' : this.direction
+      }
+
+      return
     }
 
     if (!horizontal && !vertical) {
       if (!this.fired) {
-        this.cancel()
+        this.reset()
       }
 
-      return false
+      return
     }
 
     const alongX = dx < 0 ? 'left' : 'right'
@@ -115,10 +103,11 @@ export class WheelSwipe {
     const magnitude = Math.abs(horizontal ? dx : dy)
     let startX = 0
     let startY = 0
+    let freshStart = now
 
     if (this.fired) {
       if (!sameAxis) {
-        return false
+        return
       }
 
       // A gap alone is ambiguous. A new accelerating stroke can start
@@ -155,35 +144,20 @@ export class WheelSwipe {
         this.magnitude = magnitude
         this.last = now
 
-        return this.accepted
+        return 'tail'
       }
 
       if (fresh) {
+        freshStart = this.last
         startX = this.dx
         startY = this.dy
       }
 
-      this.cancel()
-    }
-
-    const relevant = bindings.filter(({ combo }) => {
-      const rule = combo.gesture
-      const required = combo.modifiers ?? []
-
-      return (
-        (!rule?.direction || direction === rule.direction) &&
-        modifiers.length === required.length &&
-        required.every((key) => modifiers.includes(key))
-      )
-    })
-
-    if (!relevant.length) {
-      this.cancel()
-
-      return false
+      this.reset()
     }
 
     if (direction !== this.direction) {
+      this.started = freshStart
       this.dx = startX
       this.dy = startY
     }
@@ -194,36 +168,30 @@ export class WheelSwipe {
     this.dx += dx
     this.dy += dy
 
-    // Claim a matching stream early, while the browser can still cancel it.
     if (Math.abs(horizontal ? this.dx : this.dy) < options.swipeDistance) {
-      return true
+      return direction
     }
 
     this.fired = true
     this.magnitude = magnitude
-    this.controller = new AbortController()
-    this.accepted = dispatch(
-      {
-        x: event.clientX,
-        y: event.clientY,
-        dx: this.dx,
-        dy: this.dy,
-        event,
-        source: { kind: 'wheel', event },
-        signal: this.controller.signal,
-        gesture: {
-          key: GestureKey.SWIPE,
-          phase: 'trigger',
-          device: 'wheel',
-          contacts: 0,
-          direction,
-          scale: 1,
-          rotation: 0
-        }
-      },
-      relevant
-    )
 
-    return this.accepted
+    return {
+      x: event.clientX,
+      y: event.clientY,
+      dx: this.dx,
+      dy: this.dy,
+      event,
+      source: { kind: 'wheel', event },
+      keys: [GestureKey.SWIPE],
+      gesture: {
+        phase: 'trigger',
+        device: 'wheel',
+        contacts: 0,
+        durationMs: now - this.started,
+        direction,
+        scale: 1,
+        rotation: 0
+      }
+    }
   }
 }

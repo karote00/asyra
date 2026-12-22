@@ -20,6 +20,16 @@ export interface GestureInput {
   device: 'touch' | 'pen' | 'mouse' | 'wheel' | 'external'
   /** Zero when contact data is unavailable (wheel or external motion). */
   contacts: number
+  /** Participating pointers in press order. Deltas are in client CSS pixels. */
+  readonly points?: readonly {
+    readonly pointerId: number
+    readonly clientX: number
+    readonly clientY: number
+    readonly deltaX: number
+    readonly deltaY: number
+  }[]
+  /** Elapsed time for this contact group or motion sample. */
+  readonly durationMs?: number
   direction?: 'left' | 'right' | 'up' | 'down'
   /** Incremental distance ratio and clockwise angle in radians. */
   scale: number

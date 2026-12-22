@@ -45,12 +45,14 @@ cleanup, independent instances and retained keyboard rules.
 
 ## Stage 3 - Recognize contacts on the owning surface
 
-Install Pointer Event listeners only for registered gesture mappings on a
-watched element. Keep recognition independent of DOM attachment. Measure
-device, contact count, phase, position, motion, ratio and angle. Capture
-modifiers on entry for matching. Honor admission veto, priority and exclusive
-delivery. Cancel on lost capture, pointer cancellation, blocking, blur,
-visibility loss, replacement, teardown or runtime reset. Prove listener, timer
+Reuse the watched element's Pointer Event listeners. Enable contact
+recognition only for registered gesture mappings. Keep recognition
+independent of DOM attachment. Measure
+device, contact count, phase, per-contact positions and deltas, duration,
+ratio and angle. Capture modifiers on entry for matching. Apply callback
+veto, priority and exclusivity in combination dispatch. Release tracking on
+lost capture, pointer cancellation, blocking, blur, visibility loss,
+teardown or runtime reset. Prove listener, timer
 and touch-action cleanup. Keep controls and adjacent editors independent.
 
 ## Stage 4 - Deliver tap, drag, pan and pinch
@@ -58,10 +60,9 @@ and touch-action cleanup. Keep controls and adjacent editors independent.
 Hold a press until the gesture is distinguishable. A tap delivers both session
 edges. A drag starts at the press and includes the threshold-crossing sample.
 Preserve positions at admission even if several phases arrive in one turn.
-Allow two contacts to translate and scale together. A change of contact count
-before recognition replaces the candidate. After a drag starts, cancel via the
-existing session policy and require a fresh press. Commit-current can retain
-edits. Avoid speculative edits before a second contact arrives.
+Allow two contacts to translate and scale together. A second contact during
+a drag supplies a new group while the first retains its own origin. Check
+both streams when mappings are added, declined or removed during motion.
 
 ## Stage 5 - Integrate the same Preset in three Apps
 
@@ -86,8 +87,10 @@ Keep the embedded toolbar and host shortcut storage independent.
 
 Test directional swipe distance and time, long press versus tap, and rotation
 across the angle boundary. Pinch requires two distinct positions. Do not turn
-a zero distance into an infinite scale. Continuous motion takes precedence
-over a release swipe with the same contact count. Validate cancellation before
+a zero distance into an infinite scale. Check a qualifying swipe on release
+with and without a matching drag. Verify that unmapped keys and vetoed combinations leave an active Feature session
+intact. Exercise a mapped command during a drag and check the session and
+contact lifetimes separately. Validate cancellation before
 and after the session starts, stale release, and out-of-order cleanup. Use a
 controlled clock for durations. Test actual browser contact delivery separately.
 

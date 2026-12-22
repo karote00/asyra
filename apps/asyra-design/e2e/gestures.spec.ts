@@ -4,6 +4,8 @@ import {
   createTestDocumentURL,
   getCanvasPosition,
   getSelectedElementRect,
+  getSelectedElementClientCenter,
+  undo,
   getTransactionSnapshot,
   waitForAppReady
 } from './test-utils'
@@ -131,6 +133,57 @@ test('change the long press action, reload, disable it and restore defaults', as
     await expect(hold).toHaveValue('off')
     await expect(left).toHaveValue('undo')
     await close.click()
+  } finally {
+    await session.detach()
+  }
+})
+
+test('a second contact can zoom during an existing drag without adding an edit', async ({
+  page
+}) => {
+  await page.goto(createTestDocumentURL())
+  await waitForAppReady(page)
+  await createRectangle(page, 0.35, 0.4)
+  const before = await getSelectedElementRect(page)
+  const center = await getSelectedElementClientCenter(page)
+  if (!center || !before) {
+    throw new Error('Expected a selected rectangle')
+  }
+  const { undoCount } = await getTransactionSnapshot(page)
+  const scale = () =>
+    page.evaluate(async () => {
+      const { core } = await import('../src/testing/runtime-access')
+      return core.getViewportScale()
+    })
+  const initial = await scale()
+  const session = await page.context().newCDPSession(page)
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    ...offsets: number[]
+  ) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: offsets.map((dx, id) => ({
+        id: id + 1,
+        x: Math.round(center.x) + dx,
+        y: Math.round(center.y)
+      }))
+    })
+  try {
+    await touch('touchStart', 0)
+    await touch('touchMove', 24)
+    await expect
+      .poll(async () => (await getSelectedElementClientCenter(page))?.x)
+      .toBeCloseTo(center.x + 24, 0)
+    await touch('touchStart', 24, 104)
+    await touch('touchMove', 24, 144)
+    await expect.poll(scale).toBeCloseTo(initial * 1.5, 3)
+    await touch('touchEnd')
+    await expect
+      .poll(() => getTransactionSnapshot(page))
+      .toEqual({ isIdle: true, undoCount: undoCount + 1 })
+    await undo(page)
+    await expect.poll(() => getSelectedElementRect(page)).toEqual(before)
   } finally {
     await session.detach()
   }

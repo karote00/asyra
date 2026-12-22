@@ -1,75 +1,9 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import {
-  GestureKey,
-  InputType,
-  ModifierKey,
-  type RawInputEvent
-} from '@asyra/utils'
-import {
-  InputSystem,
-  type GestureRule,
-  type InputEventCombo
-} from '../index.js'
+import { expect, it, vi } from 'vitest'
+import { GestureKey, InputType, ModifierKey } from '@asyra/utils'
+import type { InputEventCombo } from '../index.js'
+import { phases, rule, setup } from './gesture-fixture.js'
 
 const { TAP, DRAG, PAN, PINCH, ROTATE, SWIPE, LONG_PRESS } = GestureKey
-const instances: InputSystem[] = []
-
-function rule(key: GestureKey, gesture: GestureRule = {}): InputEventCombo {
-  return { type: InputType.GESTURE, keys: [key], gesture }
-}
-
-function setup(...mappings: InputEventCombo[]) {
-  const input = new InputSystem()
-  const target = document.createElement('div')
-
-  instances.push(input)
-  document.body.append(target)
-  target.style.touchAction = 'pan-y'
-  input.switchWatchedElement(target, Symbol())
-  const seen: RawInputEvent[] = []
-
-  input.registry.register('operation', mappings)
-  input.on('operation', (raw) => {
-    seen.push(raw)
-  })
-
-  function send(
-    phase: string,
-    id: number,
-    x = 5,
-    y = 5,
-    extra: PointerEventInit = {},
-    origin: HTMLElement = target
-  ) {
-    const event = new PointerEvent(phase, {
-      pointerType: 'touch',
-      pointerId: id,
-      isPrimary: id === 1,
-      button: 0,
-      clientX: x,
-      clientY: y,
-      cancelable: true,
-      bubbles: true,
-      composed: true,
-      ...extra
-    })
-
-    origin.dispatchEvent(event)
-
-    return event.defaultPrevented
-  }
-
-  return { input, target, seen, send }
-}
-
-afterEach(() => {
-  instances.splice(0).forEach((input) => input.resetRuntime())
-  document.body.replaceChildren()
-  vi.useRealTimers()
-})
-
-const phases = (key: GestureKey) =>
-  (['start', 'update', 'end'] as const).map((phase) => rule(key, { phase }))
 
 it('delivers a tap or the whole drag, retains the press point and samples release', () => {
   const { send, seen } = setup(rule(TAP), ...phases(DRAG))
@@ -169,8 +103,7 @@ it.each([
   'reset',
   'dispose',
   'rebind',
-  'switch',
-  'extra'
+  'switch'
 ])('aborts a started drag on %s and never publishes release', (cause) => {
   const { input, send, seen, target } = setup(...phases(DRAG))
 
@@ -201,9 +134,6 @@ it.each([
       break
     case 'rebind':
       input.registry.setGestureBindings('operation', [])
-      break
-    case 'extra':
-      send('pointerdown', 2)
       break
     default:
       send(cause, 1)

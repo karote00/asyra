@@ -2,33 +2,34 @@ import { GestureKey, type GestureInput, type InputSource } from '@asyra/utils'
 import { swipeDirection } from './motion-source.js'
 import { CLICK_THRESHOLD } from './constants.js'
 
-interface Point {
-  x: number
-  y: number
-}
+type Positions = Map<number, PointerEvent>
 
-interface Geometry extends Point {
-  distance: number
-  angle: number
-}
+function measure(positions: Positions, previous: Positions) {
+  const points = Array.from(positions, ([pointerId, { clientX, clientY }]) => {
+    const last = previous.get(pointerId) ?? { clientX, clientY }
 
-function measure(points: Map<number, Point>): Geometry {
-  const [a, b] = points.values()
-  let x = 0
-  let y = 0
-
-  for (const point of points.values()) {
-    x += point.x
-    y += point.y
-  }
+    return Object.freeze({
+      pointerId,
+      clientX,
+      clientY,
+      deltaX: clientX - last.clientX,
+      deltaY: clientY - last.clientY
+    })
+  })
+  const [a, b] = points
+  const dx = b ? b.clientX - a.clientX : 0
+  const dy = b ? b.clientY - a.clientY : 0
 
   return {
-    x: x / points.size,
-    y: y / points.size,
-    distance: b ? Math.hypot(b.x - a.x, b.y - a.y) : 0,
-    angle: b ? Math.atan2(b.y - a.y, b.x - a.x) : 0
+    points: Object.freeze(points),
+    x: points.reduce((sum, p) => sum + p.clientX, 0) / points.length,
+    y: points.reduce((sum, p) => sum + p.clientY, 0) / points.length,
+    distance: Math.hypot(dx, dy),
+    angle: Math.atan2(dy, dx)
   }
 }
+
+type Geometry = ReturnType<typeof measure>
 
 export interface GestureOptions {
   /** Motion threshold in client CSS pixels. */
@@ -78,92 +79,97 @@ export function gestureOptions(options: GestureOptions) {
   return { ...values, swipeContacts, wheelSwipe, wheelDefault }
 }
 
-export interface GestureSample extends Point {
-  gesture: GestureInput
+export interface GestureSample {
+  x: number
+  y: number
+  keys: GestureKey[]
+  gesture: Omit<GestureInput, 'key'>
   dx: number
   dy: number
   event?: PointerEvent | WheelEvent
   source: InputSource
-  signal: AbortSignal
+  signal?: AbortSignal
 }
 
 const { TAP, LONG_PRESS, SWIPE, DRAG, PAN, PINCH, ROTATE } = GestureKey
 
-/** Each change in contact count starts a fresh candidate before recognition. */
-export class GestureRecognizer {
-  readonly points = new Map<number, Point>()
+/** Measurements for a fixed set of pointers. No access to bindings or callback results. */
+export class GestureState {
+  private readonly started: number
 
-  private origins = new Map<number, Point>()
+  private readonly first: Geometry
 
-  private first!: Geometry
+  private previous: Geometry
 
-  private previous!: Geometry
+  private positions: Positions
 
-  private started = 0
+  private readonly controller = new AbortController()
 
-  private press!: PointerEvent
+  private readonly timer: ReturnType<typeof setTimeout>
 
-  private timer?: ReturnType<typeof setTimeout>
+  private readonly active = new Set<GestureKey>()
 
-  private active = new Set<GestureKey>()
-
-  private controller = new AbortController()
+  private held = false
 
   private moved = false
 
-  private finished = false
-
   constructor(
-    readonly device: GestureInput['device'],
+    private readonly origins: Positions,
+    private readonly press: PointerEvent,
     private readonly options: Required<GestureOptions>,
-    private readonly wants: (key: GestureKey, count: number) => boolean,
-    private readonly emit: (sample: GestureSample) => void
-  ) {}
-
-  add(event: PointerEvent) {
-    this.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    clearTimeout(this.timer)
-    // Never turn an accepted drag into navigation or resume it on the last finger.
-    if (this.finished || this.active.size || this.points.size > 5) {
-      this.cancel()
-
-      return
-    }
-
-    this.moved = false
-    this.origins = new Map(this.points)
-    this.first = this.previous = measure(this.points)
-    this.started = event.timeStamp
-    this.press = event
-    if (this.wants(LONG_PRESS, this.points.size)) {
-      this.timer = setTimeout(() => {
-        this.finished = true
-        this.send(LONG_PRESS, 'trigger', event, this.previous)
-      }, this.options.longPressMs)
-    }
+    private readonly update: (sample: GestureSample) => void
+  ) {
+    this.started = press.timeStamp
+    this.positions = new Map(origins)
+    this.first = this.previous = measure(origins, origins)
+    this.timer = setTimeout(() => {
+      this.held = true
+      this.publish([LONG_PRESS], 'trigger', press, this.first)
+    }, options.longPressMs)
   }
 
-  private send(
-    key: GestureKey,
+  includes(pointerId: number) {
+    return this.origins.has(pointerId)
+  }
+
+  get size() {
+    return this.origins.size
+  }
+
+  get pending() {
+    return !this.moved && !this.held
+  }
+
+  private publish(
+    keys: GestureKey[],
     phase: GestureInput['phase'],
     event: PointerEvent,
     at: Geometry,
-    dx = 0,
-    dy = 0,
-    scale = 1,
-    rotation = 0,
-    direction?: GestureInput['direction']
+    motion: Partial<
+      Pick<GestureSample, 'dx' | 'dy'> &
+        Pick<GestureInput, 'scale' | 'rotation' | 'direction'>
+    > = {}
   ) {
-    if (this.controller.signal.aborted) {
+    const { signal } = this.controller
+
+    if (!keys.length || signal.aborted) {
       return
     }
 
-    this.emit({
+    const { dx = 0, dy = 0, scale = 1, rotation = 0, direction } = motion
+    const elapsed =
+      phase === 'start' ? 0 : Math.max(0, event.timeStamp - this.started)
+    const durationMs =
+      keys[0] === LONG_PRESS ? this.options.longPressMs : elapsed
+
+    this.update({
+      keys,
       gesture: {
-        key,
         phase,
-        device: this.device,
-        contacts: this.points.size,
+        device: this.press.pointerType as GestureInput['device'],
+        contacts: at.points.length,
+        points: at.points,
+        durationMs,
         scale,
         rotation,
         direction
@@ -173,109 +179,120 @@ export class GestureRecognizer {
       dx,
       dy,
       event,
-      // A drag starts at the press even when a later movement admits it.
       source: {
         kind: 'pointer',
         event: phase === 'start' ? this.press : event
       },
-      signal: this.controller.signal
+      signal
     })
   }
 
   move(event: PointerEvent) {
-    if (this.finished) {
-      return
-    }
+    const { pointerId, clientX, clientY } = event
+    const origin = this.origins.get(pointerId)
+    const last = this.positions.get(pointerId)
 
-    const x = event.clientX
-    const y = event.clientY
-    const origin = this.origins.get(event.pointerId)
-
-    if (!origin) {
-      return
-    }
-
-    this.points.set(event.pointerId, { x, y })
     if (
-      !this.moved &&
-      Math.hypot(x - origin.x, y - origin.y) < this.options.threshold
+      !origin ||
+      !last ||
+      (clientX === last.clientX && clientY === last.clientY)
     ) {
       return
     }
 
-    this.moved = true
-    clearTimeout(this.timer)
-    const count = this.points.size
-    const now = measure(this.points)
-    const last = this.previous
-    const dx = now.x - last.x
-    const dy = now.y - last.y
-    const separated = count === 2 && now.distance > 0 && last.distance > 0
-    const scale = separated ? now.distance / last.distance : 1
-    const angle = now.angle - last.angle
-    const rotation = separated
-      ? Math.atan2(Math.sin(angle), Math.cos(angle))
-      : 0
+    const prior = this.moved ? this.positions : this.origins
+    const positions = new Map(this.positions).set(pointerId, event)
 
-    this.previous = now
-    for (const key of [DRAG, PAN, PINCH, ROTATE]) {
-      if (!this.wants(key, count)) {
-        continue
-      }
+    this.positions = positions
 
-      const translated = dx !== 0 || dy !== 0
-      const changed =
-        (key === PINCH && scale !== 1) ||
-        (key === ROTATE && rotation !== 0) ||
-        ((key === PAN || key === DRAG) && translated)
-
-      if (!changed) {
-        continue
-      }
-
-      if (!this.active.has(key)) {
-        this.active.add(key)
-        this.send(key, 'start', event, this.first)
-      }
-
-      this.send(key, 'update', event, now, dx, dy, scale, rotation)
-    }
-  }
-
-  end(event: PointerEvent) {
-    clearTimeout(this.timer)
-    if (this.finished) {
+    if (
+      !this.moved &&
+      Math.hypot(clientX - origin.clientX, clientY - origin.clientY) <
+        this.options.threshold
+    ) {
       return
     }
 
+    clearTimeout(this.timer)
+    this.moved = true
+    const now = measure(positions, prior)
+    const before = this.previous
+
+    this.previous = now
+    const dx = now.x - before.x
+    const dy = now.y - before.y
+    const separated =
+      positions.size === 2 && now.distance > 0 && before.distance > 0
+    const scale = separated ? now.distance / before.distance : 1
+    const angle = now.angle - before.angle
+    const rotation = separated
+      ? Math.atan2(Math.sin(angle), Math.cos(angle))
+      : 0
+    const changed: GestureKey[] = []
+
+    if (dx || dy) {
+      changed.push(DRAG, PAN)
+    }
+
+    if (scale !== 1) {
+      changed.push(PINCH)
+    }
+
+    if (rotation) {
+      changed.push(ROTATE)
+    }
+
+    const started = changed.filter((key) => !this.active.has(key))
+
+    for (const key of started) {
+      this.active.add(key)
+    }
+
+    this.publish(started, 'start', event, this.first)
+    this.publish(changed, 'update', event, now, { dx, dy, scale, rotation })
+  }
+
+  end(event: PointerEvent, firstLift: boolean) {
+    clearTimeout(this.timer)
     this.move(event)
-    this.finished = true
-    const at = this.previous
-    const count = this.points.size
+    const at = measure(this.positions, this.positions)
 
-    if (this.active.size) {
-      for (const key of this.active) {
-        this.send(key, 'end', event, at)
-      }
-    } else if (!this.moved && this.wants(TAP, count)) {
-      this.send(TAP, 'trigger', event, at)
-    } else if (this.moved && this.wants(SWIPE, count)) {
-      const dx = at.x - this.first.x
-      const dy = at.y - this.first.y
-      const direction = swipeDirection(
-        { deltaX: dx, deltaY: dy, durationMs: event.timeStamp - this.started },
-        this.options
+    this.publish([...this.active], 'end', event, at)
+
+    if (!firstLift || this.held) {
+      return
+    }
+
+    if (!this.moved) {
+      this.publish([TAP], 'trigger', event, this.first)
+
+      return
+    }
+
+    const dx = at.x - this.first.x
+    const dy = at.y - this.first.y
+    const direction = swipeDirection(
+      {
+        deltaX: dx,
+        deltaY: dy,
+        durationMs: event.timeStamp - this.started
+      },
+      this.options
+    )
+
+    if (direction) {
+      this.publish(
+        [SWIPE],
+        'trigger',
+        event,
+        measure(this.positions, this.origins),
+        { dx, dy, direction }
       )
-
-      if (direction) {
-        this.send(SWIPE, 'trigger', event, at, dx, dy, 1, 0, direction)
-      }
     }
   }
 
   cancel() {
     clearTimeout(this.timer)
-    this.finished = true
     this.controller.abort()
   }
 }

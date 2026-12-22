@@ -7,6 +7,58 @@ export type MotionSource = (
   signal: AbortSignal
 ) => void
 
+export class MotionSources {
+  private readonly connections = new Set<AbortController>()
+
+  private closing = false
+
+  connect(source: MotionSource, receive: (motion: MotionInput) => boolean) {
+    if (this.closing) {
+      return () => undefined
+    }
+
+    const controller = new AbortController()
+    const { signal } = controller
+
+    const disconnect = () => {
+      this.connections.delete(controller)
+      controller.abort()
+    }
+
+    this.connections.add(controller)
+    try {
+      source(
+        (motion) => this.connections.has(controller) && receive(motion),
+        signal
+      )
+    } catch (error) {
+      disconnect()
+      throw error
+    }
+
+    return disconnect
+  }
+
+  disconnectAll() {
+    if (this.closing) {
+      return
+    }
+
+    this.closing = true
+    const sources = [...this.connections]
+
+    // Abort listeners can call another sender synchronously.
+    this.connections.clear()
+    try {
+      for (const source of sources) {
+        source.abort()
+      }
+    } finally {
+      this.closing = false
+    }
+  }
+}
+
 export function swipeDirection(
   { deltaX, deltaY, durationMs }: MotionInput,
   options: Required<GestureOptions>
@@ -30,8 +82,7 @@ export function swipeDirection(
 
 export function motionSample(
   motion: MotionInput,
-  options: Required<GestureOptions>,
-  signal: AbortSignal
+  options: Required<GestureOptions>
 ): GestureSample | undefined {
   if (!motion) {
     return
@@ -49,12 +100,12 @@ export function motionSample(
     dx: motion.deltaX,
     dy: motion.deltaY,
     source: { kind: 'motion', input: motion },
-    signal,
+    keys: [GestureKey.SWIPE],
     gesture: {
-      key: GestureKey.SWIPE,
       phase: 'trigger',
       device: 'external',
       contacts: 0,
+      durationMs: motion.durationMs,
       direction,
       scale: 1,
       rotation: 0

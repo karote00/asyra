@@ -67,15 +67,17 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   boundary. Keyboard listeners belong to `host`; pointer/wheel listeners belong
   to `pointerTarget`, defaulting to `host`. Repeating the same pair is
   idempotent.
-- Ordinary keyboard combinations retain exact chord matching and bubble-phase
-  dispatch. Release bookkeeping clears the released key and timer in capture
+- Ordinary keyboard combinations match exact chords on keydown in the bubble
+  phase. A release cannot replay the remaining chord. Release bookkeeping
+  clears the released key and timer in capture
   phase, even when an editor stops propagation.
 - Keyboard combinations may opt into `keyboardMode: 'held'`. Their `keys` are
   observed alternatives, not an exact chord. Snapshots contain all held
   non-modifier keys plus live modifier flags and `keyboard` metadata: `phase`
   (`down`, `up`, `cancel`), `changedKey`, `target`, `repeat`, and `isComposing`.
   Held state does not expire with the ordinary key-repeat timer. Modifier
-  changes while an observed key is held also publish snapshots. The `modifiers`
+  changes while an observed key is held also publish snapshots. Unrelated key
+  changes do not. Cancellation reaches combinations with tracked keys. The `modifiers`
   chord filter is not applied in held mode; callback admission owns modifier,
   editable-target and IME policy. Do not use held mode for pointer combinations.
 - Held keydown dispatch runs in bubble phase; accepted callbacks prevent the
@@ -106,8 +108,16 @@ Input System. Surface attachment, cancellation and timers belong to the same
 instance as the registry. Use `configureGestures` for thresholds and
 `registry.setGestureBindings` for replacement, disable and restore. Preserve
 native controls, keyboard state and independent runtime ownership.
-A callback veto runs before Feature dispatch. Capture loss, blur, hidden
-documents, input blocking, reconfiguration and teardown abort the contact.
+A pointer group records contact positions, deltas, duration and changed keys.
+Starting a second group during a drag preserves the original measurements.
+Use `raw.gesture.points` for individual contacts and `raw.pointer` for the
+center. Keyboard, pointer, wheel, gesture and custom input share combination
+matching, callback admission and named dispatch. A veto skips one combination. Unmapped input leaves a
+Feature session alone. Feature System owns session settlement when another
+Feature runs. The contact signal reflects loss of pointer tracking, including
+capture loss, blur, a hidden document, input blocking, removal of the last
+applicable continuous binding and teardown. Keep wheel travel and external
+source subscription lifetimes separate from that signal.
 
 Register one `GestureKey.SWIPE` with a direction. Configure the instance's
 contact count, scroll conversion and browser ownership separately via

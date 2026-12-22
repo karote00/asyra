@@ -127,11 +127,10 @@ Only the gesture alternatives change. The physical shortcut layer and other
 input types remain installed. The App can save action IDs and reconstruct
 trusted bindings on startup. Invalid rules are rejected before replacement.
 
-On a watched element, the first pointer gesture registration installs Pointer Event
-listeners. A touch binding temporarily sets inline `touch-action: none`.
-Use a dedicated editor surface. Window, body and the document root are excluded.
-No listeners are needed for a runtime without gesture mappings. Mouse handling
-stays on the native pointer path unless explicitly assigned a mouse gesture.
+Gestures reuse the watched element's Pointer Event listeners. A touch binding
+temporarily sets inline `touch-action: none`. Use a dedicated editor surface.
+Window, body and the document root are excluded. Mouse input follows the
+native pointer path unless explicitly assigned a mouse gesture.
 Default gesture rules accept touch and pen. The first contact must be primary.
 A device or modifier filter applies at the press.
 
@@ -151,19 +150,37 @@ example, `raw.gesture.scale` is relative to the previous sample, and
 `raw.pointer.clientX` and `clientY` give the current center. Rules accept
 one through five contacts. Pinch and rotation require two. Mouse and pen use
 one. Swipe can filter on `gesture.direction`. Larger `gesture.priority` runs
-first for a matching key and phase. Ties use registration order. A callback
-can return false. An admitted `exclusive` rule stops later matching rules.
-Feature priority and session policy still apply after input admission.
+first across keys measured in the same phase. Ties use registration order.
+Returning `false` skips that combination. An accepted `exclusive` rule skips
+later matches for the same key. For example, an exclusive pan can still
+run alongside a pinch.
+
+For contacts, `raw.gesture.points` is a read-only snapshot in press order.
+Each point has `pointerId`, `clientX`, `clientY`, `deltaX` and `deltaY` in
+client CSS pixels. Updates give incremental movement. A swipe gives total
+travel. Read `raw.gesture.durationMs` for elapsed time and `raw.source` for
+the original input. Wheel and external motion report zero known contacts
+and omit points.
 
 Use `input.configureGestures({ threshold: 4, longPressMs: 600 })` to change
 recognition for one instance. Omitted values use defaults of 3 CSS pixels,
 500 ms hold, 48 CSS pixels swipe travel and 350 ms maximum swipe time.
-A recognized continuous gesture suppresses a release swipe. Pan, pinch and
-rotation can coexist. A second finger before recognition changes the candidate.
-Adding a contact to an active drag cancels it. Restart with a fresh press.
-Release of the first participating contact ends a multi-contact gesture.
-Changes to rules or thresholds interrupt active gestures. The start signal
-aborts on interruption and the Feature session follows its cancellation policy.
+A fast drag can match both a drag and a swipe on release. A long press
+does not become a tap when its callback declines. Neither measurement
+depends on which combinations ran.
+
+A second finger before motion changes the contact group. During a drag,
+the first finger continues to supply its own movement. The pair can also
+supply pan, pinch, rotation or swipe. Lifting a participant ends the
+continuous measurements for its group. Start a new swipe by lifting all
+fingers first.
+
+An unmapped key or a declined combination leaves a running Feature alone.
+Accepted events reach the current listeners for the name. Feature System
+applies session policy when another Feature runs. Losing pointer capture
+or removing the last applicable continuous binding aborts its tracking
+signal. Other groups keep their measurements. Changing wheel bindings,
+distance, direction convention or the idle interval resets wheel travel.
 
 To reuse existing left-button session rules, call
 `withCanvasGestures(mappings, sessionName)` from `@asyra/preset` before
@@ -260,10 +277,10 @@ a mapping admitted the motion. It does not promise Feature completion.
 
 Each connection has its own abort signal. Disconnect, host removal, target
 replacement, disposal and runtime reset invalidate its submit function.
-No DOM host is required. A blocked pointer, active contact, hidden surface
-or invalid measurement cannot start an external swipe. A source reports
-a complete stroke per call. Continuous gestures still use their own
-start, update, end and cancellation contracts.
+No DOM host is required. A blocked pointer, a hidden document or invalid
+measurements prevent an external swipe. Each submission describes a complete
+stroke. Wheel and external strokes can arrive during a drag. They carry no
+`pointer.signal`. Disconnecting a source stops future submissions.
 
 ## Deliver an external token
 
@@ -285,7 +302,9 @@ keys, rather than requiring every listed key at once.
 The callback receives `RawInputEvent.keys` containing all held non-modifier keys,
 live `modifiers`, and `keyboard` metadata (`phase`, `changedKey`, `target`,
 `repeat`, `isComposing`). Phases are `down`, `up`, and `cancel`. Modifier changes
-also notify while a tracked key is held. Held keys do not expire when native
+also notify while a tracked key is held. Pressing or releasing unrelated
+keys does not repeat a tracked action. Releasing a key does not replay a
+shorter chord. Held keys do not expire when native
 repeat is absent. The ordinary `modifiers` chord filter is not used in this mode:
 the callback must apply its modifier, editable-target and composition policy.
 Return `false` to reject an event before semantic dispatch; rejected held

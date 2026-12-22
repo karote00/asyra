@@ -270,3 +270,30 @@ it.each([
   expect(seen).toHaveLength(1)
   expect(seen[0].source?.kind === 'mouse' && seen[0].source.event).toBe(mouse)
 })
+
+it('delivers a paired mouse press only to the nearest watched element', () => {
+  const down = { type: InputType.POINTER, keys: [PointerKey.LEFT_MOUSE_DOWN] }
+  const outer = watch(down)
+  const inner = watch(down)
+
+  outer.canvas.append(inner.canvas)
+  const init = { bubbles: true, buttons: 1, button: 0 }
+
+  inner.canvas.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      ...init,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 20.75
+    })
+  )
+  inner.canvas.dispatchEvent(
+    new MouseEvent('mousedown', { ...init, clientX: 20 })
+  )
+  expect(inner.seen).toHaveLength(1)
+  const source = inner.seen[0].source
+
+  expect(source?.kind === 'pointer' && source.event.clientX).toBe(20.75)
+  expect(outer.seen).toHaveLength(0)
+})

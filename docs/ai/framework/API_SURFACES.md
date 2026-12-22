@@ -912,6 +912,8 @@ See `packages/collaboration.md` and
 - `InputSystemRegistry.setGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
 - `GestureRule` controls device, contacts, direction, phase, priority and exclusivity.
   `@asyra/utils` owns `GestureKey`, `GestureInput` and `InputType.GESTURE`.
+  Gesture callbacks expose elapsed `durationMs` and read-only `points` with
+  contact IDs, client positions and deltas when the source provides contacts.
   `@asyra/preset` exports `withCanvasGestures(mappings, session?)` for existing
   primary pointer session callbacks.
 

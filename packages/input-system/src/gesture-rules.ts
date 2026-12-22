@@ -1,4 +1,11 @@
-import { GestureKey, InputType, type GestureInput } from '@asyra/utils'
+import {
+  GestureKey,
+  InputType,
+  type GestureInput,
+  type ModifierKeys,
+  ModifierKeyList
+} from '@asyra/utils'
+import type { GestureOptions } from './gesture-recognizer.js'
 import type { InputEventCombo } from './event-mappings.js'
 
 export interface GestureRule {
@@ -8,7 +15,7 @@ export interface GestureRule {
   contacts?: number
   direction?: GestureInput['direction']
   priority?: number
-  /** Stop later mappings for this phase once admitted. */
+  /** Skip later matches of the same key and phase once admitted. */
   exclusive?: boolean
 }
 
@@ -67,23 +74,57 @@ function defaultPhase(key: string) {
   return continuous.has(key) ? 'update' : 'trigger'
 }
 
-export function gestureMatches(combo: InputEventCombo, sample: GestureInput) {
+export type GestureQuery = Pick<GestureInput, 'device'> & Partial<GestureInput>
+
+/** Use the same filters before claiming a browser stream and when matching its samples. */
+export function gestureMatches(
+  { combo, contacts }: GestureBindings[number],
+  { device, key, phase, direction, contacts: count }: GestureQuery,
+  options: Required<GestureOptions>,
+  modifiers?: ModifierKeys
+) {
   const rule = combo.gesture
 
-  return (
-    combo.keys[0] === sample.key &&
-    (rule?.phase ?? defaultPhase(sample.key)) === sample.phase &&
-    (!rule?.direction || rule.direction === sample.direction)
-  )
-}
+  if (
+    (key && key !== combo.keys[0]) ||
+    (phase && phase !== (rule?.phase ?? defaultPhase(combo.keys[0]))) ||
+    (direction && rule?.direction && rule.direction !== direction) ||
+    (modifiers && combo.modifiers?.some((modifier) => !modifiers[modifier]))
+  ) {
+    return false
+  }
 
-/** Only unfiltered swipe bindings can accept motion without contact data. */
-export function isSemanticSwipe({ combo }: GestureBindings[number]) {
-  return (
+  const swipe =
     combo.keys[0] === GestureKey.SWIPE &&
-    combo.gesture?.device === undefined &&
-    combo.gesture?.contacts === undefined
-  )
+    !rule?.device &&
+    rule?.contacts === undefined
+
+  if (device === 'external') {
+    return swipe && !combo.modifiers?.length
+  }
+
+  if (device === 'wheel') {
+    if (rule?.device !== 'wheel' && !(swipe && options.wheelSwipe !== 'off')) {
+      return false
+    }
+
+    return (
+      !modifiers ||
+      ModifierKeyList.every(
+        (modifier) =>
+          !modifiers[modifier] || combo.modifiers?.includes(modifier)
+      )
+    )
+  }
+
+  if (rule?.device ? rule.device !== device : device === 'mouse') {
+    return false
+  }
+
+  const required =
+    swipe && device === 'touch' ? options.swipeContacts : contacts
+
+  return count === undefined || count === required
 }
 
 export function gestureBindings(mappings: [string, InputEventCombo[]][]) {

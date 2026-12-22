@@ -184,13 +184,18 @@ it('checks motion at the input boundary and honors removal, veto, ordering, and 
   expect(submit(stroke)).toBe(false)
 })
 
-it('blocks input during a press and invalidates the old source on detach and runtime reset', () => {
+it('routes independent motion during a press and invalidates the old source on detach and runtime reset', () => {
   const { input, receive, contact } = setup()
   const first = connect(input)
 
   contact('down', 1, 90)
-  expect(first.submit(stroke)).toBe(false)
-  contact('cancel', 1, 90)
+  expect(first.submit(stroke)).toBe(true)
+  contact('up', 1, 10)
+  expect(receive.mock.calls.map(([raw]) => raw.gesture.device)).toEqual([
+    'external',
+    'touch'
+  ])
+  receive.mockClear()
   input.setPointerCaptureBlock(true)
   expect(first.submit(stroke)).toBe(false)
   input.setPointerCaptureBlock(false)
@@ -234,3 +239,84 @@ it('keeps an invalid policy atomic and cancels stale mappings inside dispatch', 
   expect(submit(stroke)).toBe(false)
   expect(receive).toHaveBeenCalledOnce()
 })
+
+it.each(['touch', 'wheel', 'external'])(
+  'delivers an admitted %s action by name after a listener replacement',
+  (device) => {
+    const current = vi.fn()
+    const { input, receive, wheel, contact } = setup({
+      ...left,
+
+      callback() {
+        input.registry.unregister('command')
+        input.off('command', receive)
+        input.registry.register('command', [{ ...left }])
+        input.on('command', current)
+      }
+    })
+
+    input.configureGestures({ wheelSwipe: 'normal' })
+    if (device === 'touch') {
+      contact('down', 1, 90)
+      contact('up', 1, 10)
+    } else if (device === 'wheel') {
+      wheel(60)
+    } else {
+      expect(connect(input).submit(stroke)).toBe(true)
+    }
+
+    expect(receive).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledOnce()
+    expect(current.mock.calls[0][0].gesture.device).toBe(device)
+  }
+)
+
+it('keeps an unchanged alternative after a motion callback updates another rule', () => {
+  const { input, receive } = setup()
+
+  input.registry.register('first', [
+    {
+      ...left,
+      gesture: { priority: 10 },
+
+      callback() {
+        input.registry.register('right', [
+          { ...left, gesture: { direction: 'right' } }
+        ])
+
+        return false
+      }
+    }
+  ])
+  expect(connect(input).submit(stroke)).toBe(true)
+  expect(receive).toHaveBeenCalledOnce()
+})
+
+it.each(['detachBrowserHost', 'resetRuntime'] as const)(
+  'revokes all senders before running %s cleanup callbacks',
+  (method) => {
+    const { input, receive } = setup()
+    const during: boolean[] = []
+    const reconnect = vi.fn()
+
+    input.connectMotionSource((_, signal) => {
+      signal.addEventListener('abort', () => {
+        during.push(second.submit(stroke))
+        input.connectMotionSource(reconnect)
+      })
+    })
+    const second = connect(input)
+
+    input[method]()
+    expect(during).toEqual([false])
+    expect(reconnect).not.toHaveBeenCalled()
+    expect(receive).not.toHaveBeenCalled()
+    expect(second.stopped).toHaveBeenCalledOnce()
+    expect(second.submit(stroke)).toBe(false)
+    if (method === 'resetRuntime') {
+      input.registry.register('command', [left])
+    }
+
+    expect(connect(input).submit(stroke)).toBe(true)
+  }
+)

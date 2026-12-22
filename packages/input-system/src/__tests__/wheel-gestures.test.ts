@@ -282,10 +282,11 @@ it('interrupts pending travel on diagonal scrolling and honors an instance idle 
   expect(received).not.toHaveBeenCalled()
   send(18)
   expect(received).toHaveBeenCalledOnce()
-  const signal = received.mock.lastCall?.[0].pointer.signal
+  expect(received.mock.lastCall?.[0].pointer.signal).toBeUndefined()
 
   input.registry.unregister('operation')
-  expect(signal.aborted).toBe(true)
+  expect(send(65)).toBe(false)
+  expect(received).toHaveBeenCalledOnce()
 })
 
 it('captures unmatched and vetoed wheel input by default, including after removal', () => {
@@ -359,12 +360,12 @@ it('keeps continuous motion and uneven momentum together and accepts a fresh imp
   }
 
   expect(received).toHaveBeenCalledOnce()
-  const signal = received.mock.lastCall?.[0].pointer.signal
+  expect(received.mock.lastCall?.[0].pointer.signal).toBeUndefined()
 
   send(69)
   expect(received).toHaveBeenCalledTimes(2)
   expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(-69)
-  expect(signal.aborted).toBe(true)
+  expect(received.mock.lastCall?.[0].pointer.signal).toBeUndefined()
 })
 
 it('does not turn a long noisy tail into a second swipe', () => {
@@ -480,4 +481,16 @@ it('does not count a large drop followed by further decay as a new stroke', () =
   }
 
   expect(received).toHaveBeenCalledOnce()
+})
+
+it('keeps pending wheel travel through unrelated registrations', () => {
+  const { input, send, received } = setup(swipe())
+
+  send(30)
+  input.registry.register('tap', [
+    { type: InputType.GESTURE, keys: [GestureKey.TAP] }
+  ])
+  send(20)
+  expect(received).toHaveBeenCalledOnce()
+  expect(received.mock.lastCall?.[0].pointer.deltaX).toBe(-50)
 })

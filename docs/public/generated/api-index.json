@@ -11264,6 +11264,7 @@
             "pointer",
             "pointerId",
             "pointerType",
+            "points",
             "pop",
             "position",
             "preflightDetachRelation",
