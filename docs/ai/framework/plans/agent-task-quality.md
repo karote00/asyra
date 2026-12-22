@@ -184,6 +184,21 @@ passed on the relevant inputs, including the corrected index wording.
   those modules and the tooling access manifest, relative link checks and
   `git diff --check` passed.
 
+### Delivery review
+
+Review against the original base found four guidance gaps. Preserve mandatory
+external API lookup, agreement between product requirements and API docs,
+all maintained visual checks applicable to the requested claim, and supported
+checkpoint notifications. Keep the original ready-for-review default and
+explicit draft exception. The repository Git policy and external lookup
+instructions match the base. The entry guide is 8,497 bytes.
+
+Four guidance checks failed before correction. The corrected guidance,
+task context and closeout tests passed all 36 cases. The same 57 evaluator
+tests passed again with the benchmark unchanged. These are local development
+results. Delivery uses the separately authorized Git workflow and verifies
+the exact candidate. This change leaves whole-plan closeout pending.
+
 ### Next measurement
 
 All six design cases are exposed. No independent agent samples, reserved

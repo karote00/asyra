@@ -56,8 +56,9 @@ For Design only:
    - use `APP_URL` for Asyra Design; Vite and Playwright share it
    - assert runtime computed data parity before screenshots when the report includes computed data
    - inspect live-app screenshots manually and report `E2E passed` separately from `manual app visual review passed`
-8. On failure, identify the first incorrect result and any missing evidence.
-   After multiple failed iterations or a user time limit, stop patching.
+8. If a visual check fails, return to the first incorrect step and verify the
+   correction. Do not stop at a partial result. After multiple failed iterations
+   or exceeding a user time limit, stop patching.
    [Revise and self-review the plan](../framework/rules/task-iteration-replan.md)
    within the same scope before resuming. Never claim a partial result as complete.
 

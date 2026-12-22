@@ -44,8 +44,8 @@ Use this skill when requests include:
 1. Update minimum required docs in same change.
 2. Remove or rewrite stale statements that conflict with code.
 3. Keep path references exact after file moves/renames.
-4. Check direct consumers and generated templates when the changed contract
-   reaches them. Verify examples against their own manifests and source.
+4. Align feature docs, requirements and API surfaces. Check affected
+   direct consumers and generated templates. Verify examples against their own manifests and source.
    Keep standalone commands distinct from monorepo checks.
 5. Do not add future plan items unless explicitly requested.
 

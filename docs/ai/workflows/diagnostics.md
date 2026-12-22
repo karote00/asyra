@@ -51,10 +51,12 @@ Diagnostics must stay narrow and accountable:
   working directory, version and project ownership. Honor applicable prior
   authorization. A shared port or repository alone grants no permission.
   Preserve unrelated services and record the successor PID.
-- Report the current check, purpose and result with bounded evidence. At an
-  inspection checkpoint identify what is ready and what remains unverified.
-  Notify through the requested channel only when the checkpoint is satisfied.
-- If the interface becomes overloaded, stop large outputs, inspect a short
-  process summary and account for agent-started servers or tests.
+- Report the current check, purpose and result with bounded evidence.
+- When work must pause for discussion, user input or a requested inspection,
+  send a system notification if supported. For a milestone inspection, first
+  verify all required evidence and identify any remaining limits.
+- If renderer CPU spikes or the interface becomes overloaded, stop large
+  outputs, inspect a short top-CPU view and report whether agent-started
+  servers or tests are still running.
 
 Log is evidence, not a context dump.

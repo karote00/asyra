@@ -104,9 +104,9 @@ Use this skill when requests include:
 
 - Do not claim visual completion from Playwright pass/fail output alone.
 - Do not claim app visual review from generated geometry data alone.
-- Run the affected maintained cases for the requested claim. Keep unrelated
-  suites out of scope. Missing required evidence limits the claim. An explicit
-  screenshot-only request leaves automation unverified.
+- Run all affected maintained visual-review E2E cases for the requested claim.
+  Only an explicit screenshot-only or narrower request can reduce that scope.
+  Identify omitted cases and leave any unsupported claims unverified.
 - Do not substitute a test renderer, helper canvas, or isolated packet renderer for the app.
 - Do not invent a fallback base URL when the app-specific visual review variable is missing.
 - Do not continue if the user's live app view and captured screenshot disagree; reconcile URL, build, viewport, zoom, runtime data, and overlay state first.

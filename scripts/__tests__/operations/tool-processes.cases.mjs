@@ -63,6 +63,8 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
     'the shared diagnostics guide checks authority before replacing a service',
     'specialist routes reach the governing failure and compatibility decisions',
     'schema guidance distinguishes rejected writes from recoverable load values',
+    'entry and handoff routes retain delivery blockers and evidence owners',
+    'documentation checks retain required references and agreement across consumers',
     'general workflows discover the target App without a fixed product or index service',
     'delivery guidance retains the shared hook and target rules when resuming',
     'entry guidance routes worktrees to local setup before validation',

@@ -97,10 +97,17 @@ test('specialist routes reach the governing failure and compatibility decisions'
   assert.match(geometry, /rules\/task-iteration-replan\.md/)
   assert.doesNotMatch(geometry, /loop back to step 1 automatically/i)
   assert.match(runtime, /rules\/no-unrequested-compatibility\.md/)
-  assert.doesNotMatch(
-    visual,
-    /do not skip maintained visual-review E2E suites unless/i
-  )
+  assert.match(visual, /all affected maintained visual-review E2E cases/i)
+  assert.match(visual, /screenshot-only/i)
+})
+
+test('documentation checks retain required references and agreement across consumers', () => {
+  const guide = read('AGENTS.md')
+  const sync = read('.agents/skills/docs-contract-sync/SKILL.md')
+
+  assert.match(guide, /Use Context7.*\.antigravity\/rules\.md/)
+  assert.match(sync, /feature docs, requirements and API surfaces/i)
+  assert.match(sync, /direct consumers and generated templates/)
 })
 
 test('schema guidance distinguishes rejected writes from recoverable load values', () => {
@@ -118,6 +125,10 @@ test('entry and handoff routes retain delivery blockers and evidence owners', ()
   const guide = read('AGENTS.md')
   const policy = read('docs/ai/workflows/git-commit-push-policy.md')
   const target = 'README.md#shared-output-contract'
+
+  assert.match(guide, /ready for review unless .*draft/i)
+  assert.match(policy, /draft only when the user explicitly asks/i)
+  assert.doesNotMatch(policy, /host requires a draft/i)
 
   const headings = [...policy.matchAll(/^## (.+)$/gm)].map(([, title]) =>
     title.toLowerCase().replaceAll(' ', '-')
@@ -174,6 +185,8 @@ test('the shared diagnostics guide checks authority before replacing a service',
 
   assert.doesNotMatch(guide, /takeover is pre-authorized/i)
   assert.match(guide, /authority|authorization/i)
+  assert.match(guide, /system notification/i)
+  assert.match(guide, /unrelated services/i)
 })
 
 const generated = 'create-app/asyra-design/template'

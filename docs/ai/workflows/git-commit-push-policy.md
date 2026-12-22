@@ -221,8 +221,6 @@ Open an authorized pull request ready for review by default. Set
 draft only when the user explicitly asks for one. This preference governs
 PR state only. The existing push, validation and merge rules still apply.
 
-Reconcile the requested state and applicable host constraints before creation.
-When the host requires a draft, preserve it and report the CI limitation.
 Read back the PR state and head SHA after creation. If a tool unexpectedly
 created a draft, verify the local E2E evidence for that head and mark the
 new PR ready as part of the same request. Preserve intentional drafts until

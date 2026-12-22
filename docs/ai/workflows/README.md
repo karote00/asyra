@@ -62,7 +62,8 @@ Verify findings against current sources. Historical records provide context.
 
 ## Shared Output Contract
 
-Report the changed behavior and owner. For each requested outcome and preserved
+Report the changed behavior and owner. Include contract changes, reproduction
+steps and handoff details when relevant. For each requested outcome and preserved
 behavior, give the command or observation, actual result, source and relevant
 evidence. Combine outcomes when the same evidence covers them. State missing,
 failed, skipped or pending checks and the limits they impose. When reporting

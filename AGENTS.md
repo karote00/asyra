@@ -29,21 +29,22 @@ examples and history.
 - Single agent by default. Do not spawn, suggest, dispatch or schedule agents
   unless the user explicitly requests multi-agent work for this task.
 - Require explicit approval for new packages, dependencies, tools, binaries or upgrades
-  to runtimes or tools. Declared lockfile installs are allowed.
+  to runtimes or tools. Allow installs declared in manifests and lockfile.
 - Apply [Git policy](docs/ai/workflows/git-commit-push-policy.md). Local commits
   may close validated steps after staged review. Require separate authority
   for push, PR, merge, history rewrites, tags, publication and deployment.
   A PR request permits only its minimum push unless forbidden.
 - **Authorization never waives verification.** Recover exact candidate evidence
   at every request or handoff. Stop on missing, stale, skipped, incomplete or
-  failed checks. Never push to main. Follow Git policy for PR state. Verify
-  actual state and CI on that head. Pending is not passed.
+  failed checks. Never push to main.
+- Open authorized PRs ready for review unless the user requests a draft.
+  Verify state and CI on the exact head. Pending is not passed.
 
 ## Task entry
 
 - Level 0 reads need this guide and relevant sources. For edits follow
   [agent task](docs/ai/workflows/agent-task.md). Verify [task context](docs/ai/workflows/task-context.md)
-  and selected plan at entry. Retain them through handoff and PR. Never infer standalone.
+  and plan at entry and handoff, including PRs. Never infer standalone.
 - Freeze the [scope](docs/ai/framework/rules/bounded-task-scope-and-closure.md)
   before editing. State objective, owners, allowed changes, invariants, checks,
   exclusions and stop conditions. Bound audits to a revision and discovery method.
@@ -58,7 +59,7 @@ examples and history.
 - Route through [Framework](docs/ai/framework/README.md), [Apps](docs/ai/apps/README.md),
   [SDK](docs/ai/sdk/README.md) or [Tools](docs/ai/tools/README.md). Check nested
   instructions from any entry. Use the [skill index](docs/ai/skills/README.md).
-  Verify external APIs against current docs.
+  Use Context7 for external APIs per `.antigravity/rules.md`.
   Treat `docs/ai/project/` as historical.
 
 ## Implementation
@@ -78,7 +79,7 @@ examples and history.
   stage boundaries. Append display metadata with a spaced `-`. Preserve saved names.
 - Before App features, refactors or new Apps read [composition](docs/public/start/custom-composition.md)
   and [App optimization](docs/ai/framework/rules/app-optimization-and-maintainability.md).
-  Design granular subscriptions. Avoid React.memo and props comparisons.
+  Design update boundaries and granular subscriptions. Avoid React.memo and props comparisons.
 - For recurring work or shared derived data plan [computation ownership](docs/ai/framework/rules/computation-ownership-and-reuse.md)
   first. Prove work counts, correctness and invalidation.
 - After multiple failed iterations or exceeding a user time limit stop patching,
