@@ -48,6 +48,10 @@ export const GestureKey = {
   PINCH: 'pinch',
   ROTATE: 'rotate',
   SWIPE: 'swipe',
+  SWIPE_LEFT: 'swipeLeft',
+  SWIPE_RIGHT: 'swipeRight',
+  SWIPE_UP: 'swipeUp',
+  SWIPE_DOWN: 'swipeDown',
   LONG_PRESS: 'longPress'
 } as const
 

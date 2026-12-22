@@ -13,7 +13,22 @@ export interface GestureRule {
   exclusive?: boolean
 }
 
-const keys = new Set<string>(Object.values(GestureKey))
+export const gestureKeys = new Set<string>(Object.values(GestureKey))
+const swipeKeys = {
+  left: GestureKey.SWIPE_LEFT,
+  right: GestureKey.SWIPE_RIGHT,
+  up: GestureKey.SWIPE_UP,
+  down: GestureKey.SWIPE_DOWN
+} as const
+
+// A swipe reports the movement and its direction as independent operations.
+export function swipeOperations(
+  direction: NonNullable<GestureInput['direction']>
+) {
+  return [GestureKey.SWIPE, swipeKeys[direction]]
+}
+
+const swipes = new Set<string>([GestureKey.SWIPE, ...Object.values(swipeKeys)])
 const continuous = new Set<string>([
   GestureKey.DRAG,
   GestureKey.PAN,
@@ -30,7 +45,7 @@ export function validateGesture(combo: InputEventCombo) {
   if (
     combo.type !== InputType.GESTURE ||
     combo.keys.length !== 1 ||
-    !keys.has(key) ||
+    !gestureKeys.has(key) ||
     combo.keyboardMode ||
     combo.dragThreshold !== undefined ||
     !Number.isInteger(contacts) ||
@@ -41,11 +56,11 @@ export function validateGesture(combo: InputEventCombo) {
     (rule?.device !== undefined &&
       !['touch', 'pen', 'mouse', 'wheel'].includes(rule.device)) ||
     (rule?.device === 'wheel' &&
-      (key !== GestureKey.SWIPE || rule.contacts !== undefined)) ||
+      (!swipes.has(key) || rule.contacts !== undefined)) ||
     (rule?.device && rule.device !== 'touch' && contacts !== 1) ||
     (rule?.direction !== undefined &&
       (key !== GestureKey.SWIPE ||
-        !['left', 'right', 'up', 'down'].includes(rule.direction))) ||
+        !Object.hasOwn(swipeKeys, rule.direction))) ||
     (continuous.has(key)
       ? !['start', 'update', 'end'].includes(phase)
       : phase !== 'trigger') ||
@@ -68,63 +83,50 @@ function defaultPhase(key: string) {
   return continuous.has(key) ? 'update' : 'trigger'
 }
 
-// Resolve the public shorthand at registration. The device sends one exact
-// chord for each measured change, including simultaneous pan and pinch.
-export function contactKeys(
-  key: string,
-  phase: GestureInput['phase'],
-  device: GestureInput['device'],
-  contacts: number,
-  direction?: GestureInput['direction']
-) {
-  return [
-    device,
-    String(contacts),
-    key,
-    phase,
-    ...(direction ? [direction] : [])
-  ]
-}
-
-export function expandGesture(
+// Contact count is surface policy. Zero means the source has no contact IDs.
+export function sourceContacts(
   combo: InputEventCombo,
+  device: GestureInput['device'],
   options: Required<GestureOptions>
 ) {
   const [key] = combo.keys
-  const {
-    device,
-    contacts,
-    direction,
-    phase = defaultPhase(key)
-  } = combo.gesture ?? {}
-  const swipe = key === GestureKey.SWIPE
-  const count = contacts ?? defaultContacts(key)
-  const sources: [GestureInput['device'], number][] = []
+  const rule = combo.gesture
+  const count = rule?.contacts ?? defaultContacts(key)
 
-  if (device) {
-    sources.push([device, device === 'wheel' ? 0 : count])
-  } else {
-    const shared = swipe && contacts === undefined
-
-    sources.push(['touch', shared ? options.swipeContacts : count])
-    if (count === 1) {
-      sources.push(['pen', 1])
+  if (rule?.device) {
+    if (rule.device !== device) {
+      return
     }
 
-    if (shared) {
-      sources.push(['external', 0])
-      if (options.wheelSwipe !== 'off') {
-        sources.push(['wheel', 0])
-      }
-    }
+    return device === 'wheel' ? 0 : count
   }
 
-  const directions =
-    swipe && !direction
-      ? (['left', 'right', 'up', 'down'] as const)
-      : [direction]
+  const shared = swipes.has(key) && rule?.contacts === undefined
 
-  return sources.flatMap(([source, size]) =>
-    directions.map((value) => contactKeys(key, phase, source, size, value))
+  switch (device) {
+    case 'touch':
+      return shared ? options.swipeContacts : count
+    case 'pen':
+      return count === 1 ? 1 : undefined
+    case 'wheel':
+      return shared && options.wheelSwipe !== 'off' ? 0 : undefined
+    case 'external':
+      return shared ? 0 : undefined
+  }
+}
+
+// Restrict an already matched key using only the declared sample properties.
+// A partial wheel stroke has no position snapshot or completed distance yet.
+export function acceptsMeasurement(
+  combo: InputEventCombo,
+  sample: Pick<GestureInput, 'phase' | 'direction' | 'device' | 'contacts'>,
+  options: Required<GestureOptions>
+) {
+  const { phase = defaultPhase(combo.keys[0]), direction } = combo.gesture ?? {}
+
+  return (
+    sample.phase === phase &&
+    (direction === undefined || direction === sample.direction) &&
+    sourceContacts(combo, sample.device, options) === sample.contacts
   )
 }

@@ -1,6 +1,5 @@
 import { InputType, MapRegistry } from '@asyra/utils'
-import type { GestureOptions } from './gesture-recognizer.js'
-import { expandGesture, validateGesture } from './gesture-rules.js'
+import { validateGesture } from './gesture-rules.js'
 import type { InputEventCombo } from './event-mappings.js'
 
 export class InputSystemRegistry {
@@ -151,44 +150,27 @@ export class InputSystemRegistry {
 export interface Binding {
   name: string
   combo: InputEventCombo
-  keys: string[]
-  priority: number
-  exclusive: boolean
 }
 
-/** Resolve shortcut defaults only when registration or input settings change. */
-export function compileCombinations(
-  registry: InputSystemRegistry,
-  options: Required<GestureOptions>
-) {
+/** One entry per registered combination. Keep the caller's key array intact. */
+export function indexCombinations(registry: InputSystemRegistry) {
   const next = new Map<InputType, Binding[]>()
 
   for (const name of registry.getEventNames()) {
     for (const combo of registry.getCombinations(name) ?? []) {
-      const { type, gesture } = combo
-      const list = next.get(type) ?? []
-      const alternatives =
-        type === InputType.GESTURE
-          ? expandGesture(combo, options)
-          : [combo.keys]
+      const list = next.get(combo.type) ?? []
 
-      for (const keys of alternatives) {
-        list.push({
-          name,
-          combo,
-          keys,
-          priority: gesture?.priority ?? 0,
-          exclusive: gesture?.exclusive ?? false
-        })
-      }
-
-      next.set(type, list)
+      list.push({ name, combo })
+      next.set(combo.type, list)
     }
   }
 
-  for (const list of next.values()) {
-    list.sort((a, b) => b.priority - a.priority)
-  }
+  next
+    .get(InputType.GESTURE)
+    ?.sort(
+      (a, b) =>
+        (b.combo.gesture?.priority ?? 0) - (a.combo.gesture?.priority ?? 0)
+    )
 
   return next
 }

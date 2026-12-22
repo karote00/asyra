@@ -1,4 +1,5 @@
-import { GestureKey, type GestureInput, type MotionInput } from '@asyra/utils'
+import { swipeOperations } from './gesture-rules.js'
+import { type GestureInput, type MotionInput } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
 
 /** Subscribe to one source. Stop listening when the connection is aborted. */
@@ -100,7 +101,7 @@ export function motionSample(
     dx: motion.deltaX,
     dy: motion.deltaY,
     source: { kind: 'motion', input: motion },
-    keys: [GestureKey.SWIPE],
+    keys: swipeOperations(direction),
     gesture: {
       phase: 'trigger',
       device: 'external',

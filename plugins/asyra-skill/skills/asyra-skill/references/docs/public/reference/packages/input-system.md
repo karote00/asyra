@@ -98,8 +98,7 @@ import { GestureKey, InputType } from '@asyra/utils'
 const event = InputSystemEvents.INPUT_SHORTCUT_UNDOREDO
 const undo = {
   type: InputType.GESTURE,
-  keys: [GestureKey.SWIPE],
-  gesture: { direction: 'left' as const },
+  keys: [GestureKey.SWIPE_LEFT],
   detail: { historyDirection: 'undo' },
   callback: () => !core.isInUndoRedo()
 }
@@ -144,6 +143,7 @@ A device or modifier filter applies at the press.
 | `PINCH` | 2 | update | Incremental distance ratio |
 | `ROTATE` | 2 | update | Signed clockwise radians per change |
 | `SWIPE` | 1 (configurable) | trigger | Total delta and left, right, up or down |
+| `SWIPE_LEFT`, `SWIPE_RIGHT`, `SWIPE_UP`, `SWIPE_DOWN` | 1 (configurable) | trigger | One direction, with the same displacement data |
 | `LONG_PRESS` | 1 | trigger | One trigger while held |
 
 Use one `GestureKey` in `keys`. Set `gesture.phase` to start, update or end
@@ -151,7 +151,11 @@ for continuous input. Read `raw.gesture` and `raw.pointer` in callbacks. For
 example, `raw.gesture.scale` is relative to the previous sample, and
 `raw.pointer.clientX` and `clientY` give the current center. Rules accept
 one through five contacts. Pinch and rotation require two. Mouse and pen use
-one. Swipe can filter on `gesture.direction`. Larger `gesture.priority` runs
+one. Use a directional key for a single direction. Use `SWIPE` to observe
+all directions or narrow it with `gesture.direction`. Each stroke reports
+both the general swipe and the direction. Register one of these alternatives
+for a given action to avoid calling it twice. Pass `gesture.direction` only
+with `SWIPE`. Larger `gesture.priority` runs
 first across keys measured in the same phase. Ties use registration order.
 Returning `false` skips that combination. An accepted `exclusive` rule skips
 later matches for the same key. For example, an exclusive pan can still
@@ -191,7 +195,7 @@ Existing start, update and end callbacks still own App-specific translation.
 
 ## Map a wheel stream to a swipe
 
-Register the operation once with `gesture: { direction: 'left' }`. In the
+Register the operation once with `keys: [GestureKey.SWIPE_LEFT]`. In the
 example above, two contacts or a horizontal scroll on the watched element
 can produce that operation. The mapping supplies the callback and history
 direction for either source. The Input System instance owns recognition.
@@ -213,7 +217,7 @@ direction for either source. The Input System instance owns recognition.
   `gesture: { device: 'wheel', direction: 'left' }` even when automatic
   wheel recognition is off.
 
-Each recognized stroke in a pixel wheel stream produces one `SWIPE` trigger.
+Each binding receives at most one trigger per recognized wheel stroke.
 A trackpad and a mouse can send the same stream. Omit `contacts` in this
 rule. The resulting `raw.gesture` reports `device: 'wheel'` and `contacts: 0`
 for unknown contact count. Positive scroll X moves content left and positive
@@ -270,8 +274,8 @@ disconnect()
 Use the instance that owns the bindings. The source needs no event names,
 keys, direction labels or Feature references. The Input System uses the
 same travel and duration thresholds and dominant-axis direction as a
-contact swipe. It passes the result through the current unfiltered SWIPE
-bindings in priority order. Admission, exclusivity, detail, disable and
+contact swipe. It checks the current general and directional swipe bindings
+in priority order. Admission, exclusivity, detail, disable and
 restore still apply. The source has no modifiers, contacts or pointer
 position. It reports `device: 'external'`, zero contacts, zero client
 coordinates and the submitted deltas. A true return from `submit` means

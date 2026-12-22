@@ -158,3 +158,247 @@ it('does not dispatch a removed chord after a callback changes the source settin
   expect(seen).toHaveLength(1)
   expect(later).not.toHaveBeenCalled()
 })
+
+it('reads touch, wheel, motion and ordinary scroll through the active key set', () => {
+  const { input, send, target } = setup(
+    rule(GestureKey.SWIPE, { direction: 'left' }),
+    { type: InputType.WHEEL, keys: [PointerKey.WHEEL] }
+  )
+  const active = input['activeKeys']
+  const deliveries: [string, boolean][] = []
+
+  input.on('operation', (raw) => {
+    deliveries.push([raw.source?.kind ?? 'unknown', active.has(raw.keys[0])])
+  })
+
+  const run = () => {
+    send('pointerdown', 1, 100)
+    send('pointerup', 1, 10)
+    target.dispatchEvent(new WheelEvent('wheel', { deltaX: 65 }))
+    input.connectMotionSource((submit) => {
+      submit({ deltaX: -65, deltaY: 0, durationMs: 100 })
+    })()
+    target.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, deltaMode: 1 }))
+  }
+
+  input.configureGestures({ wheelSwipe: 'normal' })
+  active.add('A')
+  active.add(PointerKey.LEFT_MOUSE_DOWN)
+  run()
+  expect(deliveries).toEqual([
+    ['pointer', true],
+    ['wheel', true],
+    ['motion', true],
+    ['wheel', true]
+  ])
+  expect([...active]).toEqual(['A', PointerKey.LEFT_MOUSE_DOWN])
+  const reader = vi
+    .spyOn(
+      input as unknown as { checkActiveKeys: () => boolean },
+      'checkActiveKeys'
+    )
+    .mockReturnValue(false)
+
+  try {
+    deliveries.length = 0
+    window.dispatchEvent(new Event('blur'))
+    run()
+    expect(reader).toHaveBeenCalled()
+    expect(deliveries).toEqual([])
+  } finally {
+    reader.mockRestore()
+  }
+})
+
+it('keeps one unexpanded registration for every gesture across source settings', () => {
+  const left = rule(GestureKey.SWIPE, { direction: 'left' })
+  const { input } = setup(left)
+  const scan = vi.spyOn(input.registry, 'getEventNames')
+
+  try {
+    for (const wheelSwipe of ['normal', 'off', 'reverse'] as const) {
+      input.configureGestures({ swipeContacts: 2, wheelSwipe })
+      const bindings = input['bindings'].get(InputType.GESTURE)
+
+      expect(bindings).toHaveLength(1)
+      expect(bindings?.[0].combo).toBe(left)
+      expect(bindings?.[0].combo.keys).toEqual([GestureKey.SWIPE])
+    }
+
+    expect(scan).not.toHaveBeenCalled()
+  } finally {
+    scan.mockRestore()
+  }
+})
+
+it('releases transient keys even when a callback throws, leaving held keys alone', () => {
+  const { input } = setup({
+    ...rule(GestureKey.SWIPE),
+
+    callback() {
+      throw new Error('test veto')
+    }
+  })
+  const active = input['activeKeys']
+
+  active.add('A')
+  const add = vi.spyOn(active, 'add')
+
+  try {
+    expect(() =>
+      input.connectMotionSource((submit) => {
+        submit({ deltaX: -65, deltaY: 0, durationMs: 100 })
+      })
+    ).toThrow('test veto')
+    expect(add).toHaveBeenCalledWith(GestureKey.SWIPE)
+    expect([...active]).toEqual(['A'])
+  } finally {
+    add.mockRestore()
+  }
+})
+
+it('uses a single directional key from touch, wheel and an external source', () => {
+  const { input, target, send, seen } = setup({
+    type: InputType.GESTURE,
+    keys: [GestureKey.SWIPE_LEFT]
+  })
+  const active = input['activeKeys']
+  const delivered: string[][] = []
+
+  input.on('operation', () => {
+    delivered.push([...active])
+  })
+
+  input.configureGestures({ wheelSwipe: 'normal', swipeContacts: 2 })
+  send('pointerdown', 1, 100)
+  send('pointerdown', 2, 110)
+  send('pointermove', 2, 45)
+  send('pointerup', 1, 35)
+  send('pointerup', 2, 45)
+  target.dispatchEvent(new WheelEvent('wheel', { deltaX: 65 }))
+  input.connectMotionSource((submit) => {
+    expect(submit({ deltaX: 65, deltaY: 0, durationMs: 100 })).toBe(false)
+    expect(submit({ deltaX: -65, deltaY: 0, durationMs: 100 })).toBe(true)
+  })()
+
+  expect(seen.map((raw) => raw.source?.kind)).toEqual([
+    'pointer',
+    'wheel',
+    'motion'
+  ])
+  for (const raw of seen) {
+    expect(raw.keys).toEqual([GestureKey.SWIPE_LEFT])
+    expect(raw.gesture).toMatchObject({
+      key: GestureKey.SWIPE_LEFT,
+      direction: 'left'
+    })
+  }
+
+  expect(delivered).toEqual(
+    Array(3).fill([GestureKey.SWIPE, GestureKey.SWIPE_LEFT])
+  )
+  expect(active.size).toBe(0)
+})
+
+it('isolates nested input and restores the outer active key', () => {
+  const { input, target, seen } = setup(
+    rule(GestureKey.SWIPE_LEFT),
+    rule(GestureKey.SWIPE_RIGHT),
+    { type: InputType.KEYBOARD, keys: ['A'] }
+  )
+  let submit!: (motion: {
+    deltaX: number
+    deltaY: number
+    durationMs: number
+  }) => boolean
+  const disconnect = input.connectMotionSource((push) => {
+    submit = push
+  })
+  const active = input['activeKeys']
+  const outer: string[][] = []
+
+  input.on('operation', (raw) => {
+    if (raw.gesture?.key === GestureKey.SWIPE_LEFT) {
+      outer.push([...active])
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { code: 'KeyA', bubbles: true })
+      )
+      target.dispatchEvent(
+        new KeyboardEvent('keyup', { code: 'KeyA', bubbles: true })
+      )
+      submit({ deltaX: 60, deltaY: 0, durationMs: 50 })
+      outer.push([...active])
+    }
+  })
+  submit({ deltaX: -60, deltaY: 0, durationMs: 50 })
+  expect(seen.map((raw) => raw.keys)).toEqual([
+    [GestureKey.SWIPE_LEFT],
+    ['A'],
+    [GestureKey.SWIPE_RIGHT]
+  ])
+  expect(outer).toEqual(
+    Array(2).fill([GestureKey.SWIPE, GestureKey.SWIPE_LEFT])
+  )
+  expect(active.size).toBe(0)
+  disconnect()
+})
+
+it('cannot deliver a measured key that is absent from activeKeys', () => {
+  const { input, seen } = setup(rule(GestureKey.SWIPE_LEFT))
+  const active = input['activeKeys']
+  const add = active.add.bind(active)
+  const omit = vi
+    .spyOn(active, 'add')
+    .mockImplementation((key) =>
+      key === GestureKey.SWIPE_LEFT ? active : add(key)
+    )
+
+  try {
+    input.connectMotionSource((submit) => {
+      const left = { deltaX: -60, deltaY: 0, durationMs: 50 }
+
+      expect(submit(left)).toBe(false)
+      expect(seen).toHaveLength(0)
+      omit.mockRestore()
+      expect(submit(left)).toBe(true)
+      expect(seen).toHaveLength(1)
+    })()
+    expect(active.size).toBe(0)
+  } finally {
+    omit.mockRestore()
+  }
+})
+
+it.each([
+  [GestureKey.SWIPE_LEFT, 60, 0],
+  [GestureKey.SWIPE_RIGHT, -60, 0],
+  [GestureKey.SWIPE_UP, 0, 60],
+  [GestureKey.SWIPE_DOWN, 0, -60]
+] as const)(
+  'reserves only the mapped direction for %s and dispatches once at the threshold',
+  (key, dx, dy) => {
+    const { input, target, seen } = setup({
+      type: InputType.GESTURE,
+      keys: [key]
+    })
+
+    input.configureGestures({ wheelSwipe: 'normal', wheelDefault: 'handled' })
+
+    const scroll = (part: number) =>
+      !target.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaX: dx * part,
+          deltaY: dy * part,
+          cancelable: true
+        })
+      )
+
+    expect(scroll(-0.5)).toBe(false)
+    expect(scroll(0.5)).toBe(true)
+    expect(seen).toHaveLength(0)
+    expect(input['activeKeys'].size).toBe(0)
+    expect(scroll(0.5)).toBe(true)
+    expect(seen.map((raw) => raw.keys)).toEqual([[key]])
+    expect(input['activeKeys'].size).toBe(0)
+  }
+)

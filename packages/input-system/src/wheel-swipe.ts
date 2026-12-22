@@ -1,4 +1,5 @@
-import { GestureKey, type ModifierKeys, ModifierKeyList } from '@asyra/utils'
+import { swipeOperations } from './gesture-rules.js'
+import { type ModifierKeys, ModifierKeyList } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
 
 // Without reported inertia, infer a new stroke only after a sustained decay.
@@ -182,7 +183,7 @@ export class WheelSwipe {
       dy: this.dy,
       event,
       source: { kind: 'wheel', event },
-      keys: [GestureKey.SWIPE],
+      keys: swipeOperations(direction),
       gesture: {
         phase: 'trigger',
         device: 'wheel',

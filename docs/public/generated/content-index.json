@@ -2464,7 +2464,7 @@
       "wordCount": 574
     },
     {
-      "contentSha256": "d21a4ecf598d5cccceccca6c62a1487359fdd9a4dec00a60992a315a92d82d87",
+      "contentSha256": "803af7134c83b116944ebb798e4d66c806271cf4f07f90d6d5549dfe31e1e7ca",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2544,7 +2544,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 2297
+      "wordCount": 2358
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",

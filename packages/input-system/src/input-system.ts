@@ -3,9 +3,15 @@ import {
   motionSample,
   type MotionSource
 } from './motion-source.js'
+import type { InputEventCombo } from './event-mappings.js'
 import { WheelSwipe } from './wheel-swipe.js'
 import { GestureSurface } from './gesture-surface.js'
-import { contactKeys } from './gesture-rules.js'
+import {
+  acceptsMeasurement,
+  gestureKeys,
+  sourceContacts,
+  swipeOperations
+} from './gesture-rules.js'
 import {
   gestureOptions,
   type GestureSample,
@@ -14,10 +20,11 @@ import {
 import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
-  GestureKey,
+  type GestureKey,
   arrEqual,
   ModifierKeyList,
   type CustomInput,
+  type GestureInput,
   type InputSource,
   MouseData,
   MouseButton,
@@ -36,17 +43,11 @@ import { PointerKey } from '@asyra/utils'
 import { CLEAR_KEY_TIME, CLICK_THRESHOLD } from './constants.js'
 import {
   InputSystemRegistry,
-  compileCombinations,
+  indexCombinations,
   type Binding
 } from './registry.js'
 import { attachInputScope, inputOwner, eventModifiers } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
-
-interface InputState {
-  keys: string[]
-  raw: RawInputEvent
-  tracking?: AbortSignal
-}
 
 function snapshot(input: RawInputEvent): RawInputEvent {
   const { keyboard, gesture } = input
@@ -135,8 +136,7 @@ class InputSystem {
     Map<
       string,
       {
-        type: InputType
-        keys: string[]
+        gesture: GestureInput
         modifiers: ModifierKeys
         controller: AbortController
       }
@@ -152,8 +152,8 @@ class InputSystem {
       this.bindings
         .get(InputType.GESTURE)
         ?.some(
-          ({ keys, combo }) =>
-            keys[0] === device &&
+          ({ combo }) =>
+            sourceContacts(combo, device, this.options) !== undefined &&
             (!modifiers || !combo.modifiers?.some((key) => !modifiers[key]))
         ) ?? false,
     (sample, modifiers) => this.handleGesture(sample, modifiers)
@@ -188,12 +188,15 @@ class InputSystem {
   }
 
   private refreshCombinations() {
-    const next = compileCombinations(this.registry, this.options)
+    const next = indexCombinations(this.registry)
 
     const wheel = (table: Map<InputType, Binding[]>) =>
       table
         .get(InputType.GESTURE)
-        ?.filter(({ keys }) => keys[0] === 'wheel')
+        ?.filter(
+          ({ combo }) =>
+            sourceContacts(combo, 'wheel', this.options) !== undefined
+        )
         .map(({ combo }) => combo) ?? []
 
     if (!arrEqual(wheel(this.bindings), wheel(next))) {
@@ -202,12 +205,14 @@ class InputSystem {
 
     this.bindings = next
     for (const streams of this.tracking.values()) {
-      for (const [key, { type, keys, modifiers, controller }] of streams) {
+      for (const [key, { gesture, modifiers, controller }] of streams) {
         if (
           !next
-            .get(type)
-            ?.some((binding) =>
-              this.isExactMatch(type, keys, binding, modifiers)
+            .get(InputType.GESTURE)
+            ?.some(
+              ({ combo }) =>
+                this.isExactMatch(InputType.GESTURE, [key], combo, modifiers) &&
+                acceptsMeasurement(combo, gesture, this.options)
             )
         ) {
           streams.delete(key)
@@ -650,7 +655,7 @@ class InputSystem {
 
   private cancelKeyboard = () => {
     for (const key of this.activeKeys) {
-      if (!POINTER_KEYS.has(key)) {
+      if (!POINTER_KEYS.has(key) && !gestureKeys.has(key)) {
         this.activeKeys.delete(key)
         this.clearTimer(key)
       }
@@ -900,13 +905,6 @@ class InputSystem {
     this.options = gestureOptions(options)
     if (
       previous.wheelSwipe !== this.options.wheelSwipe ||
-      previous.swipeContacts !== this.options.swipeContacts
-    ) {
-      this.refreshCombinations()
-    }
-
-    if (
-      previous.wheelSwipe !== this.options.wheelSwipe ||
       previous.swipeDistance !== this.options.swipeDistance ||
       previous.wheelIdleMs !== this.options.wheelIdleMs
     ) {
@@ -953,38 +951,58 @@ class InputSystem {
   private checkActiveKeys(
     type: InputType,
     source: InputSource,
-    pointerData: PointerEventData = DefaultPointerEventData,
-    dragDistance?: number
+    pointer: PointerEventData = DefaultPointerEventData,
+    dragDistance?: number,
+    sample?: GestureSample,
+    press?: ModifierKeys
   ) {
-    const currentKeys = Array.from(this.activeKeys).filter((key) => {
+    const keys = Array.from(this.activeKeys).filter((key) => {
       if (this.keyMap.isModifierKeys(key)) {
         return false
       }
 
       if (type === InputType.KEYBOARD) {
-        return !POINTER_KEYS.has(key)
+        return !POINTER_KEYS.has(key) && !gestureKeys.has(key)
+      }
+
+      if (type === InputType.WHEEL) {
+        return key === SpecialEvent.WHEEL
+      }
+
+      if (type === InputType.GESTURE) {
+        return sample?.keys.includes(key as GestureKey)
       }
 
       return POINTER_KEYS.has(key) && key !== SpecialEvent.WHEEL
     })
+    const event = source.kind === 'wheel' ? source.event : sample?.event
+    const modifiers =
+      sample || event
+        ? eventModifiers(event)
+        : this.getAllModifiers(this.getActiveModifiers(this.activeKeys))
 
-    this.checkCombinations(
-      {
-        type,
-        keys: currentKeys,
-        modifiers: this.getAllModifiers(
-          this.getActiveModifiers(this.activeKeys)
-        ),
-        pointer: pointerData
-      },
+    // Each simultaneous change is an independent operation, not a chord.
+    const input = sample
+      ? keys.map((key) => ({
+          type,
+          keys: [key],
+          modifiers,
+          pointer,
+          gesture: { ...sample.gesture, key: key as GestureKey }
+        }))
+      : { type, keys, modifiers, pointer }
+
+    return this.checkCombinations(
+      input,
       source,
-      dragDistance
+      dragDistance,
+      press,
+      type === InputType.GESTURE && source.kind === 'wheel'
     )
   }
 
   private handleGesture(sample: GestureSample, press?: ModifierKeys) {
-    const { gesture, event, source, signal } = sample
-    const modifiers = eventModifiers(event)
+    const { gesture, source, signal } = sample
     const pointer = {
       clientX: sample.x,
       clientY: sample.y,
@@ -995,33 +1013,26 @@ class InputSystem {
       ...(signal && { signal })
     }
 
-    const states = sample.keys.map((key) => ({
-      tracking: gesture.phase === 'trigger' ? undefined : signal,
-      keys: contactKeys(
-        key,
-        gesture.phase,
-        gesture.device,
-        gesture.contacts,
-        gesture.direction
-      ),
-      raw: {
-        type: InputType.GESTURE,
-        keys: [key],
-        modifiers,
-        pointer,
-        gesture: { ...gesture, key }
-      }
-    }))
+    const added = sample.keys.filter((key) => !this.activeKeys.has(key))
+
+    for (const key of added) {
+      this.activeKeys.add(key)
+    }
 
     try {
-      return this.checkCombinations(
-        states,
+      return this.checkActiveKeys(
+        InputType.GESTURE,
         source,
+        pointer,
         undefined,
-        press,
-        gesture.device === 'wheel'
+        sample,
+        press
       )
     } finally {
+      for (const key of added) {
+        this.activeKeys.delete(key)
+      }
+
       if (signal && gesture.phase === 'end') {
         this.tracking.delete(signal)
       }
@@ -1031,7 +1042,7 @@ class InputSystem {
   // Stop a subscription on removal or capture loss, leaving the source intact.
   private track(
     source: AbortSignal,
-    binding: Binding,
+    gesture: GestureInput,
     modifiers: ModifierKeys
   ) {
     let streams = this.tracking.get(source)
@@ -1051,20 +1062,19 @@ class InputSystem {
       )
     }
 
-    const key = binding.combo.keys[0]
+    const { key } = gesture
 
     let tracked = streams.get(key)
 
     if (!tracked) {
       tracked = {
-        type: binding.combo.type,
-        keys: binding.keys,
+        gesture,
         modifiers,
         controller: new AbortController()
       }
       streams.set(key, tracked)
     } else {
-      tracked.keys = binding.keys
+      tracked.gesture = gesture
     }
 
     return tracked.controller.signal
@@ -1073,15 +1083,13 @@ class InputSystem {
   private isExactMatch(
     type: InputType,
     keys: string[],
-    binding: Binding,
+    combo: InputEventCombo,
     modifiers: ModifierKeys,
     exactModifiers = false
   ) {
-    const { combo } = binding
-
     return (
       type === combo.type &&
-      arrEqual(keys, binding.keys) &&
+      arrEqual(keys, combo.keys) &&
       !combo.modifiers?.some((key) => !modifiers[key]) &&
       (!exactModifiers ||
         !ModifierKeyList.some(
@@ -1091,21 +1099,19 @@ class InputSystem {
   }
 
   private checkCombinations(
-    input: RawInputEvent | InputState[],
+    input: RawInputEvent | RawInputEvent[],
     source?: InputSource,
     dragDistance?: number,
     press?: ModifierKeys,
     exactModifiers = false
   ) {
-    const states = Array.isArray(input)
-      ? input
-      : [{ keys: input.keys, raw: input }]
+    const states = Array.isArray(input) ? input : [input]
 
     if (!states.length) {
       return false
     }
 
-    const { type, keyboard, modifiers, pointer } = states[0].raw
+    const { type, keyboard, modifiers, pointer } = states[0]
     const changedKey =
       keyboard?.changedKey ??
       (source?.kind === 'keyboard'
@@ -1121,7 +1127,7 @@ class InputSystem {
     const list = this.bindings.get(type) ?? []
 
     for (const binding of list) {
-      const { name, combo, exclusive } = binding
+      const { name, combo } = binding
 
       if (pointer.signal?.aborted) {
         break
@@ -1129,14 +1135,7 @@ class InputSystem {
 
       if (
         list !== this.bindings.get(type) &&
-        !this.bindings
-          .get(type)
-          ?.some(
-            (current) =>
-              current.name === name &&
-              current.combo === combo &&
-              arrEqual(current.keys, binding.keys)
-          )
+        !this.registry.getCombinations(name)?.includes(combo)
       ) {
         continue
       }
@@ -1168,22 +1167,30 @@ class InputSystem {
             this.isExactMatch(
               type,
               keys,
-              binding,
+              combo,
               press ?? modifiers,
               exactModifiers
             )
           )
 
-      if (!state) {
+      if (
+        !state ||
+        (state.gesture &&
+          !acceptsMeasurement(combo, state.gesture, this.options))
+      ) {
         continue
       }
 
-      const raw = snapshot(state.raw)
+      const raw = snapshot(state)
 
-      if (state.tracking) {
+      if (
+        pointer.signal &&
+        state.gesture &&
+        state.gesture.phase !== 'trigger'
+      ) {
         raw.pointer.signal = this.track(
-          state.tracking,
-          binding,
+          pointer.signal,
+          state.gesture,
           press ?? modifiers
         )
       }
@@ -1203,7 +1210,7 @@ class InputSystem {
 
       this.triggerAction(name, raw)
       admitted = true
-      if (exclusive) {
+      if (combo.gesture?.exclusive) {
         states.splice(states.indexOf(state), 1)
         if (!states.length) {
           break
@@ -1238,7 +1245,10 @@ class InputSystem {
 
     if (
       !this.gestures.acceptsWheel(event) ||
-      !bindings?.some(({ keys }) => keys[0] === 'wheel')
+      !bindings?.some(
+        ({ combo }) =>
+          sourceContacts(combo, 'wheel', this.options) !== undefined
+      )
     ) {
       this.wheel.reset()
 
@@ -1257,14 +1267,30 @@ class InputSystem {
 
     // Before the distance threshold, only claim mapped scroll directions.
     if (typeof sample === 'string') {
-      const keys = contactKeys(GestureKey.SWIPE, 'trigger', 'wheel', 0, sample)
+      const partial = {
+        device: 'wheel',
+        contacts: 0,
+        phase: 'trigger',
+        direction: sample
+      } as const
 
-      if (
-        bindings.some((binding) =>
-          this.isExactMatch(InputType.GESTURE, keys, binding, modifiers, true)
-        )
-      ) {
-        return true
+      for (const key of swipeOperations(sample)) {
+        const keys = [key]
+
+        if (
+          bindings.some(
+            ({ combo }) =>
+              this.isExactMatch(
+                InputType.GESTURE,
+                keys,
+                combo,
+                modifiers,
+                true
+              ) && acceptsMeasurement(combo, partial, this.options)
+          )
+        ) {
+          return true
+        }
       }
 
       this.wheel.reset()
@@ -1300,24 +1326,34 @@ class InputSystem {
     }
 
     const modifiers = eventModifiers(event)
-    const handled =
-      (!this.pointerInputBlocked && this.checkWheelSwipe(event, modifiers)) ||
-      this.checkCombinations(
-        {
-          type: InputType.WHEEL,
-          keys: [SpecialEvent.WHEEL],
-          modifiers,
-          pointer: {
-            deltaX: event.deltaX,
-            deltaY: event.deltaY,
-            deltaZ: event.deltaZ,
-            clientX: event.clientX,
-            clientY: event.clientY,
-            button: MouseButton.MIDDLE
-          }
-        },
-        { kind: 'wheel', event }
-      )
+    let handled =
+      !this.pointerInputBlocked && this.checkWheelSwipe(event, modifiers)
+
+    if (!handled) {
+      const key = SpecialEvent.WHEEL
+      const held = this.activeKeys.has(key)
+
+      this.activeKeys.add(key)
+      try {
+        handled =
+          this.checkActiveKeys(
+            InputType.WHEEL,
+            { kind: 'wheel', event },
+            {
+              deltaX: event.deltaX,
+              deltaY: event.deltaY,
+              deltaZ: event.deltaZ,
+              clientX: event.clientX,
+              clientY: event.clientY,
+              button: MouseButton.MIDDLE
+            }
+          ) ?? false
+      } finally {
+        if (!held) {
+          this.activeKeys.delete(key)
+        }
+      }
+    }
 
     if (handled && !capture) {
       event.preventDefault()

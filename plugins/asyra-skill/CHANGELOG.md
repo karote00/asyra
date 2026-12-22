@@ -2,6 +2,7 @@
 
 ## 0.1.35 - Unreleased
 
+- Show how to register a directional swipe key once for multiple input sources.
 - Describe optional callback access to original browser and external input samples.
 - Explain how to map wheel swipes to existing actions, preserve continuous
   scrolling and distinguish new strokes from reported or estimated inertia.

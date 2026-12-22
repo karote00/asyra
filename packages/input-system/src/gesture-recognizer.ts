@@ -1,3 +1,4 @@
+import { swipeOperations } from './gesture-rules.js'
 import { GestureKey, type GestureInput, type InputSource } from '@asyra/utils'
 import { swipeDirection } from './motion-source.js'
 import { CLICK_THRESHOLD } from './constants.js'
@@ -91,7 +92,7 @@ export interface GestureSample {
   signal?: AbortSignal
 }
 
-const { TAP, LONG_PRESS, SWIPE, DRAG, PAN, PINCH, ROTATE } = GestureKey
+const { TAP, LONG_PRESS, DRAG, PAN, PINCH, ROTATE } = GestureKey
 
 /** Measurements for a fixed set of pointers. No access to bindings or callback results. */
 export class GestureState {
@@ -282,7 +283,7 @@ export class GestureState {
 
     if (direction) {
       this.publish(
-        [SWIPE],
+        swipeOperations(direction),
         'trigger',
         event,
         measure(this.positions, this.origins),

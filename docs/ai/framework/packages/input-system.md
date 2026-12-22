@@ -111,19 +111,22 @@ native controls, keyboard state and independent runtime ownership.
 A pointer group records contact positions, deltas, duration and changed keys.
 Starting a second group during a drag preserves the original measurements.
 Use `raw.gesture.points` for individual contacts and `raw.pointer` for the
-center. At registration or configuration time, gesture defaults and source
-options resolve to ordered key combinations. Each changed measurement supplies
-one key sequence. Simultaneous pan, pinch and rotation remain independent.
-Keyboard chords, pointer, wheel, gesture and custom input use the same exact
-key comparison, modifier checks, callback and named dispatch. Held keyboard
-observation still reports individual key changes. A veto skips one combination.
-Unmapped input leaves a Feature session alone. Feature System owns session settlement when another
-Feature runs. The contact signal reflects loss of pointer tracking, including
+center. Registration keeps one original combination per binding. A source
+setting change leaves the key arrays and registration count unchanged.
+Mouse moves, wheel events and gestures add transient keys to `activeKeys`
+and remove them after checking the combinations. A nested callback preserves
+the outer operation. Keyboard chords and mouse button combinations retain
+their ordering. Simultaneous gesture changes are independent operations.
+The same exact key comparison runs before applying measurement constraints
+and invoking callbacks. Held keyboard observation reports individual key
+changes. A veto skips one combination. Feature System settles the active
+session when another Feature runs. Unmapped input leaves it alone.
+The contact signal reflects loss of pointer tracking, including
 capture loss, blur, a hidden document, input blocking, removal of the last
 applicable continuous binding and teardown. Keep wheel travel and external
 source subscription lifetimes separate from that signal.
 
-Register one `GestureKey.SWIPE` with a direction. Configure the instance's
+Register a direction such as `GestureKey.SWIPE_LEFT` once. Configure the instance's
 contact count, scroll conversion and browser ownership separately via
 `configureGestures`. The [wheel mapping guide](../../../public/reference/packages/input-system.md#map-a-wheel-stream-to-a-swipe)
 defines travel, exact modifiers and momentum. Default wheel capture includes
