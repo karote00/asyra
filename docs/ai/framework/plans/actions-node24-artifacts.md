@@ -21,10 +21,10 @@ the base. Resolve each distinct external reference to its upstream manifest
 at the full commit, check release provenance and compare the inputs and
 outputs actually used. Keep this review separate from offline PR checks.
 
-| Action | Baseline | Reviewed Node 24 release | Full commit |
-| --- | --- | --- | --- |
-| actions/upload-artifact | v4.6.2, 30 uses | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
-| actions/download-artifact | v4.3.0, 12 uses | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| Action                    | Baseline        | Reviewed Node 24 release | Full commit                                |
+| ------------------------- | --------------- | ------------------------ | ------------------------------------------ |
+| actions/upload-artifact   | v4.6.2, 30 uses | v7.0.2                   | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| actions/download-artifact | v4.3.0, 12 uses | v8.0.2                   | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 
 The other external actions already declare Node 24. Limit workflow edits to
 the two references and their existing version annotations in `main.yml`,
@@ -61,14 +61,14 @@ secrets, fallback flags, caches or new runtime installers.
 
 ### Verification matrix
 
-| Boundary | Cases and required evidence |
-| --- | --- |
-| Runtime and inventory | Resolve release tags to signed commits and read `action.yml` at each pinned SHA. Require `runs.using` to be `node24`. Parse all YML and YAML workflows, including reusable definitions. A new file, rename, removal, unreviewed SHA or mutable tag must be observable. |
-| Source handoffs | Run the workflow definition, CI cadence, Node runtime and hosted transfer tests. Preserve read-only planning, bounded worker jobs, per-attempt namespaces, checkout credentials disabled, and independent validation with or without workers. Rejected upstream results cannot reach publication. |
-| Provenance and integrity | Exercise cold and restored material, split syntax and parser data, same-PR receipts and permitted main inputs. Keep run, repository, fork, attempt, freshness, digest, archive and member checks. Missing, stale, malformed or unauthorized evidence cannot prove success. Keep nested files and merged worker reports readable. |
-| Integration and schedule | Run main integration and affected scheduling contracts. Preserve first-parent recovery, checkpoint permissions, scheduled aggregation and GPU isolation. Review runner support and record any unavailable live evidence. Keep browser discovery on its dedicated path. |
-| Delivery | Run both Cloudflare workflow tests without dispatching a delivery. Check static bundles, guidance reports and separate upload and download locations. Compare triggers, environment protections and credential scope against the base. |
-| Change selection | Run `yarn lint:naming`, affected lint and `yarn validate:local` preview. Verify the regression is a source operation with the exact workflow inputs and directory membership. Use focused Node tests and the affected routing checks. Run explicit local E2E selection separately. Follow the existing delivery policy for subsequent remote operations. |
+| Boundary                 | Cases and required evidence                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime and inventory    | Resolve release tags to signed commits and read `action.yml` at each pinned SHA. Require `runs.using` to be `node24`. Parse all YML and YAML workflows, including reusable definitions. A new file, rename, removal, unreviewed SHA or mutable tag must be observable.                                                                                   |
+| Source handoffs          | Run the workflow definition, CI cadence, Node runtime and hosted transfer tests. Preserve read-only planning, bounded worker jobs, per-attempt namespaces, checkout credentials disabled, and independent validation with or without workers. Rejected upstream results cannot reach publication.                                                        |
+| Provenance and integrity | Exercise cold and restored material, split syntax and parser data, same-PR receipts and permitted main inputs. Keep run, repository, fork, attempt, freshness, digest, archive and member checks. Missing, stale, malformed or unauthorized evidence cannot prove success. Keep nested files and merged worker reports readable.                         |
+| Integration and schedule | Run main integration and affected scheduling contracts. Preserve first-parent recovery, checkpoint permissions, scheduled aggregation and GPU isolation. Review runner support and record any unavailable live evidence. Keep browser discovery on its dedicated path.                                                                                   |
+| Delivery                 | Run both Cloudflare workflow tests without dispatching a delivery. Check static bundles, guidance reports and separate upload and download locations. Compare triggers, environment protections and credential scope against the base.                                                                                                                   |
+| Change selection         | Run `yarn lint:naming`, affected lint and `yarn validate:local` preview. Verify the regression is a source operation with the exact workflow inputs and directory membership. Use focused Node tests and the affected routing checks. Run explicit local E2E selection separately. Follow the existing delivery policy for subsequent remote operations. |
 
 ### Risks and acceptance
 
@@ -232,18 +232,18 @@ if the depicted execution changes. No main update, release or deployment.
 
 #### Verification matrix
 
-| Contract | Accepted behavior | Failure and regression evidence |
-| --- | --- | --- |
-| Discovery and invalidation | Both YAML extensions, one parse per file, shared inventory and fresh checks per candidate | Added, removed or renamed files, stale rule inputs, missing and undeclared transfers, duplicate identities |
-| Local calls | Daily and weekly cadence, selected source and browser tasks, profile expansion, main integration and registered manual targets | Missing, duplicate, disabled and redirected calls, non-callable target, wrong cadence, inputs, outputs, dependencies, secrets or matrix |
-| Authority | Reviewed read grants, empty checkpoint, explicit non-persisting checkout, protected publish and scoped credentials | Extra grants at either level, write escalation, credential persistence or exposure, changed environment, unreviewed overrides |
-| External actions | Immutable Node 24 pins in the expected roles, setup before use, one deployment of the selected output | Old, mutable, unknown or substituted pins, removed or duplicated roles, skipped setup and changed checkout source |
-| Producer | Required commands, suites, source stamp and output directories before upload | Renamed display label still works, unrelated command under an unchanged label fails, missing profile execution, wrong order or suppressed errors |
-| Dispatch | Plan outputs reach the correct matrix, worker, verifier, schedule, profile, application and result identities | Changed output source, constant worker or shard, missing result, environment shadowing, wrong default or step directory |
-| Transfer and consumption | Required ZIP and nested files, named and merged selection, exact attempts, final report directory, CLI-relative deployment target | Mutate every direct transfer, reject direction, path, source, order, merge, retention, missing-file, visibility, compression and verification drift. Reject a changed reader with a correct download |
-| Equivalence | Explicit documented defaults, labels, harmless steps, equivalent conditions and safe directory spelling | Reject ambiguous wrappers, unknown inputs, weakened options, different literals, changed commands and mismatched destinations |
-| Trust and isolation | Real npm prefix, private concurrent local paths, cleanup, exact identity, original evidence, no-worker and multi-worker collection | Missing, stale, altered, forked, cancelled, rerun or incomplete evidence, failed worker, changed attempt or absent producer |
-| Delivery | Naming, affected lint and focused tests, source plan and execution, security audit, routing evidence, explicit E2E selection, clean delivery proof, PR checks | Stop on failed gates, stale refs or mismatched head. Separate live jobs and replay from unexecuted schedules, hardware and publication |
+| Contract                   | Accepted behavior                                                                                                                                             | Failure and regression evidence                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Discovery and invalidation | Both YAML extensions, one parse per file, shared inventory and fresh checks per candidate                                                                     | Added, removed or renamed files, stale rule inputs, missing and undeclared transfers, duplicate identities                                                                                           |
+| Local calls                | Daily and weekly cadence, selected source and browser tasks, profile expansion, main integration and registered manual targets                                | Missing, duplicate, disabled and redirected calls, non-callable target, wrong cadence, inputs, outputs, dependencies, secrets or matrix                                                              |
+| Authority                  | Reviewed read grants, empty checkpoint, explicit non-persisting checkout, protected publish and scoped credentials                                            | Extra grants at either level, write escalation, credential persistence or exposure, changed environment, unreviewed overrides                                                                        |
+| External actions           | Immutable Node 24 pins in the expected roles, setup before use, one deployment of the selected output                                                         | Old, mutable, unknown or substituted pins, removed or duplicated roles, skipped setup and changed checkout source                                                                                    |
+| Producer                   | Required commands, suites, source stamp and output directories before upload                                                                                  | Renamed display label still works, unrelated command under an unchanged label fails, missing profile execution, wrong order or suppressed errors                                                     |
+| Dispatch                   | Plan outputs reach the correct matrix, worker, verifier, schedule, profile, application and result identities                                                 | Changed output source, constant worker or shard, missing result, environment shadowing, wrong default or step directory                                                                              |
+| Transfer and consumption   | Required ZIP and nested files, named and merged selection, exact attempts, final report directory, CLI-relative deployment target                             | Mutate every direct transfer, reject direction, path, source, order, merge, retention, missing-file, visibility, compression and verification drift. Reject a changed reader with a correct download |
+| Equivalence                | Explicit documented defaults, labels, harmless steps, equivalent conditions and safe directory spelling                                                       | Reject ambiguous wrappers, unknown inputs, weakened options, different literals, changed commands and mismatched destinations                                                                        |
+| Trust and isolation        | Real npm prefix, private concurrent local paths, cleanup, exact identity, original evidence, no-worker and multi-worker collection                            | Missing, stale, altered, forked, cancelled, rerun or incomplete evidence, failed worker, changed attempt or absent producer                                                                          |
+| Delivery                   | Naming, affected lint and focused tests, source plan and execution, security audit, routing evidence, explicit E2E selection, clean delivery proof, PR checks | Stop on failed gates, stale refs or mismatched head. Separate live jobs and replay from unexecuted schedules, hardware and publication                                                               |
 
 #### Sequence and completion
 
@@ -269,3 +269,72 @@ are free to change. A successful download cannot prove which directory a
 later command reads. The matrix therefore includes both upstream changes
 and unchanged transfers with altered consumers, plus equivalent rewrites.
 Only the offline contract changes. No new authority or runner step is needed.
+
+### Closure review - executable obligations and equivalence
+
+Continue Task 1 from `97e425d9e083bc23fd9e2f6602413285b53e1ba1`. The
+previous tests could accept an unchanged transfer after a required check
+was disabled. A marker in a command, an unchanged job ID or the presence
+of an environment map does not establish that the consumer can use the
+result. Some test transformations also assumed a particular spelling of
+their input. This iteration supersedes that acceptance method.
+
+The CI owner will change only this plan, the existing offline review under
+`.github/__tests__` and direct workflow assertions under `scripts/__tests__`.
+Review the entire PR against its base, all YAML definitions, the reviewed
+action manifests, the actual readers of selected results, and the existing
+source, local, scheduling, browser and delivery contracts. Keep runner code,
+grants, workflows, dependency versions, release paths and the public CI
+Atlas unchanged. No additional CI operation, new dependency or live dispatch.
+
+#### Implementation and acceptance matrix
+
+Use one parsed inventory per review. Associate semantic roles with ordered
+requirements and verify the effective inputs at execution. Share command,
+condition and environment semantics across the readers. Only constrain
+display text when a program looks it up. Preserve the independent runtime
+decision and its authenticated history. Keep policy declarations independent
+of the candidate. An unreviewed role or executable requires explicit review.
+
+| Owner and boundary    | Positive evidence                                                                                                                                                    | Permanent rejection evidence                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry and dispatch    | Daily and weekly triggers, exact callable interfaces, manual choices, approved concurrency and parallel limits                                                       | Cadence drift, lost options, missing limits, wrong cancellation, missing or redirected local calls                                                         |
+| GitHub protocol       | Active queued PR identities, successful publication, main checkpoint and weekly coverage names used by their readers                                                 | Renamed or ambiguous lookup identities, wrong step name, invalid matrix identity                                                                           |
+| Main completion       | Admission, nonempty selection, expected skipped and successful integration on their distinct paths                                                                   | Disabled guard, missing or substituted inputs, missing outcome comparison and reordered checks                                                             |
+| Authority and history | Job and step grants, scoped credentials, repository and source at both main lookup and guidance restore                                                              | Misplaced token, entire sensitive context, missing or redirected restore repository, wrong environment and changed source                                  |
+| Release               | Immutable install, audit, lint and contract tests precede build, static verification, upload, authenticated restore, publish and smoke verification                  | Removed, conditional or reordered gates, changed public marker request, HTTP check, source identity or result consumer                                     |
+| Runtime selection     | Actual Design bundle and native client gates, BIM hardware and production preview with separate reports, exact profile selection                                     | Silenced admission, disabled tests, wrong build or rendering mode, wrong report path and successful invalid-input exit                                     |
+| Equivalent inputs     | Wrapper and safe whitespace, independent admission clauses, numeric and boolean action values, inert labels and unused step IDs                                      | Changed literals, ambiguous expressions, new selectors, broken program bindings and duplicate IDs. Run positive transformations again on equivalent input  |
+| Whole inventory       | Exercise all direct actions, calls and required programs through the same policy. Recheck isolation, local receipt lifetime, tool prefix and the four Atlas examples | Delete or disable obligations independently. Reject skipped work, wrong role, failed upstream, foreign or incomplete proof, wrong attempt and stale inputs |
+
+#### Review sequence and stop condition
+
+1. Verify the reviewed failures against the existing tests. Add permanent
+   regression cases first and observe failures on the unchanged policy.
+   Exercise the real definitions and equivalent inputs through the same
+   assertions. Keep tests deterministic and offline.
+2. Review the complete set of role declarations and executable handoffs.
+   Cross-check with independent one-change fixtures, including changes the
+   old assertions accepted and innocuous changes they rejected. Review
+   both original and new behavior on the final source. Do not evaluate
+   arbitrary workflow text to decide whether a command is safe.
+3. Require scoped naming, lint, formatting and tests, the affected source
+   plan with exact inputs, routing acceptance when selected, security audit,
+   local E2E selection and verified delivery. Update only the existing PR.
+   Recheck its head, required checks, logs, archived members and original
+   proof for every reused outcome. Do not merge or deploy.
+4. Stop when all rows have evidence, no reproducible in-scope regression
+   remains and the current hosted run succeeds. Report live and simulated
+   coverage separately. Leave the plan open for owner review.
+
+#### Feasibility review
+
+The existing inventory, artifact declarations, role checker and direct
+consumer tests own these checks. They already have the parsed definitions
+and resolved directory set. No privileged verifier or new runtime behavior
+is necessary. The principal risk is substituting a second copy of the YAML
+for an independent specification. Use role requirements and shared semantic
+comparisons, test legitimate alternate forms and preserve significant quoted
+values, program structure and step boundaries. Keep coverage of readable
+protocol names distinct from cosmetic labels. Existing local and hosted
+receipt checks remain independent of this offline policy.
