@@ -681,6 +681,22 @@
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:validation-integrity"]
   },
+  "scripts/agent-evals/__tests__/evidence-freshness.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:evidence-freshness"]
+  },
+  "scripts/agent-evals/__tests__/failure-replanning.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:failure-replanning"]
+  },
+  "scripts/agent-evals/__tests__/interaction-sequence.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:interaction-sequence"]
+  },
+  "scripts/agent-evals/__tests__/accepted-behavior-preservation.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:accepted-behavior-preservation"]
+  },
   "scripts/agent-evals/__tests__/visual-evidence.test.mjs": {
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:visual-evidence"]

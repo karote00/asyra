@@ -181,9 +181,9 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     assert.throws(() => verifyNode(op, changed, tool))
   }
 
-  assert.equal(cases, 46)
-  assert.equal(commands, 211)
-  assert.equal(launches, 220 + 4 * suites.length)
+  assert.equal(cases, 57)
+  assert.equal(commands, 275)
+  assert.equal(launches, 284 + 4 * suites.length)
   assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',
@@ -230,6 +230,12 @@ test('an evaluation reference schedules the consuming cases and shared runner ed
 
   assert.deepEqual(local, [
     'test:scripts/agent-evals/__tests__/validation-integrity.test.mjs'
+  ])
+  assert.deepEqual(suites('docs/ai/framework/rules/task-iteration-replan.md'), [
+    'test:scripts/agent-evals/__tests__/failure-replanning.test.mjs'
+  ])
+  assert.deepEqual(suites('docs/ai/framework/rules/composability-review.md'), [
+    'test:scripts/agent-evals/__tests__/accepted-behavior-preservation.test.mjs'
   ])
   const registrations = shared.flatMap((id) =>
     graph.operation(id).cases.map((row) => row.title)
