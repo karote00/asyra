@@ -1,6 +1,21 @@
-import { InputType, MapRegistry } from '@asyra/utils'
-import { validateGesture } from './gesture-rules.js'
+import { GestureKey, InputType, MapRegistry } from '@asyra/utils'
 import type { InputEventCombo } from './event-mappings.js'
+
+export const gestureKeys = new Set<string>(Object.values(GestureKey))
+
+function validateGesture(combo: InputEventCombo) {
+  if (
+    combo.type !== InputType.GESTURE ||
+    !combo.keys.length ||
+    combo.keys.some((key) => !gestureKeys.has(key)) ||
+    new Set(combo.keys).size !== combo.keys.length ||
+    combo.keyboardMode ||
+    combo.dragThreshold !== undefined ||
+    'gesture' in combo
+  ) {
+    throw new TypeError('Invalid gesture combination')
+  }
+}
 
 export class InputSystemRegistry {
   private mappings = new MapRegistry<string, InputEventCombo[]>()
@@ -52,7 +67,7 @@ export class InputSystemRegistry {
     }
 
     for (const combo of combos) {
-      if (combo.type === InputType.GESTURE || combo.gesture) {
+      if (combo.type === InputType.GESTURE) {
         validateGesture(combo)
       }
 
@@ -164,13 +179,6 @@ export function indexCombinations(registry: InputSystemRegistry) {
       next.set(combo.type, list)
     }
   }
-
-  next
-    .get(InputType.GESTURE)
-    ?.sort(
-      (a, b) =>
-        (b.combo.gesture?.priority ?? 0) - (a.combo.gesture?.priority ?? 0)
-    )
 
   return next
 }

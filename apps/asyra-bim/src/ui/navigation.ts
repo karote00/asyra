@@ -1,13 +1,12 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
+import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
 import {
-  GestureKey,
-  InputType,
-  PointerKey,
-  type RawInputEvent
-} from '@asyra/utils'
-import { InputSystemEvents, withCanvasGestures } from '@asyra/preset'
+  cameraGestureCombinations,
+  InputSystemEvents,
+  withCanvasGestures
+} from '@asyra/preset'
 import type { CanvasInput } from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
@@ -165,39 +164,24 @@ export function bindNavigation(
             }
           }
         ],
-        'model.navigation.gesture': [
-          {
-            type: InputType.GESTURE,
-            keys: [GestureKey.PAN],
+        'model.navigation.gesture': cameraGestureCombinations((raw) => {
+          const { deltaX, deltaY, clientX, clientY } = raw.pointer
 
-            callback(raw) {
-              runtime.actions.pan(raw.pointer.deltaX, raw.pointer.deltaY)
-            }
-          },
-          {
-            type: InputType.GESTURE,
-            keys: [GestureKey.PINCH],
-
-            callback(raw) {
-              if (raw.gesture) {
-                runtime.actions.zoom(1 / raw.gesture.scale, {
-                  x: raw.pointer.clientX,
-                  y: raw.pointer.clientY
-                })
-              }
-            }
-          },
-          {
-            type: InputType.GESTURE,
-            keys: [GestureKey.ROTATE],
-
-            callback(raw) {
-              if (raw.gesture) {
-                runtime.actions.orbit(-raw.gesture.rotation, 0)
-              }
-            }
+          if (deltaX || deltaY) {
+            runtime.actions.pan(deltaX, deltaY)
           }
-        ],
+
+          if (raw.gesture && raw.gesture.scale !== 1) {
+            runtime.actions.zoom(1 / raw.gesture.scale, {
+              x: clientX,
+              y: clientY
+            })
+          }
+
+          if (raw.gesture?.rotation) {
+            runtime.actions.orbit(-raw.gesture.rotation, 0)
+          }
+        }),
         'model.navigation.zoom': [
           {
             type: InputType.WHEEL,

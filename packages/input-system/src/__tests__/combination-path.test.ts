@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { GestureKey, InputType, PointerKey } from '@asyra/utils'
+import { GestureKey, ModifierKey, InputType, PointerKey } from '@asyra/utils'
 import { rule, setup } from './gesture-fixture.js'
 
 it('checks every source through the same exact combination before any callback', () => {
@@ -9,7 +9,7 @@ it('checks every source through the same exact combination before any callback',
       { type: InputType.KEYBOARD, keys: ['A'] },
       { type: InputType.POINTER, keys: [PointerKey.LEFT_MOUSE_DOWN] },
       { type: 'controller', keys: ['a', 'b'] },
-      rule(GestureKey.SWIPE, { direction: 'left' })
+      rule(GestureKey.SWIPE_LEFT)
     ].map((combo) => ({ ...combo, callback }))
   )
 
@@ -89,9 +89,9 @@ it('does not keep a drag alive through a different chord with the same operation
   const { input, send, seen } = setup(rule(GestureKey.DRAG))
 
   input.registry.register('other', [
-    rule(GestureKey.DRAG, { contacts: 2 }),
-    rule(GestureKey.DRAG, { device: 'pen' }),
-    rule(GestureKey.DRAG, { phase: 'end' })
+    rule(GestureKey.PAN, GestureKey.PINCH),
+    { ...rule(GestureKey.DRAG), modifiers: [ModifierKey.SHIFT] },
+    rule(GestureKey.DRAG_END)
   ])
   send('pointerdown', 1)
   send('pointermove', 1, 25)
@@ -101,9 +101,7 @@ it('does not keep a drag alive through a different chord with the same operation
 })
 
 it('replaces the source settings without rebuilding combinations on each movement', () => {
-  const { input, send, seen } = setup(
-    rule(GestureKey.SWIPE, { direction: 'left' })
-  )
+  const { input, send, seen } = setup(rule(GestureKey.SWIPE_LEFT))
   const registered = input.registry.getCombinations('operation')
 
   input.configureGestures({ swipeContacts: 2 })
@@ -130,7 +128,7 @@ it('replaces the source settings without rebuilding combinations on each movemen
 it('keeps an update subscribed after removing the start binding', () => {
   const { input, seen, send } = setup(rule(GestureKey.DRAG))
 
-  input.registry.register('start', [rule(GestureKey.DRAG, { phase: 'start' })])
+  input.registry.register('start', [rule(GestureKey.DRAG_START)])
 
   send('pointerdown', 1)
   send('pointermove', 1, 35)
@@ -143,15 +141,16 @@ it('keeps an update subscribed after removing the start binding', () => {
   send('pointerup', 1, 45)
 })
 
-it('does not dispatch a removed chord after a callback changes the source settings', () => {
+it('does not dispatch a removed chord after a callback replaces a binding', () => {
   const { input, send, seen } = setup({
-    ...rule(GestureKey.SWIPE),
+    ...rule(GestureKey.SWIPE_LEFT),
 
-    callback: () => input.configureGestures({ swipeContacts: 2 })
+    callback: () =>
+      input.registry.setGestureBindings('later', [rule(GestureKey.SWIPE_RIGHT)])
   })
   const later = vi.fn()
 
-  input.registry.register('later', [rule(GestureKey.SWIPE)])
+  input.registry.register('later', [rule(GestureKey.SWIPE_LEFT)])
   input.on('later', later)
   send('pointerdown', 1, 100)
   send('pointerup', 1, 20)
@@ -160,10 +159,10 @@ it('does not dispatch a removed chord after a callback changes the source settin
 })
 
 it('reads touch, wheel, motion and ordinary scroll through the active key set', () => {
-  const { input, send, target } = setup(
-    rule(GestureKey.SWIPE, { direction: 'left' }),
-    { type: InputType.WHEEL, keys: [PointerKey.WHEEL] }
-  )
+  const { input, send, target } = setup(rule(GestureKey.SWIPE_LEFT), {
+    type: InputType.WHEEL,
+    keys: [PointerKey.WHEEL]
+  })
   const active = input['activeKeys']
   const deliveries: [string, boolean][] = []
 
@@ -194,8 +193,8 @@ it('reads touch, wheel, motion and ordinary scroll through the active key set', 
   expect([...active]).toEqual(['A', PointerKey.LEFT_MOUSE_DOWN])
   const reader = vi
     .spyOn(
-      input as unknown as { checkActiveKeys: () => boolean },
-      'checkActiveKeys'
+      input as unknown as { checkCombinations: () => boolean },
+      'checkCombinations'
     )
     .mockReturnValue(false)
 
@@ -211,7 +210,7 @@ it('reads touch, wheel, motion and ordinary scroll through the active key set', 
 })
 
 it('keeps one unexpanded registration for every gesture across source settings', () => {
-  const left = rule(GestureKey.SWIPE, { direction: 'left' })
+  const left = rule(GestureKey.SWIPE_LEFT)
   const { input } = setup(left)
   const scan = vi.spyOn(input.registry, 'getEventNames')
 
@@ -222,7 +221,7 @@ it('keeps one unexpanded registration for every gesture across source settings',
 
       expect(bindings).toHaveLength(1)
       expect(bindings?.[0].combo).toBe(left)
-      expect(bindings?.[0].combo.keys).toEqual([GestureKey.SWIPE])
+      expect(bindings?.[0].combo.keys).toEqual([GestureKey.SWIPE_LEFT])
     }
 
     expect(scan).not.toHaveBeenCalled()
@@ -233,7 +232,7 @@ it('keeps one unexpanded registration for every gesture across source settings',
 
 it('releases transient keys even when a callback throws, leaving held keys alone', () => {
   const { input } = setup({
-    ...rule(GestureKey.SWIPE),
+    ...rule(GestureKey.SWIPE_LEFT),
 
     callback() {
       throw new Error('test veto')
@@ -250,7 +249,7 @@ it('releases transient keys even when a callback throws, leaving held keys alone
         submit({ deltaX: -65, deltaY: 0, durationMs: 100 })
       })
     ).toThrow('test veto')
-    expect(add).toHaveBeenCalledWith(GestureKey.SWIPE)
+    expect(add).toHaveBeenCalledWith(GestureKey.SWIPE_LEFT)
     expect([...active]).toEqual(['A'])
   } finally {
     add.mockRestore()
@@ -289,21 +288,19 @@ it('uses a single directional key from touch, wheel and an external source', () 
   for (const raw of seen) {
     expect(raw.keys).toEqual([GestureKey.SWIPE_LEFT])
     expect(raw.gesture).toMatchObject({
-      key: GestureKey.SWIPE_LEFT,
       direction: 'left'
     })
   }
 
-  expect(delivered).toEqual(
-    Array(3).fill([GestureKey.SWIPE, GestureKey.SWIPE_LEFT])
-  )
+  expect(delivered).toEqual(Array(3).fill([GestureKey.SWIPE_LEFT]))
   expect(active.size).toBe(0)
 })
 
-it('isolates nested input and restores the outer active key', () => {
+it('compares the full nested chord and restores the outer active key', () => {
   const { input, target, seen } = setup(
     rule(GestureKey.SWIPE_LEFT),
     rule(GestureKey.SWIPE_RIGHT),
+    rule(GestureKey.SWIPE_LEFT, GestureKey.SWIPE_RIGHT),
     { type: InputType.KEYBOARD, keys: ['A'] }
   )
   let submit!: (motion: {
@@ -318,7 +315,7 @@ it('isolates nested input and restores the outer active key', () => {
   const outer: string[][] = []
 
   input.on('operation', (raw) => {
-    if (raw.gesture?.key === GestureKey.SWIPE_LEFT) {
+    if (raw.keys.length === 1 && raw.keys[0] === GestureKey.SWIPE_LEFT) {
       outer.push([...active])
       target.dispatchEvent(
         new KeyboardEvent('keydown', { code: 'KeyA', bubbles: true })
@@ -334,11 +331,9 @@ it('isolates nested input and restores the outer active key', () => {
   expect(seen.map((raw) => raw.keys)).toEqual([
     [GestureKey.SWIPE_LEFT],
     ['A'],
-    [GestureKey.SWIPE_RIGHT]
+    [GestureKey.SWIPE_LEFT, GestureKey.SWIPE_RIGHT]
   ])
-  expect(outer).toEqual(
-    Array(2).fill([GestureKey.SWIPE, GestureKey.SWIPE_LEFT])
-  )
+  expect(outer).toEqual(Array(2).fill([GestureKey.SWIPE_LEFT]))
   expect(active.size).toBe(0)
   disconnect()
 })

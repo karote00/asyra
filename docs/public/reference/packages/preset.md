@@ -90,6 +90,11 @@ combinations. The helper preserves their App callbacks, modifiers and detail,
 returns a new mapping and rejects missing phases. Gesture recognition and
 thresholds remain in Input System. See the [input guide](input-system.md#map-gestures-to-existing-events).
 
+Use `cameraGestureCombinations(callback)` for the seven two-contact updates.
+The returned bindings cover pan, pinch and rotation alone and together in
+that order. A combined update invokes the callback once. Read the center
+and movement from `raw.pointer`, and the ratio and angle from `raw.gesture`.
+
 ## Relationships
 
 Core exposes a strict Preset install surface. Preset `2D` binds

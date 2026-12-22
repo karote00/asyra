@@ -32,6 +32,12 @@ export function commandBindings(preferences: GesturePreferences): Bindings {
   const fit = InputSystemEvents.INPUT_SHORTCUT_ZOOM_PRESET
   const result: Bindings = { [history]: [], [fit]: [] }
 
+  const keys = {
+    left: GestureKey.SWIPE_LEFT,
+    right: GestureKey.SWIPE_RIGHT,
+    hold: GestureKey.LONG_PRESS
+  }
+
   for (const direction of ['left', 'right', 'hold'] as const) {
     const action = preferences[direction]
 
@@ -39,16 +45,12 @@ export function commandBindings(preferences: GesturePreferences): Bindings {
       continue
     }
 
-    const rule =
-      direction === 'hold'
-        ? { keys: [GestureKey.LONG_PRESS] }
-        : { keys: [GestureKey.SWIPE], gesture: { contacts: 3, direction } }
+    const rule = { type: InputType.GESTURE, keys: [keys[direction]] }
 
     if (action === 'fit') {
-      result[fit].push({ type: InputType.GESTURE, ...rule })
+      result[fit].push(rule)
     } else {
       result[history].push({
-        type: InputType.GESTURE,
         ...rule,
         detail: { historyDirection: action },
         callback: canReplayHistory

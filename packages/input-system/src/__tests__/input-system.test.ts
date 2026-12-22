@@ -547,10 +547,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] }
     ])
 
-    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
-      kind: 'keyboard',
-      event: new KeyboardEvent('keydown', { code: 'KeyA' })
-    })
+    inputSystem['checkCombinations'](InputType.KEYBOARD)
 
     expect(triggerActionSpy).toHaveBeenCalledTimes(1)
     expect(triggerActionSpy).toHaveBeenCalledWith(
@@ -574,10 +571,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] }
     ])
 
-    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
-      kind: 'keyboard',
-      event: new KeyboardEvent('keydown', { code: 'KeyA' })
-    })
+    inputSystem['checkCombinations'](InputType.KEYBOARD)
 
     expect(triggerActionSpy).toHaveBeenCalledWith(
       INPUT_KEYBOARD_A,
@@ -599,10 +593,7 @@ describe('InputSystem', () => {
       { type: InputType.KEYBOARD, keys: [keyMap.keys.KeyA], modifiers: [] } // Mapping is for A
     ])
 
-    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
-      kind: 'keyboard',
-      event: new KeyboardEvent('keydown', { code: 'KeyA' })
-    })
+    inputSystem['checkCombinations'](InputType.KEYBOARD)
 
     expect(triggerActionSpy).not.toHaveBeenCalled()
   })
@@ -624,10 +615,7 @@ describe('InputSystem', () => {
       }
     ])
 
-    inputSystem['checkActiveKeys'](InputType.KEYBOARD, {
-      kind: 'keyboard',
-      event: new KeyboardEvent('keydown', { code: 'KeyA' })
-    })
+    inputSystem['checkCombinations'](InputType.KEYBOARD)
 
     expect(triggerActionSpy).toHaveBeenCalledWith(
       'INPUT_KEYBOARD_A',

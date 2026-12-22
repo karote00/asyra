@@ -907,15 +907,17 @@ See `packages/collaboration.md` and
 - `InputSystem.configureGestures(options?: GestureOptions): void` sets the
   recognition thresholds, swipe sources and wheel policy of the instance.
 - `InputSystem.connectMotionSource(source: MotionSource): () => void` connects
-  completed `MotionInput` samples to unfiltered swipe bindings and returns
+  completed `MotionInput` samples to directional swipe bindings and returns
   the disconnect function. The source receives a submitter and abort signal.
 - `InputSystemRegistry.setGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
-- `GestureRule` controls device, contacts, direction, phase, priority and exclusivity.
+- `InputEventCombo.keys` describes the entire ordered gesture chord.
+  Surface options select pointer devices, swipe contacts and wheel modifiers.
   `@asyra/utils` owns `GestureKey`, `GestureInput` and `InputType.GESTURE`.
   Gesture callbacks expose elapsed `durationMs` and read-only `points` with
   contact IDs, client positions and deltas when the source provides contacts.
   `@asyra/preset` exports `withCanvasGestures(mappings, session?)` for existing
-  primary pointer session callbacks.
+  primary pointer session callbacks and `cameraGestureCombinations(callback)`
+  for seven explicit two-contact update combinations.
 
 - `InputSystem.attachBrowserHost(host: Window, pointerTarget?: Window | HTMLElement): void`
 - `InputSystem.detachBrowserHost(): void`

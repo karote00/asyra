@@ -1,17 +1,17 @@
 import { expect, it, vi } from 'vitest'
 import { GestureKey, InputType } from '@asyra/utils'
-import { phases, rule, setup } from './gesture-fixture.js'
+import { dragPhases, rule, setup } from './gesture-fixture.js'
 
-const { TAP, DRAG, PAN, PINCH, ROTATE, SWIPE, LONG_PRESS } = GestureKey
+const { TAP, DRAG, PAN, PINCH, ROTATE, SWIPE_LEFT, LONG_PRESS } = GestureKey
 
 it('keeps the same contact and pointer stream when another gesture is installed', () => {
-  const { input, target, send, seen } = setup(...phases(DRAG))
+  const { input, target, send, seen } = setup(...dragPhases())
   const add = vi.spyOn(target, 'addEventListener')
 
   send('pointerdown', 1)
   send('pointermove', 1, 30)
   expect(seen[0].pointer.signal?.aborted).toBe(false)
-  input.registry.register('next', [rule(SWIPE, { device: 'wheel' })])
+  input.registry.register('next', [rule(SWIPE_LEFT)])
   expect(seen[0].pointer.signal?.aborted).toBe(false)
   send('pointerup', 1, 50)
   expect(seen.at(-1)?.gesture?.phase).toBe('end')
@@ -23,7 +23,7 @@ it('keeps the same contact and pointer stream when another gesture is installed'
 })
 
 it('keeps following a contact through unmapped input and independent commands', () => {
-  const { input, target, send, seen } = setup(...phases(DRAG))
+  const { input, target, send, seen } = setup(...dragPhases())
   const order: string[] = []
 
   input.registry.register('next', [{ type: InputType.KEYBOARD, keys: ['B'] }])
@@ -51,7 +51,7 @@ it('keeps following a contact through unmapped input and independent commands', 
 })
 
 it('tracks pen and touch independently and releases only the lost contact', () => {
-  const { send, seen } = setup(...phases(DRAG))
+  const { send, seen } = setup(...dragPhases())
   const pen = { pointerType: 'pen', isPrimary: true }
 
   send('pointerdown', 1)
@@ -73,7 +73,7 @@ it('tracks pen and touch independently and releases only the lost contact', () =
 })
 
 it('keeps unrelated rules live when the last drag binding is removed', () => {
-  const { input, send, seen } = setup(...phases(DRAG))
+  const { input, send, seen } = setup(...dragPhases())
   const tap = vi.fn()
 
   input.registry.register('other', [rule(TAP)])
@@ -105,19 +105,21 @@ it.each([false, true])(
   'matches a release swipe independently of drag callbacks (accepted=%s)',
   (accepted) => {
     const { send, seen } = setup(
-      ...phases(DRAG).map((combo) => ({
+      ...dragPhases().map((combo) => ({
         ...combo,
 
         callback: () => accepted
       })),
-      rule(SWIPE, { direction: 'left' })
+      rule(SWIPE_LEFT)
     )
 
     send('pointerdown', 1, 90)
     send('pointermove', 1, 25)
     send('pointerup', 1, 25)
-    expect(seen.map((raw) => raw.gesture?.key)).toEqual(
-      accepted ? [DRAG, DRAG, DRAG, SWIPE] : [SWIPE]
+    expect(seen.map((raw) => raw.keys[0])).toEqual(
+      accepted
+        ? [GestureKey.DRAG_START, DRAG, GestureKey.DRAG_END, SWIPE_LEFT]
+        : [SWIPE_LEFT]
     )
   }
 )
@@ -142,7 +144,10 @@ it('does not turn a long press into a tap when its callback declines', () => {
 it.each([false, true])(
   'keeps the original drag through an extra contact (pan configured=%s)',
   (pan) => {
-    const { send, seen } = setup(...phases(DRAG), ...(pan ? [rule(PAN)] : []))
+    const { send, seen } = setup(
+      ...dragPhases(),
+      ...(pan ? [rule(PAN, PINCH)] : [])
+    )
 
     send('pointerdown', 1)
     send('pointermove', 1, 30)
@@ -153,22 +158,18 @@ it.each([false, true])(
     send('pointerup', 1, 45)
     expect(seen[0].pointer.signal?.aborted).toBe(false)
     expect(
-      seen.map((raw) => [
-        raw.gesture?.key,
-        raw.gesture?.phase,
-        raw.pointer.clientX
-      ])
+      seen.map((raw) => [raw.keys, raw.gesture?.phase, raw.pointer.clientX])
     ).toEqual([
-      [DRAG, 'start', 5],
-      [DRAG, 'update', 30],
-      ...(pan ? [[PAN, 'update', 135]] : []),
-      [DRAG, 'update', 45],
-      [DRAG, 'end', 45]
+      [[GestureKey.DRAG_START], 'start', 5],
+      [[DRAG], 'update', 30],
+      ...(pan ? [[[PAN, PINCH], 'update', 135]] : []),
+      [[DRAG], 'update', 45],
+      [[GestureKey.DRAG_END], 'end', 45]
     ])
   }
 )
 it('matches the actual contact count before a drag starts', () => {
-  const { send, seen } = setup(...phases(DRAG))
+  const { send, seen } = setup(...dragPhases())
 
   send('pointerdown', 1)
   send('pointerdown', 2, 160)
@@ -182,14 +183,18 @@ it.each([true, false])(
   'keeps live geometry when the drag callback returns %s',
   (accepted) => {
     const { send, seen } = setup(
-      ...phases(DRAG).map((combo) => ({
+      ...dragPhases().map((combo) => ({
         ...combo,
 
         callback: () => accepted
       })),
-      ...phases(PAN),
-      rule(PINCH),
-      rule(ROTATE)
+      rule(
+        GestureKey.PAN_START,
+        GestureKey.PINCH_START,
+        GestureKey.ROTATE_START
+      ),
+      rule(PAN, PINCH, ROTATE),
+      rule(GestureKey.PAN_END, GestureKey.PINCH_END, GestureKey.ROTATE_END)
     )
 
     send('pointerdown', 1, 5, 5)
@@ -200,7 +205,7 @@ it.each([true, false])(
     send('pointerup', 1, 20, 5)
     send('pointerup', 2, 58, 13)
 
-    const pan = seen.filter((raw) => raw.gesture?.key === PAN)
+    const pan = seen.filter((raw) => raw.gesture?.contacts === 2)
 
     expect(pan.map((raw) => raw.gesture?.phase)).toEqual([
       'start',
@@ -223,34 +228,31 @@ it.each([true, false])(
       deltaY: 4
     })
     expect(pan[2].pointer.deltaX).toBe(3)
-    expect(
-      seen.find((raw) => raw.gesture?.key === PINCH)?.gesture?.scale
-    ).toBeCloseTo(Math.hypot(32, 8) / 20)
-    expect(
-      seen.find((raw) => raw.gesture?.key === ROTATE)?.gesture?.rotation
-    ).toBeCloseTo(Math.atan2(8, 32))
+    expect(pan[1].gesture?.scale).toBeCloseTo(Math.hypot(32, 8) / 20)
+    expect(pan[1].gesture?.rotation).toBeCloseTo(Math.atan2(8, 32))
     expect(
       seen
-        .filter((raw) => raw.gesture?.key === DRAG)
+        .filter((raw) => raw.gesture?.contacts === 1)
         .map((raw) => raw.gesture?.phase)
     ).toEqual(accepted ? ['start', 'update', 'end'] : [])
   }
 )
 
 it('measures the second contact before its combination is registered', () => {
-  const { input, send, seen } = setup(...phases(DRAG))
+  const { input, send, seen } = setup(...dragPhases())
 
   send('pointerdown', 1, 10)
   send('pointermove', 1, 25)
   send('pointerdown', 2, 70)
   send('pointermove', 2, 80)
-  input.registry.register('pan', [rule(PAN)])
+  input.registry.register('pan', [rule(PAN, PINCH)])
   input.on('pan', (raw) => {
     seen.push(raw)
   })
   send('pointermove', 2, 90)
   expect(seen.at(-1)).toMatchObject({
-    gesture: { key: PAN, contacts: 2 },
+    keys: [PAN, PINCH],
+    gesture: { contacts: 2 },
     pointer: { clientX: 57.5, deltaX: 5 }
   })
   send('pointerup', 2, 90)
@@ -258,10 +260,9 @@ it('measures the second contact before its combination is registered', () => {
 })
 
 it('recognizes a two-finger swipe after a one-finger drag', () => {
-  const { send, seen } = setup(
-    ...phases(DRAG),
-    rule(SWIPE, { contacts: 2, direction: 'left' })
-  )
+  const { input, send, seen } = setup(...dragPhases(), rule(SWIPE_LEFT))
+
+  input.configureGestures({ swipeContacts: 2 })
 
   send('pointerdown', 1, 130)
   send('pointermove', 1, 120)
@@ -269,15 +270,20 @@ it('recognizes a two-finger swipe after a one-finger drag', () => {
   send('pointermove', 2, 40)
   send('pointerup', 2, 40)
   send('pointerup', 1, 120)
-  expect(seen.map((raw) => raw.gesture?.key)).toEqual([DRAG, DRAG, SWIPE, DRAG])
+  expect(seen.map((raw) => raw.keys[0])).toEqual([
+    GestureKey.DRAG_START,
+    DRAG,
+    SWIPE_LEFT,
+    GestureKey.DRAG_END
+  ])
   expect(seen[2].pointer.deltaX).toBe(-55)
 })
 
 it('releases a removed combination without dropping the other contact measurements', () => {
-  const { input, seen, send } = setup(...phases(DRAG))
+  const { input, seen, send } = setup(...dragPhases())
   const pan = vi.fn()
 
-  input.registry.register('viewport', [rule(PAN)])
+  input.registry.register('viewport', [rule(PAN, PINCH)])
   input.on('viewport', pan)
   send('pointerdown', 1, 5)
   send('pointermove', 1, 20)
@@ -292,7 +298,10 @@ it('releases a removed combination without dropping the other contact measuremen
 })
 
 it('measures every position below threshold and supplies a stable release snapshot', () => {
-  const { send, seen } = setup(rule(PAN), rule(PAN, { phase: 'end' }))
+  const { send, seen } = setup(
+    rule(PAN, PINCH),
+    rule(GestureKey.PAN_END, GestureKey.PINCH_END)
+  )
 
   send('pointerdown', 1, 5)
   send('pointerdown', 2, 25)
@@ -305,20 +314,21 @@ it('measures every position below threshold and supplies a stable release snapsh
   expect(seen[0].gesture?.points?.map((p) => p.clientX)).toEqual([7, 31])
 })
 
-it('checks simultaneous changes in combination priority order with exclusivity per key', () => {
+it('delivers the entire transform in registration order with one immutable geometry sample', () => {
   const skipped = vi.fn()
   const { send, seen } = setup(
-    rule(PAN),
     { ...rule(PINCH), callback: skipped },
-    rule(PINCH, { priority: 2, exclusive: true }),
-    rule(ROTATE, { priority: 1 })
+    rule(PAN, PINCH, ROTATE),
+    rule(PAN, PINCH, ROTATE)
   )
 
   send('pointerdown', 1, 0, 0)
   send('pointerdown', 2, 10, 0)
   send('pointermove', 2, 20, 10)
-  expect(seen.map((raw) => raw.keys)).toEqual([[PINCH], [ROTATE], [PAN]])
-  expect(seen.map((raw) => raw.gesture?.key)).toEqual([PINCH, ROTATE, PAN])
+  expect(seen.map((raw) => raw.keys)).toEqual([
+    [PAN, PINCH, ROTATE],
+    [PAN, PINCH, ROTATE]
+  ])
   expect(skipped).not.toHaveBeenCalled()
   expect(seen[1].gesture?.points).toBe(seen[0].gesture?.points)
   expect(Object.isFrozen(seen[0].gesture?.points)).toBe(true)
@@ -326,11 +336,9 @@ it('checks simultaneous changes in combination priority order with exclusivity p
 })
 
 it('keeps an unbound direction from consuming the next mapped wheel stroke', () => {
-  const { target, seen, input } = setup(
-    rule(SWIPE, { device: 'wheel', direction: 'left' })
-  )
+  const { target, seen, input } = setup(rule(SWIPE_LEFT))
 
-  input.configureGestures({ wheelDefault: 'handled' })
+  input.configureGestures({ wheelDefault: 'handled', wheelSwipe: 'normal' })
 
   const wheel = (deltaX: number) =>
     !target.dispatchEvent(new WheelEvent('wheel', { deltaX, cancelable: true }))
@@ -342,7 +350,7 @@ it('keeps an unbound direction from consuming the next mapped wheel stroke', () 
 
 it('preserves a completed hold when another contact joins', () => {
   vi.useFakeTimers()
-  const { send, seen } = setup(rule(LONG_PRESS), rule(PAN))
+  const { send, seen } = setup(rule(LONG_PRESS), rule(PAN, PINCH))
 
   send('pointerdown', 1)
   vi.advanceTimersByTime(500)
@@ -350,7 +358,7 @@ it('preserves a completed hold when another contact joins', () => {
   send('pointermove', 2, 52)
   send('pointerup', 2, 52)
   send('pointerup', 1)
-  expect(seen.map((raw) => raw.gesture?.key)).toEqual([LONG_PRESS, PAN])
+  expect(seen.map((raw) => raw.keys)).toEqual([[LONG_PRESS], [PAN, PINCH]])
   expect(seen[0].pointer.signal?.aborted).toBe(false)
   expect(seen[0].gesture?.durationMs).toBe(500)
 })

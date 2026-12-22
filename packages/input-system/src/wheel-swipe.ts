@@ -1,4 +1,4 @@
-import { swipeOperations } from './gesture-rules.js'
+import { swipeKeys } from './motion-source.js'
 import { type ModifierKeys, ModifierKeyList } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
 
@@ -60,7 +60,14 @@ export class WheelSwipe {
       this.reset()
     }
 
-    if (event.deltaMode !== 0) {
+    if (
+      event.deltaMode !== 0 ||
+      ModifierKeyList.some(
+        (key) => modifiers[key] && !options.wheelSwipeModifiers.includes(key)
+      )
+    ) {
+      this.reset()
+
       return
     }
 
@@ -183,7 +190,7 @@ export class WheelSwipe {
       dy: this.dy,
       event,
       source: { kind: 'wheel', event },
-      keys: swipeOperations(direction),
+      keys: [swipeKeys[direction]],
       gesture: {
         phase: 'trigger',
         device: 'wheel',

@@ -1,5 +1,4 @@
-import { swipeOperations } from './gesture-rules.js'
-import { type GestureInput, type MotionInput } from '@asyra/utils'
+import { GestureKey, type GestureInput, type MotionInput } from '@asyra/utils'
 import type { GestureOptions, GestureSample } from './gesture-recognizer.js'
 
 /** Subscribe to one source. Stop listening when the connection is aborted. */
@@ -60,6 +59,13 @@ export class MotionSources {
   }
 }
 
+export const swipeKeys = {
+  left: GestureKey.SWIPE_LEFT,
+  right: GestureKey.SWIPE_RIGHT,
+  up: GestureKey.SWIPE_UP,
+  down: GestureKey.SWIPE_DOWN
+} as const
+
 export function swipeDirection(
   { deltaX, deltaY, durationMs }: MotionInput,
   options: Required<GestureOptions>
@@ -101,7 +107,7 @@ export function motionSample(
     dx: motion.deltaX,
     dy: motion.deltaY,
     source: { kind: 'motion', input: motion },
-    keys: swipeOperations(direction),
+    keys: [swipeKeys[direction]],
     gesture: {
       phase: 'trigger',
       device: 'external',

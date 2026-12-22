@@ -116,9 +116,10 @@ setting change leaves the key arrays and registration count unchanged.
 Mouse moves, wheel events and gestures add transient keys to `activeKeys`
 and remove them after checking the combinations. A nested callback preserves
 the outer operation. Keyboard chords and mouse button combinations retain
-their ordering. Simultaneous gesture changes are independent operations.
-The same exact key comparison runs before applying measurement constraints
-and invoking callbacks. Held keyboard observation reports individual key
+their ordering. A directional swipe has a single key. Pan,
+pinch and rotation can change together. Each phase uses one full ordered
+chord. A subset or a reordered list cannot match. Use the ordinary modifier
+check and callback for admission. Held keyboard observation reports individual key
 changes. A veto skips one combination. Feature System settles the active
 session when another Feature runs. Unmapped input leaves it alone.
 The contact signal reflects loss of pointer tracking, including
@@ -129,11 +130,11 @@ source subscription lifetimes separate from that signal.
 Register a direction such as `GestureKey.SWIPE_LEFT` once. Configure the instance's
 contact count, scroll conversion and browser ownership separately via
 `configureGestures`. The [wheel mapping guide](../../../public/reference/packages/input-system.md#map-a-wheel-stream-to-a-swipe)
-defines travel, exact modifiers and momentum. Default wheel capture includes
+defines travel, allowed wheel modifiers and momentum. Default wheel capture includes
 unmatched and declined events. An embedded surface can explicitly release
 unclaimed input. Continuous pan and zoom keep their original deltas.
-Explicit hardware filters stay independent of the unfiltered swipe.
-Wheel-only bindings preserve touch action and avoid pointer recognition.
+Use `pointerDevices: []` for a wheel-only surface. Keep device-specific
+admission in the callback when needed.
 WheelSwipe retains bounded per-instance state. Reported inertia contributes
 no distance and the next direct sample starts a new stroke. Without a
 release signal the boundary is estimated. No cursor movement is required.

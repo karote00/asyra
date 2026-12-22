@@ -81,8 +81,7 @@ it('keeps line and page units on the sample seen by both callback and listener',
 it('reports the trigger sample separately from the accumulated wheel swipe', () => {
   const { input, canvas, seen } = watch({
     type: InputType.GESTURE,
-    keys: [GestureKey.SWIPE],
-    gesture: { direction: 'left' }
+    keys: [GestureKey.SWIPE_LEFT]
   })
 
   input.configureGestures({ wheelSwipe: 'normal' })
@@ -99,11 +98,12 @@ it('reports the trigger sample separately from the accumulated wheel swipe', () 
 
 it('preserves pen samples for the original press, threshold crossing and release', () => {
   const { canvas, seen } = watch(
-    ...(['start', 'update', 'end'] as const).map((phase) => ({
-      type: InputType.GESTURE,
-      keys: [GestureKey.DRAG],
-      gesture: { phase }
-    }))
+    ...[GestureKey.DRAG_START, GestureKey.DRAG, GestureKey.DRAG_END].map(
+      (key) => ({
+        type: InputType.GESTURE,
+        keys: [key]
+      })
+    )
   )
   const events = ['pointerdown', 'pointermove', 'pointerup'].map(
     (type, index) =>

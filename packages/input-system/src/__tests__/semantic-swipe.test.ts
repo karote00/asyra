@@ -1,5 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { GestureKey, InputType, ModifierKey, PointerKey } from '@asyra/utils'
+import {
+  type RawInputEvent,
+  GestureKey,
+  InputType,
+  ModifierKey,
+  PointerKey
+} from '@asyra/utils'
 import {
   InputSystem,
   type InputEventCombo,
@@ -8,8 +14,7 @@ import {
 
 const left: InputEventCombo = {
   type: InputType.GESTURE,
-  keys: [GestureKey.SWIPE],
-  gesture: { direction: 'left' },
+  keys: [GestureKey.SWIPE_LEFT],
   detail: { command: 'previous' }
 }
 const stroke = { deltaX: -60, deltaY: 0, durationMs: 130 }
@@ -91,7 +96,7 @@ it('recognizes touch, pixel scroll and a later motion source through one unchang
   for (const [raw] of receive.mock.calls) {
     expect(raw).toMatchObject({
       type: InputType.GESTURE,
-      keys: [GestureKey.SWIPE],
+      keys: [GestureKey.SWIPE_LEFT],
       gesture: { direction: 'left', phase: 'trigger' },
       detail: left.detail
     })
@@ -119,19 +124,33 @@ it('keeps continuous zoom and contact-specific bindings independent until the su
   expect(continuous).toHaveBeenCalledOnce()
   const { submit } = connect(input)
 
-  for (const filter of [
-    { contacts: 3 },
-    { device: 'touch' as const },
-    { device: 'wheel' as const }
+  for (const accepts of [
+    (raw: RawInputEvent) => raw.gesture?.contacts === 3,
+    (raw: RawInputEvent) => raw.gesture?.device === 'touch',
+    (raw: RawInputEvent) => raw.gesture?.device === 'wheel'
   ]) {
     input.registry.setGestureBindings('command', [
-      { ...left, gesture: { direction: 'left', ...filter } }
+      { ...left, callback: accepts }
     ])
     expect(submit(stroke)).toBe(false)
-    if (filter.device !== 'wheel') {
-      wheel(-72)
-    }
   }
+
+  input.registry.setGestureBindings('command', [
+    {
+      ...left,
+
+      callback: (raw) => raw.gesture?.device === 'touch'
+    }
+  ])
+  wheel(-72)
+  input.registry.setGestureBindings('command', [
+    {
+      ...left,
+
+      callback: (raw) => raw.gesture?.contacts === 3
+    }
+  ])
+  wheel(-72)
 
   expect(receive).toHaveBeenCalledOnce()
   expect(continuous).toHaveBeenCalledTimes(3)
@@ -144,15 +163,12 @@ it('checks motion at the input boundary and honors removal, veto, ordering, and 
   const reject = vi.fn(() => false)
   const first = vi.fn()
 
-  input.registry.register('veto', [
-    { ...left, callback: reject, gesture: { priority: 3, exclusive: true } }
-  ])
+  input.registry.setGestureBindings('command', [])
+  input.registry.register('veto', [{ ...left, callback: reject }])
   input.registry.register('onlyModified', [
     { ...left, modifiers: [ModifierKey.SHIFT], callback: first }
   ])
-  input.registry.register('first', [
-    { ...left, gesture: { priority: 2, exclusive: true } }
-  ])
+  input.registry.register('first', [{ ...left }])
   input.on('first', first)
   input.configureGestures({ swipeDistance: 54, swipeMs: 200 })
   for (const invalid of [
@@ -224,10 +240,10 @@ it('keeps an invalid policy atomic and cancels stale mappings inside dispatch', 
   expect(receive).toHaveBeenCalledOnce()
   const { submit } = connect(input)
 
+  input.registry.unregister('command')
   input.registry.register('change', [
     {
       ...left,
-      gesture: { priority: 10 },
 
       callback: () => {
         input.registry.unregister('command')
@@ -236,6 +252,7 @@ it('keeps an invalid policy atomic and cancels stale mappings inside dispatch', 
       }
     }
   ])
+  input.registry.register('command', [left])
   expect(submit(stroke)).toBe(false)
   expect(receive).toHaveBeenCalledOnce()
 })
@@ -274,20 +291,22 @@ it.each(['touch', 'wheel', 'external'])(
 it('keeps an unchanged alternative after a motion callback updates another rule', () => {
   const { input, receive } = setup()
 
+  input.registry.unregister('command')
+
   input.registry.register('first', [
     {
       ...left,
-      gesture: { priority: 10 },
 
       callback() {
         input.registry.register('right', [
-          { ...left, gesture: { direction: 'right' } }
+          { ...left, keys: [GestureKey.SWIPE_RIGHT] }
         ])
 
         return false
       }
     }
   ])
+  input.registry.register('command', [left])
   expect(connect(input).submit(stroke)).toBe(true)
   expect(receive).toHaveBeenCalledOnce()
 })

@@ -96,8 +96,7 @@ it.each(['key', 'wheel', 'motion', 'pan'])(
               { type: InputType.KEYBOARD, keys: ['B'] },
               {
                 type: InputType.GESTURE,
-                keys: [GestureKey.SWIPE],
-                gesture: { direction: 'left' }
+                keys: [GestureKey.SWIPE_LEFT]
               }
             ]
           },
@@ -174,7 +173,7 @@ it.each(['key', 'wheel', 'motion', 'pan'])(
         inputSystem.registry.setGestureBindings('next', [
           {
             type: InputType.GESTURE,
-            keys: [GestureKey.PAN],
+            keys: [GestureKey.PAN, GestureKey.PINCH],
             callback: reject
           }
         ])
@@ -185,14 +184,14 @@ it.each(['key', 'wheel', 'motion', 'pan'])(
         expect(commands).toHaveLength(0)
         expect(manager.getActiveSession('edit')).toBe(session)
         inputSystem.registry.setGestureBindings('next', [
-          { type: InputType.GESTURE, keys: [GestureKey.PAN] }
+          { type: InputType.GESTURE, keys: [GestureKey.PAN, GestureKey.PINCH] }
         ])
         contact('pointerdown', 110, 2)
         expect(order).toEqual([])
         contact('pointermove', 130, 2)
         contact('pointerup', 130, 2)
-        expect(commands.map((raw) => raw.gesture?.key)).toEqual([
-          GestureKey.PAN
+        expect(commands.map((raw) => raw.keys)).toEqual([
+          [GestureKey.PAN, GestureKey.PINCH]
         ])
       }
 
@@ -224,6 +223,65 @@ it.each(['key', 'wheel', 'motion', 'pan'])(
       expect(end).toHaveBeenCalledOnce()
     } finally {
       await core.resetRuntime()
+      host.remove()
+    }
+  }
+)
+
+it.each([true, false])(
+  'delivers a tap in session order with end registered first = %s',
+  (endFirst) => {
+    const input = new InputSystem()
+    const host = document.createElement('div')
+    const order: string[] = []
+    const start = {
+      'edit.start': [
+        { type: InputType.POINTER, keys: [PointerKey.LEFT_MOUSE_DOWN] }
+      ]
+    }
+    const end = {
+      'edit.end': [
+        { type: InputType.POINTER, keys: [PointerKey.LEFT_MOUSE_UP] }
+      ]
+    }
+    const mappings = withCanvasGestures(
+      {
+        ...(endFirst ? { ...end, ...start } : { ...start, ...end }),
+        'edit.update': [
+          {
+            type: InputType.POINTER,
+            keys: [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE]
+          }
+        ]
+      },
+      'edit'
+    )
+
+    document.body.append(host)
+    try {
+      input.switchWatchedElement(host, Symbol())
+      input.registry.registerKeyCombinations(mappings)
+      for (const event of Object.keys(mappings)) {
+        input.on(event, () => {
+          order.push(event)
+        })
+      }
+
+      for (const type of ['pointerdown', 'pointerup']) {
+        host.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            isPrimary: true,
+            button: 0,
+            bubbles: true
+          })
+        )
+      }
+
+      expect(order).toEqual(['edit.start', 'edit.end'])
+    } finally {
+      input.resetRuntime()
       host.remove()
     }
   }

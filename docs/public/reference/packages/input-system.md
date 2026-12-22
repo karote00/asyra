@@ -112,7 +112,7 @@ input.configureGestures({
 
 // Change the action's gesture without reconfiguring the surface.
 core.setInputGestureBindings(event, [
-  { ...undo, keys: [GestureKey.LONG_PRESS], gesture: { contacts: 1 } }
+  { ...undo, keys: [GestureKey.LONG_PRESS] }
 ])
 core.setInputGestureBindings(event, []) // Disable gesture alternatives.
 core.setInputGestureBindings(event) // Restore the initial bindings.
@@ -129,35 +129,36 @@ trusted bindings on startup. Invalid rules are rejected before replacement.
 Gestures reuse the watched element's Pointer Event listeners. A touch binding
 temporarily sets inline `touch-action: none`. Use a dedicated editor surface.
 Window, body and the document root are excluded. Mouse input follows the
-native pointer path unless explicitly assigned a mouse gesture.
-Default gesture rules accept touch and pen. The first contact must be primary.
-A device or modifier filter applies at the press.
+native pointer path by default. Use `pointerDevices` to choose contact
+sources. The default is `['touch', 'pen']`. The first contact must be primary.
+Each sample uses its current modifiers.
 
-| Key | Default contacts | Default phase | Data |
+| Trigger key | Contacts | Data |
+| --- | --- | --- |
+| `TAP` | 1 | Press position at release |
+| `LONG_PRESS` | 1 | One trigger while held |
+| `SWIPE_LEFT`, `SWIPE_RIGHT`, `SWIPE_UP`, `SWIPE_DOWN` | 1 (configurable) | One direction and total displacement |
+
+| Start | Update | End | Data |
 | --- | --- | --- | --- |
-| `TAP` | 1 | trigger | Press position at release |
-| `DRAG` | 1 | update | Pointer delta in CSS pixels |
-| `PAN` | 2 | update | Centroid delta in CSS pixels |
-| `PINCH` | 2 | update | Incremental distance ratio |
-| `ROTATE` | 2 | update | Signed clockwise radians per change |
-| `SWIPE` | 1 (configurable) | trigger | Total delta and left, right, up or down |
-| `SWIPE_LEFT`, `SWIPE_RIGHT`, `SWIPE_UP`, `SWIPE_DOWN` | 1 (configurable) | trigger | One direction, with the same displacement data |
-| `LONG_PRESS` | 1 | trigger | One trigger while held |
+| `DRAG_START` | `DRAG` | `DRAG_END` | One contact and its delta in CSS pixels |
+| `PAN_START` | `PAN` | `PAN_END` | Two contacts and their center delta in CSS pixels |
+| `PINCH_START` | `PINCH` | `PINCH_END` | Incremental distance ratio |
+| `ROTATE_START` | `ROTATE` | `ROTATE_END` | Signed clockwise radians per change |
 
-Use one `GestureKey` in `keys`. Set `gesture.phase` to start, update or end
-for continuous input. Read `raw.gesture` and `raw.pointer` in callbacks. For
-example, `raw.gesture.scale` is relative to the previous sample, and
-`raw.pointer.clientX` and `clientY` give the current center. Rules accept
-one through five contacts. Pinch and rotation require two. Mouse and pen use
-one. Use a directional key for a single direction. Use `SWIPE` to observe
-all directions or narrow it with `gesture.direction`. Each stroke reports
-both the general swipe and the direction. Register one of these alternatives
-for a given action to avoid calling it twice. Pass `gesture.direction` only
-with `SWIPE`. Larger `gesture.priority` runs
-first across keys measured in the same phase. Ties use registration order.
-Returning `false` skips that combination. An accepted `exclusive` rule skips
-later matches for the same key. For example, an exclusive pan can still
-run alongside a pinch.
+A left swipe produces only `[GestureKey.SWIPE_LEFT]`. A two-contact update
+can change the center, distance and angle together. Bind the complete keys
+in pan, pinch, rotate order. For example, a simultaneous pan and pinch
+matches `[GestureKey.PAN, GestureKey.PINCH]`. Neither single key nor the
+reversed pair matches that update. Start reports newly active measurements.
+End reports all measurements that started in the group.
+
+Read the full chord in `raw.keys`, the phase and ratios in `raw.gesture`
+and the center in `raw.pointer`. Each matching callback runs in registration
+order. Returning `false` skips that combination. To handle all seven camera
+updates, register `cameraGestureCombinations(callback)` from `@asyra/preset`.
+The callback receives one sample and can apply translation, zoom and
+rotation together.
 
 For contacts, `raw.gesture.points` is a read-only snapshot in press order.
 Each point has `pointerId`, `clientX`, `clientY`, `deltaX` and `deltaY` in
@@ -198,8 +199,7 @@ example above, two contacts or a horizontal scroll on the watched element
 can produce that operation. The mapping supplies the callback and history
 direction for either source. The Input System instance owns recognition.
 
-- `swipeContacts` selects one through five contacts for an unfiltered
-  swipe. The default is one. Use two to leave one contact for drawing.
+- `swipeContacts` selects one through five pointer contacts for a swipe. The default is one. Use two to leave one contact for drawing.
 - `wheelSwipe` defaults to `'off'`, so adding a directional shortcut to a
   camera does not silently take over continuous wheel pan or zoom.
   Choose `'normal'` to recognize scroll as swipe, or `'reverse'` to invert
@@ -209,22 +209,21 @@ direction for either source. The Input System instance owns recognition.
   surfaces can choose `'handled'` to let unclaimed events scroll the page.
   An inner input owner and prior cancellation take precedence.
 - Each call to `configureGestures` replaces the instance settings. Omitted
-  options return to their defaults. An explicit `contacts` or `device`
-  limits that rule to its source. A three-contact shortcut stays independent
-  of the two-contact preference. For a wheel-only rule, specify
-  `gesture: { device: 'wheel', direction: 'left' }` even when automatic
-  wheel recognition is off.
+  options return to their defaults. To accept wheel swipes without
+  claiming touch or pen input, use `wheelSwipe: 'normal', pointerDevices: []`.
+  Inspect `raw.gesture.device` in a callback for source-specific behavior.
 
 Each binding receives at most one trigger per recognized wheel stroke.
-A trackpad and a mouse can send the same stream. Omit `contacts` in this
-rule. The resulting `raw.gesture` reports `device: 'wheel'` and `contacts: 0`
+A trackpad and a mouse can send the same stream. The resulting
+`raw.gesture` reports `device: 'wheel'` and `contacts: 0`
 for unknown contact count. Positive scroll X moves content left and positive
 scroll Y moves it up. The pointer deltas are total content movement in CSS
 pixels. Reversing scroll leaves contact and external input unchanged.
 
-- The dominant axis must exceed the other by a factor of 1.5. Only the
-  exact configured modifiers qualify, so an unmodified rule ignores Ctrl
-  wheel zoom. Line and page units stay on the continuous path.
+- The dominant axis must exceed the other by a factor of 1.5. By default,
+  modified wheel events stay available for actions such as Ctrl wheel zoom.
+  Set `wheelSwipeModifiers` to allow specific modifiers on that stream.
+  Combination modifiers still apply. Line and page units stay on the continuous path.
 - A matching stream claims scrolling from the first qualifying sample.
   Reversing before the threshold restarts travel. The next stroke must
   cover the full distance again. The cursor can stay in place.
@@ -272,9 +271,9 @@ disconnect()
 Use the instance that owns the bindings. The source needs no event names,
 keys, direction labels or Feature references. The Input System uses the
 same travel and duration thresholds and dominant-axis direction as a
-contact swipe. It checks the current general and directional swipe bindings
-in priority order. Admission, exclusivity, detail, disable and
-restore still apply. The source has no modifiers, contacts or pointer
+contact swipe. It submits the one directional key to the existing
+combinations in registration order. Callback admission, detail, disable
+and restore still apply. The source has no modifiers, contacts or pointer
 position. It reports `device: 'external'`, zero contacts, zero client
 coordinates and the submitted deltas. A true return from `submit` means
 a mapping admitted the motion. It does not promise Feature completion.

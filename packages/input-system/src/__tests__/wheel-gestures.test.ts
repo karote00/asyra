@@ -1,17 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { GestureKey, InputType, ModifierKey, PointerKey } from '@asyra/utils'
-import {
-  InputSystem,
-  type InputEventCombo,
-  type GestureRule
-} from '../index.js'
+import { InputSystem, type InputEventCombo } from '../index.js'
 
-function swipe(rule: GestureRule = {}): InputEventCombo {
-  return {
-    type: InputType.GESTURE,
-    keys: [GestureKey.SWIPE],
-    gesture: { device: 'wheel', direction: 'left', ...rule }
-  }
+function swipe(key: GestureKey = GestureKey.SWIPE_LEFT): InputEventCombo {
+  return { type: InputType.GESTURE, keys: [key] }
 }
 
 const continuous: InputEventCombo = {
@@ -29,7 +21,11 @@ function setup(...rules: InputEventCombo[]) {
   document.body.append(target)
   target.style.touchAction = 'pan-y'
   input.switchWatchedElement(target, Symbol())
-  input.configureGestures({ wheelDefault: 'handled' })
+  input.configureGestures({
+    wheelDefault: 'handled',
+    wheelSwipe: 'normal',
+    pointerDevices: []
+  })
   input.registry.register('operation', rules)
   input.on('operation', received)
 
@@ -71,7 +67,7 @@ it('recognizes one swipe per burst with total content displacement and no inferr
   vi.useFakeTimers()
   const { received, send, target } = setup(
     swipe(),
-    swipe({ direction: 'right' })
+    swipe(GestureKey.SWIPE_RIGHT)
   )
 
   expect(target.style.touchAction).toBe('pan-y')
@@ -81,7 +77,7 @@ it('recognizes one swipe per burst with total content displacement and no inferr
   expect(received).toHaveBeenCalledWith(
     expect.objectContaining({
       type: InputType.GESTURE,
-      keys: [GestureKey.SWIPE],
+      keys: [GestureKey.SWIPE_LEFT],
       gesture: expect.objectContaining({
         device: 'wheel',
         phase: 'trigger',
@@ -123,7 +119,7 @@ it('leaves unbound input, zoom, controls and non-pixel scrolling to the browser'
   expect(received).not.toHaveBeenCalled()
   expect(setup().send(10, 20)).toBe(false)
   expect(
-    setup({ type: InputType.GESTURE, keys: [GestureKey.SWIPE] }).send(70)
+    setup({ type: InputType.GESTURE, keys: [GestureKey.TAP] }).send(70)
   ).toBe(false)
 })
 
@@ -151,29 +147,21 @@ it('keeps continuous wheel independent and falls back when a gesture declines', 
   expect(send(70)).toBe(false)
 })
 
-it('honors modifiers, priority, veto, exclusivity, and detail on vertical mappings', () => {
+it('applies normal modifiers, veto, registration order and detail on vertical mappings', () => {
   const accepted = vi.fn()
-  const rule = {
-    ...swipe({ direction: 'down', priority: 2, exclusive: true }),
-    modifiers: [ModifierKey.ALT]
-  }
-  const { input, received, send } = setup(rule)
+  const rule = { ...swipe(GestureKey.SWIPE_DOWN), modifiers: [ModifierKey.ALT] }
+  const { input, received, send } = setup({
+    ...rule,
 
-  input.registry.register('first', [
-    {
-      ...rule,
-      gesture: { ...rule.gesture, priority: 4 },
+    callback: () => false
+  })
 
-      callback: () => false
-    }
-  ])
-  input.registry.register('second', [
-    {
-      ...rule,
-      gesture: { ...rule.gesture, priority: 3 },
-      detail: { action: 'next' }
-    }
-  ])
+  input.configureGestures({
+    wheelDefault: 'handled',
+    wheelSwipe: 'normal',
+    wheelSwipeModifiers: [ModifierKey.ALT]
+  })
+  input.registry.register('second', [{ ...rule, detail: { action: 'next' } }])
   input.on('second', accepted)
   expect(send(0, -60)).toBe(false)
   expect(send(0, -60, { altKey: true })).toBe(true)
@@ -188,7 +176,7 @@ it('honors modifiers, priority, veto, exclusivity, and detail on vertical mappin
 it('resets partial travel on reversal, interruption, rebinding and host changes', () => {
   const { input, received, send, target } = setup(
     swipe(),
-    swipe({ direction: 'right' })
+    swipe(GestureKey.SWIPE_RIGHT)
   )
 
   send(30)
@@ -206,10 +194,15 @@ it('resets partial travel on reversal, interruption, rebinding and host changes'
   send(30)
   input.detachBrowserHost()
   input.switchWatchedElement(target, Symbol())
-  input.configureGestures({ wheelDefault: 'handled' })
+  input.configureGestures({
+    wheelDefault: 'handled',
+    wheelSwipe: 'normal',
+    pointerDevices: []
+  })
   send(30)
   expect(received).not.toHaveBeenCalled()
   input.configureGestures({
+    wheelSwipe: 'normal',
     wheelDefault: 'handled',
     swipeDistance: 60,
     wheelIdleMs: 50
@@ -223,22 +216,22 @@ it('resets partial travel on reversal, interruption, rebinding and host changes'
 it('rejects impossible wheel rules atomically', () => {
   const { input, send } = setup(swipe())
 
-  for (const rule of [
-    swipe({ contacts: 2 }),
-    { ...swipe(), keys: [GestureKey.TAP] }
-  ]) {
-    expect(() =>
-      input.registry.setGestureBindings('operation', [rule])
-    ).toThrow(TypeError)
-  }
-
+  expect(() =>
+    input.configureGestures({ wheelSwipe: 'invalid' as 'normal' })
+  ).toThrow(RangeError)
+  expect(() =>
+    input.configureGestures({ wheelSwipeModifiers: ['unknown' as ModifierKey] })
+  ).toThrow(RangeError)
+  expect(() =>
+    input.configureGestures({ pointerDevices: ['wheel' as 'touch'] })
+  ).toThrow(RangeError)
   expect(() => input.configureGestures({ wheelIdleMs: 0 })).toThrow(RangeError)
   expect(send(60)).toBe(true)
 })
 
 it('keeps nested surfaces separate and respects prior browser cancellation', () => {
   const outer = setup(swipe(), continuous)
-  const inner = setup(swipe({ direction: 'right' }))
+  const inner = setup(swipe(GestureKey.SWIPE_RIGHT))
 
   outer.target.append(inner.target)
   expect(inner.send(70)).toBe(false)
@@ -273,7 +266,11 @@ it('interrupts pending travel on diagonal scrolling and honors an instance idle 
   vi.useFakeTimers()
   const { input, send, received } = setup(swipe())
 
-  input.configureGestures({ wheelDefault: 'handled', wheelIdleMs: 80 })
+  input.configureGestures({
+    wheelSwipe: 'normal',
+    wheelDefault: 'handled',
+    wheelIdleMs: 80
+  })
   send(30)
   expect(send(20, 20)).toBe(false)
   send(30)
@@ -304,7 +301,11 @@ it('captures unmatched and vetoed wheel input by default, including after remova
   input.on('zoom', received)
   expect(send(0, -30, { metaKey: true })).toBe(true)
   expect(received).not.toHaveBeenCalled()
-  input.configureGestures({ wheelDefault: 'handled' })
+  input.configureGestures({
+    wheelDefault: 'handled',
+    wheelSwipe: 'normal',
+    pointerDevices: []
+  })
   expect(send(0, -30, { metaKey: true })).toBe(false)
   input.registry.unregister('zoom')
   input.configureGestures({ swipeDistance: 25 })
@@ -315,8 +316,7 @@ it('recognizes repeated strokes at one pointer location before the previous tail
   vi.useFakeTimers()
   const { input, received, send } = setup({
     type: InputType.GESTURE,
-    keys: [GestureKey.SWIPE],
-    gesture: { direction: 'left' }
+    keys: [GestureKey.SWIPE_LEFT]
   })
 
   input.configureGestures({ wheelSwipe: 'normal', wheelDefault: 'handled' })
@@ -333,7 +333,7 @@ it('recognizes repeated strokes at one pointer location before the previous tail
 
 it('counts only fresh travel after a tail, even when the next stroke changes direction', () => {
   vi.useFakeTimers()
-  const { received, send } = setup(swipe(), swipe({ direction: 'right' }))
+  const { received, send } = setup(swipe(), swipe(GestureKey.SWIPE_RIGHT))
 
   for (const delta of [70, 40, 12, 6, 3, 2, 1, -3, -15, -24]) {
     vi.advanceTimersByTime(11)
@@ -393,7 +393,7 @@ it('does not turn a long noisy tail into a second swipe', () => {
 
 it('uses reported inertia as a release and admits the very next direct sample', () => {
   vi.useFakeTimers()
-  const { received, send } = setup(swipe(), swipe({ direction: 'right' }))
+  const { received, send } = setup(swipe(), swipe(GestureKey.SWIPE_RIGHT))
 
   const direct = (x: number) => send(x, 0, { momentum: false })
 

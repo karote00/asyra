@@ -3977,7 +3977,6 @@
           "symbols": [
             "CustomInput",
             "GestureOptions",
-            "GestureRule",
             "InputEventCombo",
             "InputSource",
             "InputSystem",
@@ -3991,7 +3990,6 @@
           "typeOnly": [
             "CustomInput",
             "GestureOptions",
-            "GestureRule",
             "InputEventCombo",
             "InputSource",
             "MotionInput",
@@ -4234,6 +4232,7 @@
             "VectorSegmentSelectionRef",
             "ViewportSystemPropertyKeys",
             "applyPreset",
+            "cameraGestureCombinations",
             "decodeVectorPointSelectionId",
             "decodeVectorSegmentSelectionId",
             "deriveGroupBounds",
@@ -4335,6 +4334,7 @@
             "VECTOR_RENDER_STRATEGY.directPropertyBatch.updateMany",
             "VECTOR_RENDER_STRATEGY.updateProperty",
             "applyPreset",
+            "cameraGestureCombinations",
             "decodeVectorPointSelectionId",
             "decodeVectorSegmentSelectionId",
             "deriveGroupBounds",

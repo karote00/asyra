@@ -1,6 +1,11 @@
-import { swipeOperations } from './gesture-rules.js'
-import { GestureKey, type GestureInput, type InputSource } from '@asyra/utils'
-import { swipeDirection } from './motion-source.js'
+import {
+  GestureKey,
+  ModifierKeyList,
+  type ModifierKey,
+  type GestureInput,
+  type InputSource
+} from '@asyra/utils'
+import { swipeDirection, swipeKeys } from './motion-source.js'
 import { CLICK_THRESHOLD } from './constants.js'
 
 type Positions = Map<number, PointerEvent>
@@ -40,9 +45,13 @@ export interface GestureOptions {
   swipeMs?: number
   /** Quiet interval between pixel wheel swipes. */
   wheelIdleMs?: number
-  /** Touch contacts used by an unfiltered swipe binding. */
+  /** Contact sources owned by the watched surface. Mouse uses native events by default. */
+  pointerDevices?: readonly ('touch' | 'pen' | 'mouse')[]
+  /** Pointer contacts required for a swipe. */
   swipeContacts?: number
-  /** Route pixel scroll to unfiltered swipes on this surface. */
+  /** Modifiers permitted on the scroll stream. Default leaves modified wheel events alone. */
+  wheelSwipeModifiers?: readonly ModifierKey[]
+  /** Route pixel scroll to swipes on this surface. */
   wheelSwipe?: 'off' | 'normal' | 'reverse'
   /** Capture all wheel events by default. Embedded surfaces may release unused scroll. */
   wheelDefault?: 'capture' | 'handled'
@@ -63,11 +72,19 @@ export function gestureOptions(options: GestureOptions) {
     throw new RangeError('Gesture thresholds must be finite and positive')
   }
 
+  const pointerDevices = options.pointerDevices ?? (['touch', 'pen'] as const)
+  const wheelSwipeModifiers = options.wheelSwipeModifiers ?? []
   const swipeContacts = options.swipeContacts ?? 1
   const wheelSwipe = options.wheelSwipe ?? 'off'
   const wheelDefault = options.wheelDefault ?? 'capture'
 
   if (
+    !Array.isArray(pointerDevices) ||
+    pointerDevices.some(
+      (device) => !['touch', 'pen', 'mouse'].includes(device)
+    ) ||
+    !Array.isArray(wheelSwipeModifiers) ||
+    wheelSwipeModifiers.some((key) => !ModifierKeyList.includes(key)) ||
     !Number.isInteger(swipeContacts) ||
     swipeContacts < 1 ||
     swipeContacts > 5 ||
@@ -77,14 +94,21 @@ export function gestureOptions(options: GestureOptions) {
     throw new RangeError('Invalid gesture source settings')
   }
 
-  return { ...values, swipeContacts, wheelSwipe, wheelDefault }
+  return {
+    ...values,
+    swipeContacts,
+    wheelSwipe,
+    wheelDefault,
+    pointerDevices: [...pointerDevices],
+    wheelSwipeModifiers: [...wheelSwipeModifiers]
+  }
 }
 
 export interface GestureSample {
   x: number
   y: number
   keys: GestureKey[]
-  gesture: Omit<GestureInput, 'key'>
+  gesture: GestureInput
   dx: number
   dy: number
   event?: PointerEvent | WheelEvent
@@ -93,6 +117,21 @@ export interface GestureSample {
 }
 
 const { TAP, LONG_PRESS, DRAG, PAN, PINCH, ROTATE } = GestureKey
+const transforms = [DRAG, PAN, PINCH, ROTATE] as const
+
+type Transform = (typeof transforms)[number]
+const starts = {
+  [DRAG]: GestureKey.DRAG_START,
+  [PAN]: GestureKey.PAN_START,
+  [PINCH]: GestureKey.PINCH_START,
+  [ROTATE]: GestureKey.ROTATE_START
+}
+const ends = {
+  [DRAG]: GestureKey.DRAG_END,
+  [PAN]: GestureKey.PAN_END,
+  [PINCH]: GestureKey.PINCH_END,
+  [ROTATE]: GestureKey.ROTATE_END
+}
 
 /** Measurements for a fixed set of pointers. No access to bindings or callback results. */
 export class GestureState {
@@ -106,9 +145,9 @@ export class GestureState {
 
   private readonly controller = new AbortController()
 
-  private readonly timer: ReturnType<typeof setTimeout>
+  private readonly timer?: ReturnType<typeof setTimeout>
 
-  private readonly active = new Set<GestureKey>()
+  private readonly active = new Set<Transform>()
 
   private held = false
 
@@ -123,10 +162,12 @@ export class GestureState {
     this.started = press.timeStamp
     this.positions = new Map(origins)
     this.first = this.previous = measure(origins, origins)
-    this.timer = setTimeout(() => {
-      this.held = true
-      this.publish([LONG_PRESS], 'trigger', press, this.first)
-    }, options.longPressMs)
+    if (this.size === 1) {
+      this.timer = setTimeout(() => {
+        this.held = true
+        this.publish([LONG_PRESS], 'trigger', press, this.first)
+      }, options.longPressMs)
+    }
   }
 
   includes(pointerId: number) {
@@ -229,10 +270,16 @@ export class GestureState {
     const rotation = separated
       ? Math.atan2(Math.sin(angle), Math.cos(angle))
       : 0
-    const changed: GestureKey[] = []
+    const changed: Transform[] = []
 
     if (dx || dy) {
-      changed.push(DRAG, PAN)
+      if (this.size === 1) {
+        changed.push(DRAG)
+      }
+
+      if (this.size === 2) {
+        changed.push(PAN)
+      }
     }
 
     if (scale !== 1) {
@@ -249,7 +296,12 @@ export class GestureState {
       this.active.add(key)
     }
 
-    this.publish(started, 'start', event, this.first)
+    this.publish(
+      started.map((key) => starts[key]),
+      'start',
+      event,
+      this.first
+    )
     this.publish(changed, 'update', event, now, { dx, dy, scale, rotation })
   }
 
@@ -258,15 +310,26 @@ export class GestureState {
     this.move(event)
     const at = measure(this.positions, this.positions)
 
-    this.publish([...this.active], 'end', event, at)
+    this.publish(
+      transforms.filter((key) => this.active.has(key)).map((key) => ends[key]),
+      'end',
+      event,
+      at
+    )
 
     if (!firstLift || this.held) {
       return
     }
 
     if (!this.moved) {
-      this.publish([TAP], 'trigger', event, this.first)
+      if (this.size === 1) {
+        this.publish([TAP], 'trigger', event, this.first)
+      }
 
+      return
+    }
+
+    if (this.size !== this.options.swipeContacts) {
       return
     }
 
@@ -283,7 +346,7 @@ export class GestureState {
 
     if (direction) {
       this.publish(
-        swipeOperations(direction),
+        [swipeKeys[direction]],
         'trigger',
         event,
         measure(this.positions, this.origins),

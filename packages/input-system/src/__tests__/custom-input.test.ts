@@ -125,8 +125,7 @@ it('connects headless motion independently and rolls back a failed connection', 
   input.registry.register('next', [
     {
       type: InputType.GESTURE,
-      keys: [GestureKey.SWIPE],
-      gesture: { direction: 'up' }
+      keys: [GestureKey.SWIPE_UP]
     }
   ])
   expect(() =>
@@ -191,8 +190,7 @@ it('preserves the original completed motion and device data without a browser', 
   input.registry.register('back', [
     {
       type: InputType.GESTURE,
-      keys: [GestureKey.SWIPE],
-      gesture: { direction: 'left' }
+      keys: [GestureKey.SWIPE_LEFT]
     }
   ])
   input.on('back', (raw) => {

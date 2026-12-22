@@ -48,7 +48,7 @@ requires a new graph; this method does not reopen a locked runtime.
 radians about its local origin, returning its exact axis-aligned extents. Inputs
 must be finite. This pure geometry function requires no render initialization.
 
-Use `InputType.GESTURE` and one `GestureKey` in each gesture combination.
+Use `InputType.GESTURE` with an ordered array of `GestureKey` values in `keys`.
 `RawInputEvent.gesture` carries the recognized `GestureInput` and the optional
 `pointer.signal` reports an interrupted contact. Input System owns recognition. See the [input guide](input-system.md#map-gestures-to-existing-events).
 

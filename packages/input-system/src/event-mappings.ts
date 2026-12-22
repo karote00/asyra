@@ -1,4 +1,3 @@
-import type { GestureRule } from './gesture-rules.js'
 import { InputType, KeyboardKey, ModifierKey, DetailType } from '@asyra/utils'
 import type { RawInputEvent } from '@asyra/utils'
 
@@ -40,7 +39,6 @@ export interface InputEventCombo {
   type: InputType
   keys: KeyboardKey[]
   modifiers?: ModifierKey[]
-  gesture?: GestureRule
   /**
    * Keyboard-only held observation: keys are alternatives, not an exact chord.
    * Reports down/up/cancel with live modifiers; callback owns modifier admission.

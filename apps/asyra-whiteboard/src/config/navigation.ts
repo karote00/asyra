@@ -1,5 +1,6 @@
 import type { Core } from '@asyra/core'
-import { GestureKey, InputType, PointerKey } from '@asyra/utils'
+import { cameraGestureCombinations } from '@asyra/preset'
+import { InputType, PointerKey } from '@asyra/utils'
 import type { Point } from '../domain/model'
 
 export const MAX_ZOOM = 8
@@ -55,32 +56,30 @@ export function boardGestures(
   }
 ): Parameters<Core['registerInputKeyCombinations']>[0] {
   return {
-    [CAMERA_GESTURE_INPUT]: [
-      {
-        type: InputType.GESTURE,
-        keys: [GestureKey.PAN],
+    [CAMERA_GESTURE_INPUT]: cameraGestureCombinations((raw) => {
+      const { deltaX, deltaY, clientX, clientY } = raw.pointer
+      const translated = Boolean(deltaX || deltaY)
 
-        callback(raw) {
-          controller.pan(raw.pointer.deltaX, raw.pointer.deltaY)
-        }
-      },
-      {
-        type: InputType.GESTURE,
-        keys: [GestureKey.PINCH],
-
-        callback(raw) {
-          const rect = core.getCanvasBounds()
-
-          if (!rect || !raw.gesture) {
-            return false
-          }
-
-          controller.zoom(controller.get('zoom') * raw.gesture.scale, {
-            x: raw.pointer.clientX - rect.left,
-            y: raw.pointer.clientY - rect.top
-          })
-        }
+      if (translated) {
+        controller.pan(deltaX, deltaY)
       }
-    ]
+
+      if (!raw.gesture || raw.gesture.scale === 1) {
+        return translated
+      }
+
+      const rect = core.getCanvasBounds()
+
+      if (!rect) {
+        return translated
+      }
+
+      controller.zoom(controller.get('zoom') * raw.gesture.scale, {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      })
+
+      return true
+    })
   }
 }

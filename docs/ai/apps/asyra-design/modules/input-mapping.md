@@ -20,7 +20,8 @@ Define how keyboard, pointer, wheel and gesture input is normalized into app eve
 Tap or drag with touch or pen. Preset's `withCanvasGestures` reuses the
 existing primary drag session and its coordinate conversion. Two fingers
 pan and pinch around the current center through the viewport operations.
-Adding a finger to an active drag cancels that drag.
+A second finger can provide camera data while the first keeps reporting
+drag movement. Feature System applies the session policy for an admitted action.
 
 Open **Gestures** on the standalone toolbar to change the three-finger
 swipes and long press. Choose Undo, Redo, Zoom to fit or Off. The App

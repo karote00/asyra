@@ -1,18 +1,11 @@
 import { afterEach, vi } from 'vitest'
 import { GestureKey, InputType, type RawInputEvent } from '@asyra/utils'
-import {
-  InputSystem,
-  type GestureRule,
-  type InputEventCombo
-} from '../index.js'
+import { InputSystem, type InputEventCombo } from '../index.js'
 
 const instances: InputSystem[] = []
 
-export function rule(
-  key: GestureKey,
-  gesture: GestureRule = {}
-): InputEventCombo {
-  return { type: InputType.GESTURE, keys: [key], gesture }
+export function rule(...keys: GestureKey[]): InputEventCombo {
+  return { type: InputType.GESTURE, keys }
 }
 
 export function setup(...mappings: InputEventCombo[]) {
@@ -65,5 +58,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-export const phases = (key: GestureKey) =>
-  (['start', 'update', 'end'] as const).map((phase) => rule(key, { phase }))
+export const dragPhases = () => [
+  rule(GestureKey.DRAG_START),
+  rule(GestureKey.DRAG),
+  rule(GestureKey.DRAG_END)
+]

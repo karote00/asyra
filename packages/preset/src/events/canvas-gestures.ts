@@ -14,12 +14,12 @@ export function withCanvasGestures(
 ): Combinations {
   const result = { ...mappings }
   const phases = [
-    ['start', PointerKey.LEFT_MOUSE_DOWN],
-    ['update', PointerKey.LEFT_MOUSE_MOVE],
-    ['end', PointerKey.LEFT_MOUSE_UP]
+    ['start', PointerKey.LEFT_MOUSE_DOWN, GestureKey.DRAG_START],
+    ['update', PointerKey.LEFT_MOUSE_MOVE, GestureKey.DRAG],
+    ['end', PointerKey.LEFT_MOUSE_UP, GestureKey.DRAG_END]
   ] as const
 
-  for (const [phase, key] of phases) {
+  for (const [phase, key, gestureKey] of phases) {
     const event = session + '.' + phase
     const combos = mappings[event]
     const source = combos?.find(
@@ -37,19 +37,39 @@ export function withCanvasGestures(
       detail: source.detail
     }
 
-    result[event] = [
-      ...combos,
-      { ...common, keys: [GestureKey.DRAG], gesture: { phase } }
-    ]
+    result[event] = [...combos, { ...common, keys: [gestureKey] }]
     if (phase !== 'update') {
-      // Always deliver tap start before end, regardless of registry insertion order.
-      result[event].push({
-        ...common,
-        keys: [GestureKey.TAP],
-        gesture: { priority: phase === 'start' ? 1 : 0 }
-      })
+      result[event].push({ ...common, keys: [GestureKey.TAP] })
     }
   }
 
+  // A tap uses the same key twice. Register its start before its release.
+  const start = session + '.start'
+  const end = session + '.end'
+  const events = Object.keys(result)
+
+  if (events.indexOf(end) < events.indexOf(start)) {
+    const { [end]: release, ...others } = result
+
+    return { ...others, [end]: release }
+  }
+
   return result
+}
+
+/** Deliver each two-contact camera update once, including simultaneous changes. */
+export function cameraGestureCombinations(
+  callback: NonNullable<Combinations[string][number]['callback']>
+): Combinations[string] {
+  const { PAN, PINCH, ROTATE } = GestureKey
+
+  return [
+    [PAN],
+    [PINCH],
+    [ROTATE],
+    [PAN, PINCH],
+    [PAN, ROTATE],
+    [PINCH, ROTATE],
+    [PAN, PINCH, ROTATE]
+  ].map((keys) => ({ type: InputType.GESTURE, keys, callback }))
 }

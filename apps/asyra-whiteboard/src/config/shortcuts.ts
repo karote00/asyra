@@ -250,8 +250,9 @@ export function shortcutCombinations(
         ] as const
       ).map(([direction, action]) => ({
         type: InputType.GESTURE,
-        keys: [GestureKey.SWIPE],
-        gesture: { contacts: 3, direction },
+        keys: [
+          direction === 'left' ? GestureKey.SWIPE_LEFT : GestureKey.SWIPE_RIGHT
+        ],
         detail: {
           command: { type: 'action', action } satisfies ShortcutCommand
         },

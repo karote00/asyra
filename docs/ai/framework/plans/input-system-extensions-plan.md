@@ -49,8 +49,8 @@ Reuse the watched element's Pointer Event listeners. Enable contact
 recognition only for registered gesture mappings. Keep recognition
 independent of DOM attachment. Measure
 device, contact count, phase, per-contact positions and deltas, duration,
-ratio and angle. Capture modifiers on entry for matching. Apply callback
-veto, priority and exclusivity in combination dispatch. Release tracking on
+ratio and angle. Use the ordinary modifier and callback rules.
+Feature System owns priority and exclusivity. Release tracking on
 lost capture, pointer cancellation, blocking, blur, visibility loss,
 teardown or runtime reset. Prove listener, timer
 and touch-action cleanup. Keep controls and adjacent editors independent.
@@ -85,22 +85,81 @@ Keep the embedded toolbar and host shortcut storage independent.
 
 ## Stage 7 - Exercise competing and continuous gestures
 
-Use the pointer move and wheel handlers as the reference for transient keys.
-In Input System, add each measured key to the active set, read that set for
-combination dispatch and release transient keys even on exceptions. Keep
-one binding per registration, including after a source setting changes.
-Define directional swipe keys alongside the public GestureKey constants in
-Utils. Preserve the published swipe filters and the Preset drag phases.
-No stored action IDs or Feature implementations change.
+### Restore exact combinations
 
-Test the active set during callbacks, its cleanup after reentrant input, and
-the registration count across touch, wheel and external motion. Require the
-same active key reader and ordered key comparison for browser combinations.
-Custom tokens and held-key observations retain their own state. Exercise
-simultaneous pan, pinch and rotation, a swipe on release, veto, modifier
-isolation and removing a binding during dispatch. Check session settlement
-in Preset separately from contact cancellation. Run the source and browser
-checks for affected Apps and packed consumers, then verify the delivery head.
+The reference for registration, state and matching is the parent of #475,
+`0797ab187`. Review the changes in #475 and #481 against that path. Limit
+the correction to Input System, Utils input keys, Preset mappings, the
+direct Design, Whiteboard and BIM input configurations, their tests and
+the corresponding documentation and generated references. Keep the Core
+facade, Feature implementations, session ownership, saved settings and
+other input sources intact. This is development work with no release.
+
+1. Write failing cases for a left swipe and every other gesture. Observe
+   the complete active set, the arguments to the exact matcher and the
+   keys seen by the callback. Reject partial and reordered matches.
+2. Keep a single directional key per swipe. Use the mouse move lifecycle
+   for transient keys. Submit the whole ordered set of measured transform
+   changes at once. Do not translate registrations, split active keys,
+   select matching subsets or choose measurements based on bindings.
+3. Restore the original key and modifier comparison and callback veto.
+   Remove gesture priority, exclusivity and measurement matching from
+   combinations. Preserve original source data, custom inputs and held
+   keyboard notifications. Keep device recognition and browser ownership
+   local to the surface.
+4. Use Utils for the shared gesture keys. Replace the unreleased generic
+   swipe and per-binding GestureRule API. Put contact count and source
+   opt-in on the instance. Use the callback for application-specific
+   conditions. A tap and long press each have a single key. Drag, pan,
+   pinch and rotate have explicit start, update and end keys. Use drag
+   only for the primary contact and pan for the two-contact center.
+   Keep scale and angle on the same sample. Preserve delta, position,
+   duration, contact details, signal and original event.
+5. Preset registers tap start before end and maps the three drag keys.
+   Provide explicit camera alternatives for all seven non-empty ordered
+   subsets of pan, pinch and rotate. A camera receives one whole sample,
+   applies translation before scale, then rotation where supported.
+   Keep guards and math in each App. Register directional history keys
+   and configure three-contact recognition in Design and Whiteboard.
+   Preserve preferences and the same Feature names. BIM retains precise
+   client coordinates, wheel conversion and orbit.
+6. Check registration order, modifier behavior, release, nested input,
+   change during dispatch, browser capture, device isolation and recovery.
+   Run the owner suites, integration and browser cases below, source
+   validation and packed SDK checks. Stop if a partial match still fires,
+   a consumer loses an operation or a required check fails.
+
+### Review of the execution path
+
+A multi-contact move can change three measurements at once. Single-key
+camera bindings would lose a combined update under the original matcher.
+Explicit Preset choices keep the three Apps usable and let other consumers
+choose a smaller set. The test must exercise a real move and a mismatched
+single key, including a reversed key order. A matching callback alone
+cannot prove the absence of key splitting.
+
+A second review identified four more cases to check before delivery.
+
+- Read keys by their input family only. Use the same active set and
+  original ordered equality for all chords. Additional keys of that
+  family, including during a nested call, participate in the comparison.
+  Preserve outer keys on return. Keep ordinary registration order,
+  callback rejection and same-name listener replacement. Retain the
+  shared type index only as an ordered view of unchanged registrations.
+- Emit a single group snapshot per phase. Compare the start and end
+  chords too. Stable order is pan, pinch, rotate, including when rotation
+  begins before scaling. Keep measurement data in raw.gesture and the
+  complete key identity in raw.keys. Check the press, release, late
+  registration, exceptions and loss of the last relevant binding.
+- Separate browser ownership from delivery. Preserve touch action cleanup,
+  the normal mouse path and wheel opt-in. Reserve only mapped wheel travel
+  before the threshold without publishing keys. Protect browser zoom and
+  continuous wheel delivery. Recheck capture, veto and repeated strokes.
+- Exercise all four directions through touch, wheel and completed motion.
+  Cover combined navigation and a second contact during a drag with
+  Preset and App tests. Test both orders of tap registration. Compare
+  the matcher with the reference and inspect all callers for alternate
+  filtering, expansion, dispatch and private rule fields.
 
 ## Stage 8 - Check extension without coupling
 

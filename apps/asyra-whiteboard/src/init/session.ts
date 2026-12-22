@@ -76,6 +76,8 @@ export function createSession(
   }
 
   const core = getCore()
+
+  core.deps.inputSystem.configureGestures({ swipeContacts: 3 })
   let readOnly = options.readOnly === true
   let disposed = false
   let starting: Promise<void> | undefined

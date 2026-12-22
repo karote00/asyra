@@ -2464,7 +2464,7 @@
       "wordCount": 574
     },
     {
-      "contentSha256": "803af7134c83b116944ebb798e4d66c806271cf4f07f90d6d5549dfe31e1e7ca",
+      "contentSha256": "dc3429073eeab7a16aa2fcbc8dbc3a3f854338dff367e413b8739f14c695f90c",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2544,7 +2544,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 2358
+      "wordCount": 2324
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
@@ -2606,7 +2606,7 @@
       "wordCount": 372
     },
     {
-      "contentSha256": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
+      "contentSha256": "799e4ab9feaab8e444be34ac583d67604a7aa70474cabbaffea5727318f47bf6",
       "description": "Optional official design-tool baseline with selectable defaults and replaceable providers.",
       "headings": [
         {
@@ -2710,7 +2710,7 @@
       "path": "reference/packages/preset.md",
       "section": "Reference",
       "title": "@asyra/preset",
-      "wordCount": 2462
+      "wordCount": 2507
     },
     {
       "contentSha256": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -3276,7 +3276,7 @@
       "wordCount": 496
     },
     {
-      "contentSha256": "abe35278d0292918e754c2ed0a940df76f682e0530aebd4c817145f7ea76ea38",
+      "contentSha256": "5212069361eb04e428f242e82b4dc4b686b3dbe039f6b62d5f65f8bed98114a0",
       "description": "Small shared public utilities without Framework state or lifecycle ownership.",
       "headings": [
         {
@@ -3332,7 +3332,7 @@
       "path": "reference/packages/utils.md",
       "section": "Reference",
       "title": "@asyra/utils",
-      "wordCount": 514
+      "wordCount": 517
     },
     {
       "contentSha256": "f4fa6a7d4f82c598f104ff87669f418dda870fa8dcff64cd86b17f86561271c0",

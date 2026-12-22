@@ -1,10 +1,10 @@
-import type { GestureInput, ModifierKeys } from '@asyra/utils'
 import {
   GestureState,
   type GestureOptions,
   type GestureSample
 } from './gesture-recognizer.js'
-import { eventModifiers } from './input-scope.js'
+
+type ContactDevice = NonNullable<GestureOptions['pointerDevices']>[number]
 
 const controls =
   'button,select,input,textarea,a[href],[role="button"],[role="textbox"],[contenteditable]:not([contenteditable="false"])'
@@ -16,7 +16,7 @@ export class GestureSurface {
   private restore?: () => void
 
   private readonly contacts = new Map<
-    GestureInput['device'],
+    ContactDevice,
     {
       positions: Map<number, PointerEvent>
       groups: Set<GestureState>
@@ -25,14 +25,8 @@ export class GestureSurface {
   >()
 
   constructor(
-    private readonly enabled: (
-      device: GestureInput['device'],
-      modifiers?: ModifierKeys
-    ) => boolean,
-    private readonly update: (
-      sample: GestureSample,
-      modifiers: ModifierKeys
-    ) => void
+    private readonly enabled: (device: ContactDevice) => boolean,
+    private readonly update: (sample: GestureSample) => void
   ) {}
 
   attach(target: Window | HTMLElement) {
@@ -86,7 +80,7 @@ export class GestureSurface {
     return this.contacts.has('mouse')
   }
 
-  private releaseDevice(device: GestureInput['device']) {
+  private releaseDevice(device: ContactDevice) {
     const contact = this.contacts.get(device)
 
     if (!contact) {
@@ -143,10 +137,8 @@ export class GestureSurface {
       return
     }
 
-    const modifiers = eventModifiers(event)
-
     // Only the initial press needs to claim the browser stream.
-    if (!current && !this.enabled(device, modifiers)) {
+    if (!current && !this.enabled(device)) {
       return
     }
 
@@ -185,7 +177,7 @@ export class GestureSurface {
       new Map(contact.positions),
       event,
       options,
-      (sample) => this.update(sample, modifiers)
+      this.update
     )
 
     contact.groups.add(group)
@@ -205,7 +197,7 @@ export class GestureSurface {
     }
 
     const { pointerId, type } = event
-    const pointerType = event.pointerType as GestureInput['device']
+    const pointerType = event.pointerType as ContactDevice
     const contact = this.contacts.get(pointerType)
 
     if (!contact?.positions.has(pointerId)) {

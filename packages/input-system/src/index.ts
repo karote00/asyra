@@ -10,6 +10,5 @@ export { InputSystem, InputSystemRegistry, InputEventCombo, keyMap }
 export type { CustomInput, MotionInput, InputSource } from '@asyra/utils'
 export { requestInputAttachment } from './subscribe.js'
 export default inputSystem
-export type { GestureRule } from './gesture-rules.js'
 export type { GestureOptions } from './gesture-recognizer.js'
 export type { MotionSource } from './motion-source.js'
