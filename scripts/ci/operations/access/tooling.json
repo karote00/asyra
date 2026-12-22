@@ -50,6 +50,11 @@
     }
   },
   "scripts/__tests__/agent-safety-hook.test.mjs": { "scratch": ["tmp"] },
+  ".github/__tests__/workflow-actions.test.mjs": {
+    "reads": {
+      "file": [".github/workflows/{*,.*}.{yml,yaml}"]
+    }
+  },
   ".github/__tests__/app-cloudflare.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {

@@ -59,7 +59,7 @@ jobs:
           APP_ARTIFACT_ROOT: tmp/cloudflare-apps
         run: node scripts/app-cloudflare.mjs test "$TARGET"
       - name: Retain verified artifacts from this exact run
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: apps-static-${{ env.SOURCE_SHA }}
           path: tmp/cloudflare-apps/
@@ -103,7 +103,7 @@ jobs:
           else
             echo 'Skipped: main advanced; manually start a new run from current main.' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: steps.current.outputs.publish == 'true'
         with:
           name: apps-static-${{ env.SOURCE_SHA }}
@@ -126,7 +126,7 @@ jobs:
       - name: Retain frozen candidate before publication
         id: guidance-checkpoint
         if: steps.current.outputs.publish == 'true' && steps.guidance-restore.outputs.candidate-retained != 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-guidance-${{ matrix.app }}-${{ env.SOURCE_SHA }}
           path: tmp/cloudflare-release-guidance/${{ matrix.app }}.json
@@ -177,7 +177,7 @@ jobs:
         run: node scripts/cloudflare-release-guidance.mjs record ${{ matrix.app }}
       - name: Retain publication attempt evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-guidance-${{ matrix.app }}-${{ env.SOURCE_SHA }}-result-${{ github.run_attempt }}
           path: tmp/cloudflare-release-guidance/${{ matrix.app }}.json.result.json.*.json

@@ -104,6 +104,19 @@ export async function checkTarget(inputs, ref = 'refs/remotes/origin/main') {
   }
 }
 
+export async function withLocalSourceDirectory(root, execute) {
+  // Tools can redact UUIDs in reported paths. Keep receipt IDs out of the
+  // execution tree and reserve a fresh directory atomically for each run.
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 })
+  const parent = fs.mkdtempSync(path.join(root, 'run-'))
+
+  try {
+    return await execute(parent)
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true })
+  }
+}
+
 export async function localSource(options, inputs) {
   const { plan, source } = await sourceCandidate(inputs, options)
 
@@ -128,11 +141,9 @@ export async function localSource(options, inputs) {
 
   const { executeGroup, collectGroups } = await import('./execution/group.mjs')
   const common = git('rev-parse', '--path-format=absolute', '--git-common-dir')
-  const id = randomUUID()
-  const parent = path.join(path.dirname(common), 'tmp', 'ci-local-source', id)
+  const root = path.join(path.dirname(common), 'tmp', 'ci-local-source')
 
-  fs.mkdirSync(parent, { recursive: true, mode: 0o700 })
-  try {
+  return withLocalSourceDirectory(root, async (parent) => {
     const groups = []
 
     for (const group of plan.groups) {
@@ -155,7 +166,7 @@ export async function localSource(options, inputs) {
 
       authenticate: (row) => groups.includes(row)
     })
-    const folder = path.resolve('tmp/local-validation', id)
+    const folder = path.resolve('tmp/local-validation', randomUUID())
 
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 })
     for (const [name, record] of Object.entries({ plan, groups, receipt })) {
@@ -169,7 +180,5 @@ export async function localSource(options, inputs) {
     console.log('Validated source plan ' + digest(plan) + ' - ' + folder)
 
     return receipt
-  } finally {
-    fs.rmSync(parent, { recursive: true, force: true })
-  }
+  })
 }

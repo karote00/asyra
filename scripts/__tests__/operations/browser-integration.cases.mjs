@@ -1,3 +1,4 @@
+import { condition } from '../../../.github/__tests__/workflow-values.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync, statSync } from 'node:fs'
@@ -65,7 +66,7 @@ test('main cannot enter change CI, scheduled CI or any PR forwarder', () => {
   assert.equal(version, ci.env.SOURCE_NODE)
   assert.equal(post.uses, './.github/workflows/production-artifacts.yml')
   assert.equal(post.with.bim_artifact, 'smoke')
-  assert.match(post.if, /post_merge_apps != '\[\]'/)
+  assert.match(condition(post.if), /post_merge_apps != '\[\]'/)
   assert.match(post.with.apps, /needs.scope.outputs.post_merge_apps/)
   assert.deepEqual(main.jobs.checkpoint.needs, [
     'scope',
@@ -79,7 +80,9 @@ test('main cannot enter change CI, scheduled CI or any PR forwarder', () => {
 
   assert.deepEqual(
     steps
-      .filter((step) => !step.if?.includes("github.event_name != 'push'"))
+      .filter(
+        (step) => !condition(step.if)?.includes("github.event_name != 'push'")
+      )
       .flatMap((s) => s.run ?? []),
     [
       'corepack enable && yarn set version 4.3.1',

@@ -1,3 +1,5 @@
+import { condition } from '../../../.github/__tests__/workflow-values.mjs'
+import { profileSelection } from '../../../.github/__tests__/workflow-programs.mjs'
 import { digest } from '../../ci/planning/identity.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -560,7 +562,10 @@ test('the scheduled artifact and fixture jobs cover each dedicated contract once
   const { commandFixtures } = await import('../../ci/operations/suites.mjs')
   const jobs = workflow('source-schedule').jobs
 
-  assert.match(jobs['command-fixtures'].if, /inputs.cadence != 'daily'/)
+  assert.match(
+    condition(jobs['command-fixtures'].if),
+    /inputs.cadence != 'daily'/
+  )
   assert.equal(commandFixtures.length, 5)
   assert.equal(new Set(commandFixtures).size, 5)
   for (const file of commandFixtures) {
@@ -673,7 +678,7 @@ test('scheduled profiles bind the exact selection and reserve cleanup time for t
     )
   )
   const run = profile.jobs.profile.steps.find(
-    (step) => step.name === 'Run selected profile group'
+    (step) => step.run && profileSelection(step.run)
   )
 
   assert.equal(run.env.PROFILE_FILES, '${{ inputs.files }}')
@@ -689,7 +694,7 @@ test('Asyra FieldScope profile failures retain complete bounded supervision arti
   )
 
   assert.ok(upload, 'profile diagnostics must survive the ephemeral runner')
-  assert.equal(upload.if, 'always()')
+  assert.equal(condition(upload.if), 'always()')
   assert.equal(
     upload.with.name,
     'fieldscope-profile-${{ inputs.group }}-${{ strategy.job-index }}'
@@ -713,7 +718,7 @@ test('only the designated main runner can measure BIM hardware contracts one at 
     'schedule',
     'workflow_dispatch'
   ]) {
-    assert.ok(gate.if.includes(marker))
+    assert.ok(condition(gate.if).includes(marker))
   }
 
   assert.match(gate.strategy.matrix.proof, /needs.scope.outputs.bim_hardware/)
