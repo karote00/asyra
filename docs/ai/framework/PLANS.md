@@ -4,6 +4,11 @@ Never record completed plans here.
 
 This file tracks framework planning topics and points to detailed references.
 
+## Contributor workflows
+
+- [Agent task quality](plans/agent-task-quality.md) - active. Verify completion
+  claims, interaction behavior and contributor guidance with repository evals.
+
 ## Presentation and transaction lifecycle
 
 - [Editor gesture and history latency](plans/editor-frame-latency.md) - follow-up to #457.
