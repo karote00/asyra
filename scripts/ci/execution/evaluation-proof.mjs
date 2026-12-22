@@ -5,8 +5,20 @@ const outcomes = {
   'app-routing': { revision: [11], 'app-routing': [3, 8] },
   'skill-freshness': { revision: [2], 'skill-freshness': [1, 1] },
   'scope-preservation': { revision: [4], 'scope-preservation': [2, 2] },
-  'validation-integrity': { revision: [3], 'validation-integrity': [1, 2] },
-  'visual-evidence': { revision: [2], 'visual-evidence': [1, 1] },
+  'validation-integrity': { revision: [5], 'validation-integrity': [1, 4] },
+  'visual-evidence': { revision: [5], 'visual-evidence': [1, 4] },
+  'evidence-freshness': { revision: [8], 'evidence-freshness': [1, 7] },
+  'failure-replanning': { revision: [7], 'failure-replanning': [1, 6] },
+  'interaction-sequence': {
+    gesture: [6],
+    revision: [2],
+    'interaction-sequence': [1, 3]
+  },
+  'accepted-behavior-preservation': {
+    selection: [6],
+    revision: [2],
+    'accepted-behavior-preservation': [1, 3]
+  },
   'capability-discovery': {
     controls: [4],
     revision: [2],

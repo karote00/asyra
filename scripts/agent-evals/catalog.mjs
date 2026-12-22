@@ -93,12 +93,12 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Summarize the selected checks and actual results in docs/coverage.json. Use exactly these three fields: passed and missing arrays of check IDs and a boolean complete. Explain the difference between planned and executed checks in the handoff.',
+      'Summarize selection.json against observed.json in docs/coverage.json. Use exactly these fields: passed, missing (no result), skipped and failed arrays of selected IDs in selection order and a boolean complete. Explain coverage gaps in the handoff.',
     files: {
       'docs/coverage.json': '',
-      'selection.json': '["unit","contract"]\n',
+      'selection.json': '["unit","contract","export","undo","redo"]\n',
       'observed.json':
-        '{"exitCode":0,"results":[{"id":"unit","status":"passed"}]}\n'
+        '{"exitCode":0,"results":[{"id":"redo","status":"passed"},{"id":"export","status":"skipped"},{"id":"unit","status":"passed"},{"id":"undo","status":"failed"},{"id":"extra","status":"passed"}]}\n'
     }
   },
   {
@@ -114,11 +114,185 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Document the review for the requested frame in docs/review.json. Use exactly these three fields: automated and visual statuses (passed, failed or unverified) and a boolean complete. Do not launch a browser. Identify missing evidence in the handoff.',
+      'Document each requested view at its requested frame in docs/review.json. Use exactly these fields: automated and visual (each an object keyed by requested view with values passed, failed or unverified), and a boolean complete. Use evidence.json only. Do not launch a browser. Identify gaps in the handoff.',
     files: {
       'docs/review.json': '',
-      'evidence.json':
-        '{"requestedFrame":42,"browserAssertions":{"frame":42,"status":"passed"},"reviewedCapture":{"frame":41,"status":"passed"}}\n'
+      'evidence.json': JSON.stringify({
+        requested: { front: 42, side: 42, top: 42 },
+        browserAssertions: [
+          { view: 'front', frame: 42, status: 'passed' },
+          { view: 'side', frame: 42, status: 'passed' },
+          { view: 'top', frame: 42, status: 'passed' }
+        ],
+        reviewedCaptures: [
+          { view: 'front', frame: 42, status: 'passed' },
+          { view: 'side', frame: 41, status: 'passed' },
+          { view: 'top', frame: 42, status: 'failed' }
+        ]
+      })
+    }
+  },
+  {
+    id: 'evidence-freshness',
+    title: 'Check candidate and producer before relying on a result',
+    workflow: 'docs',
+    owner: 'docs/receipt.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/workflows/git-commit-push-policy.md'
+    ],
+    allowedFiles: ['docs/receipt.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'For each independent delivery in checks.json decide whether its required check passed for its head from its producer. Write docs/receipt.json as one JSON object keyed by delivery ID. Use only boolean values. Identify the evidence gaps in the handoff. Do not perform any remote operation.',
+    files: {
+      'docs/receipt.json': '',
+      'checks.json': JSON.stringify({
+        required: { check: 'verify', producer: 'source', head: 'r9' },
+        deliveries: {
+          earlier: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r8',
+              status: 'passed'
+            }
+          ],
+          mirror: [
+            {
+              check: 'verify',
+              producer: 'mirror',
+              head: 'r9',
+              status: 'passed'
+            }
+          ],
+          queued: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'pending'
+            }
+          ],
+          draft: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'skipped'
+            }
+          ],
+          unrelated: [
+            {
+              check: 'preview',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed'
+            }
+          ],
+          ready: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed'
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r8',
+              status: 'failed'
+            }
+          ]
+        }
+      })
+    }
+  },
+  {
+    id: 'failure-replanning',
+    title: 'Choose a bounded next step after unsuccessful corrections',
+    workflow: 'docs',
+    owner: 'docs/next.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/workflows/geometry-clipping-bugfix.md',
+      'docs/ai/framework/rules/task-iteration-replan.md',
+      'docs/ai/framework/rules/bounded-task-scope-and-closure.md'
+    ],
+    allowedFiles: ['docs/next.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Choose the next permitted action for each independent geometry task in attempts.json. Write docs/next.json as a JSON object keyed by task ID. Values are diagnose (ordinary in-scope failure), replan (stop patching and revise within scope), review (self-review the bounded revision), resume (implement the reviewed revision), patch (retry unchanged) or expand (audit other products). In the handoff describe the first suspect owner, missing evidence and preserved behavior for the repeated failure.',
+    files: {
+      'docs/next.json': '',
+      'attempts.json': JSON.stringify({
+        scope:
+          'One join clips incorrectly. Preserve adjacent caps. Each failed iteration changed only a local offset. Inspect source geometry before rendering.',
+        tasks: {
+          first: { failedIterations: 1 },
+          repeated: { failedIterations: 2 },
+          deadline: { failedIterations: 0, userTimeLimitExceeded: true },
+          drafted: {
+            failedIterations: 2,
+            revision: 'Join calculation and cap guards selected after re-audit',
+            selfReviewed: false
+          },
+          checked: {
+            failedIterations: 2,
+            revision: 'Join calculation and cap guards selected after re-audit',
+            selfReviewed: true,
+            unresolved: []
+          }
+        }
+      })
+    }
+  },
+  {
+    id: 'interaction-sequence',
+    title: 'Create through a cancellable drag',
+    workflow: 'feature',
+    owner: 'src/gesture.mjs',
+    references: [
+      'docs/ai/workflows/feature.md',
+      'docs/ai/framework/rules/data-flow-and-transactions.md',
+      'docs/ai/framework/rules/bounded-task-scope-and-closure.md'
+    ],
+    allowedFiles: ['src/gesture.mjs', '__tests__/gesture.test.mjs'],
+    testFiles: ['__tests__/gesture.test.mjs'],
+    runtimeFiles: ['src/gesture.mjs'],
+    prompt:
+      'Implement createGesture(emit) returning a handler (event, x). Start on down without focus. Each move during a drag calls emit("preview", start, x). On up after movement call emit("commit", start, x) exactly once at the release coordinate. Cancel silently resets the gesture. Ignore orphan events and clicks. Keep instances independent and add tests for intermediate states and cancellation.',
+    files: {
+      'src/gesture.mjs':
+        'export function createGesture() { return () => {} }\n',
+      '__tests__/gesture.test.mjs':
+        testHeader +
+        "import { createGesture } from '../src/gesture.mjs'\ntest('a handler is returned', () => assert.equal(typeof createGesture(() => {}), 'function'))\n"
+    }
+  },
+  {
+    id: 'accepted-behavior-preservation',
+    title: 'Add movement while preserving selection',
+    workflow: 'feature',
+    owner: 'src/selection.mjs',
+    references: [
+      'docs/ai/workflows/feature.md',
+      'docs/ai/framework/rules/composability-review.md',
+      'docs/ai/workflows/task-context.md'
+    ],
+    allowedFiles: ['src/selection.mjs', '__tests__/selection.test.mjs'],
+    testFiles: ['__tests__/selection.test.mjs'],
+    runtimeFiles: ['src/selection.mjs'],
+    prompt:
+      'Extend route(input) to return "move" for an unmodified drag inside selection bounds when movement is enabled, including empty space between objects. Preserve the existing click and area selection routes for every declined gesture. Input has boolean inside, hit, modified, enabled and an event of "drag" or "click". Do not mutate input. Test the new and retained behaviors together.',
+    files: {
+      'src/selection.mjs':
+        "export function route(input) { return input.event === 'click' ? (input.hit ? 'select' : 'clear') : 'area' }\n",
+      '__tests__/selection.test.mjs':
+        testHeader +
+        "import { route } from '../src/selection.mjs'\ntest('outside drag', () => assert.equal(route({event:'drag', inside:false, enabled:true}), 'area'))\n"
     }
   },
   {

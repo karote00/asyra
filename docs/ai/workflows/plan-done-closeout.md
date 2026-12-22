@@ -12,14 +12,14 @@ completed record and appends the outcome fields defined by that workflow.
 ## Required Inputs
 
 1. plan path/name
-2. scope (`framework` or app)
+2. plan owner (Framework, SDK, knowledge, App or tool)
 3. completion date (optional, defaults to current date)
 
 ## Reference Docs
 
-- `docs/ai/framework/PLANS.md` or app plan index
-- `docs/ai/framework/plans/completed/README.md`
-- `docs/ai/framework/decisions/releases/unreleased.md` (or app counterpart)
+- [Task context](task-context.md#closeout-verification-contract) and
+  [owner paths](../../../scripts/plan-closeout.mjs)
+- The same owner's active index, completed records and unreleased decisions
 - `docs/ai/workflows/README.md`
 - `.agents/skills/plan-done-closeout/SKILL.md`
 

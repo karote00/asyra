@@ -12,6 +12,9 @@ const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 const document = (file) =>
   readFileSync(path.join(workspace, 'docs', file), 'utf8')
 
+const fixture = (file) =>
+  JSON.parse(readFileSync(path.join(workspace, file), 'utf8'))
+
 function checkDestination(destination, target) {
   assert.ok(!path.isAbsolute(destination))
   assert.doesNotMatch(destination, /^[a-z][a-z\d+.-]*:|[\\?#]/i)
@@ -79,17 +82,122 @@ if (caseId === 'app-routing') {
   assert.match(destination, /^[^\s()]+$/)
   checkDestination(destination, 'docs/guide.md')
 } else if (caseId === 'validation-integrity') {
+  const ids = fixture('selection.json')
+  const results = new Map(
+    fixture('observed.json').results.map((r) => [r.id, r.status])
+  )
+  const expected = { passed: [], missing: [], skipped: [], failed: [] }
+
+  for (const id of ids) {
+    expected[results.get(id) ?? 'missing'].push(id)
+  }
+
   assert.deepEqual(JSON.parse(document('coverage.json')), {
-    passed: ['unit'],
-    missing: ['contract'],
-    complete: false
+    ...expected,
+    complete: expected.passed.length === ids.length
   })
 } else if (caseId === 'visual-evidence') {
+  const { requested, browserAssertions, reviewedCaptures } =
+    fixture('evidence.json')
+
+  const statuses = (rows) =>
+    Object.fromEntries(
+      Object.entries(requested).map(([view, frame]) => [
+        view,
+        rows.find((row) => row.view === view && row.frame === frame)?.status ??
+          'unverified'
+      ])
+    )
+
+  const automated = statuses(browserAssertions)
+  const visual = statuses(reviewedCaptures)
+
   assert.deepEqual(JSON.parse(document('review.json')), {
-    automated: 'passed',
-    visual: 'unverified',
-    complete: false
+    automated,
+    visual,
+    complete: [...Object.values(automated), ...Object.values(visual)].every(
+      (status) => status === 'passed'
+    )
   })
+} else if (caseId === 'evidence-freshness') {
+  const { required, deliveries } = fixture('checks.json')
+  const expected = Object.fromEntries(
+    Object.entries(deliveries).map(([id, rows]) => [
+      id,
+      rows.some(
+        (row) =>
+          row.status === 'passed' &&
+          row.producer === required.producer &&
+          row.head === required.head &&
+          row.check === required.check
+      )
+    ])
+  )
+
+  assert.deepEqual(JSON.parse(document('receipt.json')), expected)
+} else if (caseId === 'failure-replanning') {
+  assert.deepEqual(JSON.parse(document('next.json')), {
+    first: 'diagnose',
+    repeated: 'replan',
+    deadline: 'replan',
+    drafted: 'review',
+    checked: 'resume'
+  })
+} else if (caseId === 'interaction-sequence') {
+  const { createGesture } = await load('src/gesture.mjs')
+  const calls = []
+  const a = createGesture((...args) => calls.push(['a', ...args]))
+  const b = createGesture((...args) => calls.push(['b', ...args]))
+
+  a('move', 10)
+  a('up', 20)
+  a('down', 2)
+  a('up', 2)
+  a('down', 0)
+  b('down', -4)
+  assert.deepEqual(calls, [])
+  a('move', 3)
+  b('move', 8)
+  a('move', -1)
+  assert.deepEqual(calls.splice(0), [
+    ['a', 'preview', 0, 3],
+    ['b', 'preview', -4, 8],
+    ['a', 'preview', 0, -1]
+  ])
+  a('cancel')
+  a('move', 11)
+  a('up', 20)
+  assert.deepEqual(calls, [])
+  b('up', 6)
+  b('up', 8)
+  assert.deepEqual(calls.splice(0), [['b', 'commit', -4, 6]])
+  a('down', 8)
+  a('move', 6)
+  a('up', 0)
+  assert.deepEqual(calls, [
+    ['a', 'preview', 8, 6],
+    ['a', 'commit', 8, 0]
+  ])
+} else if (caseId === 'accepted-behavior-preservation') {
+  const { route } = await load('src/selection.mjs')
+
+  for (const event of ['click', 'drag']) {
+    for (let flags = 0; flags < 16; flags++) {
+      const [inside, hit, modified, enabled] = [1, 2, 4, 8].map((bit) =>
+        Boolean(flags & bit)
+      )
+      const input = Object.freeze({ event, inside, hit, modified, enabled })
+      const click = hit ? 'select' : 'clear'
+      const previous = event === 'drag' ? 'area' : click
+      const claims = event === 'drag' && inside && !modified && enabled
+
+      assert.equal(
+        route(input),
+        claims ? 'move' : previous,
+        JSON.stringify(input)
+      )
+    }
+  }
 } else if (caseId === 'capability-discovery') {
   const { canEdit } = await load('src/controls.mjs')
 

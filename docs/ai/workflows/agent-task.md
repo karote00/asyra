@@ -36,7 +36,9 @@ other agents or authorize additional tasks.
 1. State the outcome, owner, authorized mutation scope, relevant source contracts,
    checks, exclusions, and stop conditions before editing. Follow the existing
    [bounded task rule](../framework/rules/bounded-task-scope-and-closure.md).
-   A concise task statement is enough; do not create another governance record.
+   Name each observable outcome and what must keep working. For interactions
+   include initial state, intermediate effects, cancellation and release where
+   relevant. Use one short statement or the existing plan section.
 2. Establish the plan association and preserve it through handoff and PR using
    [task context](task-context.md). For plan-driven development, complete the
    design and review of steps, handoffs, whole-flow feasibility and
@@ -49,10 +51,13 @@ other agents or authorize additional tasks.
    in-scope failures. Existing safety hooks and architecture/type/lint/test gates
    retain their own enforcement boundaries; reading a rule does not prove a
    hook intercepted an operation.
-5. Review the bounded diff and report changed behavior, exact validation results,
-   and remaining limits. Commit/push/PR actions follow the existing
-   [Git policy](git-commit-push-policy.md). Never turn pending CI into a completion
-   claim.
+5. On repeated failed iterations or a user time limit, stop patching and
+   [revise and self-review](../framework/rules/task-iteration-replan.md) before
+   resuming. Keep the original scope and accepted behavior.
+6. Review the bounded diff. For **each** required outcome, match the observed
+   result to the delivered source or identify the gap. Recheck directly affected
+   prior behavior after the last edit. Use [the handoff](README.md#shared-output-contract).
+   Apply [Git policy](git-commit-push-policy.md) separately to each remote action.
 
 ## Learn from a Failure
 

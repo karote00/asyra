@@ -44,8 +44,16 @@ Use this skill when requests include:
 1. Update minimum required docs in same change.
 2. Remove or rewrite stale statements that conflict with code.
 3. Keep path references exact after file moves/renames.
-4. Keep cross-doc consistency (feature doc vs PRD vs API surfaces).
-5. Do not add future plan items unless explicitly requested.
+4. Align feature docs, requirements and API surfaces. Check affected
+   direct consumers and generated templates. Verify examples against their
+   own manifests and source. Keep standalone commands distinct from monorepo checks.
+5. Check changed paths against `docs/public/content-manifest.json`, including
+   internal guides used as public sources. For a listed input run
+   `node --test scripts/docs/__tests__/public-source-map.test.mjs`. If stale,
+   regenerate with `yarn docs:public`, inspect the generated diff, rerun the
+   source map test and verify `yarn docs:public:check`. Include affected site
+   checks in the same change.
+6. Do not add future plan items unless explicitly requested.
 
 ## Validation Matrix
 
@@ -64,9 +72,7 @@ Use this skill when requests include:
 
 - Do not mention deprecated/old doc trees in new docs unless explicitly required.
 - Avoid vague wording; prefer concrete behavior contracts.
-- Local commits may close completed, validated steps/stages; never push unless
-  the user explicitly requests the remote operation. Follow
-  `docs/ai/workflows/git-commit-push-policy.md`.
+- Follow `docs/ai/workflows/git-commit-push-policy.md` for Git authority and gates.
 
 ## Failure Policy
 

@@ -20,7 +20,9 @@ Refactor runtime ownership/flow while preserving intended behavior.
 ## Execution
 
 1. map current vs target ownership from references
-2. plan thin migration slices with compatibility
+2. plan small steps against the current contract. Under the
+   [compatibility rule](../framework/rules/no-unrequested-compatibility.md),
+   retain old behavior only for an explicit migration or requested workaround.
 3. implement slices and validate invariants
 4. sync runtime/ownership docs
 

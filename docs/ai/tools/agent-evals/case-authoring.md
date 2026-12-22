@@ -29,14 +29,19 @@ Add independent assertions in
 editable workspace. Use semantic review for judgments that cannot be expressed
 as reliable assertions; documentation keywords alone cannot prove correctness.
 
-In `scripts/agent-evals/__tests__/engine.test.mjs`, retain both the reproducing
-failure and a corrected replay. Prove the evaluator rejects the original failure
+Give each new case a focused `<case-id>.test.mjs` under
+`scripts/agent-evals/__tests__/`. Keep shared engine behavior in the engine
+tests. Register the consuming references in the CI tooling access manifest,
+the exact launches in node probes and the command and outcome contracts in
+the evaluation fixture and proof. Check the affected operation tests for
+both selection and isolation. Retain a reproducing failure and a corrected replay. Prove the evaluator rejects the original failure
 even if the candidate's weak tests pass. Cover meaningful near misses, such as
 correct output obtained from the wrong owner. Keep process/output limits and
 project-only writes intact. Label these deterministic tests as replay evidence.
 
-Run `yarn test:agent-evals`, `yarn lint:naming`, scoped lint and affected contract
-checks. A new catalog/oracle revision changes the suite fingerprint. Prepare
+Run the affected case tests, `yarn lint:naming`, scoped lint and contract
+checks. Catalog or shared oracle changes affect the complete evaluator suite
+(`yarn test:agent-evals`). A new catalog/oracle revision changes the suite fingerprint. Prepare
 fresh runs; do not rewrite old results or pool scores from different rubrics.
 
 ## Use the Case to Evaluate an Improvement

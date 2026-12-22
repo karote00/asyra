@@ -6,6 +6,7 @@
         "docs/ai/apps/README.md",
         "docs/ai/skills/README.md",
         "docs/ai/tools/agent-evals/README.md",
+        "docs/ai/framework/rules/*.md",
         "docs/ai/workflows/*.md",
         "docs/ai/framework/WORKFLOW.md",
         "docs/ai/apps/asyra-design/WORKFLOW.md",
@@ -680,6 +681,22 @@
   "scripts/agent-evals/__tests__/validation-integrity.test.mjs": {
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:validation-integrity"]
+  },
+  "scripts/agent-evals/__tests__/evidence-freshness.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:evidence-freshness"]
+  },
+  "scripts/agent-evals/__tests__/failure-replanning.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:failure-replanning"]
+  },
+  "scripts/agent-evals/__tests__/interaction-sequence.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:interaction-sequence"]
+  },
+  "scripts/agent-evals/__tests__/accepted-behavior-preservation.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:accepted-behavior-preservation"]
   },
   "scripts/agent-evals/__tests__/visual-evidence.test.mjs": {
     "scratch": ["tmp"],

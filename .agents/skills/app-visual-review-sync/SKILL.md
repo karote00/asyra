@@ -73,7 +73,9 @@ Use this skill when requests include:
    - runtime object id or selected element id
    - computed data snapshot or hash
    - screenshot paths
-8. Inspect the generated screenshots/crops before claiming completion.
+8. Inspect the generated screenshots and crops for each requested view and
+   frame. Match the source, state and capture metadata. Record failed or
+   unverified views individually. A neighboring frame cannot fill a gap.
 9. Separate status labels:
    - `E2E passed` means automated assertions passed.
    - `agent screenshot review passed` means generated screenshots/crops were inspected and matched the expected visual behavior.
@@ -102,7 +104,9 @@ Use this skill when requests include:
 
 - Do not claim visual completion from Playwright pass/fail output alone.
 - Do not claim app visual review from generated geometry data alone.
-- Do not skip maintained visual-review E2E suites unless the user explicitly chooses `screenshot-only` or a narrower scope.
+- Run all affected maintained visual-review E2E cases for the requested claim.
+  Only an explicit screenshot-only or narrower request can reduce that scope.
+  Identify omitted cases and leave any unsupported claims unverified.
 - Do not substitute a test renderer, helper canvas, or isolated packet renderer for the app.
 - Do not invent a fallback base URL when the app-specific visual review variable is missing.
 - Do not continue if the user's live app view and captured screenshot disagree; reconcile URL, build, viewport, zoom, runtime data, and overlay state first.
