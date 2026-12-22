@@ -338,3 +338,21 @@ comparisons, test legitimate alternate forms and preserve significant quoted
 values, program structure and step boundaries. Keep coverage of readable
 protocol names distinct from cosmetic labels. Existing local and hosted
 receipt checks remain independent of this offline policy.
+
+## Closeout
+
+Completed: 2026-12-22
+Reviewed source: 6998143d463992f6135450bebbeac9e5a7e2a937
+Outcome: PR #486 migrated 30 uploads and 12 downloads across eight workflows to
+reviewed Node 24 action commits. The 16-workflow inventory covers all 89 action
+uses. Local execution directories are private and independent of receipt IDs.
+Decision: Keep the existing job topology, permissions and independent evidence
+verification. Require review of new executable roles and preserve equivalent
+representations that leave the contract intact.
+Exit criteria: All 113 focused tests, 68 local source operations and 443 routing
+cases passed. The selected browser discovery, naming, lint and delivery checks
+passed. CI run 51079016300 passed all three jobs without Node 20 warnings.
+Its 40 original and 28 authenticated prior results reproduced the complete
+receipt. All five archives passed integrity checks. The dependency audit
+reported an indirect parse5 advisory and no direct finding. Scheduled, GPU
+and production delivery contracts were checked offline. No deployment ran.
