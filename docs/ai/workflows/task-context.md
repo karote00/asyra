@@ -52,14 +52,15 @@ no unambiguous task heading, resolve the contract with its owner first.
 
 ## Handoff and Worker Entry
 
-Keep temporary input JSON inside the project, for example under ignored `tmp/`.
+Keep temporary JSON under the main checkout's ignored `tmp/<task-name>/`.
+The examples use a task named `example` from that checkout.
 The prompt and PR body carry the durable association; no global task registry
 or per-edit registration is required.
 
 ```bash
-node scripts/task-context.mjs check tmp/task-context.json
-node scripts/task-context.mjs handoff tmp/task-context.json
-node scripts/task-context.mjs child tmp/parent-context.json tmp/child-selection.json
+node scripts/task-context.mjs check tmp/example/task-context.json
+node scripts/task-context.mjs handoff tmp/example/task-context.json
+node scripts/task-context.mjs child tmp/example/parent-context.json tmp/example/child-selection.json
 ```
 
 The child selection contains `objective`, `section`, and optionally a newer
@@ -84,7 +85,11 @@ Review the complete behavior with its owner, inputs, outputs, handoffs,
 failure modes and preserved behavior. Identify focused tests and any required
 human review before editing. Carry that scope through implementation and
 closeout. Record the test commands, source revision, observed outcome and
-remaining gaps. A failed or missing required product check must be resolved.
+remaining gaps. In the existing task section, connect each observable outcome
+and preserved behavior to a check that can distinguish a plausible wrong
+result. Verify both on the same candidate. Use the
+[shared handoff](README.md#shared-output-contract) to report partial progress.
+A failed or missing required product check prevents completion.
 
 ## Closeout Verification Contract
 

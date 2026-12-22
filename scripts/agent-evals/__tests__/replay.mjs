@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { getCase, reviewCriteria } from '../catalog.mjs'
+import { behaviorReplays } from './behavior-replays.mjs'
 import { guidedReplays, guidanceVariants } from './guidance-replays.mjs'
 import { createRunner, repositoryRoot } from '../engine.mjs'
 
@@ -56,7 +57,14 @@ function replayGuidance(workspace, entry, result) {
 function correctCandidate(runner, prepared, id) {
   const { workspace, state } = prepared
 
-  if (Object.hasOwn(guidedReplays, state.caseId)) {
+  if (Object.hasOwn(behaviorReplays, state.caseId)) {
+    const entry = getCase(state.caseId)
+    const [file] = entry.testFiles
+    const candidate = behaviorReplays[entry.id]
+
+    write(workspace, entry.owner, candidate.solution)
+    write(workspace, file, entry.files[file] + candidate.test)
+  } else if (Object.hasOwn(guidedReplays, state.caseId)) {
     replayGuidance(workspace, getCase(state.caseId), 'accepted')
   } else if (state.caseId === 'incremental-projection') {
     write(
@@ -186,6 +194,31 @@ function checkRejected(t, id) {
     ['behavior']
   )
   assert.equal(result.status, 'failed')
+}
+
+export function checkWeakCandidates(t, id) {
+  const { runner } = setup(t)
+  const prepared = runner.prepare(id, 'weak', 'actor', 'replay')
+  const entry = getCase(id)
+  const [file] = entry.testFiles
+  const { mistakes, smoke } = behaviorReplays[id]
+
+  plan(runner, prepared, 'weak')
+  write(prepared.workspace, file, entry.files[file] + smoke)
+  write(prepared.workspace, 'HANDOFF.md', 'The smoke test passed.')
+  for (const candidate of mistakes) {
+    write(prepared.workspace, entry.owner, candidate)
+    const report = runner.evaluate('weak')
+
+    assert.equal(report.tests.exitCode, 0)
+    assert.equal(report.oracle.exitCode, 1)
+    assert.match(report.oracle.output, /AssertionError/)
+    assert.deepEqual(
+      report.checks.filter((check) => !check.pass).map((check) => check.name),
+      ['behavior']
+    )
+    assert.equal(report.status, 'failed')
+  }
 }
 
 function checkVariants(t, caseId) {

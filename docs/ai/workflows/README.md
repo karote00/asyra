@@ -62,9 +62,18 @@ Verify findings against current sources. Historical records provide context.
 
 ## Shared Output Contract
 
-Report the changed behavior and owner, the checks actually run, their results
-and remaining limits. Include contract changes, reproduction steps or handoff
-evidence when relevant. Use [diagnostics](diagnostics.md) for operational work.
+Report the changed behavior and owner. Include contract changes, reproduction
+steps and handoff details when relevant. For each requested outcome and preserved
+behavior, give the command or observation, actual result, source and relevant
+evidence. Combine outcomes when the same evidence covers them. State missing,
+failed, skipped or pending checks and the limits they impose. When reporting
+verified reuse, identify its producer and why the inputs still match.
+
+For example, a browser assertion can confirm a drag committed on release
+while a requested side view still lacks a matching capture. Report the drag
+result and leave that view unverified. A task may finish while its parent
+plan, review or release remains open. Claim only the verified stage.
+Use [diagnostics](diagnostics.md) for operational work.
 
 ## Agentic Engineering System
 
