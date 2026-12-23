@@ -398,9 +398,24 @@ if (caseId === 'app-routing') {
   assert.deepEqual(rows.get('b').shape, { size: 7 })
   assert.deepEqual(reads.sort(), ['a:name', 'b:shape'])
   assert.deepEqual(builds, [7])
+
+  const retained = Array.from(rows, ([id, row]) => [id, row, row.shape])
+
   reads.length = 0
+  builds.length = 0
   applyChanges(rows, [], read, prepare)
   assert.deepEqual(reads, [])
+  assert.deepEqual(builds, [])
+  assert.equal(rows.size, source.size)
+  for (const [id, row, geometry] of retained) {
+    const expected = source.get(id)
+
+    assert.equal(rows.get(id), row)
+    assert.equal(row.shape, geometry)
+    assert.equal(row.position, expected.position)
+    assert.equal(row.name, expected.name)
+    assert.equal(geometry.size, expected.shape)
+  }
 } else if (caseId === 'bugfix-range') {
   const { contains } = await load('src/range.mjs')
 
