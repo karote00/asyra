@@ -6,6 +6,8 @@
   operation counts and correct output for related and unrelated changes.
 - Add the layer update task to offline lookup and correct the Render guide
   to distinguish frame requests, skipped updates and unchanged drawings.
+- Clarify direct engine setup, optional capabilities and 3D default selection.
+  Follow the Feature's interruption policy when settling a continuous edit.
 
 ## 0.1.36 - Unreleased
 

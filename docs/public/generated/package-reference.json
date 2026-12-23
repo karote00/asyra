@@ -236,7 +236,7 @@
       ],
       "sourceDigests": {
         "contract": "bfbcaae9336ce040b3b7b62e27406d176d46705b5ba974943da422b6a1d14a83",
-        "guide": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
+        "guide": "ca6c3b3dc6f948aa512f8f3fbfa1da277f106ad0e53f0b985eb5e25b15bd5a90",
         "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
       },
       "version": "0.6.1"
@@ -306,8 +306,8 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "7ce51486454858b1759afbdc3666018c6344a3cf01e83506ca06a5050311051d",
-        "guide": "72dd5eb198896b44966bdb553b7034b93a6a39414df3dfa2d61936f071024a44",
+        "contract": "814bf8447517702411b0f45faf6bc046b5032e6f897154ac8fe1ece7349c86c3",
+        "guide": "e6c45a89c783f3d679026099c6080d901b7e37903e09ebe7365844e26cb40016",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
       "version": "0.6.1"
@@ -327,7 +327,7 @@
       ],
       "sourceDigests": {
         "contract": "0eeb5ee2e5ed49fbb9047e0adffd53c5010e71b525696c3eabfb513538ea4a3d",
-        "guide": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
+        "guide": "1a6f98ae57a23524c0ed017fb7d26b7f520abfe366cd270e59cd544ac5f845d1",
         "manifest": "d74bfc4479f55291655d410d2f8af77295ae3d0ebfe1ff3120407bade8a8256c"
       },
       "version": "0.6.1"

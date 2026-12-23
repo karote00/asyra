@@ -64,9 +64,10 @@ proof.
 
 Missing capabilities, invalid engines, initialization failure, and cleanup
 failure remain visible. They must not silently fall back to Pixi or another
-provider. Direct `Render.init()` without a provider throws the declared
-missing-provider error. Core's narrower no-provider compatibility path is part
-of the current browser-shaped startup and is not public Headless support.
+provider. In [direct Render setup](../reference/packages/render.md#public-entrypoints-and-prerequisites),
+`Render.init()` reports a missing provider only when neither an engine
+instance nor a provider is configured. Core's no-provider compatibility path
+is part of browser startup and does not provide public Headless support.
 
 ## What to validate
 

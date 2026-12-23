@@ -125,11 +125,12 @@ The catalog additions require a version declaring `profiles` and `provides`.
 Check installed declarations before using this example. With `CUSTOM` and
 `INPUT`, Preset registers input events and properties. It leaves renderer
 choice, scene and property channels, feature commands and host attachment to
-the app. Omitting defaults selects all available defaults. An empty array
-selects none. Dependencies expand in catalog order even if you supply the
-reverse order. For example, UI Context adds Selection. The 3D profile accepts
-Input, Selection and UI Context. Official providers reject a conflicting
-engine. App layer order remains a separate choice.
+the app. Omitting `defaults` selects all available entries before checking
+their eligibility. Dependencies expand in catalog order even if you supply the
+reverse order. For example, UI Context adds Selection. For [3D](../reference/packages/preset.md#support-migration-and-deprecation),
+pass `defaults: []` or select only Input, Selection and UI Context. Omitting
+the list includes incompatible entries. Official providers reject a
+conflicting engine. App layer order remains a separate choice.
 
 ## Build one complete data path
 
@@ -612,8 +613,9 @@ callback is missing, check the extension point before adding another
 producer. For a genuine gap, show the smallest supported call and the
 required effect it cannot provide.
 
-For example, an overlay that follows a drag must move on pan and clear
-when the drag ends. An unrelated edit can leave both endpoints intact.
+For example, a drag rectangle anchored in workspace coordinates must move
+on pan and clear when the drag ends. An unrelated edit can leave both
+endpoints intact.
 The [Render layer example](../reference/packages/render.md#state-driven-custom-layers)
 shows how to tell whether the layer skipped projection or just avoided
 drawing the same result twice.

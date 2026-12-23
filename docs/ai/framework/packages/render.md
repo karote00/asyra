@@ -27,9 +27,10 @@ results/interactions back to framework-facing APIs.
   constructing or destroying an engine.
 - A `RenderAdapter` may receive that exact `Render` instance in its constructor;
   Core constructs its default adapter with the injected Core-bound instance.
-- Every direct `Render`/`RenderAdapter` initialization fails with
-  `MissingRenderEngineProviderError` when no provider is configured; Render
-  never chooses Core's no-canvas compatibility path or falls back to Pixi.
+- Direct `Render` or `RenderAdapter` initialization fails with
+  `MissingRenderEngineProviderError` when the receiving Render has neither an
+  engine instance nor a provider. Render never chooses Core's no-canvas
+  compatibility path or falls back to Pixi.
 - Render extension APIs should be surfaced through `@asyra/core` when a Core
   facade exists. Normal app bootstrap relies on the Core-owned adapter.
 - Render owns the engine-neutral `RenderLayerRegistration` shape. Core
@@ -342,8 +343,8 @@ attempts all instance-owned teardown, interaction, resource-binding and engine
 cleanup. It retires the viewport, layer registrations, frame subscribers and
 provider selection even when cleanup reports failure. Core must not activate a
 successor on failure. Old provider/cleanup handles cannot erase new-generation
-registrations. Shared projection stores and interaction/strategy registries
-remain separate owners; independently constructed Render instances are unchanged.
+registrations. Reset clears this instance's interaction targets and handlers,
+preserves its strategy registry and leaves independent Render instances intact.
 Ordinary `dispose`/`reset` retains its existing retry semantics.
 
 `resetSharedRenderRuntime()` is the separate shared-runtime handoff after

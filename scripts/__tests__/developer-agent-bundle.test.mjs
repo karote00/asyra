@@ -216,9 +216,20 @@ test('standalone Skill links the multi-selection measurement procedure to its of
   const skill = read(destination, 'SKILL.md')
   const guide = 'references/docs/public/start/custom-composition.md'
   const anchor = 'measure-a-multi-selection-drag'
+  const policy = 'references/docs/public/build/feature-session.md'
 
   assert.match(skill, /Default every Feature to `COMMIT_CURRENT`/)
   assert.match(skill, /explicit approval before.*`ROLLBACK`/)
+  assert.doesNotMatch(
+    skill.replace(/\s+/g, ' '),
+    /Undo and cancellation apply the inverse|Cancellation restores data/i,
+    'Session interruption can commit the current edit'
+  )
+  assert.ok(skill.includes(`](${policy}#choose-the-cancellation-policy)`))
+  assert.match(
+    read(destination, policy),
+    /^## Choose the cancellation policy$/m
+  )
   assert.match(skill, /dragThreshold/)
   assert.match(skill, /never poll presence per sample/)
   assert.match(skill, /derived inputs.*selection/)
@@ -238,10 +249,27 @@ test('ordinary tasks lead to public owners in a checkout and standalone Skill', 
   const inventory = 'docs/public/generated/api-index.json'
   const routes = read(local, 'SKILL.md')
   const renderGuide = 'references/docs/public/reference/packages/render.md'
+  const render = read(local, renderGuide)
 
   assert.ok(routes.includes('](references/' + inventory + ')'))
   assert.ok(routes.includes(`](${renderGuide}#state-driven-custom-layers)`))
-  assert.match(read(local, renderGuide), /^## State-driven custom layers$/m)
+  assert.match(render, /^## State-driven custom layers$/m)
+  assert.match(render, /RenderLayerRegistration\.shouldUpdate/)
+  assert.doesNotMatch(render, /RenderLayerRegistration\.subscribe/)
+  assert.ok(render.includes('new Render({ engine })'))
+  assert.ok(render.includes('new Render({ engineProvider })'))
+  for (const page of [
+    'references/docs/public/build/render-boundary.md',
+    'references/docs/public/learn/projection-registration-replacement.md'
+  ]) {
+    assert.ok(
+      read(local, page).includes(
+        '](../reference/packages/render.md#public-entrypoints-and-prerequisites)'
+      ),
+      page
+    )
+  }
+
   for (const location of [root, path.join(local, 'references')]) {
     const index = JSON.parse(read(location, inventory))
     const source = read(location, guide)

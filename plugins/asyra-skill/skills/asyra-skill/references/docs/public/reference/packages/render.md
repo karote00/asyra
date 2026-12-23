@@ -22,7 +22,7 @@ provider selection, UI command policy, or hidden patch output for owner bugs.
 
 Compose it when canonical information needs a visual projection or engine-backed
 interaction. Core includes the current default adapter. A deliberately lower
-level consumer may construct `Render` directly with a provider. Do not compose
+level consumer may construct `Render` directly. Do not compose
 it as a canonical geometry database.
 
 ## Public entrypoints and prerequisites
@@ -31,36 +31,45 @@ it as a canonical geometry database.
   strategies, interactions, and errors
 - `@asyra/render/canvas-pipeline-debugger` for opt-in pipeline diagnostics
 
-A real visual initialization requires a `RenderEngineProvider`. Register
-strategies/layers/targets before startup through Render or Core facades.
+For Core's default adapter, bind a provider before startup through Core or
+Preset. For direct use, choose `new Render({ engine })` or
+`new Render({ engineProvider })`. Supplying both throws. You can also select
+one before initialization with `setEngine` or `setEngineProvider` on the
+receiving instance. Register strategies, layers and targets before startup.
 
 ## Lifecycle, inputs, outputs, and failure
 
-Initialization invokes and validates the provider, initializes the engine,
-registers runtime surfaces, then projects canonical state on demanded frames.
-Dirty work schedules one frame; explicit flush produces output. Missing provider
-on direct `Render.init()` fails. Provider, capability, strategy, layer,
-interaction, or cleanup failure remains explicit and cannot fall back to
-another engine.
+Direct `Render.init()` rejects with `MissingRenderEngineProviderError` if
+neither an engine nor a provider is configured. An invalid provider result
+is a separate failure. Render checks the required capabilities before
+initializing the engine. Failures never select a fallback engine.
+
+While running, `requestRender()` coalesces requests for a frame.
+`flushFrame()` evaluates layers and flushes pending draws. It calls the
+application's `render()` only if the frame is dirty, a layer reports a
+change or flushing draws reports a change. A clean flush can still run
+[layer updates](#state-driven-custom-layers).
 
 `Render.resetRuntime()` is the explicit instance-retirement boundary. It
 requires idle initialization/frame work, invalidates old callbacks and attempts
-all owned cleanup before reporting failures. Layers, viewport and provider
-selection are retired; shared projection/interaction/strategy registries remain
-separate owners. Core coordinates complete replacement and must remain closed
-after cleanup failure. Ordinary `dispose()` keeps its existing retry behavior.
+all owned cleanup before reporting failures. It clears layers, interaction
+targets and handlers, frame subscribers and engine selection. It replaces
+the viewport and retains the strategy registry. Core coordinates complete
+replacement and must remain closed after cleanup failure. Ordinary
+`dispose()` keeps its existing retry behavior.
 
-The separate `resetSharedRenderRuntime()` handoff clears shared projection,
-selection and interaction state after visual retirement. Core later calls
-`beginSharedRenderRuntime()` to reinstall projection wiring; these shared
-functions are not an independent App reset or multi-runtime isolation API.
+After visual retirement, `resetSharedRenderRuntime()` resets the owner's
+scene and selection projections. For the shared default it also clears
+shared interaction registries. Core later calls `beginSharedRenderRuntime()`
+to reinstall projection wiring. Core owns this sequence.
 
 ## Relationships
 
 Scene Tree/Props own canonical and computed information. Selection supplies
 selection state. Render Engine owns abstract commands and queries. Concrete
-providers translate them. Preset registers official strategies/layers and the
-2D provider. Features decide what normalized interaction means.
+providers translate them. [Preset](preset.md) selects the official 2D or 3D
+provider by profile and installs the requested defaults and their
+dependencies. Features decide what normalized interaction means.
 
 ## Maintained use path
 
@@ -71,9 +80,9 @@ Render remains an optional projection of canonical information.
 ## Replacement and disabled behavior
 
 Replace the engine provider through the public contract before startup; replace
-strategies/layers only through registration lifecycle. With no visual provider,
-do not claim direct Render success. Core's exact no-provider compatibility path
-is not a general Render behavior or public Headless API.
+strategies/layers only through registration lifecycle. Core's no-provider
+compatibility path is specific to its default adapter. It does not provide
+a public Headless API.
 
 ## Support, migration, and deprecation
 
@@ -141,8 +150,10 @@ following outcomes.
 | Predicate absent or true, `update()` returns `false` or `undefined` | The callback runs and may read, project and compare data. | Unchanged |
 | Predicate absent or true, no `update` supplied | No update callback runs. | Unchanged |
 
-An unchanged layer says nothing about the cost of its callback. Other layers,
-pending draws or a dirty frame can still cause rendering. For example,
+`Render.updateLayers()` returns whether any layer reported a change. A
+`false` result alone cannot tell you which callbacks ran. Pending draws or
+a dirty frame can still cause rendering.
+
 `SpatialLayer` from `@asyra/preset/spatial` calls its supplied invalidation
 callback when work first becomes pending. Its registration checks for a
 pending frame or camera before running the update.

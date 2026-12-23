@@ -80,11 +80,12 @@ absent from the object a helper creates.
 For a recurring action, compare one relevant change with one unrelated
 change. Identify the required effects, work the owner already performs,
 work that can be skipped and the first unmet need, if any. Reuse a valid
-result or supply the missing binding. Before declaring an API gap, check
-the installed declarations and show where the closest public call falls
-short. Do the same before writing a substitute when the reference differs
-or the search finds nothing. Never ask the user to remind you to search.
-Verify normal use, cancellation and release with a focused test.
+result or supply the missing binding. If the reference differs or a search
+finds nothing, check the installed public declarations before declaring a
+gap. Show which required effect the closest supported call cannot provide.
+If it promises that effect but fails, reproduce the defect in a regression
+test and trace it to the owner. Verify normal use, cancellation and release
+with a focused test. Never ask the user to remind you to search.
 
 For example, [check the registered layer](references/docs/public/reference/packages/render.md#state-driven-custom-layers).
 `shouldUpdate` can skip `update`. A drag rectangle can project both endpoints
@@ -188,13 +189,15 @@ and verify that pan, zoom and drag end still update the display.
    | Generated Starter Item extension              | [Starter onboarding](references/apps/starter-app/docs/ONBOARDING.md)                                                                    |
    | Complete Design product extension             | [Design starter](references/docs/public/start/create-design-app.md)                                                                     |
 
-   For session or gesture work, use the Feature guide's cancellation-policy
-   section before choosing interruption behavior. Inspect the installed exports
+   For session or gesture work, check the [cancellation policy](references/docs/public/build/feature-session.md#choose-the-cancellation-policy)
+   before choosing interruption behavior. Inspect the installed exports
    for `SessionCancelPolicies` and its derived policy/outcome types in
    `@asyra/utils`. Default every Feature to `COMMIT_CURRENT`. Discuss the
    specific exception and get explicit approval before using `ROLLBACK` for
-   interruption, including a `FEATURE_DEFINED` outcome. Feature System invokes
-   `onEnd` with `detail.cancelled` to settle the latest valid work. A rejected
+   interruption, including a `FEATURE_DEFINED` outcome. The default invokes
+   `onEnd` with `detail.cancelled` to settle the latest valid work. With
+   `FEATURE_DEFINED`, `onCancel` finalizes the edit and returns the outcome.
+   Do not expect a second call to `onEnd` when it chooses to commit. A rejected
    mutation or handler failure still requires atomic rollback and cleanup.
    Reuse the existing session finalizer and Factory history controls; do not add
    an App queue or busy-state mirror. A Skill update does not install newer APIs.
@@ -405,8 +408,9 @@ the intended fields through the supported Core API. The canonical owner produces
 detail changes; transactions, computed projection, Render and UI consume those
 changes. The App does not prepare before/after snapshots, copy an element for an
 edit, deep-clone event payloads, freeze values for safety, or reread state to diff
-what the owner already reported. History retains the owner's before/after values;
-Undo and cancellation apply the inverse changes through the same owners.
+what the owner already reported. History retains the owner's before/after
+values. Undo reverses recorded edits through the same owners. Rollback
+reverses rollbackable writes in the open transaction.
 
 Authored/computed separation is a separation of write authority, not a request
 to clone the model. Presentation modules write computed fields through their API,
@@ -520,10 +524,11 @@ not make it the ordinary single-object edit path.
 
 ### Transaction, presentation and durability finish at different boundaries
 
-A continuous edit needs live canonical changes for feedback and one intended
-history action. Use the existing Feature/session transaction and its declared
-commit/cancel policy. Cancellation restores data through the owner, so the same
-change consumers restore the UI. Do not mirror history or manually repaint Undo.
+A continuous edit needs live feedback and one intended history action. Use
+the Feature's existing preview or live-write path. On interruption, follow
+the session policy above and clear transient feedback. Let the same change
+consumers reflect the settled state, including after rollback or Undo.
+Do not mirror history or manually repaint Undo.
 
 Applied changes are suitable for projections; shared publications are the
 ordered document-delivery contract. Immediate/progressive delivery can publish
