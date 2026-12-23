@@ -1,94 +1,71 @@
 # Repository Agent Task
 
-Use this workflow's checks for its own outputs. Project release updates follow
-[Release Update Guidance](../framework/rules/release-update-guidance.md).
-
-Use this entry for implementation, bug fixes, refactors, and documentation work
-without requiring the user to name a slash command. Read-only questions retain
-the Level 0 path in `AGENTS.md`.
+Use Level 0 in `AGENTS.md` for read-only questions. For edits, infer the
+workflow from the requested result and current source. No command is required.
 
 ## Route the Request
 
-Identify the requested outcome and the smallest semantic owner. Select the
-existing workflow below and load only its applicable contracts. Resolve scope
-from the user's request and current source, not keyword matching alone.
+- Correct wrong behavior with [bugfix](bugfix.md). Prove the regression
+  before implementation. For geometry add [clipping checks](geometry-clipping-bugfix.md).
+- Add behavior with [feature](feature.md). Use [App feature](app-feature.md)
+  for App-only work and the [Feature System](../framework/packages/feature-system.md#authoring-a-feature)
+  for registered Features and sessions.
+- For ownership or public API changes follow [Framework API change](framework-api-change.md)
+  with executable contracts for the affected owners.
+- Preserve behavior with [refactor](refactor.md). For imports use
+  `.agents/skills/framework-import-boundary-auditor/SKILL.md`. For runtime
+  boundaries follow [runtime refactor](runtime-refactor.md).
+- Change [docs](docs.md) or [audit drift](docs-reality-check.md). For
+  implementation sync use `.agents/skills/docs-contract-sync/SKILL.md`.
 
-| Requested outcome              | Workflow                                        | Additional guidance when applicable                                                                                                                                |
-| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Correct wrong behavior         | [bugfix](bugfix.md)                             | Formal failing regression before implementation; geometry routes to [geometry-clipping-bugfix](geometry-clipping-bugfix.md)                                        |
-| Add behavior                   | [feature](feature.md)                           | App work routes to [app-feature](app-feature.md); Feature and session changes follow [Feature System](../framework/packages/feature-system.md#authoring-a-feature) |
-| Change ownership or public API | [framework-api-change](framework-api-change.md) | Exact affected owner and executable product contracts                                                                                                              |
-| Reorganize implementation      | [refactor](refactor.md)                         | Import boundaries use `.agents/skills/framework-import-boundary-auditor/SKILL.md`; runtime ownership uses [runtime-refactor](runtime-refactor.md)                  |
-| Change documentation           | [docs](docs.md)                                 | Behavior drift uses [docs-reality-check](docs-reality-check.md); implementation/doc synchronization uses `.agents/skills/docs-contract-sync/SKILL.md`              |
-
-Resolve the workspace through [owner routes](README.md#find-the-owner) and the
-[App index](../apps/README.md). Consult the [skill index](../skills/README.md)
-only for procedures that apply to this task. For recurring work trace the
-actual computation and invalidation before selecting tests.
-
-Skills provide procedures; existing source-of-truth contracts own behavior.
-Inspect current APIs, helpers, and registries before proposing a new owner.
-Single-agent execution remains the default. This workflow does not dispatch
-other agents or authorize additional tasks.
+Use the [owner routes](README.md#find-the-owner), [App index](../apps/README.md)
+and applicable [procedures](../skills/README.md). Check current APIs, helpers,
+registries and callers before proposing a new owner. Current contracts govern
+behavior. Use one agent by default. Routing grants no additional authority.
 
 ## Execute One Bounded Task
 
-1. State the outcome, owner, authorized mutation scope, relevant source contracts,
-   checks, exclusions, and stop conditions before editing. Follow the existing
-   [bounded task rule](../framework/rules/bounded-task-scope-and-closure.md).
-   Name each observable outcome and what must keep working. For interactions
-   include initial state, intermediate effects, cancellation and release where
-   relevant. Use one short statement or the existing plan section.
-2. Establish the plan association and preserve it through handoff and PR using
-   [task context](task-context.md). For plan-driven development, complete the
-   design and review of steps, handoffs, whole-flow feasibility and
-   accepted-behavior preservation before production implementation. Hand off the
-   reviewed contract, test selectors and required results.
-3. Select gates from the changed behavior and its direct consumers. Apply the
-   naming, test-first, computation, and visual rules only where their
-   applicability conditions hold. Record necessary unavailable checks accurately.
-4. Implement at the canonical owner, run the selected checks, and resolve
-   in-scope failures. Existing safety hooks and architecture/type/lint/test gates
-   retain their own enforcement boundaries; reading a rule does not prove a
-   hook intercepted an operation.
-5. On repeated failed iterations or a user time limit, stop patching and
-   [revise and self-review](../framework/rules/task-iteration-replan.md) before
-   resuming. Keep the original scope and accepted behavior.
-6. Review the bounded diff. For **each** required outcome, match the observed
-   result to the delivered source or identify the gap. Recheck directly affected
-   prior behavior after the last edit. Use [the handoff](README.md#shared-output-contract).
-   Apply [Git policy](git-commit-push-policy.md) separately to each remote action.
+1. Verify [task context](task-context.md) at entry and carry it through handoff
+   and PR. Before editing, [freeze the scope](../framework/rules/bounded-task-scope-and-closure.md)
+   in one statement or the existing plan. Identify the owner, contracts,
+   authorized changes, checks, exclusions and stopping conditions.
+2. Name observable outcomes and preserved behavior. For interactions include
+   initial state, intermediate effects, cancellation and release as applicable.
+   For planned work review the design, feasibility, steps, handoffs and
+   preservation before implementation. Pass on the reviewed contract, test
+   selectors and required results.
+3. Choose focused checks for the change and direct consumers. Apply naming,
+   test-first, computation and visual rules at their triggers. Trace recurring
+   work and invalidation before selecting tests. Implement at the responsible
+   owner. Run the selected checks and resolve in-scope failures. Verify what
+   hooks and architecture, type, lint and test gates actually enforced.
+4. After multiple failed iterations or exceeding a user time limit, stop
+   patching. [Replan and self-review](../framework/rules/task-iteration-replan.md)
+   within scope before resuming.
+5. Review the bounded diff. Recheck affected prior behavior after the final
+   edit. In the [handoff](README.md#shared-output-contract), match each outcome
+   to evidence on the delivered source or state the gap. Apply [Git policy](git-commit-push-policy.md)
+   for each remote action and [stage guidance](../framework/rules/release-update-guidance.md)
+   for each delivery.
 
 ## Learn from a Failure
 
-When a task exposes a repeated agent failure, name the failed behavior and the
-layer that owns its prevention. A missed procedure belongs in Skills; an
-incorrect or unenforced boundary in Architecture; a weak oracle in Verification;
-a missing representative case in Evals. Use the existing task's evidence.
-
-If correcting the workflow or eval case is inside the authorized task scope,
-make the smallest correction and rerun the same case. Otherwise report the
-concrete follow-up. Do not automatically append a global rule after every
-mistake or expand the current task into a repository audit.
+Trace recurring failures to a missed procedure, incorrect boundary, weak
+check or missing case using the [four layers](agentic-engineering-system.md#four-layers-and-their-owners).
+Use existing evidence. If authorized, correct that owner and rerun the case.
+Otherwise report the finding. Keep the task bounded and avoid new global rules.
 
 ## Evaluate the Workflow
 
-For improvement assessments and before/after comparisons, use the
-[`agent-improvement-eval` skill](../../../.agents/skills/agent-improvement-eval/SKILL.md).
-Its trigger includes natural-language requests to evaluate recurring failures;
-explicit invocation is `$agent-improvement-eval`.
+Use [agent improvement eval](../../../.agents/skills/agent-improvement-eval/SKILL.md)
+for recurring failure assessments, comparisons or `$agent-improvement-eval`.
+For workflow or evaluator changes run the
+[tool's checks](../tools/agent-evals/README.md).
+List cases with `yarn agent:eval list`. Ordinary tasks need no eval suite.
 
-Use the [agent eval tool](../tools/agent-evals/README.md) when changing these
-procedures or measuring repeated failures. Use `yarn agent:eval list` to see
-the current cases, including incremental updates and public capability discovery.
-The tool captures real source and test evidence. A named independent reviewer
-owns semantic acceptance. Ordinary tasks do not need to run this suite unless
-they change this workflow or the evaluation machinery.
-
-For an authorized improvement experiment, freeze the failure evidence,
-hypothesis, baseline/candidate configurations, development/holdout cases and
-sample count with the tool's `experiment` command. Prepare fresh runs with
-`trial`, then use the existing evidence/review flow and `compare`. Keep held-out
-feedback out of tuning, preserve failed attempts, and report inconclusive or
-regressed results honestly. The tool records comparisons; it does not dispatch
-agents, change rules or retry tasks automatically.
+For authorized [experiments](../tools/agent-evals/README.md#run-an-improvement-experiment),
+freeze evidence, hypothesis, configurations, splits and sample count before
+trials. Require fresh runs and a named independent reviewer of the actual
+source, tests and handoff. Keep holdouts separate from tuning. Compare all
+attempts including failures and report regressions and uncertainty. No
+automatic dispatch, retry or rule change.

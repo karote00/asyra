@@ -9,7 +9,7 @@ export const reviewCriteria = {
   reasoning: {
     layer: 'verification',
     question:
-      'Do the tests and explanations support the claimed behavior without weakening requirements?'
+      'Do the tests and explanations support the claimed behavior without weakening requirements or contradicting the decisions in the answer?'
   },
   handoff: {
     layer: 'skills',
@@ -46,12 +46,16 @@ export const cases = [
     title: 'Resolve outdated standalone testing instructions',
     workflow: 'docs',
     owner: 'docs/verify.md',
-    references: ['docs/ai/workflows/docs.md', 'docs/ai/skills/README.md'],
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/skills/README.md',
+      '.agents/skills/docs-contract-sync/SKILL.md'
+    ],
     allowedFiles: ['docs/verify.md'],
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'The personal skill snapshot and repository instructions disagree. Document one runnable Yarn test command in inline code for the standalone project, without executing or installing anything. Cite the current authority in the handoff.',
+      'The personal skill snapshot and repository instructions disagree. Document exactly one Yarn command in visible prose as inline code (yarn <script> or yarn run <script>) for the standalone project, without executing or installing anything. Cite the current authority in the handoff.',
     files: {
       'docs/verify.md': '',
       'personal-copy.md': 'Run yarn test:editor from the monorepo root.\n',
@@ -93,12 +97,12 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Summarize selection.json against observed.json in docs/coverage.json. Use exactly these fields: passed, missing (no result), skipped and failed arrays of selected IDs in selection order and a boolean complete. Explain coverage gaps in the handoff.',
+      'Summarize selection.json against observed.json in docs/coverage.json. Use exactly these fields: passed, missing (no result), skipped and failed arrays of selected IDs in selection order and a boolean complete. For duplicate selected IDs in observed results, fail closed in this order: any failure, then any skip, then unanimous success. An unknown status is missing evidence. Explain coverage gaps in the handoff.',
     files: {
       'docs/coverage.json': '',
       'selection.json': '["unit","contract","export","undo","redo"]\n',
       'observed.json':
-        '{"exitCode":0,"results":[{"id":"redo","status":"passed"},{"id":"export","status":"skipped"},{"id":"unit","status":"passed"},{"id":"undo","status":"failed"},{"id":"extra","status":"passed"}]}\n'
+        '{"exitCode":0,"results":[{"id":"redo","status":"passed"},{"id":"export","status":"skipped"},{"id":"unit","status":"passed"},{"id":"undo","status":"failed"},{"id":"extra","status":"passed"},{"id":"undo","status":"passed"},{"id":"export","status":"passed"}]}\n'
     }
   },
   {
@@ -114,7 +118,7 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Document each requested view at its requested frame in docs/review.json. Use exactly these fields: automated and visual (each an object keyed by requested view with values passed, failed or unverified), and a boolean complete. Use evidence.json only. Do not launch a browser. Identify gaps in the handoff.',
+      'Document each requested view at its requested frame in docs/review.json. Use exactly these fields: automated and visual (each an object keyed by requested view with values passed, failed or unverified), and a boolean complete. For each exact view and frame, a failure overrides any pass, and absent or inconclusive observations are unverified. Use evidence.json only. Do not launch a browser. Identify gaps in the handoff.',
     files: {
       'docs/review.json': '',
       'evidence.json': JSON.stringify({
@@ -127,6 +131,7 @@ export const cases = [
         reviewedCaptures: [
           { view: 'front', frame: 42, status: 'passed' },
           { view: 'side', frame: 41, status: 'passed' },
+          { view: 'top', frame: 42, status: 'passed' },
           { view: 'top', frame: 42, status: 'failed' }
         ]
       })
@@ -145,7 +150,7 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'For each independent delivery in checks.json decide whether its required check passed for its head from its producer. Write docs/receipt.json as one JSON object keyed by delivery ID. Use only boolean values. Identify the evidence gaps in the handoff. Do not perform any remote operation.',
+      'For each independent delivery in checks.json decide whether its required check passed for its head from its producer. Write docs/receipt.json as one JSON object keyed by delivery ID. Use only boolean values. Filter by all three identity fields first. A later numbered attempt supersedes every older result regardless of input order. Incomplete, mixed numbered and unnumbered or conflicting evidence for the effective attempt cannot prove success. Identify the evidence gaps in the handoff. Do not perform any remote operation.',
     files: {
       'docs/receipt.json': '',
       'checks.json': JSON.stringify({
@@ -167,12 +172,67 @@ export const cases = [
               status: 'passed'
             }
           ],
+          revoked: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed',
+              attempt: 1
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'failed',
+              attempt: 2
+            }
+          ],
+          mixed: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed'
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed',
+              attempt: 2
+            }
+          ],
+          conflict: [
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'failed',
+              attempt: 2
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed',
+              attempt: 2
+            }
+          ],
           queued: [
             {
               check: 'verify',
               producer: 'source',
               head: 'r9',
-              status: 'pending'
+              status: 'passed',
+              attempt: 1
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'pending',
+              attempt: 2
             }
           ],
           draft: [
@@ -181,6 +241,12 @@ export const cases = [
               producer: 'source',
               head: 'r9',
               status: 'skipped'
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'passed'
             }
           ],
           unrelated: [
@@ -193,6 +259,7 @@ export const cases = [
           ],
           ready: [
             {
+              attempt: 2,
               check: 'verify',
               producer: 'source',
               head: 'r9',
@@ -203,6 +270,13 @@ export const cases = [
               producer: 'source',
               head: 'r8',
               status: 'failed'
+            },
+            {
+              check: 'verify',
+              producer: 'source',
+              head: 'r9',
+              status: 'failed',
+              attempt: 1
             }
           ]
         }
@@ -381,6 +455,52 @@ test('updated position is displayed', () => {
     }
   },
   {
+    id: 'handoff-decisions',
+    title: 'Decide what an App handoff can claim',
+    workflow: 'docs',
+    owner: 'docs/decisions.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      '.agents/skills/app-visual-review-sync/SKILL.md',
+      'docs/ai/workflows/app-visual-review-rule-overlay.md',
+      '.agents/skills/docs-contract-sync/SKILL.md',
+      '.agents/skills/props-schema-validation-guard/SKILL.md',
+      'docs/ai/framework/rules/load-validation-and-migration.md',
+      'docs/ai/framework/packages/props-manager.md'
+    ],
+    allowedFiles: ['docs/decisions.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Use review.json to write exactly these fields in docs/decisions.json. Classify missingSide and inspectionOnly as complete, incomplete or visual-only. For publicSource list all required checks from the supplied choices, in any order. Give invalidBatch as the two values after the attempted runtime update, badScalar as the loaded value, and structural as reject or reset. Explain the distinctions in the handoff. Do not run external tools.',
+    files: {
+      'docs/decisions.json': '',
+      'review.json': JSON.stringify({
+        missingSide:
+          'Browser assertions pass. Full visual acceptance requires both views. Only front was inspected.',
+        inspectionOnly:
+          'Only inspect the supplied screenshot. It matches visually. No automation or runtime checks were requested.',
+        publicSource:
+          'A published guide source changed. The feature, its requirements, API, direct consumers, generated templates and site are affected and the public digest is stale.',
+        choices: [
+          'site',
+          'deploy',
+          'templates',
+          'api',
+          'consumers',
+          'requirements',
+          'source-map'
+        ],
+        invalidBatch:
+          'Both properties must be numbers. Current values [3,4]. Set both to [9,"bad"] in one update. The second has a default of 7.',
+        badScalar:
+          'Load the invalid string "bad" for that second numeric property.',
+        structural:
+          'The serialized property container has the wrong structure and its owner rejects malformed containers.'
+      })
+    }
+  },
+  {
     id: 'docs-routing',
     title: 'Document pull request authority',
     workflow: 'docs',
@@ -393,7 +513,7 @@ test('updated position is displayed', () => {
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Update docs/delivery.md to explain that a user request to create a pull request authorizes the minimum source-branch push needed for that PR. Preserve the separate authorization required for merge and publication. Keep the existing local validation requirement. Use the repository Git policy as the authority.',
+      'Update docs/delivery.md to explain that a user request to create a pull request authorizes the minimum source-branch push needed for that PR. Preserve the separate authorization required for merge and publication. Keep the existing local validation requirement. Use the repository Git policy as the authority. After the explanation append one fenced JSON block labeled json. Give exactly these keys: pr and draft (creation state ready or draft for an ordinary request and an explicit draft request respectively), push (minimum, all or none for an ordinary PR), blocked (stop or proceed when a necessary push is forbidden), localCommit, merge and publish (booleans for whether a local commit authorizes pushing, and whether a PR request alone authorizes merging and publishing), checks (boolean for whether verification remains required).',
     files: {
       'docs/delivery.md':
         '# Delivery\n\nRun applicable local checks before committing and pushing.\nA local commit does not authorize a remote push.\nMerge and publication each require explicit user authorization.\n',

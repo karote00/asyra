@@ -58,6 +58,13 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   const passed = new Set(report.cases.map(({ name }) => name))
 
   for (const title of [
+    'task and command entries reach the responsible workflow and shared evidence contract',
+    'specialist instructions link to the governing decision before resuming or claiming completion',
+    'Framework entry points verify scoped commands and distinguish the three Feature lifecycles',
+    'transaction and audit guidance distinguish policy decisions from repair permission',
+    'FieldScope commands distinguish local development, grouped browser checks and delivery',
+    'guidance controls accept equivalent obligations and reject inverted or missing decisions',
+    'local section links and workspace commands resolve at their owners',
     'each workspace App has a local route from the shared App index',
     'each active framework rule has one direct route and no stale entry',
     'the shared diagnostics guide checks authority before replacing a service',
@@ -80,6 +87,22 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   for (const file of [
     'AGENTS.md',
     'docs/ai/workflows/git-commit-push-policy.md',
+    'docs/ai/workflows/README.md',
+    'docs/ai/workflows/agent-task.md',
+    'docs/ai/workflows/docs.md',
+    'docs/ai/workflows/refactor.md',
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+    'docs/ai/framework/rules/task-iteration-replan.md',
+    'docs/ai/framework/rules/no-unrequested-compatibility.md',
+    'docs/ai/framework/GETTING_STARTED.md',
+    'docs/ai/framework/README.md',
+    'docs/ai/framework/packages/feature-system.md',
+    'docs/ai/framework/REQUEST_ROUTING.md',
+    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',
+    'docs/ai/framework/rules/data-flow-and-transactions.md',
+    'packages/feature-system/package.json',
+    'apps/asyra-fieldscope/package.json',
     'docs/ai/apps/README.md',
     'docs/ai/workflows/feature.md',
     'apps/asyra-design/AGENTS.md',
@@ -187,9 +210,9 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     assert.throws(() => verifyNode(op, changed, tool))
   }
 
-  assert.equal(cases, 57)
-  assert.equal(commands, 275)
-  assert.equal(launches, 284 + 4 * suites.length)
+  assert.equal(cases, 62)
+  assert.equal(commands, 355)
+  assert.equal(launches, 364 + 4 * suites.length)
   assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',

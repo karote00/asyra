@@ -8,6 +8,18 @@
         "docs/ai/tools/agent-evals/README.md",
         "docs/ai/framework/rules/*.md",
         "docs/ai/workflows/*.md",
+        "$guidanceHeadings",
+        "docs/public/start/custom-composition.md",
+        "docs/public/learn/intent-and-features.md",
+        "docs/public/learn/transactions-and-durability.md",
+        "docs/ai/framework/GETTING_STARTED.md",
+        "docs/ai/framework/README.md",
+        "docs/ai/framework/packages/feature-system.md",
+        "docs/ai/framework/REQUEST_ROUTING.md",
+        "packages/feature-system/package.json",
+        "package.json",
+        "docs/ai/apps/asyra-fieldscope/WORKFLOW.md",
+        "apps/asyra-fieldscope/README.md",
         "docs/ai/framework/WORKFLOW.md",
         "docs/ai/apps/asyra-design/WORKFLOW.md",
         "$contributionGuides",
@@ -27,6 +39,10 @@
         "`apps/${name}/package.json`": ["apps/*/package.json"],
         "file": ["apps/*/package.json"],
         "guide": ["$appGuides"],
+        "example": [
+          "packages/feature-system/__tests__/feature-task.test.ts",
+          "apps/asyra-fieldscope/src/domain/__tests__/greenhouse.test.ts"
+        ],
         "target": ["$guidanceTargets", "$contributionGuides"],
         "resolve(dirname(file), link)": ["$guidanceTargets"]
       }
@@ -669,6 +685,10 @@
   "scripts/agent-evals/__tests__/app-routing.test.mjs": {
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:app-routing"]
+  },
+  "scripts/agent-evals/__tests__/handoff-decisions.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:handoff-decisions"]
   },
   "scripts/agent-evals/__tests__/skill-freshness.test.mjs": {
     "scratch": ["tmp"],

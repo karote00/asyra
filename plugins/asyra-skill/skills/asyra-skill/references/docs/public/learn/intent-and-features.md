@@ -12,6 +12,13 @@ and lifecycle. A session can then map one intended interaction through
 
 ## Ownership route
 
+Choose one-shot execution for a discrete command and a session for a
+continuous gesture. For asynchronous preparation, use a non-transactional
+[Feature task](../reference/packages/feature-system.md). A task can return a
+proposal. Only a later accepted edit may change canonical state.
+
+A drag that edits the model follows this route.
+
 ```text
 human or agent intent
 → environment/app adapter
@@ -43,20 +50,25 @@ effects.
 
 A condition that does not match should leave the Feature inactive. An
 exclusive higher-priority Feature may prevent a lower-priority one from
-starting. Handler failure must follow the declared cancellation/rollback path;
-it must not leave an open transaction or a partial canonical mutation.
+starting. A user interruption normally finalizes the current sample. Follow
+the [session policy](../build/feature-session.md#choose-the-cancellation-policy)
+to decide whether the session commits or discards it. Handler failure forces
+rollback and cleanup regardless of the interruption policy. Never leave an
+open transaction or a partial canonical mutation.
 
 When Feature System or an app Feature is not composed, an adapter must not
 silently perform the action through a fallback route.
 
 ## Validate a Feature
 
-- priority, exclusivity, and conditions are explicit;
-- `start`, `update`, `end`, and cancellation are ordered and bounded;
-- one intended session creates at most one intended undo commit;
-- errors release session resources and restore canonical state;
-- input, UI, collaboration, and AI adapters do not own the mutation; and
-- the Feature uses public Core/common APIs only.
+- Declare priority, exclusivity and conditions explicitly.
+- Keep start, update, end and cancellation ordered and bounded.
+- Verify at most one intended undo commit per session.
+- Check that tasks reject overlap, release ownership on settlement and
+  leave canonical state unchanged, including after cancellation.
+- Check that errors release session resources and restore canonical state.
+- Keep mutations out of input, UI, collaboration and AI adapters.
+- Use only public Core and app common APIs from the Feature.
 
 ## Canonical sources
 

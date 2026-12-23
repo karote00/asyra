@@ -12,9 +12,12 @@ Read the [required lifecycle and mode diagrams](../ARCHITECTURE.md#required-edit
   Apply API -> State Owner -> Projections.
 - Transactions are mutation boundaries between API orchestration and state
   owners, not independent product-intent stages.
-- Feature-system is the only runtime owner for execute/session/cancel.
+- Feature System owns execution, sessions, programmatic tasks and cancellation.
 - Features must mutate or query framework state through app/common APIs or core facade APIs.
-- Feature behavior should stay bounded to its trigger, priority/exclusive policy, and execution/session lifecycle.
+- Choose the [Feature lifecycle](../packages/feature-system.md#authoring-a-feature)
+  for the trigger, priority and exclusivity policy. A programmatic task only
+  prepares detached data. It must not mutate canonical state or hold a
+  transaction across an external wait.
 - Load, undo/redo replay, and remote synchronization are not new product
   intents; they must use their owning migration/validation/apply pipeline rather
   than introduce another feature-decision runtime.
@@ -226,12 +229,27 @@ product cases.
 ## Validation Rule
 
 - Runtime mutation invalid data must not be committed.
-- Load-time invalid data must fallback safely.
+- At load time, recover invalid scalar values through the owning default or
+  initialized safe value. Handle malformed structure through the package
+  validator, never through scalar fallback. Follow [load validation](load-validation-and-migration.md#validation-semantics).
 
 ## Audit an action
 
 Trace the writes of one intended action through its Feature and API. Mark the
 transaction start, end and cancellation. Check writes before or after that
 interval, accidental nested splits and session updates that create extra history.
-Verify one intended commit, full Undo and Redo, unaffected state and cancellation
-without a new entry. Fix the first misplaced write or transaction boundary.
+Check the actual outcome against the [session contract](../packages/feature-system.md#runtime-contracts).
+
+- For an undoable edit, verify one intended commit. User interruption defaults
+  to `commit-current`. Finish the active update and finalize the current
+  preview. An interruption alone is no reason to add or remove a History entry.
+- Explicit `rollback` discards the transaction. For `feature-defined`, inspect
+  each participant's `onCancel` result. Any rollback request wins. A new
+  user-discard policy requires explicit product approval.
+- Handler failure, timeout or validation rejection forces rollback regardless
+  of policy. Verify cleanup, no late writes and no new History entry for
+  rollback. Check the next action independently.
+
+Verify full Undo and Redo for committed changes and confirm unrelated state
+is unaffected. In a report-only audit, identify the first misplaced write or
+boundary and its evidence. Fix it only within an authorized repair.

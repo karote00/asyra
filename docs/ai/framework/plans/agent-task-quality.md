@@ -145,8 +145,8 @@ review of the exact source. Partial implementation leaves this plan active.
 
 ## Implementation evidence
 
-Phases 0 through 4 are locally implemented. Phase 5 has deterministic replay
-evidence only. The independent comparison and Phase 6 remain open.
+PR #488 integrated Phases 0 through 4 at `b1e178e3b`. Phase 5 has deterministic
+replay evidence only. The independent comparison and Phase 6 remain open.
 
 - `e8b898d38` established the reviewed active plan. The benchmark at
   `95c6b1d00` added four cases and extended two, bringing the catalog to 15.
@@ -186,21 +186,17 @@ passed on the relevant inputs, including the corrected index wording.
 
 ### Delivery review
 
-Review against the original base found four guidance gaps. Preserve mandatory
-external API lookup, agreement between product requirements and API docs,
-all maintained visual checks applicable to the requested claim, and supported
-checkpoint notifications. Keep the original ready-for-review default and
-explicit draft exception. The repository Git policy and external lookup
-instructions match the base. The entry guide is 8,497 bytes.
+Four guidance checks failed before correction. The fixes preserved external
+API lookup, agreement between requirements and API docs, all applicable
+maintained visual checks and supported checkpoint notifications. The default
+remained ready for review unless a draft was requested. The final entry guide
+was 8,497 bytes. All 36 guidance, task context and closeout tests passed.
+The same 57 evaluator tests passed again with the benchmark unchanged.
 
-Four guidance checks failed before correction. The corrected guidance,
-task context and closeout tests passed all 36 cases. The same 57 evaluator
-tests passed again with the benchmark unchanged. These are local development
-results. The affected site build and source map test caught stale digests
-for three pages after the Framework workflow changed. Regenerate the public
-source map and verify the affected site before delivery. The separately
-authorized Git workflow verifies the exact candidate. Whole-plan closeout
-remains pending.
+The Framework workflow change left stale source digests for three public
+pages. PR #488 regenerated the source map. The source map test, public docs
+check, site build and selected production artifact checks passed. The merged
+tree matched the reviewed branch. Whole-plan closeout remains pending.
 
 ### Next measurement
 
@@ -217,3 +213,309 @@ Report the number still awaiting judgment. Track correction rounds separately
 from new requests. Count repeated checks only when prior evidence was valid
 for the same inputs and the governing workflow allowed reuse. No field rate
 or decision to expand the catalog is supported yet.
+
+## Follow-up - Test before retiring guidance
+
+Keep this plan active. The delivered workflow and the earlier replay results
+remain historical baselines. Simplification is a hypothesis. Keep each
+observable obligation until an equally discriminating check or a measured
+alternative covers it. Reuse existing owners and the experiment CLI.
+
+## Phase A - Establish the comparison baseline
+
+Start at the reviewed follow-up plan commit on top of `68f068cae`. Limit
+discovery to contributor guidance, the evaluation tool, its fixtures and
+direct consumers in test selection and isolated execution. Record the source
+tree, relevant input hashes, case references, existing results and known
+counterexamples before editing the evaluator. Separate archive integrity,
+environment drift, effective instruction identity and behavior. Preserve
+old results and failures. A matched file proves neither use nor correctness.
+
+Use the existing guidance checks, history reuse tests, evaluator suite and
+operation tests as controls. Compare the currently captured instructions
+with the procedures being evaluated. Record missing coverage explicitly.
+Check equivalent and inverted guidance, concealed commands, ambiguous
+results, PR scope and retries. Keep diagnostic output local. Record the
+baseline findings here. This phase changes no grading or product behavior.
+
+## Phase B - Verify the checks
+
+Use the recorded Phase A baseline. The evaluation tool owns the case
+contracts, grading and reports. Contributor tests own instruction drift.
+The CI execution and selection contracts own isolated evidence. Changes
+are limited to those owners, their tests, tool documentation and this plan.
+
+1. Exercise equivalent and reversed guidance for visual scope, document
+   agreement, ready PRs and invalid writes. Keep structural and executable
+   checks. Require evidence of the right decision independently of wording.
+   Check live local anchors and workspace command ownership. Record any
+   existing documentation drift for Phase C.
+2. Check the standalone command in visible prose against the local manifest.
+   Require concrete authorization decisions alongside the PR explanation.
+   Preserve semantic review. Reject hidden, missing and contradictory answers.
+3. Define conflicting evidence before grading it. Compare opposite input
+   orders, incomplete views, exact check identities and superseded attempts.
+   Reuse the delivery rules for interpretation. Leave production checks intact.
+4. Bind the benchmark to the relevant versioned instruction inputs. Disclose
+   what was captured and distinguish it from actual execution. Reject
+   comparisons with unaccounted input drift. Report the first evaluation,
+   corrections and latest result separately, including unresolved reviews.
+5. Preserve the original correct and incorrect replays, exact-source review,
+   case isolation, access boundaries, process limits and historical evidence.
+   Register new inputs and exact process outcomes with the existing broker.
+   A changed grader starts a new benchmark. Never combine it with old scores.
+
+For each slice demonstrate the gap, verify both sides of the decision and
+rerun the affected tests. At closure run `yarn test:agent-evals`, focused
+guidance, isolation, selection and history tests, naming, scoped lint,
+formatting and diff checks. Review the final diff against the same inputs.
+Stop on weakened coverage, unverified authority or scope expansion. No
+product edits, installation of procedures, automatic dispatch, new service,
+publishing or remote delivery. A scripted replay cannot prove agent gains.
+
+## Later decisions - Phases C through E and I
+
+- **C - Retire stale instructions.** Reconcile the Framework introduction,
+  FieldScope development and browser commands, changesets and time limits.
+  Distinguish interruption, rollback and feature-defined outcomes. Include
+  non-transactional tasks in Feature entry guidance. Separate audit from
+  repair authority. Trace legacy references and public content dependencies
+  before removal. Check links, owner tests, generated content and consumers.
+- **D - Reduce recurring work.** First consolidate duplicate reporting,
+  reading order, documentation, feature and refactor routes. Then evaluate
+  scope, replanning, composition, naming, geometry, compatibility and evidence
+  selection by risk. Keep observable outcomes, formal regressions, resource
+  limits, current-source delivery gates and explicit authority. Move detailed
+  procedures to their owner. Verify original failure cases and measure cost.
+- **E - Review contributor procedures.** Evaluate import, schema and closeout
+  overlap first. Retain visual, documentation, design and evaluation expertise.
+  Check explicit and natural requests, exclusions, version selection and direct
+  consumers before any change. Keep consumer distribution independent.
+- **I - Decide from evidence.** Use the existing Phase 5 and 6 criteria.
+  Change one instruction at a time with fixed source, settings and rubric.
+  Separate equivalent answers, incorrect answers and missing evidence.
+  Count first delivery, corrections, avoidable reruns and reading cost by
+  task type. A new request is separate and silence remains pending. Reduce
+  a requirement only if safeguards survive and the measured benefit justifies
+  it. Narrow a category-specific rule, restore a regressed one and leave
+  inconclusive decisions open. No ordinary task gains a new global checklist.
+
+## Phase A findings
+
+The control commit is `5c0729216500ff016e3a38b3eb54ff6b10bf6120`, tree
+`5290351992abffda5598cdc1e5d4a7e4bd48c316`. This tree pins the complete
+source, including the 15 case definitions, engine and isolation contracts.
+For each case in catalog order the local inventory records its ID and SHA-256
+of each instruction in capture order. The 36 case references and two fixed
+entry points cover 21 distinct instructions. These include six Framework
+rules, eight workflow documents and one contributor procedure. The CLI
+captures the listed bytes. It cannot attest that a reader used a procedure.
+
+The original 57 evaluator tests, 15 guidance checks, nine local and hosted
+history checks and four operation checks passed. The history checks reject
+superseded results. In separate synthetic probes the four guidance assertions
+accepted inverted instructions and rejected three equivalent rewrites.
+An invisible command passed. The PR document check accepted arbitrary text.
+For conflicting statuses the coverage report kept the last row, the visual
+report kept the first and the delivery example accepted any success.
+A corrected retry contributed to the final count without a separate
+first-evaluation outcome. These findings concern the evaluator, not the
+production delivery checks. Retain these controls when changing the rubric.
+
+## Phase B findings
+
+The implementation starts at `c391c373f`. The revised benchmark retains the
+15 case IDs and all previously captured instruction bytes. It adds the
+handoff case and binds the standalone command to its documentation procedure.
+The 16 cases now use 44 references plus the two fixed entries, covering 26
+distinct instructions. The report identifies each captured file. Reviewers
+must still verify the relevant procedure and explanation independently.
+
+The controlled replays now reject hidden commands, reversed authorization,
+duplicate decision keys, superseded success and incomplete or conflicting
+evidence. The guidance checks distinguish the maintained obligations from
+their inversions and exercise equivalent wording. They check local sections
+from the entry guide, workflow documents and skill and evaluator indexes,
+plus workspace commands including the FieldScope workflow. They cover these
+specific forms. They cannot establish the meaning of arbitrary prose.
+The Framework introduction still references a missing read-order section.
+Content corrections and FieldScope policy alignment remain in Phase C.
+
+Reports preserve the first evaluation separately from the latest review.
+A changed snapshot counts as a correction. A repeated check of an unchanged
+snapshot counts only as another attempt. Missing or unresolved results never
+count as passed. Old reviews retain their own rubric. Do not pool the old and
+new benchmark scores.
+
+All 85 named control tests remain. The 92 passing tests comprise 62 evaluator
+tests, 17 contributor checks, nine history checks and four operation tests.
+The isolated evaluator accounted for 345 brokered commands, including both
+expected timeout controls. Selection, isolation, naming, scoped lint and
+formatting passed. No product or delivery gate changed. These observations
+validate the checks. They do not establish independent agent improvement or
+first-delivery acceptance. Keep the original measurement and closeout open.
+
+### Phase B review
+
+The branch review at `b8a8fec4b` reproduced seven failing controls. Substring
+matches admitted opposite obligations, sample code counted as guidance and
+five structured tasks could silently replace an earlier answer. Require whole
+terms in the maintained statements, exclude indented and fenced examples
+and reject duplicate JSON members at every level. All 92 tests passed with
+the added counterexamples, including 355 isolated commands and the original
+two timeout controls. This changes the grading fingerprint again.
+
+## Phase C - Retire stale instructions
+
+The review of `9859afbd4` covered the Framework entry points, Feature
+lifecycle and transaction owners, report-only work, FieldScope commands
+and the public guides that explain those paths. Follow the current request
+routes and package contracts. The historical project directory has an
+explicit archive notice and no source in the public content manifest.
+Preserve the archive and references to historical evidence.
+
+- Replaced the broken read-order link and generic build example with owner
+  routes and a scoped, executable example. The Feature build graph and all
+  six task tests passed. Thirteen selected lifecycle and disposal tests
+  covered interruption, forced cleanup, rollback and participant outcomes.
+- Distinguished reporting from authorized repair in routing, import,
+  documentation and transaction guidance. Retained closeout ownership.
+- Verified FieldScope development and browser aliases against both manifests,
+  the filtered greenhouse example, supervisor and profile controls, and
+  browser command and report contracts. Preserved external hang guards,
+  separate hardware evidence, local E2E and delivery requirements.
+- Updated the public composition and learning examples. Regenerated the
+  content index, package reference and source map after the stale source
+  check failed. Verified 60 pages, 19 package guides, 439 local links and
+  162 API references. The production build emitted all 60 documentation
+  routes. Inspected the six affected outputs and the cancellation links.
+
+All prior controls remain. The 95 passing tests include 20 contributor
+checks, 62 evaluator tests, nine history checks and four operation tests.
+The instructions captured by `interaction-sequence`, `command-lifetime` and
+`incremental-projection` changed. Use new runs for those revisions. Earlier
+scores remain historical. No browser session, live deployment, independent
+agent trial or field measurement is claimed. Later phases remain open.
+
+## Phase D - Reduce recurring work
+
+Compared with `ac7a39577`, the task entry routes ordinary requests and
+explicit commands to the same owners. The shared handoff covers evidence
+and unresolved work. The Framework reference map groups sources by purpose.
+Keep the required context level and interpretation priority. Choose the
+reading order within that scope, the next relevant owner, slice size and
+report format unless a particular contract specifies them.
+
+### Decisions by risk
+
+- **Scope.** Choose the shortest adequate contract and the discovery method
+  before editing. Keep the verified plan, fixed audit scope, direct consumers,
+  accepted behavior and stop conditions. An audit grants no repair authority.
+- **Replanning.** Choose the next test and level of detail. Diagnose an
+  ordinary first failure. Repeated failure or exceeding the user's time
+  limit still stops patching until a revised plan passes self-review.
+- **Composition.** The existing questions already allow selection by risk.
+  Keep them. Instance isolation, cleanup, gesture precedence and unclaimed
+  input remain observable in the command, interaction and selection cases.
+- **Naming.** Choose names within the owning registry. Preserve the naming
+  checks before and during implementation, existing identities, wire values
+  and user text. The display case alone cannot verify migration safety.
+- **Geometry.** Choose inputs and test placement. Retain separate defect,
+  boundary and nearby regression cases, applicable cost guards, source-space
+  assertions and the distinction between automation and visual inspection.
+- **Compatibility.** Choose how to remove obsolete paths within scope.
+  Preserve declared compatibility and migration owners. A workaround still
+  requires an explicit request. Stop when removal exceeds authority.
+- **Evidence.** Choose focused checks and combine outcomes supported by the
+  same evidence. Keep the local validation and Git policies unchanged.
+  Missing checks, wrong frames, stale results and unverified reuse still
+  block the claims they affect. Resource and delivery limits remain in force.
+
+### Verification and cost
+
+The 95 controls passed before and after. Two additional routing tests failed
+before the links were added. All 97 passed, including 62 evaluator tests,
+22 contributor checks, nine history checks and four operation checks.
+The same 16 case definitions, grader, fixtures, process counts and negative
+controls were used throughout D. All 21 task context and closeout tests passed.
+The public source check caught three stale Workflow digests. Regeneration
+changed only those values. Source checks and the site build passed.
+
+Count UTF-8 bytes for both fixed entries and each case's declared references,
+once per path per case. All 16 decreased. The nine documentation cases went
+from 284,140 to 248,799 bytes, five feature cases from 257,986 to 238,907
+and two bug fixes from 156,167 to 151,055. Total input fell from 698,293 to
+638,761 bytes. Across the twelve edited guides, including owners outside the
+case inputs, the total fell from 45,599 to 34,913 bytes.
+
+The task entry changed for every case. Keep older runs historical and start
+fresh variants on identical grading inputs for any experiment. Captured bytes
+exclude additional reads. Replays check the evaluator and examples. They
+cannot establish actual reading time, agent performance or first acceptance.
+Contributor procedure changes and the independent and field decisions remain
+open. Keep this plan active.
+
+## Phase E - Contributor procedure review
+
+Review source `094cbcfd3`. The [seven contributor procedures](../../skills/README.md)
+and their current obligations remain in effect. These findings identify
+candidates for a future comparison. No procedure was changed or retired.
+
+- **Import boundaries.** Keep the audit. Let the agent choose how to find
+  and group imports. Share the package rules with the existing owner. Preserve
+  the distinction between allowed imports, available facades and missing
+  exports. An audit permits neither a rewrite nor a new Core export.
+- **Property schemas.** Consolidate duplicated explanations with the load
+  and property owners. Let the agent choose representative values. Keep the
+  valid path, atomic batch rejection, recoverable load values with and without
+  defaults, structural errors and unchanged siblings as separate outcomes.
+- **Plan closeout.** Consider a short entry to the task context workflow.
+  Leave record layout to the agent within the required fields. Keep whole-plan
+  authority, exact reviewed source, all owner roots, incoming and outgoing
+  links, append-only decisions and the separate release boundary.
+- **Visual review.** Retain live state matching and inspection. Let the
+  agent group captures and choose crops that cover the claim. Preserve
+  affected cases, exact frames and views, runtime parity and explicit limits.
+- **Documentation.** Retain source and consumer tracing. Let the agent
+  choose search order and group related findings. Verify examples against
+  the right manifest, derived templates, public sources and site output.
+- **Frontend design.** Retain specialist design judgment. Evaluate a shorter
+  planning format for small changes. Preserve the brief, usable interactions,
+  visual hierarchy and review of the actual result. No design outcome was
+  measured in this study.
+- **Agent evaluation.** Keep experiment and evidence handling. Let the
+  agent select representative development cases before freezing the design.
+  Preserve source identity, sample limits, holdout isolation, review,
+  failed attempts and disclosure of inconclusive results.
+
+The index resolves all seven names. Only three procedure files are captured
+directly by the current catalog. Visual review and documentation each occur
+in two cases. Property validation occurs in one. All three share
+`handoff-decisions`. The other four need direct coverage before comparing
+edits to those files. A visible route cannot prove automatic selection,
+correct version choice or execution. Keep consumer distribution separate.
+
+## Phase I - Available evidence
+
+The Phase D byte counts reproduce with each file varied separately in the
+inventory. The common task entry accounts for 40,896 of the 59,532 bytes
+saved across the catalog. Six of twelve edited guides contribute no bytes to
+that measure. Additional reading and task duration remain unknown.
+
+Four synthetic checks distinguished a direct reversal from the expected
+instruction but accepted a separate conflicting sentence. In a controlled
+`docs-routing` replay, change only the prose by adding a claim that a local
+commit permits any push. Keep the JSON decisions identical. In both variants
+run one direct answer and one wrong merge decision followed by correction
+and an unchanged rerun. The engine rejected both wrong fields. All four final
+answers reached review, including the contradictory ones. The eight attempts
+counted as four runs with two corrections, zero approvals and no holdout
+runs. The comparison remained incomplete. Require semantic review of prose
+against decisions before acceptance.
+
+The 97 controls and 21 task association and closeout tests passed again.
+Forty focused package tests and six dependency and public source checks
+passed. These checks cover selected outcomes, including atomic rejection,
+load recovery, lifecycle cleanup and compatibility warnings. They cannot
+establish equivalence after removing a procedure. Keep the independent
+comparison and field evaluation open under Phases 5 and 6.

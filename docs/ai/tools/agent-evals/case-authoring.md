@@ -21,7 +21,12 @@ incident or copy private transcripts into the repository to fill a benchmark.
 
 The case catalog is `scripts/agent-evals/catalog.mjs`. Add a stable, neutral case
 ID, minimal source/test files, allowed scope and source-of-truth references there.
-Use the existing workflow categories. Extending their meaning is a separate
+List every versioned rule, workflow and procedure that affects the decision
+in the case references. A link to an index does not capture linked documents.
+Exercise equivalent wording and wrong decisions independently. Where evidence
+can conflict, define identity, ordering, supersession and unresolved states
+before selecting examples. Keep claims about actual reads separate from
+captured input bytes. Use the existing workflow categories. Extending their meaning is a separate
 bounded evaluator change, not a case-local exception.
 
 Add independent assertions in
@@ -56,6 +61,7 @@ support a later claim of unseen generalization.
 Keep the task expectations fixed. Record whether the proposed change was
 supported, unchanged, regressed or inconclusive, citing the retained comparison.
 Include failed, missing and unreviewed runs. Multiple attempts on one task are
-one sample, with their attempt count disclosed. More passing replay tests prove
+one sample. Report the first outcome, attempts, changed snapshots and latest
+outcome separately. More passing replay tests prove
 the evaluator's behavior; actual agent improvement needs fresh agent runs and
 explicit independent semantic review.

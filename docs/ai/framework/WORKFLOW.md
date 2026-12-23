@@ -5,10 +5,10 @@ This is the default execution workflow for AI work on Asyra framework code.
 ## Phase 0 - Select context
 
 Read [essentials](FRAMEWORK_ESSENTIALS.md) and [coding standards](CODING_STANDARDS.md).
-Use [request routing](REQUEST_ROUTING.md) to find the relevant package, rule and
-public surface. Inspect [architecture](ARCHITECTURE.md), runtime matrices and
-design principles for affected boundaries. Follow the [search guidance](../workflows/README.md#find-the-owner)
-to verify the live implementation and tests.
+Use [request routing](REQUEST_ROUTING.md) and the [reference map](README.md#reference-map)
+for packages, rules and public surfaces. Inspect [architecture](ARCHITECTURE.md),
+runtime matrices and design principles for affected boundaries. Verify the
+[owner](../workflows/README.md#find-the-owner) against current source and tests.
 
 ## Phase 1: Scope and Ownership
 
@@ -170,10 +170,5 @@ Checklist:
 
 ## Phase 6: Handoff Format
 
-Final report should include:
-
-1. what changed
-2. why this approach
-3. validations run + results
-4. remaining risks/open questions
-5. next recommended step (if any)
+Use the [shared handoff](../workflows/README.md#shared-output-contract).
+Connect each changed or preserved behavior to its evidence or remaining gap.

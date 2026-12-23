@@ -7,7 +7,8 @@ programmatic non-transactional task lifecycle.
 
 ## Current Position
 
-Primary interaction runtime. Handles execute/session sequencing and cancellation behavior.
+Owns execution and session sequencing, programmatic task admission and
+cancellation for the owning runtime.
 
 ## Rules
 
@@ -53,7 +54,8 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
 - `start` opens active session context
 - `update` runs while session remains active
 - `end` finalizes session
-- `cancel` aborts active session before conflicting next action
+- `cancel` settles the active session under its cancellation policy before
+  the next conflicting action. Interrupting a session does not imply rollback.
 - Import `SessionCancelPolicies`, `SessionCancelPolicy` and `SessionCancelOutcome`
   directly from `@asyra/utils`. Utils owns their pure shared definitions; Feature
   System owns execution. Neither Feature System nor Core re-exports this contract.
@@ -190,12 +192,23 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
 
 ## Authoring a Feature
 
-Start from the product input, the existing Feature registry and the current
-common API. Choose one-shot execution or a session with explicit start, update,
-end and cancellation. State the priority and exclusivity for competing inputs.
-Keep registration and orchestration in the Feature and mutation in the owning
-API. Exercise competing Features, cancellation, cleanup and the intended
-[history boundary](../rules/data-flow-and-transactions.md) through the public path.
+Start with the product intent, the owning Core's Feature registry and the
+existing common API. Keep orchestration in the Feature and canonical mutations
+in the owning API. Choose the lifecycle that matches the work.
+
+- Use one-shot execution for a discrete command.
+- Use a session for a start, updates and an end. Specify how interruption
+  settles the current preview under the approved cancellation policy.
+- Use a non-transactional `task` for asynchronous preparation. Call
+  `invokeFeatureTask` on the owning Core and use `cancelFeatureTask` to
+  request cooperative cancellation. Let the task settle before admitting
+  another invocation of that Feature. Return detached data. A later accepted
+  edit owns its own transaction.
+
+Declare priority and exclusivity. Exercise competing Features, cancellation,
+cleanup and the intended [history boundary](../rules/data-flow-and-transactions.md#audit-an-action)
+through the public path. For tasks, prove that no canonical write or transaction
+occurs, including after abort. Apply the [validation checklist](#validation-checklist).
 
 ## Gesture input
 

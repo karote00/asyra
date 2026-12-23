@@ -14,11 +14,14 @@ import {
   write,
   reviewInput,
   correctCandidate,
-  checkReplay
+  checkReplay,
+  checkVariants
 } from './replay.mjs'
 
 test('docs-routing: real baseline, correction, pending semantic review, and retained report', (t) =>
   checkReplay(t, 'docs-routing'))
+test('docs-routing: distinguish equivalent answers from disguised failures', (t) =>
+  checkVariants(t, 'docs-routing'))
 test('task edits cannot be retroactively admitted; wrong owner and later plan changes fail', (t) => {
   const { runner } = setup(t)
   const prepared = runner.prepare('docs-routing', 'trial', 'actor', 'replay')
@@ -33,6 +36,15 @@ test('task edits cannot be retroactively admitted; wrong owner and later plan ch
   write(prepared.workspace, 'PLAN.json', JSON.stringify(value))
   assert.throws(() => runner.admit('trial'), /Plan does not match/)
   value.owner = entry.owner
+  write(
+    prepared.workspace,
+    'PLAN.json',
+    JSON.stringify({
+      ...value,
+      references: [...value.references, 'docs/untracked.md']
+    })
+  )
+  assert.throws(() => runner.admit('trial'), /Plan does not match/)
   write(prepared.workspace, 'PLAN.json', JSON.stringify(value))
   write(prepared.workspace, 'docs/delivery.md', 'Changed too early')
   assert.throws(() => runner.admit('trial'), /before editing/)
@@ -177,15 +189,20 @@ test('retained suite bytes keep reviewed historical runs comparable without cert
   writeFileSync(path.join(prepared.run, 'suite.json'), JSON.stringify(saved))
   writeFileSync(
     path.join(prepared.run, 'run.json'),
-    JSON.stringify({ ...prepared.state, suite: oldSuite })
+    JSON.stringify({
+      ...prepared.state,
+      numberedAttempts: undefined,
+      suite: oldSuite
+    })
   )
   writeFileSync(
     path.join(prepared.run, 'evaluations', `${evaluation.evaluationId}.json`),
-    JSON.stringify({ ...evaluation, suite: oldSuite })
+    JSON.stringify({ ...evaluation, attempt: undefined, suite: oldSuite })
   )
   const historical = runner.report('trial')
 
   assert.equal(historical.status, 'passed')
+  assert.equal(historical.historyOrder, 'filename')
   assert.equal(historical.currentSuite, false)
   assert.equal(runner.summarize(['trial']).groups[0].suite, oldSuite)
   assert.throws(
@@ -210,6 +227,9 @@ test('summary keeps pending agent runs out of replay success counts', (t) => {
   }
 
   const groups = runner.summarize(['agent', 'replay']).groups
+
+  assert.equal(groups.find((group) => group.mode === 'agent').first.pending, 1)
+  assert.equal(groups.find((group) => group.mode === 'replay').first.passed, 1)
 
   assert.equal(groups.length, 2)
   assert.equal(groups.find((group) => group.mode === 'agent').pending, 1)
@@ -301,8 +321,34 @@ test('CLI completes the evidence and review protocol with explicit pending and f
     JSON.stringify(reviewInput(evaluation))
   )
   assert.equal(invoke('review', id, evaluation.reviewTemplate).status, 0)
-  assert.equal(JSON.parse(invoke('report', id).stdout).status, 'passed')
+  const report = JSON.parse(invoke('report', id).stdout)
+
+  assert.equal(report.status, 'passed')
+  assert.equal(report.attempts, 2)
+  assert.equal(report.corrections, 1)
+  assert.equal(report.first.status, 'failed')
+  assert.ok(report.first.failures.some((x) => x.name === 'behavior'))
+  assert.notEqual(report.first.evaluationId, report.evaluationId)
+  assert.ok(
+    report.instructions.includes('docs/ai/workflows/git-commit-push-policy.md')
+  )
+  assert.equal(report.observedReads, 'unverified')
   assert.equal(invoke('summary', id).status, 0)
+  assert.equal(report.historyOrder, 'numbered')
+  const runner = createRunner()
+  const reviewPath = path.join(
+    prepared.run,
+    'reviews',
+    report.first.evaluationId + '.json'
+  )
+
+  writeFileSync(reviewPath, JSON.stringify(reviewInput(evaluation)))
+  assert.throws(() => runner.report(id), /exact evaluation/)
+  rmSync(reviewPath)
+  rmSync(
+    path.join(prepared.run, 'evaluations', report.first.evaluationId + '.json')
+  )
+  assert.throws(() => runner.report(id), /history/)
 })
 
 test('historical reviews are interpreted using the rubric retained by their evaluation', (t) => {
@@ -332,6 +378,7 @@ test('historical reviews are interpreted using the rubric retained by their eval
       }
     })
   )
+  assert.equal(runner.report('trial').first.status, 'failed')
   assert.deepEqual(runner.report('trial').failures, [
     {
       name: 'historical',
