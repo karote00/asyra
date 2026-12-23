@@ -3,7 +3,7 @@ import {
   validateGesture,
   type GestureBindings
 } from './gesture-rules.js'
-import { InputType, MapRegistry } from '@asyra/utils'
+import { InputType, MapRegistry, PointerKey } from '@asyra/utils'
 import { InputEventCombo } from './event-mappings.js'
 
 export class InputSystemRegistry {
@@ -11,8 +11,11 @@ export class InputSystemRegistry {
 
   private defaults = new Map<string, InputEventCombo[]>()
 
+  private readonly primaryMappings = new Set<string>()
+
   constructor(
-    private readonly onGestures?: (bindings: GestureBindings) => void
+    private readonly onGestures?: (bindings: GestureBindings) => void,
+    private readonly onPrimaryChange?: (enabled: boolean) => void
   ) {}
 
   private refreshGestures() {
@@ -92,11 +95,26 @@ export class InputSystemRegistry {
       this.validate(eventName, combos)
     }
 
+    const hadPrimary = this.primaryMappings.size > 0
     let gestures = false
 
     for (const [eventName, combos] of entries) {
       this.mappings.register(eventName, combos)
       gestures ||= combos.some((combo) => combo.type === InputType.GESTURE)
+      if (
+        combos.some(
+          (combo) =>
+            combo.type === InputType.POINTER &&
+            (combo.keys.includes(PointerKey.LEFT_MOUSE_DOWN) ||
+              combo.keys.includes(PointerKey.LEFT_MOUSE_UP))
+        )
+      ) {
+        this.primaryMappings.add(eventName)
+      }
+    }
+
+    if (!hadPrimary && this.primaryMappings.size) {
+      this.onPrimaryChange?.(true)
     }
 
     if (gestures) {
@@ -152,6 +170,10 @@ export class InputSystemRegistry {
 
     this.defaults.delete(eventName)
     this.mappings.delete(eventName)
+    if (this.primaryMappings.delete(eventName) && !this.primaryMappings.size) {
+      this.onPrimaryChange?.(false)
+    }
+
     if (gestures) {
       this.refreshGestures()
     }
@@ -163,6 +185,8 @@ export class InputSystemRegistry {
   clear(): void {
     this.mappings.clear()
     this.defaults.clear()
+    this.primaryMappings.clear()
+    this.onPrimaryChange?.(false)
     this.refreshGestures()
   }
 }

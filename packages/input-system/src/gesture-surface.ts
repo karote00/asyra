@@ -13,9 +13,20 @@ import type { InputEventCombo } from './event-mappings.js'
 const controls =
   'button,select,input,textarea,a[href],[role="button"],[role="textbox"],[contenteditable]:not([contenteditable="false"])'
 
-/** Browser ownership exists only while this instance has gesture bindings. */
+interface PrimaryPointer {
+  down(event: PointerEvent, signal: AbortSignal): void
+  move(event: PointerEvent): void
+  up(event: PointerEvent): void
+  cancel(): void
+}
+
+/** One listener set owns primary pointer mappings and explicit gestures. */
 export class GestureSurface {
-  private target?: HTMLElement
+  private target?: HTMLElement | Window
+
+  private primary = false
+
+  private contact?: { id: number; controller: AbortController }
 
   private bindings: GestureBindings = []
 
@@ -32,30 +43,47 @@ export class GestureSurface {
       eventName: string,
       combo: InputEventCombo,
       raw: RawInputEvent
-    ) => boolean
+    ) => boolean,
+    private readonly pointer: PrimaryPointer
   ) {}
 
   configure(options: GestureOptions) {
     const next = gestureOptions(options)
 
-    this.cancel()
+    this.cancelGesture()
     this.thresholds = next
   }
 
   register(bindings: GestureBindings) {
-    this.cancel()
+    this.cancelGesture()
     this.bindings = bindings
     this.sync()
   }
 
+  setPrimary(enabled: boolean) {
+    this.primary = enabled
+    if (!enabled) {
+      this.cancelContact()
+    }
+
+    this.sync()
+  }
+
   attach(target: Window | HTMLElement) {
+    this.target = target
+    this.sync()
+  }
+
+  private get surface() {
+    const target = this.target
+
     if (
+      target &&
       'style' in target &&
       target !== target.ownerDocument?.body &&
       target !== target.ownerDocument?.documentElement
     ) {
-      this.target = target
-      this.sync()
+      return target
     }
   }
 
@@ -70,15 +98,22 @@ export class GestureSurface {
 
     this.restore?.()
     this.restore = undefined
-    if (!target || !this.bindings.length) {
+    const surface = this.surface
+
+    if (!target || (!this.primary && (!surface || !this.bindings.length))) {
       return
     }
 
-    const previous = target.style.touchAction
-    const touch = this.bindings.some(
-      ({ combo }) => !combo.gesture?.device || combo.gesture.device !== 'mouse'
-    )
-    const host = target.ownerDocument.defaultView
+    const previous = surface?.style.touchAction
+    const touch =
+      this.primary ||
+      this.bindings.some(
+        ({ combo }) =>
+          !combo.gesture?.device || combo.gesture.device !== 'mouse'
+      )
+    const doc =
+      'ownerDocument' in target ? target.ownerDocument : target.document
+    const host = doc.defaultView
     const events = [
       'pointerdown',
       'pointermove',
@@ -87,41 +122,57 @@ export class GestureSurface {
       'lostpointercapture'
     ] as const
 
-    if (touch) {
-      target.style.touchAction = 'none'
+    if (touch && surface) {
+      surface.style.touchAction = 'none'
     }
 
     for (const event of events) {
-      target.addEventListener(event, this.route)
+      target.addEventListener(event, this.route as EventListener)
     }
 
     host?.addEventListener('blur', this.cancel)
-    target.ownerDocument.addEventListener('visibilitychange', this.hidden)
+    doc.addEventListener('visibilitychange', this.hidden)
     this.restore = () => {
-      if (touch && target.style.touchAction === 'none') {
-        target.style.touchAction = previous
+      if (touch && surface?.style.touchAction === 'none') {
+        surface.style.touchAction = previous ?? ''
       }
 
       for (const event of events) {
-        target.removeEventListener(event, this.route)
+        target.removeEventListener(event, this.route as EventListener)
       }
 
       host?.removeEventListener('blur', this.cancel)
-      target.ownerDocument.removeEventListener('visibilitychange', this.hidden)
+      doc.removeEventListener('visibilitychange', this.hidden)
     }
   }
 
   get tracking() {
-    return !!this.active
+    return !!this.active || !!this.contact
   }
 
-  private hidden = () => {
-    if (this.target?.ownerDocument.hidden) {
+  private hidden = (event: Event) => {
+    if ((event.currentTarget as Document).hidden) {
       this.cancel()
     }
   }
 
   cancel = () => {
+    this.cancelContact()
+    this.cancelGesture()
+  }
+
+  private cancelContact() {
+    const contact = this.contact
+
+    if (contact) {
+      this.contact = undefined
+      this.pointer.cancel()
+      contact.controller.abort()
+      this.release(contact.id)
+    }
+  }
+
+  private cancelGesture() {
     const session = this.active
 
     this.active = undefined
@@ -134,12 +185,15 @@ export class GestureSurface {
   }
 
   private release(id: number) {
-    if (this.target?.hasPointerCapture?.(id)) {
-      this.target.releasePointerCapture(id)
+    const surface = this.surface
+
+    if (surface?.hasPointerCapture?.(id)) {
+      surface.releasePointerCapture(id)
     }
   }
 
-  private begin(event: PointerEvent, target: HTMLElement) {
+  private begin(event: PointerEvent) {
+    const target = this.surface
     const device = event.pointerType
     const owner = inputOwner(event)
     const source = event.composedPath()[0] as Element
@@ -148,7 +202,7 @@ export class GestureSurface {
       event.defaultPrevented ||
       event.button !== 0 ||
       (owner && owner !== this.owner) ||
-      source.closest?.(controls) ||
+      source?.closest?.(controls) ||
       (device !== 'touch' && device !== 'pen' && device !== 'mouse') ||
       (this.active && this.active.device !== device) ||
       (!this.active && !event.isPrimary)
@@ -162,19 +216,25 @@ export class GestureSurface {
       alt: event.altKey,
       meta: event.metaKey
     }
-    const relevant = this.bindings.filter(
-      ({ combo }) =>
-        (combo.gesture?.device
-          ? combo.gesture.device === device
-          : device !== 'mouse') &&
-        !combo.modifiers?.some((key) => !modifiers[key])
-    )
+    const relevant = target
+      ? this.bindings.filter(
+          ({ combo }) =>
+            (combo.gesture?.device
+              ? combo.gesture.device === device
+              : device !== 'mouse') &&
+            !combo.modifiers?.some((key) => !modifiers[key])
+        )
+      : []
+    const direct = !relevant.length && !this.active
 
-    if (!relevant.length && !this.active) {
+    if (direct && (!this.primary || device === 'mouse')) {
       return
     }
 
-    if (target.isConnected && (event.target === target || device === 'mouse')) {
+    if (
+      target?.isConnected &&
+      (event.target === target || device === 'mouse')
+    ) {
       try {
         target.setPointerCapture?.(event.pointerId)
       } catch (error) {
@@ -187,6 +247,25 @@ export class GestureSurface {
     }
 
     event.preventDefault()
+    if (direct) {
+      const controller = new AbortController()
+
+      this.contact = { id: event.pointerId, controller }
+      if (
+        target &&
+        event.target === target &&
+        target.hasAttribute('tabindex')
+      ) {
+        target.focus({ preventScroll: true })
+      }
+
+      if (!controller.signal.aborted) {
+        this.pointer.down(event, controller.signal)
+      }
+
+      return
+    }
+
     this.active ??= new GestureRecognizer(
       device,
       this.thresholds,
@@ -204,12 +283,33 @@ export class GestureSurface {
     const target = this.target
     const session = this.active
 
-    if (!target || this.blocked() || event.currentTarget !== target) {
+    if (!target || event.currentTarget !== target) {
+      return
+    }
+
+    if (this.contact) {
+      if (event.pointerId !== this.contact.id) {
+        return
+      }
+
+      if (event.type === 'pointermove') {
+        this.pointer.move(event)
+      } else if (event.type === 'pointerup') {
+        this.contact = undefined
+        this.pointer.up(event)
+      } else if (event.type !== 'pointerdown') {
+        this.cancelContact()
+      }
+
+      return
+    }
+
+    if (this.blocked()) {
       return
     }
 
     if (event.type === 'pointerdown') {
-      this.begin(event, target)
+      this.begin(event)
 
       return
     }

@@ -47,6 +47,30 @@ listeners and clears transient state, timers and input mappings. Every listener
 removal is attempted before cleanup failure is reported. Core uses this explicit
 boundary for complete runtime replacement; ordinary reset/dispose are unchanged.
 
+## Mouse, touch and pen
+
+Register the usual left button combinations for a primary press, drag and
+release. A finger or pen tip can use the same keys, client coordinates,
+modifiers and drag threshold. Mouse hover, click counts, other buttons and
+wheel keep their native behavior.
+
+On a watched editor element, an explicit gesture binding for the device and
+modifiers takes the press first. This lets a second finger join a gesture
+before a single contact starts an edit. Use `withCanvasGestures` to include
+tap and drag alongside other gestures. Without a matching gesture binding,
+the primary contact goes directly to the left button mappings. Other contact
+IDs cannot move or release this press.
+
+Input System sets `touch-action: none` on the editor while a primary button
+or touch gesture binding needs it. Removing the last such binding or
+detaching restores the previous inline value. Use a dedicated surface.
+Window, body and the document root retain the host's scrolling policy.
+
+A mapping that maintains its own pressed state can listen to
+`raw.pointer.signal` on the initial touch or pen press. On interruption the
+signal aborts and the Feature System applies the session's cancellation
+policy. Only normal release delivers the up mapping.
+
 ## Map gestures to existing events
 
 Register on the same Input System instance as the Feature. For example, a
@@ -83,11 +107,9 @@ Only the gesture alternatives change. The physical shortcut layer and other
 input types remain installed. The App can save action IDs and reconstruct
 trusted bindings on startup. Invalid rules are rejected before replacement.
 
-On a watched element, the first gesture registration installs Pointer Event
-listeners. A touch binding temporarily sets inline `touch-action: none`.
-Use a dedicated editor surface. Window, body and the document root are excluded.
-No listeners are needed for a runtime without gesture mappings. Mouse handling
-stays on the native pointer path unless explicitly assigned a mouse gesture.
+Gesture recognition requires a watched editor element. Primary mappings and
+gestures share the surface listeners. Mouse handling stays on the native
+pointer path unless explicitly assigned a mouse gesture.
 Default gesture rules accept touch and pen. The first contact must be primary.
 A device or modifier filter applies at the press.
 

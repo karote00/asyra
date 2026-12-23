@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.36 - Unreleased
+
+- Explain how primary touch and pen presses use left button mappings and
+  when an explicit gesture binding owns the contact.
+
 ## 0.1.35 - Unreleased
 
 - Explain when an interrupted Feature session commits its current preview

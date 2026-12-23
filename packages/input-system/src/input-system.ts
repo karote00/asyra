@@ -89,7 +89,16 @@ class InputSystem {
   private readonly gestures = new GestureSurface(
     this,
     () => this.pointerInputBlocked || !!this._startPos,
-    (name, combo, raw) => this.admit(name, combo, raw)
+    (name, combo, raw) => this.admit(name, combo, raw),
+    {
+      down: (event, signal) => this.press(event, signal),
+
+      move: (event) => this.move(event),
+
+      up: (event) => this.release(event),
+
+      cancel: () => this.clearPointerState()
+    }
   )
 
   public registry: InputSystemRegistry
@@ -116,8 +125,9 @@ class InputSystem {
     this._startPos = null
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
-    this.registry = new InputSystemRegistry((bindings) =>
-      this.gestures.register(bindings)
+    this.registry = new InputSystemRegistry(
+      (bindings) => this.gestures.register(bindings),
+      (enabled) => this.gestures.setPrimary(enabled)
     )
     this.shortcuts.attach(this.registry)
   }
@@ -614,10 +624,12 @@ class InputSystem {
   }
 
   private handleMouseDown = (event: MouseEvent) => {
-    if (this.gestures.tracking) {
-      return
+    if (!this.gestures.tracking) {
+      this.press(event)
     }
+  }
 
+  private press(event: MouseEvent, signal?: AbortSignal) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -637,6 +649,7 @@ class InputSystem {
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
         ...this._startPos,
+        ...(signal && { signal }),
         clickCount: event.detail,
         button
       })
@@ -644,10 +657,12 @@ class InputSystem {
   }
 
   private handleMouseUp = (event: MouseEvent) => {
-    if (this.gestures.tracking) {
-      return
+    if (!this.gestures.tracking) {
+      this.release(event)
     }
+  }
 
+  private release(event: MouseEvent) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -675,10 +690,12 @@ class InputSystem {
   }
 
   private handleMouseMove = (event: MouseEvent) => {
-    if (this.gestures.tracking) {
-      return
+    if (!this.gestures.tracking) {
+      this.move(event)
     }
+  }
 
+  private move(event: MouseEvent) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -999,7 +1016,10 @@ class InputSystem {
   }
 
   private releasePointer = (event: Event) => {
-    if (!('pointerType' in event) || event.pointerType === 'mouse') {
+    if (
+      !this.gestures.tracking &&
+      (!('pointerType' in event) || event.pointerType === 'mouse')
+    ) {
       this.clearPointerState()
     }
   }

@@ -52,6 +52,9 @@ cancellation for the owning runtime.
 2. Session lifecycle
 
 - `start` opens active session context
+- A pointer start may include a contact signal. Its interruption enters
+  the same interaction queue and applies the admitted session's cancellation
+  policy. An old signal cannot cancel a replacement session.
 - `update` runs while session remains active
 - `end` finalizes session
 - `cancel` settles the active session under its cancellation policy before

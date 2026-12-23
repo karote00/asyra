@@ -39,6 +39,21 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   eligible until release, lost capture, pointer cancellation or detach. Measure
   from the press in client space independently of zoom. Hover stays independent.
   Route supported phases through Input System before considering native glue.
+- An explicit gesture binding matching the device and modifiers owns the
+  press on the watched surface. Otherwise a primary touch contact or pen
+  tip uses the registered left button keys through the same listeners.
+  Keep native mouse events for hover, click counts and button chords. Claim
+  one contact per instance, suppress compatibility mouse events at the press
+  and ignore secondary contacts and other pointer IDs. Custom tools and
+  blocking Render captures retain priority.
+- While left press, release or touch gesture mappings exist, Input System
+  sets `touch-action: none` on the watched element. Removing the last such mapping or
+  detaching restores the previous inline value. Window, document root and
+  body retain browser pan policy. Use a dedicated interaction surface.
+- The press includes `pointer.signal` for cancellation. Reset, detach, blur,
+  hidden documents, capture loss and pointer cancellation abort it. Normal
+  release leaves the signal un-aborted. A stateful mapping can clear its own
+  flags on abort. Never synthesize an up event on interruption.
 - Wheel events use their own current modifier flags, without stale key state, for that
   event's matching and normalized payload. Trackpad pinch can supply `ctrlKey`
   without a keyboard event. These flags never mutate held-key state or survive

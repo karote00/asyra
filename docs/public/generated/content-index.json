@@ -2464,7 +2464,7 @@
       "wordCount": 574
     },
     {
-      "contentSha256": "236694c88f5d1ec1dea5d486cc64b139d811082a431e8f4f0072fa2202e28072",
+      "contentSha256": "3f186609b3b2bc9873ab75804a27cd4844c7be661ff68e006fbef1a8d5ac6817",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2490,6 +2490,10 @@
         {
           "depth": 2,
           "title": "Lifecycle, inputs, outputs, and failure"
+        },
+        {
+          "depth": 2,
+          "title": "Mouse, touch and pen"
         },
         {
           "depth": 2,
@@ -2532,7 +2536,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 1180
+      "wordCount": 1348
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
