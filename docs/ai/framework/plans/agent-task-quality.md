@@ -145,8 +145,8 @@ review of the exact source. Partial implementation leaves this plan active.
 
 ## Implementation evidence
 
-Phases 0 through 4 are locally implemented. Phase 5 has deterministic replay
-evidence only. The independent comparison and Phase 6 remain open.
+PR #488 integrated Phases 0 through 4 at `b1e178e3b`. Phase 5 has deterministic
+replay evidence only. The independent comparison and Phase 6 remain open.
 
 - `e8b898d38` established the reviewed active plan. The benchmark at
   `95c6b1d00` added four cases and extended two, bringing the catalog to 15.
@@ -186,21 +186,17 @@ passed on the relevant inputs, including the corrected index wording.
 
 ### Delivery review
 
-Review against the original base found four guidance gaps. Preserve mandatory
-external API lookup, agreement between product requirements and API docs,
-all maintained visual checks applicable to the requested claim, and supported
-checkpoint notifications. Keep the original ready-for-review default and
-explicit draft exception. The repository Git policy and external lookup
-instructions match the base. The entry guide is 8,497 bytes.
+Four guidance checks failed before correction. The fixes preserved external
+API lookup, agreement between requirements and API docs, all applicable
+maintained visual checks and supported checkpoint notifications. The default
+remained ready for review unless a draft was requested. The final entry guide
+was 8,497 bytes. All 36 guidance, task context and closeout tests passed.
+The same 57 evaluator tests passed again with the benchmark unchanged.
 
-Four guidance checks failed before correction. The corrected guidance,
-task context and closeout tests passed all 36 cases. The same 57 evaluator
-tests passed again with the benchmark unchanged. These are local development
-results. The affected site build and source map test caught stale digests
-for three pages after the Framework workflow changed. Regenerate the public
-source map and verify the affected site before delivery. The separately
-authorized Git workflow verifies the exact candidate. Whole-plan closeout
-remains pending.
+The Framework workflow change left stale source digests for three public
+pages. PR #488 regenerated the source map. The source map test, public docs
+check, site build and selected production artifact checks passed. The merged
+tree matched the reviewed branch. Whole-plan closeout remains pending.
 
 ### Next measurement
 
