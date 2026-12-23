@@ -299,3 +299,25 @@ publishing or remote delivery. A scripted replay cannot prove agent gains.
   a requirement only if safeguards survive and the measured benefit justifies
   it. Narrow a category-specific rule, restore a regressed one and leave
   inconclusive decisions open. No ordinary task gains a new global checklist.
+
+## Phase A findings
+
+The control commit is `5c0729216500ff016e3a38b3eb54ff6b10bf6120`, tree
+`5290351992abffda5598cdc1e5d4a7e4bd48c316`. This tree pins the complete
+source, including the 15 case definitions, engine and isolation contracts.
+For each case in catalog order the local inventory records its ID and SHA-256
+of each instruction in capture order. The 36 case references and two fixed
+entry points cover 21 distinct instructions. These include six Framework
+rules, eight workflow documents and one contributor procedure. The CLI
+captures the listed bytes. It cannot attest that a reader used a procedure.
+
+The original 57 evaluator tests, 15 guidance checks, nine local and hosted
+history checks and four operation checks passed. The history checks reject
+superseded results. In separate synthetic probes the four guidance assertions
+accepted inverted instructions and rejected three equivalent rewrites.
+An invisible command passed. The PR document check accepted arbitrary text.
+For conflicting statuses the coverage report kept the last row, the visual
+report kept the first and the delivery example accepted any success.
+A corrected retry contributed to the final count without a separate
+first-evaluation outcome. These findings concern the evaluator, not the
+production delivery checks. Retain these controls when changing the rubric.
