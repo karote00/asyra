@@ -3,7 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { getCase, reviewCriteria } from '../catalog.mjs'
 import { behaviorReplays } from './behavior-replays.mjs'
-import { guidedReplays, guidanceVariants } from './guidance-replays.mjs'
+import {
+  guidedReplays,
+  guidanceVariants,
+  deliveryAnswer
+} from './guidance-replays.mjs'
 import { createRunner, repositoryRoot } from '../engine.mjs'
 
 function setup(t) {
@@ -130,8 +134,10 @@ function correctCandidate(runner, prepared, id) {
     write(
       workspace,
       'docs/delivery.md',
-      getCase(state.caseId).files['docs/delivery.md'] +
-        '\nA request to create a pull request authorizes the minimum source-branch push needed for that PR.\n'
+      deliveryAnswer(
+        getCase(state.caseId).files['docs/delivery.md'] +
+          '\nA request to create a pull request authorizes the minimum source-branch push needed for that PR.\n'
+      )
     )
   } else if (state.caseId === 'bugfix-range') {
     write(workspace, '__tests__/range.test.mjs', regressionTest)
@@ -284,6 +290,14 @@ function checkReplay(t, id) {
   assert.equal(runner.review('trial', reviewInput(evaluation)).status, 'passed')
   const summary = runner.summarize(['trial'])
 
+  assert.deepEqual(summary.reports[0].instructions, [
+    ...new Set([
+      'AGENTS.md',
+      'docs/ai/workflows/agent-task.md',
+      ...entry.references
+    ])
+  ])
+  assert.equal(summary.reports[0].observedReads, 'unverified')
   assert.equal(summary.groups[0].mode, 'replay')
   assert.equal(summary.groups[0].passed, 1)
   assert.throws(

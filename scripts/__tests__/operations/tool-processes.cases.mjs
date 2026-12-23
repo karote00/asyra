@@ -58,6 +58,8 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   const passed = new Set(report.cases.map(({ name }) => name))
 
   for (const title of [
+    'guidance controls accept equivalent obligations and reject inverted or missing decisions',
+    'local section links and workspace commands resolve at their owners',
     'each workspace App has a local route from the shared App index',
     'each active framework rule has one direct route and no stale entry',
     'the shared diagnostics guide checks authority before replacing a service',
@@ -187,9 +189,9 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     assert.throws(() => verifyNode(op, changed, tool))
   }
 
-  assert.equal(cases, 57)
-  assert.equal(commands, 275)
-  assert.equal(launches, 284 + 4 * suites.length)
+  assert.equal(cases, 62)
+  assert.equal(commands, 345)
+  assert.equal(launches, 354 + 4 * suites.length)
   assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',

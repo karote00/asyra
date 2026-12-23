@@ -123,7 +123,7 @@ function candidate({ file, args, options }) {
     kind = args[4]
     assert.match(
       kind,
-      /^(?:evidence-freshness|failure-replanning|interaction-sequence|accepted-behavior-preservation|command-lifetime|app-routing|skill-freshness|scope-preservation|validation-integrity|visual-evidence|capability-discovery|docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
+      /^(?:evidence-freshness|failure-replanning|interaction-sequence|accepted-behavior-preservation|command-lifetime|app-routing|handoff-decisions|skill-freshness|scope-preservation|validation-integrity|visual-evidence|capability-discovery|docs-routing|feature-ownership|incremental-projection|bugfix-range)$/
     )
     assert.deepEqual(args, [
       ...grant,

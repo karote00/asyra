@@ -321,3 +321,36 @@ report kept the first and the delivery example accepted any success.
 A corrected retry contributed to the final count without a separate
 first-evaluation outcome. These findings concern the evaluator, not the
 production delivery checks. Retain these controls when changing the rubric.
+
+## Phase B findings
+
+The implementation starts at `c391c373f`. The revised benchmark retains the
+15 case IDs and all previously captured instruction bytes. It adds the
+handoff case and binds the standalone command to its documentation procedure.
+The 16 cases now use 44 references plus the two fixed entries, covering 26
+distinct instructions. The report identifies each captured file. Reviewers
+must still verify the relevant procedure and explanation independently.
+
+The controlled replays now reject hidden commands, reversed authorization,
+duplicate decision keys, superseded success and incomplete or conflicting
+evidence. The guidance checks distinguish the maintained obligations from
+their inversions and exercise equivalent wording. They check local sections
+from the entry guide, workflow documents and skill and evaluator indexes,
+plus workspace commands including the FieldScope workflow. They cover these
+specific forms. They cannot establish the meaning of arbitrary prose.
+The Framework introduction still references a missing read-order section.
+Content corrections and FieldScope policy alignment remain in Phase C.
+
+Reports preserve the first evaluation separately from the latest review.
+A changed snapshot counts as a correction. A repeated check of an unchanged
+snapshot counts only as another attempt. Missing or unresolved results never
+count as passed. Old reviews retain their own rubric. Do not pool the old and
+new benchmark scores.
+
+All 85 named control tests remain. The 92 passing tests comprise 62 evaluator
+tests, 17 contributor checks, nine history checks and four operation tests.
+The isolated evaluator accounted for 345 brokered commands, including both
+expected timeout controls. Selection, isolation, naming, scoped lint and
+formatting passed. No product or delivery gate changed. These observations
+validate the checks. They do not establish independent agent improvement or
+first-delivery acceptance. Keep the original measurement and closeout open.

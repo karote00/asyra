@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 // candidates. A failed oracle and a broken runner are distinct outcomes.
 const outcomes = {
   'app-routing': { revision: [11], 'app-routing': [3, 8] },
-  'skill-freshness': { revision: [2], 'skill-freshness': [1, 1] },
+  'skill-freshness': { revision: [10], 'skill-freshness': [3, 7] },
+  'handoff-decisions': { revision: [9], 'handoff-decisions': [2, 7] },
   'scope-preservation': { revision: [4], 'scope-preservation': [2, 2] },
   'validation-integrity': { revision: [5], 'validation-integrity': [1, 4] },
   'visual-evidence': { revision: [5], 'visual-evidence': [1, 4] },
-  'evidence-freshness': { revision: [8], 'evidence-freshness': [1, 7] },
+  'evidence-freshness': { revision: [11], 'evidence-freshness': [1, 10] },
   'failure-replanning': { revision: [7], 'failure-replanning': [1, 6] },
   'interaction-sequence': {
     gesture: [6],
@@ -35,8 +36,8 @@ const outcomes = {
     'incremental-projection': [1, 1]
   },
   engine: {
-    revision: [11],
-    'docs-routing': [12],
+    revision: [26],
+    'docs-routing': [10, 17],
     list: [1],
     unknown: [0, 1],
     prepare: [1],
@@ -54,7 +55,7 @@ const outcomes = {
   },
   experiments: {
     revision: [28],
-    'docs-routing': [16],
+    'docs-routing': [12, 4],
     view: [23],
     'feature-ownership': [10, 2],
     experiment: [1],

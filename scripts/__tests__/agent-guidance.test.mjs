@@ -3,6 +3,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import yaml from 'js-yaml'
+import {
+  supportsDecision,
+  hasSection,
+  workspaceChecks
+} from './guidance-contracts.mjs'
 import { visualReviewExamples } from '../visual-review-examples.mjs'
 
 const read = (file) => readFileSync(file, 'utf8')
@@ -97,7 +102,7 @@ test('specialist routes reach the governing failure and compatibility decisions'
   assert.match(geometry, /rules\/task-iteration-replan\.md/)
   assert.doesNotMatch(geometry, /loop back to step 1 automatically/i)
   assert.match(runtime, /rules\/no-unrequested-compatibility\.md/)
-  assert.match(visual, /all affected maintained visual-review E2E cases/i)
+  assert.ok(supportsDecision('visual', visual))
   assert.match(visual, /screenshot-only/i)
 })
 
@@ -106,7 +111,7 @@ test('documentation checks retain required references and agreement across consu
   const sync = read('.agents/skills/docs-contract-sync/SKILL.md')
 
   assert.match(guide, /Use Context7.*\.antigravity\/rules\.md/)
-  assert.match(sync, /feature docs, requirements and API surfaces/i)
+  assert.ok(supportsDecision('agreement', sync))
   assert.match(sync, /direct consumers and generated templates/)
 })
 
@@ -117,6 +122,8 @@ test('schema guidance distinguishes rejected writes from recoverable load values
     props,
     /reject\s*\/\s*fallback|keep backward-compatible loader/i
   )
+  assert.ok(supportsDecision('writes', props))
+  assert.match(props, /recover an invalid scalar/i)
   assert.match(props, /rules\/load-validation-and-migration\.md/)
   assert.match(props, /packages\/props-manager\.md/)
 })
@@ -126,7 +133,7 @@ test('entry and handoff routes retain delivery blockers and evidence owners', ()
   const policy = read('docs/ai/workflows/git-commit-push-policy.md')
   const target = 'README.md#shared-output-contract'
 
-  assert.match(guide, /ready for review unless .*draft/i)
+  assert.ok(supportsDecision('ready', guide))
   assert.match(policy, /draft only when the user explicitly asks/i)
   assert.doesNotMatch(policy, /host requires a draft/i)
 
@@ -322,6 +329,28 @@ test('active guidance links to current local instructions and leaves room for Ap
       .map((name) => `${workflows}/${name}`)
   ]
 
+  const manifests = new Map()
+
+  for (const name of readdirSync('apps')) {
+    if (existsSync(`apps/${name}/package.json`)) {
+      const app = JSON.parse(read(`apps/${name}/package.json`))
+
+      manifests.set(app.name, app.scripts)
+    }
+  }
+
+  for (const file of [
+    ...sources,
+    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md'
+  ]) {
+    for (const [workspace, script] of workspaceChecks(read(file))) {
+      assert.ok(
+        Object.hasOwn(manifests.get(workspace) ?? {}, script),
+        file + ' -> ' + workspace + ' ' + script
+      )
+    }
+  }
+
   for (const file of sources) {
     const source = read(file)
 
@@ -334,6 +363,19 @@ test('active guidance links to current local instructions and leaves room for Ap
       }
     }
 
+    for (const [, link, anchor] of source.matchAll(
+      /\]\(([^\s)#]+\.md)?#([^\s)]+)\)/g
+    )) {
+      if (!link?.includes(':')) {
+        const target = link ? read(resolve(dirname(file), link)) : source
+
+        assert.ok(
+          hasSection(target, anchor),
+          file + ' -> ' + (link ?? '') + '#' + anchor
+        )
+      }
+    }
+
     for (const [, target] of source.matchAll(
       /`(\.agents\/skills\/[\w-]+\/SKILL.md)`/g
     )) {
@@ -342,4 +384,65 @@ test('active guidance links to current local instructions and leaves room for Ap
   }
 
   assert.ok(Buffer.byteLength(read('AGENTS.md')) <= 10 * 1024)
+})
+
+test('guidance controls accept equivalent obligations and reject inverted or missing decisions', () => {
+  const samples = [
+    [
+      'visual',
+      'Run all affected maintained visual-review E2E cases for the requested claim.',
+      'For the requested claim, run every maintained visual-review E2E case that it affects.',
+      'Skip all affected maintained visual-review E2E cases for the requested claim.'
+    ],
+    [
+      'agreement',
+      'Align feature docs, requirements and API surfaces.',
+      'Keep requirements, feature docs and API surfaces consistent.',
+      'Do not align feature docs, requirements and API surfaces.'
+    ],
+    [
+      'ready',
+      'Open authorized PRs ready for review unless the user requests a draft.',
+      'Unless the user requests a draft, open authorized PRs ready for review.',
+      'Never open authorized PRs ready for review unless the user requests a draft.'
+    ],
+    [
+      'writes',
+      'Reject invalid values without writing.',
+      'Reject invalid values before any write.',
+      'Write invalid values before reporting failure.'
+    ]
+  ]
+
+  for (const [rule, original, equivalent, wrong] of samples) {
+    for (const good of [original, equivalent]) {
+      assert.equal(supportsDecision(rule, good), true, rule + ' equivalent')
+    }
+
+    for (const invalid of [
+      wrong,
+      '',
+      '<!-- ' + original + ' -->',
+      original + ' ' + wrong
+    ]) {
+      assert.equal(
+        supportsDecision(rule, invalid),
+        false,
+        rule + ' inverted or absent'
+      )
+    }
+  }
+})
+
+test('local section links and workspace commands resolve at their owners', () => {
+  assert.equal(hasSection('## Current rules', 'current-rules'), true)
+  assert.equal(hasSection('## Current rules', 'read-order'), false)
+  assert.equal(hasSection('```md\n## Fake\n```', 'fake'), false)
+  assert.deepEqual(workspaceChecks('yarn workspace @asyra/sample test:local'), [
+    ['@asyra/sample', 'test:local']
+  ])
+  assert.deepEqual(
+    workspaceChecks('yarn workspace @asyra/sample run missing:script'),
+    [['@asyra/sample', 'missing:script']]
+  )
 })

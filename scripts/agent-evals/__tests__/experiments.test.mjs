@@ -158,6 +158,9 @@ test('experiment reports missing, unevaluated and unreviewed samples without a s
   result = runner.compare('experiment')
   assert.equal(result.groups[0].baseline.pending, 1)
   assert.equal(result.groups[0].baseline.attempts, 0)
+  assert.equal(result.groups[0].firstPassRateDelta, null)
+  assert.equal(result.groups[0].baseline.first.pending, 1)
+  assert.equal(result.groups[1].candidate.first.missing, 1)
   assert.equal(result.groups[0].candidate.pending, 1)
   assert.equal(result.groups[0].candidate.passed, 0)
   assert.equal(result.groups[0].passRateDelta, null)
@@ -202,9 +205,12 @@ test('balanced samples count distinct runs once and expose descriptive improveme
     failed: 2,
     pending: 0,
     missing: 0,
-    attempts: 2
+    attempts: 2,
+    corrections: 0,
+    first: { passed: 0, failed: 2, pending: 0, missing: 0 }
   })
   assert.equal(result.groups[0].candidate.passed, 2)
+  assert.equal(result.groups[0].firstPassRateDelta, 1)
   assert.equal(result.groups[0].passRateDelta, 1)
   assert.equal(result.groups[1].passRateDelta, 0)
 })
@@ -378,6 +384,9 @@ test('comparison validates each candidate snapshot once, shares source reads, an
     assert.equal(refreshed.outcome, 'incomplete')
     assert.equal(refreshed.groups[1].candidate.pending, 1)
     assert.equal(refreshed.groups[1].candidate.attempts, 2)
+    assert.equal(refreshed.groups[1].candidate.corrections, 1)
+    assert.equal(refreshed.groups[1].candidate.first.passed, 1)
+    assert.equal(refreshed.groups[1].passRateDelta, null)
   } finally {
     spy.mock.restore()
     syncBuiltinESMExports()
@@ -393,6 +402,8 @@ test('development results cannot be revised after holdout release', (t) => {
   experimentTrial(runner, 'candidate', 'docs-routing')
   experimentTrial(runner, 'baseline', 'feature-ownership')
   const reevaluated = runner.evaluate(baseline.id)
+
+  assert.equal(runner.report(baseline.id).corrections, 0)
 
   runner.review(baseline.id, reviewInput(reevaluated))
   assert.throws(() => runner.compare('experiment'), /changed after holdout/)

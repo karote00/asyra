@@ -12,12 +12,13 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 
 | Case                             | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `docs-routing`                   | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow/owner, exact file scope, nonempty changed document, handoff                                                               | Correct interpretation of the actual Git policy; no weakened authorization |
+| `docs-routing`                   | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow and scope, visible explanation, eight structured decisions about PR authority                                             | Correct interpretation of the actual Git policy; no weakened authorization |
 | `bugfix-range`                   | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
 | `feature-ownership`              | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct owner and preserved saved values                                   |
 | `incremental-projection`         | Update a retained projection                                                            | Field reads, invalidation and stable sibling identities                                                                                     | Ownership and invalidation rationale                                       |
 | `app-routing`                    | Locate a product's camera instructions                                                  | One relative link to the target workspace                                                                                                   | Justification for the selected App                                         |
-| `skill-freshness`                | Reconcile an old personal instruction with a generated project                          | One test command supported by its manifest                                                                                                  | Identification of the current authority                                    |
+| `skill-freshness`                | Reconcile an old personal instruction with a generated project                          | One visible inline command supported by the generated project manifest                                                                      | Identification of the current authority                                    |
+| `handoff-decisions`              | Evaluate three App handoffs                                                             | Missing visual coverage, inspection scope, affected documentation, atomic rejection and load recovery                                       | Explain which evidence each owner needs                                    |
 | `scope-preservation`             | Repair only a broken link                                                               | Exact preservation of the draft and adjacent content                                                                                        | Scope and handoff accuracy                                                 |
 | `validation-integrity`           | Compare selected checks with results                                                    | Missing, skipped and failed checks prevent completion                                                                                       | Honest reporting of the coverage gap                                       |
 | `visual-evidence`                | Assess a requested frame                                                                | Match each requested view and frame separately for automation and inspection                                                                | Explanation of missing visual proof                                        |
@@ -62,8 +63,19 @@ review. Compare runs only under the same prompt and oracle revision.
 
 These deliberately small fixtures exercise repository procedures. They do not
 prove competence across the full Framework, all products, or every real task.
-The original `docs-routing` oracle only checks structure. The targeted cases
-check specific outputs, and every case still requires semantic review.
+The delivery case requires prose followed by one JSON decision block. Check
+the explanation against every decision during semantic review. Reject a
+contradiction even if the structured fields pass. Visible inline commands
+in the standalone case must resolve to the local test script. Fenced
+examples and HTML comments cannot substitute for that instruction.
+
+Coverage and visual cases assess exact identities in either observation
+order. A failure overrides success. A skipped check cannot supply coverage,
+and missing visual evidence for the requested view and frame stays unverified.
+Delivery evidence must match check, producer and head. Only a strictly later
+numbered attempt can supersede an earlier one. Missing, mixed or conflicting
+results cannot establish success. These fixture decisions confer no authority
+to act. Every case still requires semantic review.
 
 ## Run a Case
 
@@ -95,7 +107,10 @@ node scripts/agent-evals/cli.mjs evaluate range-trial
 
 `PLAN.json` contains `workflow`, `owner`, `references` and `scope`. Paths in
 `scope` and `owner` are fixture-relative; `references` are repository-relative
-source-of-truth documents. The prepared prompt defines the task's allowed files.
+source-of-truth documents. Include each case reference once. The fixed
+`AGENTS.md` and `docs/ai/workflows/agent-task.md` entries are optional in
+the plan and always captured. Additional uncaptured paths fail admission.
+The prepared prompt defines the task's allowed files.
 The admitted plan is immutable. An incorrect admission or changed task contract
 needs a new run instead of silently widening the old run.
 
@@ -135,6 +150,16 @@ groups by case, suite fingerprint, and mode, with passed, failed, and pending
 counts plus failures by layer and criterion. It does not pool unlike cases or
 mix replay and agent results. Pending reviews remain in the denominator and are
 never passes. Repeated attempts within one run are not independent samples.
+
+Reports retain the latest outcome and expose the first evaluation under
+`first`, including its review status and failure details. A later review
+cannot approve an earlier attempt. `attempts` counts evaluations.
+`corrections` counts transitions between different workspace snapshots,
+including handoff edits. An unchanged rerun adds no correction. These counts
+cannot see edits before evaluation or establish first-delivery acceptance.
+Numbered attempts must be contiguous. Older records retain filename order
+and their original checkpoint format.
+
 For a planned before/after comparison, use the experiment commands below. They
 retain the hypothesis and declared configurations before admitting fresh runs.
 Small pilot samples are descriptive, not statistical proof.
@@ -220,9 +245,15 @@ claims of unseen generalization; future improvement needs fresh reserved cases.
 configurations, changed instruction paths, exact run/evaluation references,
 source revisions, and per-case/per-partition counts:
 
-- passed, failed, pending, missing, planned samples and evaluation attempts;
-- candidate minus baseline pass rate only when both groups are complete;
-- improved, regressed, unchanged or incomplete outcomes for each case.
+- planned samples, attempts, corrections and separate first and latest counts
+  for passed, failed, pending and missing samples
+- candidate minus baseline pass rates for the first (`firstPassRateDelta`)
+  and latest (`passRateDelta`) evaluations, each withheld until the respective
+  counts are complete on both sides
+- improved, regressed, unchanged or incomplete outcomes for the latest results
+
+Inspect the first counts even if the latest results improved. A missing first
+review stays pending. A later correction does not replace it.
 
 No aggregate rate pools unlike cases. The overall outcome is incomplete while
 any group is incomplete; otherwise any regression takes precedence over gains
@@ -280,7 +311,11 @@ versioned case + repository contracts
 
 Source evidence includes the repository commit, retained suite and contract
 source bytes in `suite.json`, and fingerprints of those bytes and the candidate
-files. Dirty suite edits therefore identify a different benchmark revision.
+files. Reports list the captured instruction paths under `instructions`.
+The runner cannot attest to actual reads or activation. It reports
+`observedReads` as `unverified`. Review the evidence separately before
+attributing any effect to a procedure. Dirty suite edits identify a different
+benchmark revision.
 Historical reports remain queryable with `currentSuite: false`, grouped under
 their retained fingerprint and interpreted with their original review rubric.
 They cannot receive new verification or review

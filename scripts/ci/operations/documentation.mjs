@@ -70,6 +70,20 @@ export function documentationSelectors(files, read, providers, prefetch) {
     )
 
   return {
+    guidanceHeadings: () =>
+      links(
+        [
+          'AGENTS.md',
+          'docs/ai/skills/README.md',
+          'docs/ai/tools/agent-evals/README.md',
+          ...files.filter((name) =>
+            /^docs\/ai\/workflows\/[^/]+\.md$/.test(name)
+          )
+        ],
+        true,
+        true
+      ),
+
     guidanceTargets: () => {
       const pages = [
         'AGENTS.md',
