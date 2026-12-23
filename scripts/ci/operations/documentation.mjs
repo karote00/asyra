@@ -26,8 +26,11 @@ function destinations(paths, read, fragments = false, relativeOnly = false) {
       }
 
       const [link, fragment] = url.split('#', 2)
+      // Presence probes use the same repository key for "dir/" and "dir".
       const target = link
-        ? path.join(path.dirname(file), decodeURIComponent(link))
+        ? path
+            .join(path.dirname(file), decodeURIComponent(link))
+            .replace(/\/$/, '')
         : file
 
       if (!fragments || (fragment && target.endsWith('.md'))) {
@@ -69,10 +72,39 @@ export function documentationSelectors(files, read, providers, prefetch) {
       Object.values(p.entries).filter((f) => f && /\.[cm]?tsx?$/.test(f))
     )
 
+  const entryGuides = [
+    'docs/ai/framework/GETTING_STARTED.md',
+    'docs/ai/framework/README.md',
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+    'docs/ai/framework/rules/task-iteration-replan.md',
+    'docs/ai/framework/rules/no-unrequested-compatibility.md',
+    'docs/ai/framework/packages/feature-system.md',
+    'docs/ai/framework/REQUEST_ROUTING.md',
+    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',
+    'docs/ai/framework/rules/data-flow-and-transactions.md'
+  ]
+
   return {
+    guidanceHeadings: () =>
+      links(
+        [
+          'AGENTS.md',
+          ...entryGuides,
+          'docs/ai/skills/README.md',
+          'docs/ai/tools/agent-evals/README.md',
+          ...files.filter((name) =>
+            /^docs\/ai\/workflows\/[^/]+\.md$/.test(name)
+          )
+        ],
+        true,
+        true
+      ),
+
     guidanceTargets: () => {
       const pages = [
         'AGENTS.md',
+        ...entryGuides,
         'docs/ai/skills/README.md',
         'docs/ai/apps/README.md',
         'docs/ai/tools/agent-evals/README.md',

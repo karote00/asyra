@@ -1,8 +1,15 @@
+import {
+  blocking,
+  condition
+} from '../../.github/__tests__/workflow-values.mjs'
 import assert from 'node:assert/strict'
 
+const bootstrap = ['bash scripts/ci/hosted/node-runtime.sh', undefined]
+
 const commands = {
-  plan: [['node scripts/ci/hosted/request.mjs plan', undefined]],
+  plan: [bootstrap, ['node scripts/ci/hosted/request.mjs plan', undefined]],
   worker: [
+    bootstrap,
     [
       'corepack enable && corepack install',
       'contains(fromJSON(needs.plan.outputs.yarn), matrix.id)'
@@ -14,6 +21,7 @@ const commands = {
       'exit 1',
       "needs.plan.result != 'success' || (needs.worker.result != 'success' && needs.worker.result != 'skipped')"
     ],
+    bootstrap,
     ['node scripts/ci/hosted/request.mjs verify', undefined]
   ]
 }
@@ -26,15 +34,15 @@ export function checkHardwareRouting({ jobs }) {
     assert.equal(job.services, undefined)
     assert.equal(job.container, undefined)
     assert.equal(job.environment, undefined)
-    assert.equal(job['continue-on-error'], undefined)
+    blocking(job, name)
     const actual = []
 
     for (const step of job.steps) {
-      assert.equal(step['continue-on-error'], undefined)
+      blocking(step, name)
       assert.equal(step.shell, undefined)
       assert.notEqual(Object.hasOwn(step, 'uses'), Object.hasOwn(step, 'run'))
       if (Object.hasOwn(step, 'run')) {
-        actual.push([step.run, step.if])
+        actual.push([step.run, condition(step.if)])
       }
     }
 

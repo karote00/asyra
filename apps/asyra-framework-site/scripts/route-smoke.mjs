@@ -7,19 +7,18 @@ import { loadVerifiedPublicContent } from '../lib/content.mjs'
 const baseUrl = process.env.SITE_URL ?? 'http://127.0.0.1:3020'
 
 const { pages } = await loadVerifiedPublicContent()
-const publicRoutes = [
+const publicRoutes = new Set([
   '/',
   '/atlas',
+  '/engineering/ci',
   '/asyra-design',
   '/releases',
   '/roadmap',
-  ...pages.map(({ href }) => href),
-  '/robots.txt',
-  '/sitemap.xml',
-  '/llms.txt'
-]
+  ...pages.map(({ href }) => href)
+])
+const discovery = ['/robots.txt', '/sitemap.xml', '/llms.txt']
 
-for (const route of [...new Set(publicRoutes)]) {
+for (const route of [...publicRoutes, ...discovery]) {
   const response = await fetch(new URL(route, baseUrl))
 
   assert.equal(response.status, 200, route)
@@ -58,6 +57,7 @@ assert.doesNotMatch(home, /2025|Open source|Asyra Systems?|Inc\.|Company/i)
 
 for (const [route, copy] of [
   ['/atlas', 'Don’t take the architecture on faith. Run it.'],
+  ['/engineering/ci', 'CI Atlas'],
   ['/docs', 'Asyra Framework'],
   ['/asyra-design', 'A complete design tool. Built with Asyra.'],
   ['/releases', 'Know exactly what your product composes.'],
@@ -85,8 +85,13 @@ assert.match(await robotsResponse.text(), /(?:Allow|Disallow): \/$/m)
 const sitemapResponse = await fetch(new URL('/sitemap.xml', baseUrl))
 const sitemap = await sitemapResponse.text()
 
-assert.equal((sitemap.match(/<url>/g) ?? []).length, 46)
+const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
+  (match) => new URL(match[1]).pathname
+)
+
+assert.equal((sitemap.match(/<url>/g) ?? []).length, publicRoutes.size)
+assert.deepEqual(listed.sort(), [...publicRoutes].sort())
 
 process.stdout.write(
-  'Website route smoke passed: 46 public pages and three discovery surfaces\n'
+  `Website route smoke passed with ${publicRoutes.size} public pages and ${discovery.length} discovery surfaces\n`
 )

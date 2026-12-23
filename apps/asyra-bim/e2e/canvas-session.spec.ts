@@ -213,3 +213,82 @@ for (const control of ['orbit', 'pan', 'right-pan', 'middle-orbit'] as const) {
     }
   })
 }
+
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true })
+
+  test('pinch, translate and twist update the camera without editing the model', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await expect(page.locator('#status')).toContainText('Ready')
+    const box = await page.locator('#viewport canvas').first().boundingBox()
+
+    if (!box) {
+      throw new Error('Missing renderer canvas')
+    }
+
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+
+    const read = () =>
+      page.evaluate(() => {
+        const { core, getCamera, model } = window.modelStudio
+        const { position, target } = getCamera()
+        const axis = position.map((v, i) => v - target[i])
+        const distance = Math.hypot(...axis)
+
+        return {
+          target,
+          distance,
+          direction: axis.map((v) => v / distance),
+          history: core.getUndoHistoryDepth(),
+          members: model.rows.size,
+          idle: core.isTransactionBoundaryIdle()
+        }
+      })
+
+    const before = await read()
+    const session = await page.context().newCDPSession(page)
+
+    const points = (dx: number, dy: number, shift = 0) =>
+      [-1, 1].map((sign, i) => ({
+        id: i + 1,
+        x: x + shift + sign * dx,
+        y: y + sign * dy
+      }))
+
+    try {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: points(60, 0)
+      })
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: points(90, 0, 25)
+      })
+      await expect
+        .poll(async () => (await read()).distance)
+        .toBeLessThan(before.distance)
+      expect((await read()).target).not.toEqual(before.target)
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: points(80, 40, 25)
+      })
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: []
+      })
+      await expect
+        .poll(async () => (await read()).direction[0])
+        .not.toBeCloseTo(before.direction[0], 3)
+      expect(await read()).toMatchObject({
+        history: before.history,
+        members: before.members,
+        idle: true
+      })
+    } finally {
+      await session.detach()
+    }
+  })
+})

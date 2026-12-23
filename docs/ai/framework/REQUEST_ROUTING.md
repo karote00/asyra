@@ -7,7 +7,9 @@ Use this file to route a new framework request to the right docs first.
 1. classify request type
 2. open mapped docs below
 3. verify against package owner doc
-4. implement in owner package only
+4. For a report-only audit, identify the first incorrect owner and evidence,
+   then stop. For an authorized repair, change only the owners in scope.
+   Follow the [task boundary](rules/bounded-task-scope-and-closure.md).
 
 ## Request Type -> Primary Docs
 
@@ -16,7 +18,7 @@ Use this file to route a new framework request to the right docs first.
   - `packages/core.md`
   - `rules/load-validation-and-migration.md`
 
-- feature execution/session/cancel behavior
+- Feature execution, sessions, cancellation and non-transactional tasks
   - `packages/feature-system.md`
   - `rules/data-flow-and-transactions.md`
 
@@ -112,6 +114,10 @@ Use this file to route a new framework request to the right docs first.
   - `plans/completed/asyra-runtime-atlas-plan.md`
   - `plans/completed/asyra-website-launch-and-operations-plan.md`
 
+- import boundaries and public facades
+  - [Import boundaries](rules/import-boundaries.md)
+  - [Refactor scope](../workflows/refactor.md#routing)
+
 - repository-wide documentation contract, owner, or reality audit
   - `design-principles/docs-as-contract.md`
   - `docs/ai/workflows/docs-reality-check.md`
@@ -136,10 +142,13 @@ Use this file to route a new framework request to the right docs first.
 
 ## Escalation Rule
 
-If a request touches more than one owner package, treat it as cross-cutting:
+For a cross-package audit, report all affected owners without editing them.
+For authorized cross-cutting implementation, follow the
+[owning workflow](rules/release-update-guidance.md#workflow-ownership).
+
 - update all affected package docs in the same work
 - update `ARCHITECTURE.md` if ownership or runtime flow changes
-- add follow-up items to `PLANS.md` for deferred work
-- move completed items into `plans/completed/*` by category
+- record deferred work in `PLANS.md` when planning is in scope
+- leave archival in `plans/completed/*` to the assigned closeout owner
 - append rationale changes to `decisions/releases/unreleased.md`
 - if scope includes app impact, also append `docs/ai/decisions/releases/unreleased.md`

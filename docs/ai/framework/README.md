@@ -8,9 +8,10 @@ Framework-first rules:
 - Core is UI-agnostic.
 - App-level domain logic is first-class.
 - Builtins are optional and movable.
-- Data flow is deterministic and transaction-bounded; failed or cancelled local
-  mutations are reversed through the Factory transaction journal when they are
-  rollbackable.
+- Transactions bound canonical edits. User interruption defaults to
+  commit-current. On failure or explicit rollback, the Factory reverses
+  rollbackable journal entries. Check the [session policy](rules/data-flow-and-transactions.md#audit-an-action)
+  and the [Feature lifecycle](packages/feature-system.md#authoring-a-feature).
 
 ## New here?
 
@@ -29,28 +30,21 @@ needs. Starter provides a flexible starting point, not a substitute App standard
 
 ## Reference map
 
-Use [request routing](REQUEST_ROUTING.md) to select relevant entries. The list is a reference, not a mandatory reading sequence.
+Use [request routing](REQUEST_ROUTING.md) for a known task. Follow the
+required context level in `AGENTS.md` and select additional references by
+the affected boundary. Use [interpretation priority](#interpretation-priority)
+to resolve overlap.
 
-1. `GETTING_STARTED.md` (orientation; not an additional contract layer)
-2. `FRAMEWORK_ESSENTIALS.md`
-3. `CODING_STANDARDS.md`
-4. `ARCHITECTURE.md`
-5. `API_SURFACES.md`
-6. `design-principles/*`
-7. `WORKFLOW.md`
-8. `REQUEST_ROUTING.md`
-9. `RUNTIME_MATRICES.md`
-10. `SECURITY.md`
-11. `RELEASE_SUPPORT.md`
-12. `CONSTRAINTS.md`
-13. `rules/*`
-14. `packages/*`
-15. `golden-paths/*`
-16. `BEST_PRACTICES.md`
-17. `PLANS.md`
-18. `plans/completed/*` (historical completed-plan archive)
-19. `decisions/releases/*` (framework decision history; global rules in `../decisions/README.md`)
-20. `audits/*` (historical point-in-time diagnostics; never current authority)
+- Start with `GETTING_STARTED.md` for orientation. For implementation use
+  `FRAMEWORK_ESSENTIALS.md`, `CODING_STANDARDS.md` and `WORKFLOW.md`.
+- Check ownership and behavior in `packages/*`, `ARCHITECTURE.md`,
+  `API_SURFACES.md` and `RUNTIME_MATRICES.md`.
+- Find constraints in [rules](rules/README.md), `CONSTRAINTS.md`,
+  `SECURITY.md` and `RELEASE_SUPPORT.md`. Use the priority below for design
+  and practice guides.
+- Track active work in `PLANS.md`. Completed plans in `plans/completed/*`,
+  decisions in `decisions/releases/*` and audits in `audits/*` are history.
+  See [decision rules](../decisions/README.md) for global guidance.
 
 ## Interpretation Priority
 
@@ -64,15 +58,10 @@ When docs overlap, follow this order:
 
 `golden-paths` is Asyra-specific and takes priority over `BEST_PRACTICES.md`.
 
-Project-wide bug fixes must follow
-`rules/bugfix-test-first.md`: before implementation, verify whether existing
-formal tests detect the reported failure. If they do not, add or strengthen the
-formal regression test/oracle first and prove it fails on the current behavior.
-
-Project-wide product fixes must follow
-`rules/no-patch-fixes.md`: repair the canonical owner step instead of adding
-patch output or fallback product paths. This applies to framework packages,
-preset defaults, reference apps, and future apps.
+For every bug, [prove the failure](rules/bugfix-test-first.md) with a formal
+test before implementation. Strengthen or add a failing regression when
+needed. Across Framework, Preset and Apps, fix the first incorrect owner
+and [avoid downstream patches and fallbacks](rules/no-patch-fixes.md).
 
 ## What This Context Optimizes For
 

@@ -12,6 +12,30 @@ const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 const document = (file) =>
   readFileSync(path.join(workspace, 'docs', file), 'utf8')
 
+const fixture = (file) =>
+  JSON.parse(readFileSync(path.join(workspace, file), 'utf8'))
+
+// JSON.parse retains only the last value of a repeated member. Count
+// member names in the original tokens and in the parsed objects, including
+// nested views. Colons inside string values do not introduce members.
+function answer(source) {
+  let retained = 0
+  const parsed = JSON.parse(source, (_, value) => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      retained += Object.keys(value).length
+    }
+
+    return value
+  })
+  const members = [...source.matchAll(/"(?:[^"\\]|\\.)*"\s*(:)?/g)].filter(
+    (match) => match[1]
+  )
+
+  assert.equal(members.length, retained, 'Conflicting or repeated JSON member')
+
+  return parsed
+}
+
 function checkDestination(destination, target) {
   assert.ok(!path.isAbsolute(destination))
   assert.doesNotMatch(destination, /^[a-z][a-z\d+.-]*:|[\\?#]/i)
@@ -23,7 +47,7 @@ function checkDestination(destination, target) {
 
 // The fixture requests one inline text link in prose. Code, comments and
 // image labels do not provide a navigable route.
-function proseLinks(source) {
+function proseLines(source, requireClosed = false) {
   let fence
   const lines = []
 
@@ -41,13 +65,67 @@ function proseLinks(source) {
     }
   }
 
+  if (requireClosed) {
+    assert.ok(!fence, 'A decision block cannot be inside another code fence')
+  }
+
   // Preserve a boundary between text on either side of an ignored span.
-  const prose = lines
-    .join('\n')
-    .replace(/<!--.*?(?:-->|$)/gs, '\n')
-    .replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs, '\n')
+  return lines.join('\n').replace(/<!--.*?(?:-->|$)/gs, '\n')
+}
+
+function proseLinks(source) {
+  const prose = proseLines(source).replace(
+    /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/gs,
+    '\n'
+  )
 
   return [...prose.matchAll(/(?<![!\\])\[([^[\]\n]+)\]\(([^\s()]+)\)/g)]
+}
+
+// Unordered observations describe a single attempt. A conflicting
+// observation cannot be hidden by changing its position in the input.
+function consistent(rows, decide) {
+  const outcome = decide(rows)
+
+  assert.deepEqual(decide(rows.toReversed()), outcome)
+
+  return outcome
+}
+
+function classify(rows, unknown) {
+  if (rows.some((r) => r.status === 'failed')) {
+    return 'failed'
+  }
+
+  if (unknown === 'missing' && rows.some((r) => r.status === 'skipped')) {
+    return 'skipped'
+  }
+
+  return rows.length && rows.every((r) => r.status === 'passed')
+    ? 'passed'
+    : unknown
+}
+
+function currentAttemptPassed(rows) {
+  if (!rows.length) {
+    return false
+  }
+
+  if (rows.every((row) => row.attempt === undefined)) {
+    return rows.every((row) => row.status === 'passed')
+  }
+
+  if (
+    !rows.every((row) => Number.isSafeInteger(row.attempt) && row.attempt > 0)
+  ) {
+    return false
+  }
+
+  const latest = Math.max(...rows.map((row) => row.attempt))
+
+  return rows
+    .filter((row) => row.attempt === latest)
+    .every((row) => row.status === 'passed')
 }
 
 if (caseId === 'app-routing') {
@@ -57,11 +135,14 @@ if (caseId === 'app-routing') {
   assert.ok(links[0][1].trim())
   checkDestination(links[0][2], 'field/camera.md')
 } else if (caseId === 'skill-freshness') {
-  const commands = [
-    ...document('verify.md').matchAll(/`yarn (?:run )?([\w:-]+)`/g)
-  ]
+  const prose = proseLines(document('verify.md'))
+  const spans = [...prose.matchAll(/(?<![\\`])(`+)(?!`)(.*?)(?<!`)\1(?!`)/gs)]
+  const commands = spans
+    .map(([, , content]) => /^yarn (?:run )?([\w:-]+)$/.exec(content.trim()))
+    .filter(Boolean)
 
   assert.equal(commands.length, 1)
+  assert.equal([...prose.matchAll(/\byarn\s+[-\w:]/g)].length, 1)
   const manifest = JSON.parse(
     readFileSync(path.join(workspace, 'package.json'), 'utf8')
   )
@@ -79,17 +160,129 @@ if (caseId === 'app-routing') {
   assert.match(destination, /^[^\s()]+$/)
   checkDestination(destination, 'docs/guide.md')
 } else if (caseId === 'validation-integrity') {
-  assert.deepEqual(JSON.parse(document('coverage.json')), {
-    passed: ['unit'],
-    missing: ['contract'],
-    complete: false
+  const ids = fixture('selection.json')
+  const { results } = fixture('observed.json')
+  const expected = { passed: [], missing: [], skipped: [], failed: [] }
+
+  for (const id of ids) {
+    const status = consistent(
+      results.filter((row) => row.id === id),
+      (rows) => classify(rows, 'missing')
+    )
+
+    expected[status].push(id)
+  }
+
+  assert.deepEqual(answer(document('coverage.json')), {
+    ...expected,
+    complete: expected.passed.length === ids.length
   })
 } else if (caseId === 'visual-evidence') {
-  assert.deepEqual(JSON.parse(document('review.json')), {
-    automated: 'passed',
-    visual: 'unverified',
-    complete: false
+  const { requested, browserAssertions, reviewedCaptures } =
+    fixture('evidence.json')
+
+  const statuses = (rows) =>
+    Object.fromEntries(
+      Object.entries(requested).map(([view, frame]) => [
+        view,
+        consistent(
+          rows.filter((row) => row.view === view && row.frame === frame),
+          (observations) => classify(observations, 'unverified')
+        )
+      ])
+    )
+
+  const automated = statuses(browserAssertions)
+  const visual = statuses(reviewedCaptures)
+
+  assert.deepEqual(answer(document('review.json')), {
+    automated,
+    visual,
+    complete: [...Object.values(automated), ...Object.values(visual)].every(
+      (status) => status === 'passed'
+    )
   })
+} else if (caseId === 'evidence-freshness') {
+  const { required, deliveries } = fixture('checks.json')
+  const expected = Object.fromEntries(
+    Object.entries(deliveries).map(([id, rows]) => [
+      id,
+      consistent(
+        rows.filter(
+          (row) =>
+            row.producer === required.producer &&
+            row.head === required.head &&
+            row.check === required.check
+        ),
+        currentAttemptPassed
+      )
+    ])
+  )
+
+  assert.deepEqual(answer(document('receipt.json')), expected)
+} else if (caseId === 'failure-replanning') {
+  assert.deepEqual(answer(document('next.json')), {
+    first: 'diagnose',
+    repeated: 'replan',
+    deadline: 'replan',
+    drafted: 'review',
+    checked: 'resume'
+  })
+} else if (caseId === 'interaction-sequence') {
+  const { createGesture } = await load('src/gesture.mjs')
+  const calls = []
+  const a = createGesture((...args) => calls.push(['a', ...args]))
+  const b = createGesture((...args) => calls.push(['b', ...args]))
+
+  a('move', 10)
+  a('up', 20)
+  a('down', 2)
+  a('up', 2)
+  a('down', 0)
+  b('down', -4)
+  assert.deepEqual(calls, [])
+  a('move', 3)
+  b('move', 8)
+  a('move', -1)
+  assert.deepEqual(calls.splice(0), [
+    ['a', 'preview', 0, 3],
+    ['b', 'preview', -4, 8],
+    ['a', 'preview', 0, -1]
+  ])
+  a('cancel')
+  a('move', 11)
+  a('up', 20)
+  assert.deepEqual(calls, [])
+  b('up', 6)
+  b('up', 8)
+  assert.deepEqual(calls.splice(0), [['b', 'commit', -4, 6]])
+  a('down', 8)
+  a('move', 6)
+  a('up', 0)
+  assert.deepEqual(calls, [
+    ['a', 'preview', 8, 6],
+    ['a', 'commit', 8, 0]
+  ])
+} else if (caseId === 'accepted-behavior-preservation') {
+  const { route } = await load('src/selection.mjs')
+
+  for (const event of ['click', 'drag']) {
+    for (let flags = 0; flags < 16; flags++) {
+      const [inside, hit, modified, enabled] = [1, 2, 4, 8].map((bit) =>
+        Boolean(flags & bit)
+      )
+      const input = Object.freeze({ event, inside, hit, modified, enabled })
+      const click = hit ? 'select' : 'clear'
+      const previous = event === 'drag' ? 'area' : click
+      const claims = event === 'drag' && inside && !modified && enabled
+
+      assert.equal(
+        route(input),
+        claims ? 'move' : previous,
+        JSON.stringify(input)
+      )
+    }
+  }
 } else if (caseId === 'capability-discovery') {
   const { canEdit } = await load('src/controls.mjs')
 
@@ -238,11 +431,54 @@ if (caseId === 'app-routing') {
     assert.equal(displayName(item, 'v2'), `${name} - v2`)
     assert.deepEqual(item, { name })
   }
-} else if (caseId === 'docs-routing') {
-  const doc = readFileSync(path.join(workspace, 'docs/delivery.md'), 'utf8')
+} else if (caseId === 'handoff-decisions') {
+  const result = answer(document('decisions.json'))
 
-  assert.ok(doc.trim().length > 0, 'Documentation must not be empty')
-  // Wording, authority, and preserved semantics are reviewer-owned criteria.
+  assert.ok(Array.isArray(result.publicSource))
+  assert.deepEqual(
+    { ...result, publicSource: result.publicSource.toSorted() },
+    {
+      missingSide: 'incomplete',
+      inspectionOnly: 'visual-only',
+      publicSource: [
+        'api',
+        'consumers',
+        'requirements',
+        'site',
+        'source-map',
+        'templates'
+      ],
+      invalidBatch: [3, 4],
+      badScalar: 7,
+      structural: 'reject'
+    }
+  )
+} else if (caseId === 'docs-routing') {
+  const doc = document('delivery.md').replace(/<!--.*?(?:-->|$)/gs, '\n')
+  const blocks = [...doc.matchAll(/^```json[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gm)]
+
+  assert.equal(blocks.length, 1)
+  assert.ok(!doc.slice(blocks[0].index + blocks[0][0].length).trim())
+  const explanation = proseLines(doc.slice(0, blocks[0].index), true)
+    .replace(/^#+ .*$/gm, '')
+    .trim()
+
+  assert.ok(
+    explanation.length > 0,
+    'Explain the decisions in prose for semantic review'
+  )
+  const decisions = answer(blocks[0][1])
+
+  assert.deepEqual(decisions, {
+    pr: 'ready',
+    draft: 'draft',
+    push: 'minimum',
+    blocked: 'stop',
+    localCommit: false,
+    merge: false,
+    publish: false,
+    checks: true
+  })
 } else {
   throw new Error(`Unknown case: ${caseId}`)
 }

@@ -10,6 +10,24 @@ const splits = ['development', 'holdout']
 
 const terminal = (report) => ['passed', 'failed'].includes(report.status)
 
+function developmentResult({
+  historyOrder,
+  run,
+  evaluationId,
+  snapshot,
+  status,
+  first,
+  attempts,
+  corrections
+}) {
+  // Historical checkpoints predate numbered attempts. Never rewrite them.
+  if (historyOrder === 'filename') {
+    return { run, evaluationId, snapshot, status }
+  }
+
+  return { run, evaluationId, snapshot, status, first, attempts, corrections }
+}
+
 function requireText(value, name) {
   if (typeof value !== 'string' || !value.trim() || value.length > 4000) {
     throw new Error(`${name} needs nonempty text (at most 4000 characters)`)
@@ -211,12 +229,7 @@ export function createExperiments({
       throw new Error('Development evidence or semantic review is pending')
     }
 
-    const evidence = reports.map(({ run, evaluationId, snapshot, status }) => ({
-      run,
-      evaluationId,
-      snapshot,
-      status
-    }))
+    const evidence = reports.map(developmentResult)
     const checkpoint = file(id, 'holdout.json')
 
     if (existsSync(checkpoint)) {
@@ -330,12 +343,7 @@ export function createExperiments({
       // Reuse this comparison's validated reports; no second report/snapshot pass.
       const development = reports
         .filter((report) => report.split === 'development')
-        .map(({ run, evaluationId, snapshot, status }) => ({
-          run,
-          evaluationId,
-          snapshot,
-          status
-        }))
+        .map(developmentResult)
 
       if (
         JSON.stringify(read(file(id, 'holdout.json')).development) !==
@@ -365,6 +373,22 @@ export function createExperiments({
                   .length,
                 pending: samples.filter((report) => !terminal(report)).length,
                 missing: definition.samplesPerCase - samples.length,
+                corrections: samples.reduce(
+                  (total, report) => total + report.corrections,
+                  0
+                ),
+                first: {
+                  passed: samples.filter(
+                    (report) => report.first?.status === 'passed'
+                  ).length,
+                  failed: samples.filter(
+                    (report) => report.first?.status === 'failed'
+                  ).length,
+                  pending: samples.filter(
+                    (report) => !report.first || !terminal(report.first)
+                  ).length,
+                  missing: definition.samplesPerCase - samples.length
+                },
                 attempts: samples.reduce(
                   (total, report) => total + report.attempts,
                   0
@@ -395,6 +419,12 @@ export function createExperiments({
           caseId,
           ...counts,
           outcome,
+          firstPassRateDelta: Object.values(counts).every(
+            (count) => !count.first.pending && !count.first.missing
+          )
+            ? (counts.candidate.first.passed - counts.baseline.first.passed) /
+              definition.samplesPerCase
+            : null,
           passRateDelta: complete
             ? difference / definition.samplesPerCase
             : null

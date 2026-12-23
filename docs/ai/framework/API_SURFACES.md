@@ -188,6 +188,11 @@ Feature/runtime wiring:
 - `getSessionManager()` resolves the owning Feature System.
 - `invokeFeatureTask<Input, Result>(featureName: string, input: Input, options?: InvokeFeatureTaskOptions): Promise<Result>`
 - `cancelFeatureTask(featureName: string, reason?: unknown): boolean`
+- `registerInputKeyCombinations(combinations: Record<string, InputEventCombo[]>): () => void`
+- `setInputGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
+  replaces gesture alternatives on a registered event. An empty array disables
+  them. Omission restores the original bindings.
+
 - `setupInputSystem(watchedElement?: HTMLElement, keyboardTarget?: HTMLElement): void`
 - `registerEvent(event: string | EventDefinition<TPayload, TOptions>): EventRegistration<TPayload, TOptions>` (register custom event channels in `@asyra/reactive-events` and get publish/subscribe handles)
 - `unregisterEvent(event: string | EventDefinition): boolean`
@@ -893,8 +898,19 @@ See `packages/collaboration.md` and
 
 - default `inputSystem` singleton
 - `InputSystem`, `InputSystemRegistry`, `InputEventCombo`
+- `InputSystem.dispatchInput(input: CustomInput): boolean` admits exact external
+  tokens through registered combinations. Built-in types are reserved.
+- `InputSystem.configureGestures(options?: GestureOptions): void` sets the
+  recognition thresholds of the instance.
+- `InputSystemRegistry.setGestureBindings(eventName: string, rules?: InputEventCombo[]): void`
+- `GestureRule` controls device, contacts, direction, phase, priority and exclusivity.
+  `@asyra/utils` owns `GestureKey`, `GestureInput` and `InputType.GESTURE`.
+  `@asyra/preset` exports `withCanvasGestures(mappings, session?)` for existing
+  primary pointer session callbacks.
+
 - `InputSystem.attachBrowserHost(host: Window, pointerTarget?: Window | HTMLElement): void`
-- Primary touch and pen presses use the left button mappings and supply
+- Primary touch and pen presses without a matching gesture binding use
+  the left button mappings. They supply
   `RawInputEvent.pointer.signal?: AbortSignal` for interruptions. The session
   binding forwards this optional signal to `SessionManager.handleSessionInput`.
 - `InputSystem.detachBrowserHost(): void`

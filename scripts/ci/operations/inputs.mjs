@@ -75,11 +75,25 @@ export function inputGraph({
     resolve
   })
 
-  function source(file, runtime) {
-    const key = runtime ? runtime.key + '\0' + file : file
+  const rules = new Map()
+
+  function source(file, runtime, entry) {
+    if (!rules.has(file)) {
+      rules.set(file, declarations[file] ?? {})
+    }
+
+    const rule = rules.get(file)
+    const reads = rule.readsByEntry?.get(entry)
+    // Only specialized views need a separate cache entry. All other roots
+    // still share the full reader, including new consumers.
+    const base = runtime ? runtime.key + '\0' + file : file
+    const key = reads ? base + '\0entry\0' + entry : base
 
     if (!sources.has(key)) {
-      sources.set(key, inspect(file, runtime))
+      sources.set(
+        key,
+        inspect(file, runtime, reads ? { ...rule, reads } : rule)
+      )
     }
 
     return sources.get(key)
@@ -204,7 +218,7 @@ export function inputGraph({
         continue
       }
 
-      const facts = source(file, runtimes?.get(root))
+      const facts = source(file, runtimes?.get(root), root)
 
       for (const item of facts.issues) {
         problems.add(file + ' - ' + item)

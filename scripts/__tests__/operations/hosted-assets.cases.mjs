@@ -117,16 +117,36 @@ test('GitHub artifacts must come from the right run, head and repository with an
   const rows = pageRows(
     (p) => ({
       total_count: 101,
-      jobs: p.endsWith('page=1') ? Array(100).fill(1) : [2]
+      jobs: p.endsWith('page=1')
+        ? Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }))
+        : [{ id: 101 }]
     }),
     'jobs?test=1',
     'jobs'
   )
 
-  assert.equal(rows[100], 2)
+  assert.equal(rows[100].id, 101)
   assert.throws(() =>
     pageRows(() => ({ total_count: 101, jobs: [] }), 'jobs', 'jobs')
   )
+})
+test('history pagination rejects moving totals, missing identities and repeated rows across pages', () => {
+  const first = Array.from({ length: 100 }, (_, i) => ({ id: i + 1 }))
+
+  for (const last of [
+    { total_count: 102, jobs: [{ id: 101 }, { id: 102 }] },
+    { total_count: 101, jobs: [{ id: 99 }] },
+    { total_count: 101, jobs: [{}] }
+  ]) {
+    assert.throws(() =>
+      pageRows(
+        (route) =>
+          route.endsWith('page=1') ? { total_count: 101, jobs: first } : last,
+        'jobs',
+        'jobs'
+      )
+    )
+  }
 })
 test('two workers on consecutive pushes fetch only required objects and authenticated installations and builds', (t) => {
   const first = testFolder(t)
@@ -230,6 +250,42 @@ test('two workers on consecutive pushes fetch only required objects and authenti
     ]
   })
   const two = workerAssets(second, 'g1', select, remote)
+  const main = { ...select[tool.key], repo: 'owner/repo' }
+  const origin = { ...run, event: 'pull_request', status: 'completed' }
+
+  const shared = (row, changes = {}, extra = {}) =>
+    workerAssets(
+      second,
+      'g1',
+      { [tool.key]: row },
+      {
+        ...remote,
+
+        api: () => ({ ...origin, ...changes }),
+
+        ...extra
+      }
+    )
+
+  for (const patch of [
+    { conclusion: 'failure' },
+    { run_attempt: 2 },
+    { status: 'queued' },
+    { event: 'push' }
+  ]) {
+    assert.equal(shared(main, patch).installations.restore(tool), null)
+  }
+
+  for (const file of [
+    () => {
+      throw Error('expired')
+    },
+    (_run, _name, _entry, dest) => fs.writeFileSync(dest, 'corrupted')
+  ]) {
+    assert.equal(shared(main, {}, { file }).installations.restore(tool), null)
+    assert.equal(fs.existsSync(path.join(second, tool.key)), false)
+    assert.equal(fs.existsSync(path.join(second, tool.key + '.zip')), false)
+  }
 
   assert.equal(two.objects.has(oids[2]), false)
   assert.deepEqual(two.objects.get(oids[0]), files[0])
@@ -365,7 +421,7 @@ test('a single restored source input never downloads another installation, produ
   assert.deepEqual(downloads, ['source-objects-2-g1'])
   const workflow = fs.readFileSync('.github/workflows/main.yml', 'utf8')
 
-  for (const bucket of ['assets', 'products', 'objects', 'bulk']) {
+  for (const bucket of ['assets', 'builders', 'products', 'objects', 'bulk']) {
     assert.ok(
       workflow.includes(
         'name: source-' + bucket + '-${{ github.run_attempt }}-${{ matrix.id }}'
@@ -411,4 +467,129 @@ test('members of one immutable download share verification but replaced, altered
   fs.writeFileSync(zip, 'one')
   verify(zip, manifest)
   assert.ok(reads >= 2)
+})
+
+test('prerequisite-only tools are a separate download and mixed-use profiles remain direct', async (t) => {
+  const { prerequisiteTools, payload } =
+    await import('../../ci/hosted/materials.mjs')
+  const cold = testFolder(t)
+  const target = path.join(cold, 'tools')
+
+  fs.mkdirSync(target)
+  fs.writeFileSync(path.join(target, 'index'), 'package')
+  const shared = digest('shared'),
+    only = digest('only'),
+    direct = digest('direct')
+  const plan = {
+    prepare: ['up'],
+    resources: [
+      { key: only, project: { dependencies: { one: '1', two: '2' } } }
+    ],
+    operations: {
+      up: { tools: [only, shared] },
+      test: { tools: [shared, direct] }
+    },
+    groups: [{ id: 'g0', operations: ['up', 'test'] }]
+  }
+  const builders = prerequisiteTools(plan, 'g0')
+
+  assert.deepEqual([...builders], [[only, 'builders']])
+  const one = workerAssets(cold, 'g0', {}, null, { builders })
+  const profiles = [only, shared, direct].map((key) => ({ key, kind: 'tools' }))
+
+  for (const row of profiles) {
+    one.installations.save({
+      key: row.key,
+      identity: digest(row),
+      path: target,
+      ...inventoryTree(target)
+    })
+  }
+
+  const records = one.finish()
+  const run = {
+    id: 7,
+    run_attempt: 1,
+    head_sha: 'test',
+    conclusion: 'success',
+    path: '.github/workflows/main.yml',
+    head_repository: { full_name: 'owner/repo' },
+    repository: { full_name: 'owner/repo' }
+  }
+  const transfers = []
+  const remote = {
+    api: () => run,
+
+    file(origin, name, entry, dest) {
+      transfers.push(name)
+      fs.copyFileSync(path.join(cold, name.split('-')[1], entry), dest)
+    }
+  }
+  const entries = Object.fromEntries(
+    records.map((row) => [
+      row.key,
+      {
+        ...row,
+        head: run.head_sha,
+        attempt: 1,
+        run: 7,
+        name: payload(1, 'g0', row)
+      }
+    ])
+  )
+  const warm = workerAssets(testFolder(t), 'g1', entries, remote)
+
+  assert.ok(warm.installations.restore(profiles[1]))
+  assert.deepEqual(transfers, ['source-assets-1-g0'])
+  assert.deepEqual(fs.readdirSync(path.join(cold, 'builders')), [only + '.zip'])
+  assert.ok(warm.installations.restore(profiles[0]))
+  assert.deepEqual(transfers, ['source-assets-1-g0', 'source-builders-1-g0'])
+})
+
+test('standalone prerequisite installations do not force transfer of composite workspace environments', async (t) => {
+  const { prerequisiteTools, payload, buckets } =
+    await import('../../ci/hosted/materials.mjs')
+  const a = digest('single'),
+    b = digest('composite')
+  const plan = {
+    prepare: ['one', 'two'],
+    groups: [{ id: 'g0', operations: ['one', 'two'] }],
+    operations: { one: { tools: [a] }, two: { tools: [b] } },
+    resources: [
+      {
+        key: a,
+        kind: 'installation',
+        project: { dependencies: { example: '1' } }
+      },
+      {
+        key: b,
+        kind: 'installation',
+        project: { dependencies: { example: '1', other: '2' } }
+      }
+    ]
+  }
+  const root = testFolder(t)
+  const input = path.join(root, 'tree')
+
+  fs.mkdirSync(input)
+  fs.writeFileSync(path.join(input, 'tool'), 'compiler')
+  const builders = prerequisiteTools(plan, 'g0')
+  const cold = workerAssets(root, 'g0', {}, null, { builders })
+
+  for (const row of plan.resources) {
+    cold.installations.save({
+      key: row.key,
+      identity: digest(row),
+      path: input,
+      ...inventoryTree(input)
+    })
+  }
+
+  const records = cold.finish()
+
+  assert.equal(records.length, 2)
+  assert.notEqual(payload(1, 'g0', records[0]), payload(1, 'g0', records[1]))
+  assert.ok(buckets.includes('standalone'))
+  assert.deepEqual(fs.readdirSync(path.join(root, 'standalone')), [a + '.zip'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'builders')), [b + '.zip'])
 })

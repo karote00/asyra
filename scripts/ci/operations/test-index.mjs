@@ -1,5 +1,5 @@
 import { runtimeExports } from './runtime-exports.mjs'
-import { requireCases } from './vitest-cases.mjs'
+import { requireCases } from './vitest-registration.mjs'
 import { testRuntime } from './vitest-inputs.mjs'
 import { nodeRequirements } from './node-cases.mjs'
 import { validatePlacement } from './placement.mjs'
@@ -8,7 +8,7 @@ import { posix as path } from 'node:path'
 import { accessContracts } from './access.mjs'
 import { inputGraph } from './inputs.mjs'
 import { workspaceProviders } from './providers.mjs'
-import { testOwners } from './suites.mjs'
+import { sourceOperation, testOwners } from './suites.mjs'
 import { fileLinks } from './syntax.mjs'
 
 const sourceRunners = new Set(['node', 'vitest', 'supervised', 'tsc'])
@@ -213,7 +213,7 @@ export function testIndex({
       continue
     }
 
-    if (!row.events.includes('pr') || !sourceRunners.has(row.runner)) {
+    if (!sourceOperation(row) || !sourceRunners.has(row.runner)) {
       continue
     }
 
@@ -307,8 +307,8 @@ export function testIndex({
     }
 
     if (row.runner === 'node') {
-      const cases = sources
-        .modules(file)
+      const modules = sources.modules(file)
+      const cases = modules
         .filter((f) => /\.[cm]?[jt]sx?$/.test(f))
         .flatMap((f) =>
           nodeRequirements(f, links(f).registrations, declarations[f]?.caseSets)
@@ -365,9 +365,24 @@ export function testIndex({
         }
       }
 
+      const independent = declarations[file]?.independent
+      const controls = independent && new Set(modules)
+
       return structuredClone({
         ...row,
         cases,
+        ...(independent
+          ? {
+              reduction: { ...declarations[file].reduction, modules },
+              independent: independent
+                .filter(
+                  (subject) =>
+                    !controls.has(subject) &&
+                    path.basename(subject) !== 'package.json'
+                )
+                .sort()
+            }
+          : {}),
         ...(profileFixture ? { profileNames } : {}),
         ...(compiler ? { aliases, typeSources } : {}),
         ...(declarations[file]?.thread

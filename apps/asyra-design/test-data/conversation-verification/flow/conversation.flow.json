@@ -299,7 +299,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"compares complete owner unions independent of nesting and rejects destructive contract edits\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-schema.test.ts\",\"title\":\"compares complete owner unions independent of nesting and rejects destructive contract edits\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -308,7 +308,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"detects none at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"detects none at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -317,7 +317,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"detects weaken-input at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"detects weaken-input at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -326,7 +326,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"detects open-result at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"detects open-result at the actual discovery-to-owner handoff with independent semantics\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -344,7 +344,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"detects none in delivered operation scopes without deriving expectations from the selector\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"detects none in delivered operation scopes without deriving expectations from the selector\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -353,7 +353,7 @@
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"detects omit-parts in delivered operation scopes without deriving expectations from the selector\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"detects omit-parts in delivered operation scopes without deriving expectations from the selector\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           }
         ],
@@ -1686,7 +1686,7 @@
         "kind": "automated",
         "selector": {
           "producer": "vitest",
-          "identity": "{\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"accepts healthy calculation parameters in the shared delivered-contract audit\",\"project\":\"\"}"
+          "identity": "{\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"accepts healthy calculation parameters in the shared delivered-contract audit\",\"project\":\"\"}"
         }
       },
       {
@@ -1695,7 +1695,7 @@
         "kind": "automated",
         "selector": {
           "producer": "vitest",
-          "identity": "{\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"file\":\"apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts\",\"title\":\"rejects corrupted calculation parameters in the shared delivered-contract audit\",\"project\":\"\"}"
+          "identity": "{\"config\":\"apps/asyra-design/vite.config.ts\",\"cwd\":\"apps/asyra-design\",\"file\":\"apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts\",\"title\":\"rejects corrupted calculation parameters in the shared delivered-contract audit\",\"project\":\"\"}"
         }
       },
       {

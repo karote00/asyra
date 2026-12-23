@@ -261,11 +261,17 @@ export function resourceIndex({ files, read, platform, prefetch }) {
       const kind = local ? 'installation' : 'tools'
       const record = { kind, inputs, project, owner: local ? row.owner : '.' }
 
-      const packageKey = digest([kind, project, patchIds, environment])
+      // Roles constrain operations. Only the physical Yarn inputs identify bytes.
+      const packageKey = digest([
+        'installation',
+        project,
+        patchIds,
+        environment
+      ])
 
       if (!materials.has(packageKey)) {
         materials.set(packageKey, {
-          kind,
+          kind: 'installation',
           key: packageKey,
           project,
           inputs: ['package.json', ...common, 'yarn.lock', ...patches].sort()

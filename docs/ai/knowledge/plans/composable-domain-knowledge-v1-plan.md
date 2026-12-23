@@ -1767,7 +1767,7 @@ success, no-op, partial success, or executable recovery. Expand that existing te
 mechanism and its actual owner suites rather than treating admission-only tests as
 proof of execution. Do not introduce a separate runtime capability registry.
 
-Saved run 1793101742637, call call_uuEduMinIjMbjMGsXquYD86i, rejected an absent
+Saved run 1793101742637, call call-10, rejected an absent
 brief.checks before mutation. The canonical brief requirement is unchanged across
 eight saved source snapshots; this is not evidence that the latest field-query
 change introduced it. The reply retained the draft but provided no executable

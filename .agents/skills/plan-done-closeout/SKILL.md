@@ -1,6 +1,6 @@
 ---
 name: plan-done-closeout
-description: Close a completed framework/app plan by updating concise plan state, moving plan records to completed, and appending decision history. Use when user says a plan is DONE and asks for closeout.
+description: Close a completed owner plan by updating concise plan state, moving plan records to completed, and appending decision history. Use when user says a plan is DONE and asks for closeout.
 ---
 
 # Skill: plan-done-closeout
@@ -22,12 +22,14 @@ Use this skill when requests include:
 ## Required Inputs
 
 - Target plan identifier/path.
-- Scope (`framework` or app path).
+- Owner root derived from the active plan path.
 - Completion date (or use current date if not provided).
 
 ## Preflight
 
-1. Confirm plan scope and owner docs (`docs/ai/framework/*` or `docs/ai/apps/*`).
+1. Resolve the owner with `scripts/task-contract.mjs` and the paths with
+   `scripts/plan-closeout.mjs`. Use that same Framework, SDK, knowledge,
+   App or tool root throughout. Stop on missing owner records.
 2. Locate active plan entry in `PLANS.md` and detailed plan file path.
 3. Locate decision log target (`decisions/releases/unreleased.md` in matching scope).
 4. Confirm the plan's required completion evidence and final decision.
@@ -105,9 +107,7 @@ Use this skill when requests include:
 - Keep references absolute within repo doc tree (no ambiguous shorthand).
 - Never use closeout as authority to create a Changeset, change a version,
   create a tag, or publish a package.
-- Local commits may close completed, validated steps/stages; never push unless
-  the user explicitly requests the remote operation. Follow
-  `docs/ai/workflows/git-commit-push-policy.md`.
+- Follow `docs/ai/workflows/git-commit-push-policy.md` for Git authority and gates.
 
 ## Failure Policy
 

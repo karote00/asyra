@@ -18,7 +18,7 @@ const requirements = [
   ],
   [
     'Isolation',
-    'boundary suites entrypoints browser-schedule bim sim-platform vitest-runner node-runner worktree-isolation'
+    'boundary suites entrypoints browser-schedule bim sim-platform vitest-runner node-runner worktree-isolation runtime-tools local-source'
   ],
   ['Recursion', 'graph fixtures node-probes launcher entrypoints operations'],
   ['Composition', 'planning operations dispatch'],
@@ -28,12 +28,15 @@ const requirements = [
   ],
   [
     'Failure handling',
-    'local-inputs local-runner browser-candidate browser-delivery delivery events admission audit-policy node-runner history-reuse record-sync'
+    'local-inputs local-runner local-source browser-candidate browser-delivery delivery events admission audit-policy node-runner history-reuse record-sync'
   ],
-  ['Work counts', 'dispatch group bootstrap sequence'],
+  [
+    'Work counts',
+    'dispatch group bootstrap sequence scheduling preparation transport measurement'
+  ],
   [
     'Cross-push reuse',
-    'installation group compiler-delivery history-reuse hosted-history vitest-delivery'
+    'independent-files installation group compiler-delivery history-reuse hosted-history policy-history planner-origins vitest-delivery'
   ],
   [
     'Reverse coverage',
@@ -50,7 +53,7 @@ const requirements = [
   ],
   [
     'Revision sequences',
-    'sequence events trees bootstrap integration browser-integration transition'
+    'sequence events trees bootstrap integration material-origins browser-integration transition'
   ],
   [
     'Independent verification',

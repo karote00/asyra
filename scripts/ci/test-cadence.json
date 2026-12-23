@@ -20,6 +20,20 @@
       "apps/asyra-design/test-data/ai-drawing/__tests__/remote-recording.test.mjs"
     ]
   },
+  "sourceTests": {
+    "change": [
+      "apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-schema.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-catalog.test.ts"
+    ],
+    "daily": [
+      "apps/asyra-design/server/__tests__/api-delivery-actions.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-native.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-recovery.integration.test.ts"
+    ],
+    "weekly": []
+  },
   "workspaces": {
     "manualSupport": [
       "apps/asyra-design/server/__tests__/native-provider-fixture.ts"
@@ -494,6 +508,7 @@
           "apps/asyra-fieldscope": ["e2e/configuration-canvas-history.spec.ts"],
           "apps/asyra-whiteboard": ["e2e/interaction.spec.ts"],
           "apps/asyra-design": [
+            "e2e/gestures.spec.ts",
             "e2e/primary-pointer.spec.ts",
             "e2e/selection.spec.ts",
             "e2e/transaction-history-groups.spec.ts"
@@ -721,6 +736,13 @@
         "pattern": "docs/public/generated/.+",
         "proofs": {
           "apps/asyra-framework-site": []
+        }
+      },
+      {
+        "reason": "site-ci-atlas",
+        "pattern": "apps/asyra-framework-site/(app/(engineering/ci/.*|atlas/page\\.tsx)|components/(ci-(map|walkthrough)|site-footer)\\.tsx|lib/ci-(atlas|stations)\\.ts|public/engineering/.*)",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/ci-atlas.spec.ts"]
         }
       },
       {
@@ -1438,6 +1460,7 @@
         "__tests__/e2e/action-film.spec.ts",
         "__tests__/e2e/architecture-story.spec.ts",
         "__tests__/e2e/brand-story.spec.ts",
+        "__tests__/e2e/ci-atlas.spec.ts",
         "__tests__/e2e/development-shell.spec.ts",
         "__tests__/e2e/docs-syntax-highlighting.spec.ts",
         "__tests__/e2e/editorial-landing-visual.spec.ts",

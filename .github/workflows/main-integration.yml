@@ -29,13 +29,20 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24
+          node-version: 24.22.3
           package-manager-cache: false
       - name: Select pending production consumers
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/main-integration.mjs
+      - name: Publish verified source material index
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source-main-${{ github.run_attempt }}
+          path: tmp/integration/materials.gz
+          compression-level: 0
+          if-no-files-found: error
 
   post-merge-integration:
     needs: scope

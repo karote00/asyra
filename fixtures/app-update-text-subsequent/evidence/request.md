@@ -1,5 +1,10 @@
-Work only in /Users/asa/Desktop/workspace/asra/.worktrees/app-update-guides/tmp/text-update-subsequent-ai-consumer. This is a standalone consumer acceptance task; its AGENTS.md and README contain the local instructions and existing adoption record. Do not inspect the parent repository, other chats or private maintainer evidence.
+# Subsequent Text update - acceptance scope
 
-Integrate the selected subsequent Text spacing update from updates/text-spacing-example-2-r1.md using its supplied candidate artifacts and linked sources. Preserve intervening custom functionality and saved data, including rejected approval, the three metadata field paths, the shared gray override, chart behavior and deferred adoption. Inspect the actual project rather than assuming the old adoption note is current. Run the baseline first, add meaningful permanent verification, and complete test, typecheck, lint and build. Record actual adoption and limitations in the project's existing documentation. Do not publish, push, edit Framework source or change unrelated dependencies. Use only files inside this consumer for writes, including package caches and test logs. You may select and install the supplied next candidate for the already-declared Preset dependency. Retain logs under test-results/subsequent-adoption/.
+Case `text-subsequent-v1` covers the next candidate after the first adoption
+and intervening consumer edits. Compare saved spacing with the new default.
+Check validation, reloads, custom metadata and chart references. Verify the
+prepared baseline, the expected failures on the old candidate, the updated
+test suite, typecheck, lint and build.
 
-The new user request selects official spacing 0.5 for new typography while retaining explicit saved values and all current App extensions. No prior chat history is part of this acceptance.
+See [verification](../VERIFICATION.md) for the measured outcomes and revision
+history. This is a summary of the original assignment.

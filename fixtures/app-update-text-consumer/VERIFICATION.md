@@ -34,9 +34,10 @@ data-preservation test.
 
 A fresh consumer copy was created at `tmp/text-update-ai-consumer`, with its own
 Git boundary and baseline commit `719c414b7d8a80685ed042d1e1742bc32e09cb39`.
-The independently created chat is `01a1694c-9166-7d91-b124-79f9517fc2eb`.
-It received the consumer, the request in `evidence/request.md`, public update
-index/guide, installed candidate packages and `updates/target-artifacts.json`.
+The independent run is identified here as `text-initial-v1`.
+Inputs included the consumer, the assignment summarized in `evidence/request.md`,
+the public update index and guide, the installed candidate packages and
+`updates/target-artifacts.json`.
 It was not forked and received no planning conversation or integration patch.
 The parent repository was only the launch location; the request confines source
 inspection and writes to the standalone consumer and the guide's public sources.
@@ -59,9 +60,8 @@ five-file diff is retained in `evidence/integration.patch`. The original tests,
 documents, dependency manifests/lockfile and delivered guide were not weakened or
 changed. The added renderer-adoption test failed before the implementation and
 passed afterward; the failing output is `evidence/independent-adoption-before.txt`.
-This result is bound to the completed first turn
-`01a1694c-935f-7a31-8064-b97200a77f65`. The chat subsequently started another turn;
-its live working directory is no longer the acceptance snapshot. Retained files
+Only the first turn counts toward independent acceptance. Later turns changed
+the working directory. Retained files
 were checked against the saved patch's Git blob identities, and unchanged inputs
 against baseline digests. Later chat changes are outside this initial independent result. The separate
 maintainer follow-up below identifies the changes subsequently integrated here.
@@ -70,7 +70,7 @@ The AI adopted official Text definitions/rendering with three retained metadata
 fields, kept App Features/projections and chart references, and retained the
 existing version 1 multiplier conversion without adding a new document version.
 It recorded actual adoption and exclusions in the README. All 14 independent
-tests, typecheck, lint and build passed; raw results are in `evidence/independent-*`.
+tests, typecheck, lint and build passed. See `evidence/independent-*`.
 No technical integration information had to be supplied outside the guide.
 
 At initial acceptance, the exact resulting App source was copied back into this permanent fixture.
@@ -92,8 +92,8 @@ proven. Task 4 has not been started.
 The user subsequently requested complete post-reload assertions and integration
 of the independent chat's later consumer fixes. The source changes in
 `src/definitions.ts` and `src/panel.ts` match the chat's completed fixes exactly.
-The initial turn was not rerun or relabeled: its prompt, guide, integration patch,
-baseline hashes and logs remain byte-for-byte unchanged. Follow-up changes are in
+The first run retained its guide, integration patch and baseline hashes.
+Public logs use portable paths. Follow-up changes are in
 `evidence/maintainer-follow-up.patch`, separate from `evidence/integration.patch`.
 The former contains only the README, definitions, panel and preservation tests;
 this verification record is never input to an independent trial.
@@ -101,7 +101,7 @@ this verification record is never input to an independent trial.
 Before implementation, the existing 15 tests passed. The expanded suite then
 failed four cases for the missing shared-gray default and enabled chart approval
 button. After integrating both App-level fixes, all 18 tests, typecheck, lint and
-build passed; the naming gate also passed. Separate raw outputs are retained as
+build passed; the naming gate also passed. Separate outputs are retained as
 `evidence/follow-up-before.txt`, `evidence/follow-up-test.txt`,
 `evidence/follow-up-typecheck.txt`, `evidence/follow-up-lint.txt`,
 `evidence/follow-up-build.txt` and `evidence/follow-up-naming.txt`.
@@ -148,8 +148,8 @@ search browser checks pass. Fixture lint/build (including typecheck), site
 typecheck, scoped lint, naming and generated-documentation freshness also pass.
 The search trigger now gets its page count from the content owner; flattened
 search records include headings and cannot supply that count. All 23 pre-existing
-evidence/input/revision-2 files match their pre-handoff SHA256 values, and all ten
-retained browser evidence files match the consumer originals byte-for-byte.
+evidence/input/revision-2 files matched their pre-handoff SHA256 values, and all ten
+retained browser evidence files matched the originals before path normalization.
 
 
 ## Final review and completed consumer handoff
@@ -172,8 +172,8 @@ with no new independent acceptance claim. This final review reran 18 fixture
 tests, 14 documentation/adapter tests and two website entry/source-link tests;
 all passed. The permanent browser page and runtime are unchanged from the prior
 review's successful actual memory reload/history and approval/chart replay.
-The captured revision-2 input, initial five-file patch and original logs still
-match their retained digests. Task 4 remains unstarted.
+The captured revision-2 input, initial five-file patch and original logs
+matched their digests at handoff. Current hashes cover the public copies.
 
 ## Repeat the checks
 

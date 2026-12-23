@@ -31,12 +31,11 @@ export function sourceFacts({
   project,
   resolve
 }) {
-  return function source(file, runtime) {
+  return function source(file, runtime, declared = declarations[file] ?? {}) {
     const edges = new Set()
     const data = new Set()
     const tools = new Set()
     const issues = new Set()
-    const declared = declarations[file] ?? {}
     const metadata = {
       edges,
       probes: [],

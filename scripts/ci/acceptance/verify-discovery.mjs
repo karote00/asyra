@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { sourceOperation } from '../operations/suites.mjs'
 import { testIndex } from '../operations/test-index.mjs'
 const files = execFileSync(
   'git',
@@ -30,7 +31,7 @@ const groups = new Map(configs.map((file) => [path.dirname(file), []]))
 
 for (const entry of index.owners.values()) {
   if (
-    !entry.events.includes('pr') ||
+    !sourceOperation(entry) ||
     !['vitest', 'supervised'].includes(entry.runner)
   ) {
     continue

@@ -1,3 +1,9 @@
+import {
+  reviewedMap,
+  fileKeys,
+  fileOrigins,
+  auditWork
+} from './file-results.mjs'
 import { validateCandidate, digest, isDigest } from './identity.mjs'
 import { obligations, revision } from './impact.mjs'
 import { proofLookup } from './history.mjs'
@@ -55,10 +61,42 @@ export function resolvePlan(input, snapshot) {
   function register(id) {
     if (!Object.hasOwn(operations, id)) {
       const row = index.lookup(id)
-      const accepted = proof(row)
+      let accepted = proof(row)
+      let audit
+
+      if (
+        input.identity.event === 'pr' &&
+        reviewedMap(row.operation, snapshot.current.entries)
+      ) {
+        const keys = fileKeys(
+          row.operation,
+          snapshot.current.entries,
+          input.identity
+        )
+        const origins = fileOrigins(
+          input.identity,
+          input.history,
+          proof,
+          row.operation,
+          keys,
+          row.key
+        )
+
+        // An aggregate assembled from partial hits cannot renew their lifetime.
+        if (
+          !origins.some((o) => o.key === row.key) ||
+          origins.reduce((count, o) => count + o.files.length, 0) !==
+            keys.length
+        ) {
+          accepted = null
+        }
+
+        audit = { keys, origins }
+      }
 
       operations[id] = {
         key: row.key,
+        ...(audit ? { audit } : {}),
         ...(row.advisories ? { advisories: row.advisories } : {}),
         operation: row.operation,
         tools: row.tools.map((r) => (r.material ?? r).key),
@@ -89,7 +127,7 @@ export function resolvePlan(input, snapshot) {
     actual.status = 'execute'
     const { operation } = actual
 
-    for (const file of operation.inputs) {
+    for (const file of auditWork(actual).inputs) {
       checkout.add(file)
     }
 
@@ -176,7 +214,7 @@ export function resolvePlan(input, snapshot) {
     resource({ kind: 'checkout', key, paths, entries, bytes })
   }
 
-  return immutable(
+  const candidate = immutable(
     structuredClone({
       version: 1,
       identity: input.identity,
@@ -189,8 +227,13 @@ export function resolvePlan(input, snapshot) {
       prepare: [...prepare].sort(),
       resources: [...resources.values()].sort((a, b) =>
         a.key.localeCompare(b.key)
-      ),
-      groups: dispatch(ordered, operations)
+      )
     })
   )
+  // Only placement depends on the optional offers. Never remove the cold
+  // commands, mounts or input grants before the collector has verified a hit.
+  const offers = input.placementInputs?.(candidate)
+  const groups = dispatch(candidate.execute, candidate.operations, offers)
+
+  return Object.freeze({ ...candidate, groups: immutable(groups) })
 }

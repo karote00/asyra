@@ -92,8 +92,8 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57",
-        "guide": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
+        "contract": "9f8a4a85d9c83e7eccf0f6da1482806cbaf002b8f91e0a99c17c1dfa72831337",
+        "guide": "26eec70f135c35231c8c163facc66c88140ae179120c258101a4ae06a4338caa",
         "manifest": "c73f0b67160b5bfbdce27d66fd2fc93c0d35c222accd5df0f98e3e64d23effd9"
       },
       "version": "0.6.1"
@@ -158,8 +158,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "5bc5625f796c8e873589b669bdbb8a73e3d3ca5332af996631b06a9fe88a3bf5",
-        "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
+        "contract": "b4d4707554ac49918aa29760126c3b9f9f570f2c1ebd66982c0ee226665f656f",
+        "guide": "bbfe6d760228049e00d62ce7c8e94988d0dfbd356f9c8859c10c7dccc00f7036",
         "manifest": "2f95d87a74c9d600cb7d5ed649a9baa03b0f4ba8e17960a0509b408d13914341"
       },
       "version": "0.6.1"
@@ -180,8 +180,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "02f0c773fdb15c8f6535f7df3484f93ba747777c4ba1f6bf184975c4aa686c3b",
-        "guide": "0ed7c9adbadc49332e9bc02d1dd77040220c9739e983371c0482d6d7dad2e07b",
+        "contract": "5b9f31b761d45e8fd5a1489fcf2a113f0b96ef75f34716f34c6bc3fd054e719f",
+        "guide": "3f186609b3b2bc9873ab75804a27cd4844c7be661ff68e006fbef1a8d5ac6817",
         "manifest": "5e1f8c729055b6f7baa180f07be1c7ef3a210ff114463e48402034beb2a319b5"
       },
       "version": "0.6.1"
@@ -235,8 +235,8 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "04f5648623e895e9d58eb0e8d84a2ca547a42fd14c447aa8c1b7396f6f34ed17",
-        "guide": "b388658a25583de3b665b4177274219e25b92a4fce33704f40fe6dadd757146e",
+        "contract": "3228d89638c5fd358e668580ee2a66859e3a8a157c7e33d5a24f7b1ba5b4417c",
+        "guide": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
         "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
       },
       "version": "0.6.1"
@@ -455,8 +455,8 @@
         "./geometry-bounds"
       ],
       "sourceDigests": {
-        "contract": "a666d11226b598dabb685334b8d46d22f78d8518e6e76dd0e7ceafeb3a5e2260",
-        "guide": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
+        "contract": "b193fd0fdd0ae161cce864b2a3a519e378bf21421e0f3167c6d5d3e250a9df07",
+        "guide": "abe35278d0292918e754c2ed0a940df76f682e0530aebd4c817145f7ea76ea38",
         "manifest": "228de21468213328b99ef89cf04faaa3d79529058076cdce5b985130a3d129a6"
       },
       "version": "0.6.1"

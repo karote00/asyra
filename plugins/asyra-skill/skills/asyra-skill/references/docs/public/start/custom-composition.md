@@ -283,12 +283,17 @@ each changed axis, send the resulting absolute coordinate through
 `updateLocalComputedData`. A repeated sample should do no work. Returning
 an axis to its starting point restores its initial presentation. On
 release commit authored values through `updateElementProperties` inside
-the Feature transaction. Preserve unrelated axes. On cancellation restore
-the displaced presentation, accounting for intervening canonical edits.
+the Feature transaction. Preserve unrelated axes. On interruption follow
+the [session policy](../build/feature-session.md#choose-the-cancellation-policy).
+By default, finalize the current sample. If an approved discard policy
+requests rollback, restore the displaced presentation and account for
+intervening canonical edits.
 
 For example, an authored X of 100 with a presented X of 160 moves to
 110 for a displacement of 10. Replaying the sample still gives 110.
-Cancelling restores 160 and leaves the authored 100 intact. Animation
+With no intervening edits, the default interruption commits the authored
+target of 110. Discarding the preview instead restores the presentation to
+160 and leaves the authored 100 intact. Animation
 evaluation can likewise use the base plus an offset at a given time,
 independent of the previously rendered frame.
 
@@ -320,8 +325,10 @@ stage that copies elements, freezes payloads, builds before/after snapshots, or
 reads the document again to rediscover a reported change. A move submits position;
 it does not serialize a property owner and load a replacement record.
 
-Transactions retain the changes already produced by the owner. Undo and cancel
-reverse their before/after values. Computed projection consumes the affected
+Transactions retain the changes already produced by the owner. Undo reverses
+a recorded edit. Rollback reverses provisional, rollbackable writes. A session
+that commits on interruption can still produce an undoable edit.
+Computed projection consumes the affected
 fields, and presentation consumers use computed detail. Authored and computed
 state have different write authorities; that separation does not require model
 copies. Consumers observe handed-off values without mutating them. Read-only

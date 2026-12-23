@@ -23,24 +23,40 @@ function decode(record) {
   return copy
 }
 
+const syntaxScope = (identity) => digest([domain(identity), 'source-graph-v6'])
+
 // A producer-authenticated index can substitute immutable parser results.
-// It never supplies an operation outcome or a resolved dependency edge.
-export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
-  const scope = digest([domain(identity), 'source-graph-v6'])
+// Only an exact base comparison can replace the previous graph. Candidate
+// edges and operation outcomes must still come from their original owners.
+export function syntaxIndex({ identity, priorIndex, observeSyntax, measure }) {
+  const scope = syntaxScope(identity)
   const saved = priorIndex?.content
+  const priorScope = priorIndex?.sourceRequest
+    ? syntaxScope({ ...identity, request: priorIndex.sourceRequest })
+    : scope
+  let comparison
   let previous = {}
   let priorData = {}
 
   if (
     !identity.fork &&
-    saved?.scope === scope &&
+    saved?.scope === priorScope &&
     priorIndex?.authenticate?.(saved) === true &&
     digest(saved) === priorIndex.digest
   ) {
+    if (
+      identity.event === 'pr' &&
+      priorIndex.sourceRequest &&
+      identity.attempt === 1
+    ) {
+      comparison = saved.comparison
+    }
+
     previous = saved.records
     priorData = saved.data ?? {}
   }
 
+  const warm = Object.keys(previous).length > 0
   const used = new Map()
   const records = {}
   const data = {}
@@ -94,8 +110,10 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
     }
 
     function prefetch(files) {
-      if (!Object.keys(previous).length) {
-        snapshot.prefetch?.(files.filter((file) => control(file) === undefined))
+      const missing = files.filter((file) => control(file) === undefined)
+
+      if (missing.length) {
+        snapshot.prefetch?.(missing)
       }
     }
 
@@ -118,7 +136,9 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
 
         parsing = true
         try {
-          row = known ? previous[id] : encode(parse())
+          row = known
+            ? previous[id]
+            : encode(measure ? measure('syntax', parse) : parse())
         } finally {
           parsing = false
         }
@@ -135,14 +155,19 @@ export function syntaxIndex({ identity, priorIndex, observeSyntax }) {
       return used.get(id)
     }
 
-    return { prepare, syntax, read, prefetch }
+    return { prepare, syntax, read, prefetch, warm }
   }
 
-  function save() {
-    const content = { scope, records, data }
+  function save(next) {
+    const content = {
+      scope,
+      records,
+      data,
+      ...(next ? { comparison: next } : {})
+    }
 
     return { content, digest: digest(content) }
   }
 
-  return { forTree, save }
+  return { forTree, save, comparison }
 }

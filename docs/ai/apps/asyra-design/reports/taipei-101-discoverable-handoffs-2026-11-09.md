@@ -24,9 +24,9 @@ Evidence directory, relative to the repository root:
 - `recording.webm`: recording with four fit operations as the building grew.
 - `source-snapshot.json.gz` and `reload-snapshot.json.gz`: unchanged reload evidence.
 
-The native thread is `01a1bc5a-19d5-7933-ba60-73279727c01b`.
-Work turn: `01a1bc5a-1a2b-72f0-a024-8729ba9bee1a`.
-Report turn: `01a1bc64-ce90-7400-8a80-727b0a7a868c`.
+The native thread is `record-067`.
+Work turn: `record-068`.
+Report turn: `record-069`.
 Retained session: `a7f0b040-0175-4d2c-b3cc-609335face35` on port 3047.
 The status endpoint was checked after completion and returned `waiting`.
 

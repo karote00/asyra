@@ -49,10 +49,28 @@ const allowed = new Map([
     'scripts/__tests__/release-' + file + '.test.mjs',
     [...status].map((code, i) => ['release', kind, i, code].join(':'))
   ]),
-  [
-    'scripts/agent-evals/__tests__/engine.test.mjs',
-    Array(211).fill('evaluation')
-  ],
+  ...Object.entries({
+    'app-routing': 22,
+    'skill-freshness': 20,
+    'handoff-decisions': 20,
+    'scope-preservation': 8,
+    'validation-integrity': 12,
+    'visual-evidence': 12,
+    'evidence-freshness': 24,
+    'failure-replanning': 16,
+    'interaction-sequence': 12,
+    'accepted-behavior-preservation': 12,
+    'capability-discovery': 8,
+    'command-lifetime': 10,
+    'incremental-projection': 10,
+    engine: 59,
+    'bugfix-range': 15,
+    'feature-ownership': 14,
+    experiments: 81
+  }).map(([name, count]) => [
+    'scripts/agent-evals/__tests__/' + name + '.test.mjs',
+    Array(count).fill('evaluation')
+  ]),
   ['scripts/__tests__/dependency-consumers.test.mjs', ['consumer-quote']],
   [
     'apps/asyra-design/test-data/ai-drawing/__tests__/live-test-deadline.test.mjs',

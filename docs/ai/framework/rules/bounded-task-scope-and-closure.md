@@ -2,194 +2,112 @@
 
 ## Scope
 
-This rule applies to every AI-assisted task in the repository, including code,
-tests, documentation, plans, Inspectors, audits, reviews, cleanup, and visual
-verification.
+Apply this rule to every AI-assisted task, including audits, reviews, plans,
+documentation, cleanup, tests and visual verification.
 
 ## Core Rule
 
-The user request and the task contract define the work scope. Project rules may
-block an unsafe or incorrect in-scope action, require evidence, or force the
-task to stop, but they must not independently authorize or require additional
-out-of-scope implementation.
-
-Reading may expand when more context is needed to understand risk. Mutation
-scope does not expand merely because another file, rule, candidate, or possible
-improvement is discovered.
+The request and verified contract define the work. Read further when needed to
+understand risk. A rule may require evidence, block an action or stop the task.
+It cannot grant authority to edit another owner or fix unrelated findings.
 
 ## Bounded Task Contract
 
-Before the first edit, identify the smallest useful contract for the task:
+Before editing, identify the objective and observable outcomes, authorized
+owners or file families, invariants, checks, exclusions and stop conditions.
+For audits and reviews also fix the discovery method below. Cover direct
+tests, consumers and current documentation needed for the requested change.
+A concise statement or a verified plan section suffices. Choose the detail
+to match the risk without a separate ledger, matrix, plan or closure packet.
 
-- objective and observable completion condition;
-- authorized owner, package, app, document, or file family;
-- behavior and contracts that must remain unchanged;
-- discovery methods or candidate classes when the task is an audit or review;
-- required tests, checks, or product evidence;
-- explicit exclusions and stop conditions.
-
-The contract is semantic. It may authorize an owner or file family rather than
-an exhaustive file list, and it should include the direct tests, consumers, and
-current contract documentation normally required to complete the stated
-behavior. This does not authorize adjacent cleanup or unrelated authorities.
-
-For a narrow task this may be one concise statement. Do not create a matrix,
-ledger, closure packet, or new plan document merely to record it.
-
-Once editing begins, the contract is frozen. It may change only when:
-
-- the user explicitly changes the request;
-- formal evidence proves the current contract cannot achieve the requested
-  result; or
-- a project hard rule blocks the current approach.
-
-When a material expansion is required, stop and request direction. Do not treat
-replanning, a failing gate, a component boundary, documentation sync, or a
-newly discovered candidate as implicit authorization.
+Freeze this contract at the first edit. Reconsider it only when the user
+changes the request, formal evidence proves the contract cannot achieve
+the requested outcome, or a hard rule blocks the approach.
+Stop and obtain direction before material expansion. A failed check, replan,
+document update or newly discovered dependency cannot authorize that expansion.
 
 ## Contract Placement and Short Task Prompts
 
-Keep each instruction at its existing semantic owner instead of copying it
-into every task prompt:
+- Project rules own recurring protections, including worktree isolation,
+  test-first fixes, dependency approval, agent opt-in and validation before
+  every push. Follow [Git policy](../../workflows/git-commit-push-policy.md).
+- The plan or product contract owns task outcomes, implementation boundaries,
+  prerequisites, integration branch, cases and gates. Record progress there.
+  A prompt or pending CI cannot establish completion.
+- A short prompt selects the plan path and exact task, intended base,
+  accepted predecessors, extra constraints and any explicitly authorized
+  remote operations and targets. A plan alone grants no such authority.
+  Follow the [worktree rules](../../workflows/git-commit-push-policy.md#worktree-location).
+  Reuse the verified task checkout when suitable. Base new feature branches
+  on the intended fetched target.
 
-- **Project rules** own recurring safety and execution requirements, including
-  branch/worktree safety, test-first fixes, dependency approval, agent opt-in
-  and validation before every push. `AGENTS.md` routes to these owners; the
-  Git workflow at `docs/ai/workflows/git-commit-push-policy.md` owns pre-push
-  validation. Do not create a competing checklist in each plan.
-- **The existing plan or product contract** owns task-specific outcomes,
-  implementation boundaries, prerequisites, integration branch, direct owners,
-  observable cases, required gates, exclusions and stop conditions. Record
-  task progress there without claiming completion from a prompt or pending CI.
-- **The task prompt** selects the plan path and exact task/section, identifies
-  the intended base and accepted predecessors, and states any task-specific
-  constraints and explicitly authorized remote operations. Repository defaults
-  apply without being copied into the prompt. A plan's mention of push, merge,
-  release or deployment is not user authorization to perform it.
+Verify the association at entry and carry it through handoff and PR using
+[task context](../../workflows/task-context.md). Keep the plan path and
+closeout owner for child tasks. Read the selected contract on the chosen
+base, confirm integrated prerequisites and adequate scope and acceptance
+checks. Resolve absent or contradictory context before editing. Never infer
+standalone status, import an unmerged plan or expand a vague task label.
 
-A referenced task contract satisfies the bounded-contract requirement only
-when the executing agent reads it and verifies it exists in the chosen base,
-its prerequisites are integrated, and its scope and acceptance checks are
-sufficient to execute. A task-table label or broad objective alone is not a
-contract. Resolve missing or contradictory requirements before editing; do not
-guess them, import an unmerged plan into another branch, or expand scope merely
-to make a short prompt executable. Plans need no new matrices or governance
-documents to meet this requirement.
-
-Use the shared context and preflight at `docs/ai/workflows/task-context.md` to
-carry this selection into the worker and PR. Preserve the plan path and
-whole-plan closeout owner when generating a child task. A missing association
-is unresolved, not automatically standalone.
-
-For a task with an adequate existing contract, a short handoff can be:
-
-```text
-Execute <plan path>, Task <identifier>, following AGENTS.md and that contract.
-Verify <accepted predecessor> is integrated, then create a project-local
-worktree and feature branch from the latest <intended remote base>.
-Task-specific constraints: <only constraints not already covered by the rules>.
-Authorized operations: <explicit user-authorized operations and PR base>.
-Report the PR/source revision, validation results and remaining limitations.
-```
-
-Model/effort selection, when requested, belongs outside the executable prompt
-so the user can configure it before starting the task. Do not make a task depend
-on switching its own running model. Keep tool-specific settings out of product
-contracts.
+Keep requested model or effort choices outside the executable prompt so the
+user can configure them before starting. Keep tool settings out of product
+contracts. No task depends on switching its running model.
 
 ## Rule Applicability
 
-Apply a specialized rule only to the behavior or contract it governs.
-
-- Documentation sync applies only to current authorities whose public behavior,
-  owner, API, path, configuration, or lifecycle contract changed.
-- Similar syntax, naming, or structure is a review candidate, not proof that a
-  deduplication or refactor rule applies.
-
-Never expand a specification, architecture document, package API,
-or shared utility merely to make an unrelated edit appear authorized.
+Apply specialist rules only to the governed behavior. Sync current authorities
+when their public behavior, owner, API, path, configuration or lifecycle
+changes. Similar syntax, names or structure alone cannot justify a refactor.
+Never expand specs, APIs, architecture or utilities to justify unrelated edits.
 
 ## Discovery Freeze
 
-Audit and review tasks must finish one read-only discovery pass before repair.
-That pass fixes the baseline, roots, exclusions, candidate classes, and search
-methods used for the task.
+For audits and reviews, complete one read-only discovery pass before repair.
+Fix the baseline commit, roots, exclusions, candidate classes and methods.
+Choose methods that can find the requested defects. For example, checking
+links calls for resolving their destinations. A missing word alone cannot
+show that a required decision was lost.
 
-After the first edit:
-
-- do not introduce a new repository-wide search method or candidate class;
-- inspect only the changed contract, direct consumers, defined negative cases,
-  and required gates;
-- classify each candidate once as a concrete defect, intentional boundary,
-  similar-but-distinct behavior, out-of-scope issue, or unresolved decision;
-- do not reopen an intentional or similar-but-distinct candidate without new
-  formal evidence.
-
-Evidence about the current fix may deepen. The search universe may not broaden
-because the agent is curious or wants additional confidence.
+Classify each candidate once as a concrete defect, intentional boundary,
+similar but distinct behavior, out-of-scope issue or unresolved decision.
+Keep intentional or distinct cases closed unless new formal evidence changes
+their classification. After editing, deepen evidence only for the changed
+contract, direct consumers, defined negative cases and fixed gates. Never
+switch search methods or broaden the candidate set to reopen discovery.
 
 ## Implementation and Review
 
-Implement only confirmed in-scope findings. A rule-discovered prerequisite that
-is not necessary for the requested result is deferred without modification. A
-necessary out-of-scope prerequisite is a stop condition, not an automatic
-follow-up edit.
-
-Final review is limited to:
-
-- the final diff and staged file list;
-- direct consumers and public exports of changed contracts;
-- regressions caused by the current diff;
-- the tests and checks fixed in the task contract.
-
-If final review finds a defect caused by the current diff, repair it and rerun
-the same bounded checks. If it finds a pre-existing or unrelated issue, report
-or defer it without reopening discovery.
-
-A request to "check again" reruns the frozen checks against the same scope
-unless the user explicitly asks for a broader audit.
+Implement confirmed in-scope findings. Limit final review to the diff,
+staged paths, public exports and direct consumers of changed contracts,
+regressions caused by the diff and the fixed checks. Use the decision guide
+below. A request to check again uses the same scope and checks unless the
+user explicitly requests a broader audit.
 
 ## Repository-Wide and Repeated Work
 
-A repository-wide audit is a snapshot, not an unlimited claim. It must bind to
-one baseline commit, named roots and exclusions, fixed candidate classes, and
-fixed discovery methods. Later findings produced by a different method are new
-work and do not silently reopen the completed snapshot.
-
-`task-iteration-replan.md` applies only when failure evidence invalidates the
-current implementation plan. A task iteration may replace the approach inside
-the authorized objective, but it must not broaden the mutation scope or create
-new product decisions without user authorization.
-
-Do not recursively review the review. One discovery pass, the required
-implementation slices, and one final bounded review are the default closure
-shape.
+A repository audit covers the named snapshot and methods. Findings from
+another method are new work. Default to one discovery pass, implementation
+slices and one bounded final review. After multiple failed iterations or
+exceeding a user time limit, [replan](task-iteration-replan.md) within scope.
 
 ## Completion Claims
 
-Completion is always relative to the bounded task contract. State the baseline
-or affected scope, the checks performed, and any explicitly deferred issue.
-
-Do not claim that the entire repository has no remaining problems. Claim only
-that the fixed scope and fixed evidence set have no remaining concrete finding.
+State the baseline or affected scope and deferred issues. Use the
+[shared handoff](../../workflows/README.md#shared-output-contract) to connect
+each outcome and preserved behavior to evidence on the delivered source.
+Separate partial progress from completion. A green aggregate cannot cover
+unverified conditions or establish repository-wide correctness.
 
 ## Decision Guide
 
-| Finding | Action |
-| --- | --- |
-| Required by the user request and inside the frozen scope | Fix and verify |
-| Caused by the current diff | Fix and rerun the same checks |
-| Required to satisfy an applicable hard rule but outside scope | Stop and request direction |
-| Pre-existing, unrelated, or found by a new candidate class | Report or defer without editing |
-| Similar syntax with distinct owner, lifecycle, or trust boundary | Keep unchanged |
-| Requires a new product or ownership decision | Stop and request direction |
+- Fix and verify confirmed in-scope defects. For regressions caused by this
+  diff, repair within scope and rerun the same checks.
+- Stop for direction on required out-of-scope work, including prerequisites
+  imposed by hard rules, and on new product or ownership decisions.
+- Report or defer unrelated or pre-existing issues outside the task and
+  candidates from a different search. Keep distinct lifecycles, owners and
+  trust boundaries separate.
 
 ## Forbidden Patterns
 
-- Adding files to a task boundary only to authorize an unrelated edit.
-- Updating unrelated docs because a general sync rule exists.
-- Switching search heuristics after implementation and treating new candidates
-  as proof that the completed task was incomplete.
-- Turning a focused bug fix or refactor into repository cleanup.
-- Repeating review loops until no imaginable improvement remains.
-- Using green tests to claim broader semantic completeness than the tests prove.
+Do not turn a focused fix into general cleanup, add files to justify an
+unrelated change or recursively review the review.

@@ -22,8 +22,8 @@ session requirement. No substitute report or automatic rerun was made.
 - Drawing started approximately 2026-11-03 17:03:54 Asia/Taipei.
 - Provider cleanup completed approximately 17:10:23 Asia/Taipei.
 - Prompt SHA-256: `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.
-- Native thread: `01a1a0a6-9ead-7233-9747-b0346945ea41`.
-- Work turn: `01a1a0a6-9f11-79f0-8f17-645e41f93ef9`.
+- Native thread: `record-076`.
+- Work turn: `record-077`.
 - Native provider record: `e7dc8c10-9c07-48d7-9e53-ff514669e9e2.jsonl`.
 - One drawing submission; prompt and report instructions unchanged.
 

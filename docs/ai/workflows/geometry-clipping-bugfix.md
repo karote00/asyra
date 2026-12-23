@@ -14,8 +14,8 @@ Fix geometry/clipping regressions with rule-boundary TDD, explicit helper gating
 ## Routing
 
 - Start at the affected [App](../apps/README.md). Trace geometry to the first incorrect owner, including shared Framework packages.
-- Combine with `/bugfix` for the normal bugfix path.
-- Combine with `/docs-reality-check` when implementation and geometry contracts drift.
+- Follow [bugfix](bugfix.md) and [visual review](../framework/rules/visual-review-microscope.md).
+- For drift add [documentation review](docs-reality-check.md).
 
 ## Required Inputs
 
@@ -39,25 +39,26 @@ For Design only:
 
 ## Execution
 
-1. Analyze the first corrupted stage, not only the final screenshot.
-2. Write tests before implementation:
-   - one direct behavior test for the visible regression
-   - one rule-boundary test for helper entry conditions
-   - one non-regression test for the nearest already-fixed hotspot
-   - one performance guard if runtime cost changed
-3. Define success in the test names and expectations before coding.
-4. Limit scope:
-   - every helper must have explicit entry conditions
-   - no blanket phase-wide processing
-   - no sample-id, dash-index, or screenshot-position special cases
-5. Implement at the first stage that actually corrupts geometry.
-6. Re-run rule tests, render-level tests, visual tests, and performance checks.
-7. For app-visible geometry, stroke, mask, or visual-correctness fixes, run the `app-visual-review-sync` procedure before completion claims:
+1. Trace the first corrupted stage. Before production edits, check existing
+   formal tests and prove the reported failure. Add missing coverage. Choose
+   representative inputs and test locations. Require separate named tests
+   with explicit expectations for the visible defect, helper entry boundary
+   and nearest previously fixed case. Include a performance guard when
+   runtime cost changes.
+2. Fix that first owner. Gate each helper explicitly. Never apply blanket
+   processing or exceptions for sample IDs, dash indexes or screenshot positions.
+3. Run affected rule, render and visual cases and required performance guards.
+4. For App-visible geometry, stroke, mask or visual fixes, complete
+   `app-visual-review-sync` before claiming correctness.
    - use `APP_URL` for Asyra Design; Vite and Playwright share it
    - assert runtime computed data parity before screenshots when the report includes computed data
    - inspect live-app screenshots manually and report `E2E passed` separately from `manual app visual review passed`
-8. If visual validation still fails, loop back to step 1 automatically. Do not stop at a partially wired state.
+5. If a visual check fails, return to the first incorrect step and verify the
+   correction. Do not stop at a partial result. After multiple failed iterations
+   or exceeding a user time limit, stop patching.
+   [Revise and self-review the plan](../framework/rules/task-iteration-replan.md)
+   within the same scope before resuming. Never claim a partial result as complete.
 
 ## Output
 
-Use shared output contract in `docs/ai/workflows/README.md`.
+Use the [shared handoff](README.md#shared-output-contract).

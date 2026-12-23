@@ -225,7 +225,7 @@ captured regression fixtures are project files.
 | 4 | [Run](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794041419090/run.json) | [Complete AI report](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794041419090/self-report.txt) | [Image](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794041419090/final.png) | [Recording](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794041419090/recording.webm) |
 | 5 | [Run](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794042914204/run.json) | [Complete AI report](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794042914204/self-report.txt) | [Image](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794042914204/final.png) | [Recording](../../../../../tmp/conversation-improvements/live/taipei-101-fixed-1794042914204/recording.webm) |
 
-Attempt 5 native thread: `01a1b54a-8398-71e1-9f22-83036a6e82b5`.
-Drawing turn: `01a1b54a-83f9-7253-a5f5-b3a06bf0fff2`.
-Report turn: `01a1b558-334b-7360-8df4-11b16ff6b89d`.
+Attempt 5 native thread: `record-021`.
+Drawing turn: `record-022`.
+Report turn: `record-023`.
 Same thread, subsequent report turn; no new provider thread was substituted.

@@ -1,3 +1,5 @@
+import { ArtifactUnavailable } from './transfers.mjs'
+import { restoredInputs } from '../execution/shared-inputs.mjs'
 import assert from 'node:assert/strict'
 import {
   digest,
@@ -19,12 +21,24 @@ export function makeReceipt(plan, record, groups, materials) {
     plan.groups.map((g) => g.id)
   )
   const stamp = digest(plan)
+  const hits = new Set()
   const reports = groups.flatMap((group) => {
     assert.equal(group.status, 'success')
     assert.equal(group.plan, stamp)
     assert.deepEqual(group.identity, plan.identity)
+    const restored = restoredInputs(plan, group).map((r) => r.id)
+
+    for (const id of restored) {
+      assert.ok(
+        plan.prepare.includes(id) &&
+          plan.operations[id].operation.runner === 'build' &&
+          !hits.has(id)
+      )
+      hits.add(id)
+    }
+
     exact(
-      group.reports.map((r) => r.id),
+      [...group.reports.map((r) => r.id), ...restored],
       plan.groups.find((g) => g.id === group.id).operations
     )
 
@@ -38,11 +52,11 @@ export function makeReceipt(plan, record, groups, materials) {
   )
   exact(
     reports.map((r) => r.id),
-    plan.execute
+    plan.execute.filter((id) => !hits.has(id))
   )
   exact(
     record.outcomes.filter((o) => !o.original).map((o) => o.id),
-    plan.reused
+    [...plan.reused, ...hits]
   )
   for (const row of record.outcomes) {
     assert.equal(row.key, plan.operations[row.id].key)
@@ -138,6 +152,24 @@ function relevant(target, r) {
   return true
 }
 
+// A cutoff is never a producer. Only keep fresh work with a provable
+// timeline after a confirmed loss or an authenticated policy change.
+function separated(target, run, records, documents) {
+  return (
+    run.status === 'completed' &&
+    run.conclusion === 'success' &&
+    run.run_attempt === 1 &&
+    run.event === 'pull_request' &&
+    run.path === '.github/workflows/main.yml' &&
+    run.repository?.full_name === target.repo &&
+    run.head_repository?.full_name === target.repo &&
+    run.pull_requests?.length === 1 &&
+    run.pull_requests[0].number === target.request &&
+    records.length > 0 &&
+    records.length === documents.length
+  )
+}
+
 // Read from newest to oldest. An unknown attempt is a history barrier.
 // A known failed selection revokes just the operations which could have run.
 export function collectPrior(target, runs, read) {
@@ -145,24 +177,51 @@ export function collectPrior(target, runs, read) {
   const records = []
   const accepted = new Set()
   const documents = []
-  const seen = new Set()
-  const ordered = target.fork
+  let barrier = target.fork || target.attempt !== 1
+  const ordered = barrier
     ? []
     : runs
         .filter((r) => relevant(target, r))
         .sort((a, b) => b.id - a.id || b.run_attempt - a.run_attempt)
 
-  for (const run of ordered) {
-    if (run.id > target.run || seen.has(run.id)) {
+  const active = runs.find((r) => r.id === target.run)
+  let before = active ? Date.parse(active.run_started_at) : Infinity
+
+  for (const [i, run] of ordered.entries()) {
+    const start = Date.parse(run.run_started_at)
+    const end = Date.parse(run.updated_at)
+
+    // All consumers need the same unambiguous chronology, even when
+    // discovery stops at this run without using its verdict.
+    if (!(
+      run.id < target.run &&
+      run.run_attempt === 1 &&
+      ordered[i + 1]?.id !== run.id &&
+      start > 0 &&
+      end >= start &&
+      end < before
+    )) {
+      barrier = true
       break
     }
 
-    seen.add(run.id)
+    before = start
     try {
       const doc = read(run)
       let record
 
       if (run.conclusion === 'success') {
+        const policy = doc.record.identity.policy
+
+        if (policy !== target.policy) {
+          assert.ok(isDigest(policy))
+          // Authenticate all other scope fields and the full original
+          // receipt before distinguishing a policy boundary from tampering.
+          verifyReceipt(run, doc, { ...target, policy })
+          barrier = !separated(target, run, records, documents)
+          break
+        }
+
         record = verifyReceipt(run, doc, target)
         documents.push({ run, doc })
         for (const report of doc.reports) {
@@ -182,20 +241,26 @@ export function collectPrior(target, runs, read) {
         }
       }
 
-      const start = Date.parse(run.run_started_at)
-
-      if (Number.isFinite(start)) {
-        record = { ...record, order: start }
-      }
+      record = { ...record, order: start }
 
       accepted.add(record)
       records.push(record)
-      if (run.run_attempt > 1) {
-        break
-      }
-    } catch {
+    } catch (error) {
+      barrier = !(
+        error instanceof ArtifactUnavailable &&
+        separated(target, run, records, documents)
+      )
       break
     }
+  }
+
+  // Every consumer shares this admission decision, including resource
+  // discovery and ordinary aggregate lookup outside the file reducer.
+  if (barrier) {
+    documents.length = 0
+    records.length = 0
+    reports.clear()
+    accepted.clear()
   }
 
   const originals = {
@@ -218,14 +283,14 @@ export function collectPrior(target, runs, read) {
     }
   }
 
-  return {
+  const history = {
     originals,
-    documents,
-    history: {
-      complete: true,
-      records,
+    complete: true,
+    barrier,
+    records,
 
-      authenticate: (r) => accepted.has(r)
-    }
+    authenticate: (r) => accepted.has(r)
   }
+
+  return { originals: { ...originals, history }, documents, history }
 }

@@ -1,3 +1,11 @@
+import {
+  auditWork,
+  checkObservations,
+  verifyFileOrigins
+} from '../planning/file-results.mjs'
+import { prepareGroup, verifiedWork } from './shared-inputs.mjs'
+import { launchChild } from './vitest-process.mjs'
+import { clock, observeWork, verifyTimings } from './timings.mjs'
 import { runCommands, testConcurrency } from './test-scheduling.mjs'
 import { audit } from './audit.mjs'
 import { supportedNode } from './node-probes.mjs'
@@ -92,36 +100,87 @@ function restoredProducts(plan, group) {
   )
 }
 
-export async function executeGroup(
-  plan,
-  id,
-  { parent, source: load, objects, cache, installations, builds }
-) {
-  validateCandidate(plan.identity)
-  const group = plan.groups.find((g) => g.id === id)
-
-  assert.ok(group?.operations.length, 'Unknown group')
-  const work = commands(plan, group)
-  const { all, checkout } = assets(plan)
+// Restore eligibility affects prefetch only. A missed optional archive can
+// still read every declared input through the checked snapshot reader.
+export function workerInputs(group, operations, resources, available) {
   const inputs = new Set(
-    group.operations.flatMap((key) => plan.operations[key].operation.inputs)
+    group.operations.flatMap((id) => auditWork(operations[id]).inputs)
   )
+  const prefetch = new Set(inputs)
   const demanded = new Set(
-    group.operations.flatMap((key) => plan.operations[key].tools)
+    group.operations.flatMap((id) => operations[id].tools)
   )
 
   for (const key of demanded) {
-    for (const file of all.get(key).inputs) {
+    const cold = !available?.(key)
+
+    for (const file of resources.get(key).inputs) {
       inputs.add(file)
+      if (cold) {
+        prefetch.add(file)
+      }
     }
   }
 
-  const archive = buildStore(builds)
+  return { inputs, prefetch, demanded }
+}
 
-  for (const id of restoredProducts(plan, group)) {
+export async function executeGroup(
+  plan,
+  id,
+  {
+    parent,
+    source: load,
+    prefetch,
+    objects,
+    prepare,
+    cache,
+    installations,
+    builds,
+    shared = {}
+  }
+) {
+  const observation = observeWork()
+
+  validateCandidate(plan.identity)
+  const original = plan.groups.find((g) => g.id === id)
+
+  assert.ok(original?.operations.length, 'Unknown group')
+  const archive = buildStore(builds)
+  const products = restoredProducts(plan, original)
+  const early = new Set([...products].map((id) => plan.operations[id].key))
+
+  for (const id of original.operations) {
     const item = plan.operations[id]
 
+    if (shared[item.key]?.kind === 'build') {
+      early.add(item.key)
+    } else {
+      for (const key of item.tools) {
+        early.add(key)
+      }
+    }
+  }
+
+  await prepare?.(early)
+  const group = prepareGroup(plan, original, shared, archive, observation)
+  const work = commands(plan, group)
+  const { all, checkout } = assets(plan)
+  const {
+    inputs,
+    prefetch: requested,
+    demanded
+  } = workerInputs(group, plan.operations, all, installations?.available)
+
+  await prepare?.([...demanded].filter((key) => !early.has(key)))
+  prefetch?.(requested)
+  for (const id of products) {
+    const item = plan.operations[id]
+
+    const at = clock()
+
     archive.restore(id, all.get(item.key))
+    observation.product(at, id, 'restore')
   }
 
   const records = []
@@ -159,18 +218,20 @@ export async function executeGroup(
   const prepared = new Map()
 
   for (const key of demanded) {
+    const at = clock()
     const tool = store.prepare(all.get(key))
 
     prepared.set(key, tool)
     if (store.effects.at(-1).action === 'install') {
       installations?.save(tool)
     }
+
+    observation.tool(at, store.effects.at(-1))
   }
 
-  const batches = await runCommands(
-    work,
-    testConcurrency(),
-    async ({ runner, items }) => {
+  const timing = observation.begin(work)
+  const batches = await runCommands(work, testConcurrency(), (task) =>
+    timing.run(task, async ({ runner, items }) => {
       const reports = []
       const [{ operation, key, tools }] = items
 
@@ -180,9 +241,15 @@ export async function executeGroup(
       if (runner === 'audit') {
         reports.push(audit({ item: items[0], source, parent }))
       } else if (runner === 'node') {
-        const observed = isolatedNode(operation, source, parent, tool, archive)
+        const work = auditWork(items[0])
+        const observed = isolatedNode(work, source, parent, tool, archive)
 
-        verifyNode(operation, observed, tool)
+        verifyNode(work, observed, tool)
+        if (work.checked) {
+          observed.checked = work.checked
+          checkObservations(work, observed)
+        }
+
         reports.push({
           id: operation.id,
           key,
@@ -199,13 +266,22 @@ export async function executeGroup(
           ? bundle
           : compileTypes
 
-        reports.push(run({ item: items[0], source, parent, tool, archive }))
+        reports.push(
+          await run({
+            item: items[0],
+            source,
+            parent,
+            tool,
+            archive,
+            launch: launchChild
+          })
+        )
       } else {
         reports.push(...fileBatch({ items, source, parent, tool }))
       }
 
       return reports
-    }
+    })
   )
   const reports = batches.flat()
   const launches = work.map(({ runner, items }, index) => ({
@@ -219,6 +295,7 @@ export async function executeGroup(
     plan: digest(plan),
     identity: plan.identity,
     status: 'success',
+    timing: timing.finish(),
     objects: records,
     effects: store.effects,
     restored: archive.effects,
@@ -242,6 +319,7 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
       pid: byId.get(items[0].operation.id).pid
     }))
   )
+  verifyTimings(result)
   unique(result.launches.map((r) => r.pid))
   for (const { pid, ids } of result.launches) {
     for (const id of ids) {
@@ -250,7 +328,7 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
   }
 
   const inputs = new Set(
-    group.operations.flatMap((id) => plan.operations[id].operation.inputs)
+    group.operations.flatMap((id) => auditWork(plan.operations[id]).inputs)
   )
   const targets = new Set(
     group.operations.flatMap((id) => plan.operations[id].tools)
@@ -321,10 +399,9 @@ function checkWork(result, group, plan, { all, checkout }, consumed) {
 export function collectGroups(
   plan,
   results,
-  { originals, current, authenticate }
+  { originals, current, authenticate, shared = {} }
 ) {
   assert.deepEqual(current, plan.identity, 'Candidate changed')
-  const groups = new Map(plan.groups.map((g) => [g.id, g]))
 
   assert.deepEqual(
     unique(results.map((r) => r.id)),
@@ -335,7 +412,6 @@ export function collectGroups(
     unique(plan.execute)
   )
   const hash = digest(plan)
-  const materials = assets(plan)
   const consumed = new Set()
 
   for (const result of results) {
@@ -343,21 +419,34 @@ export function collectGroups(
     assert.deepEqual(result.identity, plan.identity)
     assert.equal(result.plan, hash)
     assert.equal(result.status, 'success')
-    checkWork(result, groups.get(result.id), plan, materials, consumed)
+  }
+
+  verifyFileOrigins(plan, originals?.history)
+  const { work, originals: proofs } = verifiedWork(
+    plan,
+    results,
+    shared,
+    originals
+  )
+  const materials = assets(work)
+  const groups = new Map(work.groups.map((g) => [g.id, g]))
+
+  for (const result of results) {
+    checkWork(result, groups.get(result.id), work, materials, consumed)
   }
 
   assert.deepEqual(
     consumed,
     unique(
-      plan.resources
+      work.resources
         .filter((r) => ['tools', 'installation', 'build'].includes(r.kind))
         .map((r) => r.key)
     )
   )
 
   return acceptReports(
-    plan,
+    work,
     results.flatMap((r) => r.reports),
-    originals
+    proofs
   )
 }

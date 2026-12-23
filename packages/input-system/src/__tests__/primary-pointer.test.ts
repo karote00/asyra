@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import {
+  GestureKey,
   InputType,
   MouseButton,
   PointerKey,
@@ -250,4 +251,88 @@ it('keeps a mouse press intact when another contact arrives and releases', () =>
   target.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 17 }))
   target.dispatchEvent(new MouseEvent('mouseup'))
   expect(phases).toEqual(['start', 'update', 'end'])
+})
+
+it('uses one contact path when gestures are added and removed at runtime', () => {
+  const canvas = document.createElement('canvas')
+
+  canvas.style.touchAction = 'pan-y'
+  const { input, send, phases, samples } = board(canvas)
+  const tap = { type: InputType.GESTURE, keys: [GestureKey.TAP] }
+
+  input.registry.setGestureBindings('start', [tap])
+  send('pointerdown')
+  expect(phases).toEqual([])
+  send('pointerup')
+  expect(phases).toEqual(['start'])
+  expect(samples[0].gesture?.key).toBe(GestureKey.TAP)
+  input.registry.setGestureBindings('start', [])
+  expect(canvas.style.touchAction).toBe('none')
+  send('pointerdown')
+  send('pointerup')
+  expect(phases).toEqual(['start', 'start', 'end'])
+  expect(samples[1].gesture).toBeUndefined()
+  input.registry.clear()
+  expect(canvas.style.touchAction).toBe('pan-y')
+  expect(send('pointerdown').defaultPrevented).toBe(false)
+})
+
+it('keeps the direct press on devices outside a gesture binding', () => {
+  const { input, send, samples } = board()
+
+  input.registry.register('pen', [
+    {
+      type: InputType.GESTURE,
+      keys: [GestureKey.TAP],
+      gesture: { device: 'pen' }
+    }
+  ])
+  const pen = vi.fn()
+
+  input.on('pen', pen)
+  send('pointerdown')
+  send('pointerup')
+  send('pointerdown', { pointerType: 'pen' })
+  send('pointerup', { pointerType: 'pen' })
+  expect(samples).toHaveLength(2)
+  expect(pen).toHaveBeenCalledOnce()
+})
+
+it('leaves nested controls and a scoped child editor with their own owner', () => {
+  const parent = document.createElement('div')
+  const button = document.createElement('button')
+  const inner = document.createElement('canvas')
+
+  parent.append(button, inner)
+  const outer = board(parent)
+  const child = board(inner)
+
+  child.input.switchWatchedElement(inner, Symbol())
+  const press = new PointerEvent('pointerdown', {
+    bubbles: true,
+    cancelable: true,
+    isPrimary: true,
+    pointerType: 'touch',
+    button: 0
+  })
+
+  expect(button.dispatchEvent(press)).toBe(true)
+  child.send('pointerdown')
+  child.send('pointermove', { clientX: 40 })
+  child.send('pointerup')
+  expect(child.phases).toEqual(['start', 'update', 'end'])
+  expect(outer.phases).toEqual([])
+})
+
+it('aborts a contact when its last primary mapping goes away', () => {
+  const { input, send, phases, samples } = board()
+
+  send('pointerdown')
+  input.registry.unregister('start')
+  input.registry.unregister('end')
+  expect(samples[0].pointer.signal?.aborted).toBe(false)
+  input.registry.unregister('update')
+  expect(samples[0].pointer.signal?.aborted).toBe(true)
+  send('pointerup')
+  expect(phases).toEqual(['start'])
 })

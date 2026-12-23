@@ -1,3 +1,4 @@
+import { producerRoutes } from './preparation.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -7,7 +8,50 @@ import { packTree, openTree } from './archives.mjs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 
 const bulkSize = 1024 * 1024
-export const buckets = ['objects', 'bulk', 'products', 'assets']
+export const buckets = [
+  'objects',
+  'bulk',
+  'products',
+  'large-products',
+  'assets',
+  'standalone',
+  'builders'
+]
+
+// Keep a single tool available to future direct consumers without also
+// transferring every workspace installation that used it as a builder.
+export function prerequisiteTools(plan, id) {
+  const group = plan.groups.find((g) => g.id === id)
+  const prepare = new Set(plan.prepare)
+  const direct = new Set()
+  const builders = new Set()
+
+  for (const name of group.operations) {
+    const target = prepare.has(name) ? builders : direct
+
+    for (const key of plan.operations[name].tools) {
+      target.add(key)
+    }
+  }
+
+  for (const key of direct) {
+    builders.delete(key)
+  }
+
+  const partitions = new Map()
+
+  for (const resource of plan.resources) {
+    if (builders.has(resource.key)) {
+      const count = Object.keys(resource.project.dependencies).length
+
+      partitions.set(resource.key, count === 1 ? 'standalone' : 'builders')
+    }
+  }
+
+  assert.equal(partitions.size, builders.size)
+
+  return partitions
+}
 
 export function bucket(item) {
   if (item.kind === 'objects') {
@@ -16,10 +60,18 @@ export function bucket(item) {
 
   assert.ok(['installation', 'build'].includes(item.kind))
 
-  return item.kind === 'build' ? 'products' : 'assets'
+  if (item.kind === 'build') {
+    return item.bytes >= 8 * bulkSize ? 'large-products' : 'products'
+  }
+
+  if (item.buildOnly) {
+    return item.standalone ? 'standalone' : 'builders'
+  }
+
+  return 'assets'
 }
 
-function payload(attempt, group, item) {
+export function payload(attempt, group, item) {
   assert.match(group, /^g(?:0|[1-9]\d{0,2})$/)
 
   return 'source-' + bucket(item) + '-' + attempt + '-' + group
@@ -137,7 +189,7 @@ export function workerAssets(
   group,
   selected,
   remote,
-  { objectBytes = 8 * 1024 * 1024 } = {}
+  { objectBytes = 8 * 1024 * 1024, builders = new Map() } = {}
 ) {
   assert.ok(
     Number.isSafeInteger(objectBytes) &&
@@ -169,6 +221,12 @@ export function workerAssets(
 
     const run = origins.get(entry.run)
 
+    if (entry.repo) {
+      assert.equal(run.repository.full_name, entry.repo)
+      assert.equal(run.status, 'completed')
+      assert.equal(run.event, 'pull_request')
+    }
+
     assert.equal(run.id, entry.run)
     assert.equal(run.head_sha, entry.head)
     assert.equal(run.run_attempt, entry.attempt)
@@ -191,20 +249,21 @@ export function workerAssets(
   function save({ path: src, ...record }) {
     assert.ok(isDigest(record.key))
     const kind = record.id ? 'build' : 'installation'
-    const checksum = packTree(
-      src,
-      destination({ kind, key: record.key }, '.zip')
-    )
+    const item = { ...record, kind, group }
 
-    saved.push({
-      ...record,
-      kind,
-      group,
-      checksum
-    })
+    if (kind === 'installation' && builders.has(item.key)) {
+      item.buildOnly = true
+      if (builders.get(item.key) === 'standalone') {
+        item.standalone = true
+      }
+    }
+
+    const checksum = packTree(src, destination(item, '.zip'))
+
+    saved.push({ ...item, checksum })
   }
 
-  function restore(row) {
+  function restore(row, parent = dir) {
     const entry = selected[row.key]
 
     if (!entry) {
@@ -222,19 +281,36 @@ export function workerAssets(
     }
 
     const zip = path.join(dir, key + '.zip')
-    const container = path.resolve(dir, key)
+    const container = path.resolve(parent, key)
     // Node resolves transitive imports from the real node_modules directory.
     // A symlink at the consumer alone cannot restore that search path.
     const folder =
       row.kind === 'build' ? container : path.join(container, 'node_modules')
 
+    // An optional main miss must leave an empty destination for a real
+    // installation. Never delete a destination owned by another operation.
+    assert.ok(!fs.existsSync(zip) && !fs.existsSync(container))
     if (row.kind !== 'build') {
       fs.mkdirSync(container)
     }
 
-    remote.file(from(entry), entry.name, key + '.zip', zip)
-    openTree(zip, folder, checksum, { bytes, members, digest: hash })
-    fs.rmSync(zip)
+    try {
+      remote.file(from(entry), entry.name, key + '.zip', zip)
+      openTree(zip, folder, checksum, { bytes, members, digest: hash })
+    } catch (error) {
+      if (row.kind !== 'build') {
+        fs.rmdirSync(container)
+      }
+
+      if (!entry.repo) {
+        throw error
+      }
+
+      return null
+    } finally {
+      fs.rmSync(zip, { force: true })
+    }
+
     const item = { ...entry, path: folder }
 
     trusted.add(item)
@@ -243,6 +319,8 @@ export function workerAssets(
   }
 
   const store = {
+    available: (key) => selected[key]?.kind === 'installation',
+
     save,
     restore,
 
@@ -331,7 +409,35 @@ export function workerAssets(
     return saved
   }
 
-  return { builds: store, installations: store, objects, finish }
+  async function prepare(keys) {
+    const entries = [...new Set(keys)]
+      .map((key) => selected[key])
+      .filter(Boolean)
+
+    if (!entries.length) {
+      return
+    }
+
+    await remote.prime(
+      producerRoutes(entries.map((e) => e.run).filter((id) => !origins.has(id)))
+    )
+    const assets = []
+
+    for (const entry of entries) {
+      try {
+        assets.push(remote.entry(from(entry), entry.name))
+      } catch (error) {
+        if (!entry.repo) {
+          throw error
+        }
+        // Optional main material will take the ordinary checked miss path.
+      }
+    }
+
+    await remote.stage(assets)
+  }
+
+  return { builds: store, installations: store, objects, finish, prepare }
 }
 
 export function verifyMaterials(groups) {

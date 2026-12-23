@@ -1,5 +1,5 @@
 import { sourceListings } from '../operations/inputs.mjs'
-import { moduleManifest } from '../operations/module-manifest.mjs'
+import { moduleManifest, bundleView } from '../operations/module-manifest.mjs'
 import assert from 'node:assert/strict'
 import { digest } from './identity.mjs'
 
@@ -70,24 +70,26 @@ export function initialComparison(identity, state, forbidden) {
   const changed = new Set(effective)
   const views = new Map()
 
-  function equalView(file, read) {
-    if (!views.has(file)) {
+  function equalView(file, read, build) {
+    const key = String(build) + ' ' + file
+
+    if (!views.has(key)) {
       const before = base.entries.get(file)
       const after = current.entries.get(file)
 
       views.set(
-        file,
+        key,
         Boolean(
           before &&
           after &&
           before.mode === after.mode &&
-          moduleManifest(read(base, file)) ===
-            moduleManifest(read(current, file))
+          moduleManifest(read(base, file), build) ===
+            moduleManifest(read(current, file), build)
         )
       )
     }
 
-    return views.get(file)
+    return views.get(key)
   }
 
   return {
@@ -101,7 +103,7 @@ export function initialComparison(identity, state, forbidden) {
 
         if (
           !operation.moduleManifests?.includes(file) ||
-          !equalView(file, read)
+          !equalView(file, read, bundleView(operation))
         ) {
           return true
         }

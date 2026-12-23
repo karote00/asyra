@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import { launchVitest } from './vitest-process.mjs'
+import { launchChild } from './vitest-process.mjs'
 import { isolatedTree } from './materialize.mjs'
 import { runtimeReadFlags, toolGrants } from './grants.mjs'
 import { moduleGrants, verifyEffects } from './vitest-effects.mjs'
@@ -146,7 +146,7 @@ export async function runVitest({ item, source, parent, tool, archive }) {
     }
 
     const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
-    const proc = await launchVitest(
+    const proc = await launchChild(
       supervised ? 'python3' : process.execPath,
       [
         ...(supervised ? ['-I', '-B', '-S', wrapper, process.execPath] : []),

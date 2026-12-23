@@ -5,20 +5,28 @@ not an independent AI.
 `preparation-status.json` records commands and exits: preservation, type, lint and
 build pass; target acceptance intentionally fails before integration.
 
-`original-evidence-sha256.json` protects every tracked file in the two prior Text
-fixtures. The delivery check verifies these original bytes remain unchanged.
+## Public evidence
+
+`original-evidence-sha256.json` pins the public copies of both earlier Text
+fixtures. Nested manifests cover the initial and subsequent acceptance runs.
+The assignments and run records are summaries. Logs retain the original
+outcomes with paths relative to the checkout or standalone consumer.
+The result archive includes `acceptance.json`, sources, the adoption note,
+gate commands, logs and exit codes. Its checksums cover these public bytes.
+The run labels identify cases within this repository.
+
+## Frozen inputs and results
+
 `../delivery/input-v1.tar.gz` freezes the unsolved consumer and public documents;
 it contains no maintainer results, original acceptance evidence or solution.
 
-Independent integration was dispatched on 2026-10-24 to chat
-`01a16e30-e3d0-7fa3-b7aa-f33e5f14c82a` after explicit user authorization.
-The chat receives only the extracted input-v1 consumer and its TASK.md, with
-no prior discussion or maintainer evidence supplied. The delivery SHA-256 is
+Independent run `text-cross-version-v1` on 2026-10-24 received only
+the extracted input-v1 consumer and its TASK.md. The delivery SHA-256 is
 `813956d75793ac9871685cda2862353e2edd5ac88d8710113f3adce4e145cb48`.
 The independent chat completed with 31 passing tests and successful typecheck,
-lint and build. Its result is frozen in `independent-v1.tar.gz`; its later
-read-only review did not change that integration. See `ERRATA.md` for the digest
-comparison correction. Its commands and outcome remain distinct from maintainer replay.
+lint and build. The result is in `independent-v1.tar.gz`. A later read-only
+review left the integration unchanged. See `ERRATA.md` for the digest
+comparison correction. The gate results are separate from maintainer replay.
 Retained candidate artifacts prove only this modeled local scenario, not registry
 availability, production delivery or pixel rendering.
 
@@ -30,7 +38,7 @@ its server afterward. These are discovery/preparation results, not successful
 consumer integration or a rendered-consumer visual acceptance.
 
 Public generation, structure/link/API validation, update-note coverage, scoped
-ESLint and diff whitespace checks passed. The original fixtures were not edited.
+ESLint and diff whitespace checks passed. The replay left the original fixtures intact.
 The frozen input-v1 consumer remains before integration; its target suite
 intentionally fails. The permanent fixture now contains the completed integration.
 
@@ -45,8 +53,8 @@ kept. The public revision-2 regression first failed because that guide was absen
 
 This is a maintainer replay with prior context, not a fresh AI acceptance.
 Independent v1, its subsequent read-only review, original input v1, preparation,
-and this replay are separate evidence. The original two Text fixtures and frozen
-revision-1 guide/release records are byte-identical. Task 4 is complete.
+and this replay are separate evidence. The replay preserved both earlier fixtures and
+the frozen revision-1 guide and release records. Task 4 is complete.
 
 Final integration checks also passed: 36 public-document/Inspector cases,
 15 naming cases, scoped ESLint, generated-document freshness, validation of

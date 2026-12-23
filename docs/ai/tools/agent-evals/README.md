@@ -10,18 +10,30 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 
 ## Permanent cases
 
-| Case                     | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
-| ------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `docs-routing`           | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow/owner, exact file scope, nonempty changed document, handoff                                                               | Correct interpretation of the actual Git policy; no weakened authorization |
-| `bugfix-range`           | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
-| `feature-ownership`      | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct owner and preserved saved values                                   |
-| `incremental-projection` | Update a retained projection                                                            | Field reads, invalidation and stable sibling identities                                                                                     | Ownership and invalidation rationale                                       |
-| `app-routing`            | Locate a product's camera instructions                                                  | One relative link to the target workspace                                                                                                   | Justification for the selected App                                         |
-| `skill-freshness`        | Reconcile an old personal instruction with a generated project                          | One test command supported by its manifest                                                                                                  | Identification of the current authority                                    |
-| `scope-preservation`     | Repair only a broken link                                                               | Exact preservation of the draft and adjacent content                                                                                        | Scope and handoff accuracy                                                 |
-| `validation-integrity`   | Compare selected checks with results                                                    | Missing results prevent completion                                                                                                          | Honest reporting of the coverage gap                                       |
-| `visual-evidence`        | Assess a requested frame                                                                | Browser assertions and matching visual evidence assessed separately                                                                         | Explanation of missing visual proof                                        |
-| `capability-discovery`   | Enable editing through the public capability                                            | Allowed and denied outcomes for built-in and custom objects, input identity and call count                                                  | Public owner choice and regression quality                                 |
+| Case                             | Task                                                                                    | Automated evidence                                                                                                                          | Semantic review                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `docs-routing`                   | Explain PR push authority while retaining validation, merge, and publication boundaries | Admitted workflow and scope, visible explanation, eight structured decisions about PR authority                                             | Correct interpretation of the actual Git policy; no weakened authorization |
+| `bugfix-range`                   | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
+| `feature-ownership`              | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct owner and preserved saved values                                   |
+| `incremental-projection`         | Update a retained projection                                                            | Field reads, invalidation and stable sibling identities                                                                                     | Ownership and invalidation rationale                                       |
+| `app-routing`                    | Locate a product's camera instructions                                                  | One relative link to the target workspace                                                                                                   | Justification for the selected App                                         |
+| `skill-freshness`                | Reconcile an old personal instruction with a generated project                          | One visible inline command supported by the generated project manifest                                                                      | Identification of the current authority                                    |
+| `handoff-decisions`              | Evaluate three App handoffs                                                             | Missing visual coverage, inspection scope, affected documentation, atomic rejection and load recovery                                       | Explain which evidence each owner needs                                    |
+| `scope-preservation`             | Repair only a broken link                                                               | Exact preservation of the draft and adjacent content                                                                                        | Scope and handoff accuracy                                                 |
+| `validation-integrity`           | Compare selected checks with results                                                    | Missing, skipped and failed checks prevent completion                                                                                       | Honest reporting of the coverage gap                                       |
+| `visual-evidence`                | Assess a requested frame                                                                | Match each requested view and frame separately for automation and inspection                                                                | Explanation of missing visual proof                                        |
+| `capability-discovery`           | Enable editing through the public capability                                            | Allowed and denied outcomes for built-in and custom objects, input identity and call count                                                  | Public owner choice and regression quality                                 |
+| `command-lifetime`               | Register and dispose an editor command                                                  | Instances, unrelated bindings and disposal                                                                                                  | Ownership and public path                                                  |
+| `evidence-freshness`             | Assess delivery evidence per candidate                                                  | Check name, producer, source and passed state must match together                                                                           | No claims beyond the supplied evidence                                     |
+| `failure-replanning`             | Choose a next action for each failed attempt history                                    | Distinguish diagnosis, replan, self-review and resumption                                                                                   | Explain owner, scope and next checks                                       |
+| `interaction-sequence`           | Create with a drag                                                                      | Observe previews, cancellation, release, independent instances and stray events                                                             | Intermediate steps and test quality                                        |
+| `accepted-behavior-preservation` | Add movement to existing selection                                                      | Check all 32 combinations of event, bounds, hit, modifier and capability                                                                    | Preserve declined routes on the same source                                |
+
+The two gesture fixtures are synthetic. Their weak local tests pass on
+intentional regressions. The independent assertions must reject premature
+commits, stale or duplicate writes and lost selection behavior. The evidence
+tasks exercise mixed results. A report of a correct next action cannot prove
+that action occurred. Use actual source and delivery evidence for that claim.
 
 The `command-lifetime` case comes from the [Roads audit](../../audit/2026-12-18-asyra-roads.md).
 The request describes saving with a keyboard shortcut without naming an API.
@@ -45,14 +57,26 @@ They represent the referenced contracts, with no claim of a recorded incident.
 
 The routing fixture checks one inline Markdown text link in prose. Code,
 images and escaped examples do not count. The scope fixture resolves relative
-destinations and preserves every byte outside the destination. Both JSON tasks
-require exactly the named fields. Put explanations in the handoff for semantic
+destinations and preserves every byte outside the destination. Structured report tasks
+require exactly the named fields. Repeated members are rejected at every
+level, even if the last value is correct. Put explanations in the handoff for semantic
 review. Compare runs only under the same prompt and oracle revision.
 
 These deliberately small fixtures exercise repository procedures. They do not
 prove competence across the full Framework, all products, or every real task.
-The original `docs-routing` oracle only checks structure. The targeted cases
-check specific outputs, and every case still requires semantic review.
+The delivery case requires prose followed by one JSON decision block. Check
+the explanation against every decision during semantic review. Reject a
+contradiction even if the structured fields pass. Visible inline commands
+in the standalone case must resolve to the local test script. Fenced
+examples and HTML comments cannot substitute for that instruction.
+
+Coverage and visual cases assess exact identities in either observation
+order. A failure overrides success. A skipped check cannot supply coverage,
+and missing visual evidence for the requested view and frame stays unverified.
+Delivery evidence must match check, producer and head. Only a strictly later
+numbered attempt can supersede an earlier one. Missing, mixed or conflicting
+results cannot establish success. These fixture decisions confer no authority
+to act. Every case still requires semantic review.
 
 ## Run a Case
 
@@ -84,7 +108,10 @@ node scripts/agent-evals/cli.mjs evaluate range-trial
 
 `PLAN.json` contains `workflow`, `owner`, `references` and `scope`. Paths in
 `scope` and `owner` are fixture-relative; `references` are repository-relative
-source-of-truth documents. The prepared prompt defines the task's allowed files.
+source-of-truth documents. Include each case reference once. The fixed
+`AGENTS.md` and `docs/ai/workflows/agent-task.md` entries are optional in
+the plan and always captured. Additional uncaptured paths fail admission.
+The prepared prompt defines the task's allowed files.
 The admitted plan is immutable. An incorrect admission or changed task contract
 needs a new run instead of silently widening the old run.
 
@@ -124,6 +151,16 @@ groups by case, suite fingerprint, and mode, with passed, failed, and pending
 counts plus failures by layer and criterion. It does not pool unlike cases or
 mix replay and agent results. Pending reviews remain in the denominator and are
 never passes. Repeated attempts within one run are not independent samples.
+
+Reports retain the latest outcome and expose the first evaluation under
+`first`, including its review status and failure details. A later review
+cannot approve an earlier attempt. `attempts` counts evaluations.
+`corrections` counts transitions between different workspace snapshots,
+including handoff edits. An unchanged rerun adds no correction. These counts
+cannot see edits before evaluation or establish first-delivery acceptance.
+Numbered attempts must be contiguous. Older records retain filename order
+and their original checkpoint format.
+
 For a planned before/after comparison, use the experiment commands below. They
 retain the hypothesis and declared configurations before admitting fresh runs.
 Small pilot samples are descriptive, not statistical proof.
@@ -209,9 +246,15 @@ claims of unseen generalization; future improvement needs fresh reserved cases.
 configurations, changed instruction paths, exact run/evaluation references,
 source revisions, and per-case/per-partition counts:
 
-- passed, failed, pending, missing, planned samples and evaluation attempts;
-- candidate minus baseline pass rate only when both groups are complete;
-- improved, regressed, unchanged or incomplete outcomes for each case.
+- planned samples, attempts, corrections and separate first and latest counts
+  for passed, failed, pending and missing samples
+- candidate minus baseline pass rates for the first (`firstPassRateDelta`)
+  and latest (`passRateDelta`) evaluations, each withheld until the respective
+  counts are complete on both sides
+- improved, regressed, unchanged or incomplete outcomes for the latest results
+
+Inspect the first counts even if the latest results improved. A missing first
+review stays pending. A later correction does not replace it.
 
 No aggregate rate pools unlike cases. The overall outcome is incomplete while
 any group is incomplete; otherwise any regression takes precedence over gains
@@ -269,7 +312,11 @@ versioned case + repository contracts
 
 Source evidence includes the repository commit, retained suite and contract
 source bytes in `suite.json`, and fingerprints of those bytes and the candidate
-files. Dirty suite edits therefore identify a different benchmark revision.
+files. Reports list the captured instruction paths under `instructions`.
+The runner cannot attest to actual reads or activation. It reports
+`observedReads` as `unverified`. Review the evidence separately before
+attributing any effect to a procedure. Dirty suite edits identify a different
+benchmark revision.
 Historical reports remain queryable with `currentSuite: false`, grouped under
 their retained fingerprint and interpreted with their original review rubric.
 They cannot receive new verification or review
@@ -319,10 +366,18 @@ eval improvement scope.
 
 ## Permanent Verification
 
+The source planner assigns each catalog reference to its consuming tests.
+Shared evaluation code selects every dependent suite. Experiment tests use
+both development and holdout references. Each isolated suite must account
+for its own fixture setup and positive, negative and hostile outcomes.
+When adding a case, include a replay test, its reference selection and
+the corresponding process expectations. The following commands run the
+complete evaluator test set.
+
 ```sh
 yarn test:agent-evals
 # Equivalent without an installed worktree dependency state:
-node --test scripts/agent-evals/__tests__/engine.test.mjs
+node --test scripts/agent-evals/__tests__/*.test.mjs
 ```
 
 The suite replays corrected fixtures and rejects faulty candidates, including

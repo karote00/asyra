@@ -1,37 +1,21 @@
 # /refactor Workflow
 
-Use this workflow's checks for its own outputs. Project release updates follow
-[Release Update Guidance](../framework/rules/release-update-guidance.md).
-
-## Intent
-
-Improve structure/maintainability/performance while preserving intended behavior.
+Identify the structural or performance goal, scope, current owners and behavior
+to preserve. Follow [owner routes](README.md#find-the-owner) and the
+[App index](../apps/README.md).
 
 ## Routing
 
-- If runtime ownership/architecture shifts significantly, consider `/runtime-refactor`.
-- If only app feature behavior changes, prefer `/app-feature`.
-
-## Required Inputs
-
-1. refactor goal
-2. behavior invariants to preserve
-3. scope (framework/app/cross-cutting)
-
-## Reference Docs
-
-Use the [App index](../apps/README.md) for the target workspace and its local
-contracts. For shared behavior, SDK or tooling follow the
-[owner routes](README.md#find-the-owner) and verify affected consumers.
+- An [import audit](../framework/rules/import-boundaries.md) is read-only.
+  Report affected imports, the public facade or allowed package owner,
+  missing exports and any wider API need. Only an authorized repair may
+  rewrite imports.
+- For runtime ownership or architecture changes use [runtime refactor](runtime-refactor.md).
+  For App-only behavior changes use [App feature](app-feature.md).
 
 ## Execution
 
-1. define preserved contracts/invariants from references
-2. map current ownership and boundaries from references
-3. apply thin, reversible slices
-4. run scoped regression validation from reference workflows
-5. sync docs if contracts or ownership changed
-
-## Output
-
-Use shared output contract in `docs/ai/workflows/README.md`.
+For authorized changes, map boundaries and invariants before making small,
+reversible edits. Run focused regressions for the owner and affected consumers.
+Sync docs when contracts or ownership change. Use the
+[shared handoff](README.md#shared-output-contract).

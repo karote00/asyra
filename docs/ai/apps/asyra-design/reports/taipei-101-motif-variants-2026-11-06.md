@@ -10,9 +10,9 @@ tracked source/test checksums stayed unchanged throughout drawing and reporting.
 
 - Run: `taipei-101-fixed-1793892999749`, started November 5 at 23:36:39 Asia/Taipei;
   report and evidence completed after midnight on November 6.
-- Native thread: `01a1ac5a-fe61-7fa0-aeac-2f9163a7d8a2`.
-- Drawing turn: `01a1ac5a-fec6-7490-a190-d6ca772b5fc6`.
-- Report turn: `01a1ac68-b221-7252-ac06-824688d60fb7`.
+- Native thread: `record-084`.
+- Drawing turn: `record-085`.
+- Report turn: `record-086`.
 - Drawing: 899.753 s, interrupted at the deadline.
 - Report: 566.152 s; completed, no timeout.
 - Prompt SHA-256: `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.

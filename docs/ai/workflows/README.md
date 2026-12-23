@@ -1,10 +1,8 @@
 # Workflow Commands
 
-This folder defines command entrypoints. These files should stay lightweight and reference-driven.
-
-Ordinary implementation and documentation requests enter through
-[`agent-task.md`](agent-task.md); the agent selects the applicable command and
-skills without requiring the user to supply the workflow name.
+Use [agent task](agent-task.md) for ordinary requests and direct commands.
+Choose the relevant workflow and procedures from the requested outcome.
+Apply the same scope, checks and handoff when a command is named.
 
 ## Commands
 
@@ -45,8 +43,9 @@ Workflow files should not:
 
 ## Find the owner
 
-Start with [agent task](agent-task.md). Keep the [task boundary](../framework/rules/bounded-task-scope-and-closure.md)
-and [Git policy](git-commit-push-policy.md) throughout. Choose only applicable entries.
+Keep the [task boundary](../framework/rules/bounded-task-scope-and-closure.md)
+and [Git policy](git-commit-push-policy.md). Use the applicable entry and
+its local instructions. Verify affected consumers across owner boundaries.
 
 - [Framework request routing](../framework/REQUEST_ROUTING.md) maps topics to package contracts.
 - [App index](../apps/README.md) lists the responsible product, instructions and specs.
@@ -62,9 +61,23 @@ Verify findings against current sources. Historical records provide context.
 
 ## Shared Output Contract
 
-Report the changed behavior and owner, the checks actually run, their results
-and remaining limits. Include contract changes, reproduction steps or handoff
-evidence when relevant. Use [diagnostics](diagnostics.md) for operational work.
+Choose a concise format unless the request or an applicable contract requires
+one. Preserve [task context](task-context.md#shared-context) in handoffs and PRs.
+Report what changed, its owner and why. Include contract changes, reproduction
+steps, handoff details, risks, open questions and next steps when relevant.
+For each requested outcome and preserved behavior, give the command or
+observation, actual result, source and relevant evidence. Group outcomes
+only when the same evidence covers them. State missing, failed, skipped or
+pending checks and the limits they impose. For verified reuse, identify the
+producer and why the inputs still match.
+
+For example, a browser assertion can confirm a drag committed on release
+while a requested side view still lacks a matching capture. Report the drag
+result and leave that view unverified. A task may finish while its parent
+plan, review or release remains open. Claim only the verified stage.
+Follow [local validation](local-affected-validation.md#reporting-coverage) for
+selection and reuse, [stage guidance](../framework/rules/release-update-guidance.md)
+for each workflow's outputs and [diagnostics](diagnostics.md) for operations.
 
 ## Agentic Engineering System
 

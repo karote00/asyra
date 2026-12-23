@@ -30,10 +30,11 @@ contracts. For shared behavior, SDK or tooling follow the
 
 ## Execution
 
-1. reproduce and capture baseline
-2. verify whether existing formal tests detect the bug
-3. if no existing formal test fails, add or strengthen the official regression test/oracle and confirm it fails
-4. derive expected contract from references
+1. reproduce and capture the initial state and failing sequence
+2. derive expected behavior and preserved behavior from the owning contract
+3. check whether existing formal tests detect this failure for the right reason
+4. if coverage is insufficient, add or strengthen the permanent regression
+   and confirm the expected failure before editing production code
 5. apply minimal fix at correct owner boundary
 6. validate reproduction is fixed and adjacent behavior is stable
 7. sync docs if behavior contract changed

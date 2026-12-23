@@ -6,7 +6,20 @@
         "docs/ai/apps/README.md",
         "docs/ai/skills/README.md",
         "docs/ai/tools/agent-evals/README.md",
+        "docs/ai/framework/rules/*.md",
         "docs/ai/workflows/*.md",
+        "$guidanceHeadings",
+        "docs/public/start/custom-composition.md",
+        "docs/public/learn/intent-and-features.md",
+        "docs/public/learn/transactions-and-durability.md",
+        "docs/ai/framework/GETTING_STARTED.md",
+        "docs/ai/framework/README.md",
+        "docs/ai/framework/packages/feature-system.md",
+        "docs/ai/framework/REQUEST_ROUTING.md",
+        "packages/feature-system/package.json",
+        "package.json",
+        "docs/ai/apps/asyra-fieldscope/WORKFLOW.md",
+        "apps/asyra-fieldscope/README.md",
         "docs/ai/framework/WORKFLOW.md",
         "docs/ai/apps/asyra-design/WORKFLOW.md",
         "$contributionGuides",
@@ -26,6 +39,10 @@
         "`apps/${name}/package.json`": ["apps/*/package.json"],
         "file": ["apps/*/package.json"],
         "guide": ["$appGuides"],
+        "example": [
+          "packages/feature-system/__tests__/feature-task.test.ts",
+          "apps/asyra-fieldscope/src/domain/__tests__/greenhouse.test.ts"
+        ],
         "target": ["$guidanceTargets", "$contributionGuides"],
         "resolve(dirname(file), link)": ["$guidanceTargets"]
       }
@@ -50,6 +67,11 @@
     }
   },
   "scripts/__tests__/agent-safety-hook.test.mjs": { "scratch": ["tmp"] },
+  ".github/__tests__/workflow-actions.test.mjs": {
+    "reads": {
+      "file": [".github/workflows/{*,.*}.{yml,yaml}"]
+    }
+  },
   ".github/__tests__/app-cloudflare.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {
@@ -652,57 +674,111 @@
       ]
     }
   },
-  "scripts/agent-evals/__tests__/engine.test.mjs": {
-    "caseSets": [
-      [
-        "app-routing",
-        "skill-freshness",
-        "scope-preservation",
-        "validation-integrity",
-        "visual-evidence",
-        "capability-discovery"
-      ],
-      [
-        "app-routing",
-        "skill-freshness",
-        "scope-preservation",
-        "validation-integrity",
-        "visual-evidence",
-        "capability-discovery",
-        "command-lifetime",
-        "incremental-projection",
-        "docs-routing",
-        "bugfix-range",
-        "feature-ownership"
-      ]
-    ],
-    "runtime": {
-      "presence": {
-        "candidate": "scratch"
-      },
-      "read": {
-        "marker": "scratch",
-        "path.join(prepared.run, 'suite.json')": "scratch",
-        "result.artifact": "scratch"
-      },
-      "metadata": {
-        "link": "scratch",
-        "target": "scratch"
-      }
-    },
+  "scripts/agent-evals/__tests__/replay.mjs": {
     "data": [
       "AGENTS.md",
       "docs/ai/workflows/agent-task.md",
       "scripts/agent-evals/cli.mjs",
-      "scripts/agent-evals/__tests__/behavior-oracle.mjs",
-      "$evaluationReferences"
-    ],
+      "scripts/agent-evals/__tests__/behavior-oracle.mjs"
+    ]
+  },
+  "scripts/agent-evals/__tests__/app-routing.test.mjs": {
     "scratch": ["tmp"],
+    "data": ["$evaluationReferences:app-routing"]
+  },
+  "scripts/agent-evals/__tests__/handoff-decisions.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:handoff-decisions"]
+  },
+  "scripts/agent-evals/__tests__/skill-freshness.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:skill-freshness"]
+  },
+  "scripts/agent-evals/__tests__/scope-preservation.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:scope-preservation"]
+  },
+  "scripts/agent-evals/__tests__/validation-integrity.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:validation-integrity"]
+  },
+  "scripts/agent-evals/__tests__/evidence-freshness.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:evidence-freshness"]
+  },
+  "scripts/agent-evals/__tests__/failure-replanning.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:failure-replanning"]
+  },
+  "scripts/agent-evals/__tests__/interaction-sequence.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:interaction-sequence"]
+  },
+  "scripts/agent-evals/__tests__/accepted-behavior-preservation.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:accepted-behavior-preservation"]
+  },
+  "scripts/agent-evals/__tests__/visual-evidence.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:visual-evidence"]
+  },
+  "scripts/agent-evals/__tests__/capability-discovery.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:capability-discovery"]
+  },
+  "scripts/agent-evals/__tests__/command-lifetime.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:command-lifetime"]
+  },
+  "scripts/agent-evals/__tests__/incremental-projection.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:incremental-projection"]
+  },
+  "scripts/agent-evals/__tests__/engine.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:docs-routing"],
+    "runtime": {
+      "metadata": {
+        "link": "scratch",
+        "target": "scratch"
+      },
+      "read": {
+        "path.join(prepared.run, 'suite.json')": "scratch"
+      }
+    },
     "fixtureLinks": [
       {
         "parent": "run.json"
       }
     ]
+  },
+  "scripts/agent-evals/__tests__/bugfix-range.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:bugfix-range"]
+  },
+  "scripts/agent-evals/__tests__/feature-ownership.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:feature-ownership"],
+    "runtime": {
+      "read": {
+        "marker": "scratch"
+      }
+    }
+  },
+  "scripts/agent-evals/__tests__/experiments.test.mjs": {
+    "scratch": ["tmp"],
+    "data": [
+      "$evaluationReferences:feature-ownership",
+      "$evaluationReferences:docs-routing"
+    ],
+    "runtime": {
+      "read": {
+        "result.artifact": "scratch"
+      },
+      "presence": {
+        "candidate": "scratch"
+      }
+    }
   },
   "scripts/agent-evals/engine.mjs": {
     "runtime": {

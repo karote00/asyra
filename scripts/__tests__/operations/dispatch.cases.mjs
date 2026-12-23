@@ -1,4 +1,4 @@
-import { launchVitest } from '../../ci/execution/vitest-process.mjs'
+import { launchChild } from '../../ci/execution/vitest-process.mjs'
 import { setImmediate } from 'node:timers/promises'
 import {
   runCommands,
@@ -65,6 +65,35 @@ test('one small tooling edit co-locates its independent file checks and Node con
   )
 
   assert.deepEqual(plan.groups, [{ id: 'g0', operations: plan.execute }])
+})
+
+test('independent build roots overlap without crossing mounts, a serial builder or the test boundary', async () => {
+  const tasks = [
+    command('root', 'build', { tool: 'tsc' }),
+    command('consumer', 'build', { tool: 'vite', mounts: ['root'] }),
+    command('unrelated', 'build', { tool: 'node' }),
+    command('serial', 'build', { tool: 'next' }),
+    command('last', 'build', { tool: 'tsc' }),
+    command('check')
+  ]
+  const release = Promise.withResolvers()
+  const started = []
+  const running = runCommands(tasks, 2, async (task) => {
+    started.push(task)
+    if (task === tasks[0]) {
+      await release.promise
+    }
+
+    return task
+  })
+
+  await setImmediate()
+  const beforeRelease = [...started]
+
+  release.resolve()
+  assert.deepEqual(await running, tasks)
+  assert.deepEqual(beforeRelease, [tasks[0], tasks[2]])
+  assert.deepEqual(started.slice(2), [tasks[1], ...tasks.slice(3)])
 })
 
 function command(id, runner = 'vitest', extras = {}) {
@@ -181,7 +210,7 @@ test('dependency, CPU and memory limits prevent unsafe test overlap', async () =
 
 test('Vitest process delivery drains separate evidence pipes and rejects excess output', async () => {
   const run = (program, maxBuffer) =>
-    launchVitest(process.execPath, ['-e', program], {
+    launchChild(process.execPath, ['-e', program], {
       input: 'request',
       maxBuffer,
       stdio: Array(5).fill('pipe')
@@ -211,4 +240,34 @@ test('Vitest process delivery drains separate evidence pipes and rejects excess 
     () => run("process.stdout.write('oversize')", 4),
     /exceeded its buffer/
   )
+})
+
+test('larger registrations start early inside a parallel wave without crossing mounts or barriers', async () => {
+  const suite = (id, size, needs = []) =>
+    command(id, 'vitest', { needs, cases: [{ size, domains: [] }] })
+
+  const tasks = [
+    suite('first', 1),
+    suite('second', 2),
+    suite('long', 100),
+    suite('after', 200, ['first']),
+    command('barrier', 'supervised'),
+    suite('tail', 400)
+  ]
+  const order = []
+  const result = await runCommands(tasks, 2, async (task) => {
+    order.push(task.items[0].operation.id)
+
+    return task
+  })
+
+  assert.deepEqual(result, tasks)
+  assert.deepEqual(order, [
+    'long',
+    'second',
+    'first',
+    'after',
+    'barrier',
+    'tail'
+  ])
 })

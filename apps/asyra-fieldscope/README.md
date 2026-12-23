@@ -4,9 +4,12 @@ Model a four-bay greenhouse in Asyra and Three.js. Edit the structure, soil
 beds, drains, netting and supports. Inspect cucumber and cherry tomato plants
 at different scales.
 
-Run `yarn workspace @asyra/asyra-fieldscope dev` from the repository root.
-Before the first launch, copy this directory's `.env.example` to `.env`;
-the development server and E2E tests share `APP_URL`.
+If this directory has no `.env`, create it from `.env.example`. Preserve
+existing settings. Run `yarn start:asyra-fieldscope` from the repository
+root, or use `yarn workspace @asyra/asyra-fieldscope dev`. The development
+server and E2E tests share `APP_URL`. See the
+[workflow](../../docs/ai/apps/asyra-fieldscope/WORKFLOW.md) for focused
+checks, browser selection and process guards.
 
 [Full dimension contract, modeling assumptions, architecture and follow-up plan](../../docs/ai/apps/asyra-fieldscope/README.md)
 

@@ -1,3 +1,5 @@
+import { createSelectionBounds } from '../../ui/selection-bounds.js'
+import { PresetProfiles } from '../../constants.js'
 import { registerUIContextProperties } from '../../ui/register-properties.js'
 import type { PresetDefaultInstallContext } from '../types.js'
 import {
@@ -11,6 +13,11 @@ export const installUIContextDefault = (
 ): void => {
   acquireBaseProperties(context)
   acquireFrameworkEvents(context)
-  registerUIContextProperties(context.core)
-  acquireUIContextProjection(context)
+  const bounds =
+    context.profile === PresetProfiles['2D']
+      ? createSelectionBounds()
+      : undefined
+
+  registerUIContextProperties(context.core, bounds?.property)
+  acquireUIContextProjection(context, bounds?.bind)
 }

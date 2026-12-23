@@ -39,13 +39,15 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   eligible until release, lost capture, pointer cancellation or detach. Measure
   from the press in client space independently of zoom. Hover stays independent.
   Route supported phases through Input System before considering native glue.
-- A primary touch contact or pen tip uses the registered left button keys.
+- An explicit gesture binding matching the device and modifiers owns the
+  press on the watched surface. Otherwise a primary touch contact or pen
+  tip uses the registered left button keys through the same listeners.
   Keep native mouse events for hover, click counts and button chords. Claim
   one contact per instance, suppress compatibility mouse events at the press
   and ignore secondary contacts and other pointer IDs. Custom tools and
   blocking Render captures retain priority.
-- While left press or release mappings exist, Input System sets
-  `touch-action: none` on the watched element. Removing the last mapping or
+- While left press, release or touch gesture mappings exist, Input System
+  sets `touch-action: none` on the watched element. Removing the last such mapping or
   detaching restores the previous inline value. Window, document root and
   body retain browser pan policy. Use a dedicated interaction surface.
 - The press includes `pointer.signal` for cancellation. Reset, detach, blur,
@@ -103,6 +105,23 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   `dispose()` detaches and clears transient state.
 - Core visual startup retains the typed watched-element event route. DOM-neutral
   import/construction is not a public Headless Core or Core Kernel guarantee.
+
+## Gestures and external input
+
+Use the [public mapping guide](../../../public/reference/packages/input-system.md#map-gestures-to-existing-events)
+for keys, defaults, phases and user overrides. Gesture recognition belongs to
+Input System. Surface attachment, cancellation and timers belong to the same
+instance as the registry. Use `configureGestures` for thresholds and
+`registry.setGestureBindings` for replacement, disable and restore. Preserve
+native controls, keyboard state and independent runtime ownership.
+A callback veto runs before Feature dispatch. Capture loss, blur, hidden
+documents, input blocking, reconfiguration and teardown abort the contact.
+
+`dispatchInput` accepts a custom type and ordered tokens without a DOM host.
+The registry decides which callbacks and named events may run. Keep speech,
+tool execution and business semantics in the App or adapter. The
+[eight-stage plan](../plans/input-system-extensions-plan.md) identifies the
+three App examples and verification paths.
 
 ## Editor shortcut registrations
 

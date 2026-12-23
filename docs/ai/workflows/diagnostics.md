@@ -47,19 +47,16 @@ Diagnostics must stay narrow and accountable:
 - Process diagnostics must use fixed-width, bounded output.
 - Dev servers and test processes started by the agent must be PID-tracked.
 - Extra ports must be cleaned up after use.
-- Same-project port takeover is pre-authorized by the user. Verify the current
-  listener PID, cwd, service version and project ownership, then replace that
-  service directly without asking again, including across worktrees/tasks in
-  this repository. Record the successor PID and clean up temporary ports. This
-  does not authorize stopping services belonging to another project.
-- Progress updates must describe the current gate, purpose, and current finding,
-  not raw logs.
-- If work must stop for discussion, user input, or a user-requested inspection
-  checkpoint, send a system notification when the host environment supports it.
-- If the user asks to inspect a milestone, notify only after the required
-  evidence for that milestone is complete.
-- If Codex renderer CPU spikes, stop issuing large-output commands, inspect a
-  short top-CPU view, and report whether agent-started server or test processes
-  are still running.
+- Before replacing a service, verify authority for this task, the listener PID,
+  working directory, version and project ownership. Honor applicable prior
+  authorization. A shared port or repository alone grants no permission.
+  Preserve unrelated services and record the successor PID.
+- Report the current check, purpose and result with bounded evidence.
+- When work must pause for discussion, user input or a requested inspection,
+  send a system notification if supported. For a milestone inspection, first
+  verify all required evidence and identify any remaining limits.
+- If renderer CPU spikes or the interface becomes overloaded, stop large
+  outputs, inspect a short top-CPU view and report whether agent-started
+  servers or tests are still running.
 
 Log is evidence, not a context dump.

@@ -4,8 +4,9 @@ Cloudflare Pages is the website's only production deployment target. Each build
 uses an explicit `NEXT_PUBLIC_SITE_URL` for canonical metadata, social images,
 robots and sitemap. The production origin is `https://asyra.dev`.
 
-The static target preserves all 46 public pages, native document navigation,
-Runtime Atlas, the six-chapter homepage, product sliders, reduced-motion and
+The static target preserves the public pages listed in the sitemap, native
+document navigation, Runtime Atlas, the interactive CI Atlas at
+`/engineering/ci`, the six-chapter homepage, product sliders, reduced-motion and
 mobile behavior. It has no Pages Functions or Worker. A generated `404.html`
 keeps missing paths, including the retired `/story`, as genuine 404 responses.
 Security headers are owned by `lib/site-security-headers.mjs` and emitted into

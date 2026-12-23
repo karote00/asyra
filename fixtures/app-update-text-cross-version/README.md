@@ -34,10 +34,10 @@ do not regenerate or overwrite input-v1 from it. `tools/package-delivery.py` is
 the original authoring tool and rejects changed contents for that frozen name.
 
 `evidence/independent-v1.tar.gz` preserves the independent implementation,
-original adoption report, conversation outcomes and all command logs, including
-failed test-authoring attempts. `evidence/ERRATA.md` corrects the report's digest
-comparison without rewriting it. Maintainer replay is recorded separately in
-`evidence/README.md`; the earlier two Text acceptance fixtures remain unchanged.
+original adoption report, acceptance summary, gate logs and failed
+test-authoring attempts. `evidence/ERRATA.md` corrects the report's digest
+comparison without rewriting it. See `evidence/README.md` for the public
+checksum scope and the separate maintainer replay.
 
 This is an explicitly modeled local candidate exercise. No published version
 range, public registry availability or production-data migration is claimed.

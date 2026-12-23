@@ -99,7 +99,9 @@ test('one source inventory resolves each application and package entry without r
     }
   })
   const products = [...index.owners.values()].filter(
-    (row) => row.events.includes('pr') && /^(?:apps|packages)\//.test(row.file)
+    (row) =>
+      (row.events.includes('pr') || ['node', 'vitest'].includes(row.runner)) &&
+      /^(?:apps|packages)\//.test(row.file)
   )
 
   assert.ok(products.length)

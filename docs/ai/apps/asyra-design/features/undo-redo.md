@@ -62,3 +62,13 @@ queued unrelated interactions do not run ahead of history. Failed finalization
 stops replay. Repeated history input during finalization or replay is not retained.
 Ordinary mutations cannot interleave with the admitted operation. Runtime closure
 prevents replay after teardown and waits for admitted work to settle.
+
+## Gesture alternatives
+
+On standalone Design, open Gestures to assign left and right three-finger
+swipes and long press to Undo, Redo, Zoom to fit or Off. Left defaults to Undo,
+right to Redo and long press to Off. Changes take effect on the running instance.
+Only action IDs are stored in local browser preferences. Restore defaults
+removes that preference. Keyboard replay and gesture replay share admission
+and the same history direction contract. The generic external command example
+lives only in the integration test. No speech source is installed.

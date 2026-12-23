@@ -38,6 +38,7 @@ export type WorkspaceSlots = Record<
 >
 
 export interface WorkspaceProps {
+  gestureSettings?: React.ReactNode
   inspectorRefs?: InspectorRefs
   slots?: WorkspaceSlots
   disabledFeatures?: readonly string[]
@@ -58,6 +59,7 @@ export interface WorkspaceProps {
 }
 
 export const DesignWorkspace: React.FC<WorkspaceProps> = ({
+  gestureSettings,
   session,
   hideUI,
   inspectorRefs,
@@ -281,6 +283,7 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
           parts={{
             toolbar: (
               <ToolBar
+                gestureSettings={gestureSettings}
                 aiOpen={aiOpen}
                 aiShortcutLabel={aiPanelCommandDescriptor.shortcutLabel}
                 onAiToggle={ai ? toggleAiPanel : undefined}

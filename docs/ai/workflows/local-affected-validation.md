@@ -8,6 +8,14 @@ for an explicit comparison. Even `--full` covers source checks only.
 Normal commands cannot run E2E or browser discovery through a changed file,
 an alias, an environment variable, a helper or a child process.
 
+### Reporting coverage
+
+Compare selected IDs with the actual results for this candidate. Identify
+missing results even when the command exited successfully. Keep failures,
+skips and pending work visible. Only use a previous result through the
+verified reuse path below. Explain a valid `not-required` decision separately.
+For remote delivery use [Git policy](git-commit-push-policy.md#delivery-verification).
+
 ## Visual review command examples
 
 PR guidance tests check the workspace, script and relative spec syntax.
@@ -139,16 +147,57 @@ reason, required inputs, dependencies, tool profile and expected results.
 A group can batch several file checks. It cannot substitute a directory,
 workspace script, filtered suite or another test for a declared leaf.
 
-Within a group, consecutive independent Vitest files may run concurrently.
+Group assignment keeps builds with their consumers, shared mounts and
+unique installation profiles together. The planner estimates relative
+work from launches and installations, packs small independent components
+and assigns the largest components first, with at most four groups.
+These weights decide placement only. Jobs retain every required operation
+and the original dependency order. The costs include eligible prerequisite
+and tool restores before placement. Every cold command remains in the sealed
+plan. Small groups can share a worker but the planner, command worker and
+required validator always have separate jobs. A worker cannot select the
+evidence that will verify its own work.
+
+A source reader can narrow one computed read for a specific entry using
+`readsByEntry` in its access declaration. The scope must be a nonempty
+subset of that expression's normal targets. New consumers receive the
+full set. Independent observations must still cover the entry's real reads,
+including file membership and metadata. Keep input grants per operation
+even when two roles use one identical locked installation.
+
+Within a group, independent Vitest files and independent builds can run
+concurrently in separate waves. A parallel test wave prioritizes larger
+known registration counts among ready files. Dynamic cases still require
+their runtime registration and completion proofs.
 The group prepares each verified tool and build once. Each file still gets
 its own private tree, permissions, process, registration checks and report.
 The limit is the lower of four slots, the available CPU count and one slot
-per 3 GiB of total or constrained memory, with a minimum of one. A dependency
-on pending work ends a batch. Builds, supervised tests, broker fixtures and
-other runners are barriers. The first failure stops admission. Active files
+per 3 GiB of total or constrained memory, with a minimum of one. A dependent
+build waits for its prerequisites and transitive mounts. Other ready builds
+in that wave can use the free slots. Next.js, supervised tests, broker
+fixtures and other runners are barriers. The first failure stops admission. Active files
 finish cleanup before the group can exit. Reports retain plan order.
 See [test ownership](../framework/rules/test-layering.md) for environment
 selection.
+
+Use each source group artifact's `timing` record to inspect elapsed and
+preparation milliseconds, each installation or restoration, each process
+and its operation IDs. Summed process time includes overlapping work.
+Use the hosted job duration to compare complete runs including transfer.
+The plan log includes group weights, phase calls and transport totals.
+The worker log separates live identity checks and transport costs.
+For a completed run pass its Actions job records to `scheduleSummary`
+in `scripts/ci/hosted/costs.mjs` to compare elapsed time, worker start
+delays, the last dependency and total runner demand. Compare like inputs
+and report modeled pool contention separately from hosted queue delays.
+No functional pass criterion depends on these observations.
+
+For Vite and editor builds, resolution-only package manifests omit test
+commands. The impact comparison, cache key and isolated tree must use the
+same view. Preserve explicit reads, imported JSON, unknown build reads,
+export order, dependencies, lifecycle hooks and non-test commands. Keep
+script checks with their manifest readers. Exercise compiled products
+when their inputs change.
 
 ### Reusing results on a PR update
 
@@ -165,6 +214,75 @@ Application edits alone can leave it intact. Source bytes must match Git
 object IDs. Restored build outputs must match the producing report and the
 archive inventory. A missing output requires a producer only if a pending
 consumer needs it. A resource cannot certify a passing test.
+
+### Shared inputs from main
+
+Main integration publishes a bounded index of original outputs from
+verified merged trees. Newest first, retain at most 512 entries, 8 MiB of
+row data and 32 checkpoint generations. The index points to the original
+PR artifacts and carries no test results. Only the completed checkpoint
+for the exact base, repository, policy and platform can supply entries.
+A fork, an uncertain request history or a rerun cannot use this index.
+Existing same-request inputs take precedence.
+
+For same-request restorations the collector checks observed work against
+original receipts and records flat references. Main reopens each original
+successful producer, its current attempt and the exact consumed material.
+Only the matching report or installation identity can enter the index.
+For operations accepted from an earlier receipt without execution,
+the original signed report must identify the exact tool keys or build.
+Unrelated outputs and prior main hits do not gain a new lifetime. At most
+32 earlier producers are reopened per merged receipt.
+
+The plan can carry up to 256 KiB of compressed checkpoint and evidence
+archives. The validator independently checks the workflow, jobs, attempt,
+artifact membership, expiry, size and GitHub digest before unpacking those
+bytes. Live PR, ref and status checks are never relayed. The plan bundle
+contains the lock reader for workers and validation. The full TypeScript
+parser travels with the syntax index for subsequent pushes of the same PR.
+Cross-request syntax reuse does not execute another request's parser.
+
+The exact tip can additionally identify one verified parser index. This
+reference is never inherited from older generations. Authenticate the original
+request, attempt, index digest, scope and locked parser profile. Each syntax
+record requires the same path and blob. Recheck raw control bytes by object
+ID. Always recompute the candidate graph, work selection and required
+results. A first attempt can use an authenticated main comparison for
+the exact base tree. It carries semantic digests, transitive input
+references and consumed paths, never test outcomes. Compare paths,
+modes and object IDs across the entire snapshot. A missing or oversized
+comparison, changed base, retirement or PR schedule removal uses a full
+base graph. Invalid evidence must never authorize skipped work.
+A missing index triggers fresh parsing. A job shares one main lookup between
+planning and material selection. The collector checks actual material use
+independently. The planning log reports exclusive phase milliseconds and
+counts, including Git access, hydration, syntax, graph compilation, selection,
+serialization and lookups. Unmeasured overhead remains in the elapsed total.
+
+For worker execution only prerequisite builds and matching installation trees qualify. Workers
+validate the producing attempt, archive checksum and unpacked tree. Missing,
+expired or damaged optional archives leave their cold steps in place.
+Real command failures still fail the job. Collection reopens the checkpoint,
+checks the producer and verifies the original report against the current
+operation. A changed proof during collection fails verification. The signed
+plan always describes the full cold execution. Count actual work using
+the worker reports, restored products and installation effects.
+
+Separate build products of at least 8 MiB (unpacked) from smaller
+products so a consumer of a small prerequisite can skip the large
+transfer. Always publish the large output and verify its original
+partition and contents on restore. Direct inputs are prefetched even
+on a tool hit. If a tool restore misses, read its inputs through the
+same checked snapshot. Online installations in one worker can share
+checksum-verified package downloads. Each installation still owns a
+private tree and lock validation.
+
+Prerequisite-only installations with one direct dependency go into the
+standalone artifact. Composite prerequisite installations go into builders.
+Direct consumers and mixed-use profiles share the assets artifact. Restore by the recorded partition even when the consumer's group
+changes. A worker with all inputs available defers Corepack. If restoration
+misses, initialize it once before the first cold install. Audits and real Yarn
+probes still require setup even when all archive inputs are available.
 
 ## Independent source checks
 
@@ -185,6 +303,34 @@ events in `operations/suites.mjs`. Keep exact nonstandard access and
 execution requirements with the owner. Do not add selection conditions to
 the workflow, workers or collector. Update the independent expectations and
 exercise both the newly selected and excluded cases.
+
+### Source test schedules
+
+Use `sourceTests` in the same policy for an ordinary Node or Vitest file
+with a single primary trigger. Use its exact repository-relative path once.
+The existing inventory resolves the runner, environment and dependencies.
+
+- `change` selects affected local, PR and main validation. Use it for
+  focused contracts that can immediately identify a regression.
+- `daily` selects the complete daily checks and participates once in the
+  weekly rollup. Use it for exhaustive matrices or isolated fault injection.
+- `weekly` selects the weekly run. Reserve it for expensive checks with a
+  justified longer feedback cycle.
+
+The periodic release and full commands use the weekly rollup. Tests outside
+these lists retain their existing assignments. Do not assign a browser,
+supervised, manual or type check to a second runner. Missing, conflicting
+or unsupported entries fail discovery. Run the exact scheduled files
+locally before submitting a scheduling change.
+
+Move an existing test to periodic execution separately from editing its
+body. The transition runs that unchanged check once on the change path.
+The test file, command and operation must match apart from the trigger.
+A removal or rewrite still requires retirement evidence. To split a mixed
+suite, retain focused cases on changes and give the exhaustive contracts
+independent files. Compare titles, actual assertions and results before
+and after. The Design API delivery audit is a worked example in the
+[development plan](../framework/plans/design-contract-test-cadence.md).
 
 ### Routing acceptance
 

@@ -3,14 +3,30 @@
 ## Source
 
 - `src/config/key-combinations.ts`
+- `src/config/gestures.ts`
+- `src/config/gesture-commands.ts`
+- `src/controllers/gesture-preferences.ts`
 - `src/constants/*` (`InputSystemEvents`, `FeatureNames`)
 - `src/init/foundation/init-input-system.ts`
 
 ## Purpose
 
-Define how raw keyboard/pointer/wheel input is normalized into app events and system snapshot updates.
+Define how keyboard, pointer, wheel and gesture input is normalized into app events and system snapshot updates.
 
 ## Current Event Map
+
+### Canvas gestures
+
+Tap or drag with touch or pen. Preset's `withCanvasGestures` reuses the
+existing primary drag session and its coordinate conversion. Two fingers
+pan and pinch around the current center through the viewport operations.
+Adding a finger to an active drag cancels that drag.
+
+Open **Gestures** on the standalone toolbar to change the three-finger
+swipes and long press. Choose Undo, Redo, Zoom to fit or Off. The App
+rebuilds the rules from saved action IDs. Restore defaults returns left
+swipe to Undo, right swipe to Redo and long press to Off. Keyboard
+bindings remain available. Embedded hosts own their settings UI.
 
 ### Pointer/Mouse
 

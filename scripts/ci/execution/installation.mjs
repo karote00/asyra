@@ -9,6 +9,24 @@ import { digest, isDigest } from '../planning/identity.mjs'
 
 import { admit } from './grants.mjs'
 
+// A private worker normally reserves only the stable key. Another store
+// sharing its parent must never open, overwrite or remove that directory.
+function reserve(parent, key) {
+  for (let index = 0; ; index++) {
+    const cwd = path.join(parent, index === 0 ? key : key + '-' + index)
+
+    try {
+      fs.mkdirSync(cwd)
+
+      return cwd
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        throw error
+      }
+    }
+  }
+}
+
 function stage(record, source, cwd, locks) {
   const { project, inputs } = record
   const { dependencies, resolutions } = project
@@ -39,7 +57,7 @@ function stage(record, source, cwd, locks) {
   }
 }
 
-function install(cwd, cache, effects, key) {
+function install(cwd, cache, effects, key, downloads) {
   const options = ['install', '--mode=skip-build']
 
   if (cache) {
@@ -60,7 +78,7 @@ function install(cwd, cache, effects, key) {
       YARN_NODE_LINKER: 'node-modules',
       YARN_ENABLE_TELEMETRY: 'false',
       YARN_ENABLE_GLOBAL_CACHE: 'false',
-      YARN_CACHE_FOLDER: cache ?? path.join(cwd, '.yarn/cache'),
+      YARN_CACHE_FOLDER: cache ?? downloads,
       YARN_GLOBAL_FOLDER: path.join(cwd, 'state'),
       YARN_ENABLE_SCRIPTS: 'false',
       YARN_ENABLE_NETWORK: cache ? 'false' : 'true',
@@ -80,6 +98,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
   const ready = new Map()
   const effects = []
   let locks
+  let downloads
 
   function prepare(record) {
     const { key, kind, project } = record
@@ -98,7 +117,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
       return found.resource
     }
 
-    const prior = restore?.(record)
+    const prior = restore?.(record, parent)
 
     if (prior) {
       assert.ok(
@@ -125,11 +144,17 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
       source.bytes('yarn.lock').toString('utf8'),
       JSON.parse(source.bytes('package.json')).resolutions ?? {}
     )
-    const cwd = fs.mkdtempSync(path.join(parent, 'packages-'))
+    const cwd = reserve(parent, key)
 
     try {
       stage(record, source, cwd, locks)
-      install(cwd, cache, effects, key)
+      // A hosted worker may share checksum-checked downloads between its
+      // private installations. The local offline cache remains immutable.
+      if (!cache) {
+        downloads ??= fs.mkdtempSync(path.join(parent, 'packages-'))
+      }
+
+      install(cwd, cache, effects, key, downloads)
       const result = lockedPackages(
         fs.readFileSync(path.join(cwd, 'yarn.lock'), 'utf8'),
         project.resolutions

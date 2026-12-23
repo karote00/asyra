@@ -50,14 +50,15 @@ Use this skill when requests include:
 - `allowed_direct_package_import`
 - `blocked_missing_facade_export`
 
-3. Apply minimal edits:
+3. For an authorized repair only:
 
 - rewrite imports only
-- avoid behavior changes unless required by typing
+- preserve behavior and report any type conflict that requires a wider change
 
 4. If blocked by missing core export:
 
-- add curated export in `@asyra/core`
+- identify the missing capability and stop at the authorized boundary
+- add a curated export only for an explicitly scoped Core API change
 - avoid wildcard/bulk re-export patterns
 
 5. Re-run targeted checks for touched packages/apps:
@@ -94,9 +95,7 @@ Return results with these sections:
 
 - Do not introduce new deep imports while fixing others.
 - Do not move app domain logic into core.
-- Local commits may close completed, validated steps/stages; never push unless
-  the user explicitly requests the remote operation. Follow
-  `docs/ai/workflows/git-commit-push-policy.md`.
+- Follow `docs/ai/workflows/git-commit-push-policy.md` for Git authority and gates.
 
 ## Failure Policy
 

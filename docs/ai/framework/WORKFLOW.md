@@ -5,10 +5,10 @@ This is the default execution workflow for AI work on Asyra framework code.
 ## Phase 0 - Select context
 
 Read [essentials](FRAMEWORK_ESSENTIALS.md) and [coding standards](CODING_STANDARDS.md).
-Use [request routing](REQUEST_ROUTING.md) to find the relevant package, rule and
-public surface. Inspect [architecture](ARCHITECTURE.md), runtime matrices and
-design principles for affected boundaries. Follow the [search guidance](../workflows/README.md#find-the-owner)
-to verify the live implementation and tests.
+Use [request routing](REQUEST_ROUTING.md) and the [reference map](README.md#reference-map)
+for packages, rules and public surfaces. Inspect [architecture](ARCHITECTURE.md),
+runtime matrices and design principles for affected boundaries. Verify the
+[owner](../workflows/README.md#find-the-owner) against current source and tests.
 
 ## Phase 1: Scope and Ownership
 
@@ -123,21 +123,17 @@ Before changing a slow or failing test, apply
 [file and test maintainability](rules/file-and-test-maintainability.md): verify
 its necessity, standard, environment and failure owner, then select the remedy.
 
-Package-level change:
-
-- `yarn workspace @asyra/<package> build` (or the package-specific build script)
-- `yarn workspace @asyra/<package> test:local` (if tests exist)
-
-Cross-package framework change:
-
-- build/test all affected packages
-- `yarn lint`
+Build affected packages where required. For changes crossing boundaries,
+include directly affected consumers. Select focused test files or cases and
+lint the touched scope. Follow [test layering](rules/test-layering.md) and
+[local validation](../workflows/local-affected-validation.md) for selection
+and evidence reuse. Full local suites and local CI require explicit scope.
 
 Quality gates:
 
 - [ ] bug fixes include a formal regression test/oracle that would fail on the old behavior
 - [ ] builds pass for affected packages
-- [ ] tests pass for affected packages
+- [ ] selected tests pass for affected packages and direct consumers
 - [ ] affected recurring-work and data-reuse paths pass the work-count,
       equivalence, and invalidation gates in
       `rules/computation-ownership-and-reuse.md`, including caller-lifetime
@@ -174,10 +170,5 @@ Checklist:
 
 ## Phase 6: Handoff Format
 
-Final report should include:
-
-1. what changed
-2. why this approach
-3. validations run + results
-4. remaining risks/open questions
-5. next recommended step (if any)
+Use the [shared handoff](../workflows/README.md#shared-output-contract).
+Connect each changed or preserved behavior to its evidence or remaining gap.

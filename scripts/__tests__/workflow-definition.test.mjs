@@ -1,3 +1,4 @@
+import { condition } from '../../.github/__tests__/workflow-values.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -17,9 +18,12 @@ test('only ready PR events admit a single source plan and cancel obsolete work',
     group: 'source-pr-${{ github.event.pull_request.number }}',
     'cancel-in-progress': true
   })
-  assert.equal(jobs.plan.if, 'github.event.pull_request.draft == false')
+  assert.equal(
+    condition(jobs.plan.if),
+    'github.event.pull_request.draft == false'
+  )
   assert.equal(jobs.worker.needs, 'plan')
-  assert.equal(jobs.worker.if, "needs.plan.outputs.groups != '[]'")
+  assert.equal(condition(jobs.worker.if), "needs.plan.outputs.groups != '[]'")
   assert.deepEqual(jobs.worker.strategy.matrix, {
     id: '${{ fromJSON(needs.plan.outputs.groups) }}'
   })
@@ -30,8 +34,8 @@ test('only ready PR events admit a single source plan and cancel obsolete work',
   )
   assert.deepEqual(jobs.validate.needs, ['plan', 'worker'])
   assert.equal(
-    jobs.validate.if,
-    '${{ !cancelled() && github.event.pull_request.draft == false }}'
+    condition(jobs.validate.if),
+    '!cancelled() && github.event.pull_request.draft == false'
   )
   assert.equal(jobs.validate.env.WORKERS, '${{ needs.worker.result }}')
   assert.equal(jobs.validate.name, 'validate')
@@ -88,6 +92,39 @@ test('read-only jobs transfer one immutable plan through pinned actions and publ
   }
 
   assert.equal(jobs.plan.outputs.yarn, '${{ steps.plan.outputs.yarn }}')
+  const artifacts = jobs.plan.steps.filter((step) => step.with?.name)
+  const bundle = artifacts.find((step) =>
+    step.with.name.startsWith('source-plan-')
+  ).with.path
+  const index = artifacts.find((step) =>
+    step.with.name.startsWith('source-index-')
+  ).with.path
+
+  assert.ok(
+    bundle.includes('tmp/source/runtime.zip') && !bundle.includes('parser.zip')
+  )
+  assert.equal(index.trim(), 'tmp/source/syntax.gz')
+  const parser = artifacts.find((step) =>
+    step.with.name.startsWith('source-parser-')
+  )
+
+  assert.equal(parser.with.name, 'source-parser-${{ github.run_attempt }}')
+  assert.equal(parser.with.path, 'tmp/source/parser.zip')
+  assert.equal(condition(parser.if), "steps.plan.outputs.parser == 'install'")
+  assert.equal(parser.with['if-no-files-found'], 'error')
+  const standalone = jobs.worker.steps.find(
+    (s) => s.with?.path === 'tmp/source/standalone/'
+  )
+
+  assert.equal(
+    condition(standalone.if),
+    "steps.execute.outputs.standalone == 'true'"
+  )
+  assert.equal(
+    standalone.with.name,
+    'source-standalone-${{ github.run_attempt }}-${{ matrix.id }}'
+  )
+  assert.equal(standalone.with['if-no-files-found'], 'error')
   const publish = jobs.validate.steps.at(-1)
 
   assert.equal(publish.name, 'Publish source evidence')

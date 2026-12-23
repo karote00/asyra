@@ -1065,6 +1065,24 @@
       ]
     }
   ],
+  "apps/asyra-design/e2e/gestures.spec.ts": [
+    {
+      "id": "functional.gestures.navigation-history",
+      "testName": "two contacts navigate and three contacts replay history without starting a drag",
+      "projectName": "chromium",
+      "implementationPaths": ["apps/asyra-design/src/config/gestures.ts"]
+    },
+    {
+      "id": "functional.gestures.settings",
+      "testName": "change the long press action, reload, disable it and restore defaults",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/toolbar/gesture-settings.tsx",
+        "apps/asyra-design/src/controllers/gesture-preferences.ts",
+        "apps/asyra-design/src/config/gesture-commands.ts"
+      ]
+    }
+  ],
   "apps/asyra-design/e2e/primary-pointer.spec.ts": [
     {
       "id": "functional.primary-pointer.touch",

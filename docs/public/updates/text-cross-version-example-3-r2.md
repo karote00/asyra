@@ -6,8 +6,8 @@ and composition-time definition reads. It does not change the three modeled
 integration stages or their retained candidate artifacts. Revision 1 and its
 four modeled release records remain byte-identical to the independent input.
 
-The independent consumer chat `01a16e30-e3d0-7fa3-b7aa-f33e5f14c82a` completed
-integration using revision 1: 31 tests plus typecheck, lint and build passed.
+Independent run `text-cross-version-v1` used revision 1.
+All 31 tests passed, along with typecheck, lint and build.
 Revision 2 records the subsequent maintainer clarification and permanent-fixture
 integration; it is not another independent run. The original result and its
 hash-reporting mistake remain preserved, with a separate

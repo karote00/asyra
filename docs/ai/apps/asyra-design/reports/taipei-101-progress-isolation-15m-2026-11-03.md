@@ -22,9 +22,9 @@ Command: `yarn workspace @asyra/asyra-design test:live:taipei-101 --minutes=15`.
 App URL: `http://127.0.0.1:3045`; viewport: 1920 x 1080.
 
 - Fixed prompt SHA-256: `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51`.
-- Native thread: `01a1a0ba-2906-7d02-94e8-82db5687e126`.
-- Drawing turn: `01a1a0ba-296d-71d1-9387-015d903f5c55`.
-- Report turn: `01a1a0c7-1b6f-7b21-bc5c-d53407b41d73`.
+- Native thread: `record-087`.
+- Drawing turn: `record-088`.
+- Report turn: `record-089`.
 - Provider record: `50ea4c28-2cdd-4809-a49e-730a31f0b493.jsonl`.
 - Work output payload: `76881-output.json`; report input: `76882-input.json`.
 - The drawing model returned a completed outcome; this is distinct from independent

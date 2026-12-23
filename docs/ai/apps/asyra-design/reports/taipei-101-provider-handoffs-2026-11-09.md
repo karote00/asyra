@@ -32,9 +32,9 @@ All run-relative paths below refer to
 | Original complete AI report, unchanged | `self-report.txt` - 458 lines, 35,343 bytes |
 | Report summary and turn evidence | `self-report-summary.txt`, `self-report-turn.json`, `self-report-evidence.json` |
 | Provider request | `d581c1f6-117c-40cb-af1e-f524055a9196` |
-| Native thread | `01a1bf3a-f834-75c2-955a-aaee6caa01c2` |
-| Drawing turn | `01a1bf3a-f889-7032-8a90-12a4b116457c` |
-| Report turn | `01a1bf47-0f97-7ea2-9a9b-e886673b0418` |
+| Native thread | `record-090` |
+| Drawing turn | `record-091` |
+| Report turn | `record-092` |
 | Retained session | `48ef5ee6-27f8-4b6f-a394-458e620d7eec` - waiting |
 | Native declaration snapshot | `provider-records/d581c1f6-117c-40cb-af1e-f524055a9196.payloads/3-input.json` |
 | Rejected dependent group sequence | Same payload directory, `352-input.json`, `353-output.json` |

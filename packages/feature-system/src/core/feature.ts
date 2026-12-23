@@ -166,11 +166,14 @@ function composeFeatureSystem(
         phase = 'start'
       }
 
+      // A recognized tap can deliver press and release in the same turn.
+      const sampled = raw.gesture && createInputSnapshot(systemContext, raw)
+
       await measureBrowserDragAsyncPhase(`feature:event:${eventName}`, () =>
         manager.handleSessionInput(
           sessionName,
           phase,
-          () => createInputSnapshot(systemContext, raw),
+          () => sampled ?? createInputSnapshot(systemContext, raw),
           eventName,
           raw.pointer?.signal
         )
@@ -245,6 +248,7 @@ function composeFeatureSystem(
     }
 
     const inputCallback: InputCallback = async (raw) => {
+      const sampled = raw.gesture && createInputSnapshot(systemContext, raw)
       const run =
         executionRegistry.getHandlers(eventName)[0]?.executionMode ===
         'immediate'
@@ -257,7 +261,7 @@ function composeFeatureSystem(
             throw new FeatureRuntimeClosedError()
           }
 
-          return createInputSnapshot(systemContext, raw)
+          return sampled ?? createInputSnapshot(systemContext, raw)
         },
         (mergedSnapshot) =>
           binding.cleanupRequested

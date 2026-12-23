@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { testFolder } from './worker-fixture.mjs'
+import { runtimeArchive, restoreRuntime } from '../../ci/hosted/runtime.mjs'
 import { parserProject, prepareParser } from '../../ci/hosted/parser.mjs'
 import { digest } from '../../ci/planning/identity.mjs'
 
@@ -102,6 +103,20 @@ test('the hosted parser bootstraps only the required locked tools without a proj
     path.join(checkout, 'node_modules')
   )
   load(['planning/compiler', 'execution/group', 'execution/accept'])
+  fs.unlinkSync(path.join(checkout, 'node_modules'))
+  const lean = path.join(checkout, 'node_modules')
+  const archive = runtimeArchive(parent, path.join(cwd, 'node_modules'))
+
+  assert.ok(archive.tree.bytes < result.tree.bytes)
+  assert.throws(() =>
+    restoreRuntime(parent, { ...archive, checksum: digest('bad') }, lean)
+  )
+  assert.throws(() =>
+    restoreRuntime(parent, { ...archive, tree: result.tree }, lean)
+  )
+  restoreRuntime(parent, archive, lean)
+  assert.equal(fs.existsSync(path.join(lean, 'typescript')), false)
+  load(['execution/group', 'execution/accept', 'hosted/request'])
   fs.appendFileSync(local.resolve('typescript'), '\n')
   assert.throws(() => prepareParser(cwd, profile, { prior: result }))
   assert.throws(() =>
@@ -426,8 +441,15 @@ test('all source jobs use the same exact hosted Node patch across machines and c
         step.uses?.startsWith('actions/setup-node@')
       )
 
-      assert.equal(steps.length, 1)
-      const version = steps[0].with['node-version']
+      const pinned = job.steps.filter(
+        (step) => step.run === 'bash scripts/ci/hosted/node-runtime.sh'
+      )
+
+      assert.equal(steps.length + pinned.length, 1)
+      assert.equal(pinned.length, Number(file === 'main'))
+      const version = pinned.length
+        ? workflow.env.SOURCE_NODE
+        : steps[0].with['node-version']
 
       assert.match(String(version), /^24\.\d+\.\d+$/)
       versions.add(version)
@@ -435,4 +457,86 @@ test('all source jobs use the same exact hosted Node patch across machines and c
   }
 
   assert.equal(versions.size, 1)
+})
+
+test('planning spans exclude nested work and preserve errors', async () => {
+  const { planningTimers } = await import('../../ci/hosted/jobs.mjs')
+  let now = 0
+  const timers = planningTimers(() => now)
+  const value = timers.measure('resolve', () => {
+    now += 3
+    timers.measure('compile', () => {
+      now += 7
+      timers.measure('syntax', () => {
+        now += 2
+      })
+    })
+    now += 4
+
+    return 11
+  })
+
+  assert.equal(value, 11)
+  assert.throws(
+    () =>
+      timers.measure('resolve', () => {
+        now++
+        throw Error('unavailable')
+      }),
+    /unavailable/
+  )
+  await timers.timed('inputs', async () => {
+    now++
+    await Promise.resolve()
+    timers.measure('parse', () => {
+      now += 3
+    })
+    now++
+  })
+  assert.deepEqual(timers.report(), {
+    elapsedMs: 22,
+    exclusiveMs: { resolve: 8, compile: 7, syntax: 2, inputs: 2, parse: 3 },
+    calls: { resolve: 2, compile: 1, syntax: 1, inputs: 1, parse: 1 }
+  })
+})
+
+test('optional tool hits defer Yarn and multiple misses bootstrap once without hiding setup failure', async () => {
+  const { yarnGroups, prepareWorkerTools } =
+    await import('../../ci/hosted/jobs.mjs')
+  const plan = {
+    groups: [{ id: 'g0', operations: ['build', 'test'] }],
+    operations: {
+      build: { key: 'a', operation: { runner: 'build' }, tools: ['builder'] },
+      test: {
+        operation: { runner: 'node', args: ['--test', 'sample'] },
+        tools: ['consumer']
+      }
+    }
+  }
+  const refs = { consumer: { kind: 'installation' }, a: { kind: 'build' } }
+
+  assert.deepEqual(yarnGroups(plan, refs), [])
+  assert.deepEqual(yarnGroups(plan, { consumer: refs.consumer }), ['g0'])
+  let count = 0
+  const input = { restore: (item) => (item.hit ? item : null) }
+  const prepare = prepareWorkerTools(input, false, () => {
+    count++
+  })
+  const cached = { hit: true }
+
+  assert.equal(prepare.restore(cached), cached)
+  assert.equal(count, 0)
+  assert.equal(prepare.restore({}), null)
+  assert.equal(prepare.restore({}), null)
+  assert.equal(count, 1)
+  prepareWorkerTools(input, true, () => assert.fail('duplicate setup')).restore(
+    {}
+  )
+  assert.throws(
+    () =>
+      prepareWorkerTools(input, false, () => {
+        throw Error('install')
+      }).restore({}),
+    /install/
+  )
 })

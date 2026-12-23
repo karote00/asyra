@@ -1,11 +1,15 @@
+import { performance } from 'node:perf_hooks'
+import { clock } from '../execution/timings.mjs'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { packTree, openTree } from './archives.mjs'
+import { runtimeArchive, restoreRuntime } from './runtime.mjs'
 import { parserProject, prepareParser } from './parser.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 import { gitBytes, gitSnapshot } from '../planning/trees.mjs'
+import { demand } from '../planning/dispatch.mjs'
 import { planSources } from '../planning/sources.mjs'
 import { probesFor } from '../execution/node-probes.mjs'
 import {
@@ -28,7 +32,7 @@ export function output(name, value) {
 export function runtimeInfo(env) {
   assert.equal(env.GITHUB_ACTIONS, 'true')
   assert.equal(process.platform, 'linux')
-  assert.equal(process.versions.node.split('.')[0], '24')
+  assert.equal(process.versions.node, '24.22.3')
   assert.match(env.GITHUB_SHA, /^[a-f0-9]{40}$/)
   const head = gitBytes(['rev-parse', 'HEAD']).toString().trim()
 
@@ -39,6 +43,8 @@ export function runtimeInfo(env) {
     head,
     '--',
     '.github/workflows/main.yml',
+    '.github/workflows/main-integration.yml',
+    'scripts/ci/main-integration.mjs',
     'scripts/ci/hosted',
     'scripts/ci/execution',
     'scripts/ci/planning',
@@ -66,11 +72,11 @@ export function runtimeInfo(env) {
 
 // Only the plan job needs to install the two locked parser roots. Workers
 // reopen the same bytes. No step falls back to the checkout's node_modules.
-export function bootstrap(dir, prior) {
-  const project = parserProject(
-    JSON.parse(read('package.json')),
-    read('yarn.lock')
-  )
+export function bootstrap(
+  dir,
+  prior,
+  project = parserProject(JSON.parse(read('package.json')), read('yarn.lock'))
+) {
   const cwd = path.resolve(dir, 'parser')
   const archive = path.resolve(dir, 'parser.zip')
   const folder = path.join(cwd, 'node_modules')
@@ -121,22 +127,110 @@ export function hydrate(oids, git = gitBytes) {
   )
 }
 
+// Nested planning spans are exclusive. Loading modules and other unmeasured
+// controller work are included only in the end-to-end clock.
+export function planningTimers(now = performance.now.bind(performance)) {
+  const start = now()
+  const calls = {}
+  const exclusiveMs = {}
+  let active
+
+  function begin(name) {
+    const previous = active
+    const span = { children: 0 }
+    const from = now()
+
+    active = span
+
+    return () => {
+      const elapsed = now() - from
+
+      active = previous
+      if (previous) {
+        previous.children += elapsed
+      }
+
+      calls[name] = (calls[name] ?? 0) + 1
+      exclusiveMs[name] = (exclusiveMs[name] ?? 0) + elapsed - span.children
+    }
+  }
+
+  function report() {
+    return {
+      elapsedMs: Math.round(now() - start),
+      exclusiveMs: Object.fromEntries(
+        Object.entries(exclusiveMs).map(([key, v]) => [key, Math.round(v)])
+      ),
+      calls: { ...calls }
+    }
+  }
+
+  function measure(name, fn) {
+    const finish = begin(name)
+
+    try {
+      return fn()
+    } finally {
+      finish()
+    }
+  }
+
+  async function timed(name, fn) {
+    const finish = begin(name)
+
+    try {
+      return await fn()
+    } finally {
+      finish()
+    }
+  }
+
+  return { measure, timed, report }
+}
+
+function enableYarn() {
+  execFileSync('corepack', ['enable'])
+  execFileSync('corepack', ['install'])
+}
+
+export function prepareWorkerTools(store, ready, enable = enableYarn) {
+  return {
+    ...store,
+
+    restore(...args) {
+      const hit = store.restore(...args)
+
+      if (!hit && !ready) {
+        enable()
+        ready = true
+      }
+
+      return hit
+    }
+  }
+}
+
 export async function planJob(dir, options) {
   let runtime
-  const metrics = { fetched: 0, bytes: 0, parsed: 0 }
+  const { measure } = options
+  const metrics = { fetched: 0, bytes: 0, parsed: 0, reused: 0 }
   const plan = await planSources({
     ...options,
-    hydrate,
+
+    git: (...args) => measure('git', () => gitBytes(...args)),
+
+    hydrate: (oids) => measure('hydrate', () => hydrate(oids)),
 
     async load(configured) {
       const prior = configured.parser?.()
 
       if (!prior && configured.identity.event === 'pr') {
-        execFileSync('corepack', ['enable'])
-        execFileSync('corepack', ['install'])
+        measure('corepack', enableYarn)
       }
 
-      runtime = bootstrap(dir, prior)
+      runtime = measure('parser', () =>
+        bootstrap(dir, prior, configured.profile)
+      )
 
       return import('../planning/compiler.mjs')
     },
@@ -147,18 +241,24 @@ export async function planJob(dir, options) {
     },
 
     observeSyntax({ reused }) {
-      if (!reused) {
+      if (reused) {
+        metrics.reused++
+      } else {
         metrics.parsed++
       }
     }
   })
-  const token = storePlan(dir, plan)
+  const token = measure('storePlan', () => storePlan(dir, plan))
 
   if (runtime) {
+    runtime.worker = measure('storeRuntime', () =>
+      runtimeArchive(dir, path.join(dir, 'parser', 'node_modules'))
+    )
     fs.writeFileSync(path.join(dir, 'parser.json'), JSON.stringify(runtime), {
       flag: 'wx'
     })
     output('runtime', digest(runtime))
+    output('parser', runtime.action)
   }
 
   output('token', token)
@@ -169,8 +269,29 @@ export async function planJob(dir, options) {
       metrics,
       required: plan.required.length,
       reused: plan.reused.length,
+      fileAudits: plan.execute.flatMap((id) => {
+        const { audit } = plan.operations[id]
+
+        return audit
+          ? [
+              {
+                id,
+                subjects: audit.keys.length,
+                reused: audit.origins.reduce(
+                  (n, row) => n + row.files.length,
+                  0
+                )
+              }
+            ]
+          : []
+      }),
       executions: plan.execute.length,
-      groups: token.groups.length
+      groups: token.groups.length,
+      placement: plan.groups.map((g) => ({
+        id: g.id,
+        operations: g.operations.length,
+        units: demand(g.operations, plan.operations, options.offers?.())
+      }))
     })
   )
 
@@ -181,7 +302,11 @@ export function yarnGroups(plan, refs) {
   return plan.groups
     .filter((group) =>
       group.operations.some((id) => {
-        const { operation, tools } = plan.operations[id]
+        const { operation, tools, key } = plan.operations[id]
+
+        if (operation.runner === 'build' && refs[key]?.kind === 'build') {
+          return false
+        }
 
         return (
           operation.runner === 'audit' ||
@@ -201,7 +326,13 @@ export function receivedPlan(dir, identity, env) {
     const prior = JSON.parse(read(path.join(dir, 'parser.json')))
 
     assert.equal(env.PARSER_DIGEST, digest(prior))
-    bootstrap(dir, prior)
+    const project = parserProject(
+      JSON.parse(read('package.json')),
+      read('yarn.lock')
+    )
+
+    assert.equal(project.key, prior.key)
+    restoreRuntime(dir, prior.worker, path.resolve('node_modules'))
   } else {
     assert.deepEqual(plan.required, [])
     assert.deepEqual(plan.groups, [])
@@ -211,6 +342,7 @@ export function receivedPlan(dir, identity, env) {
 }
 
 export async function runWorker(dir, plan, id, adapters = {}) {
+  const started = clock()
   const { executeGroup } = await import('../execution/group.mjs')
   const checkout = plan.resources.find((item) => item.kind === 'checkout')
   const group = plan.groups.find((row) => row.id === id)
@@ -219,34 +351,26 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   const tree = gitSnapshot(new Map(Object.entries(checkout.entries)), {
     hydrate
   })
-  const required = new Set()
 
-  for (const id of group.operations) {
-    const item = plan.operations[id]
-
-    for (const file of item.operation.inputs) {
-      required.add(file)
-    }
-
-    for (const key of item.tools) {
-      for (const file of plan.resources.find((row) => row.key === key).inputs) {
-        required.add(file)
-      }
-    }
-  }
-
-  tree.prefetch(
-    [...required].filter(
-      (file) => !adapters.objects?.has(checkout.entries[file].oid)
-    )
-  )
   // Child permissions and symlinks must not depend on the child's cwd.
-  const parent = fs.mkdtempSync(path.resolve(dir, 'execution-'))
+  assert.match(id, /^g\d+$/)
+  const parent = path.resolve(dir, 'execution')
+
+  fs.mkdirSync(parent)
 
   try {
     const result = await executeGroup(plan, id, {
       ...adapters,
       parent,
+
+      prefetch(files) {
+        tree.prefetch(
+          [...files].filter(
+            (file) => !adapters.objects?.has(checkout.entries[file].oid)
+          )
+        )
+      },
+
       source: tree.bytes
     })
 
@@ -259,6 +383,12 @@ export async function runWorker(dir, plan, id, adapters = {}) {
       JSON.stringify({
         id,
         operations: group.operations.length,
+        workerMs: clock() - started,
+        elapsedMs: result.timing.elapsedMs,
+        preparationMs: result.timing.preparationMs,
+        commandMs: result.timing.commands.reduce((n, row) => n + row.ms, 0),
+        installationMs: result.timing.tools.reduce((n, row) => n + row.ms, 0),
+        restores: result.restored.length,
         objects: result.objects.length,
         bytes: result.objects.reduce((n, obj) => n + obj.bytes, 0),
         processes: result.launches.length,
@@ -272,9 +402,17 @@ export async function runWorker(dir, plan, id, adapters = {}) {
   }
 }
 
-export async function verifyJobs(dir, plan, current, workerStatus, originals) {
+export async function verifyJobs(
+  dir,
+  plan,
+  current,
+  workerStatus,
+  originals,
+  selectShared
+) {
   verifyWorkerStatus(plan, workerStatus)
   const groups = readGroups(dir, plan)
+  const shared = await selectShared?.(groups)
 
   assert.deepEqual(plan.identity, current)
   if (!plan.required.length) {
@@ -291,6 +429,7 @@ export async function verifyJobs(dir, plan, current, workerStatus, originals) {
   const accepted = collectGroups(plan, groups, {
     current,
     originals,
+    shared,
 
     authenticate: (row) => groups.includes(row)
   })

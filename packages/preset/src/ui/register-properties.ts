@@ -30,6 +30,7 @@ import {
   createPresetRegistration
 } from '../registration.js'
 import { PresetSystemPropertyKeys } from '../system-property-keys.js'
+import { selectionBoundsKey, type SelectionBounds } from './selection-bounds.js'
 
 const DEFAULT_PRIMARY_TOOL = 'select'
 
@@ -266,6 +267,7 @@ const computeStrokesValue = ({
 
 const createDefineUIProperty = (core: PresetCoreAPIs) => {
   const propertyDependencies: Readonly<Record<string, readonly string[]>> = {
+    [selectionBoundsKey]: [PropertyTypes.POSITION, PropertyTypes.DIMENSION],
     x: [PropertyTypes.POSITION],
     y: [PropertyTypes.POSITION],
     width: [PropertyTypes.DIMENSION],
@@ -287,7 +289,10 @@ const createDefineUIProperty = (core: PresetCoreAPIs) => {
   }
 }
 
-export const registerUIContextProperties = (core: PresetCoreAPIs): void => {
+export const registerUIContextProperties = (
+  core: PresetCoreAPIs,
+  bounds?: PropertyRegistration<SelectionBounds>
+): void => {
   const defineUIProperty = createDefineUIProperty(core)
 
   defineUIProperty<Set<string>>('elementSelection', {
@@ -301,6 +306,10 @@ export const registerUIContextProperties = (core: PresetCoreAPIs): void => {
   defineUIProperty<Record<string, ElementPanelData>>('elementDataMap', {
     defaultValue: {}
   })
+
+  if (bounds) {
+    defineUIProperty(selectionBoundsKey, bounds)
+  }
 
   defineUIProperty<number | string>('x', {
     defaultValue: 0,

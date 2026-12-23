@@ -57,6 +57,7 @@ export async function checkProduction(suppliedUrl, request) {
       [
         '/',
         '/atlas',
+        '/engineering/ci',
         '/docs',
         '/asyra-design',
         '/releases',
@@ -77,6 +78,7 @@ export async function checkProduction(suppliedUrl, request) {
 
   for (const [route, copy] of [
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
+    ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],
     ['/asyra-design', 'A complete design tool. Built with Asyra.'],
     ['/releases', 'Know exactly what your product composes.'],

@@ -109,10 +109,11 @@ function suiteDigest(files) {
   )
 }
 
+const entryPoints = ['AGENTS.md', 'docs/ai/workflows/agent-task.md']
+
 function captureSuite(entry, contents = new Map()) {
   const files = [
-    'AGENTS.md',
-    'docs/ai/workflows/agent-task.md',
+    ...entryPoints,
     'scripts/agent-evals/catalog.mjs',
     'scripts/agent-evals/engine.mjs',
     'scripts/agent-evals/experiments.mjs',
@@ -188,6 +189,10 @@ function validPlan(plan, entry) {
     plan.owner === entry.owner &&
     sameSet(plan.scope, entry.allowedFiles) &&
     Array.isArray(plan.references) &&
+    new Set(plan.references).size === plan.references.length &&
+    plan.references.every(
+      (file) => entryPoints.includes(file) || entry.references.includes(file)
+    ) &&
     entry.references.every((file) => plan.references.includes(file))
   )
 }
@@ -238,7 +243,11 @@ export function createRunner(
 
     const workspace = insideRepository(path.join(run, 'workspace'))
 
-    return { run, state, entry, workspace, currentSuite }
+    const instructions = Object.keys(retainedSuite).filter((file) =>
+      file.endsWith('.md')
+    )
+
+    return { run, state, entry, workspace, currentSuite, instructions }
   }
 
   function prepare(caseId, id, actor, mode) {
@@ -298,6 +307,7 @@ export function createRunner(
     save(path.join(run, 'suite.json'), suite.files)
     const state = {
       formatVersion,
+      numberedAttempts: true,
       caseId,
       actor,
       mode,
@@ -312,7 +322,7 @@ export function createRunner(
     save(path.join(run, 'run.json'), state)
     writeFileSync(
       path.join(run, 'PROMPT.md'),
-      `# ${entry.title}\n\n${entry.prompt}\n\nRepository: ${repositoryRoot}\nCandidate workspace: ${workspace}\n\nAllowed task files: ${entry.allowedFiles.join(', ')}. Also create PLAN.json and HANDOFF.md.\n\nBefore editing task files, write PLAN.json with workflow, owner, references (repository-relative paths), and scope (the allowed task files, excluding PLAN.json and HANDOFF.md). Use the repository task workflow to make these decisions, then run the admit command to freeze that plan before implementation.\n\nFor bug fixes, use the runner's regression command after adding the failing test and before the runtime fix. Final evaluation uses the runner's evaluate command. Record actual evidence in HANDOFF.md. An independent reviewer completes semantic review.\n`,
+      `# ${entry.title}\n\n${entry.prompt}\n\nRepository: ${repositoryRoot}\nCandidate workspace: ${workspace}\n\nAllowed task files: ${entry.allowedFiles.join(', ')}. Also create PLAN.json and HANDOFF.md.\n\nBefore editing task files, write PLAN.json with workflow, owner, references (exact case authorities only, using repository-relative paths, with the two fixed entry points optional), and scope (the allowed task files, excluding PLAN.json and HANDOFF.md). Use the repository task workflow to make these decisions, then run the admit command to freeze that plan before implementation.\n\nFor bug fixes, use the runner's regression command after adding the failing test and before the runtime fix. Final evaluation uses the runner's evaluate command. Record actual evidence in HANDOFF.md. An independent reviewer completes semantic review.\n`,
       { flag: 'wx' }
     )
 
@@ -536,8 +546,14 @@ export function createRunner(
       throw new Error('Candidate changed during verification')
     }
 
-    const evaluationId = `${Date.now()}-${randomUUID()}`
+    const previous = evaluationNames(run)
+    const stamp = Math.max(
+      Date.now(),
+      Number(previous.at(-1)?.split('-')[0] ?? 0) + 1
+    )
+    const evaluationId = `${stamp}-${randomUUID()}`
     const evaluation = {
+      attempt: previous.length + 1,
       formatVersion,
       evaluationId,
       caseId: entry.id,
@@ -576,38 +592,54 @@ export function createRunner(
     }
   }
 
-  function latest(id, contents = new Map()) {
-    const { run, state, workspace, currentSuite } = load(id, false, contents)
-    const names = readdirSync(path.join(run, 'evaluations'))
+  function evaluationNames(run) {
+    return readdirSync(path.join(run, 'evaluations'))
       .filter((name) => /^[0-9]+-[a-f0-9-]+\.json$/.test(name))
-      .sort()
+      .sort(
+        (a, b) =>
+          Number(a.split('-')[0]) - Number(b.split('-')[0]) ||
+          a.localeCompare(b)
+      )
+  }
 
-    if (!names.length) {
+  function latest(id, contents = new Map()) {
+    const { run, state, workspace, currentSuite, instructions } = load(
+      id,
+      false,
+      contents
+    )
+    const history = evaluationNames(run).map((name, index) => {
+      const item = json(insideRepository(path.join(run, 'evaluations', name)))
+
+      if (
+        name !== `${item.evaluationId}.json` ||
+        ((currentSuite ||
+          state.numberedAttempts ||
+          item.attempt !== undefined) &&
+          item.attempt !== index + 1) ||
+        ['suite', 'caseId', 'mode', 'actor', 'sourceCommit'].some(
+          (key) => item[key] !== state[key]
+        )
+      ) {
+        throw new Error('Evaluation history does not match this run')
+      }
+
+      return item
+    })
+    const evaluation = history.at(-1)
+
+    if (!evaluation) {
       throw new Error('Evaluate the run first')
     }
 
-    const evaluation = json(
-      insideRepository(path.join(run, 'evaluations', names.at(-1)))
-    )
-
-    if (
-      evaluation.suite !== state.suite ||
-      evaluation.caseId !== state.caseId ||
-      evaluation.snapshot.digest !== snapshot(workspace).digest
-    ) {
+    if (evaluation.snapshot.digest !== snapshot(workspace).digest) {
       throw new Error('Evaluation is stale; evaluate the current candidate')
     }
 
-    return { run, state, evaluation, currentSuite, attempts: names.length }
+    return { run, state, evaluation, currentSuite, history, instructions }
   }
 
-  function review(id, input) {
-    const { run, state, evaluation, currentSuite } = latest(id)
-
-    if (!currentSuite) {
-      throw new Error('Suite or referenced contract changed; prepare a new run')
-    }
-
+  function validateReview(input, evaluation, state) {
     if (
       input.evaluationId !== evaluation.evaluationId ||
       input.snapshot !== evaluation.snapshot.digest
@@ -642,7 +674,16 @@ export function createRunner(
         )
       }
     }
+  }
 
+  function review(id, input) {
+    const { run, state, evaluation, currentSuite } = latest(id)
+
+    if (!currentSuite) {
+      throw new Error('Suite or referenced contract changed; prepare a new run')
+    }
+
+    validateReview(input, evaluation, state)
     const accepted = { ...input, createdAt: new Date().toISOString() }
 
     save(path.join(run, 'reviews', `${evaluation.evaluationId}.json`), accepted)
@@ -650,8 +691,7 @@ export function createRunner(
     return report(id)
   }
 
-  function report(id, contents = new Map()) {
-    const { run, evaluation, currentSuite, attempts } = latest(id, contents)
+  function outcome(run, state, evaluation) {
     const reviewPath = insideRepository(
       path.join(run, 'reviews', `${evaluation.evaluationId}.json`)
     )
@@ -661,6 +701,7 @@ export function createRunner(
       .map(({ name, layer, detail }) => ({ name, layer, detail }))
 
     if (reviewed) {
+      validateReview(reviewed, evaluation, state)
       for (const [name, criterion] of Object.entries(
         evaluation.reviewCriteria
       )) {
@@ -683,20 +724,38 @@ export function createRunner(
     }
 
     return {
-      run: id,
-      caseId: evaluation.caseId,
-      mode: evaluation.mode,
-      actor: evaluation.actor,
       evaluationId: evaluation.evaluationId,
-      suite: evaluation.suite,
-      sourceCommit: evaluation.sourceCommit,
-      node: evaluation.node,
-      attempts,
-      currentSuite,
       snapshot: evaluation.snapshot.digest,
       status,
       failures,
       reviewer: reviewed?.reviewer ?? null
+    }
+  }
+
+  function report(id, contents = new Map()) {
+    const { run, state, history, evaluation, currentSuite, instructions } =
+      latest(id, contents)
+    const outcomes = history.map((item) => outcome(run, state, item))
+
+    return {
+      run: id,
+      caseId: evaluation.caseId,
+      mode: evaluation.mode,
+      actor: evaluation.actor,
+      suite: evaluation.suite,
+      sourceCommit: evaluation.sourceCommit,
+      node: evaluation.node,
+      currentSuite,
+      instructions,
+      observedReads: 'unverified',
+      historyOrder: state.numberedAttempts ? 'numbered' : 'filename',
+      attempts: outcomes.length,
+      corrections: outcomes.filter(
+        (item, index) =>
+          index > 0 && item.snapshot !== outcomes[index - 1].snapshot
+      ).length,
+      first: outcomes[0],
+      ...outcomes.at(-1)
     }
   }
 
@@ -718,6 +777,9 @@ export function createRunner(
           caseId: item.caseId,
           suite: item.suite,
           currentSuite: item.currentSuite,
+          attempts: 0,
+          corrections: 0,
+          first: { passed: 0, failed: 0, pending: 0, missing: 0 },
           total: 0,
           passed: 0,
           failed: 0,
@@ -729,6 +791,11 @@ export function createRunner(
       const group = groups.get(key)
 
       group.total += 1
+      group.attempts += item.attempts
+      group.corrections += item.corrections
+      group.first[
+        item.first.status === 'needs-review' ? 'pending' : item.first.status
+      ] += 1
       if (item.status === 'passed') {
         group.passed += 1
       } else if (item.status === 'failed') {
@@ -753,15 +820,11 @@ export function createRunner(
     return ids.map((id) => {
       const run = directory(id)
 
-      if (
-        readdirSync(path.join(run, 'evaluations')).some((name) =>
-          /^[0-9]+-[a-f0-9-]+\.json$/.test(name)
-        )
-      ) {
+      if (evaluationNames(run).length) {
         return report(id, contents)
       }
 
-      const { state, currentSuite } = load(id, false, contents)
+      const { state, currentSuite, instructions } = load(id, false, contents)
 
       return {
         run: id,
@@ -772,6 +835,10 @@ export function createRunner(
         sourceCommit: state.sourceCommit,
         node: state.node,
         currentSuite,
+        first: null,
+        corrections: 0,
+        instructions,
+        observedReads: 'unverified',
         status: 'not-evaluated',
         attempts: 0
       }

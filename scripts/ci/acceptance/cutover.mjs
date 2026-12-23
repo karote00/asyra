@@ -1,6 +1,7 @@
 import { readFileSync, lstatSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { sourceOperation } from '../operations/suites.mjs'
 import { operationIndex } from '../operations/catalog.mjs'
 import { supportedNode } from '../execution/node-probes.mjs'
 
@@ -208,7 +209,7 @@ export function inspectTests(tests) {
   const failures = []
 
   for (const [file, owner] of tests.owners) {
-    if (!owner.events.includes('pr')) {
+    if (!sourceOperation(owner)) {
       continue
     }
 
@@ -294,8 +295,8 @@ export function verifyCutover(snapshot = checkout()) {
   const ids = new Set(graph.ids())
 
   for (const [file, row] of index.tests.owners) {
-    if (row.events.includes('pr') && !ids.has('test:' + file)) {
-      throw new Error('Missing PR operation - ' + file)
+    if (sourceOperation(row) && !ids.has('test:' + file)) {
+      throw new Error('Missing source operation - ' + file)
     }
   }
 

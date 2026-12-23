@@ -148,3 +148,9 @@ selection bounds moves the selection. Dragging outside starts marquee selection.
 The theme preference restores on reload and applies to shared dialogs and controls.
 The drafting canvas remains neutral light in either UI theme for consistent
 material inspection. Theme and camera changes are not saved into model documents.
+
+## Canvas contacts
+
+Tap or drag with a touch contact or primary pen tip to use the active tool.
+Use two fingers to pan, pinch to zoom about the centroid and twist to orbit.
+Navigation operates on the camera and creates no model history entry.

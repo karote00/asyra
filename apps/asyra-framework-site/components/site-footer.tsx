@@ -3,6 +3,7 @@ import Link from 'next/link'
 const navigation = [
   { href: '/docs', label: 'Docs' },
   { href: '/atlas', label: 'Runtime Atlas' },
+  { href: '/engineering/ci', label: 'CI Atlas' },
   { href: '/asyra-design', label: 'Asyra Design' },
   { href: '/releases', label: 'Releases' },
   { href: '/roadmap', label: 'Roadmap' },

@@ -114,9 +114,17 @@ The vector strategy accepts a distinct X/Y pair in either order. Render offers
 eligible rows to the engine together. Refusal keeps each individual position
 update. Scalar, repeated, mixed and debugger-observed edits retain ordered
 dispatch. Each accepted row updates the retained graphic and spatial queries.
-The multi-selection overlay shares parent transforms only within the current
-visible bounds union. Invalidation and drawing use the same measurement.
-Single-vector and independent hover outlines still depend on path topology.
+With the 2D UI Context default, `core.getUIProperty('selectionBounds')` reads
+the current axis-aligned workspace rectangle (`x`, `y`, `width`, `height`).
+An empty selection yields `null`. Geometry includes selected hidden and locked
+elements. Hit testing and edit permissions are separate policies. Subscribe
+through `core.onUIPropertyChange('selectionBounds', callback)` for the completed
+result. The projection tracks nested transforms and group contents. One
+affected computed batch produces one measurement, including drag previews.
+Viewport changes only reproject that rectangle. The selection overlay consumes
+the same result. With the standalone Selection default, presentation geometry
+supplies the outline. Single-vector and independent hover outlines still
+depend on path topology.
 The applied-event adapter retains canonical detail envelopes and their order;
 only public event shapes missing the scene-change envelope require adaptation.
 Element-list projection admits only metadata/hierarchy dependencies, so position,
@@ -805,3 +813,12 @@ coverage resolver or temporal history. It does not resolve thin-feature aliasing
 by itself. Admission, native lifecycle, handoff parity and complete-App tests are
 owned by `spatial-lighting.test.ts`, `spatial-native-lifecycle.test.ts`,
 `renderer-handoff.spec.ts`, `native-driver.spec.ts` and `instance-editing.spec.ts`.
+
+## Gesture input
+
+Use `withCanvasGestures(mappings, sessionName)` before input registration to
+extend a primary pointer session with tap and drag. The default session is
+`InputSystemEvents.INPUT_DRAG`. Supply left-button start, move and release
+combinations. The helper preserves their App callbacks, modifiers and detail,
+returns a new mapping and rejects missing phases. Gesture recognition and
+thresholds remain in Input System.

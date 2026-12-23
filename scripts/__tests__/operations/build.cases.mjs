@@ -1,3 +1,4 @@
+import { manifestReaders } from '../../ci/operations/build-readers.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
@@ -14,6 +15,40 @@ const files = execFileSync(
   .filter(Boolean)
 
 const read = (f) => fs.readFileSync(f, 'utf8')
+
+test('build configuration and transitive plugin reads keep complete manifests while bundled program reads stay runtime-only', () => {
+  const plugin = 'tool/plugin.ts'
+  const runtime = 'unit/server.ts'
+  const config = 'unit/vite.build.config.ts'
+  const manifest = 'unit/package.json'
+
+  const inspect = (metadata = {}, extra = []) =>
+    manifestReaders({
+      sources: new Set([runtime, config, plugin, ...extra]),
+      inputs: new Set([manifest]),
+      imports: new Map([[config, [plugin]]]),
+      tool: 'vite',
+      bindings: {},
+      dir: 'unit',
+
+      parse: (file) => ({
+        reads: [],
+        relative: [],
+        computedReads: [],
+        ...(file === plugin && metadata),
+        ...(file === runtime && { computedReads: ['location'] })
+      })
+    })
+
+  assert.deepEqual(inspect(), [])
+  assert.deepEqual(inspect({ reads: [manifest] }), [manifest])
+  assert.deepEqual(inspect({ relative: ['package.json'] }), [manifest])
+  assert.deepEqual(inspect({ modules: ['@scope/library/package.json'] }), [
+    manifest
+  ])
+  assert.deepEqual(inspect({ computedReads: new Set(['unknown']) }), [manifest])
+  assert.deepEqual(inspect({}, [manifest]), [manifest])
+})
 
 test('workspace ownership follows this tree even for a newly registered owner', () => {
   const existing = catalog.workspaceCatalog('.')
@@ -393,6 +428,21 @@ test('Vite production inputs exclude development middleware and retain the expli
     declarations: buildDeclarations({ files, read })
   })
 
+  const manifest = 'apps/asyra-design/package.json'
+
+  for (const id of [
+    'build:apps/asyra-design',
+    'build:apps/asyra-design/dist/collaboration-server',
+    'build:sdk/design'
+  ]) {
+    assert.ok(graph.operation(id).moduleManifests.includes(manifest), id)
+  }
+
+  assert.ok(
+    !graph
+      .operation('build:sdk/design')
+      .moduleManifests.includes('sdk/design/package.json')
+  )
   for (const root of [
     'apps/asyra-design',
     'apps/asyra-whiteboard',

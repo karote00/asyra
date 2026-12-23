@@ -49,9 +49,9 @@ collaboration-service build passed. No full-local or release tests ran.
 | Failed bootstrap | `taipei-101-fixed-1794133924121` |
 | Drawing run | `taipei-101-fixed-1794134061041` |
 | Provider request | `9c56f7a8-2b7e-466f-a5e7-967a9eb9b4a9` |
-| Native thread, drawing and report | `01a1bab9-4972-7623-9949-8359a8f7522b` |
-| Drawing turn | `01a1bab9-49cc-7ea1-ab49-441f58d84428` |
-| Report turn | `01a1bac3-7b2a-7981-9616-864542945c39` |
+| Native thread, drawing and report | `record-007` |
+| Drawing turn | `record-039` |
+| Report turn | `record-040` |
 | Retained session | `008b212b-60e1-4871-b434-c7e9fabc8043`, waiting |
 | Fixed prompt SHA-256 | `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51` |
 | Drawing stop | Native completion; not deadline or strict-policy interruption |

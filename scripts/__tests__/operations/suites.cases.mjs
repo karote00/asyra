@@ -105,6 +105,49 @@ test('new workspaces and helper cases have one source entry per standalone check
   }
 })
 
+test('exact source assignments keep one primary trigger and the daily rollup', () => {
+  const change = 'apps/new/src/a.test.ts'
+  const daily = 'scripts/__tests__/example.test.mjs'
+  const weekly = 'packages/new/src/b.test.ts'
+  const files = [change, daily, weekly]
+  const rows = catalog(files, {
+    sourceTests: { change: [change], daily: [daily], weekly: [weekly] }
+  })
+
+  assert.deepEqual(rows.get(change).events, ['local', 'main', 'pr'])
+  assert.equal(rows.get(daily).runner, 'node')
+  assert.deepEqual(rows.get(daily).events, ['daily', 'weekly'])
+  assert.equal(rows.get(weekly).runner, 'vitest')
+  assert.deepEqual(rows.get(weekly).events, ['weekly'])
+})
+
+test('invalid source schedules cannot omit a check or steal a dedicated runner', () => {
+  const file = 'apps/new/src/a.test.ts'
+  const type = 'apps/new/src/a.type-test.ts'
+  const browser = 'apps/new/e2e/a.browser.spec.ts'
+
+  for (const sourceTests of [
+    null,
+    [],
+    { hourly: [file] },
+    { daily: file },
+    { weekly: ['missing.test.ts'] },
+    { change: [file, file] },
+    { daily: [file], weekly: [file] },
+    { weekly: [type] },
+    { change: [browser] }
+  ]) {
+    assert.throws(
+      () =>
+        catalog([file, type, browser], {
+          sourceTests,
+          browser: { 'apps/new': { daily: ['e2e/a.browser.spec.ts'] } }
+        }),
+      /source test/i
+    )
+  }
+})
+
 test('unowned tests and missing, unassigned or multiply assigned browser suites block admission', () => {
   const file = 'apps/new/e2e/canvas.spec.ts'
   const config = { browser: { 'apps/new': { daily: ['e2e/canvas.spec.ts'] } } }
@@ -249,8 +292,7 @@ test('ordinary workspace suites have no opt-in case registration or environment-
   for (const [file, row] of owners) {
     if (
       !file.endsWith('.manual.test.ts') &&
-      (!row.events.includes('pr') ||
-        !['vitest', 'supervised'].includes(row.runner))
+      !['vitest', 'supervised'].includes(row.runner)
     ) {
       continue
     }

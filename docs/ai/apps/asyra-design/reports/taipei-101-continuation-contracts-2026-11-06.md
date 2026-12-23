@@ -22,9 +22,9 @@ the final catalog correction has focused, not another live-model, validation.
 | Drawing ceiling | 1080 seconds; original prompt unchanged |
 | Drawing duration | 899.365 seconds; natural completion, no deadline interruption |
 | Report duration | 521.246 seconds; no report timeout |
-| Native thread | `01a1ad15-741c-7473-b358-ac2bd9203766` in both phases |
-| Drawing turn | `01a1ad15-748c-78a1-8daf-6a70e059d5ff` |
-| Report turn | `01a1ad23-27a9-76c3-8a03-eb75d465ac77` |
+| Native thread | `record-053` in both phases |
+| Drawing turn | `record-054` |
+| Report turn | `record-055` |
 | Prompt SHA-256 | `25b9ad1aeb523fdb590a39d090a37fdc65ed62ff081a27acfa92d946f9b2ff51` |
 | First recorded paint opportunity | 257.130 seconds; not a measured human perception time |
 | Canonical elements | 17,732 vectors, 173 ovals, seven groups, one workspace |

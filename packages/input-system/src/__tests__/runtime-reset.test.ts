@@ -32,9 +32,6 @@ const expectPointerCleanup = (target: ReturnType<typeof host>) => {
     'mousemove',
     'mouseup',
     'pointercancel',
-    'pointerdown',
-    'pointermove',
-    'pointerup',
     'wheel'
   ])
   expect(removed).toHaveLength(added.length)

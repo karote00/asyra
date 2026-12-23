@@ -1,4 +1,4 @@
-"""Validate the frozen public-only inputs and retained original evidence."""
+"""Validate the frozen public-only inputs and portable acceptance evidence."""
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -84,6 +84,8 @@ class DeliveryContract(unittest.TestCase):
         self.assertIn('app.definition', source)
         self.assertIn('before startup', source)
         self.assertIn('31 tests', source)
+        self.assertIn('text-cross-version-v1', source)
+        self.assert_portable(source.encode(), guide)
         self.assertIn(guide.removeprefix('updates/'), (public / 'updates/index.md').read_text())
         self.assertIn(guide, (public / 'llms.txt').read_text())
         pages = json.loads((public / 'content-manifest.json').read_text())['pages']
@@ -95,12 +97,33 @@ class DeliveryContract(unittest.TestCase):
             if name.startswith('docs/public/updates/releases/model-text-'):
                 self.assertEqual((REPO / name).read_bytes(), data)
 
+    def assert_portable(self, data, name):
+        local = rb'/(?:Users|home)/|[A-Za-z]:\\Users\\|01[\da-f]{6}-[\da-f]{4}-7[\da-f]{3}-'
+        self.assertIsNone(re.search(local, data, re.I), name)
+        if name.endswith(('.log', '.txt')):
+            self.assertFalse(b'file://' in data, name)
+
     def test_independent_result_preserves_original_notes_logs_and_implementation(self):
         archive = ROOT / 'evidence/independent-v1.tar.gz'
         expected = archive.with_suffix('.gz.sha256').read_text().split()[0]
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), expected)
         with tarfile.open(archive) as result:
-            files = {entry.name: result.extractfile(entry).read() for entry in result.getmembers()}
+            files = {}
+            for entry in result:
+                self.assertTrue(entry.isfile())
+                self.assertNotIn(entry.name, files)
+                self.assertNotIn('..', PurePosixPath(entry.name).parts)
+                self.assertFalse(PurePosixPath(entry.name).is_absolute())
+                self.assertEqual((entry.uname, entry.gname), ('', ''))
+                files[entry.name] = result.extractfile(entry).read()
+        self.assertFalse('conversation.json' in files)
+        self.assertEqual(json.loads(files['acceptance.json']), {
+            'case': 'text-cross-version-v1',
+            'testsPassed': 31,
+            'reviewChangedIntegration': False,
+        })
+        for name, data in files.items():
+            self.assert_portable(name.encode() + data, name)
         hashes = json.loads(files['RESULT-SHA256.json'])
         self.assertEqual(set(files), set(hashes) | {'RESULT-SHA256.json'})
         for name, digest in hashes.items():
@@ -111,18 +134,52 @@ class DeliveryContract(unittest.TestCase):
         for gate in ['test', 'typecheck', 'lint', 'build']:
             self.assertEqual(files[f'test-results/cross-version/final-{gate}.exit'].strip(), b'0')
         self.assertIn(b'31 passed', files['test-results/cross-version/final-test.log'])
-        conversation = json.loads(files['conversation.json'])
-        self.assertEqual(conversation['threadId'], '01a16e30-e3d0-7fa3-b7aa-f33e5f14c82a')
+        for gate in ['baseline-test-acceptance', 'regression-before', 'regression-before-corrected']:
+            self.assertEqual(files[f'test-results/cross-version/{gate}.exit'].strip(), b'1')
         for name in ['src/definitions.ts', 'src/documents.ts', 'src/runtime.ts',
                      'src/__tests__/migration-boundaries.test.ts']:
             self.assertIn(name, files)
         self.assertIn('both original values are correct', (ROOT / 'ADOPTION.md').read_text())
 
-    def test_original_acceptance_evidence_is_byte_identical(self):
+    def test_acceptance_summaries_match_the_retained_runs(self):
+        first = REPO / 'fixtures/app-update-text-consumer/evidence'
+        later = REPO / 'fixtures/app-update-text-subsequent/evidence'
+        self.assertIn('14 passed', (first / 'independent-test.txt').read_text())
+        self.assertIn('22 passed', (later / 'independent-baseline.log').read_text())
+        old = (later / 'independent-old-candidate-regression.log').read_text()
+        self.assertIn('2 failed | 27 passed', old)
+        self.assertIn('29 passed', (later / 'independent-test.log').read_text())
+        session = (later / 'independent-session.json').read_bytes()
+        self.assert_portable(session, 'independent-session.json')
+        self.assertEqual(json.loads(session), {
+            'case': 'text-subsequent-v1',
+            'status': 'completed',
+            'commandCount': 15,
+            'commandExitCodes': [0] * 8 + [1] + [0] * 6,
+            'testsPassed': 29,
+            'typecheck': 'passed',
+            'lint': 'passed',
+            'build': 'passed',
+        })
+
+    def test_public_evidence_matches_the_nested_manifests(self):
+        later = REPO / 'fixtures/app-update-text-subsequent'
+        for base, manifest in [
+            (REPO, later / 'evidence/previous-fixture-files.json'),
+            (later, later / 'evidence/revision-2/previous-evidence-files.json'),
+        ]:
+            hashes = json.loads(manifest.read_text())
+            self.assertTrue(hashes)
+            for name, digest in hashes.items():
+                self.assertEqual(hashlib.sha256((base / name).read_bytes()).hexdigest(), digest, name)
+
+    def test_public_acceptance_evidence_matches_the_pinned_bytes(self):
         protected = json.loads((ROOT / 'evidence/original-evidence-sha256.json').read_text())
         self.assertGreater(len(protected), 0)
         for name, digest in protected.items():
-            self.assertEqual(hashlib.sha256((REPO / name).read_bytes()).hexdigest(), digest, name)
+            data = (REPO / name).read_bytes()
+            self.assert_portable(data, name)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
 
 
 if __name__ == '__main__':

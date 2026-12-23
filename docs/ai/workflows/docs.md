@@ -1,33 +1,16 @@
 # /docs Workflow
 
-## Intent
-
-Create or update documentation contracts.
+Identify the audience, scope and owning API, behavior, requirement or boundary.
+Follow [owner routes](README.md#find-the-owner) and the [App index](../apps/README.md).
 
 ## Routing
 
-- If implementation drift exists, prefer `/docs-reality-check`.
-- If docs are coupled with behavior/API change, run this workflow in same change.
-
-## Required Inputs
-
-1. documentation task
-2. scope (framework, SDK, app, or a combination)
-3. target audience
-
-## Reference Docs
-
-Use the [App index](../apps/README.md) for the target workspace and its local
-contracts. For shared behavior, SDK or tooling follow the
-[owner routes](README.md#find-the-owner) and verify affected consumers.
+For drift use [docs reality check](docs-reality-check.md). An audit is
+report-only unless repairs are authorized.
 
 ## Execution
 
-1. identify contract type to update (API/behavior/ownership/requirements)
-2. update only source-of-truth docs that own the contract
-3. remove contradictions and stale references
-4. validate paths and cross-doc consistency
-
-## Output
-
-Use shared output contract in `docs/ai/workflows/README.md`.
+Update the authoritative documents with the behavior or API change. Remove
+stale references and contradictions. Check paths, agreement across documents
+and affected consumers, including generated content. Use the
+[shared handoff](README.md#shared-output-contract).
