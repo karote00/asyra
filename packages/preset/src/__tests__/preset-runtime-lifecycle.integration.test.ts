@@ -292,6 +292,19 @@ it('delivers detached App presentation settings to the deferred concrete owner',
   await first.resetRuntime()
 })
 
+it('keeps the planar selection outline out of UI Context registration', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['2D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  await start(document.createElement('div'))
+
+  const { registry } = core.getPresetDependencies().uiContext
+
+  expect(registry.getRegistration('elementSelection')).toBeDefined()
+  expect(registry.getRegistration('selectionBounds')).toBeUndefined()
+})
+
 it('installs spatial UI Context and selection without a two-dimensional overlay', async () => {
   const first = core
   const layers = vi.spyOn(first, 'registerRenderLayer')
