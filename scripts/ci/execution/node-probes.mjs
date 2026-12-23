@@ -62,7 +62,7 @@ const allowed = new Map([
     'accepted-behavior-preservation': 12,
     'capability-discovery': 8,
     'command-lifetime': 10,
-    'incremental-projection': 10,
+    'incremental-projection': 18,
     engine: 59,
     'bugfix-range': 15,
     'feature-ownership': 14,

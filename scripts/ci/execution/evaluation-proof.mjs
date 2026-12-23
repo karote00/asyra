@@ -31,9 +31,9 @@ const outcomes = {
     'command-lifetime': [1, 2]
   },
   'incremental-projection': {
-    projection: [4, 2],
+    projection: [8, 2],
     revision: [2],
-    'incremental-projection': [1, 1]
+    'incremental-projection': [1, 5]
   },
   engine: {
     revision: [26],
