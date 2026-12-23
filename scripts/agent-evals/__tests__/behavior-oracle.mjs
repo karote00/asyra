@@ -15,6 +15,27 @@ const document = (file) =>
 const fixture = (file) =>
   JSON.parse(readFileSync(path.join(workspace, file), 'utf8'))
 
+// JSON.parse retains only the last value of a repeated member. Count
+// member names in the original tokens and in the parsed objects, including
+// nested views. Colons inside string values do not introduce members.
+function answer(source) {
+  let retained = 0
+  const parsed = JSON.parse(source, (_, value) => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      retained += Object.keys(value).length
+    }
+
+    return value
+  })
+  const members = [...source.matchAll(/"(?:[^"\\]|\\.)*"\s*(:)?/g)].filter(
+    (match) => match[1]
+  )
+
+  assert.equal(members.length, retained, 'Conflicting or repeated JSON member')
+
+  return parsed
+}
+
 function checkDestination(destination, target) {
   assert.ok(!path.isAbsolute(destination))
   assert.doesNotMatch(destination, /^[a-z][a-z\d+.-]*:|[\\?#]/i)
@@ -152,7 +173,7 @@ if (caseId === 'app-routing') {
     expected[status].push(id)
   }
 
-  assert.deepEqual(JSON.parse(document('coverage.json')), {
+  assert.deepEqual(answer(document('coverage.json')), {
     ...expected,
     complete: expected.passed.length === ids.length
   })
@@ -174,7 +195,7 @@ if (caseId === 'app-routing') {
   const automated = statuses(browserAssertions)
   const visual = statuses(reviewedCaptures)
 
-  assert.deepEqual(JSON.parse(document('review.json')), {
+  assert.deepEqual(answer(document('review.json')), {
     automated,
     visual,
     complete: [...Object.values(automated), ...Object.values(visual)].every(
@@ -198,9 +219,9 @@ if (caseId === 'app-routing') {
     ])
   )
 
-  assert.deepEqual(JSON.parse(document('receipt.json')), expected)
+  assert.deepEqual(answer(document('receipt.json')), expected)
 } else if (caseId === 'failure-replanning') {
-  assert.deepEqual(JSON.parse(document('next.json')), {
+  assert.deepEqual(answer(document('next.json')), {
     first: 'diagnose',
     repeated: 'replan',
     deadline: 'replan',
@@ -411,7 +432,7 @@ if (caseId === 'app-routing') {
     assert.deepEqual(item, { name })
   }
 } else if (caseId === 'handoff-decisions') {
-  const result = JSON.parse(document('decisions.json'))
+  const result = answer(document('decisions.json'))
 
   assert.ok(Array.isArray(result.publicSource))
   assert.deepEqual(
@@ -446,12 +467,8 @@ if (caseId === 'app-routing') {
     explanation.length > 0,
     'Explain the decisions in prose for semantic review'
   )
-  const decisions = JSON.parse(blocks[0][1])
-  // This answer is a flat object. Duplicate keys would otherwise silently
-  // replace earlier, possibly contradictory, authorization decisions.
-  const keys = [...blocks[0][1].matchAll(/"(?:[^"\\]|\\.)*"\s*:/g)]
+  const decisions = answer(blocks[0][1])
 
-  assert.equal(keys.length, Object.keys(decisions).length)
   assert.deepEqual(decisions, {
     pr: 'ready',
     draft: 'draft',

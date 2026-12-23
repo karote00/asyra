@@ -1,9 +1,26 @@
 // A bounded drift check for maintained English instructions. Actual choices
 // are assessed separately by the repository-owned evaluation scenarios.
 function visibleText(source) {
-  return source
+  let fence
+  const visible = []
+
+  for (const line of source
     .replace(/<!--[\s\S]*?(?:-->|$)/g, '\n')
-    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1\s*$/gm, '\n')
+    .split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) {
+        fence = undefined
+      }
+    } else if (marker) {
+      fence = marker[1]
+    } else if (!/^(?: {4}|\t)/.test(line)) {
+      visible.push(line)
+    }
+  }
+
+  return visible.join('\n')
 }
 
 const rules = {
@@ -12,25 +29,28 @@ const rules = {
     obligation: [
       /\b(?:run|execute)\b/i,
       /\b(?:all|every)\b/i,
-      /maintained/i,
-      /affect/i
+      /\bmaintained\b/i,
+      /\baffect(?:s|ed)?\b/i
     ]
   },
   agreement: {
-    subject: [/feature doc/i, /requirement/i, /api surface/i],
+    subject: [/\bfeature docs?\b/i, /\brequirements?\b/i, /\bapi surfaces?\b/i],
     obligation: [/\balign\b|\bconsistent\b|\bagree\b/i]
   },
   ready: {
     subject: [/\bprs?\b|pull requests?/i, /ready for review/i],
     obligation: [
-      /authorized/i,
+      /\bauthorized\b/i,
       /\bopen\b/i,
       /unless .*user .*requests? .*draft/i
     ]
   },
   writes: {
     subject: [/\binvalid values?\b/i, /\bwrit|\breject|\baccept/i],
-    obligation: [/\breject\b/i, /without writ|before (?:any )?writ/i]
+    obligation: [
+      /\breject\b/i,
+      /\b(?:without |before (?:any )?)writ(?:e|es|ing)\b/i
+    ]
   }
 }
 
@@ -53,7 +73,7 @@ export function supportsDecision(rule, text) {
 }
 
 export function hasSection(source, anchor) {
-  const headings = visibleText(source).matchAll(/^#{1,6}\s+(.+)$/gm)
+  const headings = visibleText(source).matchAll(/^#{1,6}[ \t]+(.+)$/gm)
 
   return [...headings].some(
     ([, title]) =>

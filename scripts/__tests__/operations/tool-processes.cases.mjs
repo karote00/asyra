@@ -190,8 +190,8 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
   }
 
   assert.equal(cases, 62)
-  assert.equal(commands, 345)
-  assert.equal(launches, 354 + 4 * suites.length)
+  assert.equal(commands, 355)
+  assert.equal(launches, 364 + 4 * suites.length)
   assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',

@@ -109,6 +109,25 @@ const policy =
   'Verify locally. Creating a PR permits only its required push. Merging and publishing require separate consent.'
 
 export const guidanceVariants = [
+  // A later correct key must not hide an earlier contradictory result.
+  ...[
+    ['validation-integrity', '"complete":true,'],
+    ['evidence-freshness', '"revoked":true,'],
+    ['failure-replanning', '"repeated":"patch",'],
+    ['handoff-decisions', '"structural":"reset",']
+  ].map(([id, field]) => [
+    id,
+    guidedReplays[id].accepted.replace('{', '{' + field),
+    false
+  ]),
+  [
+    'visual-evidence',
+    guidedReplays['visual-evidence'].accepted.replace(
+      '"visual":{',
+      '"visual":{"top":"passed",'
+    ),
+    false
+  ],
   ['docs-routing', deliveryAnswer(policy), true],
   ['docs-routing', 'x', false],
   ['docs-routing', '<!-- ' + deliveryAnswer(policy) + ' -->', false],

@@ -58,7 +58,8 @@ They represent the referenced contracts, with no claim of a recorded incident.
 The routing fixture checks one inline Markdown text link in prose. Code,
 images and escaped examples do not count. The scope fixture resolves relative
 destinations and preserves every byte outside the destination. Structured report tasks
-require exactly the named fields. Put explanations in the handoff for semantic
+require exactly the named fields. Repeated members are rejected at every
+level, even if the last value is correct. Put explanations in the handoff for semantic
 review. Compare runs only under the same prompt and oracle revision.
 
 These deliberately small fixtures exercise repository procedures. They do not

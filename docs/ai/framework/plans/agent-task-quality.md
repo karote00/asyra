@@ -354,3 +354,13 @@ expected timeout controls. Selection, isolation, naming, scoped lint and
 formatting passed. No product or delivery gate changed. These observations
 validate the checks. They do not establish independent agent improvement or
 first-delivery acceptance. Keep the original measurement and closeout open.
+
+### Phase B review
+
+The branch review at `b8a8fec4b` reproduced seven failing controls. Substring
+matches admitted opposite obligations, sample code counted as guidance and
+five structured tasks could silently replace an earlier answer. Require whole
+terms in the maintained statements, exclude indented and fenced examples
+and reject duplicate JSON members at every level. All 92 tests passed with
+the added counterexamples, including 355 isolated commands and the original
+two timeout controls. This changes the grading fingerprint again.

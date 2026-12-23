@@ -414,6 +414,19 @@ test('guidance controls accept equivalent obligations and reject inverted or mis
     ]
   ]
 
+  for (const [key, text] of [
+    [
+      'ready',
+      'Open unauthorized PRs ready for review unless the user requests a draft.'
+    ],
+    ['visual', 'Run all unaffected maintained visual-review E2E cases.'],
+    ['visual', 'Run all affected unmaintained visual-review E2E cases.'],
+    ['agreement', 'Align nonfeature docs, requirements and API surfaces.'],
+    ['writes', 'Reject invalid values before any writeup.']
+  ]) {
+    assert.equal(supportsDecision(key, text), false, text)
+  }
+
   for (const [rule, original, equivalent, wrong] of samples) {
     for (const good of [original, equivalent]) {
       assert.equal(supportsDecision(rule, good), true, rule + ' equivalent')
@@ -423,6 +436,10 @@ test('guidance controls accept equivalent obligations and reject inverted or mis
       wrong,
       '',
       '<!-- ' + original + ' -->',
+      '    ' + original,
+      '\t' + original,
+      '~~~md\n' + original + '\n~~~~',
+      '```md\n' + original,
       original + ' ' + wrong
     ]) {
       assert.equal(
@@ -437,6 +454,8 @@ test('guidance controls accept equivalent obligations and reject inverted or mis
 test('local section links and workspace commands resolve at their owners', () => {
   assert.equal(hasSection('## Current rules', 'current-rules'), true)
   assert.equal(hasSection('## Current rules', 'read-order'), false)
+  assert.equal(hasSection('~~~\n## Fake', 'fake'), false)
+  assert.equal(hasSection('~~~md\n## Fake\n~~~~\n## Real', 'real'), true)
   assert.equal(hasSection('```md\n## Fake\n```', 'fake'), false)
   assert.deepEqual(workspaceChecks('yarn workspace @asyra/sample test:local'), [
     ['@asyra/sample', 'test:local']
