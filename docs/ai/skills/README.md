@@ -35,6 +35,7 @@ For former standalone procedures, use the owner links below. No personal files o
 Use the owning contract directly for [Features](../framework/packages/feature-system.md#authoring-a-feature),
 [transactions](../framework/rules/data-flow-and-transactions.md#audit-an-action),
 [registries](../framework/rules/naming-and-persisted-identities.md#registry-changes),
+[recurring work and reuse](../framework/rules/computation-ownership-and-reuse.md),
 [render layers](../framework/packages/render.md#layer-registration),
 [deprecation](../workflows/deprecate-package.md) and [Git operations](../workflows/git-commit-push-policy.md).
 The [archived replay notes](archive/unit-failure-visual-replay.md) are historical.

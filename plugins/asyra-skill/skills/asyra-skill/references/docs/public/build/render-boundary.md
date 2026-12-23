@@ -23,7 +23,7 @@ before startup and does not inspect concrete engine resources.
 - `RenderEngine` and `RenderEngineProvider`
 - `core.setRenderEngineProvider(...)`
 - `PresetProfiles.CUSTOM` with `applyPreset(...)` when Preset is composed
-- `new Render({ engineProvider })` only for intentional lower-level composition
+- `new Render({ engine })` or `new Render({ engineProvider })` for direct composition
 
 ## Where this runs
 
@@ -144,8 +144,10 @@ events, schedules one frame callback, and releases its DOM/resources in
    request/cancel frame, and `destroy` behind one adapter.
 2. Keep concrete SDK objects and resources private.
 3. Translate semantic commands, as `drawToCanvas(...)` does above.
-4. For Core composition, bind the provider before `core.start(...)`.
-5. Let startup invoke and validate the provider exactly once.
+4. For Core composition, bind the provider before `core.start(...)` and
+   let startup invoke it once.
+5. For direct composition, configure the engine or provider on the Render
+   instance you will initialize.
 6. Treat missing capability, invalid engine, initialization, and cleanup errors
    as real failures.
 
@@ -160,9 +162,10 @@ targets Canvas, SVG, WebGL, a BIM engine, or another SDK. The
 adapter creates real output, returns normalized query/interaction results, and
 remains the only module that sees concrete engine objects.
 
-When no provider is selected, direct `Render.init()` fails. Core's narrow
-default-renderer no-provider compatibility path must not be copied into a
-custom adapter or described as a Headless runtime.
+With neither option configured, [direct Render setup](../reference/packages/render.md#public-entrypoints-and-prerequisites)
+fails at `Render.init()`. Core's no-provider compatibility path is specific
+to its default adapter. Do not copy it into a custom adapter or describe it
+as a Headless runtime.
 
 ## Validate
 

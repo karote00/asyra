@@ -16,6 +16,30 @@ do not prove that the work behind them has the right lifetime.
 
 ## 1. Establish the Work Boundary Before Implementation
 
+Start with one user action or caller request. Compare a change that must
+affect the result with one that leaves its dependencies intact. Include the
+transition that clears or retires a previous result when applicable. For each
+case, identify the required output and effects, then decide which work to do.
+
+- **Required.** Name the consumer or guarantee that needs the result at
+  this point. Two reads of the same value may serve different purposes,
+  such as initial admission and a stale-input check during apply.
+- **Already covered.** Follow the public call on the receiving instance
+  through the applied Preset defaults, actual registrations and consumers.
+  Check the owner tests for what already runs and reuse valid output.
+- **Unnecessary.** If no consumer or guarantee needs an operation for this
+  change, skip it before its first expensive read or build. Include the
+  cost of deciding to skip. For example, an edit can require validation
+  while nobody has requested a report on the edited data.
+- **Missing.** Name the first required effect still absent. Check the version,
+  public signature and registered callback against the caller and a focused
+  test. Supply a missing App binding through an available extension point.
+  A gap in the public contract needs a specific unsupported operation. A
+  supported call that fails its contract needs a regression test.
+
+For example, [layer registration](../packages/render.md#layer-registration)
+shows how an unchanged drawing can still involve coordinate projections.
+
 Trace the affected normal caller path through its helpers, constructors,
 getters, and adapters to the material operations they actually perform. Do not
 infer cost or lifetime from a function name, return type, folder, or cache field.
@@ -136,6 +160,9 @@ repetition that a helper-only test cannot detect.
 Assert meaningful operation counts or bounded scaling alongside result
 equivalence. Count builds, canonical reads, scans, clones, validations, or API
 requests according to the contract, not arbitrary private function calls.
+Check the same sequence against plausible failures. Repeating the computation
+and discarding an unchanged result must fail the work assertion. Skipping a
+required refresh must fail the output assertion.
 Use representative input and respect existing test resource guards. Timings
 supplement deterministic work evidence; machine-specific milliseconds are not
 a universal performance guarantee.

@@ -453,7 +453,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "b35e936dbb0df7b4a246f8ed6051b6ca3239024745f3d1b9f48be2c619903639",
+      "contentSha256": "113b65fe669c8e85857c03c69d6292365735cf6947099af4d1dadcc4bdc87cb1",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -617,7 +617,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 8141
+      "wordCount": 8312
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -885,7 +885,7 @@
       "wordCount": 597
     },
     {
-      "contentSha256": "25710686554620f64a26f05c9140565fad2495f2399e9c6c5673761ba81c15ee",
+      "contentSha256": "f63ef2251d198632d086a576e37ba150922b6e7a0fd638732267f2310922aa4a",
       "description": "Keep canonical information independent from render layers and engine providers, then choose the maintained customization path when a provider must change.",
       "headings": [
         {
@@ -930,7 +930,7 @@
       "path": "learn/projection-registration-replacement.md",
       "section": "Concepts",
       "title": "Register projections without changing ownership",
-      "wordCount": 606
+      "wordCount": 617
     },
     {
       "contentSha256": "026197c924a74417b984485dda6427376ba4b871f050ad970668b4a2f230aa37",
@@ -1106,7 +1106,7 @@
       "wordCount": 863
     },
     {
-      "contentSha256": "8610eaa7d7e318f47327e2514ab0f9db021f539fe4ba220b5c5fa0baa394cf28",
+      "contentSha256": "b08b26b057fe416e2fff34630491aa26df68cbad7efc07989d0d7e3f251ed342",
       "description": "Provide an engine through the public provider contract without teaching Core a renderer-specific implementation.",
       "headings": [
         {
@@ -1169,7 +1169,7 @@
       "path": "build/render-boundary.md",
       "section": "Customize",
       "title": "Build a custom render boundary",
-      "wordCount": 562
+      "wordCount": 587
     },
     {
       "contentSha256": "a4ca491e53c161d6bf08c01c137aaa43d33b28f2ab52359e3cc725f7bb236016",
@@ -2598,7 +2598,7 @@
       "wordCount": 372
     },
     {
-      "contentSha256": "4db58e5f0b9a6eb3051f2d43bdec828b8d79df3ced3aea52e85c7174ec9ac4dd",
+      "contentSha256": "ca6c3b3dc6f948aa512f8f3fbfa1da277f106ad0e53f0b985eb5e25b15bd5a90",
       "description": "Optional official design-tool baseline with selectable defaults and replaceable providers.",
       "headings": [
         {
@@ -2702,7 +2702,7 @@
       "path": "reference/packages/preset.md",
       "section": "Reference",
       "title": "@asyra/preset",
-      "wordCount": 2462
+      "wordCount": 2503
     },
     {
       "contentSha256": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -2823,7 +2823,7 @@
       "wordCount": 381
     },
     {
-      "contentSha256": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
+      "contentSha256": "e6c45a89c783f3d679026099c6080d901b7e37903e09ebe7365844e26cb40016",
       "description": "Projection, render-layer registration, interaction bridges, and renderer orchestration.",
       "headings": [
         {
@@ -2895,10 +2895,10 @@
       "path": "reference/packages/render.md",
       "section": "Reference",
       "title": "@asyra/render",
-      "wordCount": 770
+      "wordCount": 1105
     },
     {
-      "contentSha256": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
+      "contentSha256": "1a6f98ae57a23524c0ed017fb7d26b7f520abfe366cd270e59cd544ac5f845d1",
       "description": "Public engine-provider contract that keeps renderer implementations replaceable.",
       "headings": [
         {
@@ -2962,7 +2962,7 @@
       "path": "reference/packages/render-engine.md",
       "section": "Reference",
       "title": "@asyra/render-engine",
-      "wordCount": 570
+      "wordCount": 582
     },
     {
       "contentSha256": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",

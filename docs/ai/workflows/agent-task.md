@@ -35,8 +35,10 @@ behavior. Use one agent by default. Routing grants no additional authority.
    preservation before implementation. Pass on the reviewed contract, test
    selectors and required results.
 3. Choose focused checks for the change and direct consumers. Apply naming,
-   test-first, computation and visual rules at their triggers. Trace recurring
-   work and invalidation before selecting tests. Implement at the responsible
+   test-first and visual rules at their triggers. For recurring work or
+   shared results,
+   [identify required and avoidable operations](../framework/rules/computation-ownership-and-reuse.md#1-establish-the-work-boundary-before-implementation)
+   and trace invalidation before selecting tests. Implement at the responsible
    owner. Run the selected checks and resolve in-scope failures. Verify what
    hooks and architecture, type, lint and test gates actually enforced.
 4. After multiple failed iterations or exceeding a user time limit, stop

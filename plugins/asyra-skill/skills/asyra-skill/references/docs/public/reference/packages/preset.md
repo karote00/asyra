@@ -11,7 +11,7 @@ profile policy.
 - official dependency expansion and deterministic install order
 - official design-tool component, property, selection, Group, render, UI, and
   input defaults
-- the current `2D` Pixi provider selection and rollback of partial install
+- official `2D` and `3D` provider selection and rollback of partial install
 
 Solid nonzero compound Vector paths preserve transparent holes and nested
 islands according to contour winding. Their fill and hit region share the same
@@ -27,8 +27,8 @@ profiles.
 
 Compose it when an app wants some or all official design-tool defaults. Skip it
 for a fully custom Framework product. Selecting one default installs its
-declared dependency closure; an empty list installs none. Profile and defaults
-are independent choices.
+declared dependencies. The selected profile must support every default in the
+expanded request. Pass `defaults: []` to install none.
 
 ## Public entrypoints and prerequisites
 
@@ -114,17 +114,19 @@ or provider policy is installed.
 ## Support, migration, and deprecation
 
 Official `2D` and `3D` providers are available; `HYBRID` remains unavailable.
-`3D` accepts explicit defaults from `INPUT`, `SELECTION`, and `UI_CONTEXT`, or
-no defaults, and optionally admits neutral `spatial` light/shadow settings.
+For `3D`, pass `defaults: []` or an explicit list drawn from `INPUT`,
+`SELECTION` and `UI_CONTEXT`. Omitting `defaults` selects all available
+defaults, including incompatible ones, so the request fails before mutation.
+The profile also admits optional `spatial` light and shadow settings.
 UI Context includes Selection and standard scene/render projection; it does not
 install the 2D selection overlay. Register product UI computations and consume
 their narrow values through Core. The spatial entry supplies existing computed
 references and applied changes, including live drags, to the shared UI Context.
 Canonical computed detail keeps its identity and order across the 3D adapter.
 Position-only updates do not enter the element-list projector; metadata and
-hierarchy changes still update the affected rows. Omitted or incompatible defaults
-reject before mutation. Migration from all-defaults to selective defaults
-must name the desired catalog entries and respect dependency expansion.
+hierarchy changes still update the affected rows. Migration from all defaults
+to selective defaults must name the desired catalog entries and respect
+dependency expansion.
 
 ## Canonical sources and release inventory
 
@@ -189,7 +191,10 @@ App-authorized target/revision with `previewSpatialEdit`, then call
 `resolveSpatialEdit` inside the App Feature immediately before its transaction.
 The shared mechanism supports translation, explicit local/world axis rotation,
 positive scale capability, absolute poses and optional plane/grid snapping.
-Apps discard previews on cancel and own domain validity, feedback and history.
+Apps own domain validity, feedback and history. On interruption, follow the
+[Feature's cancellation policy](../../build/feature-session.md#choose-the-cancellation-policy)
+to settle the edit before releasing the transient preview. Clearing a preview
+alone does not roll back the transaction.
 
 Use the explicit `@asyra/preset/spatial-assets` entry for restricted static,
 self-contained GLB decoding. `decodeRestrictedGlb` returns detached immutable

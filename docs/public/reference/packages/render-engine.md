@@ -61,8 +61,10 @@ the abstract package creates no surface.
 
 ## Support, migration, and deprecation
 
-Current formal capabilities are `objects`, `graphics`, `interaction`, and
-`resources`, plus optional `snapshot`. New capabilities require real implementations and contract tests.
+Render startup requires `objects`, `graphics`, `interaction` and `resources`.
+For optional operations such as snapshots, spatial queries and text
+measurement, check the corresponding `RenderEngineCapabilities` value in
+`engine.capabilities`. New capabilities require implementations and contract tests.
 Migration must preserve synchronous command/query/destroy semantics, one-shot
 frames, handle isolation, and normalized interaction.
 

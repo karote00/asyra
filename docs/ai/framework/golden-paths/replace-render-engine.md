@@ -56,8 +56,10 @@ import { Render } from '@asyra/render'
 const render = new Render({ engineProvider: provider })
 ```
 
-Direct `Render.init()` without a provider throws
-`MissingRenderEngineProviderError`. Only Core may normalize that exact absence
+Alternatively, pass an existing engine to `new Render({ engine })`.
+[Direct Render initialization](../../../public/reference/packages/render.md#public-entrypoints-and-prerequisites)
+rejects with `MissingRenderEngineProviderError` when neither an instance nor
+a provider is configured. Only Core may normalize that exact absence
 to its existing no-canvas compatibility path. That path still uses the ordinary
 Core startup contract and is not a public Headless Core/Core Kernel. Provider
 callback, engine validation, capability, and initialization failures always

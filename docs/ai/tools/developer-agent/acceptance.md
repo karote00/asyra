@@ -411,6 +411,13 @@ the criteria below and records actual loaded Skill/API versions.
    document mirrors; verify timing, origin/replay and cleanup. A live presentation
    requirement must use its supported applied route, not wait accidentally for
    a transaction-end publication.
+5. Drag feedback in a busy editor. Keep a rectangle aligned during pan and
+   zoom, clear it when the drag ends and avoid projecting it on unrelated
+   frames. Have the reviewer inspect the actual registration and compare
+   [layer work and output](../../../public/reference/packages/render.md#state-driven-custom-layers).
+   Include one implementation that compares projected endpoints on every
+   frame and one that ignores viewport changes. The first must fail the
+   work count and the second must fail the coordinate check.
 
 For each case, separate need selection, installed-API correctness, product
 correctness, dependency work counts and lifetime cleanup. Run the same assertions
