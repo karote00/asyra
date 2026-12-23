@@ -396,3 +396,61 @@ The instructions captured by `interaction-sequence`, `command-lifetime` and
 `incremental-projection` changed. Use new runs for those revisions. Earlier
 scores remain historical. No browser session, live deployment, independent
 agent trial or field measurement is claimed. Later phases remain open.
+
+## Phase D - Reduce recurring work
+
+Compared with `ac7a39577`, the task entry routes ordinary requests and
+explicit commands to the same owners. The shared handoff covers evidence
+and unresolved work. The Framework reference map groups sources by purpose.
+Keep the required context level and interpretation priority. Choose the
+reading order within that scope, the next relevant owner, slice size and
+report format unless a particular contract specifies them.
+
+### Decisions by risk
+
+- **Scope.** Choose the shortest adequate contract and the discovery method
+  before editing. Keep the verified plan, fixed audit scope, direct consumers,
+  accepted behavior and stop conditions. An audit grants no repair authority.
+- **Replanning.** Choose the next test and level of detail. Diagnose an
+  ordinary first failure. Repeated failure or exceeding the user's time
+  limit still stops patching until a revised plan passes self-review.
+- **Composition.** The existing questions already allow selection by risk.
+  Keep them. Instance isolation, cleanup, gesture precedence and unclaimed
+  input remain observable in the command, interaction and selection cases.
+- **Naming.** Choose names within the owning registry. Preserve the naming
+  checks before and during implementation, existing identities, wire values
+  and user text. The display case alone cannot verify migration safety.
+- **Geometry.** Choose inputs and test placement. Retain separate defect,
+  boundary and nearby regression cases, applicable cost guards, source-space
+  assertions and the distinction between automation and visual inspection.
+- **Compatibility.** Choose how to remove obsolete paths within scope.
+  Preserve declared compatibility and migration owners. A workaround still
+  requires an explicit request. Stop when removal exceeds authority.
+- **Evidence.** Choose focused checks and combine outcomes supported by the
+  same evidence. Keep the local validation and Git policies unchanged.
+  Missing checks, wrong frames, stale results and unverified reuse still
+  block the claims they affect. Resource and delivery limits remain in force.
+
+### Verification and cost
+
+The 95 controls passed before and after. Two additional routing tests failed
+before the links were added. All 97 passed, including 62 evaluator tests,
+22 contributor checks, nine history checks and four operation checks.
+The same 16 case definitions, grader, fixtures, process counts and negative
+controls were used throughout D. All 21 task context and closeout tests passed.
+The public source check caught three stale Workflow digests. Regeneration
+changed only those values. Source checks and the site build passed.
+
+Count UTF-8 bytes for both fixed entries and each case's declared references,
+once per path per case. All 16 decreased. The nine documentation cases went
+from 284,140 to 248,799 bytes, five feature cases from 257,986 to 238,907
+and two bug fixes from 156,167 to 151,055. Total input fell from 698,293 to
+638,761 bytes. Across the twelve edited guides, including owners outside the
+case inputs, the total fell from 45,599 to 34,913 bytes.
+
+The task entry changed for every case. Keep older runs historical and start
+fresh variants on identical grading inputs for any experiment. Captured bytes
+exclude additional reads. Replays check the evaluator and examples. They
+cannot establish actual reading time, agent performance or first acceptance.
+Contributor procedure changes and the independent and field decisions remain
+open. Keep this plan active.

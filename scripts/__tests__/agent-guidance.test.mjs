@@ -5,6 +5,7 @@ import test from 'node:test'
 import yaml from 'js-yaml'
 import {
   supportsDecision,
+  routeTargets,
   hasSection,
   workspaceChecks
 } from './guidance-contracts.mjs'
@@ -161,6 +162,92 @@ test('entry and handoff routes retain delivery blockers and evidence owners', ()
     read('docs/ai/workflows/README.md'),
     /^## Shared Output Contract$/m
   )
+})
+
+function requireRoutes(file, targets) {
+  const routes = routeTargets(read(file))
+
+  for (const target of targets) {
+    assert.ok(routes.has(target), file + ' -> ' + target)
+  }
+}
+
+test('task and command entries reach the responsible workflow and shared evidence contract', () => {
+  const handoff = 'README.md#shared-output-contract'
+  const owners = 'README.md#find-the-owner'
+
+  assert.deepEqual(
+    routeTargets(
+      '![screen](example.md) <!-- [old](stale.md) -->\n`[code](sample.md)`\n[guide](live.md#section)'
+    ),
+    new Set(['live.md#section'])
+  )
+  requireRoutes(workflows + '/agent-task.md', [
+    'feature.md',
+    'refactor.md',
+    'docs.md',
+    'bugfix.md',
+    'framework-api-change.md',
+    'task-context.md',
+    'git-commit-push-policy.md',
+    owners,
+    handoff
+  ])
+  for (const [command, routes] of Object.entries({
+    docs: ['docs-reality-check.md'],
+    feature: [
+      'app-feature.md',
+      'framework-api-change.md',
+      '../framework/packages/feature-system.md#authoring-a-feature',
+      '../framework/rules/data-flow-and-transactions.md',
+      '../framework/rules/naming-and-persisted-identities.md',
+      '../framework/packages/render.md#layer-registration'
+    ],
+    refactor: [
+      'runtime-refactor.md',
+      'app-feature.md',
+      '../framework/rules/import-boundaries.md'
+    ]
+  })) {
+    requireRoutes(workflows + '/' + command + '.md', [
+      owners,
+      handoff,
+      '../apps/README.md',
+      ...routes
+    ])
+  }
+
+  requireRoutes('docs/ai/framework/WORKFLOW.md', [
+    '../workflows/' + handoff,
+    'REQUEST_ROUTING.md'
+  ])
+})
+
+test('specialist instructions link to the governing decision before resuming or claiming completion', () => {
+  const rules = 'docs/ai/framework/rules/'
+
+  requireRoutes(rules + 'task-iteration-replan.md', [
+    'bounded-task-scope-and-closure.md'
+  ])
+  requireRoutes(rules + 'bounded-task-scope-and-closure.md', [
+    'task-iteration-replan.md',
+    '../../workflows/README.md#shared-output-contract',
+    '../../workflows/task-context.md'
+  ])
+  requireRoutes(rules + 'no-unrequested-compatibility.md', [
+    'deprecation-lifecycle.md',
+    'load-validation-and-migration.md'
+  ])
+  requireRoutes(workflows + '/geometry-clipping-bugfix.md', [
+    'bugfix.md',
+    '../framework/rules/visual-review-microscope.md',
+    '../framework/rules/task-iteration-replan.md'
+  ])
+  requireRoutes(workflows + '/README.md', [
+    'local-affected-validation.md#reporting-coverage',
+    'task-context.md#shared-context',
+    '../framework/rules/release-update-guidance.md'
+  ])
 })
 
 function verifyRuleIndex(source, names) {
@@ -326,6 +413,10 @@ test('active guidance links to current local instructions and leaves room for Ap
     'docs/ai/tools/agent-evals/README.md',
     'docs/ai/framework/GETTING_STARTED.md',
     'docs/ai/framework/README.md',
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+    'docs/ai/framework/rules/task-iteration-replan.md',
+    'docs/ai/framework/rules/no-unrequested-compatibility.md',
     'docs/ai/framework/packages/feature-system.md',
     'docs/ai/framework/REQUEST_ROUTING.md',
     'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',

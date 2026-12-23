@@ -86,7 +86,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "8387267235f05c6aeaa6628f80d38f1a6e192c441dd716a05853c70380b3a196"
+          "sha256": "d5f4f9df219942fe1fbfbcdfdf30b3b260ddb63d8a399a08b649c33ed4c59b45"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
@@ -100,7 +100,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "8387267235f05c6aeaa6628f80d38f1a6e192c441dd716a05853c70380b3a196"
+          "sha256": "d5f4f9df219942fe1fbfbcdfdf30b3b260ddb63d8a399a08b649c33ed4c59b45"
         },
         {
           "path": "docs/ai/apps/asyra-design/golden-paths/README.md",
@@ -196,7 +196,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "8387267235f05c6aeaa6628f80d38f1a6e192c441dd716a05853c70380b3a196"
+          "sha256": "d5f4f9df219942fe1fbfbcdfdf30b3b260ddb63d8a399a08b649c33ed4c59b45"
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",

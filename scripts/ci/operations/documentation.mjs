@@ -72,6 +72,10 @@ export function documentationSelectors(files, read, providers, prefetch) {
   const entryGuides = [
     'docs/ai/framework/GETTING_STARTED.md',
     'docs/ai/framework/README.md',
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+    'docs/ai/framework/rules/task-iteration-replan.md',
+    'docs/ai/framework/rules/no-unrequested-compatibility.md',
     'docs/ai/framework/packages/feature-system.md',
     'docs/ai/framework/REQUEST_ROUTING.md',
     'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',

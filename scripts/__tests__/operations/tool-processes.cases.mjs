@@ -58,6 +58,8 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   const passed = new Set(report.cases.map(({ name }) => name))
 
   for (const title of [
+    'task and command entries reach the responsible workflow and shared evidence contract',
+    'specialist instructions link to the governing decision before resuming or claiming completion',
     'Framework entry points verify scoped commands and distinguish the three Feature lifecycles',
     'transaction and audit guidance distinguish policy decisions from repair permission',
     'FieldScope commands distinguish local development, grouped browser checks and delivery',
@@ -85,6 +87,14 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   for (const file of [
     'AGENTS.md',
     'docs/ai/workflows/git-commit-push-policy.md',
+    'docs/ai/workflows/README.md',
+    'docs/ai/workflows/agent-task.md',
+    'docs/ai/workflows/docs.md',
+    'docs/ai/workflows/refactor.md',
+    'docs/ai/framework/WORKFLOW.md',
+    'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+    'docs/ai/framework/rules/task-iteration-replan.md',
+    'docs/ai/framework/rules/no-unrequested-compatibility.md',
     'docs/ai/framework/GETTING_STARTED.md',
     'docs/ai/framework/README.md',
     'docs/ai/framework/packages/feature-system.md',

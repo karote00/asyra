@@ -72,6 +72,20 @@ export function supportsDecision(rule, text) {
   )
 }
 
+// Only navigable prose links count as routes in maintained guides.
+export function routeTargets(source) {
+  const prose = visibleText(source).replace(
+    /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g,
+    ' '
+  )
+
+  return new Set(
+    [...prose.matchAll(/(?<![!\\])\[([^\]\n]+)\]\(([^\s)]+)\)/g)]
+      .filter(([, label]) => label.trim())
+      .map(([, , target]) => target)
+  )
+}
+
 export function hasSection(source, anchor) {
   const headings = visibleText(source).matchAll(/^#{1,6}[ \t]+(.+)$/gm)
 
