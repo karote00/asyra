@@ -364,3 +364,35 @@ terms in the maintained statements, exclude indented and fenced examples
 and reject duplicate JSON members at every level. All 92 tests passed with
 the added counterexamples, including 355 isolated commands and the original
 two timeout controls. This changes the grading fingerprint again.
+
+## Phase C - Retire stale instructions
+
+The review of `9859afbd4` covered the Framework entry points, Feature
+lifecycle and transaction owners, report-only work, FieldScope commands
+and the public guides that explain those paths. Follow the current request
+routes and package contracts. The historical project directory has an
+explicit archive notice and no source in the public content manifest.
+Preserve the archive and references to historical evidence.
+
+- Replaced the broken read-order link and generic build example with owner
+  routes and a scoped, executable example. The Feature build graph and all
+  six task tests passed. Thirteen selected lifecycle and disposal tests
+  covered interruption, forced cleanup, rollback and participant outcomes.
+- Distinguished reporting from authorized repair in routing, import,
+  documentation and transaction guidance. Retained closeout ownership.
+- Verified FieldScope development and browser aliases against both manifests,
+  the filtered greenhouse example, supervisor and profile controls, and
+  browser command and report contracts. Preserved external hang guards,
+  separate hardware evidence, local E2E and delivery requirements.
+- Updated the public composition and learning examples. Regenerated the
+  content index, package reference and source map after the stale source
+  check failed. Verified 60 pages, 19 package guides, 439 local links and
+  162 API references. The production build emitted all 60 documentation
+  routes. Inspected the six affected outputs and the cancellation links.
+
+All prior controls remain. The 95 passing tests include 20 contributor
+checks, 62 evaluator tests, nine history checks and four operation tests.
+The instructions captured by `interaction-sequence`, `command-lifetime` and
+`incremental-projection` changed. Use new runs for those revisions. Earlier
+scores remain historical. No browser session, live deployment, independent
+agent trial or field measurement is claimed. Later phases remain open.

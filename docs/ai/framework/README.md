@@ -8,9 +8,10 @@ Framework-first rules:
 - Core is UI-agnostic.
 - App-level domain logic is first-class.
 - Builtins are optional and movable.
-- Data flow is deterministic and transaction-bounded; failed or cancelled local
-  mutations are reversed through the Factory transaction journal when they are
-  rollbackable.
+- Transactions bound canonical edits. User interruption defaults to
+  commit-current. On failure or explicit rollback, the Factory reverses
+  rollbackable journal entries. Check the [session policy](rules/data-flow-and-transactions.md#audit-an-action)
+  and the [Feature lifecycle](packages/feature-system.md#authoring-a-feature).
 
 ## New here?
 

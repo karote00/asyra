@@ -58,6 +58,9 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   const passed = new Set(report.cases.map(({ name }) => name))
 
   for (const title of [
+    'Framework entry points verify scoped commands and distinguish the three Feature lifecycles',
+    'transaction and audit guidance distinguish policy decisions from repair permission',
+    'FieldScope commands distinguish local development, grouped browser checks and delivery',
     'guidance controls accept equivalent obligations and reject inverted or missing decisions',
     'local section links and workspace commands resolve at their owners',
     'each workspace App has a local route from the shared App index',
@@ -82,6 +85,14 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
   for (const file of [
     'AGENTS.md',
     'docs/ai/workflows/git-commit-push-policy.md',
+    'docs/ai/framework/GETTING_STARTED.md',
+    'docs/ai/framework/README.md',
+    'docs/ai/framework/packages/feature-system.md',
+    'docs/ai/framework/REQUEST_ROUTING.md',
+    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',
+    'docs/ai/framework/rules/data-flow-and-transactions.md',
+    'packages/feature-system/package.json',
+    'apps/asyra-fieldscope/package.json',
     'docs/ai/apps/README.md',
     'docs/ai/workflows/feature.md',
     'apps/asyra-design/AGENTS.md',

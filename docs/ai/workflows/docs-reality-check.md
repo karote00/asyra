@@ -2,13 +2,14 @@
 
 ## Intent
 
-Audit implementation-vs-doc drift and resolve it.
+Check documentation against current behavior. An audit is report-only
+unless the request also authorizes a repair.
 
 ## Required Inputs
 
 1. scope (framework/app/both)
 2. code area to verify
-3. mode (report-only or report+fix)
+3. mode (report-only by default, report+fix for an authorized correction)
 
 ## Reference Docs
 
@@ -20,8 +21,10 @@ contracts. For shared behavior, SDK or tooling follow the
 
 1. map claimed contracts to implementation
 2. classify drift by severity
-3. apply direct fixes if mode includes fixes
-4. validate paths/contracts consistency
+3. report the evidence, affected readers and owning source for each finding
+4. only in report+fix mode, correct the authorized documents and verify
+   links, examples and affected generated content. A documentation fix does
+   not authorize a product change.
 
 ## Output
 

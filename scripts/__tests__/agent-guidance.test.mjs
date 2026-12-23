@@ -324,6 +324,12 @@ test('active guidance links to current local instructions and leaves room for Ap
     'AGENTS.md',
     'docs/ai/skills/README.md',
     'docs/ai/tools/agent-evals/README.md',
+    'docs/ai/framework/GETTING_STARTED.md',
+    'docs/ai/framework/README.md',
+    'docs/ai/framework/packages/feature-system.md',
+    'docs/ai/framework/REQUEST_ROUTING.md',
+    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md',
+    'docs/ai/framework/rules/data-flow-and-transactions.md',
     ...readdirSync(workflows)
       .filter((name) => name.endsWith('.md'))
       .map((name) => `${workflows}/${name}`)
@@ -339,10 +345,11 @@ test('active guidance links to current local instructions and leaves room for Ap
     }
   }
 
-  for (const file of [
-    ...sources,
-    'docs/ai/apps/asyra-fieldscope/WORKFLOW.md'
-  ]) {
+  const feature = JSON.parse(read('packages/feature-system/package.json'))
+
+  manifests.set(feature.name, feature.scripts)
+
+  for (const file of sources) {
     for (const [workspace, script] of workspaceChecks(read(file))) {
       assert.ok(
         Object.hasOwn(manifests.get(workspace) ?? {}, script),
@@ -463,5 +470,127 @@ test('local section links and workspace commands resolve at their owners', () =>
   assert.deepEqual(
     workspaceChecks('yarn workspace @asyra/sample run missing:script'),
     [['@asyra/sample', 'missing:script']]
+  )
+})
+
+test('Framework entry points verify scoped commands and distinguish the three Feature lifecycles', () => {
+  const intro = read('docs/ai/framework/GETTING_STARTED.md')
+  const feature =
+    read('docs/ai/framework/packages/feature-system.md')
+      .split('## Authoring a Feature')[1]
+      ?.split('\n## ')[0] ?? ''
+  const scripts = JSON.parse(
+    read('packages/feature-system/package.json')
+  ).scripts
+  const task = /yarn turbo run ([\w:-]+) --filter=@asyra\/feature-system/.exec(
+    intro
+  )?.[1]
+
+  assert.ok(task && scripts[task])
+  const testPath =
+    /@asyra\/feature-system test:local (__tests__\/[\w.-]+\.test\.ts)\b/.exec(
+      intro
+    )?.[1]
+
+  assert.ok(testPath)
+  const example = 'packages/feature-system/' + testPath
+
+  assert.ok(existsSync(example), example)
+  assert.ok(
+    workspaceChecks(intro).some(
+      ([owner, script]) =>
+        owner === '@asyra/feature-system' && script === 'test:local'
+    )
+  )
+  assert.doesNotMatch(
+    intro,
+    /@asyra\/package-name|^yarn (?:lint|react:build)$/m
+  )
+  for (const term of [
+    /execution/i,
+    /session/i,
+    /non[- ]transactional/i,
+    /invokeFeatureTask/,
+    /cancelFeatureTask/
+  ]) {
+    assert.match(feature, term)
+  }
+})
+
+test('transaction and audit guidance distinguish policy decisions from repair permission', () => {
+  const flow = read('docs/ai/framework/rules/data-flow-and-transactions.md')
+    .split('## Audit an action')
+    .at(-1)
+  const routing = read('docs/ai/framework/REQUEST_ROUTING.md')
+  const audit = read('docs/ai/workflows/docs-reality-check.md')
+  const refactor = read('docs/ai/workflows/refactor.md')
+
+  assert.doesNotMatch(flow, /cancellation\s+without a new entry/i)
+  for (const page of [
+    'docs/public/start/custom-composition.md',
+    'docs/public/learn/intent-and-features.md',
+    'docs/public/learn/transactions-and-durability.md'
+  ]) {
+    const guide = read(page)
+
+    assert.doesNotMatch(guide, /Undo(?: and |\/)cancel\s+reverse/i)
+    assert.match(guide, /feature-session\.md#choose-the-cancellation-policy/)
+  }
+
+  for (const term of [
+    /commit-current/i,
+    /feature-defined/i,
+    /rollback/i,
+    /undo/i,
+    /redo/i,
+    /unaffected|unrelated/i
+  ]) {
+    assert.match(flow, term)
+  }
+
+  for (const owner of [routing, flow, audit, refactor]) {
+    assert.match(owner, /report-only|read-only/i)
+    assert.match(owner, /authoriz(?:ed|ation)/i)
+  }
+
+  assert.doesNotMatch(
+    audit,
+    /audit implementation-vs-doc drift and resolve it/i
+  )
+})
+
+test('FieldScope commands distinguish local development, grouped browser checks and delivery', () => {
+  const workflow = read('docs/ai/apps/asyra-fieldscope/WORKFLOW.md')
+  const root = JSON.parse(read('package.json')).scripts
+  const owner = JSON.parse(read('apps/asyra-fieldscope/package.json'))
+  const setup = read('apps/asyra-fieldscope/README.md')
+  const testPath =
+    /test:local --file (src\/[\w/-]+\/__tests__\/[\w.-]+\.test\.tsx?)\b/.exec(
+      workflow
+    )?.[1]
+
+  assert.ok(testPath)
+  const example = 'apps/asyra-fieldscope/' + testPath
+
+  assert.ok(existsSync(example), example)
+  assert.ok(setup.includes('`yarn start:asyra-fieldscope`'))
+  assert.match(setup, /APP_URL/)
+
+  for (const [alias, script] of [
+    ['start:asyra-fieldscope', 'dev'],
+    ['test:e2e:asyra-fieldscope', 'test:e2e'],
+    ['test:e2e:asyra-fieldscope:ci', 'test:e2e:ci']
+  ]) {
+    assert.ok(workflow.includes('`yarn ' + alias + '`'), alias)
+    assert.equal(root[alias], 'yarn workspace ' + owner.name + ' ' + script)
+    assert.ok(owner.scripts[script])
+  }
+
+  assert.match(workflow, /APP_URL/)
+  assert.match(workflow, /--e2e/)
+  assert.match(workflow, /supervisor/i)
+  assert.doesNotMatch(
+    workflow,
+    /private changes still need|preserve test timeouts|CI runs `yarn test:e2e:asyra-fieldscope`/i
   )
 })

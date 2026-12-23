@@ -9,6 +9,11 @@ Improve structure/maintainability/performance while preserving intended behavior
 
 ## Routing
 
+An import audit alone is read-only. Report the affected imports, the public
+facade or allowed package owner, and any missing export. Only an authorized
+repair may rewrite imports. Preserve behavior and report any need for a
+wider API change. See [import boundaries](../framework/rules/import-boundaries.md).
+
 - If runtime ownership/architecture shifts significantly, consider `/runtime-refactor`.
 - If only app feature behavior changes, prefer `/app-feature`.
 
@@ -25,6 +30,8 @@ contracts. For shared behavior, SDK or tooling follow the
 [owner routes](README.md#find-the-owner) and verify affected consumers.
 
 ## Execution
+
+For an authorized refactor only, follow these steps.
 
 1. define preserved contracts/invariants from references
 2. map current ownership and boundaries from references

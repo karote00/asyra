@@ -453,7 +453,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "0518136af8e6cd874b30163225ddd285d5f051af7db88f72a54fc0f1c08d4e19",
+      "contentSha256": "b35e936dbb0df7b4a246f8ed6051b6ca3239024745f3d1b9f48be2c619903639",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -617,7 +617,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 8086
+      "wordCount": 8141
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -676,7 +676,7 @@
       "wordCount": 593
     },
     {
-      "contentSha256": "c0a40a212c6d163a2aa8b406d89731814ee36888f0e59da0706cee52287a5b83",
+      "contentSha256": "e7885e0361054987cafb6ae98dec8db56b4b371833f1b641bb9c10472e5e4fae",
       "description": "Translate user or agent intent into explicit Feature sessions rather than mutating owners from UI or transport code.",
       "headings": [
         {
@@ -717,7 +717,7 @@
       "path": "learn/intent-and-features.md",
       "section": "Concepts",
       "title": "Intent enters through Features",
-      "wordCount": 336
+      "wordCount": 426
     },
     {
       "contentSha256": "322152b1def5d91198c3d2bd8148414d65d0263ecacbdb70aee146049bfb88ec",
@@ -768,7 +768,7 @@
       "wordCount": 653
     },
     {
-      "contentSha256": "cee6421960e6f16ad81081e425ee6e8c03e7f6a64de412bdaf21dfb76e5df649",
+      "contentSha256": "1246a92c32cc22c90eea49f083276a792f757b99ca9325b5360aac8e67a2e005",
       "description": "Commit, roll back, undo, redo, publish, and persist one intended action through one canonical boundary.",
       "headings": [
         {
@@ -821,7 +821,7 @@
       "path": "learn/transactions-and-durability.md",
       "section": "Concepts",
       "title": "One user intent, one transaction",
-      "wordCount": 573
+      "wordCount": 610
     },
     {
       "contentSha256": "0260803844ed85dce2a9219ce025b10fde12c0fca2ad4753a31081871f97d67f",
