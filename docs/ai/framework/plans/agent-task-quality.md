@@ -454,3 +454,68 @@ exclude additional reads. Replays check the evaluator and examples. They
 cannot establish actual reading time, agent performance or first acceptance.
 Contributor procedure changes and the independent and field decisions remain
 open. Keep this plan active.
+
+## Phase E - Contributor procedure review
+
+Review source `094cbcfd3`. The [seven contributor procedures](../../skills/README.md)
+and their current obligations remain in effect. These findings identify
+candidates for a future comparison. No procedure was changed or retired.
+
+- **Import boundaries.** Keep the audit. Let the agent choose how to find
+  and group imports. Share the package rules with the existing owner. Preserve
+  the distinction between allowed imports, available facades and missing
+  exports. An audit permits neither a rewrite nor a new Core export.
+- **Property schemas.** Consolidate duplicated explanations with the load
+  and property owners. Let the agent choose representative values. Keep the
+  valid path, atomic batch rejection, recoverable load values with and without
+  defaults, structural errors and unchanged siblings as separate outcomes.
+- **Plan closeout.** Consider a short entry to the task context workflow.
+  Leave record layout to the agent within the required fields. Keep whole-plan
+  authority, exact reviewed source, all owner roots, incoming and outgoing
+  links, append-only decisions and the separate release boundary.
+- **Visual review.** Retain live state matching and inspection. Let the
+  agent group captures and choose crops that cover the claim. Preserve
+  affected cases, exact frames and views, runtime parity and explicit limits.
+- **Documentation.** Retain source and consumer tracing. Let the agent
+  choose search order and group related findings. Verify examples against
+  the right manifest, derived templates, public sources and site output.
+- **Frontend design.** Retain specialist design judgment. Evaluate a shorter
+  planning format for small changes. Preserve the brief, usable interactions,
+  visual hierarchy and review of the actual result. No design outcome was
+  measured in this study.
+- **Agent evaluation.** Keep experiment and evidence handling. Let the
+  agent select representative development cases before freezing the design.
+  Preserve source identity, sample limits, holdout isolation, review,
+  failed attempts and disclosure of inconclusive results.
+
+The index resolves all seven names. Only three procedure files are captured
+directly by the current catalog. Visual review and documentation each occur
+in two cases. Property validation occurs in one. All three share
+`handoff-decisions`. The other four need direct coverage before comparing
+edits to those files. A visible route cannot prove automatic selection,
+correct version choice or execution. Keep consumer distribution separate.
+
+## Phase I - Available evidence
+
+The Phase D byte counts reproduce with each file varied separately in the
+inventory. The common task entry accounts for 40,896 of the 59,532 bytes
+saved across the catalog. Six of twelve edited guides contribute no bytes to
+that measure. Additional reading and task duration remain unknown.
+
+Four synthetic checks distinguished a direct reversal from the expected
+instruction but accepted a separate conflicting sentence. In a controlled
+`docs-routing` replay, change only the prose by adding a claim that a local
+commit permits any push. Keep the JSON decisions identical. In both variants
+run one direct answer and one wrong merge decision followed by correction
+and an unchanged rerun. The engine rejected both wrong fields. All four final
+answers reached review, including the contradictory ones. The eight attempts
+counted as four runs with two corrections, zero approvals and no holdout
+runs. The comparison remained incomplete. Require semantic review of prose
+against decisions before acceptance.
+
+The 97 controls and 21 task association and closeout tests passed again.
+Forty focused package tests and six dependency and public source checks
+passed. These checks cover selected outcomes, including atomic rejection,
+load recovery, lifecycle cleanup and compatibility warnings. They cannot
+establish equivalence after removing a procedure. Keep the independent
+comparison and field evaluation open under Phases 5 and 6.
