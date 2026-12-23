@@ -47,6 +47,7 @@ for your workflow. Prefer the documented owner over its dependencies.
 | Keyboard shortcut, hotkey, key binding                 | `@asyra/input-system`            | `default.shortcuts.api.registerShortcuts`    | Attach input to the correct host. Keep the returned disposer. The internal tool binding hook has no public import.                                                     |
 | Runtime cleanup, dispose commands, teardown            | `@asyra/core`                    | `default.registerRuntimeCleanup`             | Use a unique key during the active lifetime. Removing a registered cleanup early leaves disposal with you.                                                             |
 | Custom profile, minimal input, choose defaults         | `@asyra/preset`                  | `applyPreset`                                | Inspect `PresetCatalog` before startup. The result distinguishes selected and applied defaults.                                                                        |
+| Render overlay, skip a layer update, avoid redraw      | `@asyra/core`                    | `default.registerRenderLayer`                | Supply `shouldUpdate` on the registration when dependencies are known. Use `unregisterRenderLayer` on teardown.                                                          |
 | Drag update, mapped mouse events                       | `@asyra/preset`                  | `InputSystemEvents`                          | Use the installed input event names. Host capture, touch identity and release remain app concerns.                                                                     |
 | Save and reopen, browser storage                       | `@asyra/persistence`             | `new LocalStoragePersistence().load`         | Choose a storage key, save Core data, await teardown and reacquire the runtime. Handle unavailable storage.                                                            |
 | Register actions, tool registry                        | `@asyra/ai-agent-runtime`        | `createAiActionRegistry`                     | Register the owner's schemas and execution. Dispose the registry with the app.                                                                                         |
@@ -601,6 +602,21 @@ against the same gesture before accepting a faster path. A diagnostic with
 panels disabled can isolate a cost. Restore the full UI for acceptance.
 
 ## Reuse admitted results at their real lifetime
+
+Take one action and vary one input at a time. Which output must change,
+which previous result remains valid and which work can the caller omit
+entirely? Trace the installed public call through the defaults actually
+applied, the registered callbacks and their consumers. Check the tests for
+that path. If it already produces the required result, consume it. If a
+callback is missing, check the extension point before adding another
+producer. For a genuine gap, show the smallest supported call and the
+required effect it cannot provide.
+
+For example, an overlay that follows a drag must move on pan and clear
+when the drag ends. An unrelated edit can leave both endpoints intact.
+The [Render layer example](../reference/packages/render.md#state-driven-custom-layers)
+shows how to tell whether the layer skipped projection or just avoided
+drawing the same result twice.
 
 Separate invariant preparation from changing-input queries. An unchanged mesh
 does not need new topology preparation for every camera or joint update. An

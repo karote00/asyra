@@ -519,3 +519,29 @@ Verify ordering, update timing, visibility transitions and cleanup through
 `unregisterRenderLayer`. Test that teardown and repeat registration leave no
 duplicate drawing or stale subscription. Extend the owning abstraction when a
 required operation is missing.
+
+### Trace one layer evaluation
+
+The [public layer contract](../../../public/reference/packages/render.md#state-driven-custom-layers)
+distinguishes skipping an update from reporting an unchanged result. Follow
+the [Core binding](../../../../packages/core/src/apis/create-apis.ts) to the
+receiving [Render instance](../../../../packages/render/src/render.ts).
+The [facade test](../../../../packages/core/src/__tests__/registration-facade.test.ts)
+checks that Core forwards `shouldUpdate`. The [pipeline test](../../../../packages/render/src/__tests__/canvas-pipeline-diagnostics.test.ts)
+checks the `bypassed` outcome. Check the individual registration to determine
+what work that saves.
+
+- [Preset SpatialLayer](../../../../packages/preset/src/spatial/spatial-layer.ts)
+  supplies the predicate. Its [camera burst test](../../../../packages/preset/src/__tests__/spatial-layer.test.ts)
+  submits 60 camera changes after initial setup. It checks one invalidation,
+  the last camera position and zero mesh updates. A pending model change
+  still reaches the mesh.
+- [Design's area selection setup](../../../../apps/asyra-design/src/init/capabilities/init-area-selection.ts)
+  registers an [overlay](../../../../apps/asyra-design/src/render-layers/area-selection-render-layer.ts)
+  through [createOverlayLayerRegistration](../../../../packages/render/src/layers/overlay-layer.ts).
+  This registration has no `shouldUpdate`. With an active selection, `update`
+  projects both endpoints before comparing the drawing signature.
+  The [App tests](../../../../apps/asyra-design/src/render-layers/__tests__/area-selection-render-layer.test.ts)
+  call `update` directly. They check pan, scale and clearing on selection end.
+  The unchanged case proves no second clear. A claim that projection was
+  skipped would require counting projection calls through layer evaluation.

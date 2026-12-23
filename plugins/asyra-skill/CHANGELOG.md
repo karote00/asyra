@@ -1,5 +1,12 @@
 # Asyra Skill releases
 
+## 0.1.37 - Unreleased
+
+- Trace recurring work through installed defaults and registrations. Check
+  operation counts and correct output for related and unrelated changes.
+- Add the layer update task to offline lookup and correct the Render guide
+  to distinguish frame requests, skipped updates and unchanged drawings.
+
 ## 0.1.36 - Unreleased
 
 - Explain how primary touch and pen presses use left button mappings and

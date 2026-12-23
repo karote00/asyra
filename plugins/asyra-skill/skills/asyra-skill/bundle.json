@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.36",
+  "pluginVersion": "0.1.37",
   "inputs": {
     "apps/starter-app/docs/ARCHITECTURE.md": "211f3140bfb3efb051dbd4985cfcad701ddf74cea9cae0e3708c55a6f067a987",
     "apps/starter-app/docs/ONBOARDING.md": "4b26fcecca29027c2cba3a5756914b495019368459704f8756a8a43cb5618242",
@@ -34,7 +34,7 @@
     "docs/public/reference/packages/reactive-events.md": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
     "docs/public/reference/packages/render-engine-pixi.md": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
     "docs/public/reference/packages/render-engine.md": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
-    "docs/public/reference/packages/render.md": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
+    "docs/public/reference/packages/render.md": "72dd5eb198896b44966bdb553b7034b93a6a39414df3dfa2d61936f071024a44",
     "docs/public/reference/packages/scene-tree.md": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
     "docs/public/reference/packages/selection.md": "16deb78d1dcc80cae96cc3bb423c893eac7249d3fc833d1b1b41371622b42916",
     "docs/public/reference/packages/system-context.md": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
@@ -43,7 +43,7 @@
     "docs/public/reference/support-release.md": "f4fa6a7d4f82c598f104ff87669f418dda870fa8dcff64cd86b17f86561271c0",
     "docs/public/start/assess-an-existing-product.md": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",
     "docs/public/start/create-design-app.md": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
-    "docs/public/start/custom-composition.md": "b35e936dbb0df7b4a246f8ed6051b6ca3239024745f3d1b9f48be2c619903639",
+    "docs/public/start/custom-composition.md": "697639ee7bc02873890be1fcb3fcb15c827d0b9e8ae157dc86c7d82ed49c941e",
     "docs/public/start/extend-with-ai.md": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
     "docs/public/start/install-skill.md": "4b16d3b35ec2bd9fefa69fcde4c58fe5e8609ca16c515b90ef8b01d79b3cdedd",
     "docs/public/start/preset-2d.md": "d87f8e3cfa407909e7d665c4245cd2188b1645f5ba1e523771b2bd820de46f7d",
@@ -83,13 +83,13 @@
     "@asyra/whiteboard": "0.1.0"
   },
   "files": {
-    ".codex-plugin/plugin.json": "43973e611258423d32f72b88ea217b6f22b44e5a098b363806be3fef2b9c8058",
-    ".claude-plugin/plugin.json": "12c39da3b001b888b656d726a6d94b462274985f2071e2597631a39d71b84e98",
-    "bundle.config.json": "92cd924380d62e4853368789ef0635b1c4469ccd64b6a769aba11cfe2196a8e9",
+    ".codex-plugin/plugin.json": "96c194b40ccc36f53ea9284918738dc8181cee778f6b6780af72f5bdd19b6572",
+    ".claude-plugin/plugin.json": "9f2442d4f3b8128d52246f920b0ff84d742deddbad566404fd5e48409e90e80e",
+    "bundle.config.json": "33112a7e9343fe0ec7cfb820088a87a20328a867e518c473f653025465c1929a",
     "README.md": "3e42fdb3b132cf8cd0c074431f3f8b472431b7c7a9dda9d85277c7d0fc806165",
-    "CHANGELOG.md": "535e68094ab292727475aae718b72f8309d438844e2bf185981d3e2103c2bd27",
+    "CHANGELOG.md": "6aeb8c4e8a640a7f56246ea65f049300df8debf87408d6d3d1798120c0ba27f3",
     "assets/icon.svg": "a7fd594de4944f6cc1daf3ef674efeb10a66e839084bebcbca0414591d96fb82",
-    "skills/asyra-skill/SKILL.md": "f5ddcf192c32102335ff1dc84d274a067ee45ce0cfa29a3b8a652f61e20d2508",
+    "skills/asyra-skill/SKILL.md": "cbbfe5df666c3f41363b136c1fc839d4ccaa69131fa2878e2df600f032e479e7",
     "skills/asyra-skill/references/apps/starter-app/docs/ARCHITECTURE.md": "fee92be3531906b3502cac26a6861985599029e62b96166fdef757f14f0fb9cb",
     "skills/asyra-skill/references/apps/starter-app/docs/ONBOARDING.md": "ed9e7222f984500c1b8926fed2630f2dcb794a92a75b767457e422abeda5a139",
     "skills/asyra-skill/references/docs/public/build/ai-actions.md": "cbf090d5146d940095e918bf79ec3a174d1de20909501e5ac9b99bc689a4557b",
@@ -100,7 +100,7 @@
     "skills/asyra-skill/references/docs/public/build/hierarchy-groups.md": "bdaf6066065100d82eccf535a48f1a119511f30b041674edf6ef86618bb16301",
     "skills/asyra-skill/references/docs/public/build/persistence-migration.md": "7d94cbb2683a5f4591f5346cb0a28a083b7a08d7d47bb848a04df81cd3fa36e8",
     "skills/asyra-skill/references/docs/public/build/render-boundary.md": "07d831bc059a3bf31f03267df8b5411f4ab93e980b066277d45e19986be73306",
-    "skills/asyra-skill/references/docs/public/generated/api-index.json": "ba580138808e77ade72856e34f15d9dbe814072faf38903b164729c02f398959",
+    "skills/asyra-skill/references/docs/public/generated/api-index.json": "ef8d140cefc69b98994ff85bb6d0d84f571d123fe0671627f7a8ec7ebe1b350d",
     "skills/asyra-skill/references/docs/public/index.md": "ed9a0e2ce6c35c34d774eda69388998a4ebbd8fe0faea499358d1a17ce64834f",
     "skills/asyra-skill/references/docs/public/learn/canonical-state.md": "8523f313cd6a07c5154414e514594c5b2236905439172632630f7d4d0b096e94",
     "skills/asyra-skill/references/docs/public/learn/information-models.md": "b9994c3a81461e69ba1766845a42a7d11856542e4a089689fbe41d791c37f288",
@@ -122,7 +122,7 @@
     "skills/asyra-skill/references/docs/public/reference/packages/reactive-events.md": "5cbacb6835f61b99d2a6af251ec8fbe781e3f42df23a9d6b8a004c5f528e7735",
     "skills/asyra-skill/references/docs/public/reference/packages/render-engine-pixi.md": "97fb00b0a5d33997f6df173b2f4e91de6cbfa6b0d9087e1c0fe64413b91e3e18",
     "skills/asyra-skill/references/docs/public/reference/packages/render-engine.md": "6e1018dbe4abc512cd28b7c36281d54e00b57a232dcbf9f0c5d3ce3369b931f2",
-    "skills/asyra-skill/references/docs/public/reference/packages/render.md": "fbd097187ba61abb7a00485af6f544090f7efb8473b2fd78c90c8aba445b985a",
+    "skills/asyra-skill/references/docs/public/reference/packages/render.md": "a269d06d1c1b1efd8cb521b89e3cc8f7545b1f9033abe3b9750e781ec3490724",
     "skills/asyra-skill/references/docs/public/reference/packages/scene-tree.md": "fc201fabb91a8f9c56fb05af3714fff0a4883788de3f64f87be2fd5dee828a8e",
     "skills/asyra-skill/references/docs/public/reference/packages/selection.md": "0e4e4239e34c42456d455a557aff74d62996de9dce2240f2c971f0ebb85759fb",
     "skills/asyra-skill/references/docs/public/reference/packages/system-context.md": "d9cce671c226daf2df6a1bb6c7b4b763492e5dd5ac259b2f94f9ae9e24d12db9",
@@ -131,7 +131,7 @@
     "skills/asyra-skill/references/docs/public/reference/support-release.md": "059adb7950f959be0c4d0252bba2fbd3cf0af699ba4021971dc035f4f2c5afcc",
     "skills/asyra-skill/references/docs/public/start/assess-an-existing-product.md": "ef800a6e89123b0b3b63ccdea4607e0f6992625ec46e8a80a098d7f79bdd516b",
     "skills/asyra-skill/references/docs/public/start/create-design-app.md": "bf7dcefbca95c10c322e30697adf68281c5bd73c841e2a83b238a02fe95ede54",
-    "skills/asyra-skill/references/docs/public/start/custom-composition.md": "16555254e535f5b9e868ffb13e3b4b02c8b987ac2473d84322545896d61d1b2c",
+    "skills/asyra-skill/references/docs/public/start/custom-composition.md": "7fb75cba0362a8ecf02562f090537446ddd9ac15c400a451e2e4ee29dc3c3fb4",
     "skills/asyra-skill/references/docs/public/start/extend-with-ai.md": "1ee9a3bb366bd56f73d0e92f5bc4cea31beacb8a2889a214c227d122e776db8e",
     "skills/asyra-skill/references/docs/public/start/install-skill.md": "55e6f7abb405035016be6dc178a3e924d2863c999a16b623a9c58598a91fec68",
     "skills/asyra-skill/references/docs/public/start/preset-2d.md": "a50f23a2eba7a134422fca93adfb9327548b9cc56a9e3480d746625b1a049d09",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "6ec895478eb4aa909a7188ff3f213b529e8459f7d5bea0179081430eda183a22"
+  "contentDigest": "67c1fc583bd986a7d74930e119c54849c03e9f8bb02dccf4e8b35ca80bc9fc38"
 }

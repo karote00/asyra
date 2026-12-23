@@ -120,14 +120,44 @@ Invalid explicit values reject before engine initialization. Resource caps remai
 engine-owned: the official 3D provider caps resolution at 2. This controls raster
 sampling, not canonical geometry precision or survey accuracy.
 
-
 ## State-driven custom layers
 
-`RenderLayerRegistration.subscribe(changed)` optionally binds a presentation
-source to Render's demand scheduler and returns its unsubscribe function. Render
-binds it once per registration and retires it on unregister, reset or disposal;
-a late notification cannot schedule a retired source. Duplicate registration does
-not rebind the source. Subscription/setup failure rolls back the registration.
-The source reports meaningful state changes; Render owns coalescing and layer
-order. No user-command semantics or synthetic frame property belongs here.
-`SpatialLayer.registration` supplies this binding for admitted mesh/camera deltas.
+Register the layer with `core.registerRenderLayer`. Check the actual object
+passed to that Core instance. In the 0.6.1 source, the optional
+`RenderLayerRegistration.shouldUpdate` predicate controls work **during**
+a frame. It does not request one. The registration has no `subscribe` hook.
+Trace how relevant changes request a frame and who removes any listeners
+when the layer is unregistered.
+
+For each registration that `Render.updateLayers()` visits, distinguish the
+following outcomes.
+
+| Condition | Layer work | Result |
+| --- | --- | --- |
+| `shouldUpdate()` returns `false` | Only the predicate runs. | Bypassed |
+| Predicate absent or true, `update()` returns `true` | The callback runs. | Changed |
+| Predicate absent or true, `update()` returns `false` or `undefined` | The callback runs and may read, project and compare data. | Unchanged |
+| Predicate absent or true, no `update` supplied | No update callback runs. | Unchanged |
+
+An unchanged layer says nothing about the cost of its callback. Other layers,
+pending draws or a dirty frame can still cause rendering. For example,
+`SpatialLayer` from `@asyra/preset/spatial` calls its supplied invalidation
+callback when work first becomes pending. Its registration checks for a
+pending frame or camera before running the update.
+
+Design's area selection rectangle uses `createOverlayLayerRegistration`.
+The helper's return type permits `shouldUpdate`, but its options in this
+version have no such field. Design supplies only the update callback for
+this decision. With an active selection, an unchanged rectangle still costs
+one selection read and two endpoint projections before `update` returns
+`false`. To skip that callback when all dependencies are known unchanged,
+supply the predicate on the registration passed to Core. Check your
+installed version first.
+
+Test through the registered path. Start with a visible rectangle, then
+trigger a frame for an unrelated change. For a guarded layer expect the same
+rectangle, zero update calls and zero projections, including inside the
+predicate. Pan or zoom with fixed endpoints and check the new screen
+coordinates. End the drag and check that the old rectangle clears once.
+An incomplete predicate can pass the zero-work check while leaving stale
+graphics. Count the work and verify the result in the same sequence.

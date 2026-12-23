@@ -90,7 +90,7 @@
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
+          "sha256": "e24015d6479e07a2e686b85a31d343362f953d34293be1bf54bd1230ab97afd6"
         }
       ]
     },
@@ -124,7 +124,7 @@
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "b35e936dbb0df7b4a246f8ed6051b6ca3239024745f3d1b9f48be2c619903639",
+      "pageSha256": "697639ee7bc02873890be1fcb3fcb15c827d0b9e8ae157dc86c7d82ed49c941e",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -164,7 +164,7 @@
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
-          "sha256": "eddf1e49d65851586288e6633cee5b0c8e21ab9dece08429a2ba7992020767c6"
+          "sha256": "e24015d6479e07a2e686b85a31d343362f953d34293be1bf54bd1230ab97afd6"
         },
         {
           "path": "docs/ai/framework/packages/ui-context.md",
@@ -256,7 +256,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
+          "sha256": "7ce51486454858b1759afbdc3666018c6344a3cf01e83506ca06a5050311051d"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -328,7 +328,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
+          "sha256": "7ce51486454858b1759afbdc3666018c6344a3cf01e83506ca06a5050311051d"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -818,11 +818,11 @@
     },
     {
       "id": "reference/packages/render",
-      "pageSha256": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
+      "pageSha256": "72dd5eb198896b44966bdb553b7034b93a6a39414df3dfa2d61936f071024a44",
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb"
+          "sha256": "7ce51486454858b1759afbdc3666018c6344a3cf01e83506ca06a5050311051d"
         },
         {
           "path": "packages/render/package.json",

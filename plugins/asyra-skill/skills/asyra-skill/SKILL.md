@@ -72,11 +72,24 @@ outside the public contract.
 
 Verify the consumer's actual version, export path and declared signature,
 then check an owner example. Consult `PresetCatalog` for profile eligibility,
-dependencies and contributions. Distinguish a missing binding from an absent
-capability. If the consumer differs from the reference or the bounded search
-finds nothing, inspect the installed public declarations before writing a
-substitute. State the concrete remaining gap. Verify normal use, cancellation
-and release with a focused test. Never ask the user to remind you to search.
+dependencies and contributions. Follow the caller through the defaults
+actually applied and the callbacks registered on that instance. Check what
+the existing tests exercise. An optional method in a return type can be
+absent from the object a helper creates.
+
+For a recurring action, compare one relevant change with one unrelated
+change. Identify the required effects, work the owner already performs,
+work that can be skipped and the first unmet need, if any. Reuse a valid
+result or supply the missing binding. Before declaring an API gap, check
+the installed declarations and show where the closest public call falls
+short. Do the same before writing a substitute when the reference differs
+or the search finds nothing. Never ask the user to remind you to search.
+Verify normal use, cancellation and release with a focused test.
+
+For example, [check the registered layer](references/docs/public/reference/packages/render.md#state-driven-custom-layers).
+`shouldUpdate` can skip `update`. A drag rectangle can project both endpoints
+inside `update` before returning `false`. Count work inside both callbacks
+and verify that pan, zoom and drag end still update the display.
 
 ## Deterministic Procedure
 

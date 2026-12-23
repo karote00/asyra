@@ -453,7 +453,7 @@
       "wordCount": 605
     },
     {
-      "contentSha256": "b35e936dbb0df7b4a246f8ed6051b6ca3239024745f3d1b9f48be2c619903639",
+      "contentSha256": "697639ee7bc02873890be1fcb3fcb15c827d0b9e8ae157dc86c7d82ed49c941e",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -617,7 +617,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 8141
+      "wordCount": 8300
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -2823,7 +2823,7 @@
       "wordCount": 381
     },
     {
-      "contentSha256": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
+      "contentSha256": "72dd5eb198896b44966bdb553b7034b93a6a39414df3dfa2d61936f071024a44",
       "description": "Projection, render-layer registration, interaction bridges, and renderer orchestration.",
       "headings": [
         {
@@ -2895,7 +2895,7 @@
       "path": "reference/packages/render.md",
       "section": "Reference",
       "title": "@asyra/render",
-      "wordCount": 770
+      "wordCount": 1025
     },
     {
       "contentSha256": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",

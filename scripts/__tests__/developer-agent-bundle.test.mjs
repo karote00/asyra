@@ -237,8 +237,11 @@ test('ordinary tasks lead to public owners in a checkout and standalone Skill', 
   const guide = 'docs/public/start/custom-composition.md'
   const inventory = 'docs/public/generated/api-index.json'
   const routes = read(local, 'SKILL.md')
+  const renderGuide = 'references/docs/public/reference/packages/render.md'
 
   assert.ok(routes.includes('](references/' + inventory + ')'))
+  assert.ok(routes.includes(`](${renderGuide}#state-driven-custom-layers)`))
+  assert.match(read(local, renderGuide), /^## State-driven custom layers$/m)
   for (const location of [root, path.join(local, 'references')]) {
     const index = JSON.parse(read(location, inventory))
     const source = read(location, guide)
@@ -249,6 +252,7 @@ test('ordinary tasks lead to public owners in a checkout and standalone Skill', 
     for (const [query, pkg, receiver] of [
       ['undo a drag', 'core', 'default.startHistoryGroup'],
       ['future hits', 'core', 'subscribeToEventBatches'],
+      ['skip a layer update', 'core', 'default.registerRenderLayer'],
       ['disable a tool', 'core', 'getFeatureRegistry().setInteractionEnabled'],
       [
         'keyboard shortcut',

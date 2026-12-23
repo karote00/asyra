@@ -306,8 +306,8 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "74d3dbdc70212149d401db1104d999969320d987780549322f2246019d931dfb",
-        "guide": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
+        "contract": "7ce51486454858b1759afbdc3666018c6344a3cf01e83506ca06a5050311051d",
+        "guide": "72dd5eb198896b44966bdb553b7034b93a6a39414df3dfa2d61936f071024a44",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
       "version": "0.6.1"

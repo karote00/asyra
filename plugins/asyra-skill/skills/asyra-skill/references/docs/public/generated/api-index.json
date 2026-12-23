@@ -38,6 +38,12 @@
       "lifecycle": "Inspect PresetCatalog before startup. The result distinguishes selected and applied defaults."
     },
     {
+      "task": "Render overlay, skip a layer update, avoid redraw",
+      "source": "@asyra/core",
+      "receiver": "default.registerRenderLayer",
+      "lifecycle": "Supply shouldUpdate on the registration when dependencies are known. Use unregisterRenderLayer on teardown."
+    },
+    {
       "task": "Drag update, mapped mouse events",
       "source": "@asyra/preset",
       "receiver": "InputSystemEvents",
