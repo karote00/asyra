@@ -155,9 +155,3 @@ graph, never unlocks the retired one. Cleanup callbacks must be synchronous.
 - Registration graph tests cover detached metadata, deterministic relation
   order, structural detach, recursive hard cleanup, composition closure,
   dangling validation, cleanup retry, and current-adjacency reconciliation.
-
-## Gesture input
-
-Use `InputType.GESTURE` and one `GestureKey` in each gesture combination.
-`RawInputEvent.gesture` carries the recognized `GestureInput` and the optional
-`pointer.signal` reports an interrupted contact. Input System owns recognition.

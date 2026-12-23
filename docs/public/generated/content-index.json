@@ -2216,7 +2216,7 @@
       "wordCount": 438
     },
     {
-      "contentSha256": "26eec70f135c35231c8c163facc66c88140ae179120c258101a4ae06a4338caa",
+      "contentSha256": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
       "description": "The strict composition facade for Framework capabilities and lifecycle.",
       "headings": [
         {
@@ -2284,7 +2284,7 @@
       "path": "reference/packages/core.md",
       "section": "Reference",
       "title": "@asyra/core",
-      "wordCount": 944
+      "wordCount": 896
     },
     {
       "contentSha256": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
@@ -2405,7 +2405,7 @@
       "wordCount": 584
     },
     {
-      "contentSha256": "bbfe6d760228049e00d62ce7c8e94988d0dfbd356f9c8859c10c7dccc00f7036",
+      "contentSha256": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
       "description": "Priority, exclusivity, conditions, and session lifecycle for intent handling.",
       "headings": [
         {
@@ -2461,10 +2461,10 @@
       "path": "reference/packages/feature-system.md",
       "section": "Reference",
       "title": "@asyra/feature-system",
-      "wordCount": 574
+      "wordCount": 517
     },
     {
-      "contentSha256": "3f186609b3b2bc9873ab75804a27cd4844c7be661ff68e006fbef1a8d5ac6817",
+      "contentSha256": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2490,18 +2490,6 @@
         {
           "depth": 2,
           "title": "Lifecycle, inputs, outputs, and failure"
-        },
-        {
-          "depth": 2,
-          "title": "Mouse, touch and pen"
-        },
-        {
-          "depth": 2,
-          "title": "Map gestures to existing events"
-        },
-        {
-          "depth": 2,
-          "title": "Deliver an external token"
         },
         {
           "depth": 2,
@@ -2536,7 +2524,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 1348
+      "wordCount": 617
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
@@ -2598,7 +2586,7 @@
       "wordCount": 372
     },
     {
-      "contentSha256": "ca6c3b3dc6f948aa512f8f3fbfa1da277f106ad0e53f0b985eb5e25b15bd5a90",
+      "contentSha256": "ee9c0b16a8f8f222307896edcaf49b56ff1af46e1d8dcef97ee635728046c321",
       "description": "Optional official design-tool baseline with selectable defaults and replaceable providers.",
       "headings": [
         {
@@ -2702,7 +2690,7 @@
       "path": "reference/packages/preset.md",
       "section": "Reference",
       "title": "@asyra/preset",
-      "wordCount": 2503
+      "wordCount": 2440
     },
     {
       "contentSha256": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -3268,7 +3256,7 @@
       "wordCount": 496
     },
     {
-      "contentSha256": "abe35278d0292918e754c2ed0a940df76f682e0530aebd4c817145f7ea76ea38",
+      "contentSha256": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
       "description": "Small shared public utilities without Framework state or lifecycle ownership.",
       "headings": [
         {
@@ -3324,7 +3312,7 @@
       "path": "reference/packages/utils.md",
       "section": "Reference",
       "title": "@asyra/utils",
-      "wordCount": 514
+      "wordCount": 481
     },
     {
       "contentSha256": "f4fa6a7d4f82c598f104ff87669f418dda870fa8dcff64cd86b17f86561271c0",

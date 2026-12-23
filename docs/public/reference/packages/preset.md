@@ -83,13 +83,6 @@ The result still exposes no disposer, and the old Core cannot apply again.
 A fresh successor may install the same defaults. Legacy adapters lacking this
 capability keep ordinary apply behavior, not complete replacement support.
 
-Use `withCanvasGestures(mappings, sessionName)` before input registration to
-extend a primary pointer session with tap and drag. The default session is
-`InputSystemEvents.INPUT_DRAG`. Supply left-button start, move and release
-combinations. The helper preserves their App callbacks, modifiers and detail,
-returns a new mapping and rejects missing phases. Gesture recognition and
-thresholds remain in Input System. See the [input guide](input-system.md#map-gestures-to-existing-events).
-
 ## Relationships
 
 Core exposes a strict Preset install surface. Preset `2D` binds

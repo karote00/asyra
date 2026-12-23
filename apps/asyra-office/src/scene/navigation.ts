@@ -55,17 +55,17 @@ export function registerNavigation(owner: Core, api: Navigation) {
       raw.detail = { point: { x: raw.pointer.clientX, y: raw.pointer.clientY } }
     }
 
-    const pointer = (...keys: PointerKey[]) => [
+    const mouse = (...keys: PointerKey[]) => [
       { type: InputType.POINTER, keys, callback: transport }
     ]
 
     const unregister = owner.registerInputKeyCombinations({
-      [orbit + '.start']: pointer(PointerKey.LEFT_MOUSE_DOWN),
-      [orbit + '.update']: pointer(
+      [orbit + '.start']: mouse(PointerKey.LEFT_MOUSE_DOWN),
+      [orbit + '.update']: mouse(
         PointerKey.LEFT_MOUSE_DOWN,
         PointerKey.LEFT_MOUSE_MOVE
       ),
-      [orbit + '.end']: pointer(PointerKey.LEFT_MOUSE_UP),
+      [orbit + '.end']: mouse(PointerKey.LEFT_MOUSE_UP),
       'reference-scene.zoom': [
         {
           type: InputType.WHEEL,
@@ -79,6 +79,29 @@ export function registerNavigation(owner: Core, api: Navigation) {
         }
       ]
     })
+
+    // InputSystem's mouse combinations do not carry pointer capture, touch or pen.
+    const forward = (
+      phase: 'start' | 'update' | 'end',
+      event: PointerEvent
+    ) => {
+      if (event.pointerType === 'mouse') {
+        return
+      }
+
+      event.preventDefault()
+      const position = { x: event.clientX, y: event.clientY }
+
+      void manager.handleSessionInput(
+        orbit,
+        phase,
+        () => ({
+          ...owner.getSystemContextSnapshot(),
+          detail: { point: position }
+        }),
+        orbit + '.' + phase
+      )
+    }
 
     const release = () => {
       const id = capture
@@ -99,14 +122,19 @@ export function registerNavigation(owner: Core, api: Navigation) {
     canvas.addEventListener(
       'pointerdown',
       (event) => {
-        if (
-          event.pointerType === 'mouse' &&
-          capture === undefined &&
-          event.button === 0 &&
-          event.isPrimary
-        ) {
+        if (capture === undefined && event.button === 0 && event.isPrimary) {
           capture = event.pointerId
           canvas.setPointerCapture(capture)
+          forward('start', event)
+        }
+      },
+      options
+    )
+    canvas.addEventListener(
+      'pointermove',
+      (event) => {
+        if (capture === event.pointerId) {
+          forward('update', event)
         }
       },
       options
@@ -116,6 +144,7 @@ export function registerNavigation(owner: Core, api: Navigation) {
       (event) => {
         if (capture === event.pointerId) {
           capture = undefined
+          forward('end', event)
         }
       },
       options

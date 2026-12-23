@@ -1,6 +1,6 @@
-import { designInput } from '../../config/gestures'
+import { keyCombinations } from '../../config/key-combinations'
 import core from '../../contexts'
 
 export const initInputSystem = () => {
-  return core.registerInputKeyCombinations(designInput())
+  return core.registerInputKeyCombinations(keyCombinations)
 }

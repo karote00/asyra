@@ -378,8 +378,7 @@ export class SessionManager {
     sessionName: string,
     phase: 'start' | 'update' | 'end',
     getSnapshot: () => SystemContextSnapshotWithDetail,
-    cancelledBy: string,
-    contact?: AbortSignal
+    cancelledBy: string
   ): Promise<boolean | undefined> {
     return this.enqueue(async () => {
       const snapshot = getSnapshot()
@@ -394,13 +393,7 @@ export class SessionManager {
           }
         })
 
-        const started = await this.handleStartNow(sessionName, snapshot)
-
-        if (started && contact) {
-          this.watchContact(sessionName, contact, getSnapshot)
-        }
-
-        return started
+        return this.handleStartNow(sessionName, snapshot)
       }
 
       if (phase === 'update') {
@@ -413,46 +406,6 @@ export class SessionManager {
 
       return
     })
-  }
-
-  private watchContact(
-    sessionName: string,
-    contact: AbortSignal,
-    getSnapshot: () => SystemContextSnapshotWithDetail
-  ) {
-    const session = this.activeSessions.get(sessionName)
-
-    if (!session) {
-      return
-    }
-
-    const cancel = () => {
-      void this.enqueue(async () => {
-        // A queued abort cannot retire a replacement with the same name.
-        if (this.activeSessions.get(sessionName) !== session) {
-          return
-        }
-
-        // A commit-current handler must not interpret the initial press as a final move.
-        const failure = await this.cancelSession(sessionName, {
-          ...getSnapshot(),
-          detail: { cancelledBy: 'pointercancel' }
-        })
-
-        if (failure.failed) {
-          throw failure.error
-        }
-      }).catch(console.error)
-    }
-
-    if (contact.aborted) {
-      cancel()
-    } else {
-      contact.addEventListener('abort', cancel, {
-        once: true,
-        signal: session.abortController?.signal
-      })
-    }
   }
 
   handleUpdate(

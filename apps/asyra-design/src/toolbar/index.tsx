@@ -1,17 +1,11 @@
 import { UIItems } from '../workspace/ui-parts'
-import {
-  useState,
-  type ReactNode,
-  type KeyboardEvent,
-  type SyntheticEvent
-} from 'react'
+import { useState, type KeyboardEvent, type SyntheticEvent } from 'react'
 import { AiDocumentInteractionTargetProps } from '../constants'
 import ThemeToggle from './theme-toggle'
 import Zoom from './zoom'
 import ToolButton from './tool-button'
 
 export interface ToolBarProps {
-  readonly gestureSettings?: ReactNode
   readonly slotRef?: (node: HTMLDivElement | null) => void
   readonly aiOpen: boolean
   readonly aiShortcutLabel?: string
@@ -35,7 +29,6 @@ const stopAgentInteractionPropagation = (event: SyntheticEvent): void => {
 }
 
 const ToolBar = ({
-  gestureSettings,
   aiOpen,
   aiShortcutLabel,
   onAiToggle,
@@ -120,7 +113,6 @@ const ToolBar = ({
               data-toolbar-section="view"
               className="flex items-center gap-2"
             >
-              {gestureSettings}
               {onAiToggle && (
                 <button
                   {...AiDocumentInteractionTargetProps.AGENT_CONTROL}

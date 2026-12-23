@@ -70,11 +70,6 @@ registration cleanup. Complete reset requires all installed integrations to
 participate; it is not support for concurrent isolated runtimes, a reload, or a
 timeout-based claim that arbitrary asynchronous code has stopped.
 
-Use `registerInputKeyCombinations` once per event and keep the returned
-cleanup. `setInputGestureBindings(eventName, rules)` replaces only its gesture
-rules. Pass an empty array to disable them or omit it to restore defaults.
-The owning Input System retains keyboard, pointer and custom bindings. See the [input guide](input-system.md#map-gestures-to-existing-events).
-
 ## Relationships
 
 Core coordinates Factory, Feature System, Input, Persistence, Props, Reactive

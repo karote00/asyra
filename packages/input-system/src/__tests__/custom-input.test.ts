@@ -1,107 +1,38 @@
-// @vitest-environment node
-import { describe, expect, it, vi } from 'vitest'
-import { InputType, ModifierKey, type RawInputEvent } from '@asyra/utils'
-import { InputSystem } from '../index.js'
+import { expect, it } from 'vitest'
+import { InputType } from '@asyra/utils'
+import { InputSystem } from '../input-system.js'
 
-const button = { type: 'controller.button', keys: ['top', 'left'] }
+it('matches custom keyboard chords in press order and rechecks remaining keys on release', () => {
+  const input = new InputSystem()
+  const seen: string[] = []
 
-describe('custom input', () => {
-  it('matches the registered type and ordered keys without a browser or held keys', () => {
-    const input = new InputSystem()
-    const listener = vi.fn()
+  const send = (type: string, code: string) =>
+    window.dispatchEvent(new KeyboardEvent(type, { code }))
 
-    input.registry.register('edit', [button])
-    input.registry.register('modified', [
-      { ...button, modifiers: [ModifierKey.SHIFT] }
-    ])
-    input.on('edit', listener).on('modified', listener)
-    expect(input.dispatchInput({ ...button, type: 'another.device' })).toBe(
-      false
-    )
-    expect(input.dispatchInput({ ...button, keys: ['left', 'top'] })).toBe(
-      false
-    )
-    expect(input.dispatchInput({ ...button, keys: ['top'] })).toBe(false)
-    expect(input.dispatchInput(button)).toBe(true)
-    expect(listener).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        ...button,
-        modifiers: { shift: false, alt: false, ctrl: false, meta: false }
-      })
-    )
-    expect(listener.mock.calls[0][0]).not.toHaveProperty('keyboard')
-  })
+  for (const keys of [['A'], ['A', 'B'], ['B', 'A']]) {
+    const name = keys.join('.')
 
-  it('runs admission before listeners and isolates each matching mapping', () => {
-    const input = new InputSystem()
-    const detail = { action: 'default' }
+    input.registry.register(name, [{ type: InputType.KEYBOARD, keys }])
+    input.on(name, (raw) => {
+      seen.push(raw.keys.join('.'))
+    })
+  }
 
-    const veto = (raw: RawInputEvent) => {
-      raw.keys.pop()
-      raw.modifiers.shift = true
-      raw.pointer.clientX = 100
-      if (raw.detail) {
-        raw.detail.action = 'changed'
-      }
+  input.attachBrowserHost(window)
+  try {
+    send('keydown', 'KeyA')
+    send('keydown', 'KeyB')
+    send('keyup', 'KeyB')
+    send('keyup', 'KeyA')
+    expect(seen).toEqual(['A', 'A.B', 'A'])
 
-      return false
-    }
-
-    const listener = vi.fn()
-
-    input.registry.register('blocked', [{ ...button, callback: veto, detail }])
-    input.on('blocked', listener)
-    expect(input.dispatchInput(button)).toBe(false)
-    input.registry.register('allowed', [{ ...button, detail }])
-    input.on('allowed', listener)
-    expect(input.dispatchInput(button)).toBe(true)
-    expect(listener).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        keys: ['top', 'left'],
-        detail: { action: 'default' },
-        pointer: expect.objectContaining({ clientX: 0 }),
-        modifiers: expect.objectContaining({ shift: false })
-      })
-    )
-    expect(detail.action).toBe('default')
-    expect(button.keys).toHaveLength(2)
-  })
-
-  it('routes only on the addressed instance and honors removal and runtime reset', () => {
-    const input = new InputSystem()
-    const other = new InputSystem()
-    const listener = vi.fn()
-
-    other.registry.register('edit', [button])
-    other.on('edit', listener)
-    expect(input.dispatchInput(button)).toBe(false)
-    input.registry.register('edit', [button])
-    input.on('edit', listener)
-    expect(input.dispatchInput(button)).toBe(true)
-    input.registry.unregister('edit')
-    expect(input.dispatchInput(button)).toBe(false)
-    input.registry.register('edit', [button])
-    input.resetRuntime()
-    expect(input.dispatchInput(button)).toBe(false)
-    expect(listener).toHaveBeenCalledOnce()
-    expect(other.dispatchInput(button)).toBe(true)
-    expect(listener).toHaveBeenCalledTimes(2)
-  })
-
-  it.each([
-    ...Object.values(InputType).map((type) => ({ type, keys: ['tap'] })),
-    { type: '  ', keys: ['a'] },
-    { type: button.type, keys: [] },
-    { type: button.type, keys: [' '] }
-  ])(
-    'rejects reserved or blank inputs even when registered ($type, $keys)',
-    (sample) => {
-      const input = new InputSystem()
-      const callback = vi.fn()
-
-      input.registry.register('native', [{ ...sample, callback }])
-      expect(input.dispatchInput(sample)).toBe(false)
-      expect(callback).not.toHaveBeenCalled()
-    }
-  )
+    seen.length = 0
+    send('keydown', 'KeyB')
+    send('keydown', 'KeyA')
+    send('keyup', 'KeyA')
+    send('keyup', 'KeyB')
+    expect(seen).toEqual(['B.A'])
+  } finally {
+    input.dispose()
+  }
 })

@@ -1,5 +1,5 @@
 import { keyMap, type Core } from '@asyra/core'
-import { GestureKey, InputType, type RawInputEvent } from '@asyra/utils'
+import { InputType, type RawInputEvent } from '@asyra/utils'
 import type { Tool } from '../controllers/board'
 
 export const SHORTCUT_INPUT = 'board-shortcut-input'
@@ -242,22 +242,7 @@ export function shortcutCombinations(
                 : command
           }
         }
-      },
-      ...(
-        [
-          ['left', 'undo'],
-          ['right', 'redo']
-        ] as const
-      ).map(([direction, action]) => ({
-        type: InputType.GESTURE,
-        keys: [GestureKey.SWIPE],
-        gesture: { contacts: 3, direction },
-        detail: {
-          command: { type: 'action', action } satisfies ShortcutCommand
-        },
-
-        callback: () => scope.isConnected && !interactionActive()
-      }))
+      }
     ],
     [PAN_INPUT]: [
       {

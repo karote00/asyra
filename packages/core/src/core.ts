@@ -764,11 +764,6 @@ class Core implements CoreAPIs {
     return this.collaborationDestroyPromise
   }
 
-  setInputGestureBindings(eventName: string, rules?: InputEventCombo[]): void {
-    this.lifetime.assertActive()
-    this.deps.inputSystem.registry.setGestureBindings(eventName, rules)
-  }
-
   registerInputKeyCombinations(
     combinations: Record<string, InputEventCombo[]>
   ): () => void {

@@ -1,12 +1,5 @@
-import type { GestureRule } from './gesture-rules.js'
 import { InputType, KeyboardKey, ModifierKey, DetailType } from '@asyra/utils'
 import type { RawInputEvent } from '@asyra/utils'
-
-/** Recognized input tokens. The registered combination owns the event and detail. */
-export interface CustomInput {
-  readonly type: InputType
-  readonly keys: readonly string[]
-}
 
 /**
  * Defines a single input combination that can trigger an event.
@@ -46,7 +39,6 @@ export interface InputEventCombo {
   type: InputType
   keys: KeyboardKey[]
   modifiers?: ModifierKey[]
-  gesture?: GestureRule
   /**
    * Keyboard-only held observation: keys are alternatives, not an exact chord.
    * Reports down/up/cancel with live modifiers; callback owns modifier admission.

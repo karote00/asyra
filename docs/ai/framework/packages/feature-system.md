@@ -52,9 +52,6 @@ cancellation for the owning runtime.
 2. Session lifecycle
 
 - `start` opens active session context
-- A pointer start may include a contact signal. Its interruption enters
-  the same interaction queue and applies the admitted session's cancellation
-  policy. An old signal cannot cancel a replacement session.
 - `update` runs while session remains active
 - `end` finalizes session
 - `cancel` settles the active session under its cancellation policy before
@@ -212,11 +209,3 @@ Declare priority and exclusivity. Exercise competing Features, cancellation,
 cleanup and the intended [history boundary](../rules/data-flow-and-transactions.md#audit-an-action)
 through the public path. For tasks, prove that no canonical write or transaction
 occurs, including after abort. Apply the [validation checklist](#validation-checklist).
-
-## Gesture input
-
-Recognized gesture phases capture their input snapshot at admission so a tap
-can deliver distinct start and end states in one turn. An interrupted contact
-cancels only its own session through the existing cancellation policy. A late
-abort cannot cancel a replacement session. Immediate execution keeps its
-existing overlap policy.
