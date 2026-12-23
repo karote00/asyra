@@ -26,8 +26,11 @@ function destinations(paths, read, fragments = false, relativeOnly = false) {
       }
 
       const [link, fragment] = url.split('#', 2)
+      // Presence probes use the same repository key for "dir/" and "dir".
       const target = link
-        ? path.join(path.dirname(file), decodeURIComponent(link))
+        ? path
+            .join(path.dirname(file), decodeURIComponent(link))
+            .replace(/\/$/, '')
         : file
 
       if (!fragments || (fragment && target.endsWith('.md'))) {

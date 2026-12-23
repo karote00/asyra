@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
+import { accessContracts } from '../../ci/operations/access.mjs'
+import { inputGraph } from '../../ci/operations/inputs.mjs'
 import { workingSource, testFolder } from './worker-fixture.mjs'
 import { toolStore } from '../../ci/execution/installation.mjs'
 import { resourceIndex } from '../../ci/planning/resources.mjs'
@@ -20,6 +22,33 @@ const validations = [
   'documentation'
 ].map(id)
 const producer = id('api-sources')
+
+test('guidance tracks present and missing directory links in the selected source', () => {
+  const root = 'scripts/__tests__/agent-guidance.test.mjs'
+  const inventory = workingSource()
+  const { files } = inventory
+
+  function read(file) {
+    if (file === 'docs/ai/framework/GETTING_STARTED.md') {
+      return '[Rules](rules/) [Missing](missing-guide/)'
+    }
+
+    return inventory.read(file)
+  }
+
+  const graph = inputGraph({
+    files,
+    roots: [root],
+    read,
+    declarations: accessContracts(files, read)
+  })
+
+  graph.requireResolved(root)
+  assert.ok(graph.presence(root).includes('docs/ai/framework/rules'))
+  assert.ok(graph.absent(root).includes('docs/ai/framework/missing-guide'))
+  assert.deepEqual(graph.consumers('docs/ai/framework/rules'), [root])
+  assert.deepEqual(graph.consumers('docs/ai/framework/missing-guide'), [root])
+})
 
 test('only the generation owner can traverse the compiler API graph and a stale checked index fails', (t) => {
   const inventory = workingSource()
