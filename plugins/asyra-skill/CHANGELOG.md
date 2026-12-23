@@ -1,5 +1,11 @@
 # Asyra Skill releases
 
+## 0.1.35 - Unreleased
+
+- Explain when an interrupted Feature session commits its current preview
+  or rolls back. Clarify how to prepare data in a non-transactional task
+  before applying a separate edit.
+
 ## 0.1.34 - Unreleased
 
 - Document configurable surface gestures, registration cleanup and external

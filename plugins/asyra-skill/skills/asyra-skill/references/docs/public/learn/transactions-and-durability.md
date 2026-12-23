@@ -2,10 +2,10 @@
 
 # One user intent, one transaction
 
-A transaction is the durability boundary for one intended product action. It
-groups canonical writes so success commits one coherent result and failure
-restores the previous result. The same boundary gives undo/redo, collaboration
-publication, and persistence a stable unit to observe.
+A transaction groups the canonical writes for one intended edit. A local
+commit makes a coherent result available to History, collaboration and
+persistence. Only the storage or transport owner can confirm delivery or
+durability.
 
 Factory owns transaction execution, rollback, history, and replay. Reactive
 Events carries typed coordination and transaction-owner routes; it does not
@@ -47,16 +47,22 @@ be split into several accidental undo steps.
 
 ## Expected result
 
-One successful bounded action produces one committed history unit. If a write
-throws, rollback restores the previous value and adds no history item. Undo and
+One successful undoable edit produces one History unit. If a write throws,
+rollback reverses rollbackable changes and adds no History item. Undo and
 Redo replay through the registered owner handler, so visual output and remote
 publication remain downstream consequences of the same decision.
+
+For a user interruption, check the
+[session policy](../build/feature-session.md#choose-the-cancellation-policy).
+The default commits current work. An explicit rollback discards the transaction.
+A Feature-defined policy chooses one of those outcomes. A rollback request
+from any participant wins. Handler errors and timeouts always force rollback.
 
 ## Durability is broader than storage
 
 Transaction recording uses the owner's existing detail changes. It does not
 require an App-maintained journal, before/after snapshots, deep copies or frozen
-payloads. Undo/cancel reverse the recorded changes through their canonical owners.
+payloads. Undo reverses a committed edit through its canonical owners.
 An App persistence adapter consumes committed publications; it does not diff or
 reconstruct an action that Framework owners already recorded. File serialization
 and transport encoding are explicit delivery boundaries, not per-edit safety work.
@@ -81,12 +87,12 @@ partial failure by rendering the desired final output.
 
 ## Validate a transaction
 
-- one intended action creates one expected history entry;
-- failure restores all touched canonical owners;
-- undo and redo reach the same owner instances;
-- publication occurs only for accepted committed changes;
-- repeated replay is deterministic; and
-- cleanup closes every session and temporary owner override.
+- Verify one expected History entry for an undoable edit.
+- Verify that rollback restores all affected rollbackable state.
+- Exercise Undo and Redo against the same owner instances.
+- Publish only accepted, committed changes.
+- Repeat replay to check determinism.
+- Close every session and release temporary owner overrides.
 
 ## Canonical sources
 
