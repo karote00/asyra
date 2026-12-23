@@ -213,3 +213,89 @@ Report the number still awaiting judgment. Track correction rounds separately
 from new requests. Count repeated checks only when prior evidence was valid
 for the same inputs and the governing workflow allowed reuse. No field rate
 or decision to expand the catalog is supported yet.
+
+## Follow-up - Test before retiring guidance
+
+Keep this plan active. The delivered workflow and the earlier replay results
+remain historical baselines. Simplification is a hypothesis. Keep each
+observable obligation until an equally discriminating check or a measured
+alternative covers it. Reuse existing owners and the experiment CLI.
+
+## Phase A - Establish the comparison baseline
+
+Start at the reviewed follow-up plan commit on top of `68f068cae`. Limit
+discovery to contributor guidance, the evaluation tool, its fixtures and
+direct consumers in test selection and isolated execution. Record the source
+tree, relevant input hashes, case references, existing results and known
+counterexamples before editing the evaluator. Separate archive integrity,
+environment drift, effective instruction identity and behavior. Preserve
+old results and failures. A matched file proves neither use nor correctness.
+
+Use the existing guidance checks, history reuse tests, evaluator suite and
+operation tests as controls. Compare the currently captured instructions
+with the procedures being evaluated. Record missing coverage explicitly.
+Check equivalent and inverted guidance, concealed commands, ambiguous
+results, PR scope and retries. Keep diagnostic output local. Record the
+baseline findings here. This phase changes no grading or product behavior.
+
+## Phase B - Verify the checks
+
+Use the recorded Phase A baseline. The evaluation tool owns the case
+contracts, grading and reports. Contributor tests own instruction drift.
+The CI execution and selection contracts own isolated evidence. Changes
+are limited to those owners, their tests, tool documentation and this plan.
+
+1. Exercise equivalent and reversed guidance for visual scope, document
+   agreement, ready PRs and invalid writes. Keep structural and executable
+   checks. Require evidence of the right decision independently of wording.
+   Check live local anchors and workspace command ownership. Record any
+   existing documentation drift for Phase C.
+2. Check the standalone command in visible prose against the local manifest.
+   Require concrete authorization decisions alongside the PR explanation.
+   Preserve semantic review. Reject hidden, missing and contradictory answers.
+3. Define conflicting evidence before grading it. Compare opposite input
+   orders, incomplete views, exact check identities and superseded attempts.
+   Reuse the delivery rules for interpretation. Leave production checks intact.
+4. Bind the benchmark to the relevant versioned instruction inputs. Disclose
+   what was captured and distinguish it from actual execution. Reject
+   comparisons with unaccounted input drift. Report the first evaluation,
+   corrections and latest result separately, including unresolved reviews.
+5. Preserve the original correct and incorrect replays, exact-source review,
+   case isolation, access boundaries, process limits and historical evidence.
+   Register new inputs and exact process outcomes with the existing broker.
+   A changed grader starts a new benchmark. Never combine it with old scores.
+
+For each slice demonstrate the gap, verify both sides of the decision and
+rerun the affected tests. At closure run `yarn test:agent-evals`, focused
+guidance, isolation, selection and history tests, naming, scoped lint,
+formatting and diff checks. Review the final diff against the same inputs.
+Stop on weakened coverage, unverified authority or scope expansion. No
+product edits, installation of procedures, automatic dispatch, new service,
+publishing or remote delivery. A scripted replay cannot prove agent gains.
+
+## Later decisions - Phases C through E and I
+
+- **C - Retire stale instructions.** Reconcile the Framework introduction,
+  FieldScope development and browser commands, changesets and time limits.
+  Distinguish interruption, rollback and feature-defined outcomes. Include
+  non-transactional tasks in Feature entry guidance. Separate audit from
+  repair authority. Trace legacy references and public content dependencies
+  before removal. Check links, owner tests, generated content and consumers.
+- **D - Reduce recurring work.** First consolidate duplicate reporting,
+  reading order, documentation, feature and refactor routes. Then evaluate
+  scope, replanning, composition, naming, geometry, compatibility and evidence
+  selection by risk. Keep observable outcomes, formal regressions, resource
+  limits, current-source delivery gates and explicit authority. Move detailed
+  procedures to their owner. Verify original failure cases and measure cost.
+- **E - Review contributor procedures.** Evaluate import, schema and closeout
+  overlap first. Retain visual, documentation, design and evaluation expertise.
+  Check explicit and natural requests, exclusions, version selection and direct
+  consumers before any change. Keep consumer distribution independent.
+- **I - Decide from evidence.** Use the existing Phase 5 and 6 criteria.
+  Change one instruction at a time with fixed source, settings and rubric.
+  Separate equivalent answers, incorrect answers and missing evidence.
+  Count first delivery, corrections, avoidable reruns and reading cost by
+  task type. A new request is separate and silence remains pending. Reduce
+  a requirement only if safeguards survive and the measured benefit justifies
+  it. Narrow a category-specific rule, restore a regressed one and leave
+  inconclusive decisions open. No ordinary task gains a new global checklist.
