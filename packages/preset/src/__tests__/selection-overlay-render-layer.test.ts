@@ -14,13 +14,6 @@ interface OverlayProbeInput {
   renderElement: object
   sceneElement: object
   renderById?: (id: string) => object
-  viewport?: { x: number; y: number; scale: number }
-  getSelectionBounds?: () => {
-    x: number
-    y: number
-    width: number
-    height: number
-  } | null
   selectedIds?: string[]
   hoveredElementId?: string | null
 }
@@ -29,8 +22,6 @@ const createOverlayProbe = ({
   renderElement,
   sceneElement,
   renderById,
-  getSelectionBounds,
-  viewport = { x: 0, y: 0, scale: 1 },
   selectedIds = [],
   hoveredElementId = null
 }: OverlayProbeInput) => {
@@ -41,12 +32,11 @@ const createOverlayProbe = ({
       registration = nextRegistration
     },
     {
-      getSelectionBounds,
       renderSelectionStore: { elementSelection: new Set<string>() },
       render: {
         getElementById: vi.fn(renderById ?? (() => renderElement)),
-        getViewportPosition: vi.fn(() => ({ x: viewport.x, y: viewport.y })),
-        getViewportScale: vi.fn(() => viewport.scale)
+        getViewportPosition: vi.fn(() => ({ x: 0, y: 0 })),
+        getViewportScale: vi.fn(() => 1)
       },
       sceneTree: {
         getElementById: vi.fn(() => sceneElement)
@@ -80,35 +70,6 @@ const createOverlayProbe = ({
 }
 
 describe('selection overlay render layer', () => {
-  it.each([['a'], ['a', 'b']].map((ids) => ({ ids })))(
-    'draws the shared workspace bounds for $ids without measuring presentation geometry',
-    ({ ids }) => {
-      const getBounds = vi.fn(() => {
-        throw Error('Unexpected presentation read')
-      })
-      const getSelectionBounds = vi.fn(() => ({
-        x: 25,
-        y: 30,
-        width: 80,
-        height: 90
-      }))
-      const { registration, graphics } = createOverlayProbe({
-        renderElement: { getBounds },
-        sceneElement: { get: () => EntityTypes.GROUP },
-        selectedIds: ids,
-        viewport: { x: -10, y: 20, scale: 2 },
-        getSelectionBounds
-      })
-      const move = vi.spyOn(graphics, 'moveTo')
-
-      registration.update?.()
-      expect(move).toHaveBeenCalledWith(40, 80)
-      expect(move).toHaveBeenCalledWith(200, 260)
-      expect(getBounds).not.toHaveBeenCalled()
-      expect(getSelectionBounds).toHaveBeenCalledTimes(1)
-    }
-  )
-
   it('projects the visible union once without reading multi-selected vector topology', () => {
     const a = new RenderGraphics()
     const b = new RenderGraphics()
@@ -238,7 +199,6 @@ describe('selection overlay render layer', () => {
 
   it('projects selected bounds with the current transform during frame-aligned geometry updates', () => {
     const renderElement = {
-      __geometryLocalBounds: null,
       getBounds: vi.fn(() => ({ x: 40, y: 20, width: 240, height: 160 })),
       toGlobal: vi.fn((point: { x: number; y: number }) => ({
         x: point.x + 120,

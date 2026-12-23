@@ -41,7 +41,6 @@ import {
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
-import type { BindSelectionBasis } from '../ui/selection-bounds.js'
 import { createPlanarUIProjection } from './planar-ui-source.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
 import { createSpatialSceneReader as createAppliedSceneReader } from './spatial-scene-changes.js'
@@ -647,7 +646,6 @@ export interface PresetDataChannelObserverOptions {
   readonly selection?: boolean
   readonly vectorEditing?: boolean
   readonly uiContext?: boolean
-  readonly bindSelectionBasis?: BindSelectionBasis
   readonly profile?: PresetProfile
 }
 
@@ -679,7 +677,7 @@ export const registerDefaultDataChannelObservers = (
     uiContextSyncLifetime.computedProjection =
       profile === PresetProfiles['3D']
         ? createSpatialUIProjection(deps)
-        : createPlanarUIProjection(deps, options.bindSelectionBasis)
+        : createPlanarUIProjection(deps)
   }
 
   let disposed = false

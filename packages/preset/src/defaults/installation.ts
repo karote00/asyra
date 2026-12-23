@@ -3,7 +3,6 @@ import type {
   RenderLayerRegistration,
   RenderStrategy
 } from '@asyra/core'
-import type { BindSelectionBasis } from '../ui/selection-bounds.js'
 import { PresetProfiles } from '../constants.js'
 import { SharedDataChannelNames } from '@asyra/utils'
 import {
@@ -156,8 +155,7 @@ export const acquireVectorEditingProjection = (
 }
 
 export const acquireUIContextProjection = (
-  context: PresetDefaultInstallContext,
-  bindSelectionBasis?: BindSelectionBasis
+  context: PresetDefaultInstallContext
 ): void => {
   context.privatePrerequisites.acquire('channels:ui-context', () =>
     registerDefaultSharedDataChannels(context.core, undefined, [
@@ -174,7 +172,6 @@ export const acquireUIContextProjection = (
       undefined,
       {
         uiContext: true,
-        bindSelectionBasis,
         profile: context.profile
       }
     )
