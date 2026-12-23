@@ -586,10 +586,3 @@ request Render frames even when selection is unchanged. Unchanged frames do no
 drawing work. Clipboard/image I/O uses detached Feature
 tasks and finite accepted-result writes. Teardown aborts and drains work before
 closing providers; failed teardown blocks replacement in that runtime.
-
-## Gesture input
-
-Touch and pen reuse primary canvas interactions. A two-finger pan and pinch
-can change the same camera sample. Three-finger left and right swipes submit
-Undo and Redo through the existing board command contract. Native wheel and
-keyboard routes remain independent.

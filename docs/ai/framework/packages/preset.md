@@ -805,12 +805,3 @@ coverage resolver or temporal history. It does not resolve thin-feature aliasing
 by itself. Admission, native lifecycle, handoff parity and complete-App tests are
 owned by `spatial-lighting.test.ts`, `spatial-native-lifecycle.test.ts`,
 `renderer-handoff.spec.ts`, `native-driver.spec.ts` and `instance-editing.spec.ts`.
-
-## Gesture input
-
-Use `withCanvasGestures(mappings, sessionName)` before input registration to
-extend a primary pointer session with tap and drag. The default session is
-`InputSystemEvents.INPUT_DRAG`. Supply left-button start, move and release
-combinations. The helper preserves their App callbacks, modifiers and detail,
-returns a new mapping and rejects missing phases. Gesture recognition and
-thresholds remain in Input System.

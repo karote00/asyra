@@ -1,42 +1,46 @@
-// @vitest-environment node
-import { expect, it, vi } from 'vitest'
-import { InputType, PointerKey, GestureKey } from '@asyra/utils'
-import { withCanvasGestures } from '../events/canvas-gestures.js'
+import { expect, it } from 'vitest'
+import { InputSystem } from '@asyra/input-system'
+import { InputType, PointerKey } from '@asyra/utils'
+import { InputSystemEvents as events } from '../events/input-events.js'
 
-it('derives gesture alternatives from an existing session without mutating its pointer combinations', () => {
-  const callback = vi.fn()
+it('routes a canvas drag to the three session names and keeps wheel input independent', () => {
+  const input = new InputSystem()
+  const canvas = document.createElement('canvas')
   const down = PointerKey.LEFT_MOUSE_DOWN
 
-  const pointer = (...keys: PointerKey[]) => ({
-    type: InputType.POINTER,
-    keys,
-    callback
-  })
+  const pointer = (...keys: PointerKey[]) => ({ type: InputType.POINTER, keys })
 
-  const source = {
-    'edit.end': [pointer(PointerKey.LEFT_MOUSE_UP)],
-    'edit.update': [pointer(down, PointerKey.LEFT_MOUSE_MOVE)],
-    'edit.start': [pointer(down)]
+  const seen: string[] = []
+
+  input.registry.registerKeyCombinations({
+    [events.INPUT_DRAG_START]: [pointer(down)],
+    [events.INPUT_DRAG_UPDATE]: [pointer(down, PointerKey.LEFT_MOUSE_MOVE)],
+    [events.INPUT_DRAG_END]: [pointer(PointerKey.LEFT_MOUSE_UP)],
+    [events.INPUT_WHEEL_SCROLL]: [
+      { type: InputType.WHEEL, keys: [PointerKey.WHEEL] }
+    ]
+  })
+  for (const name of input.registry.getEventNames()) {
+    input.on(name, () => {
+      seen.push(name)
+    })
   }
-  const mappings = withCanvasGestures(source, 'edit')
 
-  expect(source['edit.start']).toHaveLength(1)
-  expect(mappings['edit.start'].map((rule) => rule.keys)).toEqual([
-    [down],
-    [GestureKey.DRAG],
-    [GestureKey.TAP]
-  ])
-  expect(mappings['edit.end'][2].gesture?.priority).toBeLessThan(
-    mappings['edit.start'][2].gesture?.priority ?? 0
-  )
-  expect(mappings['edit.update']).toHaveLength(2)
-  expect(mappings['edit.update'][1]).toMatchObject({
-    type: InputType.GESTURE,
-    keys: [GestureKey.DRAG],
-    gesture: { phase: 'update' },
-    callback
-  })
-  expect(() =>
-    withCanvasGestures({ ...source, 'edit.update': [] }, 'edit')
-  ).toThrow('edit.update')
+  input.attachBrowserHost(window, canvas)
+  try {
+    canvas.dispatchEvent(new MouseEvent('mousedown', { buttons: 1 }))
+    canvas.dispatchEvent(
+      new MouseEvent('mousemove', { buttons: 1, clientX: 12 })
+    )
+    canvas.dispatchEvent(new MouseEvent('mouseup', { clientX: 12 }))
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 3 }))
+    expect(seen).toEqual([
+      events.INPUT_DRAG + '.start',
+      events.INPUT_DRAG + '.update',
+      events.INPUT_DRAG + '.end',
+      'input.wheel.scroll'
+    ])
+  } finally {
+    input.dispose()
+  }
 })

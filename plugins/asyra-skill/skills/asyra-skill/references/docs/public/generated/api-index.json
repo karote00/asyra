@@ -2143,9 +2143,7 @@
             "default.deps.featureSystem.setCorePackages",
             "default.deps.featureSystem.unregisterFeature",
             "default.deps.inputSystem.attachBrowserHost",
-            "default.deps.inputSystem.configureGestures",
             "default.deps.inputSystem.detachBrowserHost",
-            "default.deps.inputSystem.dispatchInput",
             "default.deps.inputSystem.dispose",
             "default.deps.inputSystem.getActiveModifiers",
             "default.deps.inputSystem.getAllModifiers",
@@ -2465,7 +2463,6 @@
             "default.selectVectorPoints",
             "default.selectVectorSegments",
             "default.setCanvasCursor",
-            "default.setInputGestureBindings",
             "default.setLoadSource",
             "default.setPersistence",
             "default.setRenderEngineProvider",
@@ -2681,9 +2678,7 @@
             "new Core().deps.featureSystem.setCorePackages",
             "new Core().deps.featureSystem.unregisterFeature",
             "new Core().deps.inputSystem.attachBrowserHost",
-            "new Core().deps.inputSystem.configureGestures",
             "new Core().deps.inputSystem.detachBrowserHost",
-            "new Core().deps.inputSystem.dispatchInput",
             "new Core().deps.inputSystem.dispose",
             "new Core().deps.inputSystem.getActiveModifiers",
             "new Core().deps.inputSystem.getAllModifiers",
@@ -3003,7 +2998,6 @@
             "new Core().selectVectorPoints",
             "new Core().selectVectorSegments",
             "new Core().setCanvasCursor",
-            "new Core().setInputGestureBindings",
             "new Core().setLoadSource",
             "new Core().setPersistence",
             "new Core().setRenderEngineProvider",
@@ -3979,9 +3973,6 @@
         {
           "path": ".",
           "symbols": [
-            "CustomInput",
-            "GestureOptions",
-            "GestureRule",
             "InputEventCombo",
             "InputSystem",
             "InputSystemRegistry",
@@ -3990,16 +3981,11 @@
             "requestInputAttachment"
           ],
           "typeOnly": [
-            "CustomInput",
-            "GestureOptions",
-            "GestureRule",
             "InputEventCombo"
           ],
           "calls": [
             "default.attachBrowserHost",
-            "default.configureGestures",
             "default.detachBrowserHost",
-            "default.dispatchInput",
             "default.dispose",
             "default.getActiveModifiers",
             "default.getAllModifiers",
@@ -4012,7 +3998,6 @@
             "default.registry.hasEvent",
             "default.registry.register",
             "default.registry.registerKeyCombinations",
-            "default.registry.setGestureBindings",
             "default.registry.unregister",
             "default.reset",
             "default.resetRuntime",
@@ -4043,9 +4028,7 @@
             "keyMap.isSpecialEvent",
             "keyMap.mapKey",
             "new InputSystem().attachBrowserHost",
-            "new InputSystem().configureGestures",
             "new InputSystem().detachBrowserHost",
-            "new InputSystem().dispatchInput",
             "new InputSystem().dispose",
             "new InputSystem().getActiveModifiers",
             "new InputSystem().getAllModifiers",
@@ -4058,7 +4041,6 @@
             "new InputSystem().registry.hasEvent",
             "new InputSystem().registry.register",
             "new InputSystem().registry.registerKeyCombinations",
-            "new InputSystem().registry.setGestureBindings",
             "new InputSystem().registry.unregister",
             "new InputSystem().reset",
             "new InputSystem().resetRuntime",
@@ -4092,7 +4074,6 @@
             "new InputSystemRegistry().hasEvent",
             "new InputSystemRegistry().register",
             "new InputSystemRegistry().registerKeyCombinations",
-            "new InputSystemRegistry().setGestureBindings",
             "new InputSystemRegistry().unregister",
             "requestInputAttachment"
           ]
@@ -4246,8 +4227,7 @@
             "prepareUngroupOperation",
             "projectGroupGeometryPropertyUpdates",
             "resolveSyntheticVectorHandlePosition",
-            "ungroupElement",
-            "withCanvasGestures"
+            "ungroupElement"
           ],
           "typeOnly": [
             "ApplyPresetOptions",
@@ -4348,8 +4328,7 @@
             "prepareUngroupOperation",
             "projectGroupGeometryPropertyUpdates",
             "resolveSyntheticVectorHandlePosition",
-            "ungroupElement",
-            "withCanvasGestures"
+            "ungroupElement"
           ]
         },
         {
@@ -7099,8 +7078,6 @@
             "GeometryBounds",
             "GeometryBoundsCarrier",
             "GeometryTransformMatrix",
-            "GestureInput",
-            "GestureKey",
             "GroupAttrs",
             "GroupInstanceTypes",
             "GroupRawData",
@@ -7408,7 +7385,6 @@
             "GeometryBounds",
             "GeometryBoundsCarrier",
             "GeometryTransformMatrix",
-            "GestureInput",
             "GroupAttrs",
             "GroupInstanceTypes",
             "GroupRawData",

@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.38 - Unreleased
+
+- Restore the keyboard, mouse and wheel input contracts in the offline API
+  and package guides.
+
 ## 0.1.37 - Unreleased
 
 - Trace recurring work through installed defaults and registrations. Check
@@ -9,21 +14,11 @@
 - Clarify direct engine setup, optional capabilities and 3D default selection.
   Follow the Feature's interruption policy when settling a continuous edit.
 
-## 0.1.36 - Unreleased
-
-- Explain how primary touch and pen presses use left button mappings and
-  when an explicit gesture binding owns the contact.
-
 ## 0.1.35 - Unreleased
 
 - Explain when an interrupted Feature session commits its current preview
   or rolls back. Clarify how to prepare data in a non-transactional task
   before applying a separate edit.
-
-## 0.1.34 - Unreleased
-
-- Document configurable surface gestures, registration cleanup and external
-  input tokens in the offline API and package guides.
 
 ## 0.1.32 - Unreleased
 

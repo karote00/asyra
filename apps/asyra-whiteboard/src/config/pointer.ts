@@ -1,4 +1,3 @@
-import { withCanvasGestures } from '@asyra/preset'
 import type { Core } from '@asyra/core'
 import {
   InputType,
@@ -138,5 +137,5 @@ export function pointerCombinations(
     })
   }
 
-  return withCanvasGestures(combinations, INTERACTION_INPUT)
+  return combinations
 }

@@ -1,5 +1,3 @@
-import { GestureSurface } from './gesture-surface.js'
-import type { GestureOptions } from './gesture-recognizer.js'
 import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
@@ -20,7 +18,7 @@ import {
 import { InputFieldsList } from '@asyra/utils'
 import { PointerKey } from '@asyra/utils'
 import { CLICK_THRESHOLD, CLEAR_KEY_TIME } from './constants.js'
-import { type CustomInput, InputEventCombo } from './event-mappings.js'
+import { InputEventCombo } from './event-mappings.js'
 import { InputSystemRegistry } from './registry.js'
 import { attachInputScope, inputOwner } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
@@ -29,7 +27,6 @@ type Callback = (raw: RawInputEvent) => void | Promise<void>
 type Combinations = Record<string, string[]>
 
 const WHEEL_EVENT_OPTIONS: AddEventListenerOptions = { passive: false }
-const NATIVE_TYPES = new Set<string>(Object.values(InputType))
 const POINTER_KEYS = new Set<string>(Object.values(PointerKey))
 
 const getMouseButton = (button: number): MouseButton => {
@@ -86,21 +83,6 @@ class InputSystem {
 
   private pointerCaptureId: string | null
 
-  private readonly gestures = new GestureSurface(
-    this,
-    () => this.pointerInputBlocked || !!this._startPos,
-    (name, combo, raw) => this.admit(name, combo, raw),
-    {
-      down: (event, signal) => this.press(event, signal),
-
-      move: (event) => this.move(event),
-
-      up: (event) => this.release(event),
-
-      cancel: () => this.clearPointerState()
-    }
-  )
-
   public registry: InputSystemRegistry
 
   private releaseScope?: () => void
@@ -125,10 +107,7 @@ class InputSystem {
     this._startPos = null
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
-    this.registry = new InputSystemRegistry(
-      (bindings) => this.gestures.register(bindings),
-      (enabled) => this.gestures.setPrimary(enabled)
-    )
+    this.registry = new InputSystemRegistry()
     this.shortcuts.attach(this.registry)
   }
 
@@ -215,7 +194,6 @@ class InputSystem {
   }
 
   private addPointerListeners(target: Window | HTMLElement): void {
-    this.gestures.attach(target)
     this.pointerBindings().forEach((binding) =>
       target.addEventListener(...binding)
     )
@@ -225,7 +203,6 @@ class InputSystem {
     target: Window | HTMLElement,
     attempt = (cleanup: () => void) => cleanup()
   ): void {
-    attempt(() => this.gestures.detach())
     this.clearPointerState()
     this.pointerBindings().forEach((binding) =>
       attempt(() => target.removeEventListener(...binding))
@@ -624,12 +601,6 @@ class InputSystem {
   }
 
   private handleMouseDown = (event: MouseEvent) => {
-    if (!this.gestures.tracking) {
-      this.press(event)
-    }
-  }
-
-  private press(event: MouseEvent, signal?: AbortSignal) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -649,7 +620,6 @@ class InputSystem {
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
         ...this._startPos,
-        ...(signal && { signal }),
         clickCount: event.detail,
         button
       })
@@ -657,12 +627,6 @@ class InputSystem {
   }
 
   private handleMouseUp = (event: MouseEvent) => {
-    if (!this.gestures.tracking) {
-      this.release(event)
-    }
-  }
-
-  private release(event: MouseEvent) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -690,12 +654,6 @@ class InputSystem {
   }
 
   private handleMouseMove = (event: MouseEvent) => {
-    if (!this.gestures.tracking) {
-      this.move(event)
-    }
-  }
-
-  private move(event: MouseEvent) {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
@@ -774,34 +732,6 @@ class InputSystem {
     return `${button}Mouse${state}`
   }
 
-  configureGestures(options: GestureOptions = {}): void {
-    this.gestures.configure(options)
-  }
-
-  /**
-   * Submit recognized tokens to this instance without reading browser state.
-   * True means a mapping admitted the input, not that async work completed.
-   */
-  dispatchInput({ type, keys }: CustomInput): boolean {
-    if (
-      typeof type !== 'string' ||
-      !type.trim() ||
-      NATIVE_TYPES.has(type) ||
-      !Array.isArray(keys) ||
-      !keys.length
-    ) {
-      return false
-    }
-
-    const tokens = [...keys]
-
-    if (tokens.some((key) => typeof key !== 'string' || !key.trim())) {
-      return false
-    }
-
-    return this.dispatchCombinations(type, tokens, [])
-  }
-
   private checkCombinations(
     type: InputType,
     pointerData: PointerEventData = DefaultPointerEventData,
@@ -823,25 +753,7 @@ class InputSystem {
 
       return POINTER_KEYS.has(key) && key !== SpecialEvent.WHEEL
     })
-
-    this.dispatchCombinations(
-      type,
-      currentKeys,
-      activeModifiers,
-      pointerData,
-      dragDistance
-    )
-  }
-
-  private dispatchCombinations(
-    type: InputType,
-    currentKeys: KeyboardKey[],
-    activeModifiers: ModifierKey[],
-    pointerData?: PointerEventData,
-    dragDistance?: number
-  ): boolean {
     const allModifiers = this.getAllModifiers(activeModifiers)
-    let admitted = false
 
     for (const eventName of this.registry.getEventNames()) {
       const combos = this.registry.getCombinations(eventName)
@@ -865,33 +777,24 @@ class InputSystem {
         if (this.isExactMatch(type, currentKeys, combo, activeModifiers)) {
           const raw: RawInputEvent = {
             type,
-            keys: pointerData ? currentKeys : [...currentKeys],
-            modifiers: pointerData ? allModifiers : { ...allModifiers },
-            pointer: pointerData ?? { ...DefaultPointerEventData }
+            keys: currentKeys,
+            modifiers: allModifiers,
+            pointer: pointerData
           }
 
           if (combo.detail) {
-            raw.detail = pointerData ? combo.detail : { ...combo.detail }
+            raw.detail = combo.detail
           }
 
-          if (this.admit(eventName, combo, raw)) {
-            admitted = true
+          // Admission happens before any downstream queue or session receives input.
+          if (combo.callback?.(raw) === false) {
+            continue
           }
+
+          this.triggerAction(eventName, raw)
         }
       }
     }
-
-    return admitted
-  }
-
-  private admit(eventName: string, combo: InputEventCombo, raw: RawInputEvent) {
-    if (combo.callback?.(raw) === false) {
-      return false
-    }
-
-    this.triggerAction(eventName, raw)
-
-    return true
   }
 
   private isExactMatch(
@@ -994,7 +897,6 @@ class InputSystem {
 
   setPointerCaptureBlock(active: boolean, captureId?: string | null) {
     if (active) {
-      this.gestures.cancel()
       this.pointerInputBlocked = true
       this.pointerCaptureId = captureId ?? null
       this.clearPointerState()
@@ -1015,14 +917,7 @@ class InputSystem {
     this.clearPointerState()
   }
 
-  private releasePointer = (event: Event) => {
-    if (
-      !this.gestures.tracking &&
-      (!('pointerType' in event) || event.pointerType === 'mouse')
-    ) {
-      this.clearPointerState()
-    }
-  }
+  private releasePointer = () => this.clearPointerState()
 
   private clearPointerState() {
     this._startPos = null
@@ -1059,7 +954,6 @@ class InputSystem {
   }
 
   private clearTransientState(): void {
-    this.gestures.cancel()
     this.listeners.clear()
     if (this.ownsShortcuts) {
       this.shortcuts.api.clearShortcuts()
@@ -1110,7 +1004,6 @@ class InputSystem {
     this.browserListeners.clear()
     this.clearTransientState()
     this.registry.clear()
-    this.gestures.configure({})
     this.shortcuts.detach(this.registry)
 
     if (failures.length > 0) {

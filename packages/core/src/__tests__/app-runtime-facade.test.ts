@@ -10,7 +10,6 @@ import { subscribeToDiagnosticCounters } from '@asyra/utils'
 
 const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
   const inputRegistry = {
-    setGestureBindings: vi.fn(),
     registerKeyCombinations: vi.fn(),
     unregister: vi.fn()
   }
@@ -274,12 +273,6 @@ describe('Core app runtime facade', () => {
     expect(inputRegistry.registerKeyCombinations).toHaveBeenCalledWith(
       combinations
     )
-    core.setInputGestureBindings('input.shortcut.save', [])
-    core.setInputGestureBindings('input.shortcut.save')
-    expect(inputRegistry.setGestureBindings.mock.calls).toEqual([
-      ['input.shortcut.save', []],
-      ['input.shortcut.save', undefined]
-    ])
     dispose()
     dispose()
     expect(inputRegistry.unregister).toHaveBeenCalledOnce()

@@ -508,8 +508,6 @@
           "apps/asyra-fieldscope": ["e2e/configuration-canvas-history.spec.ts"],
           "apps/asyra-whiteboard": ["e2e/interaction.spec.ts"],
           "apps/asyra-design": [
-            "e2e/gestures.spec.ts",
-            "e2e/primary-pointer.spec.ts",
             "e2e/selection.spec.ts",
             "e2e/transaction-history-groups.spec.ts"
           ]
@@ -564,7 +562,7 @@
       },
       {
         "reason": "design-shell",
-        "pattern": "apps/asyra-design/(src/((app|common-apis|init|config|providers|contexts|toolbar|workspace)/.+|(startup|index|main|workspace|workspace-features)\\..+)|index.html|server/.+)",
+        "pattern": "apps/asyra-design/(src/((app|common-apis|init|config|providers|contexts|toolbar|workspace)/.+|controllers/[^/]+-preferences\\.ts|(startup|index|main|workspace|workspace-features)\\..+)|index.html|server/.+)",
         "proofs": {
           "apps/asyra-design": ["e2e/app.spec.ts"]
         }

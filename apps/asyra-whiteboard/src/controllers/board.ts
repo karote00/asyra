@@ -3,7 +3,7 @@ import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { createBoardView } from '../projections/board-view'
 import { calculateZoomToCenter, type Rect } from '@asyra/utils'
 import { zoomFit } from '../common-apis/viewport'
-import { boardGestures, MAX_ZOOM } from '../config/navigation'
+import { MAX_ZOOM } from '../config/navigation'
 import type { ResizeHandle } from '../domain/transform'
 import type { ClipboardNode } from '../common-apis/board'
 import type { createSession } from '../init/session'
@@ -395,16 +395,11 @@ export function createBoardController(
     }
   }
 
-  const releaseGestures = session.core.registerInputKeyCombinations(
-    boardGestures(session.core, controller)
-  )
-
   function release() {
     if (disposed) {
       return
     }
 
-    releaseGestures()
     textEditing.cancel()
     disposed = true
     view.dispose()
