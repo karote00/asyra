@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.39 - Unreleased
+
+- Document native wheel units and `raw.pointer.deltaMode` in the offline
+  Input System reference.
+
 ## 0.1.38 - Unreleased
 
 - Restore the keyboard, mouse and wheel input contracts in the offline API
