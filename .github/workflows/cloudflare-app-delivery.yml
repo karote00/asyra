@@ -108,14 +108,12 @@ jobs:
         with:
           name: apps-static-${{ env.SOURCE_SHA }}
           path: tmp/cloudflare-apps/
-      - name: Restore frozen release guidance
+      - name: Restore this run's checkpoint on retry
         id: guidance-restore
         if: steps.current.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/cloudflare-release-guidance.mjs restore ${{ matrix.app }}
       - name: Prepare release summary against the current production delivery
         if: steps.current.outputs.publish == 'true'
@@ -169,6 +167,7 @@ jobs:
         run: |
           printf 'Source: `%s`\n\nCloudflare deployment: `%s`\n\nProduction: %s\n' "$SOURCE_SHA" "$DEPLOYMENT_ID" "$DEPLOYED_ORIGIN" >> "$GITHUB_STEP_SUMMARY"
       - name: Retain per-owner release guidance result
+        id: guidance-record
         if: always() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''
         env:
           DEPLOYMENT_ID: ${{ steps.deploy.outputs.pages-deployment-id }}
@@ -176,9 +175,9 @@ jobs:
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
         run: node scripts/cloudflare-release-guidance.mjs record ${{ matrix.app }}
       - name: Retain publication attempt evidence
-        if: always()
+        if: always() && steps.guidance-record.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-guidance-${{ matrix.app }}-${{ env.SOURCE_SHA }}-result-${{ github.run_attempt }}
           path: tmp/cloudflare-release-guidance/${{ matrix.app }}.json.result.json.*.json
-          if-no-files-found: ignore
+          if-no-files-found: error

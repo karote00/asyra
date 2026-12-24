@@ -1,0 +1,50 @@
+name: Cloudflare deployment records
+
+on:
+  workflow_run:
+    workflows:
+      - Website - Cloudflare Pages
+      - Apps - Cloudflare Pages
+      - Design - Cloudflare Pages
+      - FieldScope - Cloudflare Pages
+      - Sim - Cloudflare Pages
+      - BIM - Cloudflare Pages
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-deployment-records
+  queue: max
+
+jobs:
+  archive:
+    if: >-
+      github.repository_id == '893098287' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_repository.id == 893098287 &&
+      github.event.workflow_run.head_branch == 'main'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only run the writer from the default branch. Deployment artifacts are data.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Archive the completed deployment attempt
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          DEPLOYMENT_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node scripts/cloudflare-release-records.mjs

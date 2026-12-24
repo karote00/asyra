@@ -91,9 +91,13 @@ and artifact integrity before mutation. Generated admission evidence lives at:
 - Create-app: `tmp/create-app-release-evidence/<app>/guidance.json`
 - Cloudflare: `tmp/cloudflare-release-guidance/<app>.json`
 
-npm retries require the same version and integrity. Cloudflare retries require
-the same source, artifact bytes and deployment identity. Retained candidates
-preserve the original predecessor. Newer deployments use verified predecessors.
+npm retries require the same version and integrity. A Cloudflare retry within
+one run preserves the original predecessor, source, artifact bytes and
+deployment identity. A new manual dispatch checks the current successful
+Pages deployment and its source marker, including for a same-SHA redeployment.
+The [public deployment records](../../workflows/app-cloudflare.md#public-deployment-records)
+are independent of admission. Expired artifacts from earlier runs cannot block
+a new dispatch.
 Publication follows the explicit authorization in the
 [Git policy](../../workflows/git-commit-push-policy.md).
 

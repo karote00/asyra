@@ -21,7 +21,6 @@ const forms = [
   /^diff --name-only (?:--no-renames )?-z SHA(?: SHA)? --$/,
   /^ls-files (?:--cached )?--others --exclude-standard -z$/,
   /^ls-tree -r --name-only -z SHA$/,
-  /^ls-tree --name-only SHA -- scripts\/cloudflare-release-guidance\.mjs$/,
   /^show SHA:(?:(?:apps|create-app|packages)\/[\w-]+\/package\.json|docs\/ai\/framework\/decisions\/releases\/unreleased\.md)$/
 ]
 

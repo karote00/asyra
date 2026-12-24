@@ -363,13 +363,13 @@ function publication({ bundle, path, verified, owner, target, matrix }) {
     {
       producer: publish,
       after: {
+        id: 'guidance-record',
         run: command('record'),
         when: "always() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''"
       },
       name: guidance + '-result-' + attempt,
       path: report + '.result.json.*.json',
-      when: 'always()',
-      options: { 'if-no-files-found': 'ignore' }
+      when: "always() && steps.guidance-record.outcome == 'success'"
     }
   ]
 }

@@ -124,10 +124,15 @@ this job receives the Cloudflare token. It checks the current main SHA before
 uploading; obsolete candidates are skipped. Publication is serialized and does
 not cancel an in-progress deployment. Wrangler runs in a separate temporary
 folder so its installation files cannot enter the public artifact. After
-upload, the production smoke checks all 46 pages and the workflow checks the
-public `deployment-version.json` against the candidate SHA. A failed public
-check marks the run failed; it does not automatically retry publication or
-roll back production. Inspect the actual Cloudflare deployment before recovery.
+upload, the production smoke checks the registered pages and the workflow
+checks the public `deployment-version.json` against the candidate SHA. A failed
+public check marks the run failed without automatic retry or rollback.
+
+For [verification and recovery](../../../docs/ai/workflows/app-cloudflare.md#verification-and-recovery),
+rerun a job to resume its original candidate or start a new manual dispatch
+to build against the current Pages deployment. A fresh run needs no previous
+Actions artifact. A separate workflow archives the candidate and result on
+`deployment-records` after publication.
 
 To activate the workflow after review:
 
