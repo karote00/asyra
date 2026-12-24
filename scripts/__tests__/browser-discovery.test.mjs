@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { URL } from 'node:url'
+import { designArgs } from '../ci/browser-evidence.mjs'
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('PRs cannot execute Playwright discovery')
 }
@@ -64,6 +65,23 @@ test('hosted browser discovery separates mutually exclusive analytics and narrow
     touch.map(([, project]) => project),
     ['narrow']
   )
+})
+
+test('Design discovery matches literal title punctuation without admitting a different case', () => {
+  const file = 'e2e/menu.spec.ts'
+  const title = 'Menu (desktop) opens [item] + details?'
+  const [, pattern] = designArgs(
+    [file],
+    [{ file, id: 'menu', project: 'chromium', title }]
+  )
+  const filter = new RegExp(pattern)
+
+  assert.match('chromium menu.spec.ts ' + title, filter)
+  assert.doesNotMatch(
+    'chromium menu.spec.ts Menu desktop opens [item] + details?',
+    filter
+  )
+  assert.doesNotMatch('chromium menu.spec.ts ' + title + ' extra', filter)
 })
 
 test('Design collaboration discovers only scheduled cases unless a recording or experiment is explicitly requested', () => {
