@@ -199,17 +199,25 @@ export function completion(workflows, check) {
     )
   }
 
-  for (const [from, to] of [
-    ['/deployment-version.json', '/other.json'],
-    ['assert.equal(response.status, 200); ', ''],
-    ['no-store', 'force-cache']
-  ]) {
-    probe(site, 'altered version verification ' + from, (j) => {
-      const s = command(j.publish, 'deployment-version.json')
+  probe(site, 'missing public revision verification', (j) => {
+    const step = command(j.publish, 'production-smoke.mjs')
 
-      s.run = s.run.replace(from, to)
-    })
-  }
+    step.run = step.run.replace(' --deployment', '')
+  })
+  probe(site, 'repeated upload during recovery', (j) => {
+    j.publish.steps.find((step) => step.id === 'deploy').if =
+      "steps.current.outputs.publish == 'true'"
+  })
+  probe(site, 'skipped verification during recovery', (j) => {
+    command(j.publish, 'production-smoke.mjs').if =
+      "steps.deploy.outcome == 'success'"
+  })
+  probe(site, 'lost deployment identity during recovery', (j) => {
+    command(
+      j.publish,
+      'cloudflare-release-guidance.mjs record'
+    ).env.DEPLOYMENT_ID = '${{ steps.deploy.outputs.pages-deployment-id }}'
+  })
 
   done()
 }

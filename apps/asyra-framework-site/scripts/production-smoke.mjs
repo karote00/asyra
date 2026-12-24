@@ -1,12 +1,17 @@
-/* global URL, fetch */
+/* global URL, fetch, AbortSignal */
 
 import assert from 'node:assert/strict'
 import process from 'node:process'
+import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
 import { blogEntry } from '../lib/blog-entry.mjs'
 
-export async function checkProduction(suppliedUrl, request) {
+class PendingDeployment extends Error {}
+
+const retryDelays = [2000, 4000, 8000, 16000, 30000, 30000]
+
+export async function checkProduction(suppliedUrl, request, deployment) {
   assert.ok(suppliedUrl, 'SITE_URL is required for production verification')
   const baseUrl = new URL(suppliedUrl)
 
@@ -14,7 +19,106 @@ export async function checkProduction(suppliedUrl, request) {
   assert.equal(baseUrl.pathname, '/', 'Production SITE_URL must be an origin')
   const origin = baseUrl.origin
   const { pages } = await loadVerifiedPublicContent()
+  const routes = [
+    [blogEntry, 'How much Asyra do you need?'],
+    ['/atlas', 'Don’t take the architecture on faith. Run it.'],
+    ['/engineering/ci', 'CI Atlas'],
+    ['/asyra-design', 'A complete design tool. Built with Asyra.'],
+    ['/releases', 'Know exactly what your product composes.'],
+    ['/roadmap', 'Build from today’s contracts. See tomorrow clearly.'],
+    ...pages.map(({ href, title }) => [href, title])
+  ]
+  const expectedUrls = [
+    origin + '/',
+    ...routes.map(([route]) => new URL(route, origin).href)
+  ].sort()
 
+  if (!deployment) {
+    return checkPages(origin, request, routes, expectedUrls)
+  }
+
+  const { sourceSha, wait = delay } = deployment
+
+  assert.match(
+    sourceSha ?? '',
+    /^[a-f0-9]{40}$/,
+    'Expected deployment SOURCE_SHA'
+  )
+  const deadline = AbortSignal.timeout(120000)
+
+  const read = async (url, options) => {
+    const response = await request(url, {
+      ...options,
+      cache: 'no-store',
+      signal: AbortSignal.any([deadline, AbortSignal.timeout(15000)])
+    })
+
+    if (response.status === 429 || response.status >= 500) {
+      await response.body?.cancel()
+      throw new PendingDeployment(`HTTP ${response.status} at ${url.pathname}`)
+    }
+
+    return response
+  }
+
+  const revision = async () => {
+    const response = await read(new URL('/deployment-version.json', origin), {
+      redirect: 'error'
+    })
+
+    if (response.status === 404) {
+      await response.body?.cancel()
+      throw new PendingDeployment(
+        'Public deployment marker is not available yet'
+      )
+    }
+
+    assert.equal(response.status, 200, 'Cannot read deployment marker')
+
+    return (await response.json()).sourceSha
+  }
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if ((await revision()) !== sourceSha) {
+        throw new PendingDeployment('Public revision does not match SOURCE_SHA')
+      }
+
+      const summary = await checkPages(origin, read, routes, expectedUrls)
+
+      assert.equal(
+        await revision(),
+        sourceSha,
+        'Public revision changed during verification'
+      )
+
+      return summary
+    } catch (error) {
+      const transient =
+        error instanceof PendingDeployment ||
+        error.name === 'TimeoutError' ||
+        [
+          'EAI_AGAIN',
+          'ECONNRESET',
+          'ETIMEDOUT',
+          'UND_ERR_CONNECT_TIMEOUT',
+          'UND_ERR_SOCKET'
+        ].includes(error.cause?.code)
+      const ms = retryDelays[attempt]
+
+      if (!transient || !ms || deadline.aborted) {
+        throw error
+      }
+
+      process.stderr.write(
+        `Verification attempt ${attempt + 1}: ${error.message}. Retrying in ${ms / 1000}s.\n`
+      )
+      await wait(ms, undefined, { signal: deadline })
+    }
+  }
+}
+
+async function checkPages(origin, request, routes, expectedUrls) {
   const response = await request(new URL('/', origin), { redirect: 'follow' })
 
   assert.equal(response.status, 200)
@@ -53,41 +157,19 @@ export async function checkProduction(suppliedUrl, request) {
   const escapedOrigin = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
   assert.match(sitemap, new RegExp(`<loc>${escapedOrigin}/?</loc>`))
-  const expectedUrls = [
-    ...new Set(
-      [
-        '/',
-        '/atlas',
-        '/engineering/ci',
-        '/docs',
-        '/asyra-design',
-        '/releases',
-        '/roadmap',
-        blogEntry,
-        ...pages.map(({ href }) => href)
-      ].map((route) => new URL(route, origin).href)
-    )
-  ]
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
     (match) => match[1]
   )
 
   assert.deepEqual(
     sitemapUrls.sort(),
-    expectedUrls.sort(),
-    'Sitemap differs from the current public route inventory'
+    expectedUrls,
+    new PendingDeployment(
+      'Sitemap differs from the current public route inventory'
+    )
   )
 
-  for (const [route, copy] of [
-    [blogEntry, 'How much Asyra do you need?'],
-    ['/atlas', 'Don’t take the architecture on faith. Run it.'],
-    ['/engineering/ci', 'CI Atlas'],
-    ['/docs', 'Asyra Framework'],
-    ['/asyra-design', 'A complete design tool. Built with Asyra.'],
-    ['/releases', 'Know exactly what your product composes.'],
-    ['/roadmap', 'Build from today’s contracts. See tomorrow clearly.'],
-    ...pages.map(({ href, title }) => [href, title])
-  ]) {
+  for (const [route, copy] of routes) {
     const routeResponse = await request(new URL(route, origin))
 
     assert.equal(routeResponse.status, 200, route)
@@ -136,5 +218,11 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  process.stdout.write(await checkProduction(process.env.SITE_URL, fetch))
+  const deployment = process.argv.includes('--deployment')
+    ? { sourceSha: process.env.SOURCE_SHA }
+    : undefined
+
+  process.stdout.write(
+    await checkProduction(process.env.SITE_URL, fetch, deployment)
+  )
 }

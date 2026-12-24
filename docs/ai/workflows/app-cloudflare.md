@@ -134,6 +134,13 @@ release. Inspect the project and source marker before retrying.
   new candidate. Prior Actions artifacts and archived records are never inputs
   to a new dispatch. Missing or conflicting production markers still block it.
 
+For the website, a pending version or stale sitemap can trigger bounded
+read-only retries within the publication job. Rerunning a job with a successful
+upload receipt verifies that same deployment when its ID, source and artifact
+still match. It skips Wrangler and records `attemptPublished: false` with the
+new verification outcome. See the
+[website recovery procedure](../../../apps/asyra-framework-site/docs/static-delivery.md).
+
 A later failed upload retains the last known published deployment receipt and its
 verification result. `deploymentId`, `published` and `verified` describe that
 recorded deployment; `status`, `attemptPublished` and `attemptVerified` describe

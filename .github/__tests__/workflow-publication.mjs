@@ -6,7 +6,6 @@ import {
   checkpoint,
   directory,
   expression as ref,
-  lines,
   requireValues,
   runContext
 } from './workflow-values.mjs'
@@ -48,21 +47,10 @@ function deployTarget(command, root, expected, project, context) {
   )
 }
 
-function siteVerification(run) {
-  const [ready, smoke, marker, ...rest] = lines(run)
-
-  return (
-    !rest.length &&
-    ready === 'node scripts/wait-for-http.mjs "$SITE_URL" HEAD 60000' &&
-    smoke === 'node apps/asyra-framework-site/scripts/production-smoke.mjs' &&
-    marker ===
-      [
-        `node --input-type=module -e "import assert from 'node:assert/strict';`,
-        `const response = await fetch(process.env.SITE_URL + '/deployment-version.json', { cache: 'no-store' });`,
-        'assert.equal(response.status, 200);',
-        'assert.equal((await response.json()).sourceSha, process.env.SOURCE_SHA);"'
-      ].join(' ')
-  )
+export function resultCondition(app) {
+  return app
+    ? "always() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''"
+    : "always() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled' || steps.admission.outputs.operation == 'verify')"
 }
 
 export function checkPublication(workflow, job, kind, context) {
@@ -112,6 +100,11 @@ export function checkPublication(workflow, job, kind, context) {
   const prepare = gate('prepare')
   const restore = gate('restore')
   const check = gate('check')
+
+  if (!app) {
+    assert.equal(job.steps[check].id, 'admission', context)
+  }
+
   const checkpointIndex = job.steps.findIndex(
     (s) => s.id === 'guidance-checkpoint'
   )
@@ -142,7 +135,13 @@ export function checkPublication(workflow, job, kind, context) {
 
   assert.ok(deploy?.uses?.startsWith('cloudflare/wrangler-action@'), context)
   blocking(deploy, context)
-  assert.equal(condition(deploy.if), enabled, context)
+  assert.equal(
+    condition(deploy.if),
+    app
+      ? enabled
+      : enabled + " && steps.admission.outputs.operation == 'upload'",
+    context
+  )
   requireValues(runContext(workflow, job, deploy).env, source, context)
   const { command, workingDirectory, ...options } = deploy.with
 
@@ -164,11 +163,13 @@ export function checkPublication(workflow, job, kind, context) {
     job,
     {
       id: 'verify',
-      when: enabled,
+      when: app
+        ? enabled
+        : "steps.deploy.outcome == 'success' || steps.admission.outputs.operation == 'verify'",
       env: { ...source, ...target },
-      ...(app
-        ? { run: 'node scripts/app-cloudflare.mjs verify "$DEPLOYED_APP"' }
-        : { match: siteVerification })
+      run: app
+        ? 'node scripts/app-cloudflare.mjs verify "$DEPLOYED_APP"'
+        : 'node apps/asyra-framework-site/scripts/production-smoke.mjs --deployment'
     },
     context
   )
@@ -177,10 +178,14 @@ export function checkPublication(workflow, job, kind, context) {
     job,
     {
       run: 'node scripts/cloudflare-release-guidance.mjs record ' + owner,
-      when: "always() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''",
+      when: resultCondition(app),
       env: {
         ...source,
-        DEPLOYMENT_ID: ref('steps.deploy.outputs.pages-deployment-id'),
+        DEPLOYMENT_ID: ref(
+          app
+            ? 'steps.deploy.outputs.pages-deployment-id'
+            : 'steps.deploy.outputs.pages-deployment-id || steps.admission.outputs.deployment-id'
+        ),
         DEPLOY_OUTCOME: ref('steps.deploy.outcome'),
         VERIFY_OUTCOME: ref('steps.verify.outcome')
       }
