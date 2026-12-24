@@ -43,7 +43,7 @@ vi.mock('../../../contexts', () => ({
     getElementComputedData: vi.fn((elementId: string) =>
       mocks.getElementById(elementId)?.getAllComputedData?.()
     ),
-    getElementData: vi.fn((elementId: string) => {
+    getElementMetadata: vi.fn((elementId: string) => {
       const element = mocks.getElementById(elementId)
 
       if (!element) {
@@ -52,7 +52,7 @@ vi.mock('../../../contexts', () => ({
 
       return {
         visible: element.get('visible'),
-        children: element.get('children'),
+        childCount: element.get('children')?.length ?? 0,
         type: element.get('type')
       }
     }),

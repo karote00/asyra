@@ -581,9 +581,30 @@ const getVectorOffset = (computed: { x?: number; y?: number }) => ({
   y: typeof computed.y === 'number' ? computed.y : 0
 })
 
-const getVectorComputed = (elementId: string) => {
+const topologyFields = ['points', 'segments', 'networks']
+const localTopologyFields = [...topologyFields, 'x', 'y']
+const vectorGeometryFields = [
+  'x',
+  'y',
+  'width',
+  'height',
+  'closed',
+  'scaleX',
+  'scaleY',
+  'rotation',
+  'skewX',
+  'skewY'
+]
+
+const vectorPatchFields = [...topologyFields, ...vectorGeometryFields]
+
+const getVectorComputed = (
+  elementId: string,
+  fields: readonly string[] = topologyFields
+) => {
   const computedRaw = core.getElementComputedData(
-    elementId
+    elementId,
+    fields
   ) as Partial<VectorComputedData> | null
 
   if (!computedRaw || !isVectorComputedData(computedRaw)) {
@@ -605,7 +626,7 @@ const applyVectorPreview = (
 }
 
 const getVectorTopologyLocal = (elementId: string): VectorTopology => {
-  const computed = getVectorComputed(elementId)
+  const computed = getVectorComputed(elementId, localTopologyFields)
 
   if (!computed) {
     return createEmptyVectorTopology()
@@ -629,11 +650,20 @@ const getVectorTopologyLocal = (elementId: string): VectorTopology => {
   }
 }
 
-const getVectorTopologyStored = (elementId: string): VectorTopology => {
+const getVectorTopologyStored = (
+  elementId: string,
+  required = false
+): VectorTopology => {
   return measureBrowserDragPhase('vector-api:topology-read', () => {
     const computed = getVectorComputed(elementId)
 
     if (!computed) {
+      if (required) {
+        throw new Error(
+          `Vector topology operation requires existing computed vector data for "${elementId}".`
+        )
+      }
+
       return createEmptyVectorTopology()
     }
 
@@ -888,13 +918,13 @@ const getVectorGeometryMutationValues = (
 }
 
 const createVectorPointMutationPatch = (
-  elementId: string,
+  previousComputed: Partial<VectorComputedData> | null,
   previousTopology: VectorTopology,
   nextTopology: VectorTopology,
   closed?: boolean
 ): ComputedDataPatch => {
   const geometry = getVectorGeometryMutationValues(
-    getVectorComputed(elementId),
+    previousComputed,
     previousTopology,
     nextTopology
   )
@@ -990,19 +1020,6 @@ export const createVectorComputedPatchFromTopologyChange = ({
 
   return patch
 }
-
-const createVectorTopologyMutationPatch = (
-  elementId: string,
-  previousTopology: VectorTopology,
-  nextTopology: VectorTopology,
-  closed?: boolean
-): ComputedDataPatch =>
-  createVectorComputedPatchFromTopologyChange({
-    previousComputed: getVectorComputed(elementId),
-    previousTopology,
-    nextTopology,
-    closed
-  })
 
 const getRecordSetIds = (patch: ComputedDataPatch, recordKey: string) =>
   Object.keys(patch.records?.[recordKey]?.set ?? {})
@@ -1100,18 +1117,18 @@ const assertVectorTopologyOperationPatchScope = (
 }
 
 const createVectorTopologyOperationPatch = (
-  elementId: string,
+  previousComputed: Partial<VectorComputedData>,
   operation: VectorTopologyOperation,
   previousTopology: VectorTopology,
   nextTopology: VectorTopology,
   closed?: boolean
 ): ComputedDataPatch => {
-  const patch = createVectorTopologyMutationPatch(
-    elementId,
+  const patch = createVectorComputedPatchFromTopologyChange({
+    previousComputed,
     previousTopology,
     nextTopology,
     closed
-  )
+  })
 
   assertVectorTopologyOperationPatchScope(
     operation,
@@ -1121,16 +1138,6 @@ const createVectorTopologyOperationPatch = (
   )
 
   return patch
-}
-
-const assertVectorTopologyOperationCanPatch = (elementId: string) => {
-  const computed = getVectorComputed(elementId)
-
-  if (!computed) {
-    throw new Error(
-      `Vector topology operation requires existing computed vector data for "${elementId}".`
-    )
-  }
 }
 
 const commitVectorTopologyOperation = (
@@ -1145,7 +1152,13 @@ const commitVectorTopologyOperation = (
     () => {
       const transientVectorPointDrag = isTransientVectorPointDragUpdate(options)
 
-      assertVectorTopologyOperationCanPatch(elementId)
+      const computed = getVectorComputed(elementId, vectorPatchFields)
+
+      if (!computed) {
+        throw new Error(
+          `Vector topology operation requires existing computed vector data for "${elementId}".`
+        )
+      }
 
       emitDiagnosticCounter('vector-api-operation-commit-count')
       let patch: ComputedDataPatch
@@ -1160,7 +1173,7 @@ const commitVectorTopologyOperation = (
             )
 
             return createVectorTopologyOperationPatch(
-              elementId,
+              computed,
               operation,
               previousTopology,
               nextTopology,
@@ -1241,9 +1254,11 @@ const commitVectorPointMutation = (
         : 'vector-api-commit-non-transient-count'
     )
 
+    const computed =
+      core.getElementComputedData(elementId, vectorGeometryFields) ?? null
     const patch = measureBrowserDragPhase('vector-api:commit:build-patch', () =>
       createVectorPointMutationPatch(
-        elementId,
+        computed,
         previousTopology,
         nextTopology,
         options?.closed
@@ -1274,8 +1289,6 @@ const commitVectorPointMutation = (
     if (
       !patch.records &&
       Object.keys(patch.values ?? {}).every((key) => {
-        const computed = getVectorComputed(elementId)
-
         return isEqual(
           computed?.[key as keyof VectorComputedData],
           patch.values?.[key]
@@ -1491,6 +1504,106 @@ export const prepareVectorElementData = (
   }
 }
 
+const findEditablePoint = (
+  topology: VectorTopology,
+  workspacePos: PositionData,
+  hitRadius?: number
+): VectorEditablePointHit | null => {
+  const anchorPoints = vectorTopologyToAnchorPoints(topology, {
+    includeSyntheticHandles: true
+  })
+
+  if (anchorPoints.length === 0) {
+    return null
+  }
+
+  const radius = hitRadius ?? VECTOR_POINT_HIT_RADIUS
+  const radiusSquared = radius * radius
+
+  let closestHit: VectorEditablePointHit | null = null
+  let closestDist = Number.POSITIVE_INFINITY
+
+  const checkTarget = (
+    point: VectorAnchorPoint,
+    index: number,
+    target: VectorPointTarget,
+    position: PositionData | null
+  ) => {
+    if (!position) {
+      return
+    }
+
+    const dx = position.x - workspacePos.x
+    const dy = position.y - workspacePos.y
+    const dist = dx * dx + dy * dy
+
+    if (dist > radiusSquared || dist > closestDist) {
+      return
+    }
+
+    closestDist = dist
+    closestHit = {
+      point,
+      index,
+      target,
+      position
+    }
+  }
+
+  anchorPoints.forEach((point, index) => {
+    checkTarget(
+      point,
+      index,
+      VECTOR_TOKENS.POINT.TARGET.IN_HANDLE,
+      point.inHandle
+    )
+    checkTarget(
+      point,
+      index,
+      VECTOR_TOKENS.POINT.TARGET.OUT_HANDLE,
+      point.outHandle
+    )
+    checkTarget(point, index, VECTOR_TOKENS.POINT.TARGET.ANCHOR, {
+      x: point.x,
+      y: point.y
+    })
+  })
+
+  return closestHit
+}
+
+export function sampleVectorEditingHit(
+  elementId: string,
+  client: PositionData,
+  options: { anchorsOnly: boolean; segments: boolean }
+) {
+  const position = core.getMousePosInWorkspace({
+    clientX: client.x,
+    clientY: client.y
+  })
+  const scale = core.getViewportScale() || 1
+  const topology = getVectorTopologyWorkspace(elementId)
+  const hit = findEditablePoint(
+    topology,
+    position,
+    VECTOR_POINT_HIT_RADIUS / scale
+  )
+  const point =
+    options.anchorsOnly && hit?.target !== VECTOR_TOKENS.POINT.TARGET.ANCHOR
+      ? null
+      : hit
+  const segment =
+    !point && options.segments
+      ? getNearestVectorSegmentHit(
+          topology,
+          position,
+          VECTOR_SEGMENT_HIT_RADIUS / scale
+        )
+      : null
+
+  return { point, segment }
+}
+
 export const vectorApis = {
   commitVectorPreview(elementId: string, preview: VectorPreview) {
     const patch = preview.finalPatch((keys) =>
@@ -1517,7 +1630,7 @@ export const vectorApis = {
       }
 
       seenElementIds.add(elementId)
-      if (core.getElementData(elementId)?.type !== 'vector') {
+      if (core.getElementMetadata(elementId)?.type !== 'vector') {
         throw new Error(
           `[Vector APIs] Transient preview cancellation requires active vector "${elementId}"`
         )
@@ -1590,68 +1703,11 @@ export const vectorApis = {
     workspacePos: PositionData,
     hitRadius?: number
   ): VectorEditablePointHit | null => {
-    const topology = getVectorTopologyWorkspace(elementId)
-    const anchorPoints = vectorTopologyToAnchorPoints(topology, {
-      includeSyntheticHandles: true
-    })
-
-    if (anchorPoints.length === 0) {
-      return null
-    }
-
-    const radius = hitRadius ?? VECTOR_POINT_HIT_RADIUS
-    const radiusSquared = radius * radius
-
-    let closestHit: VectorEditablePointHit | null = null
-    let closestDist = Number.POSITIVE_INFINITY
-
-    const checkTarget = (
-      point: VectorAnchorPoint,
-      index: number,
-      target: VectorPointTarget,
-      position: PositionData | null
-    ) => {
-      if (!position) {
-        return
-      }
-
-      const dx = position.x - workspacePos.x
-      const dy = position.y - workspacePos.y
-      const dist = dx * dx + dy * dy
-
-      if (dist > radiusSquared || dist > closestDist) {
-        return
-      }
-
-      closestDist = dist
-      closestHit = {
-        point,
-        index,
-        target,
-        position
-      }
-    }
-
-    anchorPoints.forEach((point, index) => {
-      checkTarget(
-        point,
-        index,
-        VECTOR_TOKENS.POINT.TARGET.IN_HANDLE,
-        point.inHandle
-      )
-      checkTarget(
-        point,
-        index,
-        VECTOR_TOKENS.POINT.TARGET.OUT_HANDLE,
-        point.outHandle
-      )
-      checkTarget(point, index, VECTOR_TOKENS.POINT.TARGET.ANCHOR, {
-        x: point.x,
-        y: point.y
-      })
-    })
-
-    return closestHit
+    return findEditablePoint(
+      getVectorTopologyWorkspace(elementId),
+      workspacePos,
+      hitRadius
+    )
   },
 
   getVectorAnchorPointAtClientPos: (
@@ -1974,8 +2030,7 @@ export const vectorApis = {
   removeLastSinglePointSubpath: (
     elementId: string
   ): MutationReceipt<boolean> => {
-    assertVectorTopologyOperationCanPatch(elementId)
-    const topology = getVectorTopologyStored(elementId)
+    const topology = getVectorTopologyStored(elementId, true)
     const nextTopology = removeLastSinglePointSubpath(topology)
 
     if (!nextTopology) {
@@ -2188,7 +2243,7 @@ export const vectorApis = {
         return
       }
 
-      const computed = getVectorComputed(elementId)
+      const computed = getVectorComputed(elementId, localTopologyFields)
 
       if (
         !computed ||
@@ -2383,12 +2438,11 @@ export const vectorApis = {
     updates: VectorHandleUpdate[],
     options?: VectorPointMutationOptions
   ) => {
-    assertVectorTopologyOperationCanPatch(elementId)
+    const previousTopology = getVectorTopologyStored(elementId, true)
+
     if (updates.length === 0) {
       return mutationReceipt(null, { acceptedIds: [elementId], changed: false })
     }
-
-    const previousTopology = getVectorTopologyStored(elementId)
 
     if (
       updates.some(

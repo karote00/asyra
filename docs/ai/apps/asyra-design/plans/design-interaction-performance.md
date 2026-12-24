@@ -938,3 +938,59 @@ semantics. Verify nested invalidation, clean group moves, leaf replacement,
 empty groups and actual getter calls. Recheck the same browser inputs and
 report throughput separately from the panel notification measurements.
 Do not change Scene Tree, Selection or Render in this slice.
+
+### Design interaction ownership review
+
+The Design maintainer owns review and closeout. The starting candidate is
+cfce6925a. This task covers the following six ordered stages in Design and
+their directly affected tests. Use the existing Design feature definitions,
+functional responsibility specification, BDD examples, the current App and
+the Core, Preset and rendering calls reached from them. Limit source changes
+to the paths below and measured, generally applicable work in their
+Framework consumers. Keep App policy in Design. No changes to other Apps,
+SDK types, generated templates, Input System, Feature System, wire formats,
+history semantics or storage. Preserve existing local work. Stop a proposed
+deletion if it removes a required receiver, lifecycle guarantee or authority.
+Do not introduce another persistent model, index or feature switch.
+
+| Stage | Work and existing owner | Required evidence |
+| --- | --- | --- |
+| 1 - Interaction eligibility | Use Preset path mode and active vector ID before general hits or object commands, including Contents and direct interactive APIs. Keep tool transitions, point priority, editing shortcuts, navigation and explicit session termination. Remove repeated mode and inactive hover writes. | Exercise a distinct vector, outside row, background, held pointer, active gradient, mode exit and re-entry. Count hit queries and inactive writes. Check active hover, cursor and selection. |
+| 2 - Unused work | Trace the receivers of point drag state, layer source state and topology processing. Remove unused snapshots and precomputed results. Keep structural validation, transient record membership, cancel restoration and final history. | Verify point, segment, handle, continuation, create, interrupted drag, source order, undo and redo. Check excluded hit kinds and scoped topology reads. |
+| 3 - Existing interaction data | Use canonical selection membership, hierarchy rows, ordered children, viewport and pointer samples. Check one-shot selection independently of ranked previews. Resolve target geometry once per relevant input. | Verify nested and root drops, moved siblings, rejection, collapse, stale input, grouping, zoom pivot, click and release-only creation. Count hierarchy work on unchanged targets. Do not keep stale results across input or hierarchy changes. |
+| 4 - Read scope | Use Core metadata, selected fields and existing isolated snapshots for flags, type, geometry, paints, text and affected common queries. Reuse one result within the current operation. Keep property binding, host isolation, input checks and conflict detection. | Count broad reads and metadata calls for unrelated keys, single and batch updates. Verify text sizing, Group behavior, unavailable targets, material edits, user-defined fields and snapshot isolation. |
+| 5 - Presentation | Trace visible rows, UI properties, subscriber disposal, vector thumbnails and active text. Keep the public vector icon map observable. Restrict reads to changed geometry and document replacement. Avoid rebuilding unchanged data on edit exit. | Check same-ID reloads, removal, late observation, remount, unaffected icons, offscreen changes, replay, selection and mixed properties. Compare active and idle notifications. |
+| 6 - Framework decision | Reprofile first input, continuous interaction, settlement, replay and presentation after the App changes. Separate valid owner checks from repeated reads. Change a shared owner only for a reproduced redundancy with an existing general contract and a focused regression. | Compare work counts and timings. If no safe shared change is established, record the evidence and retain the implementation. Do not bypass validation, coalesce publications or assume a complete selection. |
+
+#### Local verification and review
+
+Use a failing focused regression before a production correction when existing
+checks miss it. Compare admitted actions, identifiers, actual values, order
+and work counts. Test normal input alongside interruption and replacement.
+Use the existing Taipei 101 large fixture in isolated headless Chrome only.
+Disable automatic browser opening for the App server. Repeat baseline and
+candidate with identical backing size, camera, instrumentation, viewport and
+input order. Include first and repeated use, ordinary and deep area selection,
+40,000 independent moved elements, zoom, press, first move, release, history
+and two-point path editing. Verify unaffected controls and actual undo and
+redo. Record frame intervals, input latency, observations, counts and
+transaction timing separately. Do not infer physical presentation from a
+frame callback. Report hardware-sensitive results and missing measurements
+without adding time limits to functional tests.
+
+Run targeted source and browser checks, naming, Design type checking,
+affected lint, build and final diff review. Scope review to the resulting
+diff, affected contracts and these gates. Recheck the candidate after any
+correction. Keep evidence local. No remote operations or plan closeout.
+
+#### Feasibility review
+
+Registration already provides path identity and edit mode. Registry disabling
+also affects host commands, so it cannot substitute for target checks.
+A mode observer runs independently of input admission. Its icon map also
+serves external subscribers. Keep isolation and replacement semantics even
+with no visible rows. Ordered membership matters to relocation. Snapshot
+ownership matters to text conflict checks and replay. Do not suppress
+legitimate settlement after a changed parent, an unobserved final pointer
+sample or normalization. Diagnostics must distinguish ineligible work,
+legitimate change, nested costs and browser scheduling.

@@ -11,6 +11,7 @@ interface FixtureDefinition {
   execution: (snapshot: unknown) => unknown
 }
 const mocks = vi.hoisted(() => ({
+  editing: vi.fn(() => false),
   definitions: new Map<string, FixtureDefinition>(),
   beginCreate: vi.fn(),
   beginEdit: vi.fn(),
@@ -42,7 +43,10 @@ vi.mock('../../../common-apis', () => ({
     getElementType: mocks.getElementType
   },
   selectionApis: { getSelectedIds: mocks.getSelectedIds },
-  systemContextApis: { switchPrimaryTool: mocks.switchTool },
+  systemContextApis: {
+    getPathEditingMode: mocks.editing,
+    switchPrimaryTool: mocks.switchTool
+  },
   viewportApis: { getScale: () => 2 }
 }))
 vi.mock('../../../common-apis/text-canvas', () => ({
@@ -57,6 +61,19 @@ vi.mock('../../../common-apis/text-canvas', () => ({
 import { FeatureNames, PrimaryToolType } from '../../../constants'
 import '../index'
 beforeEach(() => vi.clearAllMocks())
+it('ignores a double click on another object during vector editing', () => {
+  mocks.editing.mockReturnValueOnce(true)
+  const feature = mocks.definitions.get(FeatureNames.EDIT_TEXT)
+
+  expect(
+    feature?.execution({
+      primaryTool: PrimaryToolType.SELECT,
+      hoveredElementId: 'text'
+    })
+  ).toBeNull()
+  expect(mocks.getElementType).not.toHaveBeenCalled()
+  expect(mocks.beginEdit).not.toHaveBeenCalled()
+})
 it('owns Text gestures only and leaves provisional creation until release', () => {
   const feature = mocks.definitions.get(FeatureNames.CREATE_TEXT)
 

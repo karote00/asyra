@@ -20,7 +20,7 @@ vi.mock('../../contexts', () => ({
     getElementComputedData: (elementId: string) =>
       mocks.getElementById(elementId)?.getAllComputedData(),
 
-    getElementData: (elementId: string) => {
+    getElementMetadata: (elementId: string) => {
       const element = mocks.getElementById(elementId)
 
       return element

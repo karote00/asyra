@@ -44,6 +44,7 @@ const mocks = vi.hoisted(() => ({
   getSystemPropertyObservable: vi.fn(),
   onUIPropertyChange: vi.fn(),
   defineUIProperty: vi.fn(),
+  getUIProperty: vi.fn(),
   setUIProperty: vi.fn(),
   getElementDataMap: vi.fn(),
   getElementComputedReader: vi.fn(),
@@ -111,6 +112,7 @@ vi.mock('../../contexts', () => ({
     getSystemPropertyObservable: mocks.getSystemPropertyObservable,
     onUIPropertyChange: mocks.onUIPropertyChange,
     setSystemProperty: mocks.setSystemProperty,
+    getUIProperty: mocks.getUIProperty,
     setUIProperty: mocks.setUIProperty,
     getElementComputedReader: mocks.getElementComputedReader
   }
@@ -250,6 +252,13 @@ describe('local computed derived-state initialization', () => {
     vi.unstubAllGlobals()
   })
 
+  it('does not write an empty continuation when editing has already ended', () => {
+    mocks.systemProperties.set('pathEditingVectorId', null)
+    mocks.systemProperties.set('pathEditingContinuation', null)
+    initPathEditingContinuation()
+    expect(mocks.setSystemProperty).not.toHaveBeenCalled()
+  })
+
   it('uses canonical selected identity while the displayed point is awaiting a frame', () => {
     mocks.systemProperties.set('pathEditingVectorId', 'vector-1')
     mocks.systemProperties.set('selectedVectorPoint', {
@@ -263,6 +272,7 @@ describe('local computed derived-state initialization', () => {
 
     initPathEditingContinuation()
 
+    expect(mocks.getVectorAnchorSubpaths).not.toHaveBeenCalled()
     expect(mocks.getVectorAnchorContinuation).toHaveBeenCalledWith(
       'vector-1',
       'point-2'

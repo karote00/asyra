@@ -24,7 +24,7 @@ vi.mock('@asyra/preset', async (importOriginal) => ({
 
 vi.mock('../../../contexts', () => ({
   default: {
-    getElementData: vi.fn((elementId: string) => {
+    getElementMetadata: vi.fn((elementId: string) => {
       const element = mocks.getElementById(elementId)
 
       if (!element) {

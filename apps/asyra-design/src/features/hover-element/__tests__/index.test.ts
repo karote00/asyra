@@ -124,6 +124,7 @@ describe('canvas hierarchy hover feature', () => {
       hoveredId: null
     })
     expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
+    expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
     expect(mocks.resolveCurrent).not.toHaveBeenCalled()
     expect(mocks.updateHoveredElementId).toHaveBeenCalledWith(null)
 
@@ -159,6 +160,8 @@ describe('canvas hierarchy hover feature', () => {
     )
     expect(mocks.resolveCurrent).toHaveBeenCalledWith('nested-leaf', snapshot)
     expect(mocks.updateHoveredElementId).toHaveBeenCalledWith('nested-leaf')
+    expect(mocks.isElementLocked).not.toHaveBeenCalled()
+    expect(mocks.isElementVisible).not.toHaveBeenCalled()
   })
 
   it('keeps a pointer move on another element outside the active path-editing target', () => {
@@ -177,6 +180,7 @@ describe('canvas hierarchy hover feature', () => {
     ).toEqual({
       hoveredId: null
     })
+    expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
     expect(mocks.resolveCurrent).not.toHaveBeenCalled()
     expect(mocks.updateHoveredElementId).toHaveBeenCalledWith(null)
   })

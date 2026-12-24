@@ -200,7 +200,11 @@ const getElementFill = (
   elementId: string,
   fillId: string
 ): { fill: FillAttrs; width: number; height: number } | null => {
-  const computed = core.getElementComputedData(elementId) as Partial<{
+  const computed = core.getElementComputedData(elementId, [
+    'fills',
+    'width',
+    'height'
+  ]) as Partial<{
     fills: FillAttrs[]
     width: number
     height: number
@@ -239,7 +243,7 @@ const getElementFill = (
 }
 
 const getPrimaryFill = (elementId: string): FillAttrs | null => {
-  const computed = core.getElementComputedData(elementId) as {
+  const computed = core.getElementComputedData(elementId, ['fills']) as {
     fills?: unknown
   } | null
 
@@ -334,7 +338,7 @@ export const fillApis = {
   },
 
   addFill: (elementId: string, options?: EVENT_OPTIONS): string | null => {
-    if (!core.getElementData(elementId)) {
+    if (!core.getElementMetadata(elementId)) {
       return null
     }
 

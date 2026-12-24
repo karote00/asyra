@@ -17,7 +17,7 @@ vi.mock('../../../contexts', () => ({
   default: {
     getSystemProperty: mocks.getSystemProperty,
 
-    getElementData: (id: string) => {
+    getElementMetadata: (id: string) => {
       const element = mocks.getElementById(id)
 
       return element ? { id, type: element.get('type') } : undefined

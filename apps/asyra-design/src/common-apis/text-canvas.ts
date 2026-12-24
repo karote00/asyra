@@ -35,7 +35,7 @@ const publish = (next: TextCanvasSession | null, preserveDraft = false) => {
 }
 
 const readTarget = (id: string) => {
-  const element = core.getElementData(id)
+  const element = core.getElementMetadata(id)
 
   if (
     !element ||

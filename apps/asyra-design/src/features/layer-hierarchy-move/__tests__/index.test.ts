@@ -49,10 +49,7 @@ import {
 
 const source: ResolvedLayerMoveSource = {
   elementIds: ['b', 'a'],
-  sourceParentId: 'workspace',
-  preSessionSelection: ['other'],
-  requestedSourceSelection: ['b', 'a'],
-  replacesSelection: true
+  sourceParentId: 'workspace'
 }
 
 const pointer = (

@@ -143,6 +143,37 @@ const valid = ({
   }
 }
 
+// A pointer session owns a fixed source. Hierarchy publications and collapse
+// state replace their values, so either change invalidates a stationary target.
+export const createLayerDropResolver = (source: ResolvedLayerMoveSource) => {
+  type Input = Omit<ProjectLayerDropIntentInput, 'source'>
+  let previous: Input | undefined
+  let intent: LayerDropIntent | undefined
+
+  return (input: Input): LayerDropIntent => {
+    const { target } = input
+
+    if (
+      intent &&
+      previous &&
+      previous.flattenedIds === input.flattenedIds &&
+      previous.elementDataMap === input.elementDataMap &&
+      previous.collapsedGroupIds === input.collapsedGroupIds &&
+      (target.kind === 'workspace'
+        ? intent.zone === 'workspace'
+        : target.zone === intent.zone &&
+          target.elementId === intent.targetElementId)
+    ) {
+      return intent
+    }
+
+    intent = projectLayerDropIntent({ ...input, source })
+    previous = input
+
+    return intent
+  }
+}
+
 export const projectLayerDropIntent = ({
   target,
   source,

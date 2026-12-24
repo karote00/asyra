@@ -18,6 +18,7 @@ import {
 } from '@asyra/core'
 import {
   cursorApis,
+  sampleVectorEditingHit,
   elementApis,
   selectionApis,
   systemContextApis,
@@ -34,13 +35,7 @@ import {
   InputSystemEvents,
   PrimaryToolType
 } from '../../constants'
-import {
-  createPointHandleComputedPatchIntent,
-  createPathEditingVectorOperationRequest,
-  createStructuralVectorOperationPatchIntent,
-  type PointHandleComputedPatchIntent,
-  type PathEditingVectorOperationRequest
-} from '../path-editing-intents'
+import { createStructuralVectorOperationPatchIntent } from '../path-editing-intents'
 import type { StructuralVectorOperationPatchIntent } from '../../common-apis/element/vector-operation-intent'
 
 interface PenState extends Record<string, unknown> {
@@ -67,8 +62,6 @@ interface VectorPointDragTargetState extends Record<string, unknown> {
 interface SelectVectorPointState extends Record<string, unknown> {
   segmentId?: string
   dragTarget: VectorPointDragTargetState | null
-  operationRequest?: PathEditingVectorOperationRequest | null
-  computedPatchIntent?: PointHandleComputedPatchIntent | null
   runtimeBefore: VectorEditingRuntimeState
 }
 
@@ -285,15 +278,6 @@ const setSelectedAnchorPoint = (
     },
     options
   )
-}
-
-const getCurrentMouseWorkspacePos = () => {
-  const snapshot = systemContextApis.getSnapshot()
-
-  return elementApis.getMousePosInWorkspace({
-    x: snapshot.mousePosition.x,
-    y: snapshot.mousePosition.y
-  })
 }
 
 const hasMovedBeyondPenCurveThreshold = (
@@ -843,7 +827,9 @@ export const penFeature = defineFeature<Record<string, unknown>, PenState>(
           return
         }
 
-        const mouseWorkspacePos = getCurrentMouseWorkspacePos()
+        const mouseWorkspacePos = elementApis.getMousePosInWorkspace(
+          snapshot.mousePosition
+        )
 
         if (!mouseWorkspacePos) {
           return
@@ -884,10 +870,15 @@ export const selectVectorPointFeature = defineFeature<
         return null
       }
 
-      const selectedIds = selectionApis.getSelectedIds()
       const pathEditingVectorId = systemContextApis.getPathEditingVectorId()
 
-      if (!isPathEditingVectorSelected(selectedIds, pathEditingVectorId)) {
+      if (
+        !pathEditingVectorId ||
+        !isPathEditingVectorSelected(
+          selectionApis.getSelectedIds(),
+          pathEditingVectorId
+        )
+      ) {
         return null
       }
 
@@ -907,16 +898,6 @@ export const selectVectorPointFeature = defineFeature<
             : null
 
         if (activeHoveredSegmentId) {
-          const operationRequest = createPathEditingVectorOperationRequest({
-            selectedElementIds: selectedIds,
-            pathEditingVectorId,
-            hoveredPoint: null,
-            hoveredSegment: {
-              elementId: pathEditingVectorId,
-              segmentId: activeHoveredSegmentId
-            }
-          })
-
           selectionApis.selectVectorSegment({
             elementId: pathEditingVectorId,
             segmentId: activeHoveredSegmentId
@@ -926,7 +907,6 @@ export const selectVectorPointFeature = defineFeature<
           return {
             segmentId: activeHoveredSegmentId,
             dragTarget: null,
-            operationRequest,
             runtimeBefore
           }
         }
@@ -962,15 +942,8 @@ export const selectVectorPointFeature = defineFeature<
               x: activeHoveredPoint.x,
               y: activeHoveredPoint.y
             }
-      const operationRequest = createPathEditingVectorOperationRequest({
-        selectedElementIds: selectedIds,
-        pathEditingVectorId,
-        hoveredPoint: activeHoveredPoint,
-        hoveredSegment: null
-      })
 
       return {
-        operationRequest,
         runtimeBefore,
         dragTarget:
           dragStartWorkspacePos && selectedPoint && initialTargetPos
@@ -1014,33 +987,19 @@ export const selectVectorPointFeature = defineFeature<
         return
       }
 
-      const computedPatchIntent = createPointHandleComputedPatchIntent({
-        dragTarget,
-        currentWorkspacePos,
-        phase: 'update'
-      })
-
-      if (!computedPatchIntent) {
-        return
+      const { initialTargetPos, dragStartWorkspacePos } = dragTarget
+      const position = {
+        x: initialTargetPos.x + currentWorkspacePos.x - dragStartWorkspacePos.x,
+        y: initialTargetPos.y + currentWorkspacePos.y - dragStartWorkspacePos.y
       }
 
-      const updatedPoint = measureBrowserDragPhase(
-        'pen-tool:drag-point-update',
-        () =>
-          updateVectorPointTargetPosition(
-            dragTarget,
-            computedPatchIntent.patch.position,
-            previewOptions(dragTarget)
-          )
+      measureBrowserDragPhase('pen-tool:drag-point-update', () =>
+        updateVectorPointTargetPosition(
+          dragTarget,
+          position,
+          previewOptions(dragTarget)
+        )
       )
-
-      if (updatedPoint === null) {
-        return
-      }
-
-      state.computedPatchIntent = computedPatchIntent
-
-      return
     },
 
     onEnd: (
@@ -1092,11 +1051,6 @@ export const hoverVectorPointCursorFeature = defineFeature(
       const pathEditingVectorId = systemContextApis.getPathEditingVectorId()
 
       if (!pathEditingVectorId) {
-        cursorApis.resetCanvasCursor()
-        systemContextApis.setHoveredVectorPoint(null)
-        systemContextApis.setHoveredVectorSegment(null)
-        systemContextApis.setHoveredVectorSegmentInsertPoint(null)
-
         return null
       }
 
@@ -1104,26 +1058,12 @@ export const hoverVectorPointCursorFeature = defineFeature(
         snapshot,
         pathEditingVectorId
       )
-      const hoveredPoint = (() => {
-        const rawHoveredPoint = elementApis.getVectorEditablePointAtClientPos(
-          pathEditingVectorId,
-          snapshot.mousePosition
-        )
-
-        if (!rawHoveredPoint) {
-          return null
-        }
-
-        if (snapshot.primaryTool !== PrimaryToolType.PEN) {
-          return rawHoveredPoint
-        }
-
-        if (rawHoveredPoint.target !== VECTOR_TOKENS.POINT.TARGET.ANCHOR) {
-          return null
-        }
-
-        return rawHoveredPoint
-      })()
+      const { point: hoveredPoint, segment: hoveredSegmentHit } =
+        sampleVectorEditingHit(pathEditingVectorId, snapshot.mousePosition, {
+          anchorsOnly: snapshot.primaryTool === PrimaryToolType.PEN,
+          segments:
+            previewMode !== PenHoverPreviewMode.CONNECTED_SEGMENT_PREVIEW
+        })
 
       if (hoveredPoint) {
         systemContextApis.setHoveredVectorPoint({
@@ -1134,43 +1074,43 @@ export const hoverVectorPointCursorFeature = defineFeature(
           x: hoveredPoint.position.x,
           y: hoveredPoint.position.y
         })
-        systemContextApis.setHoveredVectorSegment(null)
-        systemContextApis.setHoveredVectorSegmentInsertPoint(null)
-        cursorApis.setCanvasCursor('pointer')
-
-        return null
+      } else if (systemContextApis.getHoveredVectorPoint()) {
+        systemContextApis.setHoveredVectorPoint(null)
       }
 
-      const hoveredSegmentHit = elementApis.getVectorSegmentHitAtClientPos(
-        pathEditingVectorId,
-        snapshot.mousePosition
-      )
-      let hoveredSegment: SelectedVectorSegmentState | null = null
-      const suppressConnectedSegmentHover =
-        snapshot.primaryTool === PrimaryToolType.PEN &&
-        previewMode === PenHoverPreviewMode.CONNECTED_SEGMENT_PREVIEW
+      const segment = systemContextApis.getHoveredVectorSegment()
 
-      if (hoveredSegmentHit && !suppressConnectedSegmentHover) {
-        hoveredSegment = {
-          elementId: pathEditingVectorId,
-          segmentId: hoveredSegmentHit.segmentId
+      if (hoveredSegmentHit) {
+        if (
+          segment?.elementId !== pathEditingVectorId ||
+          segment.segmentId !== hoveredSegmentHit.segmentId
+        ) {
+          systemContextApis.setHoveredVectorSegment({
+            elementId: pathEditingVectorId,
+            segmentId: hoveredSegmentHit.segmentId
+          })
         }
+      } else if (segment) {
+        systemContextApis.setHoveredVectorSegment(null)
       }
 
-      systemContextApis.setHoveredVectorPoint(null)
-      systemContextApis.setHoveredVectorSegment(hoveredSegment)
-      systemContextApis.setHoveredVectorSegmentInsertPoint(
+      if (
         previewMode === PenHoverPreviewMode.SEGMENT_INSERT_PREVIEW &&
-          hoveredSegmentHit
-          ? {
-              elementId: pathEditingVectorId,
-              segmentId: hoveredSegmentHit.segmentId,
-              x: hoveredSegmentHit.position.x,
-              y: hoveredSegmentHit.position.y
-            }
-          : null
+        hoveredSegmentHit
+      ) {
+        systemContextApis.setHoveredVectorSegmentInsertPoint({
+          elementId: pathEditingVectorId,
+          segmentId: hoveredSegmentHit.segmentId,
+          x: hoveredSegmentHit.position.x,
+          y: hoveredSegmentHit.position.y
+        })
+      } else if (systemContextApis.getHoveredVectorSegmentInsertPoint()) {
+        systemContextApis.setHoveredVectorSegmentInsertPoint(null)
+      }
+
+      cursorApis.setCanvasCursor(
+        hoveredPoint || hoveredSegmentHit ? 'pointer' : 'default'
       )
-      cursorApis.setCanvasCursor(hoveredSegment ? 'pointer' : 'default')
 
       return null
     }
@@ -1244,6 +1184,10 @@ export const enterPathEditingFeature = defineFeature(
     exclusive: true,
 
     execution: () => {
+      if (systemContextApis.getPathEditingVectorId()) {
+        return null
+      }
+
       const selectedIds = selectionApis.getSelectedIds()
 
       if (selectedIds.length !== 1) {
@@ -1271,7 +1215,10 @@ export const enterPathEditingByDoubleClickFeature = defineFeature(
     exclusive: true,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      if (snapshot.primaryTool === PrimaryToolType.PEN) {
+      if (
+        snapshot.primaryTool === PrimaryToolType.PEN ||
+        systemContextApis.getPathEditingVectorId()
+      ) {
         return null
       }
 
@@ -1301,14 +1248,15 @@ export const enterPathEditingByDoubleClickFeature = defineFeature(
         workspacePointerPos,
         DOUBLE_CLICK_HIT_PADDING
       )
-      const isNearSelectedVectorPath =
-        elementApis.isPointNearVectorPathAtWorkspacePos(
+
+      if (
+        !isHitSelectedVector &&
+        !elementApis.isPointNearVectorPathAtWorkspacePos(
           selectedId,
           workspacePointerPos,
           DOUBLE_CLICK_HIT_PADDING
         )
-
-      if (!isHitSelectedVector && !isNearSelectedVectorPath) {
+      ) {
         return null
       }
 

@@ -98,28 +98,6 @@ function requireRow(read: ReturnType<typeof selectionRows>, id: string) {
   return row
 }
 
-function publishAreaSelection(ids: string[], options?: EVENT_OPTIONS) {
-  const current = core.getSelection(SelectionChannels.ELEMENT)?.getSelectedIds()
-
-  if (current && current.size === ids.length) {
-    const previous = current.values()
-    let changed = false
-
-    for (const id of ids) {
-      if (previous.next().value !== id) {
-        changed = true
-        break
-      }
-    }
-
-    if (!changed) {
-      return
-    }
-  }
-
-  core.selectElements(ids, options)
-}
-
 interface AreaQuery {
   rows: ReturnType<typeof hierarchyApis.getElementDataMap>
   workspace: string
@@ -266,11 +244,22 @@ export const selectionApis = {
     options?: EVENT_OPTIONS,
     scope?: ReadonlySet<string>,
     deep = false
-  ) =>
-    publishAreaSelection(
-      selectionApis.getAreaMembers(bounds, initialIds, scope, deep),
-      options
-    ),
+  ) => {
+    const ids = selectionApis.getAreaMembers(bounds, initialIds, scope, deep)
+    const current = core
+      .getSelection(SelectionChannels.ELEMENT)
+      ?.getSelectedIds()
+
+    if (
+      current &&
+      current.size === ids.length &&
+      ids.every((id) => current.has(id))
+    ) {
+      return
+    }
+
+    core.selectElements(ids, options)
+  },
 
   getAreaMembers: (
     bounds: Rect,

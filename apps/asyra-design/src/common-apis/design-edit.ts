@@ -45,7 +45,7 @@ const options = Object.freeze({
   sharedDelivery: 'immediate'
 } as const)
 const defaultApis: DesignEditApis = {
-  getData: (id) => core.getElementData(id),
+  getData: (id) => core.getElementMetadata(id),
 
   getComputed: (id, fields) => core.getElementComputedData(id, fields),
 

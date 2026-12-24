@@ -19,8 +19,13 @@ export const hoverElementFeature = defineFeature(
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
     api: {
-      setHoveredElementId: (id: string | null) =>
-        systemContextApis.updateHoveredElementId(id),
+      setHoveredElementId: (id: string | null) => {
+        const editing = systemContextApis.getPathEditingVectorId()
+
+        if (!editing || id === editing || id === null) {
+          systemContextApis.updateHoveredElementId(id)
+        }
+      },
 
       refreshHoverAtPointer
     },

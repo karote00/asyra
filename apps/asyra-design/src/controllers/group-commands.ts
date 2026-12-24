@@ -19,13 +19,11 @@ export interface GroupCommandRequest {
 
 const hasProjectedElement = (
   elementId: string,
-  flattenedIdSet: ReadonlySet<string>,
   elementDataMap: GroupCommandElementDataMap
 ): boolean => {
   const element = elementDataMap[elementId]
 
   return (
-    flattenedIdSet.has(elementId) &&
     element?.id === elementId &&
     element.type !== EntityTypes.WORKSPACE &&
     typeof element.parentId === 'string' &&
@@ -39,20 +37,19 @@ export const deriveGroupCommandState = (
   elementDataMap: GroupCommandElementDataMap
 ): GroupCommandState => {
   const uniqueSelectedIds = new Set(selectedIds)
-  const flattenedIdSet = new Set(flattenedIds)
   const hasUniqueSelection = uniqueSelectedIds.size === selectedIds.length
   const projectedSelectionIsValid =
     selectedIds.length > 0 &&
     hasUniqueSelection &&
     selectedIds.every((elementId) =>
-      hasProjectedElement(elementId, flattenedIdSet, elementDataMap)
+      hasProjectedElement(elementId, elementDataMap)
     )
 
-  const canonicalSelectedIds = projectedSelectionIsValid
-    ? flattenedIds.filter((elementId) => uniqueSelectedIds.has(elementId))
+  const orderedIds = projectedSelectionIsValid
+    ? flattenedIds.filter((elementId) => uniqueSelectedIds.delete(elementId))
     : []
-  const hasCompleteCanonicalSelection =
-    canonicalSelectedIds.length === selectedIds.length
+  const hasCompleteCanonicalSelection = orderedIds.length === selectedIds.length
+  const canonicalSelectedIds = hasCompleteCanonicalSelection ? orderedIds : []
   const commonParentId = projectedSelectionIsValid
     ? elementDataMap[selectedIds[0]]?.parentId
     : undefined

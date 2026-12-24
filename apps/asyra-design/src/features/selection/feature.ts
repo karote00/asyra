@@ -52,18 +52,30 @@ interface SelectionAreaState {
 type SelectionSessionState = SelectionClickState | SelectionAreaState
 
 const api: SelectionAPI = {
-  selectArea: (...args) => selectionApis.selectArea(...args),
+  selectArea: (...args) => {
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.selectArea(...args)
+    }
+  },
 
-  selectElements: (...args) => selectionApis.selectElements(...args),
+  selectElements: (...args) => {
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.selectElements(...args)
+    }
+  },
 
   getSelectedIds: () => selectionApis.getSelectedIds(),
 
   clearSelection: () => {
-    selectionApis.clearSelection()
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.clearSelection()
+    }
   },
 
   toggleSelection: (elementId: string) => {
-    selectionApis.toggleSelection(elementId)
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.toggleSelection(elementId)
+    }
   }
 }
 

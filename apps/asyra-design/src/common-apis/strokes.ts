@@ -56,7 +56,7 @@ const createStrokeRecordPatch = (
 }
 
 const getPrimaryStroke = (elementId: string): StrokeAttrs | null => {
-  const computed = core.getElementComputedData(elementId) as
+  const computed = core.getElementComputedData(elementId, ['strokes']) as
     { strokes?: unknown } | undefined
 
   if (!Array.isArray(computed?.strokes)) {
@@ -79,7 +79,7 @@ export const strokeApis = {
     elementId: string,
     options?: EVENT_OPTIONS
   ): MutationReceipt<string | null> => {
-    if (!core.getElementData(elementId)) {
+    if (!core.getElementMetadata(elementId)) {
       return mutationReceipt(null, { acceptedIds: [], changed: false }, [
         elementId
       ])
@@ -101,7 +101,7 @@ export const strokeApis = {
     strokeId: string,
     options?: EVENT_OPTIONS
   ): MutationReceipt<boolean> => {
-    const computed = core.getElementComputedData(elementId) as
+    const computed = core.getElementComputedData(elementId, ['strokes']) as
       { strokes?: unknown } | undefined
     const strokes = computed?.strokes
 

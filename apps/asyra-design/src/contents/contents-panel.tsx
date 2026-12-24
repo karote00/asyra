@@ -25,7 +25,7 @@ import { setHoveredElementId } from '../controllers/hovered-element'
 import { resolveLayerPointerTarget } from '../controllers/layer-dom-drop-target'
 import {
   type LayerDropIntent,
-  projectLayerDropIntent
+  createLayerDropResolver
 } from '../controllers/layer-drop-intent'
 import {
   cancelLayerHierarchyMoveSession,
@@ -33,10 +33,7 @@ import {
   startLayerHierarchyMoveSession,
   updateLayerHierarchyMoveSession
 } from '../controllers/layer-move-session'
-import {
-  deriveLayerMoveSource,
-  type ResolvedLayerMoveSource
-} from '../controllers/layer-move-source'
+import { deriveLayerMoveSource } from '../controllers/layer-move-source'
 import {
   cancelLayerPointerSession,
   createLayerPointerSession,
@@ -46,9 +43,19 @@ import {
   type LayerPointerSession,
   updateLayerPointerSession
 } from '../controllers/layer-pointer-session'
-import { useElementDataMap, useFlattenedIdsData } from '../providers'
+import {
+  useElementDataMap,
+  useFlattenedIdsData,
+  usePathEditingVectorId
+} from '../providers'
 
 const estimateSize = () => (ROW_HEIGHT + 2) * 4
+
+const LayerPanelRoot = (props: React.ComponentPropsWithRef<'div'>) => {
+  const editingVector = usePathEditingVectorId()
+
+  return <div {...props} inert={!!editingVector} />
+}
 
 const Contents: React.FC = () => {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -61,8 +68,9 @@ const Contents: React.FC = () => {
   )
   const lastSelectedId = useRef<string | null>(null)
   const activeLayerMove = useRef<{
+    resolveDrop: ReturnType<typeof createLayerDropResolver>
+
     pointerSession: LayerPointerSession
-    source: ResolvedLayerMoveSource
   } | null>(null)
   const suppressNextClick = useRef(false)
   const clickSuppressionGeneration = useRef(0)
@@ -222,9 +230,10 @@ const Contents: React.FC = () => {
         return
       }
 
+      const selected = rows.selected()
       const sourceResult = deriveLayerMoveSource({
         sourceElementId: elementId,
-        selectedIds: [...rows.selected()],
+        selectedIds: selected.has(elementId) ? [...selected] : [],
         flattenedIds,
         elementDataMap
       })
@@ -242,7 +251,7 @@ const Contents: React.FC = () => {
 
       activeLayerMove.current = {
         pointerSession,
-        source: sourceResult.source
+        resolveDrop: createLayerDropResolver(sourceResult.source)
       }
       setDropIntent(null)
       void startLayerHierarchyMoveSession(pointerSession, sourceResult.source)
@@ -298,9 +307,8 @@ const Contents: React.FC = () => {
       active.pointerSession = pointerSession
       const nextDropIntent =
         pointerSession.dragActive && pointerSession.target
-          ? projectLayerDropIntent({
+          ? active.resolveDrop({
               target: pointerSession.target,
-              source: active.source,
               flattenedIds,
               elementDataMap,
               collapsedGroupIds
@@ -349,9 +357,8 @@ const Contents: React.FC = () => {
 
       const finalDropIntent =
         pointerSession.dragActive && pointerSession.target
-          ? projectLayerDropIntent({
+          ? active.resolveDrop({
               target: pointerSession.target,
-              source: active.source,
               flattenedIds,
               elementDataMap,
               collapsedGroupIds
@@ -460,7 +467,7 @@ const Contents: React.FC = () => {
   }
 
   return (
-    <div
+    <LayerPanelRoot
       ref={panelRef}
       className={`w-${COLUMN_WIDTH} z-10 overflow-hidden flex flex-col`}
       style={{
@@ -569,7 +576,7 @@ const Contents: React.FC = () => {
           )
         }}
       />
-    </div>
+    </LayerPanelRoot>
   )
 }
 

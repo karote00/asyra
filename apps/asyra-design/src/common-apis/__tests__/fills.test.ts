@@ -25,7 +25,7 @@ vi.mock('../../contexts', () => ({
     getElementComputedData: (elementId: string) =>
       mocks.getElementById(elementId)?.getAllComputedData(),
 
-    getElementData: (elementId: string) =>
+    getElementMetadata: (elementId: string) =>
       mocks.getElementById(elementId) ? { id: elementId } : undefined,
 
     patchElementProperties: mocks.patchElementProperties,

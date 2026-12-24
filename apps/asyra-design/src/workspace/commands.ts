@@ -40,7 +40,7 @@ export function workspaceCommands(reopen: () => Promise<void>) {
     },
 
     getElementProperties(elementId: string, fields?: readonly string[]) {
-      return structuredClone(core.getElementComputedData(elementId, fields))
+      return core.getElementComputedData(elementId, fields)
     },
 
     getViewport() {

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import {
   act,
   cleanup,
@@ -136,6 +137,7 @@ const createSubject = <T,>(initialValue: T) => {
   }
 }
 
+const editing = createSubject<string | null>(null)
 const hover = createSubject<string | null>(null)
 const selection = createSubject(new Set<string>())
 const seen = vi.fn()
@@ -148,6 +150,12 @@ vi.mock('../../contexts', () => ({
 }))
 
 vi.mock('../../providers', () => ({
+  usePathEditingVectorId: () =>
+    useSyncExternalStore(
+      (notify) => editing.subscribe(notify).unsubscribe,
+      editing.getValue
+    ),
+
   useFlattenedIdsData: () => mocks.flattenedIds,
 
   useElementDataMap: () => mocks.elementDataMap,
@@ -223,6 +231,7 @@ const resetLayerFixture = () => {
   mocks.selection.clear()
   selection.next(mocks.selection)
   hover.next(null)
+  editing.next(null)
   mocks.useRealVirtualizer = false
   for (const elementId of Object.keys(mocks.elementDataMap)) {
     if (!mocks.baseElementIds.has(elementId)) {
@@ -260,6 +269,19 @@ describe('Layers pointer hierarchy presentation', () => {
   afterEach(() => {
     cleanup()
     resetLayerFixture()
+  })
+
+  it('suspends and restores layer commands without rerendering unchanged rows', () => {
+    const view = render(<Contents />)
+    const panel = view.getByTestId('contents-panel')
+
+    expect(seen).toHaveBeenCalled()
+    seen.mockClear()
+    act(() => editing.next('vector'))
+    expect(panel.hasAttribute('inert')).toBe(true)
+    act(() => editing.next(null))
+    expect(panel.hasAttribute('inert')).toBe(false)
+    expect(seen).not.toHaveBeenCalled()
   })
 
   it('updates only rows whose hover or selection membership changed', async () => {
@@ -446,12 +468,26 @@ describe('Layers pointer hierarchy presentation', () => {
     expect(setPointerCapture).toHaveBeenCalledWith(1)
     expect(targetRow.dataset.layerDropState).toBe('inside')
 
+    const iterate = vi.spyOn(mocks.flattenedIds, Symbol.iterator)
+    const filter = vi.spyOn(mocks.flattenedIds, 'filter')
+
+    fireEvent.pointerMove(contentsPanel, {
+      pointerId: 1,
+      clientX: 1,
+      clientY: 16
+    })
+    expect(mocks.update).toHaveBeenCalledTimes(2)
+
     fireEvent.pointerUp(contentsPanel, {
       pointerId: 1,
       clientX: 0,
       clientY: 15
     })
 
+    expect(iterate).not.toHaveBeenCalled()
+    expect(filter).not.toHaveBeenCalled()
+    iterate.mockRestore()
+    filter.mockRestore()
     await waitFor(() => expect(mocks.end).toHaveBeenCalledTimes(1))
     await waitFor(() =>
       expect(targetRow.dataset.layerDropState).toBeUndefined()

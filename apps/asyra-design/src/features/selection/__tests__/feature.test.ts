@@ -46,6 +46,7 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 
 vi.mock('../../../contexts', () => ({
   default: {
+    getElementIdsInBounds: mocks.getElementIdsInBounds,
     getElementMetadata: mocks.metadata,
     getUIProperty: mocks.published,
 
@@ -124,7 +125,7 @@ vi.mock('../../../controllers/canvas-hierarchy-target', () => ({
 }))
 
 import { FeatureNames, PrimaryToolType } from '../../../constants'
-import '../feature'
+import { selectionFeature } from '../feature'
 
 let token: object | undefined
 let last: string[] = []
@@ -159,6 +160,18 @@ describe('selection canvas hierarchy target handoff', () => {
       lock: id === 'locked',
       visible: id !== 'hidden'
     }))
+  })
+
+  it('keeps object commands out of an active path session before querying rows', () => {
+    mocks.getPathEditingMode.mockReturnValue(true)
+    mocks.getElementIdsInBounds.mockReturnValue([])
+    selectionFeature.api.selectElements(['other'])
+    selectionFeature.api.toggleSelection('other')
+    selectionFeature.api.clearSelection()
+    selectionFeature.api.selectArea({ x: 0, y: 0, width: 5, height: 5 }, [])
+    expect(mocks.getElementIdsInBounds).not.toHaveBeenCalled()
+    expect(mocks.metadata).not.toHaveBeenCalled()
+    expect(mocks.selectElements).not.toHaveBeenCalled()
   })
 
   it('selects the shared resolved target without using the legacy raw fallback', () => {

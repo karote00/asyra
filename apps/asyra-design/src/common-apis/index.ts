@@ -8,6 +8,7 @@
  * or external packages (except through these common APIs).
  */
 
+export { sampleVectorEditingHit } from './element/vector-apis'
 export { transactionApis } from './transaction'
 export { selectionApis } from './selection'
 export {

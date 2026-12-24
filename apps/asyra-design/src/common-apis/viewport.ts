@@ -54,8 +54,12 @@ export const viewportApis = {
   /**
    * Zoom to a specific scale centered on a point
    */
-  zoomToCenter: (scale: number, centerX: number, centerY: number) => {
-    const currentScale = viewportApis.getScale()
+  zoomToCenter: (
+    scale: number,
+    centerX: number,
+    centerY: number,
+    currentScale: number = viewportApis.getScale()
+  ) => {
     const currentPosition = viewportApis.getPosition()
     const nextState = calculateZoomToCenter({
       currentScale,

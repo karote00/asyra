@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface CapturedSessionDefinition {
+  readonly execution?: (snapshot: unknown) => unknown
   readonly session?: {
     readonly onStart?: (snapshot: unknown) => unknown
     readonly onUpdate?: (
@@ -20,7 +21,9 @@ interface CapturedSessionDefinition {
 }
 
 const mocks = vi.hoisted(() => ({
-  hit: vi.fn(() => null),
+  path: vi.fn((): string | null => 'vector-1'),
+  selection: vi.fn(() => ['vector-1']),
+  hit: vi.fn(() => ({ point: null, segment: null })),
   definitions: new Map<string, CapturedSessionDefinition>(),
   commitVectorPreview: vi.fn(),
   discardTransientVectorPreviews: vi.fn(),
@@ -104,14 +107,14 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 }))
 
 vi.mock('../../../common-apis', () => ({
+  sampleVectorEditingHit: mocks.hit,
   cursorApis: {
+    setCanvasCursor: vi.fn(),
     resetCanvasCursor: mocks.resetCanvasCursor
   },
   elementApis: {
     getElementType: () => 'vector',
 
-    getVectorEditablePointAtClientPos: mocks.hit,
-    getVectorSegmentAtClientPos: mocks.hit,
     commitVectorPreview: mocks.commitVectorPreview,
     discardTransientVectorPreviews: mocks.discardTransientVectorPreviews,
     getMousePosInWorkspace: mocks.getMousePosInWorkspace,
@@ -125,7 +128,7 @@ vi.mock('../../../common-apis', () => ({
     updateVectorAnchorPointPosition: mocks.updateVectorAnchorPointPosition
   },
   selectionApis: {
-    getSelectedIds: () => ['vector-1'],
+    getSelectedIds: mocks.selection,
 
     getVectorPointSelectionIds: () => [],
 
@@ -137,7 +140,8 @@ vi.mock('../../../common-apis', () => ({
     selectVectorSegments: mocks.selectVectorSegments
   },
   systemContextApis: {
-    getPathEditingVectorId: () => 'vector-1',
+    enterPathEditingMode: vi.fn(),
+    getPathEditingVectorId: mocks.path,
 
     getPathEditingStartNewSubpath: () => false,
 
@@ -162,7 +166,7 @@ vi.mock('../../../common-apis', () => ({
   }
 }))
 
-import { FeatureNames } from '../../../constants'
+import { FeatureNames, PrimaryToolType } from '../../../constants'
 import '../feature'
 
 const runtimeBefore = {
@@ -179,6 +183,61 @@ const runtimeBefore = {
 describe('Pen Tool transient preview cancellation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('leaves the cursor, selection and hover state alone outside path editing', () => {
+    mocks.path.mockReturnValueOnce(null).mockReturnValueOnce(null)
+    const input = {
+      primaryTool: PrimaryToolType.SELECT,
+      mousePosition: { x: 30, y: 40 }
+    }
+
+    mocks.definitions
+      .get(FeatureNames.HOVER_VECTOR_POINT_CURSOR)
+      ?.execution?.(input)
+    mocks.definitions
+      .get(FeatureNames.SELECT_VECTOR_POINT)
+      ?.session?.onStart?.(input)
+    expect(mocks.selection).not.toHaveBeenCalled()
+    expect(mocks.resetCanvasCursor).not.toHaveBeenCalled()
+    expect(mocks.setHoveredVectorPoint).not.toHaveBeenCalled()
+    expect(mocks.setHoveredVectorSegment).not.toHaveBeenCalled()
+    expect(mocks.setHoveredVectorSegmentInsertPoint).not.toHaveBeenCalled()
+  })
+
+  it('keeps the active path and its selected point on repeated entry gestures', () => {
+    const snapshot = {
+      primaryTool: PrimaryToolType.SELECT,
+      mousePosition: { x: 40, y: 10 }
+    }
+
+    expect(
+      mocks.definitions
+        .get(FeatureNames.ENTER_PATH_EDITING)
+        ?.execution?.(snapshot)
+    ).toBeNull()
+    expect(
+      mocks.definitions
+        .get(FeatureNames.ENTER_PATH_EDITING_BY_DOUBLE_CLICK)
+        ?.execution?.(snapshot)
+    ).toBeNull()
+    expect(mocks.selection).not.toHaveBeenCalled()
+  })
+
+  it('checks anchors without querying suppressed segment hits on a connected preview', () => {
+    mocks.definitions.get(FeatureNames.HOVER_VECTOR_POINT_CURSOR)?.execution?.({
+      primaryTool: PrimaryToolType.PEN,
+      mousePosition: { x: 80, y: 30 }
+    })
+    expect(mocks.hit).toHaveBeenCalledOnce()
+    expect(mocks.setHoveredVectorPoint).not.toHaveBeenCalled()
+    expect(mocks.setHoveredVectorSegment).not.toHaveBeenCalled()
+    expect(mocks.setHoveredVectorSegmentInsertPoint).not.toHaveBeenCalled()
+    expect(mocks.hit).toHaveBeenCalledWith(
+      'vector-1',
+      { x: 80, y: 30 },
+      { anchorsOnly: true, segments: false }
+    )
   })
 
   it('discards the Pen curve preview before forced rollback cleanup returns', () => {
@@ -353,10 +412,6 @@ describe('Pen Tool transient preview cancellation', () => {
       runtimeBefore
     }
 
-    mocks.getSnapshot
-      .mockReturnValueOnce({ mousePosition: { x: 80, y: 90 } })
-      .mockReturnValueOnce({ mousePosition: { x: 90, y: 100 } })
-
     session?.onUpdate?.(
       {
         mouseDragStart: { x: 40, y: 50 },
@@ -365,6 +420,7 @@ describe('Pen Tool transient preview cancellation', () => {
       state
     )
 
+    expect(mocks.getSnapshot).not.toHaveBeenCalled()
     expect(mocks.updateVectorAnchorPointHandles).toHaveBeenNthCalledWith(
       1,
       'pen-vector',

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { ElementRawData } from '@asyra/utils'
-import type { PropertyValue } from '@asyra/ui-context'
+import { useProperty } from '../hooks/useProperty'
 import { UI_PROPERTIES } from '../constants'
 import core from '../contexts'
 
@@ -10,37 +10,11 @@ const EMPTY_FLATTENED_IDS: string[] = []
 const EMPTY_ELEMENT_DATA_MAP: ElementDataMap = {}
 const EMPTY_ELEMENT_DATA: Partial<ElementRawData> = {}
 
-const useCanonicalUIProperty = <T extends PropertyValue>(
-  key: string,
-  fallback: T
-): T => {
-  const getSnapshot = () => core.getUIProperty<T>(key) ?? fallback
-
-  return useSyncExternalStore(
-    (callback) => {
-      const subject = core.getUIPropertySubject<T>(key)
-
-      if (!subject) {
-        return () => undefined
-      }
-
-      const subscription = subject.subscribe(callback)
-
-      return () => subscription.unsubscribe()
-    },
-    getSnapshot,
-    getSnapshot
-  )
-}
-
 export const useFlattenedIdsData = (): string[] =>
-  useCanonicalUIProperty(
-    UI_PROPERTIES.FLATTENED_ELEMENT_IDS,
-    EMPTY_FLATTENED_IDS
-  )
+  useProperty(UI_PROPERTIES.FLATTENED_ELEMENT_IDS, EMPTY_FLATTENED_IDS)
 
 export const useElementDataMap = (): ElementDataMap =>
-  useCanonicalUIProperty(UI_PROPERTIES.ELEMENT_DATA_MAP, EMPTY_ELEMENT_DATA_MAP)
+  useProperty(UI_PROPERTIES.ELEMENT_DATA_MAP, EMPTY_ELEMENT_DATA_MAP)
 
 export const useElementData = (elementId: string): Partial<ElementRawData> => {
   const getSnapshot = () =>

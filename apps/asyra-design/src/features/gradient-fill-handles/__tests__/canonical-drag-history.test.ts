@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface CapturedSessionDefinition {
+  readonly execution?: (snapshot: unknown) => unknown
   readonly session?: {
     readonly onUpdate?: (
       snapshot: unknown,
@@ -26,6 +27,9 @@ const mocks = vi.hoisted(() => ({
   getCanvasPositionFromClient: vi.fn(
     (position: { x: number; y: number }) => position
   ),
+  active: vi.fn(() => ({ elementId: 'element-a', fillId: 'fill-a' })),
+  geometry: vi.fn(),
+  mode: vi.fn(() => false),
   previewFill: vi.fn(),
   discardPaintPreview: vi.fn(),
   updateFillField: vi.fn()
@@ -56,19 +60,23 @@ vi.mock('../../../common-apis', () => ({
     getMousePosInWorkspace: mocks.getMousePosInWorkspace
   },
   fillApis: {
+    getGradientHandleGeometry: mocks.geometry,
     getCanvasPositionFromClient: mocks.getCanvasPositionFromClient,
     previewFill: mocks.previewFill,
     discardPaintPreview: mocks.discardPaintPreview,
     updateFillField: mocks.updateFillField
   },
-  selectionApis: {},
+  selectionApis: { getSelectedIds: () => ['element-a'] },
   systemContextApis: {
+    getActiveGradientFill: mocks.active,
+    getPathEditingMode: mocks.mode,
+    setHoveredGradientStop: vi.fn(),
     setSelectedGradientHandle: vi.fn(),
     setHoveredGradientHandle: vi.fn()
   }
 }))
 
-import { FeatureNames } from '../../../constants'
+import { FeatureNames, PrimaryToolType } from '../../../constants'
 import '../feature'
 
 const gradient = {
@@ -99,6 +107,38 @@ describe('Gradient canonical drag History', () => {
       })
     )
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
+  })
+
+  it('resolves paint geometry once per eligible input across both hover participants', () => {
+    const handles = mocks.definitions.get(FeatureNames.HOVER_GRADIENT_HANDLE)
+    const stops = mocks.definitions.get(FeatureNames.HOVER_GRADIENT_STOP)
+
+    const hover = () => {
+      const sample = {
+        primaryTool: PrimaryToolType.SELECT,
+        mousePosition: { x: 0, y: 0 }
+      }
+
+      handles?.execution?.(sample)
+      stops?.execution?.(sample)
+    }
+
+    mocks.mode.mockReturnValue(true)
+    hover()
+    expect(mocks.geometry).not.toHaveBeenCalled()
+    mocks.mode.mockReturnValue(false)
+    mocks.geometry.mockReturnValue({
+      fill: { gradient },
+      canvasHandles: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 }
+      ]
+    })
+    hover()
+    expect(mocks.geometry).toHaveBeenCalledOnce()
+    mocks.geometry.mockReturnValue(null)
+    hover()
+    expect(mocks.geometry).toHaveBeenCalledTimes(2)
   })
 
   it.each(['release', 'interruption', 'discard'])(

@@ -6,7 +6,10 @@ import {
 } from '@asyra/utils'
 import { describe, expect, it } from 'vitest'
 import type { ResolvedLayerMoveSource } from '../layer-move-source'
-import { projectLayerDropIntent } from '../layer-drop-intent'
+import {
+  createLayerDropResolver,
+  projectLayerDropIntent
+} from '../layer-drop-intent'
 
 type ProjectedElement = Partial<ElementRawData & GroupRawData>
 
@@ -67,13 +70,50 @@ const source = (
   sourceParentId = 'workspace'
 ): ResolvedLayerMoveSource => ({
   elementIds,
-  sourceParentId,
-  preSessionSelection: [...elementIds],
-  requestedSourceSelection: [...elementIds],
-  replacesSelection: false
+  sourceParentId
 })
 
 describe('Layers advisory hierarchy drop projection', () => {
+  it('reuses only one session and target until hierarchy or disclosure changes', () => {
+    const resolve = createLayerDropResolver(source(['a']))
+    const input = {
+      target: { kind: 'row', elementId: 'group', zone: 'inside' } as const,
+      flattenedIds,
+      elementDataMap,
+      collapsedGroupIds: new Set<string>()
+    }
+    const first = resolve(input)
+
+    expect(resolve({ ...input, target: { ...input.target } })).toBe(first)
+    expect(
+      resolve({ ...input, collapsedGroupIds: new Set(['group']) })
+    ).toMatchObject({ expandGroupId: 'group' })
+    expect(
+      resolve({
+        ...input,
+        elementDataMap: {
+          ...elementDataMap,
+          group: { ...elementDataMap.group, lock: true }
+        }
+      })
+    ).toMatchObject({ reason: 'locked-target' })
+    expect(
+      resolve({ ...input, flattenedIds: flattenedIds.slice(1) })
+    ).toMatchObject({ reason: 'stale-source-projection' })
+    expect(
+      resolve({
+        ...input,
+        target: { kind: 'row', elementId: 'b', zone: 'before' }
+      })
+    ).toMatchObject({ zone: 'before', targetElementId: 'b' })
+    expect(
+      resolve({
+        ...input,
+        target: { kind: 'row', elementId: 'b', zone: 'after' }
+      })
+    ).toMatchObject({ zone: 'after', targetElementId: 'b' })
+  })
+
   it('calculates same-parent before and after indexes from the final list', () => {
     expect(
       projectLayerDropIntent({

@@ -1,7 +1,7 @@
 import { PrimaryToolType } from '../constants'
 import { updateSelectionHover } from './selection-hover'
 import type { SystemContextSnapshot } from '@asyra/utils'
-import { elementApis, systemContextApis } from '../common-apis'
+import { systemContextApis } from '../common-apis'
 import {
   clearCanvasHit,
   sampleCanvasHit,
@@ -15,15 +15,9 @@ export const publishHoverTarget = (
 ) => {
   const pathId = systemContextApis.getPathEditingVectorId()
   const outsideEditingTarget = pathId && rawElementId && rawElementId !== pathId
-  const target = outsideEditingTarget
+  const hoveredId = outsideEditingTarget
     ? null
     : resolveCurrentCanvasHierarchyTarget(rawElementId, snapshot)
-  const hoveredId =
-    target &&
-    !elementApis.isElementLocked(target) &&
-    elementApis.isElementVisible(target)
-      ? target
-      : null
 
   systemContextApis.updateHoveredElementId(hoveredId)
 
@@ -38,12 +32,16 @@ type HoverSnapshot = Pick<
 
 export const refreshHoverAtPointer = (snapshot: HoverSnapshot) => {
   const { mousePosition, primaryTool, keyShift, keyCtrl, keyMeta } = snapshot
+
+  if (systemContextApis.getPathEditingVectorId()) {
+    clearCanvasHit()
+    systemContextApis.updateHoveredElementId(null)
+
+    return { hoveredId: null }
+  }
+
   const useBox =
-    primaryTool === PrimaryToolType.SELECT &&
-    !keyShift &&
-    !keyCtrl &&
-    !keyMeta &&
-    !systemContextApis.getPathEditingVectorId()
+    primaryTool === PrimaryToolType.SELECT && !keyShift && !keyCtrl && !keyMeta
 
   const box = updateSelectionHover(mousePosition, useBox)
 

@@ -6,6 +6,11 @@ import { gunzipSync } from 'node:zlib'
 
 const mocks = vi.hoisted(() => ({
   createElementsInParent: vi.fn(),
+  sample: vi.fn((p: { clientX: number; clientY: number }) => ({
+    x: p.clientX,
+    y: p.clientY
+  })),
+  scale: vi.fn(() => 10),
   getVectorComputedData: vi.fn(),
   getSystemProperty: vi.fn(),
   patchLocalComputedData: vi.fn(),
@@ -73,6 +78,8 @@ vi.mock('../../../contexts', () => {
       createElementsInParent: mocks.createElementsInParent,
       elementSourceToWorkspace: mocks.elementSourceToWorkspace,
       getElementComputedData: getComputed,
+      getMousePosInWorkspace: mocks.sample,
+      getViewportScale: mocks.scale,
 
       getElementMetadata: (id: string) => ({ id, type: 'vector' }),
 
@@ -116,7 +123,7 @@ vi.mock('../../system-context', () => ({
   }
 }))
 
-import { vectorApis } from '../vector-apis'
+import { vectorApis, sampleVectorEditingHit } from '../vector-apis'
 
 beforeEach(() => {
   mocks.patchElementProperties.mockImplementation((updates) => ({
@@ -142,6 +149,34 @@ describe('Vector direct parent creation', () => {
     mocks.elementSourceToWorkspace.mockImplementation(
       (_element: object, position: { x: number; y: number }) => position
     )
+  })
+
+  it('samples the pointer and topology once when only the segment is hit', () => {
+    const point = { x: 10, y: 5 }
+    const { point: anchor, segment } = sampleVectorEditingHit(
+      'vector-1',
+      point,
+      { anchorsOnly: false, segments: true }
+    )
+
+    expect(anchor).toBeNull()
+    expect(segment?.segmentId).toBe('segmentA')
+    expect(mocks.getVectorComputedData).toHaveBeenCalledOnce()
+    expect(mocks.sample).toHaveBeenCalledOnce()
+    expect(mocks.scale).toHaveBeenCalledOnce()
+    expect(
+      sampleVectorEditingHit('vector-1', point, {
+        anchorsOnly: true,
+        segments: false
+      })
+    ).toEqual({ point: null, segment: null })
+    expect(
+      sampleVectorEditingHit(
+        'vector-1',
+        { x: 0, y: 0 },
+        { anchorsOnly: true, segments: true }
+      )
+    ).toMatchObject({ point: { target: 'anchor' }, segment: null })
   })
 
   it('stores the existing workspace-valued topology with Group-local element bounds', () => {
