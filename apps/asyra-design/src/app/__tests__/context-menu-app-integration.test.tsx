@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '..'
 
+const readLayers = vi.hoisted(() => vi.fn(() => ['a', 'b']))
 const renderAppProps = vi.hoisted(() => vi.fn())
 const toolbarProps = vi.hoisted(() => vi.fn())
 const descriptorMocks = vi.hoisted(() => ({
@@ -57,7 +58,7 @@ vi.mock('../ai-conversation-panel', () => ({
 vi.mock('../../providers', () => ({
   useElementSelection: () => new Set(['a', 'b']),
 
-  useFlattenedIdsData: () => ['a', 'b'],
+  useFlattenedIdsData: readLayers,
 
   useElementDataMap: () => ({
     a: { id: 'a', type: 'element', parentId: 'workspace' },
@@ -133,6 +134,7 @@ describe('App context-menu composition', () => {
   it('routes accepted Render canvas invocations into the app-local session', () => {
     render(<App ai={createAi()} />)
 
+    expect(readLayers).not.toHaveBeenCalled()
     expect(renderAppProps).toHaveBeenCalled()
     const props = renderAppProps.mock.lastCall?.[0] as {
       onContextMenuRequest: (invocation: {
@@ -160,6 +162,7 @@ describe('App context-menu composition', () => {
         invoker: canvasHost
       })
     })
+    expect(readLayers).toHaveBeenCalled()
     expect(screen.getByRole('menu')).toBeTruthy()
 
     act(() => props.onCanvasHostTeardown())

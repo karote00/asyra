@@ -1,13 +1,11 @@
 import { MIXED_STRING } from '@asyra/utils'
-import { useStrokes } from '../../providers'
-import { useProperty } from '../../hooks'
+import { useStrokes, useSelectionInspector } from '../../providers'
 import { strokeApis } from '../../common-apis'
 import StrokeList from './list'
 
 const Strokes = () => {
   const strokesValue = useStrokes()
-  const selection = useProperty<Set<string>>('elementSelection')
-  const ownerElementId = selection.size === 1 ? Array.from(selection)[0] : null
+  const ownerElementId = useSelectionInspector()?.ownerId ?? null
   const mixed = strokesValue === MIXED_STRING
   const strokes = mixed ? [] : strokesValue
 
