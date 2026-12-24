@@ -4,7 +4,7 @@ import { URL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
 import { checkProduction } from '../scripts/production-smoke.mjs'
 
-async function exercise(mutate) {
+async function exercise(mutate, deployment, intercept) {
   const { pages } = await loadVerifiedPublicContent()
   const origin = 'https://site.example'
   const routes = new Map([
@@ -26,11 +26,17 @@ async function exercise(mutate) {
   mutate?.({ urls, routes, origin })
   const visited = new Set()
 
-  const request = async (input) => {
+  const request = async (input, options) => {
     const url = new URL(input)
 
     assert.equal(url.origin, origin)
     visited.add(url.pathname)
+    const response = intercept?.(url.pathname, options)
+
+    if (response) {
+      return response
+    }
+
     let body = routes.get(url.pathname)
     let status = 200
 
@@ -65,7 +71,7 @@ async function exercise(mutate) {
     }
   }
 
-  const result = await checkProduction(origin, request)
+  const result = await checkProduction(origin, request, deployment)
 
   for (const route of routes.keys()) {
     assert.ok(visited.has(route), 'Unverified route: ' + route)
@@ -76,6 +82,136 @@ async function exercise(mutate) {
 
 test('production smoke follows the current content inventory instead of a frozen page count', async () => {
   assert.match(await exercise(), /Production smoke passed: \d+ public pages/u)
+})
+
+const sourceSha = 'a'.repeat(40)
+
+const marker = (sha = sourceSha) => ({
+  status: 200,
+
+  json: async () => ({ sourceSha: sha })
+})
+
+test('website deployment waits for the revision, then retries a stale sitemap without skipping any page', async () => {
+  const pauses = []
+  const visits = []
+
+  await exercise(
+    undefined,
+    {
+      sourceSha,
+
+      wait: (ms) => pauses.push(ms)
+    },
+    (route, options) => {
+      assert.equal(options.cache, 'no-store')
+      assert.ok(options.signal)
+      visits.push(route)
+      if (route === '/deployment-version.json') {
+        return visits.length === 1 ? marker('b'.repeat(40)) : marker()
+      }
+
+      if (route === '/sitemap.xml' && pauses.length === 1) {
+        return {
+          status: 200,
+
+          text: async () =>
+            '<urlset><url><loc>https://site.example/</loc></url></urlset>'
+        }
+      }
+    }
+  )
+  assert.equal(pauses.length, 2)
+  assert.deepEqual(visits.slice(0, 3), [
+    '/deployment-version.json',
+    '/deployment-version.json',
+    '/'
+  ])
+  assert.equal(visits.filter((route) => route === '/sitemap.xml').length, 2)
+  assert.equal(visits.filter((route) => route === '/docs').length, 1)
+  assert.equal(visits.at(-1), '/deployment-version.json')
+})
+
+test('a persistent sitemap mismatch exhausts a bounded verification budget', async () => {
+  let pauses = 0
+
+  await assert.rejects(
+    exercise(
+      ({ urls }) => urls.pop(),
+      {
+        sourceSha,
+
+        wait: () => assert.ok(++pauses <= 6)
+      },
+      (route) => (route === '/deployment-version.json' ? marker() : undefined)
+    ),
+    /Sitemap differs/
+  )
+  assert.equal(pauses, 6)
+})
+
+test('deployment retries temporary reads but does not retry permission failures', async () => {
+  const pauses = []
+  const deployment = {
+    sourceSha,
+
+    wait: (ms) => pauses.push(ms)
+  }
+
+  await exercise(undefined, deployment, (route) => {
+    if (route === '/deployment-version.json') {
+      if (pauses.length === 0) {
+        return { status: 404 }
+      }
+
+      if (pauses.length === 1) {
+        return { status: 503 }
+      }
+
+      if (pauses.length === 2) {
+        throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } })
+      }
+
+      return marker()
+    }
+
+    if (route === '/sitemap.xml' && pauses.length === 3) {
+      return { status: 429 }
+    }
+  })
+  assert.deepEqual(pauses, [2000, 4000, 8000, 16000])
+  await assert.rejects(
+    exercise(undefined, deployment, () => ({ status: 403 })),
+    /Cannot read deployment marker/
+  )
+  assert.equal(pauses.length, 4)
+})
+
+test('verification rejects changed final revisions and permanent content defects', async () => {
+  const deployment = {
+    sourceSha,
+
+    wait: () => assert.fail('Unexpected retry')
+  }
+  let markers = 0
+
+  await assert.rejects(
+    exercise(undefined, deployment, (route) => {
+      if (route === '/deployment-version.json') {
+        return marker(++markers === 1 ? sourceSha : 'c'.repeat(40))
+      }
+    }),
+    /changed during verification/
+  )
+  await assert.rejects(
+    exercise(
+      ({ routes }) => routes.set('/docs', 'Wrong content'),
+      deployment,
+      (route) => (route === '/deployment-version.json' ? marker() : undefined)
+    ),
+    /\/docs/
+  )
+  await assert.rejects(exercise(undefined, {}), /SOURCE_SHA/)
 })
 
 test('production smoke rejects missing, duplicate, unexpected and wrong-origin sitemap entries', async () => {

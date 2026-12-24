@@ -968,9 +968,7 @@ test('a fresh Cloudflare dispatch uses the live version without prior Actions ev
   await cloudflareGuidance('check', 'asyra-design', { ...f.options, sourceSha })
 })
 
-test('a new website dispatch verifies the live Pages marker after old artifacts expire', async (t) => {
-  const { cloudflareGuidance, restoreCloudflareGuidance } =
-    await import('../cloudflare-release-guidance.mjs')
+function websiteFixture(t) {
   const f = cloudflareFixture(t)
   const id = 'asyra-framework'
   const site = 'apps/asyra-framework-site'
@@ -997,6 +995,15 @@ test('a new website dispatch verifies the live Pages marker after old artifacts 
     path.join(output, 'deployment-version.json'),
     JSON.stringify({ sourceSha })
   )
+
+  return { f, id, options, site }
+}
+
+test('a new website dispatch verifies the live Pages marker after old artifacts expire', async (t) => {
+  const { cloudflareGuidance, restoreCloudflareGuidance } =
+    await import('../cloudflare-release-guidance.mjs')
+  const { f, id, options, site } = websiteFixture(t)
+
   assert.deepEqual(await restoreCloudflareGuidance(id, options), {
     retained: false
   })
@@ -1011,6 +1018,63 @@ test('a new website dispatch verifies the live Pages marker after old artifacts 
     cloudflareGuidance('check', id, options),
     /baseline changed/
   )
+})
+
+test('website recovery admits only the exact published deployment and preserves its receipt', async (t) => {
+  const { cloudflareGuidance, recordCloudflareGuidance } =
+    await import('../cloudflare-release-guidance.mjs')
+  const { f, id, options } = websiteFixture(t)
+  const output = path.join(f.root, 'tmp', 'operation')
+
+  const check = () => cloudflareGuidance('check', id, { ...options, output })
+
+  await cloudflareGuidance('prepare', id, options)
+  await check()
+  assert.equal(fs.readFileSync(output, 'utf8'), 'operation=upload\n')
+  fs.unlinkSync(output)
+  recordCloudflareGuidance(id, {
+    root: f.root,
+    published: false,
+    verified: false
+  })
+  options.runAttempt = 2
+  await check()
+  assert.equal(fs.readFileSync(output, 'utf8'), 'operation=upload\n')
+  fs.unlinkSync(output)
+  const deploymentId = 'website-deployment'
+
+  recordCloudflareGuidance(id, {
+    root: f.root,
+    deploymentId,
+    published: true,
+    verified: false
+  })
+  options.runAttempt = 3
+  await assert.rejects(check(), /published website deployment/)
+  f.provider.sourceSha = options.sourceSha
+  f.provider.deploymentId = 'other-deployment'
+  await assert.rejects(check(), /baseline changed/)
+  assert.ok(!fs.existsSync(output))
+  f.provider.deploymentId = deploymentId
+  await check()
+  assert.equal(
+    fs.readFileSync(output, 'utf8'),
+    'operation=verify\ndeployment-id=website-deployment\n'
+  )
+  const result = recordCloudflareGuidance(id, {
+    root: f.root,
+    published: false,
+    verified: true
+  })
+
+  assert.deepEqual(result.outcomes[id], {
+    deploymentId,
+    status: 'verified',
+    published: true,
+    verified: true,
+    attemptPublished: false,
+    attemptVerified: true
+  })
 })
 
 test('a mixed npm release retains unchanged-member and partial-retry baselines independently', async (t) => {

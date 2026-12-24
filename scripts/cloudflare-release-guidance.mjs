@@ -329,13 +329,37 @@ export async function cloudflareGuidance(mode, id, options = {}) {
   }
 
   assert.equal(mode, 'check', 'Expected prepare or check')
-
-  return admitGuidance({
+  const publication = publicationFor(app.evidenceFile, evidence)
+  const hash = admitGuidance({
     ...inputs,
     evidence,
     current: [baseline],
-    publication: evidence && publicationFor(app.evidenceFile, evidence)
+    publication
   })
+
+  if (id === 'asyra-framework' && options.output) {
+    const receipt = publication?.outcomes[id]
+
+    if (receipt?.published) {
+      // A rollback to the frozen baseline is valid for admission, but cannot
+      // serve as proof that this run's successful upload is still live.
+      assert.ok(
+        receipt.published === true &&
+          baseline.sourceSha === sourceSha &&
+          baseline.deploymentId === receipt.deploymentId &&
+          /^[a-zA-Z0-9-]+$/.test(receipt.deploymentId ?? ''),
+        'The published website deployment is no longer current'
+      )
+      fs.appendFileSync(
+        options.output,
+        `operation=verify\ndeployment-id=${receipt.deploymentId}\n`
+      )
+    } else {
+      fs.appendFileSync(options.output, 'operation=upload\n')
+    }
+  }
+
+  return hash
 }
 
 export function recordCloudflareGuidance(
@@ -396,6 +420,7 @@ if (
     await restoreCloudflareGuidance(id)
   } else {
     await cloudflareGuidance(mode, id, {
+      output: process.env.GITHUB_OUTPUT,
       runAttempt: process.env.GITHUB_RUN_ATTEMPT
     })
   }

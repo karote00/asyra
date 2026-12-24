@@ -130,15 +130,14 @@ test('only the verified same-run artifact reaches the credential-bearing job', (
     (step) => step.id === 'deploy'
   )
 
-  assert.equal(condition(deploy.if), "steps.current.outputs.publish == 'true'")
+  assert.equal(
+    condition(deploy.if),
+    "steps.current.outputs.publish == 'true' && steps.admission.outputs.operation == 'upload'"
+  )
   assert.equal(deploy.with.apiToken, '${{ secrets.CLOUDFLARE_API_TOKEN }}')
   assert.match(deploy.with.command, /--branch=main --commit-hash=/)
   assert.notEqual(deploy.with.workingDirectory, upload.with.path)
   assert.match(source, /\[ "\$current_sha" = "\$SOURCE_SHA" \]/)
-  assert.match(
-    source,
-    /assert.equal\(\(await response.json\(\)\).sourceSha, process.env.SOURCE_SHA\)/
-  )
   for (const job of Object.values(workflow.jobs)) {
     for (const step of job.steps) {
       if (step.uses) {
@@ -309,6 +308,36 @@ test('production discovery and verification use the custom domain with the exist
   )
 
   assert.equal(verify.env.SITE_URL, 'https://asyra.dev')
+  assert.equal(
+    verify.run,
+    'node apps/asyra-framework-site/scripts/production-smoke.mjs --deployment'
+  )
   assert.ok(source.includes('Production: https://asyra.dev'))
   assert.ok(!source.includes('https://asyra-framework.pages.dev'))
+})
+
+test('website recovery verifies the admitted deployment and records the skipped upload', () => {
+  const steps = workflow.jobs.publish.steps
+  const admission = steps.find((step) => step.id === 'admission')
+  const verify = steps.find((step) => step.id === 'verify')
+  const record = steps.find((step) => step.id === 'guidance-record')
+
+  assert.match(admission.run, /cloudflare-release-guidance\.mjs check/)
+  assert.equal(
+    steps.filter((step) => step.uses?.includes('wrangler-action')).length,
+    1
+  )
+  assert.equal(
+    condition(verify.if),
+    "steps.deploy.outcome == 'success' || steps.admission.outputs.operation == 'verify'"
+  )
+  assert.equal(
+    condition(record.if),
+    "always() && (steps.deploy.outcome == 'success' || steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled' || steps.admission.outputs.operation == 'verify')"
+  )
+  assert.equal(record.env.DEPLOY_OUTCOME, '${{ steps.deploy.outcome }}')
+  assert.equal(
+    record.env.DEPLOYMENT_ID,
+    '${{ steps.deploy.outputs.pages-deployment-id || steps.admission.outputs.deployment-id }}'
+  )
 })

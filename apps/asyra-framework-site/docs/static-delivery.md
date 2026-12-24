@@ -125,16 +125,24 @@ The publication job uses the `website-production` GitHub Environment. Only
 this job receives the Cloudflare token. It checks the current main SHA before
 uploading; obsolete candidates are skipped. Publication is serialized and does
 not cancel an in-progress deployment. Wrangler runs in a separate temporary
-folder so its installation files cannot enter the public artifact. After
-upload, the production smoke checks the registered pages and the workflow
-checks the public `deployment-version.json` against the candidate SHA. A failed
-public check marks the run failed without automatic retry or rollback.
+folder so its installation files cannot enter the public artifact.
+
+After upload, the website checks the public `deployment-version.json` against
+the candidate SHA before and after the production smoke checks. A pending
+revision, a stale sitemap, HTTP 429 or 5xx responses and transient connection
+failures can trigger up to six read-only retries within two minutes. Each
+attempt requests fresh responses from the same public URLs. Content or header
+failures and a revision change at the final check fail immediately. Exhausting
+the verification budget fails the job. There is no automatic rollback.
 
 For [verification and recovery](../../../docs/ai/workflows/app-cloudflare.md#verification-and-recovery),
-rerun a job to resume its original candidate or start a new manual dispatch
-to build against the current Pages deployment. A fresh run needs no previous
-Actions artifact. A separate workflow archives the candidate and result on
-`deployment-records` after publication.
+rerun the failed publication job to resume its original candidate. After a
+successful upload, this verifies the recorded deployment without uploading
+again. The source, artifact, live Pages deployment ID and receipt must agree.
+If the deployment changed, inspect it before starting a new manual dispatch.
+A fresh dispatch builds and uploads a new candidate and needs no previous
+Actions artifact. A separate workflow archives each attempt with a result on
+`deployment-records`.
 
 To activate the workflow after review:
 
