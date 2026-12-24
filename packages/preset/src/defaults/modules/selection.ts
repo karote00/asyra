@@ -1,5 +1,6 @@
 import { PresetProfiles } from '../../constants.js'
 import { registerSelectionOverlayRenderLayer } from '../../render-layers/index.js'
+import { bindSelectionOverlay } from '../../render-layers/selection-overlay.js'
 import { SelectionChannels } from '../../selection/channels.js'
 import { registerSelections } from '../../selection/register-default-selections.js'
 import { registerSelectionProperties } from '../../ui/register-properties.js'
@@ -23,9 +24,10 @@ export const installSelectionDefault = (
     return
   }
 
-  context.privatePrerequisites.acquire('render-layer:selection-overlay', () =>
-    registerTrackedRenderLayer(context, (register) => {
-      registerSelectionOverlayRenderLayer(register, {
+  context.privatePrerequisites.acquire('render-layer:selection-overlay', () => {
+    let unbind: () => void
+    const remove = registerTrackedRenderLayer(context, (register) => {
+      const overlay = registerSelectionOverlayRenderLayer(register, {
         renderSelectionStore: context.dependencies.renderSelectionStore,
         render: context.dependencies.render,
         sceneTree: context.dependencies.sceneTree,
@@ -33,6 +35,13 @@ export const installSelectionDefault = (
 
         getSelection: (type) => context.core.getSelection(type)
       })
+
+      unbind = bindSelectionOverlay(context.core, overlay)
     })
-  )
+
+    return () => {
+      unbind()
+      remove()
+    }
+  })
 }

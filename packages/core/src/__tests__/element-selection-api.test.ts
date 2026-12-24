@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   EventTypes,
+  isDetachedTransactionValue,
+  subscribeToAppliedEventBatches,
   subscribeToUpdateTransaction
 } from '@asyra/reactive-events'
 import { SharedDataChannelNames } from '@asyra/utils'
@@ -64,6 +66,42 @@ describe('createElementSelectionAPIs.selectElements', () => {
       }
     }
   }
+
+  it('checks membership without rebuilding the selection and snapshots only a changed command', () => {
+    const deps = createSelectionDeps()
+    const apis = createElementSelectionAPIs(deps)
+
+    apis.selectElements(['b', 'a'])
+    const current = deps.get(channels.element)?.getSelectedIds()
+
+    if (!current) {
+      throw new Error('Expected the element channel')
+    }
+
+    const reads = vi.spyOn(current, Symbol.iterator)
+    const subscriber = vi.fn()
+    const subscription = subscribeToUpdateTransaction(subscriber)
+
+    try {
+      subscriber.mockClear()
+      apis.selectElements(['a', 'b'])
+      expect(reads).not.toHaveBeenCalled()
+      expect(subscriber).not.toHaveBeenCalled()
+
+      apis.selectElements(['a', 'c'])
+      expect(subscriber).toHaveBeenCalledOnce()
+      const { before, after } = subscriber.mock.calls[0][0].payload
+
+      expect(before).toEqual(['b', 'a'])
+      expect(after).toEqual(['a', 'c'])
+      apis.selectElements(['d'])
+      expect(before).toEqual(['b', 'a'])
+      expect(after).toEqual(['a', 'c'])
+    } finally {
+      reads.mockRestore()
+      subscription.unsubscribe()
+    }
+  })
 
   it('propagates options to selection events', () => {
     const apis = createElementSelectionAPIs(createSelectionDeps())
@@ -171,6 +209,276 @@ describe('createElementSelectionAPIs.selectElements', () => {
     factory.redo()
     expect([...(deps.get(channels.element)?.getSelectedIds() ?? [])]).toEqual([
       'element-1'
+    ])
+  })
+
+  it('applies ranked preview changes once and preserves prior membership and order', () => {
+    const deps = createSelectionDeps()
+    const apis = createElementSelectionAPIs(deps, new Factory())
+    const state = deps.get(channels.element)
+
+    if (!state) {
+      throw new Error('Missing element selection')
+    }
+
+    const preview = apis.beginSelectionPreview(channels.element)
+    const resolve = vi.fn((id: string) =>
+      id.startsWith('child') ? 'parent' : id
+    )
+
+    const read = () => [...state.getSelectedIds()]
+
+    preview.updateRanked(
+      {
+        reset: true,
+        added: [
+          { rank: 9, id: 'child2' },
+          { rank: 12, id: 'last' }
+        ],
+        removed: []
+      },
+      resolve
+    )
+    const before = state.getSelectedIds()
+    const full = vi.spyOn(state, 'preview')
+
+    preview.updateRanked(
+      {
+        reset: false,
+        added: [
+          { rank: 1, id: 'first' },
+          { rank: 4, id: 'child1' }
+        ],
+        removed: []
+      },
+      resolve
+    )
+    expect(read()).toEqual(['first', 'parent', 'last'])
+    const second = state.getSelectedIds()
+
+    preview.updateRanked({ reset: false, added: [], removed: [4] }, resolve)
+    expect(state.getSelectedIds()).toBe(second)
+    preview.updateRanked({ reset: false, added: [], removed: [9] }, resolve)
+    expect(read()).toEqual(['first', 'last'])
+    expect(full).not.toHaveBeenCalled()
+    expect(resolve).toHaveBeenCalledTimes(4)
+    expect([...before]).toEqual(['parent', 'last'])
+    preview.cancel()
+    expect(read()).toEqual([])
+  })
+
+  it('delivers live membership locally and commits just the start and final memberships', () => {
+    const deps = createSelectionDeps()
+    const factory = new Factory()
+    const apis = createElementSelectionAPIs(deps, factory)
+
+    const read = () => [...(deps.get(channels.element)?.getSelectedIds() ?? [])]
+
+    const selection = deps.get(channels.element)
+
+    if (!selection) {
+      throw new Error('Expected a registered element channel')
+    }
+
+    const recorded = vi.fn(selection.addChange.bind(selection))
+
+    selection.addChange = recorded
+    const live: string[][] = []
+    const channel = factory.createLocalSharedDataChannel()
+
+    factory.registerSharedDataChannel(SharedDataChannelNames.SELECTION, channel)
+    const delivered = vi.fn()
+
+    channel.observe((change) => delivered(change))
+    apis.selectElements(['start'], { undoable: false })
+    delivered.mockClear()
+    const status = vi.fn()
+    const stop = factory.subscribeToTransactionStatus(status)
+    const subscription = subscribeToAppliedEventBatches(
+      (events) => {
+        if (events[0]?.type === EventTypes.LOCAL_SELECTION_CHANGED) {
+          live.push(read())
+        }
+      },
+      { synchronous: true }
+    )
+
+    factory.startTransaction()
+    recorded.mockClear()
+    const preview = apis.beginSelectionPreview(channels.element)
+
+    preview.update(['a'])
+    preview.update(['a'])
+    preview.update(['a', 'b'])
+    const final = ['b']
+
+    preview.update(final)
+    expect(read()).toEqual(['b'])
+    expect(recorded).not.toHaveBeenCalled()
+    expect(live).toEqual([['a'], ['a', 'b'], ['b']])
+    expect(delivered).not.toHaveBeenCalled()
+    preview.commit()
+    factory.endTransaction()
+    expect(delivered).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ before: ['start'], after: ['b'] })
+    )
+    expect(status).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'committed',
+        changeCount: 1,
+        undoableChangeCount: 1,
+        rollbackableChangeCount: 1
+      })
+    )
+    stop()
+    expect(factory.getUndoHistoryDepth()).toBe(1)
+    final[0] = 'mutated'
+    factory.undo()
+    expect(read()).toEqual(['start'])
+    factory.redo()
+    expect(read()).toEqual(['b'])
+    subscription.unsubscribe()
+  })
+
+  it('restores both membership and local feedback when the outer validator rejects a live preview', () => {
+    const deps = createSelectionDeps()
+    const factory = new Factory()
+    const apis = createElementSelectionAPIs(deps, factory)
+
+    const read = () => [...(deps.get(channels.element)?.getSelectedIds() ?? [])]
+
+    apis.selectElements(['before'], { undoable: false })
+    const live: string[][] = []
+    const listener = subscribeToAppliedEventBatches(
+      (events) => {
+        if (events[0]?.type === EventTypes.LOCAL_SELECTION_CHANGED) {
+          live.push(read())
+        }
+      },
+      { synchronous: true }
+    )
+
+    factory.registerTransactionValidator('locked', () => ({
+      valid: false,
+      code: 'locked',
+      message: 'Selection locked'
+    }))
+    try {
+      factory.startTransaction()
+      const preview = apis.beginSelectionPreview(channels.element)
+
+      preview.update(['after'])
+      preview.commit()
+      expect(() => factory.endTransaction()).toThrow(TransactionValidationError)
+      expect(read()).toEqual(['before'])
+      expect(live).toEqual([['after'], ['before']])
+      expect(factory.getUndoHistoryDepth()).toBe(0)
+    } finally {
+      listener.unsubscribe()
+    }
+  })
+
+  it('scopes local feedback to the owning editor for overlapping gestures', () => {
+    const first = createSelectionDeps()
+    const second = createSelectionDeps()
+    const owner = Symbol('first')
+    const other = Symbol('second')
+    const one = createElementSelectionAPIs(first, new Factory(), owner)
+    const two = createElementSelectionAPIs(second, new Factory(), other)
+    const seen: symbol[] = []
+    const listener = subscribeToAppliedEventBatches(
+      (events) => {
+        const event = events[0]
+
+        if (
+          event?.type === EventTypes.LOCAL_SELECTION_CHANGED &&
+          'projectionOwner' in event &&
+          event.projectionOwner
+        ) {
+          seen.push(event.projectionOwner)
+        }
+      },
+      { synchronous: true }
+    )
+
+    try {
+      const firstPreview = one.beginSelectionPreview(channels.element)
+      const otherPreview = two.beginSelectionPreview(channels.element)
+
+      firstPreview.update(['a'])
+      expect(second.get(channels.element)?.getSelectedIds().size).toBe(0)
+      otherPreview.update(['b'])
+      firstPreview.cancel()
+      otherPreview.commit()
+      expect(seen).toEqual([owner, other, owner])
+      expect([
+        ...(second.get(channels.element)?.getSelectedIds() ?? [])
+      ]).toEqual(['b'])
+    } finally {
+      listener.unsubscribe()
+    }
+  })
+
+  it('hands off a detached selection snapshot without freezing caller data or copying it again in Factory', () => {
+    const deps = createSelectionDeps()
+    const factory = new Factory()
+    const apis = createElementSelectionAPIs(deps, factory)
+    const admission = vi.spyOn(factory, 'updateTransactionBatch')
+    const ids = ['a', 'b']
+    const preview = apis.beginSelectionPreview(channels.element)
+    const options = { sharedDelivery: 'immediate' as const }
+
+    preview.update(ids)
+    preview.commit(options)
+    expect(admission).toHaveBeenCalledOnce()
+    const batch = admission.mock.calls[0][0]
+
+    expect(isDetachedTransactionValue(batch)).toBe(true)
+    expect(Object.isFrozen(ids)).toBe(false)
+    expect(Object.isFrozen(options)).toBe(false)
+    const payload = batch[0].payload as { before: string[]; after: string[] }
+
+    expect(Object.isFrozen(payload.before)).toBe(true)
+    expect(Object.isFrozen(payload.after)).toBe(true)
+    expect(payload.after).not.toBe(ids)
+    ids[0] = 'c'
+    expect(payload.after).toEqual(['a', 'b'])
+  })
+
+  it('discards local feedback and ignores a drag returning to the start', () => {
+    const deps = createSelectionDeps()
+    const factory = new Factory()
+    const apis = createElementSelectionAPIs(deps, factory)
+
+    const read = () => [...(deps.get(channels.element)?.getSelectedIds() ?? [])]
+
+    apis.selectElements(['a'], { undoable: false })
+    const preview = apis.beginSelectionPreview(channels.element)
+
+    preview.update(['b'])
+    preview.cancel()
+    expect(read()).toEqual(['a'])
+    const next = apis.beginSelectionPreview(channels.element)
+
+    next.update(['c'])
+    next.update(['a'])
+    next.commit()
+    expect(read()).toEqual(['a'])
+    expect(factory.getUndoHistoryDepth()).toBe(0)
+  })
+
+  it('retains a selection independently of the array passed to a normal command', () => {
+    const deps = createSelectionDeps()
+    const factory = new Factory()
+    const apis = createElementSelectionAPIs(deps, factory)
+    const ids = ['a']
+
+    apis.selectElements(ids, { sharedDelivery: 'immediate' })
+    ids[0] = 'reused'
+    factory.undo()
+    factory.redo()
+    expect([...(deps.get(channels.element)?.getSelectedIds() ?? [])]).toEqual([
+      'a'
     ])
   })
 

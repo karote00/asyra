@@ -292,6 +292,32 @@ it('delivers detached App presentation settings to the deferred concrete owner',
   await first.resetRuntime()
 })
 
+it('publishes the final preview without computing selection properties twice', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['2D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  await start(document.createElement('div'))
+  const ui = core.getPresetDependencies().uiContext
+  const recompute = vi.spyOn(ui, 'recomputeSelectionProperties')
+
+  runTransaction(() => {
+    const preview = core.beginSelectionPreview('element')
+
+    preview.update(['right'])
+    preview.update(['left', 'right'])
+    preview.update(['left'])
+    expect(recompute).toHaveBeenCalledTimes(3)
+    preview.commit()
+  })
+  expect(recompute).toHaveBeenCalledTimes(3)
+  expect(ui.get('elementSelection')).toEqual(new Set(['left']))
+  runTransaction(() => core.selectElements(['left', 'right']))
+  expect(recompute).toHaveBeenCalledTimes(4)
+  runTransaction(() => core.selectElements([]))
+  expect(recompute).toHaveBeenCalledTimes(5)
+})
+
 it('keeps the planar selection outline out of UI Context registration', async () => {
   applyPreset(core, {
     profile: PresetProfiles['2D'],
@@ -423,4 +449,57 @@ it('projects applied fields once and preserves unrelated live values through rep
   factory.redo()
   expect(read()).toEqual({ x: 5, y: 99 })
   expect(full).not.toHaveBeenCalled()
+})
+
+it('delivers ordered ranked previews once without requesting mutable copies until commit', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['2D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  await start(document.createElement('div'))
+  const selection = core.getSelection('element')
+
+  if (!selection) {
+    throw new Error('Expected element selection')
+  }
+
+  const ui = core.getPresetDependencies().uiContext
+  const recompute = vi.spyOn(ui, 'recomputeSelectionProperties')
+  const reads = vi.spyOn(selection, 'getSelectedIds')
+
+  const read = () => ui.get<Set<string>>('elementSelection')
+
+  const resolve = (id: string) => id
+
+  const depth = core.getUndoHistoryDepth()
+
+  runTransaction(() => {
+    const preview = core.beginSelectionPreview('element')
+
+    reads.mockClear()
+    preview.updateRanked(
+      { reset: true, added: [{ rank: 1, id: 'right' }], removed: [] },
+      resolve
+    )
+    const first = read()
+
+    preview.updateRanked(
+      { reset: false, added: [{ rank: 0, id: 'left' }], removed: [] },
+      resolve
+    )
+    expect(first?.has('left')).toBe(false)
+    expect(read()?.has('left')).toBe(true)
+    expect(recompute).toHaveBeenCalledTimes(2)
+    expect(reads.mock.calls).not.toContainEqual([])
+    expect(core.getUndoHistoryDepth()).toBe(depth)
+    preview.commit()
+  })
+  expect(recompute).toHaveBeenCalledTimes(2)
+  expect(core.getUndoHistoryDepth()).toBe(depth + 1)
+  expect([...selection.getSelectedIds()]).toEqual(['left', 'right'])
+  expect([...(read() ?? [])]).toEqual(['left', 'right'])
+  factory.undo()
+  expect(selection.getSelectedIds().size).toBe(0)
+  factory.redo()
+  expect([...(read() ?? [])]).toEqual(['left', 'right'])
 })

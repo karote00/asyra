@@ -38,22 +38,48 @@ export const transformGroupOffset = (
 
 export const deriveGroupBounds = (
   rectangles: readonly GroupBounds[]
-): GroupBounds => {
-  if (rectangles.length === 0) {
-    return Object.freeze({ x: 0, y: 0, width: 0, height: 0 })
-  }
+): GroupBounds =>
+  measureGroupChildren(
+    rectangles,
+    (row) => row,
+    (row) => row.type
+  )
 
+type GeometryKey = Exclude<keyof GroupBounds, 'type'>
+type GroupInput =
+  GroupBounds | { get(key: GeometryKey, optional: true): number | undefined }
+
+function field(input: GroupInput, key: GeometryKey) {
+  return 'get' in input ? input.get(key, true) : input[key]
+}
+
+export function measureGroupChildren<T>(
+  children: readonly T[],
+  read: (child: T) => GroupInput | undefined,
+  typeOf: (child: T) => string | undefined
+): GroupBounds {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
 
-  rectangles.forEach((rectangle) => {
-    const { x, y, type, rotation = 0 } = rectangle
-    const width = rectangle.width * (rectangle.scaleX ?? 1)
-    const height = rectangle.height * (rectangle.scaleY ?? 1)
-    const skewX = type === 'vector' ? (rectangle.skewX ?? 0) : 0
-    const skewY = type === 'vector' ? (rectangle.skewY ?? 0) : 0
+  children.forEach((child) => {
+    const rectangle = read(child)
+
+    if (!rectangle) {
+      return
+    }
+
+    const type = typeOf(child)
+    const x = field(rectangle, 'x') ?? NaN
+    const y = field(rectangle, 'y') ?? NaN
+    const rotation = field(rectangle, 'rotation') ?? 0
+    const width =
+      (field(rectangle, 'width') ?? NaN) * (field(rectangle, 'scaleX') ?? 1)
+    const height =
+      (field(rectangle, 'height') ?? NaN) * (field(rectangle, 'scaleY') ?? 1)
+    const skewX = type === 'vector' ? (field(rectangle, 'skewX') ?? 0) : 0
+    const skewY = type === 'vector' ? (field(rectangle, 'skewY') ?? 0) : 0
     const values = [x, y, width, height, rotation, skewX, skewY]
 
     if (values.some((value) => !Number.isFinite(value))) {
@@ -92,6 +118,10 @@ export const deriveGroupBounds = (
     maxX = Math.max(maxX, x, x + width)
     maxY = Math.max(maxY, y, y + height)
   })
+
+  if (minX === Infinity) {
+    return Object.freeze({ x: 0, y: 0, width: 0, height: 0 })
+  }
 
   return Object.freeze({
     x: minX,

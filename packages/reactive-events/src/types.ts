@@ -37,6 +37,7 @@ export enum ElementEventTypes {
 
 // Selection
 export enum SelectionEventTypes {
+  LOCAL_SELECTION_CHANGED = 'localSelectionChanged',
   SELECT_ELEMENTS = 'selectElements',
   SELECT_VECTOR_POINTS = 'selectVectorPoints',
   SELECT_VECTOR_SEGMENTS = 'selectVectorSegments'

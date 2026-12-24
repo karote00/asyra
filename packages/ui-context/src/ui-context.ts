@@ -1,11 +1,14 @@
 import { BehaviorSubject } from 'rxjs'
+import { SelectionUpdates, type BindSelection } from './selection-updates.js'
 import {
   ComputedProjection,
   type ComputedProjectionSource
 } from './computed-projection.js'
-import { ComputedAttrs, MIXED_STRING } from '@asyra/utils'
+import { ComputedAttrs, MIXED_STRING, type SelectionDelta } from '@asyra/utils'
 import * as lodashModule from 'lodash'
 import {
+  type PropertyAggregate,
+  type SelectionInput,
   PropertyRegistry,
   propertyRegistry,
   PropertyValue,
@@ -21,8 +24,21 @@ const lodash =
   ).default ?? lodashModule
 const { isEqual } = lodash
 
+interface AggregateState {
+  registration: object
+  collector: PropertyAggregate<PropertyValue>
+  complete: boolean
+  missing: boolean
+}
+
+export type SelectionAggregates = Map<string, AggregateState>
+
 class UIContext {
   constructor(readonly registry = new PropertyRegistry()) {}
+
+  observeSelection(bind: BindSelection) {
+    return new SelectionUpdates(this, bind)
+  }
 
   createComputedProjection(
     source: ComputedProjectionSource
@@ -58,75 +74,210 @@ class UIContext {
     return this.registry.onChange(key, callback)
   }
 
-  recomputeSelectionProperties(context: PropertyComputeContext): void {
+  recomputeSelectionProperties(
+    context: PropertyComputeContext,
+    retained?: SelectionAggregates,
+    delta?: SelectionDelta
+  ): void {
     const keys = this.registry.getSelectionTriggeredKeys()
 
     if (keys.length === 0) {
       return
     }
 
-    this.recomputeProperties(keys, context)
+    this.recomputeProperties(keys, context, retained, delta)
   }
 
-  recomputeProperties(keys: string[], context: PropertyComputeContext): void {
-    keys.forEach((key) => {
-      const nextValue = this.computePropertyValue(key, context)
+  recomputeProperties(
+    keys: string[],
+    context: PropertyComputeContext,
+    retained?: SelectionAggregates,
+    delta?: SelectionDelta
+  ): void {
+    const aggregates: SelectionAggregates = new Map()
+    const full: AggregateState[] = []
+    const additions: AggregateState[] = []
 
-      if (nextValue !== SKIP_UPDATE) {
-        this.registry.set(key, nextValue as PropertyValue)
-      }
-    })
-  }
+    if (context.selectedIds.size) {
+      for (const key of keys) {
+        const registration = this.registry.getRegistration(key)
 
-  private computePropertyValue(
-    key: string,
-    context: PropertyComputeContext
-  ): PropertyValue | typeof SKIP_UPDATE {
-    const registration = this.registry.getRegistration(key)
-
-    if (!registration) {
-      return SKIP_UPDATE
-    }
-
-    if (registration.source$) {
-      return SKIP_UPDATE
-    }
-
-    const emptyValue = registration.emptyValue ?? registration.defaultValue
-
-    if (context.selectedIds.size === 0) {
-      return emptyValue
-    }
-
-    if (registration.compute) {
-      return registration.compute(context)
-    }
-
-    if (registration.aggregate) {
-      const aggregateKey =
-        registration.aggregateKey ?? (key as keyof ComputedAttrs)
-      let first: unknown
-
-      // Undefined fields do not participate. Once two defined values disagree,
-      // the rest of this selection cannot change this property's result.
-      for (const element of context.elements) {
-        const value = element[aggregateKey]
-
-        if (value === undefined) {
+        if (
+          !registration?.aggregate ||
+          registration.source$ ||
+          registration.compute
+        ) {
           continue
         }
 
-        if (first === undefined) {
-          first = value
-        } else if (!isEqual(value, first)) {
-          return MIXED_STRING
+        const prior = delta && retained?.get(key)
+
+        if (
+          prior &&
+          prior.registration === registration &&
+          !prior.missing &&
+          (prior.complete
+            ? !delta.removed.length
+            : prior.collector.canExtend?.(delta))
+        ) {
+          if (!prior.complete && delta.added.length) {
+            additions.push(prior)
+            aggregates.set(key, prior)
+          }
+
+          continue
+        }
+
+        const aggregate =
+          registration.collect?.(context) ??
+          commonValue(
+            registration.aggregateKey ?? (key as keyof ComputedAttrs),
+            registration.emptyValue ?? registration.defaultValue
+          )
+
+        const state = {
+          registration,
+          collector: aggregate,
+          complete: false,
+          missing: false
+        }
+
+        aggregates.set(key, state)
+        full.push(state)
+        if (aggregate.canExtend && context.getComputed) {
+          retained?.set(key, state)
+        } else {
+          retained?.delete(key)
         }
       }
 
-      return first === undefined ? emptyValue : (first as PropertyValue)
+      if (full.length || additions.length) {
+        collectValues(context, full, additions, delta)
+      }
+    } else {
+      retained?.clear()
     }
 
-    return SKIP_UPDATE
+    for (const key of keys) {
+      const registration = this.registry.getRegistration(key)
+
+      if (!registration || registration.source$) {
+        continue
+      }
+
+      if (!context.selectedIds.size) {
+        this.registry.set(
+          key,
+          registration.emptyValue ?? registration.defaultValue
+        )
+      } else if (registration.compute) {
+        this.registry.set(key, registration.compute(context))
+      } else {
+        const aggregate = aggregates.get(key)
+
+        if (aggregate) {
+          this.registry.set(key, aggregate.collector.result())
+        }
+      }
+    }
+  }
+}
+
+function commonValue(
+  key: keyof ComputedAttrs,
+  empty: PropertyValue
+): PropertyAggregate<PropertyValue> {
+  let first: unknown
+  let uniform = true
+
+  return {
+    canExtend: (delta) => !delta.removed.length || uniform,
+
+    add(input) {
+      const value = 'get' in input ? input.get(key, true) : input[key]
+
+      if (value === undefined) {
+        uniform = false
+
+        return
+      }
+
+      if (first === undefined) {
+        first = value
+        uniform &&= value === null || typeof value !== 'object'
+      } else if (!isEqual(first, value)) {
+        first = MIXED_STRING
+
+        return false
+      }
+    },
+
+    result: () => (first === undefined ? empty : (first as PropertyValue))
+  }
+}
+
+function collectValues(
+  context: PropertyComputeContext,
+  full: AggregateState[],
+  additions: AggregateState[],
+  delta?: SelectionDelta
+) {
+  const visit = (
+    pending: AggregateState[],
+    input: SelectionInput | undefined,
+    id: string
+  ) => {
+    for (let i = 0; i < pending.length;) {
+      const state = pending[i]
+
+      if (!input) {
+        state.missing = true
+      } else if (state.collector.add(input, id) === false) {
+        state.complete = true
+        pending.splice(i, 1)
+        continue
+      }
+
+      i++
+    }
+  }
+
+  if (context.getComputed) {
+    // Added IDs are ordered by current membership. Preserve the order of
+    // custom collectors and stop visiting retained IDs when they finish.
+    let next = 0
+    const added = delta?.added
+
+    if (full.length) {
+      for (const id of context.selectedIds) {
+        const input = context.getComputed(id)
+
+        visit(full, input, id)
+        if (additions.length && added?.[next] === id) {
+          visit(additions, input, id)
+          next++
+        }
+
+        if (!full.length) {
+          break
+        }
+      }
+    }
+
+    if (added) {
+      while (additions.length && next < added.length) {
+        const id = added[next++]
+
+        visit(additions, context.getComputed(id), id)
+      }
+    }
+  } else {
+    for (const input of context.elements) {
+      visit(full, input, input.id)
+      if (!full.length) {
+        break
+      }
+    }
   }
 }
 
@@ -134,5 +285,3 @@ const uiContext = new UIContext(propertyRegistry)
 
 export default uiContext
 export { UIContext }
-
-const SKIP_UPDATE = Symbol('skip-ui-property-update')

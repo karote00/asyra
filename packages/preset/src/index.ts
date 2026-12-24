@@ -69,6 +69,7 @@ export {
   type PresetSystemPropertyKey
 } from './system-property-keys.js'
 export * from './events/index.js'
+export { isPointInSelectionOverlay } from './render-layers/selection-overlay.js'
 export * from './selection/channels.js'
 export * from './selection/ids.js'
 export * from './selection/groups.js'
