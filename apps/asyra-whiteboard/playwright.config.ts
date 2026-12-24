@@ -1,10 +1,15 @@
 import { defineConfig } from '@playwright/test'
 import { appEnvironment } from './app-environment'
-const ownsServer =
-  Boolean(process.env.CI) || process.env.CI_SCOPE_REPOSITORY === 'local'
+const localValidation = process.env.CI_SCOPE_REPOSITORY === 'local'
+const ownsServer = Boolean(process.env.CI) || localValidation
+const validationUrl = localValidation
+  ? process.env.E2E_WHITEBOARD_URL
+  : undefined
 const { url } = appEnvironment(
   'development',
-  ownsServer ? (process.env.APP_URL ?? 'http://127.0.0.1:5198') : undefined
+  ownsServer
+    ? (validationUrl ?? process.env.APP_URL ?? 'http://127.0.0.1:5198')
+    : undefined
 )
 
 export default defineConfig({
