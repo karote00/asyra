@@ -526,10 +526,14 @@
   "scripts/__tests__/release-guidance.test.mjs": {
     "scratch": ["tmp"],
     "runtime": {
+      "presence": {
+        "websiteOutput": "scratch"
+      },
       "read": {
         "archived.options.output": "scratch",
         "coreFile": "scratch",
-        "corePath": "scratch"
+        "corePath": "scratch",
+        "websiteOutput": "scratch"
       }
     }
   },

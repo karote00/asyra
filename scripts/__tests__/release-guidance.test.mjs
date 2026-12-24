@@ -637,7 +637,7 @@ function archivedCloudflareRun(
   result,
   workflow = 'app-cloudflare.yml'
 ) {
-  const id = 'asyra-design'
+  const id = candidate.deliveries[0].id
   const name = `release-guidance-${id}-${candidate.sourceSha}`
   const archive = { id: 10, name, expired: false }
   const resultArchive = { id: 11, name: `${name}-result-1`, expired: false }
@@ -682,8 +682,8 @@ function archivedCloudflareRun(
       path.join(
         directory,
         isResult
-          ? `asyra-design.json.result.json.${result.guidance}.json`
-          : 'asyra-design.json'
+          ? `${id}.json.result.json.${result.guidance}.json`
+          : `${id}.json`
       ),
       JSON.stringify(isResult ? result : candidate)
     )
@@ -1021,17 +1021,22 @@ test('a new website dispatch verifies the live Pages marker after old artifacts 
 })
 
 test('website recovery admits only the exact published deployment and preserves its receipt', async (t) => {
-  const { cloudflareGuidance, recordCloudflareGuidance } =
-    await import('../cloudflare-release-guidance.mjs')
+  const {
+    cloudflareGuidance,
+    recordCloudflareGuidance,
+    restoreCloudflareGuidance
+  } = await import('../cloudflare-release-guidance.mjs')
   const { f, id, options } = websiteFixture(t)
-  const output = path.join(f.root, 'tmp', 'operation')
+  const websiteOutput = path.join(f.root, 'tmp', 'operation')
 
-  const check = () => cloudflareGuidance('check', id, { ...options, output })
+  const check = () =>
+    cloudflareGuidance('check', id, { ...options, output: websiteOutput })
 
-  await cloudflareGuidance('prepare', id, options)
+  const candidate = await cloudflareGuidance('prepare', id, options)
+
   await check()
-  assert.equal(fs.readFileSync(output, 'utf8'), 'operation=upload\n')
-  fs.unlinkSync(output)
+  assert.equal(fs.readFileSync(websiteOutput, 'utf8'), 'operation=upload\n')
+  fs.unlinkSync(websiteOutput)
   recordCloudflareGuidance(id, {
     root: f.root,
     published: false,
@@ -1039,26 +1044,42 @@ test('website recovery admits only the exact published deployment and preserves 
   })
   options.runAttempt = 2
   await check()
-  assert.equal(fs.readFileSync(output, 'utf8'), 'operation=upload\n')
-  fs.unlinkSync(output)
+  assert.equal(fs.readFileSync(websiteOutput, 'utf8'), 'operation=upload\n')
+  fs.unlinkSync(websiteOutput)
   const deploymentId = 'website-deployment'
 
-  recordCloudflareGuidance(id, {
+  const receipt = recordCloudflareGuidance(id, {
     root: f.root,
     deploymentId,
     published: true,
     verified: false
   })
+  const archive = archivedCloudflareRun(
+    f,
+    candidate,
+    receipt,
+    'site-cloudflare.yml'
+  )
+
+  fs.rmSync(path.join(f.root, 'tmp/cloudflare-release-guidance'), {
+    recursive: true
+  })
   options.runAttempt = 3
+  await restoreCloudflareGuidance(id, {
+    ...archive.options,
+    sourceSha: options.sourceSha,
+    runAttempt: options.runAttempt
+  })
   await assert.rejects(check(), /published website deployment/)
   f.provider.sourceSha = options.sourceSha
   f.provider.deploymentId = 'other-deployment'
   await assert.rejects(check(), /baseline changed/)
-  assert.ok(!fs.existsSync(output))
+  assert.ok(!fs.existsSync(websiteOutput))
   f.provider.deploymentId = deploymentId
+  assert.deepEqual(await cloudflareGuidance('prepare', id, options), candidate)
   await check()
   assert.equal(
-    fs.readFileSync(output, 'utf8'),
+    fs.readFileSync(websiteOutput, 'utf8'),
     'operation=verify\ndeployment-id=website-deployment\n'
   )
   const result = recordCloudflareGuidance(id, {
