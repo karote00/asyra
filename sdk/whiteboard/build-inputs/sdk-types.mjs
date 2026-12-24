@@ -13,7 +13,7 @@ export type { PortableDocument } from './persistence/document.js'
 export type { BoardJournal } from './persistence/journal.js'
 export type { AssetRepository, AssetRecord, PortableAsset } from './assets/store.js'
 export type { Tool } from './controllers/board.js'
-export type { SharedPublication } from '@asyra/core'
+export type { SharedPublication } from '@asyra/factory'
 `
   )
 

@@ -461,7 +461,7 @@
       ],
       "dependsOn": [
         "@asyra/asyra-whiteboard#react:build",
-        "@asyra/core#build:core",
+        "@asyra/factory#build:factory",
         "@asyra/sdk-components#build:sdk-components"
       ]
     }

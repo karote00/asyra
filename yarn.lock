@@ -787,7 +787,7 @@ __metadata:
   resolution: "@asyra/whiteboard@workspace:sdk/whiteboard"
   dependencies:
     "@asyra/asyra-whiteboard": "workspace:*"
-    "@asyra/core": "workspace:*"
+    "@asyra/factory": "workspace:*"
     "@asyra/sdk-components": "workspace:*"
     "@types/react": "npm:^19.2.18"
     typescript: "npm:^5.7.2"

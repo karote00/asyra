@@ -352,9 +352,12 @@ test('declarations retain transitive providers across fresh and restored builds 
   })
   const preset = graph.operation('build:packages/preset')
 
-  assert.ok(!preset.needs.includes('build:packages/props-manager'))
+  assert.ok(preset.needs.includes('build:packages/props-manager'))
   assert.ok(preset.mounts.includes('build:packages/props-manager'))
   assert.ok(preset.inputs.includes('packages/props-manager/package.json'))
+  assert.ok(!preset.needs.includes('build:packages/factory'))
+  assert.ok(preset.mounts.includes('build:packages/factory'))
+  assert.ok(preset.inputs.includes('packages/factory/package.json'))
   assert.ok(!preset.mounts.includes('build:packages/ai-agent-runtime'))
   assert.deepEqual(preset.mounts, graph.order(preset.needs).sort())
   assert.ok(
