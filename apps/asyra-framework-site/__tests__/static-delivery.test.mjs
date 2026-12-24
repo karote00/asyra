@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
 import { isProductionSite } from '../lib/site-environment.mjs'
-import { siteSecurityHeaders } from '../lib/site-security-headers.mjs'
+import {
+  blogDocumentHeaders,
+  siteSecurityHeaders
+} from '../lib/site-security-headers.mjs'
 import { isIndexingAuthorized, resolveSiteOrigin } from '../lib/site-origin.ts'
 
 const artifactTest =
@@ -46,6 +50,7 @@ artifactTest(
       '/asyra-design',
       '/releases',
       '/roadmap',
+      '/blog',
       ...manifest.pages.map((page) =>
         page.id === 'overview' ? '/docs' : `/docs/${page.id}`
       )
@@ -104,5 +109,38 @@ artifactTest(
         'Nothing is built here.'
       )
     )
+  }
+)
+
+artifactTest(
+  'the blog export retains its downloads, checksums and document policies',
+  async () => {
+    const root = path.resolve(import.meta.dirname, '../out')
+    const headers = await readFile(path.join(root, '_headers'), 'utf8')
+    const directory = path.join(root, 'blog')
+    const { checksums } = JSON.parse(
+      await readFile(path.join(directory, 'Asyra-Examples-v18.json'), 'utf8')
+    )
+
+    for (const { source, headers: overrides } of blogDocumentHeaders()) {
+      const filename =
+        source.slice('/blog/'.length).replace(/\.html$/u, '') + '.html'
+
+      assert.ok(checksums[filename], filename)
+      const rules = [
+        source,
+        '  ! Content-Security-Policy',
+        ...overrides.map(({ key, value }) => '  ' + key + ': ' + value)
+      ].join('\n')
+
+      assert.ok(headers.includes('\n' + rules + '\n'), source)
+    }
+
+    for (const [file, hash] of Object.entries(checksums)) {
+      assert.equal(path.basename(file), file)
+      const data = await readFile(path.join(directory, file))
+
+      assert.equal(createHash('sha256').update(data).digest('hex'), hash, file)
+    }
   }
 )

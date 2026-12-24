@@ -70,3 +70,52 @@ test('GA4 network sources are allowed only for configured production', async () 
   assert.match(production, /img-src[^;]*https:\/\/\*\.google-analytics\.com/)
   assert.doesNotMatch(production, /unsafe-eval|doubleclick|googlesyndication/)
 })
+
+test('only the two Pixi documents allow runtime compilation on their exact blog routes', async () => {
+  const { blogDocumentHeaders } =
+    await import('../lib/site-security-headers.mjs')
+  const environment = {
+    SITE_ENV: 'production',
+    NEXT_PUBLIC_SITE_INDEXING: 'true'
+  }
+  const documents = blogDocumentHeaders(environment)
+  const pixi = ['/blog/How-Much-Asyra', '/blog/Three-Shapes-SDK']
+  const expected = [
+    ...pixi,
+    '/blog/Q031',
+    '/blog/Move-in-Parallel',
+    '/blog/Input-Bindings'
+  ]
+
+  assert.deepEqual(
+    documents.map(({ source }) => source).sort(),
+    expected.flatMap((source) => [source, source + '.html']).sort()
+  )
+  for (const { source, headers } of documents) {
+    const page = source.replace(/\.html$/u, '')
+    const policy = headers.find(
+      ({ key }) => key === 'Content-Security-Policy'
+    ).value
+
+    assert.match(policy, /default-src 'none'/u)
+    assert.match(policy, /connect-src blob:;/u)
+    assert.equal(policy.includes("'unsafe-eval'"), pixi.includes(page))
+    assert.equal(
+      policy.includes('sandbox allow-scripts'),
+      page === '/blog/Three-Shapes-SDK'
+    )
+    assert.equal(
+      headers.some(({ key }) => key === 'X-Robots-Tag'),
+      page === '/blog/Three-Shapes-SDK'
+    )
+  }
+
+  for (const { headers } of blogDocumentHeaders({ SITE_ENV: 'preview' })) {
+    assert.ok(
+      headers.some(
+        ({ key, value }) =>
+          key === 'X-Robots-Tag' && value === 'noindex, nofollow'
+      )
+    )
+  }
+})

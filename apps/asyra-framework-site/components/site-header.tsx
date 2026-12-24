@@ -13,6 +13,7 @@ type SiteHeaderProps = Readonly<{
 
 const supportingNavigation = [
   { href: '/docs', label: 'Docs' },
+  { href: '/blog', label: 'Blog' },
   { href: '/atlas', label: 'Runtime Atlas' },
   { href: '/asyra-design', label: 'Asyra Design' },
   { href: '/releases', label: 'Releases' },

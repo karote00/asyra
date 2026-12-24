@@ -14,6 +14,7 @@ const publicRoutes = new Set([
   '/asyra-design',
   '/releases',
   '/roadmap',
+  '/blog',
   ...pages.map(({ href }) => href)
 ])
 const discovery = ['/robots.txt', '/sitemap.xml', '/llms.txt']
@@ -56,6 +57,7 @@ assert.doesNotMatch(homeText, /2025|2026|MIT License|Open source/i)
 assert.doesNotMatch(home, /2025|Open source|Asyra Systems?|Inc\.|Company/i)
 
 for (const [route, copy] of [
+  ['/blog', 'Asyra Blog'],
   ['/atlas', 'Don’t take the architecture on faith. Run it.'],
   ['/engineering/ci', 'CI Atlas'],
   ['/docs', 'Asyra Framework'],

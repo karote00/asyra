@@ -1,7 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
-import { siteSecurityHeaders } from './lib/site-security-headers.mjs'
+import {
+  blogDocumentHeaders,
+  siteSecurityHeaders
+} from './lib/site-security-headers.mjs'
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url))
 
@@ -19,7 +22,10 @@ const nextConfig: NextConfig = {
     ? { output: 'export' as const }
     : {
         async headers() {
-          return [{ source: '/(.*)', headers: siteSecurityHeaders() }]
+          return [
+            { source: '/(.*)', headers: siteSecurityHeaders() },
+            ...blogDocumentHeaders()
+          ]
         }
       }),
   turbopack: {

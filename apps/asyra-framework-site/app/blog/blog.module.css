@@ -1,0 +1,54 @@
+.index {
+  margin-inline: auto;
+  max-width: var(--page-max-width);
+  padding: clamp(32px, 5vw, 72px) var(--page-padding-x);
+}
+
+.index h1 {
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+  margin-bottom: clamp(24px, 4vw, 56px);
+}
+
+.index article {
+  border-top: 1px solid var(--frame-rule);
+  display: grid;
+  gap: 12px;
+  padding-block: clamp(24px, 3vw, 40px);
+}
+
+.index h2 {
+  font:
+    500 clamp(1.6rem, 2.5vw, 2.6rem) / 1.16 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.index a {
+  color: #176044;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+}
+
+.index a:hover,
+.index a:focus-visible {
+  color: var(--color-ink);
+  text-decoration-thickness: 2px;
+}
+
+.index p {
+  color: var(--color-ink-body);
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+  line-height: 1.55;
+  max-width: 54ch;
+}
+
+@media (min-width: 900px) {
+  .index article {
+    gap: 6vw;
+    grid-template-columns: 1fr 1fr;
+  }
+}

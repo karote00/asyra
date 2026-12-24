@@ -17,6 +17,21 @@ platform's default revalidation behavior. Documentation responses add
 in code blocks and inline commands. Readers can select and copy these commands
 with JavaScript disabled.
 
+## Blog
+
+The `/blog` index links to four self-contained documents in `public/blog/`.
+Use native links so a reader loads a Playground only when opening an article.
+Keep the article files, standalone demo, source downloads and checksum manifests
+together. The examples identify their Framework revision and include their
+local packages for reproducible installs.
+
+Each document has an explicit policy for its file URL and its extensionless
+Pages URL. The preview iframe runs scripts in a sandbox without same-origin
+access. The 2D Preset and Design SDK examples use the Pixi shader compiler.
+The policy allows it only on the article that runs them and the standalone demo.
+Use the static Playwright configuration to verify navigation and execution
+after exporting the site.
+
 ## Media
 
 Original artwork lives in `assets/`, outside the public deployment. Run

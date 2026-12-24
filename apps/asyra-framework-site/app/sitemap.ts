@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/asyra-design',
     '/releases',
     '/roadmap',
+    '/blog',
     ...pages.map(({ href }) => href)
   ]
 

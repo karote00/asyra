@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { isIndexingAuthorized } from './site-origin.ts'
 import { resolveGoogleSiteServices } from './site-google-services.mjs'
 
 export const siteSecurityHeaders = (environment = process.env) => {
@@ -56,4 +57,44 @@ export const siteSecurityHeaders = (environment = process.env) => {
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'X-Frame-Options', value: 'DENY' }
   ]
+}
+
+// Static Pages serves extensionless paths. Next serves the original files.
+// The sandboxed srcdoc inherits the parent policy. Only the two documents
+// running the Pixi renderer need its runtime shader compiler.
+export function blogDocumentHeaders(environment = process.env) {
+  const documents = [
+    { name: 'How-Much-Asyra', pixi: true },
+    { name: 'Q031' },
+    { name: 'Move-in-Parallel' },
+    { name: 'Input-Bindings' },
+    { name: 'Three-Shapes-SDK', pixi: true, standalone: true }
+  ]
+
+  return documents.flatMap(({ name, pixi, standalone }) => {
+    const policy = [
+      "default-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'",
+      standalone ? 'sandbox allow-scripts' : 'frame-src about:',
+      "script-src 'unsafe-inline' blob:" + (pixi ? " 'unsafe-eval'" : ''),
+      "style-src 'unsafe-inline' blob:",
+      'img-src data: blob:',
+      'font-src data: blob:',
+      'connect-src blob:',
+      'worker-src blob:'
+    ].join('; ')
+
+    const headers = [{ key: 'Content-Security-Policy', value: policy }]
+
+    if (standalone || !isIndexingAuthorized(environment)) {
+      headers.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
+    }
+
+    return [`/blog/${name}`, `/blog/${name}.html`].map((source) => ({
+      source,
+      headers
+    }))
+  })
 }

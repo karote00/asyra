@@ -1,0 +1,87 @@
+{
+  "source": "ef843fc51a24f39a14cd6cad3b80a76ff7391aae",
+  "project": {
+    "entry": "app.js",
+    "direct": {
+      "@asyra/input-system": "0.6.1",
+      "@asyra/core": "0.6.1",
+      "@asyra/utils": "0.6.1"
+    },
+    "bundled": {
+      "lodash": "4.18.1",
+      "@asyra/utils": "0.6.1",
+      "@asyra/input-system": "0.6.1",
+      "@asyra/reactive-events": "0.6.1",
+      "tslib": "2.9.1",
+      "rxjs": "7.8.2",
+      "@asyra/persistence": "0.6.1",
+      "@asyra/scene-tree": "0.6.1",
+      "@asyra/props-manager": "0.6.1",
+      "@asyra/factory": "0.6.1",
+      "@asyra/feature-system": "0.6.1",
+      "@asyra/selection": "0.6.1",
+      "@asyra/system-context": "0.6.1",
+      "@asyra/render-engine": "0.6.1",
+      "@asyra/render": "0.6.1",
+      "earcut": "3.2.4",
+      "@asyra/ui-context": "0.6.1",
+      "@asyra/core": "0.6.1"
+    },
+    "library": "ce3ff10d06f0cc31a51586f1a117192b67b18313ccf1cfad362e8c3b5e45a9c3",
+    "files": {
+      "bindings.js": "a1a40ce780bb7d7deeb35a695959c418e19b135627e95abf1debb8cfc54811e5",
+      "input.js": "a193f33c76cff5ec94299bcf56e26f177d93e28b3995f9f9646aec9904c26ca0",
+      "controls.js": "664462ad9a3395c3b42eddff5069317270c940b9fab15a7c039d10dde0fb44a0",
+      "app.js": "1ac522327b767f6686f3be167b479a195ca54beff88a3c4b0434b1c328761cfb",
+      "visibility.js": "b2a5f7cfcad38a857257c14947ec29e0fade3d4fc4648ef8df07de2604fb7943",
+      "framework.js": "7b44e264376fcc263ccb0ba86bd66c25771b5bbe174025f9827a5cddb0b6424b",
+      "sessions.js": "07da6b5441d47ae8b463370790f34dc0d5f8033427c0b519045681ca9f2c9cd5",
+      "core.js": "abd7e45b2d4ba3899943ab8cc51bbb6abeb1d869ba82a1357ded77314da7b6c4",
+      "surface.js": "5d1140bf3d84c81975aab6ce12d69ebbe02ff648612e49f9c8c5937045d70783",
+      "shapes.js": "b660f93398e2fe1f58539aea406424e72ce80ac1c13ab1e223045e756037bb5f",
+      "board.css": "cd04f3c3ec282925f43b7d0ec6c26ee0d668c02af41457ccede21b7d8a73a6e4",
+      "index.html": "16e3fc8c5622c962abd65b317152e0d94489e9fd8f4e302d3d99dee09e06ea37",
+      "package.json": "bad8f47869e1e32e14539fbd21e4d43c8f68421b84b1ff83520e665ed84ac1e1",
+      "README.md": "4323a65302c31b58b8a3c77c91585a0506418bcfee9c7e4e7af4136658c3415a"
+    },
+    "artwork": {},
+    "resources": {
+      "package-lock.json": "9a1f1caccb26d03023ffcf2497b76ed85ac29d03ec061285d8356aa187174f4a",
+      "vendor/utils.tgz": "d84caefbc91d5e70afa5a5f5038a87699d39371d3754031dc275e27c4c213ecd",
+      "vendor/persistence.tgz": "857491f8b251a4c6679a86e0eba54d4fad9524459d8cdc4c6e8151e97aa7df1f",
+      "vendor/reactive-events.tgz": "08967f5c1bbe15e2f26d1ec815255b83800d51d0d7cc3df30c7cf3fd5812bf69",
+      "vendor/factory.tgz": "f20316fb4476a96df4489eb2a1b954810e02a98f70d242936688c92285fe6775",
+      "vendor/feature-system.tgz": "75f6f7a16116de77ab786d831123f316afc7fabfba47a5b92924a8bbc19fc33f",
+      "vendor/input-system.tgz": "3fe3162150504088be22186c3995ae899e1b02e50895139d83752196c368731d",
+      "vendor/props-manager.tgz": "ce0a9327fa122611a85bad197ae6fc2048eaae66cff21c75a499877451c15b88",
+      "vendor/render-engine.tgz": "68aef7e74fd158831910bf15767f52142bd6055fa1ee5eb84db0d62e118f1c27",
+      "vendor/scene-tree.tgz": "d671c1e4a92665ff0bcfab74753b613c7e71c522a535ce4f81900a44e9223d3d",
+      "vendor/selection.tgz": "cadd50e93c4465738d565db805e6e6100d11cb88b2c69492b4e9a4e1260fdbce",
+      "vendor/render.tgz": "28549b5feac1c562ee47f3405bfc059a10304a9b8d827e7dd33f671d0fa7e81d",
+      "vendor/system-context.tgz": "d9e86d0550ea6d4b9eb451405e9471d7f20b3d8974a4e013dcb8e5d866d68687",
+      "vendor/ui-context.tgz": "c24f4abc5320c4dd269b47d14cd608820c1699a516e88b941074b13285f9dbe4",
+      "vendor/core.tgz": "a0b76a2930733f4a70beb89f7eed136d7a6f23f86a3db5067ff289a972c3409c"
+    }
+  },
+  "downloads": {
+    "Input-Bindings-source.zip": {
+      "sha256": "52befcf87ff6cfc8fedd5f5563dc7e8f14bcc6a52477ad989ff96e8d44002d6a",
+      "sources": [
+        "bindings.js",
+        "input.js",
+        "controls.js",
+        "app.js",
+        "visibility.js",
+        "framework.js",
+        "sessions.js",
+        "core.js",
+        "surface.js",
+        "shapes.js",
+        "board.css",
+        "index.html",
+        "package.json",
+        "README.md"
+      ]
+    }
+  }
+}

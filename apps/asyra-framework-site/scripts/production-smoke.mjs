@@ -62,6 +62,7 @@ export async function checkProduction(suppliedUrl, request) {
         '/asyra-design',
         '/releases',
         '/roadmap',
+        '/blog',
         ...pages.map(({ href }) => href)
       ].map((route) => new URL(route, origin).href)
     )
@@ -77,6 +78,7 @@ export async function checkProduction(suppliedUrl, request) {
   )
 
   for (const [route, copy] of [
+    ['/blog', 'Asyra Blog'],
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],
