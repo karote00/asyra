@@ -4,6 +4,7 @@ import {
   createEventStream,
   createSubscribeEvent,
   publishEventsToObservers,
+  publishLocalProjectionEvents,
   subscribeToEventBatches,
   subscribeToEvents
 } from '../event-bus.js'
@@ -255,3 +256,55 @@ it.each([10, 100, 1000])(
     }
   }
 )
+
+it('delivers only requested future events without retaining unrelated projected rows', () => {
+  const listener = vi.fn()
+  const remove = {
+    type: EventTypes.REMOVE_ELEMENT,
+    payload: { message: 'removed' }
+  }
+
+  publishEventsToObservers([remove])
+  const subscription = subscribeToEventBatches(listener, {
+    type: EventTypes.REMOVE_ELEMENT
+  })
+
+  try {
+    expect(listener).not.toHaveBeenCalled()
+    const rows = [{ type: EventTypes.UPDATE_COMPUTED_DATA }] as never
+    const retain = vi.fn(() => rows)
+
+    publishLocalProjectionEvents(rows, retain)
+    expect(retain).not.toHaveBeenCalled()
+    publishEventsToObservers([
+      remove,
+      { type: EventTypes.ADD_ELEMENT, payload: { message: 'added' } },
+      remove
+    ])
+    expect(listener).toHaveBeenCalledExactlyOnceWith([remove, remove])
+  } finally {
+    subscription.unsubscribe()
+  }
+})
+
+it('shares one retained local delivery without rescanning it for typed observers', () => {
+  const raw = vi.fn()
+  const unrelated = vi.fn()
+  const observers = [
+    subscribeToEventBatches(raw),
+    subscribeToEventBatches(unrelated, { type: EventTypes.ADD_ELEMENT })
+  ]
+  const source = [{ type: EventTypes.UPDATE_COMPUTED_DATA }] as never
+  const snapshot = [{ type: EventTypes.UPDATE_COMPUTED_DATA }]
+  const filter = vi.spyOn(snapshot, 'filter')
+
+  try {
+    publishLocalProjectionEvents(source, () => snapshot as never)
+    expect(raw).toHaveBeenCalledExactlyOnceWith(snapshot)
+    expect(unrelated).not.toHaveBeenCalled()
+    expect(filter).not.toHaveBeenCalled()
+  } finally {
+    filter.mockRestore()
+    observers.forEach((observer) => observer.unsubscribe())
+  }
+})
