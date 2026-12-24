@@ -618,12 +618,18 @@ class InputSystem {
       }
       this.activeKeys.add(key)
 
-      this.checkCombinations(InputType.POINTER, {
-        ...DefaultPointerEventData,
-        ...this._startPos,
-        clickCount: event.detail,
-        button
-      })
+      this.checkCombinations(
+        InputType.POINTER,
+        {
+          ...DefaultPointerEventData,
+          ...this._startPos,
+          clickCount: event.detail,
+          button
+        },
+        undefined,
+        undefined,
+        event.composedPath()[0] ?? event.target
+      )
     }
   }
 
@@ -711,13 +717,19 @@ class InputSystem {
 
     this.activeKeys.add(PointerKey.MOUSE_DOUBLE_CLICK)
 
-    this.checkCombinations(InputType.POINTER, {
-      ...DefaultPointerEventData,
-      clientX: event.clientX,
-      clientY: event.clientY,
-      clickCount: event.detail,
-      button
-    })
+    this.checkCombinations(
+      InputType.POINTER,
+      {
+        ...DefaultPointerEventData,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        clickCount: event.detail,
+        button
+      },
+      undefined,
+      undefined,
+      event.composedPath()[0] ?? event.target
+    )
 
     this.activeKeys.delete(PointerKey.MOUSE_DOUBLE_CLICK)
   }
@@ -737,7 +749,8 @@ class InputSystem {
     type: InputType,
     pointerData: PointerEventData = DefaultPointerEventData,
     activeModifiers = this.getActiveModifiers(this.activeKeys),
-    dragDistance?: number
+    dragDistance?: number,
+    source?: EventTarget | null
   ) {
     const currentKeys = Array.from(this.activeKeys).filter((key) => {
       if (this.keyMap.isModifierKeys(key)) {
@@ -788,7 +801,10 @@ class InputSystem {
           }
 
           // Admission happens before any downstream queue or session receives input.
-          if (combo.callback?.(raw) === false) {
+          if (
+            (source ? combo.callback?.(raw, source) : combo.callback?.(raw)) ===
+            false
+          ) {
             continue
           }
 

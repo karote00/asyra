@@ -48,6 +48,8 @@ export interface InputEventCombo {
   /** CSS pixels from press. Once reached, all remaining moves are delivered. */
   dragThreshold?: number
   detail?: DetailType
-  /** Return false to ignore this input before dispatch; policy belongs to the caller. */
-  callback?: ((raw: RawInputEvent) => void) | ((raw: RawInputEvent) => boolean)
+  /** Return false to decline input. The optional native origin is available during admission only. */
+  callback?:
+    | ((raw: RawInputEvent, source?: EventTarget | null) => void)
+    | ((raw: RawInputEvent, source?: EventTarget | null) => boolean)
 }

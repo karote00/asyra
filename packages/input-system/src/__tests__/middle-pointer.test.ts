@@ -9,8 +9,14 @@ it('admits middle-button drag phases through the pointer registry', () => {
     update = vi.fn(),
     end = vi.fn()
 
+  const admit = vi.fn()
+
   input.registry.register('test.middle.start', [
-    { type: InputType.POINTER, keys: [PointerKey.MIDDLE_MOUSE_DOWN] }
+    {
+      type: InputType.POINTER,
+      keys: [PointerKey.MIDDLE_MOUSE_DOWN],
+      callback: admit
+    }
   ])
   input.registry.register('test.middle.update', [
     {
@@ -51,6 +57,8 @@ it('admits middle-button drag phases through the pointer registry', () => {
         clientY: 30
       })
     )
+    expect(admit.mock.calls[0][1]).toBe(target)
+    expect(start.mock.calls[0][0]).not.toHaveProperty('target')
     expect(start).toHaveBeenCalledTimes(1)
     expect(update).toHaveBeenCalledTimes(1)
     expect(end).toHaveBeenCalledTimes(1)
