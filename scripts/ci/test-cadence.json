@@ -1034,6 +1034,7 @@
       },
       "scripts/__tests__/browser-discovery.test.mjs": {
         "patterns": [
+          "scripts/ci/browser-evidence.mjs",
           "create-app/asyra-whiteboard/template/playwright.config.ts",
           "create-app/asyra-whiteboard/template/e2e/performance.spec.ts",
           "create-app/asyra-design/template/e2e/vite-document-database.config.ts",

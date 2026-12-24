@@ -139,7 +139,7 @@ export function designArgs(files, cases) {
     throw new Error('Missing Design case selection')
   }
 
-  const escape = (value) => value.replace(/[.*+?^${}|[\]\\]/g, '\\$&')
+  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
   const ids = new Set()
   const named = new Set()

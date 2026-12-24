@@ -5,9 +5,27 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { URL } from 'node:url'
+import { designArgs } from '../ci/browser-evidence.mjs'
 if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
   throw new Error('PRs cannot execute Playwright discovery')
 }
+
+test('Design discovery matches literal parentheses in the full Playwright title', () => {
+  const file = 'e2e/context-menu.spec.ts'
+  const title = 'Group Context Menu (macos) opens'
+  const [flag, pattern] = designArgs(
+    [file],
+    [{ id: 'menu', file, title, project: 'chromium' }]
+  )
+
+  assert.equal(flag, '--grep')
+  const filter = new RegExp(pattern)
+  const prefix = 'chromium context-menu.spec.ts '
+
+  assert.ok(filter.test(prefix + title))
+  assert.ok(!filter.test(prefix + 'Group Context Menu macos opens'))
+  assert.ok(!filter.test(prefix + title + ' again'))
+})
 
 test('hosted browser discovery separates mutually exclusive analytics and narrow viewport cases', () => {
   const site = 'apps/asyra-framework-site'

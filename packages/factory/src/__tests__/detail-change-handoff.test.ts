@@ -149,7 +149,7 @@ it('validates singleton canonical evidence without duplicate-detection Sets', ()
   }
 })
 
-it('retains detail values through history, shared delivery, Undo and Redo without freezing or cloning', () => {
+it('shares live detail values without freezing and detaches Undo and Redo from caller edits', async () => {
   const factory = new Factory()
 
   factory.registerSharedDataChannel(
@@ -205,12 +205,17 @@ it('retains detail values through history, shared delivery, Undo and Redo withou
       }
     ])
     factory.endTransaction()
-    factory.undo()
-    expect(current).toBe(before)
-    factory.redo()
-    expect(current).toBe(after)
     expect(delivered[0].before).toBe(before)
     expect(delivered[0].after).toBe(after)
+
+    before[0] = 9
+    after[1] = 8
+    await factory.undo()
+    expect(current).not.toBe(before)
+    expect(current).toEqual([0, 0, 0])
+    await factory.redo()
+    expect(current).not.toBe(after)
+    expect(current).toEqual([1, 2, 3])
     expect(freeze, [...freezeSources].join('\n')).not.toHaveBeenCalled()
   } finally {
     freeze.mockRestore()
