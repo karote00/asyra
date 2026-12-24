@@ -41,11 +41,13 @@ export const bindPresetProfileProvider = (
   }
 
   try {
-    const spatialProvider =
-      spatial || enginePointerEvents !== 'all'
-        ? () =>
-            createSpatialRenderEngine({}, { ...spatial, enginePointerEvents })
-        : createSpatialRenderEngine
+    const spatialOptions =
+      enginePointerEvents === 'all'
+        ? spatial
+        : Object.freeze({ ...spatial, enginePointerEvents })
+    const spatialProvider = spatialOptions
+      ? () => createSpatialRenderEngine({}, spatialOptions)
+      : createSpatialRenderEngine
     const defaultProvider =
       enginePointerEvents === 'all'
         ? createPixiRenderEngine

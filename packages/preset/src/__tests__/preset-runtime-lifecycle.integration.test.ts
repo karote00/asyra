@@ -292,6 +292,25 @@ it('delivers detached App presentation settings to the deferred concrete owner',
   await first.resetRuntime()
 })
 
+it('keeps spatial options frozen when composing a custom pointer mode', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['3D'],
+    defaults: [PresetDefaults.INPUT],
+    enginePointerEvents: 'move',
+    spatial: { softwareShadowFallback: false }
+  })
+  core.load(empty)
+  await core.start(document.createElement('div'), { width: 100, height: 100 })
+  const options = spatial.options.at(-1)
+
+  expect(options).toEqual({
+    enginePointerEvents: 'move',
+    softwareShadowFallback: false
+  })
+  expect(Object.isFrozen(options)).toBe(true)
+  await core.resetRuntime()
+})
+
 it('publishes the final preview without computing selection properties twice', async () => {
   applyPreset(core, {
     profile: PresetProfiles['2D'],

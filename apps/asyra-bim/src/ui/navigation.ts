@@ -405,6 +405,25 @@ export function bindNavigation(
     })
   )
 
+  // A stationary pointer has no move event after the camera changes.
+  let cameraChanged = false
+
+  releases.push(
+    runtime.apis.onUIPropertyChange(ViewKeys.camera, () => {
+      cameraChanged = true
+    }),
+    runtime.apis.subscribeToFrameComplete(() => {
+      if (!cameraChanged) {
+        return
+      }
+
+      cameraChanged = false
+      if (pointer && !capture) {
+        runtime.actions.hover(runtime.apis.hoverSurface(pointer, alternateId))
+      }
+    })
+  )
+
   const projectMode = (value: ModelTool) => {
     mode = value
     host.dataset.mode = creationTool(value) ? 'create' : value

@@ -30,6 +30,7 @@ import {
 import initialCore from '@asyra/core'
 import {
   applyPreset,
+  InputSystemEvents,
   normalizeGroupSelection,
   PresetProfiles,
   PresetDefaults
@@ -501,7 +502,23 @@ export async function startModel(
       (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
     )
 
-    releases.push(core.subscribeToAppliedChanges(picking.invalidate))
+    releases.push(
+      core.subscribeToAppliedChanges((_events, batch) => {
+        // A move preview can return to its original hit without a scene edit.
+        // The committed edit, if any, still invalidates the pick.
+        if (
+          batch &&
+          core
+            .getSessionManager()
+            .getActiveSession(InputSystemEvents.INPUT_DRAG)
+            ?.states.has(MemberKeys.moveGesture)
+        ) {
+          return
+        }
+
+        picking.invalidate()
+      })
+    )
     releases.push(core.onUIPropertyChange(ViewKeys.camera, picking.invalidate))
     releases.push(
       core.onUIPropertyChange(ViewKeys.movementTargets, picking.invalidate)
